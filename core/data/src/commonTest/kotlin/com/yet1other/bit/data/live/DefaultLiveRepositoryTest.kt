@@ -210,4 +210,20 @@ class DefaultLiveRepositoryTest {
         receive(LiveIncoming.Message(alex, id(1), "once", null, now))
         assertEquals(1, repository.entries().first().size, "forgotten after the 30 min, by the next sweep")
     }
+
+    @Test
+    fun receivedTextAndNicknamesAreMadeSafeToShow() = live { repository ->
+        area(1)
+        val spoof = LiveSender(alex.fingerprint, "Alex\u202E\u0007")
+        receive(LiveIncoming.Message(spoof, id(1), "  hi\u202Ethere\u0000 ", null, now))
+        receive(LiveIncoming.Message(alex, id(2), " \t\n ", null, now))
+        receive(LiveIncoming.Joined(LiveSender(alex.fingerprint, "\u202E")))
+
+        val entries = repository.entries().first()
+        val message = assertIs<LiveEntry.Message>(entries[0])
+        assertEquals("hithere", message.text)
+        assertEquals("Alex", message.author?.nickname)
+        assertEquals("B7B7", assertIs<LiveEntry.Joined>(entries[1]).author.nickname, "nothing visible: the suffix")
+        assertEquals(2, entries.size, "whitespace-only text is dropped")
+    }
 }

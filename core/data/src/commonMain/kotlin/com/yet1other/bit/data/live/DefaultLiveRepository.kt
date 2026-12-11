@@ -94,11 +94,12 @@ internal class DefaultLiveRepository(
     }
 
     private suspend fun receive(packet: LiveIncoming) {
-        val sender = packet.sender
-        if (sender.fingerprint.size != FINGERPRINT_SIZE) return
+        if (packet.sender.fingerprint.size != FINGERPRINT_SIZE) return
+        val sender = packet.sender.forDisplay()
         when (packet) {
             is LiveIncoming.Message -> {
                 if (packet.messageId.size != MESSAGE_ID_SIZE || LiveText.normalize(packet.text) == null) return
+                val text = LiveDisplayText.message(packet.text) ?: return
                 val now = wall.nowEpochMs()
                 live.insert(
                     NewLiveEntry(
@@ -106,7 +107,7 @@ internal class DefaultLiveRepository(
                         sender = sender.fingerprint,
                         senderName = sender.nickname,
                         kind = LiveKind.TEXT,
-                        body = packet.text,
+                        body = text,
                         replyTo = packet.replyTo?.takeIf { it.size == MESSAGE_ID_SIZE },
                         // §6.3: min(sent_at, received_at); a clock ahead of ours does not push it to the bottom.
                         atMs = minOf(packet.sentAtMs, now),
@@ -135,6 +136,10 @@ internal class DefaultLiveRepository(
             seenAtMs = now,
         )
     }
+
+    /** The announced nickname made safe to show; one with nothing visible left reads as the suffix ("B71C"). */
+    private fun LiveSender.forDisplay(): LiveSender =
+        LiveSender(fingerprint, LiveDisplayText.nickname(nickname) ?: fingerprint.toHex().take(4).uppercase())
 
     private sealed interface Event {
         data class Area(val count: Int) : Event
