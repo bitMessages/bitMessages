@@ -25,6 +25,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -83,13 +84,24 @@ internal class DefaultLiveRepository(
 
     private suspend fun record() {
         var inArea = 0
+        // When the count fell to 0 in this run; before the first fall, the newest row's time stands for it (the app
+        // was not in any area while it was closed).
+        var outSince: Long? = null
         merge(source.inArea.map(Event::Area), source.incoming.map(Event::Received)).collect { event ->
             when (event) {
                 is Event.Area -> {
                     val before = inArea
                     inArea = event.count
-                    if (before == 0 && inArea > 0) retention.onAreaEntered()
-                    if (before > 0 && inArea == 0) insertSystem(LiveKind.LEFT, sender = null)
+                    val now = wall.nowEpochMs()
+                    if (before == 0 && inArea > 0) {
+                        val since = outSince ?: live.entries().first().lastOrNull()?.sort_key
+                        if (since != null) retention.onAreaEntered(since, now)
+                        outSince = null
+                    }
+                    if (before > 0 && inArea == 0) {
+                        outSince = now
+                        insertSystem(LiveKind.LEFT, sender = null)
+                    }
                 }
                 is Event.Received -> receive(event.packet)
             }

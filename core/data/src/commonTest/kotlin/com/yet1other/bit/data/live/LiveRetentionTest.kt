@@ -47,11 +47,13 @@ class LiveRetentionTest {
     }
 
     @Test
-    fun clearOnLeaveClearsWhenAnAreaStarts() = runTest {
+    fun clearOnLeaveClearsWhenAnAreaStartsAfterMoreThan5MinutesOut() = runTest {
         insert(1, 1)
 
-        retention.onAreaEntered()
+        retention.onAreaEntered(outSinceMs = 0, nowMs = LiveRetention.CLEAR_AFTER_OUT_MS)
+        assertEquals(listOf("text 1"), bodies(), "exactly 5 min out keeps it")
 
+        retention.onAreaEntered(outSinceMs = 0, nowMs = LiveRetention.CLEAR_AFTER_OUT_MS + 1)
         assertEquals(emptyList(), bodies())
     }
 
@@ -60,7 +62,7 @@ class LiveRetentionTest {
         retention.setHistory(LiveHistory.OneDay)
         insert(1, 1)
 
-        retention.onAreaEntered()
+        retention.onAreaEntered(outSinceMs = 0, nowMs = LiveRetention.KEEP_MS)
 
         assertEquals(listOf("text 1"), bodies())
         assertEquals(LiveHistory.OneDay, retention.history.first())

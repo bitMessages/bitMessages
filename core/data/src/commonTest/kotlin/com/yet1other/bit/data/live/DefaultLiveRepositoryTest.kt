@@ -4,6 +4,8 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.database.live.LiveKind
+import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.live.LiveAuthor
@@ -173,12 +175,24 @@ class DefaultLiveRepositoryTest {
     }
 
     @Test
-    fun enteringAnAreaAgainClearsTheOldHistoryByDefault() = live { repository ->
+    fun aShortGapKeepsTheHistory() = live { repository ->
+        area(1)
+        receive(LiveIncoming.Message(alex, id(1), "before the gap", null, now))
+        area(0)
+        now += 20_000
+        area(1)
+
+        assertEquals(2, repository.entries().first().size, "the message and the left line")
+    }
+
+    @Test
+    fun enteringAnAreaAfterMoreThan5MinutesOutClearsTheOldHistoryByDefault() = live { repository ->
         area(1)
         receive(LiveIncoming.Message(alex, id(1), "old area", null, now))
         area(0)
         assertEquals(2, repository.entries().first().size, "readable while out of the area")
 
+        now += LiveRetention.CLEAR_AFTER_OUT_MS + 1
         area(1)
         receive(LiveIncoming.Message(alex, id(2), "new area", null, now))
 
@@ -190,6 +204,7 @@ class DefaultLiveRepositoryTest {
         area(1)
         receive(LiveIncoming.Message(alex, id(1), "old", null, now))
         area(0)
+        now += LiveRetention.CLEAR_AFTER_OUT_MS + 1
         area(1)
         assertEquals(2, repository.entries().first().size, "the message and the left line are still there")
 
@@ -204,10 +219,11 @@ class DefaultLiveRepositoryTest {
         area(1)
         receive(LiveIncoming.Message(alex, id(1), "once", null, now))
         area(0)
+        now += LiveRetention.CLEAR_AFTER_OUT_MS + 1
         area(1)
         assertEquals(emptyList(), repository.entries().first(), "cleared on entering an area again")
 
-        now += 14 * 60 * 1000
+        now += 9 * 60 * 1000
         receive(LiveIncoming.Message(alex, id(1), "once", null, now))
         assertEquals(emptyList(), repository.entries().first(), "the replay is dropped")
 
@@ -241,5 +257,21 @@ class DefaultLiveRepositoryTest {
         receive(LiveIncoming.Message(alex, id(1), "early", null, now))
         assertEquals(emptyList(), repository.entries().first())
         repository.close()
+    }
+
+    @Test
+    fun atStartTheNewestRowStandsForWhenYouLeft() = runTest {
+        dao.insert(NewLiveEntry(id(1), null, null, LiveKind.TEXT, "last run", null, now - 60_000, null), now - 60_000)
+        val recent = started()
+        area(1)
+        assertEquals(1, recent.entries().first().size, "a restart within 5 min keeps it")
+        recent.close()
+
+        source.inArea.value = 0
+        now += LiveRetention.CLEAR_AFTER_OUT_MS
+        val later = started()
+        area(1)
+        assertEquals(emptyList(), later.entries().first(), "more than 5 min after the newest row")
+        later.close()
     }
 }
