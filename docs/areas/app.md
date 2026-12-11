@@ -2,7 +2,9 @@
 
 ## Decisions
 - 2026-12-11: Live area storage = chat kind LIVE + message rows (Live.sq); message gained reply_to and sender_name (nickname of the announce at write time). sender = fingerprint (16 B) for Live rows. Home's chatSummaries lists kind PRIVATE only.
-- 2026-12-11: Live retention: rows older than 1 day go with either choice (sweep at start and every 6 h); Clear on leave (default) clears when you enter an area again (0 -> >0), not when you leave, so the history stays readable out of the area (design). Setting row key live_history.
+- 2026-12-11: Live retention (Ruslan): rows older than 1 day go in both modes (sweep at start and every 6 h); Clear on leave (default) clears on re-entering an area only after more than 5 min out (CLEAR_AFTER_OUT_MS), so the history stays readable out of the area and survives BLE gaps. At start the newest row's time stands for when you left. Setting row key live_history.
+- 2026-12-11: Live message ids stay in live_seen for 30 min whatever the history setting (replay inside the mesh's ±15 min window). Received text and nicknames go through LiveDisplayText (no C0/C1 or bidi controls, trimmed; empty text dropped, empty nickname = suffix).
+- 2026-12-11: Live recording starts with the mesh runtime (DefaultIdentityRepository calls LiveRecording.start() before runtime.start()).
 - 2026-12-11: The mesh seam for the Live area is core:data LiveSource (inArea StateFlow, verified incoming, broadcast). NoLiveSource is bound until messaging has one: Send stays off.
 - 2026-12-11: C5 opens as details of the Chats panel (ChatsPanelComponent.Details is sealed: Chat or Live), from the Home Live area row.
 
@@ -16,6 +18,5 @@
 
 ## Open items
 - 2026-12-11: Open: Live nickname menu and Block need a PeerKey -> ChatId way (domain) and PeerRepository.block (M5); the Default keeps them closed.
-- 2026-12-11: Open: DefaultLiveRepository records only once something asks for it (Home's ChatsStore does at the main screen). If Live packets can arrive before that, the graph should create it at start.
 - 2026-12-04: Open: TabComponent needs openChat(id) (bring Chats to front and open details) for People and for notifications in M8.
 - 2026-12-04: Open: architecture tests (Konsist) for the component-tree rules in .claude/agents/app-engineer.md. Needs a lead decision to add the dependency.
