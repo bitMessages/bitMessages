@@ -5,8 +5,13 @@ package com.yet1other.bit.data.live
  * strict UTF-8, so a peer can send control characters, whitespace-only text, or bidi controls that reorder what a
  * reader sees ("Alex" followed by U+202E). Before a row is written:
  * - C0 and C1 controls and DEL go, except a line break in a message; a tab becomes a space;
- * - the bidi controls (U+061C, U+200E, U+200F, U+202A-U+202E, U+2066-U+2069) go;
- * - the result is trimmed; nothing left means no text.
+ * - the bidi embedding and override controls (U+202A-U+202E) and the isolates (U+2066-U+2069) go: they can reorder
+ *   what follows them, which is how "Alex" + U+202E spoofs a name;
+ * - the bidi marks U+200E (LRM), U+200F (RLM) and U+061C (ALM) stay: they only set the direction of the neutral
+ *   characters next to them (punctuation, digits, spaces), and right-to-left writers use them so that "!" or "123"
+ *   lands on the right side of Arabic or Hebrew text. Removing them would misplace that punctuation;
+ * - right-to-left letters are never touched;
+ * - the result is trimmed; a result with nothing but marks and spaces means no text.
  */
 internal object LiveDisplayText {
 
@@ -27,9 +32,10 @@ internal object LiveDisplayText {
                 }
             }
         }.trim()
-        return text.ifEmpty { null }
+        return text.takeUnless { it.all { c -> c.isWhitespace() || c.isBidiMark() } }
     }
 
-    private fun Char.isBidiControl(): Boolean =
-        this == '؜' || this == '‎' || this == '‏' || this in '‪'..'‮' || this in '⁦'..'⁩'
+    private fun Char.isBidiControl(): Boolean = this in '\u202A'..'\u202E' || this in '\u2066'..'\u2069'
+
+    private fun Char.isBidiMark(): Boolean = this == '\u200E' || this == '\u200F' || this == '\u061C'
 }
