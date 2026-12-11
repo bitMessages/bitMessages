@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.live.menu.message
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.feature.live.PeerKey
+import com.yet1other.bit.domain.live.PeerKey
 
 /**
  * B1 message actions in the Live area ("Live area: Reply, Copy, Message privately, Block", Msgact-states): the

@@ -5,6 +5,8 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.live.LiveText
+import com.yet1other.bit.domain.live.PeerKey
 import com.yet1other.bit.feature.live.LiveComponent.Author
 import com.yet1other.bit.feature.live.LiveComponent.Composer
 import com.yet1other.bit.feature.live.LiveComponent.Dialog
@@ -210,11 +212,11 @@ class PreviewLiveComponent(
         }
 
         fun composerWith(composer: Composer, text: String, inArea: Int): Composer {
-            val counter = ByteLimit.charsLeft(text, LiveLimits.MESSAGE_MAX_BYTES)
+            val counter = ByteLimit.charsLeft(text, LiveText.MAX_BYTES)
             return composer.copy(
                 text = text,
                 counter = counter,
-                canSend = inArea > 0 && text.isNotBlank() && (counter == null || counter >= 0),
+                canSend = inArea > 0 && LiveText.normalize(text) != null,
             )
         }
 

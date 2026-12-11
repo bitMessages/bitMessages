@@ -5,6 +5,7 @@ import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.live.PeerKey
 import com.yet1other.bit.feature.live.dialog.block.BlockPeerComponent
 import com.yet1other.bit.feature.live.menu.nickname.NicknameMenuComponent
 import com.yet1other.bit.feature.live.menu.message.MessageMenuComponent

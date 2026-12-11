@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.live.menu.nickname
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.feature.live.PeerKey
+import com.yet1other.bit.domain.live.PeerKey
 
 /**
  * The Live area nickname menu ("Tap nickname: message privately", Live-states): a popup anchored at the tapped

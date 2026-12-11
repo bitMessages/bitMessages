@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.live.menu.nickname
 
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.feature.live.PeerKey
+import com.yet1other.bit.domain.live.PeerKey
 import com.yet1other.bit.feature.live.menu.nickname.NicknameMenuComponent.Action
 import com.yet1other.bit.feature.live.menu.nickname.NicknameMenuComponent.Output
 
