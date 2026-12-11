@@ -11,7 +11,8 @@ import com.yet1other.bit.domain.live.PeerKey
  * Your own message has Reply and Copy only. Copy: the UI puts [Model.text] on the clipboard itself, then calls
  * [onActionClicked].
  *
- * No Default yet: **M3** with the Live area. No store.
+ * The Default offers [Model.actions] as the parent gives them (M3 phase 1: Reply and Copy; Message privately needs
+ * a way from a peer to its private chat, Block needs `PeerRepository.block`, M5). No store.
  */
 interface MessageMenuComponent {
     val model: Value<Model>
@@ -44,7 +45,8 @@ interface MessageMenuComponent {
     fun interface Factory {
         operator fun invoke(
             componentContext: ComponentContext,
-            message: MessageKey,
+            /** A snapshot of the pressed message and the actions the parent can handle now. */
+            model: Model,
             onOutput: (Output) -> Unit,
         ): MessageMenuComponent
     }

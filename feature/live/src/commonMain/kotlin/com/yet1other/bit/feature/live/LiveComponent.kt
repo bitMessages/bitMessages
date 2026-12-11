@@ -23,12 +23,10 @@ import com.yet1other.bit.feature.live.menu.message.MessageMenuComponent
  * Children: the nickname menu (tap a nickname) and the message menu (long press) in [menuSlot], the Block
  * confirmation in [dialogSlot].
  *
- * No Default yet: the Live area comes with **M3** (docs/architecture/12-milestones.md). The Default needs, in
- * `core:domain`: a `LiveRepository` (messages as a Flow with author key, nickname, fingerprint suffix, verified
- * flag and time; `send(text)` with the 500 B rule; history per the "Live area history" setting) over signed
- * LIVE_MESSAGE broadcasts (ADR-011: text only, never in the Outbox, relays verify the signature), `PeerDirectory.area`
- * for the in-area count (sending off at 0), announces for "Alex joined the area" and "Sam is 3 hops away now",
- * `PeerRepository.block` (M5) and a way to a peer's private chat (`ChatId`) for Message privately / View profile.
+ * [DefaultLiveComponent] (M3 phase 1) maps `LiveRepository` (ADR-011: signed LIVE_MESSAGE broadcasts, text only,
+ * never in the Outbox; history per the "Live area history" setting). Not there yet: "N hops away" lines (relaying,
+ * phase 3), verified (M5), and the nickname menu and Block (a peer's private chat from its `PeerKey`;
+ * `PeerRepository.block`, M5).
  */
 interface LiveComponent {
     val model: Value<Model>
