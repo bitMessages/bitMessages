@@ -58,6 +58,22 @@ internal object NameSkeleton {
 
     fun combiningClass(cp: Int): Int = classes[cp] ?: 0
 
+    /** A combining mark (Mn, Mc, Me) above U+FFFF, where Kotlin's `Char.category` cannot look. */
+    fun isSupplementaryMark(cp: Int): Boolean = supplementaryMarks.any { cp in it }
+
+    private val supplementaryMarks: List<IntRange> by lazy {
+        val data = NameSkeletonTable.supplementaryMarks()
+        val ranges = ArrayList<IntRange>(160)
+        var i = 0
+        while (i < data.length) {
+            val first = data.codePointAt(i)
+            val last = data.codePointAt(i + 2)
+            ranges += first..last
+            i += 4
+        }
+        ranges
+    }
+
     private val classes: Map<Int, Int> by lazy {
         val data = NameSkeletonTable.combiningClasses()
         val map = HashMap<Int, Int>(2048)

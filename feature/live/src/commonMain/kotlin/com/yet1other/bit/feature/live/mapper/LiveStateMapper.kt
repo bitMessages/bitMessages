@@ -102,16 +102,18 @@ internal fun isolated(nickname: String): String = "\u2068$nickname\u2069"
 internal fun nameKey(nickname: String): String = NameSkeleton.of(nickname)
 
 /**
- * The avatar letter: the first visible character of the nickname, whole (review 2026-12-11 M3 1.4, finding 7).
- * Invisible code points (a leading RLM, a zero-width space) and stray combining marks are skipped; an emoji keeps its
- * skin tone, variation selector and ZWJ sequence, a flag both regional indicators, a letter its combining marks.
- * A single letter is upper-cased. "?" when nothing visible is left.
+ * The avatar letter: the first visible character of the nickname, whole (review 2026-12-11 M3 1.4, finding 7, and
+ * re-review R2). Walked by code point: invisible code points (a leading RLM, a zero-width space), spaces and stray
+ * combining marks are skipped; an emoji keeps its skin tone, variation selector and ZWJ sequence, a flag both regional
+ * indicators, a letter its combining marks (above U+FFFF too). Only the base is upper-cased, and only when it has a
+ * one-character upper case: "é" and "e" + U+0301 give "É" and "E" + U+0301, "ß" stays "ß". "?" when nothing visible
+ * is left.
  */
 internal fun initialOf(nickname: String): String {
     var i = 0
     while (i < nickname.length) {
         val cp = nickname.codePointAt(i)
-        if (!NameSkeleton.invisible(cp) && !nickname[i].isMark() && !nickname[i].isWhitespace()) break
+        if (!NameSkeleton.invisible(cp) && !cp.isMark() && !nickname[i].isWhitespace()) break
         i += cp.charCount()
     }
     if (i >= nickname.length) return "?"
@@ -124,14 +126,15 @@ internal fun initialOf(nickname: String): String {
     while (i < nickname.length) {
         val cp = nickname.codePointAt(i)
         when {
-            nickname[i].isMark() || cp in 0xFE00..0xFE0F || cp in 0x1F3FB..0x1F3FF || cp in 0xE0020..0xE007F ->
+            cp.isMark() || cp in 0xFE00..0xFE0F || cp in 0x1F3FB..0x1F3FF || cp in 0xE0020..0xE007F ->
                 i += cp.charCount()
             cp == ZWJ && i + 1 < nickname.length -> i += 1 + nickname.codePointAt(i + 1).charCount()
             else -> break
         }
     }
-    val cluster = nickname.substring(start, i)
-    return if (cluster.length == 1) cluster.uppercase() else cluster
+    val rest = nickname.substring(start + first.charCount(), i)
+    val base = if (first < 0x10000) first.toChar().uppercaseChar().toString() else nickname.substring(start, start + 2)
+    return base + rest
 }
 
 private const val ZWJ = 0x200D
@@ -140,5 +143,11 @@ private fun Int.charCount(): Int = if (this >= 0x10000) 2 else 1
 
 private fun Int.isRegionalIndicator(): Boolean = this in 0x1F1E6..0x1F1FF
 
-private fun Char.isMark(): Boolean = category == CharCategory.NON_SPACING_MARK ||
-    category == CharCategory.ENCLOSING_MARK || category == CharCategory.COMBINING_SPACING_MARK
+private fun Int.isMark(): Boolean = if (this < 0x10000) {
+    toChar().category.let {
+        it == CharCategory.NON_SPACING_MARK || it == CharCategory.ENCLOSING_MARK ||
+            it == CharCategory.COMBINING_SPACING_MARK
+    }
+} else {
+    NameSkeleton.isSupplementaryMark(this)
+}

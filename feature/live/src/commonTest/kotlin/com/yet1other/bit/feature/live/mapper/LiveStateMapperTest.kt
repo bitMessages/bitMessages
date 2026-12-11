@@ -100,9 +100,24 @@ class LiveStateMapperTest {
         val family = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
         assertEquals(family, initialOf("$family fam"), "a ZWJ sequence")
         assertEquals("\uD83C\uDDEC\uD83C\uDDEA", initialOf("\uD83C\uDDEC\uD83C\uDDEANino"), "a flag")
-        assertEquals("e\u0301", initialOf("e\u0301lla"), "a letter with its combining mark")
+        assertEquals("E\u0301", initialOf("e\u0301lla"), "a letter with its combining mark")
         assertEquals("\u0639", initialOf("\u061C\u0639\u0644\u064A"))
         assertEquals("?", initialOf("\u3164\u200B"))
+    }
+
+    @Test
+    fun onlyTheBaseIsUpperCasedAndOnlyToOneCharacter() {
+        // Re-review R2.
+        assertEquals("\u00DF", initialOf("\u00DFen"), "a lone \u00DF does not become SS")
+        assertEquals("\u00C9", initialOf("\u00E9mile"))
+        assertEquals("E\u0301", initialOf("e\u0301mile"), "a decomposed \u00E9 is upper-cased too")
+    }
+
+    @Test
+    fun supplementaryMarksAreSkippedAtTheStartAndKeptAfterTheBase() {
+        // U+1D165 MUSICAL SYMBOL COMBINING STEM (Mc), U+11038 BRAHMI VOWEL SIGN AA (Mn).
+        assertEquals("A", initialOf("\uD834\uDD65alex"))
+        assertEquals("\uD804\uDC13\uD804\uDC38", initialOf("\uD804\uDC13\uD804\uDC38x"), "a Brahmi letter and its vowel sign")
     }
 
     @Test

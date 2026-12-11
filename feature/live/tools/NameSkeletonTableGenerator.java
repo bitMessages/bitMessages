@@ -99,6 +99,25 @@ public class NameSkeletonTableGenerator {
         out.append("\n    /** ").append(marks)
             .append(" code points with a canonical combining class other than 0: each code point, then its class as one char. */\n");
         out.append("    fun combiningClasses(): String =\n        \"").append(classes).append("\"\n");
+
+        // Marks above U+FFFF (Kotlin's Char.category sees only one UTF-16 unit): ranges as first, last code point.
+        StringBuilder ranges = new StringBuilder();
+        int count = 0;
+        int first = -1;
+        for (int cp = 0x10000; cp <= 0x110000; cp++) {
+            int type = cp <= 0x10FFFF ? UCharacter.getType(cp) : UCharacter.UNASSIGNED;
+            boolean mark = type == UCharacter.NON_SPACING_MARK || type == UCharacter.ENCLOSING_MARK
+                || type == UCharacter.COMBINING_SPACING_MARK;
+            if (mark && first < 0) first = cp;
+            if (!mark && first >= 0) {
+                escape(ranges, new String(Character.toChars(first)) + new String(Character.toChars(cp - 1)));
+                count++;
+                first = -1;
+            }
+        }
+        out.append("\n    /** ").append(count)
+            .append(" ranges of combining marks (Mn, Mc, Me) above U+FFFF: first and last code point of each. */\n");
+        out.append("    fun supplementaryMarks(): String =\n        \"").append(ranges).append("\"\n");
         out.append("}\n");
         System.out.print(out);
     }
