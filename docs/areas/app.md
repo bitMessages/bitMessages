@@ -10,6 +10,7 @@
 - 2026-12-11: LiveRecording.start() collects with CoroutineStart.UNDISPATCHED: subscribed when it returns. The in-area mark is its own loop under a Mutex, never merged with source events.
 - 2026-12-11: entries() hides rows older than 1 day at read time and re-emits when the oldest row reaches the limit; the 6 h sweep only frees space.
 - 2026-12-11: Shared-name #suffix (Ruslan): nicknames compared by NameSkeleton = per code point NFD(skeleton(foldCase(skeleton(NFKC)))) from a table generated with ICU4J (feature/live/tools/NameSkeletonTableGenerator.java, ~37k chars, 85 KB class), invisible code points dropped, Hangul decomposed, spaces collapsed. Shown text unchanged. A name of only invisible code points = suffix (LiveDisplayText). Avatar initial = first visible grapheme (initialOf).
+- 2026-12-11: NameSkeleton puts each run of combining marks in canonical order (combining-class table from the same generator), so mark order cannot dodge the #suffix. initialOf walks code points, knows marks above U+FFFF from a generated range table, upper-cases only the base and only to one char (ß stays).
 - 2026-12-11: C5 opens as details of the Chats panel (ChatsPanelComponent.Details is sealed: Chat or Live), from the Home Live area row.
 
 ## Pitfalls
