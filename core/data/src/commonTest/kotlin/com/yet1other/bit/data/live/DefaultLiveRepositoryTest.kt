@@ -23,6 +23,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 private class FakeLiveSource : LiveSource {
@@ -46,7 +47,7 @@ class DefaultLiveRepositoryTest {
     private var nextId = 0
     private val alex = LiveSender(ByteArray(16) { 0xB7.toByte() }, "Alex")
 
-    private fun TestScope.repository(): DefaultLiveRepository = DefaultLiveRepository(
+    private fun TestScope.newRepository(): DefaultLiveRepository = DefaultLiveRepository(
         live = dao,
         source = source,
         retention = LiveRetention(dao, settings),
@@ -55,22 +56,36 @@ class DefaultLiveRepositoryTest {
         dispatchers = AppDispatchers(default = StandardTestDispatcher(testScheduler)),
     )
 
+    /** Every repository a test made; [liveTest] closes them all. */
+    private val made = mutableListOf<DefaultLiveRepository>()
+
+    private fun TestScope.repository(): DefaultLiveRepository = newRepository().also { made += it }
+
     private fun TestScope.started(): DefaultLiveRepository = repository().also {
         it.start()
         it.start()
         runCurrent()
     }
 
-    /** Runs [block] with a repository and always stops it: its sweep loop would keep the test scheduler busy. */
-    private fun live(history: LiveHistory? = null, block: suspend TestScope.(DefaultLiveRepository) -> Unit) = runTest {
-        if (history != null) settings.put(LiveRetention.KEY, history.value)
-        val repository = started()
-        try {
-            block(repository)
-        } finally {
-            repository.close()
+    /**
+     * Runs [block] and always stops every repository it made. This is what keeps a failed assertion a failure: the
+     * repository's scope is not the test's, so after the body ends runTest's final advanceUntilIdle would run its
+     * sweep and mark loops forever in virtual time, past the timeout (checked: without the close, mutant B hangs
+     * 10 min). The timeout covers a body that waits on something that never comes.
+     */
+    private fun liveTest(history: LiveHistory? = null, block: suspend TestScope.() -> Unit) =
+        runTest(timeout = 10.seconds) {
+            if (history != null) settings.put(LiveRetention.KEY, history.value)
+            try {
+                block()
+            } finally {
+                made.forEach { it.close() }
+            }
         }
-    }
+
+    /** [liveTest] with one started repository. */
+    private fun live(history: LiveHistory? = null, block: suspend TestScope.(DefaultLiveRepository) -> Unit) =
+        liveTest(history) { block(started()) }
 
     private fun id(n: Int) = ByteArray(16) { n.toByte() }
 
@@ -163,15 +178,10 @@ class DefaultLiveRepositoryTest {
     }
 
     @Test
-    fun startReturnsSubscribedToTheSource() = runTest {
-        val repository = repository()
-        try {
-            repository.start()
+    fun startReturnsSubscribedToTheSource() = liveTest {
+        repository().start()
 
-            assertEquals(1, source.events.subscriptionCount.value, "subscribed before start() returned")
-        } finally {
-            repository.close()
-        }
+        assertEquals(1, source.events.subscriptionCount.value, "subscribed before start() returned")
     }
 
     @Test
@@ -272,14 +282,13 @@ class DefaultLiveRepositoryTest {
     }
 
     @Test
-    fun nothingIsRecordedBeforeTheStart() = runTest {
+    fun nothingIsRecordedBeforeTheStart() = liveTest {
         val repository = repository()
         runCurrent()
         source.events.tryEmit(LiveEvent.AreaChanged(1))
         source.events.tryEmit(LiveEvent.Message(alex, id(1), "early", null, now))
         runCurrent()
         assertEquals(emptyList(), repository.entries().first())
-        repository.close()
     }
 
     /** Stops [before] and starts a new repository over the same database, as an app restart does. */
@@ -289,8 +298,7 @@ class DefaultLiveRepositoryTest {
     }
 
     @Test
-    fun aRestartInAQuietAreaKeepsTheHistory() = runTest {
-        val first = started()
+    fun aRestartInAQuietAreaKeepsTheHistory() = live { first ->
         area(1)
         receive(LiveEvent.Message(alex, id(1), "the last message", null, now))
         now += 10 * 60 * 1000
@@ -300,12 +308,10 @@ class DefaultLiveRepositoryTest {
         area(1)
 
         assertEquals(1, second.entries().first().size, "never left: the in-area mark is a minute old at most")
-        second.close()
     }
 
     @Test
-    fun leftTenMinutesBeforeARestartThenReEntryClears() = runTest {
-        val first = started()
+    fun leftTenMinutesBeforeARestartThenReEntryClears() = live { first ->
         area(1)
         receive(LiveEvent.Message(alex, id(1), "old area", null, now))
         area(0)
@@ -315,12 +321,10 @@ class DefaultLiveRepositoryTest {
         area(1)
 
         assertEquals(emptyList(), second.entries().first())
-        second.close()
     }
 
     @Test
-    fun leftTwoMinutesBeforeARestartThenReEntryKeeps() = runTest {
-        val first = started()
+    fun leftTwoMinutesBeforeARestartThenReEntryKeeps() = live { first ->
         area(1)
         receive(LiveEvent.Message(alex, id(1), "same area", null, now))
         area(0)
@@ -330,6 +334,5 @@ class DefaultLiveRepositoryTest {
         area(1)
 
         assertEquals(2, second.entries().first().size, "the message and the left line")
-        second.close()
     }
 }
