@@ -12,13 +12,22 @@ import kotlinx.coroutines.flow.map
 internal class FakeLiveDao : LiveDao {
     val rows = MutableStateFlow(emptyList<LiveEntries>())
 
+    /** Seen ids (hex) and when; outlives the rows, as live_seen does. */
+    val seen = HashMap<String, Long>()
+
     override fun entries(): Flow<List<LiveEntries>> = rows
 
-    override suspend fun insert(entry: NewLiveEntry): Boolean {
+    override suspend fun insert(entry: NewLiveEntry, seenAtMs: Long): Boolean {
+        if (entry.messageId.toHexKey() in seen) return false
         if (rows.value.any { it.message_id.contentEquals(entry.messageId) }) return false
+        seen[entry.messageId.toHexKey()] = seenAtMs
         val row = LiveEntries(entry.messageId, entry.sender, entry.senderName, entry.kind, entry.body, entry.replyTo, entry.atMs)
         rows.value = (rows.value + row).sortedWith(compareBy<LiveEntries> { it.sort_key }.thenBy { it.message_id.toHexKey() })
         return true
+    }
+
+    override suspend fun forgetSeenBefore(cutMs: Long) {
+        seen.values.removeAll { it < cutMs }
     }
 
     override suspend fun deleteBefore(cutMs: Long) {

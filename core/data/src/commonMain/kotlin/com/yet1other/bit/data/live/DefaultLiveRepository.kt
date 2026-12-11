@@ -70,7 +70,8 @@ internal class DefaultLiveRepository(
         val reply = replyTo?.let { idOf(it.value) }
         val now = wall.nowEpochMs()
         if (!source.broadcast(LiveOutgoing(id, body, reply, now))) return LiveSendResult.OutOfArea
-        live.insert(NewLiveEntry(id, null, null, LiveKind.TEXT, body, reply, atMs = now, receivedAtMs = null))
+        val own = NewLiveEntry(id, null, null, LiveKind.TEXT, body, reply, atMs = now, receivedAtMs = null)
+        live.insert(own, seenAtMs = now)
         return LiveSendResult.Sent
     }
 
@@ -111,6 +112,7 @@ internal class DefaultLiveRepository(
                         atMs = minOf(packet.sentAtMs, now),
                         receivedAtMs = now,
                     ),
+                    seenAtMs = now,
                 )
             }
             is LiveIncoming.Joined -> insertSystem(LiveKind.JOINED, sender)
@@ -130,6 +132,7 @@ internal class DefaultLiveRepository(
                 atMs = now,
                 receivedAtMs = now,
             ),
+            seenAtMs = now,
         )
     }
 

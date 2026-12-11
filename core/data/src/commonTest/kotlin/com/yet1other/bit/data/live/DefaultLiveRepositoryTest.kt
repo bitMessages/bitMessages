@@ -192,4 +192,22 @@ class DefaultLiveRepositoryTest {
 
         assertEquals(emptyList(), repository.entries().first())
     }
+
+    @Test
+    fun aReplayAfterTheHistoryWasClearedIsNotShownAgainFor30Minutes() = live { repository ->
+        area(1)
+        receive(LiveIncoming.Message(alex, id(1), "once", null, now))
+        area(0)
+        area(1)
+        assertEquals(emptyList(), repository.entries().first(), "cleared on entering an area again")
+
+        now += 14 * 60 * 1000
+        receive(LiveIncoming.Message(alex, id(1), "once", null, now))
+        assertEquals(emptyList(), repository.entries().first(), "the replay is dropped")
+
+        now += LiveRetention.SWEEP_EVERY_MS
+        advanceTimeBy(LiveRetention.SWEEP_EVERY_MS + 1)
+        receive(LiveIncoming.Message(alex, id(1), "once", null, now))
+        assertEquals(1, repository.entries().first().size, "forgotten after the 30 min, by the next sweep")
+    }
 }

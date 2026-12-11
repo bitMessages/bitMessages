@@ -13,7 +13,7 @@ class LiveRetentionTest {
     private val retention = LiveRetention(dao, FakeSettingDao())
 
     private suspend fun insert(n: Int, atMs: Long) {
-        dao.insert(NewLiveEntry(ByteArray(16) { n.toByte() }, null, null, LiveKind.TEXT, "text $n", null, atMs, null))
+        dao.insert(NewLiveEntry(ByteArray(16) { n.toByte() }, null, null, LiveKind.TEXT, "text $n", null, atMs, null), atMs)
     }
 
     private suspend fun bodies() = dao.entries().first().map { it.body }
@@ -33,6 +33,17 @@ class LiveRetentionTest {
         retention.sweep(now)
 
         assertEquals(listOf("text 2", "text 3"), bodies())
+    }
+
+    @Test
+    fun theSweepForgetsSeenIdsAfter30MinutesOnly() = runTest {
+        val now = 10 * LiveRetention.KEEP_MS
+        insert(1, now - LiveRetention.SEEN_MS - 1)
+        insert(2, now - LiveRetention.SEEN_MS)
+
+        retention.sweep(now)
+
+        assertEquals(1, dao.seen.size, "the id seen exactly 30 min ago stays")
     }
 
     @Test

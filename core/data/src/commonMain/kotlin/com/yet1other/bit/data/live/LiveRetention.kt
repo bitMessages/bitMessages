@@ -37,8 +37,11 @@ internal class LiveRetention(
 
     suspend fun setHistory(history: LiveHistory) = settings.put(KEY, history.value)
 
-    /** Deletes the rows older than one day before [nowMs]. */
-    suspend fun sweep(nowMs: Long) = live.deleteBefore(nowMs - KEEP_MS)
+    /** Deletes the rows older than one day before [nowMs], and forgets the ids seen more than [SEEN_MS] ago. */
+    suspend fun sweep(nowMs: Long) {
+        live.deleteBefore(nowMs - KEEP_MS)
+        live.forgetSeenBefore(nowMs - SEEN_MS)
+    }
 
     /** The in-area count went from 0 to more: a new area starts. */
     suspend fun onAreaEntered() {
@@ -49,5 +52,12 @@ internal class LiveRetention(
         const val KEY = "live_history"
         const val KEEP_MS = 24L * 60 * 60 * 1000
         const val SWEEP_EVERY_MS = 6L * 60 * 60 * 1000
+
+        /**
+         * How long a Live message id stays seen, whatever the history setting: twice the mesh's ±15 min timestamp
+         * window, so a replay inside the window is never shown again (review 2026-12-11 M3 1.2, finding 1). The
+         * sweep runs every [SWEEP_EVERY_MS], so an id is kept at least this long, often longer.
+         */
+        const val SEEN_MS = 30L * 60 * 1000
     }
 }

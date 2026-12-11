@@ -42,8 +42,14 @@ interface LiveDao {
     /** Oldest first; emits again after every change. */
     fun entries(): Flow<List<LiveEntries>>
 
-    /** Makes the LIVE chat if needed, then the row. False for a duplicate message id: nothing is written. */
-    suspend fun insert(entry: NewLiveEntry): Boolean
+    /**
+     * Makes the LIVE chat if needed, then the row, and marks the id seen at [seenAtMs]. False for an id seen before
+     * (even if its row was deleted since): nothing is written.
+     */
+    suspend fun insert(entry: NewLiveEntry, seenAtMs: Long): Boolean
+
+    /** Forgets the seen ids older than [cutMs]; the history rows are not touched. */
+    suspend fun forgetSeenBefore(cutMs: Long)
 
     /** Deletes the rows that sort before [cutMs]. */
     suspend fun deleteBefore(cutMs: Long)
@@ -61,9 +67,11 @@ internal class DefaultLiveDao(
 
     override fun entries(): Flow<List<LiveEntries>> = live.liveEntries().asFlow().mapToList(dispatchers.io)
 
-    override suspend fun insert(entry: NewLiveEntry): Boolean = withContext(dispatchers.io) {
+    override suspend fun insert(entry: NewLiveEntry, seenAtMs: Long): Boolean = withContext(dispatchers.io) {
         database.transactionWithResult {
+            if (live.countSeen(entry.messageId).awaitAsOne() > 0) return@transactionWithResult false
             if (live.countEntry(entry.messageId).awaitAsOne() > 0) return@transactionWithResult false
+            live.insertSeen(entry.messageId, seenAtMs)
             database.chatQueries.insertLiveChat(entry.atMs)
             live.insertEntry(
                 message_id = entry.messageId,
@@ -79,6 +87,11 @@ internal class DefaultLiveDao(
             )
             true
         }
+    }
+
+    override suspend fun forgetSeenBefore(cutMs: Long) = withContext(dispatchers.io) {
+        live.forgetSeenBefore(cutMs)
+        Unit
     }
 
     override suspend fun deleteBefore(cutMs: Long) = withContext(dispatchers.io) {

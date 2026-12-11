@@ -2,7 +2,26 @@
 -- the one chat of kind LIVE (Chat.sq). kind TEXT: a message, body = its text. kind SYSTEM: body JOINED (sender =
 -- who joined) or LEFT (you left the area, no sender). Never in the Outbox. Retention: §6.4, "Live area history".
 
--- message_id is the LIVE_MESSAGE messageId (16 B) or a random id for a system line; a duplicate is ignored.
+-- Every Live message id this phone has seen, kept for LiveRetention.SEEN_MS whatever the history setting: the mesh
+-- accepts timestamps within ±15 min, so a replay can come up to 30 min after the first copy, also after the history
+-- was cleared (review 2026-12-11 M3 1.2, finding 1).
+CREATE TABLE live_seen (
+    message_id BLOB NOT NULL PRIMARY KEY,
+    seen_at INTEGER NOT NULL
+);
+
+CREATE INDEX live_seen_at ON live_seen(seen_at);
+
+insertSeen:
+INSERT OR IGNORE INTO live_seen(message_id, seen_at) VALUES (?, ?);
+
+countSeen:
+SELECT count(*) FROM live_seen WHERE message_id = ?;
+
+forgetSeenBefore:
+DELETE FROM live_seen WHERE seen_at < ?;
+
+-- message_id is the LIVE_MESSAGE messageId (16 B) or a random id for a system line.
 insertEntry:
 INSERT OR IGNORE INTO message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, kind, body, status,
                               delivered_at, hops, reply_to, sender_name)
