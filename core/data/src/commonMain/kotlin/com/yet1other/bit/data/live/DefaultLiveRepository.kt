@@ -25,7 +25,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -84,26 +84,35 @@ internal class DefaultLiveRepository(
 
     private suspend fun record() {
         var inArea = 0
-        // When the count fell to 0 in this run; before the first fall, the newest row's time stands for it (the app
-        // was not in any area while it was closed).
-        var outSince: Long? = null
-        merge(source.inArea.map(Event::Area), source.incoming.map(Event::Received)).collect { event ->
+        var markedAt = Long.MIN_VALUE
+        suspend fun markInArea(now: Long, force: Boolean) {
+            if (!force && now - markedAt < LiveRetention.IN_AREA_MARK_EVERY_MS) return
+            retention.markInArea(now)
+            markedAt = now
+        }
+        val ticks = flow {
+            while (true) {
+                delay(LiveRetention.IN_AREA_MARK_EVERY_MS)
+                emit(Event.Tick)
+            }
+        }
+        merge(source.inArea.map(Event::Area), source.incoming.map(Event::Received), ticks).collect { event ->
             when (event) {
                 is Event.Area -> {
                     val before = inArea
                     inArea = event.count
                     val now = wall.nowEpochMs()
                     if (before == 0 && inArea > 0) {
-                        val since = outSince ?: live.entries().first().lastOrNull()?.sort_key
-                        if (since != null) retention.onAreaEntered(since, now)
-                        outSince = null
+                        retention.onAreaEntered(now)
+                        markInArea(now, force = true)
                     }
                     if (before > 0 && inArea == 0) {
-                        outSince = now
+                        retention.markLeft(now)
                         insertSystem(LiveKind.LEFT, sender = null)
                     }
                 }
                 is Event.Received -> receive(event.packet)
+                Event.Tick -> if (inArea > 0) markInArea(wall.nowEpochMs(), force = false)
             }
         }
     }
@@ -160,6 +169,9 @@ internal class DefaultLiveRepository(
         data class Area(val count: Int) : Event
 
         class Received(val packet: LiveIncoming) : Event
+
+        /** Once a minute: the "still in the area" mark. */
+        data object Tick : Event
     }
 
     private companion object {

@@ -50,11 +50,25 @@ class LiveRetentionTest {
     fun clearOnLeaveClearsWhenAnAreaStartsAfterMoreThan5MinutesOut() = runTest {
         insert(1, 1)
 
-        retention.onAreaEntered(outSinceMs = 0, nowMs = LiveRetention.CLEAR_AFTER_OUT_MS)
+        retention.markLeft(0)
+
+        retention.onAreaEntered(nowMs = LiveRetention.CLEAR_AFTER_OUT_MS)
         assertEquals(listOf("text 1"), bodies(), "exactly 5 min out keeps it")
 
-        retention.onAreaEntered(outSinceMs = 0, nowMs = LiveRetention.CLEAR_AFTER_OUT_MS + 1)
+        retention.onAreaEntered(nowMs = LiveRetention.CLEAR_AFTER_OUT_MS + 1)
         assertEquals(emptyList(), bodies())
+    }
+
+    @Test
+    fun theNewerMarkCountsAndNoMarkClearsNothing() = runTest {
+        insert(1, 1)
+        retention.onAreaEntered(nowMs = LiveRetention.KEEP_MS)
+        assertEquals(listOf("text 1"), bodies(), "no mark: nothing known")
+
+        retention.markLeft(0)
+        retention.markInArea(LiveRetention.KEEP_MS - 60_000)
+        retention.onAreaEntered(nowMs = LiveRetention.KEEP_MS)
+        assertEquals(listOf("text 1"), bodies(), "in the area a minute ago")
     }
 
     @Test
@@ -62,7 +76,8 @@ class LiveRetentionTest {
         retention.setHistory(LiveHistory.OneDay)
         insert(1, 1)
 
-        retention.onAreaEntered(outSinceMs = 0, nowMs = LiveRetention.KEEP_MS)
+        retention.markLeft(0)
+        retention.onAreaEntered(nowMs = LiveRetention.KEEP_MS)
 
         assertEquals(listOf("text 1"), bodies())
         assertEquals(LiveHistory.OneDay, retention.history.first())

@@ -25,7 +25,10 @@ internal enum class LiveHistory(val value: String) {
  * [LiveHistory.ClearOnLeave] (the default, Ruslan 2026-12-11) the history also goes when you enter an area after
  * more than [CLEAR_AFTER_OUT_MS] out of one: BLE links drop often, and a short gap must not wipe it. The design keeps
  * it readable while you are out of the area ("You can read this history"), so it is not cleared at the moment you
- * leave.
+ * leave. How long the phone was out comes from two persisted marks, never from the history itself (a quiet area
+ * has no new rows): when the count fell to 0 ([markLeft]) and the last time it was known to be above 0
+ * ([markInArea], written at most every [IN_AREA_MARK_EVERY_MS]). After a restart the phone is out of the area until
+ * links come back, so the newer of the two marks is when it was last known in the area.
  */
 @Inject
 internal class LiveRetention(
@@ -44,14 +47,31 @@ internal class LiveRetention(
         live.forgetSeenBefore(nowMs - SEEN_MS)
     }
 
-    /** The in-area count went from 0 to more at [nowMs], after being 0 since [outSinceMs]. */
-    suspend fun onAreaEntered(outSinceMs: Long, nowMs: Long) {
-        if (nowMs - outSinceMs <= CLEAR_AFTER_OUT_MS) return
+    /** The in-area count fell to 0 at [nowMs]. */
+    suspend fun markLeft(nowMs: Long) = settings.put(LEFT_AT, nowMs.toString())
+
+    /** The in-area count is above 0 at [nowMs]. */
+    suspend fun markInArea(nowMs: Long) = settings.put(IN_AREA_AT, nowMs.toString())
+
+    /**
+     * The in-area count went from 0 to more at [nowMs]: clears the history with [LiveHistory.ClearOnLeave] when the
+     * phone was out for more than [CLEAR_AFTER_OUT_MS]. With no mark at all nothing is known, and nothing is cleared.
+     */
+    suspend fun onAreaEntered(nowMs: Long) {
+        val outSince = listOfNotNull(mark(LEFT_AT), mark(IN_AREA_AT)).maxOrNull() ?: return
+        if (nowMs - outSince <= CLEAR_AFTER_OUT_MS) return
         if (history.first() == LiveHistory.ClearOnLeave) live.deleteAll()
     }
 
+    private suspend fun mark(key: String): Long? = settings.value(key).first()?.toLongOrNull()
+
     companion object {
         const val KEY = "live_history"
+        const val LEFT_AT = "live_left_at"
+        const val IN_AREA_AT = "live_in_area_at"
+
+        /** While in an area, the "still in the area" mark is written at most this often. */
+        const val IN_AREA_MARK_EVERY_MS = 60L * 1000
         const val KEEP_MS = 24L * 60 * 60 * 1000
         const val SWEEP_EVERY_MS = 6L * 60 * 60 * 1000
 

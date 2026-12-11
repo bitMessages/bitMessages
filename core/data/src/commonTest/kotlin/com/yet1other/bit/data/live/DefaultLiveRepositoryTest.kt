@@ -4,8 +4,6 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
-import com.yet1other.bit.database.live.LiveKind
-import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.live.LiveAuthor
@@ -259,19 +257,55 @@ class DefaultLiveRepositoryTest {
         repository.close()
     }
 
-    @Test
-    fun atStartTheNewestRowStandsForWhenYouLeft() = runTest {
-        dao.insert(NewLiveEntry(id(1), null, null, LiveKind.TEXT, "last run", null, now - 60_000, null), now - 60_000)
-        val recent = started()
-        area(1)
-        assertEquals(1, recent.entries().first().size, "a restart within 5 min keeps it")
-        recent.close()
-
+    /** Stops [before] and starts a new repository over the same database, as an app restart does. */
+    private fun TestScope.restart(before: DefaultLiveRepository): DefaultLiveRepository {
+        before.close()
         source.inArea.value = 0
-        now += LiveRetention.CLEAR_AFTER_OUT_MS
-        val later = started()
+        return started()
+    }
+
+    @Test
+    fun aRestartInAQuietAreaKeepsTheHistory() = runTest {
+        val first = started()
         area(1)
-        assertEquals(emptyList(), later.entries().first(), "more than 5 min after the newest row")
-        later.close()
+        receive(LiveIncoming.Message(alex, id(1), "the last message", null, now))
+        now += 10 * 60 * 1000
+        advanceTimeBy(10 * 60 * 1000 + 1)
+
+        val second = restart(first)
+        area(1)
+
+        assertEquals(1, second.entries().first().size, "never left: the in-area mark is a minute old at most")
+        second.close()
+    }
+
+    @Test
+    fun leftTenMinutesBeforeARestartThenReEntryClears() = runTest {
+        val first = started()
+        area(1)
+        receive(LiveIncoming.Message(alex, id(1), "old area", null, now))
+        area(0)
+        now += 10 * 60 * 1000
+
+        val second = restart(first)
+        area(1)
+
+        assertEquals(emptyList(), second.entries().first())
+        second.close()
+    }
+
+    @Test
+    fun leftTwoMinutesBeforeARestartThenReEntryKeeps() = runTest {
+        val first = started()
+        area(1)
+        receive(LiveIncoming.Message(alex, id(1), "same area", null, now))
+        area(0)
+        now += 2 * 60 * 1000
+
+        val second = restart(first)
+        area(1)
+
+        assertEquals(2, second.entries().first().size, "the message and the left line")
+        second.close()
     }
 }
