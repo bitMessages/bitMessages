@@ -1,6 +1,7 @@
 # app area notes
 
 ## Decisions
+- 2026-12-11: Live nicknames are FSI/PDI-isolated in the mapper (isolated()), after the data layer stripped the sender's isolates; Model nickname fields carry the isolate, the initial uses the bare name.
 - 2026-12-11: Live area storage = chat kind LIVE + message rows (Live.sq); message gained reply_to and sender_name (nickname of the announce at write time). sender = fingerprint (16 B) for Live rows. Home's chatSummaries lists kind PRIVATE only.
 - 2026-12-11: Live retention (Ruslan): rows older than 1 day go in both modes (sweep at start and every 6 h); Clear on leave (default) clears on re-entering an area only after more than 5 min out (CLEAR_AFTER_OUT_MS), so the history stays readable out of the area and survives BLE gaps. Out-of-area time comes from persisted marks (live_left_at, live_in_area_at at most once a minute), never from the newest row. Setting row key live_history.
 - 2026-12-11: Live message ids stay in live_seen for 30 min whatever the history setting (replay inside the mesh's ±15 min window). Received text and nicknames go through LiveDisplayText (no C0/C1, bidi embeddings/overrides/isolates; LRM/RLM/ALM kept; trimmed; empty text dropped, empty nickname = suffix).
