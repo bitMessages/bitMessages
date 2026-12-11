@@ -21,22 +21,23 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Instant
 
 /**
  * The Live area (C5, ADR-011) over the `message` rows of the LIVE chat and a [LiveSource]. Once [start]ed (with the
- * mesh runtime) it records what the source receives, adds "You left the area" when the in-area count falls to 0, and applies
- * [LiveRetention]. Area changes and received packets are handled one at a time, in the order the source emits them,
- * so a clear on entering an area never removes a message of the new area.
+ * mesh runtime) it records what the source receives, adds "You left the area" when the in-area count falls to 0,
+ * and applies [LiveRetention]. It records from the source's one ordered event stream, one event at a time, so a clear on
+ * entering an area never removes a message of the new area.
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -52,24 +53,42 @@ internal class DefaultLiveRepository(
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
     private val started = MutableStateFlow(false)
 
-    override val area: Flow<LiveArea> = source.inArea.map(::LiveArea)
+    /** The in-area count from the last [LiveEvent.AreaChanged] recorded: what Send and the screen go by. */
+    private val inAreaNow = MutableStateFlow(0)
+
+    override val area: Flow<LiveArea> = inAreaNow.map(::LiveArea)
+
+    /** Recording state, touched under [lock] by the event collector and the once-a-minute mark. */
+    private val lock = Mutex()
+    private var inArea = 0
+    private var markedAt = Long.MIN_VALUE
 
     override fun start() {
         if (!started.compareAndSet(expect = false, update = true)) return
+        // Undispatched: the collector is subscribed to the source's events before start() returns.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            source.events.collect { event -> lock.withLock { record(event) } }
+        }
         scope.launch {
             while (true) {
                 retention.sweep(wall.nowEpochMs())
                 delay(LiveRetention.SWEEP_EVERY_MS)
             }
         }
-        scope.launch { record() }
+        // The "still in the area" mark: its own loop, so it never reorders the source's events.
+        scope.launch {
+            while (true) {
+                delay(LiveRetention.IN_AREA_MARK_EVERY_MS)
+                lock.withLock { if (inArea > 0) markInArea(wall.nowEpochMs(), force = false) }
+            }
+        }
     }
 
     override fun entries(): Flow<List<LiveEntry>> = live.entries().map { rows -> rows.mapNotNull { it.toDomain() } }
 
     override suspend fun send(text: String, replyTo: MessageKey?): LiveSendResult {
         val body = LiveText.normalize(text) ?: return LiveSendResult.Invalid
-        if (source.inArea.value == 0) return LiveSendResult.OutOfArea
+        if (inAreaNow.value == 0) return LiveSendResult.OutOfArea
         val id = random.next(MESSAGE_ID_SIZE)
         val reply = replyTo?.let { idOf(it.value) }
         val now = wall.nowEpochMs()
@@ -82,46 +101,37 @@ internal class DefaultLiveRepository(
     /** For tests: stops recording. The app keeps the repository for its whole life. */
     fun close() = scope.cancel()
 
-    private suspend fun record() {
-        var inArea = 0
-        var markedAt = Long.MIN_VALUE
-        suspend fun markInArea(now: Long, force: Boolean) {
-            if (!force && now - markedAt < LiveRetention.IN_AREA_MARK_EVERY_MS) return
-            retention.markInArea(now)
-            markedAt = now
-        }
-        val ticks = flow {
-            while (true) {
-                delay(LiveRetention.IN_AREA_MARK_EVERY_MS)
-                emit(Event.Tick)
-            }
-        }
-        merge(source.inArea.map(Event::Area), source.incoming.map(Event::Received), ticks).collect { event ->
-            when (event) {
-                is Event.Area -> {
-                    val before = inArea
-                    inArea = event.count
-                    val now = wall.nowEpochMs()
-                    if (before == 0 && inArea > 0) {
-                        retention.onAreaEntered(now)
-                        markInArea(now, force = true)
-                    }
-                    if (before > 0 && inArea == 0) {
-                        retention.markLeft(now)
-                        insertSystem(LiveKind.LEFT, sender = null)
-                    }
+    private suspend fun record(event: LiveEvent) {
+        when (event) {
+            is LiveEvent.AreaChanged -> {
+                val before = inArea
+                inArea = event.inArea
+                inAreaNow.value = inArea
+                val now = wall.nowEpochMs()
+                if (before == 0 && inArea > 0) {
+                    retention.onAreaEntered(now)
+                    markInArea(now, force = true)
                 }
-                is Event.Received -> receive(event.packet)
-                Event.Tick -> if (inArea > 0) markInArea(wall.nowEpochMs(), force = false)
+                if (before > 0 && inArea == 0) {
+                    retention.markLeft(now)
+                    insertSystem(LiveKind.LEFT, sender = null)
+                }
             }
+            is LiveEvent.Received -> receive(event)
         }
     }
 
-    private suspend fun receive(packet: LiveIncoming) {
+    private suspend fun markInArea(now: Long, force: Boolean) {
+        if (!force && now - markedAt < LiveRetention.IN_AREA_MARK_EVERY_MS) return
+        retention.markInArea(now)
+        markedAt = now
+    }
+
+    private suspend fun receive(packet: LiveEvent.Received) {
         if (packet.sender.fingerprint.size != FINGERPRINT_SIZE) return
         val sender = packet.sender.forDisplay()
         when (packet) {
-            is LiveIncoming.Message -> {
+            is LiveEvent.Message -> {
                 if (packet.messageId.size != MESSAGE_ID_SIZE || LiveText.normalize(packet.text) == null) return
                 val text = LiveDisplayText.message(packet.text) ?: return
                 val now = wall.nowEpochMs()
@@ -140,7 +150,7 @@ internal class DefaultLiveRepository(
                     seenAtMs = now,
                 )
             }
-            is LiveIncoming.Joined -> insertSystem(LiveKind.JOINED, sender)
+            is LiveEvent.Joined -> insertSystem(LiveKind.JOINED, sender)
         }
     }
 
@@ -164,15 +174,6 @@ internal class DefaultLiveRepository(
     /** The announced nickname made safe to show; one with nothing visible left reads as the suffix ("B71C"). */
     private fun LiveSender.forDisplay(): LiveSender =
         LiveSender(fingerprint, LiveDisplayText.nickname(nickname) ?: fingerprint.toHex().take(4).uppercase())
-
-    private sealed interface Event {
-        data class Area(val count: Int) : Event
-
-        class Received(val packet: LiveIncoming) : Event
-
-        /** Once a minute: the "still in the area" mark. */
-        data object Tick : Event
-    }
 
     private companion object {
         const val MESSAGE_ID_SIZE = 16

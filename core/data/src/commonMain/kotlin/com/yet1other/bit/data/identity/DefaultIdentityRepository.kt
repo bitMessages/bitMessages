@@ -62,7 +62,7 @@ internal class DefaultIdentityRepository(
                 state is IdentityState.Ready && permission == BluetoothPermission.Granted
             }.collect { ready ->
                 if (ready) {
-                    // Live recording first, so it listens before the mesh delivers anything.
+                    // Live recording first: start() returns subscribed to the source, so it hears what the mesh delivers.
                     live.start()
                     runtime.start()
                 }
