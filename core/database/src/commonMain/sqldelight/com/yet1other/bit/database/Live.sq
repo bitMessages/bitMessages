@@ -1,0 +1,26 @@
+-- The Live area (C5, ADR-011): public, signed broadcasts and the area's system lines, in the `message` table under
+-- the one chat of kind LIVE (Chat.sq). kind TEXT: a message, body = its text. kind SYSTEM: body JOINED (sender =
+-- who joined) or LEFT (you left the area, no sender). Never in the Outbox. Retention: §6.4, "Live area history".
+
+-- message_id is the LIVE_MESSAGE messageId (16 B) or a random id for a system line; a duplicate is ignored.
+insertEntry:
+INSERT OR IGNORE INTO message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, kind, body, status,
+                              delivered_at, hops, reply_to, sender_name)
+SELECT ?, chat_id, ?, 0, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ? FROM chat WHERE kind = 'LIVE';
+
+countEntry:
+SELECT count(*) FROM message WHERE message_id = ?;
+
+-- Oldest first; ties by id (a burst in one millisecond keeps a stable order).
+liveEntries:
+SELECT m.message_id, m.sender, m.sender_name, m.kind, m.body, m.reply_to, m.sort_key
+FROM message m JOIN chat c ON c.chat_id = m.chat_id
+WHERE c.kind = 'LIVE'
+ORDER BY m.sort_key, m.message_id;
+
+-- The 1-day rule: everything that sorts before the cut.
+deleteBefore:
+DELETE FROM message WHERE sort_key < ? AND chat_id IN (SELECT chat_id FROM chat WHERE kind = 'LIVE');
+
+deleteAll:
+DELETE FROM message WHERE chat_id IN (SELECT chat_id FROM chat WHERE kind = 'LIVE');

@@ -1,5 +1,8 @@
 -- Messages (architecture §6.1). message_id is the 16-byte end-to-end id, stable across retries (ADR-009).
 -- status: own messages QUEUED / SENDING / SENT / DELIVERED (§4.3, M1 states); incoming RECEIVED.
+-- Live area rows (chat kind LIVE, Live.sq): sender = the author's fingerprint (16 B), sender_name = the nickname
+-- of their signed ANNOUNCE when the row was written, kind TEXT or SYSTEM, sender_seq 0. M3 changed the schema in
+-- place: no build has gone to an outside tester yet (ADR-027).
 CREATE TABLE message (
     message_id BLOB NOT NULL PRIMARY KEY,
     chat_id INTEGER NOT NULL REFERENCES chat(chat_id),
@@ -12,7 +15,9 @@ CREATE TABLE message (
     body TEXT NOT NULL,
     status TEXT NOT NULL,
     delivered_at INTEGER,
-    hops INTEGER
+    hops INTEGER,
+    reply_to BLOB,
+    sender_name TEXT
 );
 
 CREATE INDEX message_chat_sort ON message(chat_id, sort_key);
