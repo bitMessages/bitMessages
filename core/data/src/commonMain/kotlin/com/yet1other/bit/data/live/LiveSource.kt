@@ -14,8 +14,16 @@ import kotlinx.coroutines.flow.emptyFlow
  * - [events] is ONE stream in arrival order: in-area changes and the packets received under them, so a message of
  *   a peer comes after the [LiveEvent.AreaChanged] that counts that peer. The repository records only from it.
  * - [events] carries only packets whose signature checked out against the sender's announced signing key, inside
- *   the 15-minute window, after dedup; never this phone's own broadcasts. A hot stream may drop what arrives
- *   before its first collector; [LiveRecording.start] subscribes before it returns.
+ *   the 15-minute window, after dedup; never this phone's own broadcasts.
+ * - [events] suspends its producer when the collector is busy and never drops an event: a dropped
+ *   [LiveEvent.AreaChanged] leaves the count wrong until the next change, a dropped packet is lost. So no
+ *   `SharedFlow` with `BufferOverflow.DROP_OLDEST`/`DROP_LATEST`, no `conflate`.
+ * - [LiveRecording.start] collects [events] undispatched, so it is subscribed when it returns, before the mesh
+ *   starts. That holds only if nothing between the hot source and the collect launches a coroutine: no `buffer`,
+ *   `flowOn`, `channelFlow` or `shareIn` with a lazy start in the adapter (re-review R3). Plain `map`/`filter` over a
+ *   `SharedFlow` are fine.
+ * - The adapter carries the `startReturnsSubscribedToTheSource` test from `DefaultLiveRepositoryTest`, run against
+ *   its real stream.
  * - [broadcast] signs and hands the message to every Ready link; true when at least one link took it.
  */
 interface LiveSource {
