@@ -11,7 +11,10 @@ package com.yet1other.bit.data.live
  *   characters next to them (punctuation, digits, spaces), and right-to-left writers use them so that "!" or "123"
  *   lands on the right side of Arabic or Hebrew text. Removing them would misplace that punctuation;
  * - right-to-left letters are never touched;
- * - the result is trimmed; a result with nothing but marks and spaces means no text.
+ * - the result is trimmed; a result with nothing visible means no text: only spaces and the default-ignorable code
+ *   points of [invisible] (zero-width space, word joiner, the bidi marks, variation selectors, the Hangul fillers,
+ *   the braille blank and the like, review 2026-12-11 M3 1.4 finding 3). They are kept inside visible text, as
+ *   typed; the Live mapper drops them only to compare nicknames.
  */
 internal object LiveDisplayText {
 
@@ -32,10 +35,35 @@ internal object LiveDisplayText {
                 }
             }
         }.trim()
-        return text.takeUnless { it.all { c -> c.isWhitespace() || c.isBidiMark() } }
+        return text.takeIf { it.hasVisible() }
     }
 
     private fun Char.isBidiControl(): Boolean = this in '\u202A'..'\u202E' || this in '\u2066'..'\u2069'
 
-    private fun Char.isBidiMark(): Boolean = this == '\u200E' || this == '\u200F' || this == '\u061C'
+    private fun String.hasVisible(): Boolean {
+        var i = 0
+        while (i < length) {
+            val high = this[i]
+            val cp = if (high.isHighSurrogate() && i + 1 < length && this[i + 1].isLowSurrogate()) {
+                0x10000 + ((high.code - 0xD800) shl 10) + (this[i + 1].code - 0xDC00)
+            } else {
+                high.code
+            }
+            i += if (cp >= 0x10000) 2 else 1
+            if (!high.isWhitespace() && !invisible(cp)) return true
+        }
+        return false
+    }
+
+    /**
+     * Unicode's Default_Ignorable_Code_Point (ICU 79, Unicode 18), plus U+2800 BRAILLE PATTERN BLANK, which renders
+     * as nothing but is a symbol. They render as nothing, so a name made of them looks empty.
+     */
+    fun invisible(cp: Int): Boolean = INVISIBLE.any { cp in it }
+
+    private val INVISIBLE = listOf(
+        0x00AD..0x00AD, 0x034F..0x034F, 0x061C..0x061C, 0x115F..0x1160, 0x17B4..0x17B5, 0x180B..0x180F,
+        0x200B..0x200F, 0x202A..0x202E, 0x2060..0x206F, 0x2800..0x2800, 0x3164..0x3164, 0xFE00..0xFE0F,
+        0xFEFF..0xFEFF, 0xFFA0..0xFFA0, 0xFFF0..0xFFF8, 0x1BCA0..0x1BCA3, 0x1D173..0x1D17A, 0xE0000..0xE0FFF,
+    )
 }

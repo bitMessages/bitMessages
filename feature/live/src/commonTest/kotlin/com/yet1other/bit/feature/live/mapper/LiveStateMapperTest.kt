@@ -58,6 +58,30 @@ class LiveStateMapperTest {
         assertEquals(listOf("#B71C", null, "#A04E"), shared.map { it.author.fingerprintSuffix })
     }
 
+    private fun suffixesOf(vararg names: String): List<String?> {
+        val authors = names.mapIndexed { i, name ->
+            LiveAuthor(PeerKey("e0e0${i}0"), name, colorIndex = i, fingerprintSuffix = "E0E$i")
+        }
+        val entries = (listOf(ALEX) + authors).mapIndexed { i, author -> message("m$i", author) }
+        return State(*entries.toTypedArray()).messages().filterIsInstance<Message.Incoming>()
+            .map { it.author.fingerprintSuffix }
+    }
+
+    @Test
+    fun invisibleCharactersDoNotMakeANameLookUnique() {
+        // Review 2026-12-11 M3 1.4, finding 3: each of these renders as "Alex".
+        for (impostor in listOf("Alex\u200E", "Alex\u200B", "Alex\u2060", "A\uFEFFlex", "Alex\uFE0F", "\u00ADAlex")) {
+            assertEquals(listOf("#B71C", "#E0E0"), suffixesOf(impostor), impostor)
+        }
+    }
+
+    @Test
+    fun spacesAndCaseDoNotMakeANameLookUnique() {
+        assertEquals(listOf("#B71C", "#E0E0"), suffixesOf(" ALEX "))
+        assertEquals(listOf(null, null), suffixesOf("Alexa"))
+        assertEquals("al ex", nameKey("Al \u200B  Ex"))
+    }
+
     @Test
     fun aJoinedLineCountsForTheSuffix() {
         val state = State(LiveEntry.Joined(MessageKey("j"), Instant.fromEpochMilliseconds(0), otherAlex), message("a"))

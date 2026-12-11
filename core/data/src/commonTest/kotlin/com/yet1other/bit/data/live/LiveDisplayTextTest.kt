@@ -56,6 +56,22 @@ class LiveDisplayTextTest {
     }
 
     @Test
+    fun onlyInvisibleCharactersIsNoText() {
+        assertNull(LiveDisplayText.nickname("\u3164"), "Hangul filler")
+        assertNull(LiveDisplayText.nickname("\u2800\u2800"), "braille blank")
+        assertNull(LiveDisplayText.nickname("\u200B \u2060\uFEFF"), "zero-width space, word joiner, BOM")
+        assertNull(LiveDisplayText.nickname("\uDB40\uDC20\uFE0F"), "a tag character and a variation selector")
+        assertNull(LiveDisplayText.message("\u00AD\u115F"))
+    }
+
+    @Test
+    fun invisibleCharactersInsideAVisibleNameAreKeptForDisplay() {
+        // The shown text stays as typed; the mapper drops them only to compare names (finding 3).
+        assertEquals("Alex\u200B", LiveDisplayText.nickname("Alex\u200B"))
+        assertEquals("Alex\u2060", LiveDisplayText.nickname("Alex\u2060"))
+    }
+
+    @Test
     fun ordinaryTextIsKept() {
         assertEquals("Привет 👋 #4", LiveDisplayText.message("  Привет 👋 #4 "))
     }
