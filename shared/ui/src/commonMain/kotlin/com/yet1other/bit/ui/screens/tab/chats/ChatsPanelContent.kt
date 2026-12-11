@@ -14,12 +14,13 @@ import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chats_no_selection
 import com.yet1other.bit.ui.screens.chat.ChatContent
+import com.yet1other.bit.ui.screens.live.LiveContent
 import com.yet1other.bit.ui.screens.profile.ProfileContent
 import com.yet1other.bit.ui.screens.tab.main.PanelPlaceholder
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Chats tab: the list (Home), the open chat and the peer's profile. On one pane each covers the one before; on
+ * The Chats tab: the list (Home), the open chat or the Live area, and the peer's profile. On one pane each covers the one before; on
  * two panes the list and the chat are side by side at 40/60 (the profile then sits beside the chat). Back closes
  * the profile first, then the chat, with the predictive back animation.
  */
@@ -36,10 +37,15 @@ fun ChatsPanelContent(
         mainChild = {
             ChatsContent(
                 component = it.instance,
-                selected = if (twoPanes) panels.details?.instance?.id else null,
+                selected = if (twoPanes) (panels.details?.instance as? ChatsPanelComponent.Details.Chat)?.id else null,
             )
         },
-        detailsChild = { ChatContent(component = it.instance.component, showBack = !twoPanes) },
+        detailsChild = {
+            when (val details = it.instance) {
+                is ChatsPanelComponent.Details.Chat -> ChatContent(component = details.component, showBack = !twoPanes)
+                is ChatsPanelComponent.Details.Live -> LiveContent(component = details.component, showBack = !twoPanes)
+            }
+        },
         extraChild = { ProfileContent(component = it.instance.component, modifier = Modifier) },
         modifier = modifier,
         secondPanelPlaceholder = { PanelPlaceholder(stringResource(Res.string.chats_no_selection)) },

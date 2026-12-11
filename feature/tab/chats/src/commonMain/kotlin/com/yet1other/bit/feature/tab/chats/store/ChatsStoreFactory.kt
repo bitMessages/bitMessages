@@ -8,6 +8,7 @@ import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.live.LiveRepository
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
@@ -16,12 +17,17 @@ internal class ChatsStoreFactory(
     private val storeFactory: StoreFactory,
     private val chats: ChatRepository,
     private val bluetooth: BluetoothAccess,
+    private val live: LiveRepository,
 ) {
     fun create(): ChatsStore =
         object : ChatsStore, Store<ChatsStore.Intent, ChatsStore.State, Nothing> by storeFactory.create(
             name = "ChatsStore",
             initialState = ChatsStore.State(permission = bluetooth.permission.value),
-            bootstrapper = SimpleBootstrapper(ChatsStore.Action.ObserveChats, ChatsStore.Action.ObservePermission),
+            bootstrapper = SimpleBootstrapper(
+                ChatsStore.Action.ObserveChats,
+                ChatsStore.Action.ObservePermission,
+                ChatsStore.Action.ObserveLiveArea,
+            ),
             executorFactory = ::ExecutorImpl,
             reducer = ReducerImpl,
         ) {}
@@ -36,6 +42,9 @@ internal class ChatsStoreFactory(
 
                 ChatsStore.Action.ObservePermission ->
                     scope.launch { bluetooth.permission.collect { dispatch(ChatsStore.Msg.PermissionChanged(it)) } }
+
+                ChatsStore.Action.ObserveLiveArea ->
+                    scope.launch { live.area.collect { dispatch(ChatsStore.Msg.LiveAreaChanged(it.inArea)) } }
             }
         }
 
@@ -66,6 +75,7 @@ internal class ChatsStoreFactory(
                 is ChatsStore.Msg.QueryChanged -> copy(query = msg.query)
                 is ChatsStore.Msg.SectionToggled ->
                     copy(collapsed = if (msg.kind in collapsed) collapsed - msg.kind else collapsed + msg.kind)
+                is ChatsStore.Msg.LiveAreaChanged -> copy(liveInArea = msg.inArea)
             }
     }
 }

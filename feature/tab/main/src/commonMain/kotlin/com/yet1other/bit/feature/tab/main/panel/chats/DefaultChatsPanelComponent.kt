@@ -10,6 +10,7 @@ import com.arkivanov.decompose.router.panels.setMode
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.live.LiveComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent.Details
@@ -23,20 +24,26 @@ internal class DefaultChatsPanelComponent(
     private val chats: ChatsComponent.Factory,
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
+    private val live: LiveComponent.Factory,
 ) : ChatsPanelComponent, ComponentContext by componentContext {
 
-    private val navigation = PanelsNavigation<Unit, ChatConfig, ProfileConfig>()
+    private val navigation = PanelsNavigation<Unit, DetailsConfig, ProfileConfig>()
 
     override val panels: Value<ChildPanels<*, ChatsComponent, *, Details, *, Extra>> =
         childPanels(
             source = navigation,
-            serializers = Triple(Unit.serializer(), ChatConfig.serializer(), ProfileConfig.serializer()),
+            serializers = Triple(Unit.serializer(), DetailsConfig.serializer(), ProfileConfig.serializer()),
             initialPanels = { Panels(main = Unit) },
             handleBackButton = true,
             mainFactory = { _, context -> chats(context, ::onChatsOutput) },
             detailsFactory = { config, context ->
-                val id = ChatId(config.chatId)
-                Details(id, chat(context, id, ::onChatOutput))
+                when (config) {
+                    is DetailsConfig.Chat -> {
+                        val id = ChatId(config.chatId)
+                        Details.Chat(id, chat(context, id, ::onChatOutput))
+                    }
+                    DetailsConfig.Live -> Details.Live(live(context, ::onLiveOutput))
+                }
             },
             extraFactory = { config, context ->
                 val id = ChatId(config.chatId)
@@ -47,6 +54,7 @@ internal class DefaultChatsPanelComponent(
     private fun onChatsOutput(output: ChatsComponent.Output) {
         when (output) {
             is ChatsComponent.Output.OpenChat -> openChat(output.id)
+            ChatsComponent.Output.OpenLiveArea -> openLiveArea()
         }
     }
 
@@ -54,6 +62,17 @@ internal class DefaultChatsPanelComponent(
         when (output) {
             ChatComponent.Output.Back -> onBackClicked()
             is ChatComponent.Output.OpenProfile -> openProfile(output.chat)
+        }
+    }
+
+    private fun onLiveOutput(output: LiveComponent.Output) {
+        when (output) {
+            LiveComponent.Output.Back -> onBackClicked()
+            // Message privately: the peer's chat takes the Live area's place.
+            is LiveComponent.Output.OpenChat -> openChat(output.chat)
+            // View profile: over the peer's chat, so back from the profile lands in that chat.
+            is LiveComponent.Output.OpenProfile ->
+                navigate { it.copy(details = DetailsConfig.Chat(output.chat.value), extra = ProfileConfig(output.chat.value)) }
         }
     }
 
@@ -70,18 +89,26 @@ internal class DefaultChatsPanelComponent(
     override fun onBackClicked() =
         navigate { if (it.extra != null) it.copy(extra = null) else it.copy(details = null) }
 
-    override fun openChat(id: ChatId) = navigate { it.copy(details = ChatConfig(id.value), extra = null) }
+    override fun openChat(id: ChatId) = navigate { it.copy(details = DetailsConfig.Chat(id.value), extra = null) }
+
+    override fun openLiveArea() = navigate { it.copy(details = DetailsConfig.Live, extra = null) }
 
     override fun openProfile(chat: ChatId) = navigate { it.copy(extra = ProfileConfig(chat.value)) }
 
     private fun navigate(
-        transform: (Panels<Unit, ChatConfig, ProfileConfig>) -> Panels<Unit, ChatConfig, ProfileConfig>,
+        transform: (Panels<Unit, DetailsConfig, ProfileConfig>) -> Panels<Unit, DetailsConfig, ProfileConfig>,
     ) {
         navigation.navigate(transform) { _, _ -> }
     }
 
     @Serializable
-    private data class ChatConfig(val chatId: Long)
+    private sealed interface DetailsConfig {
+        @Serializable
+        data class Chat(val chatId: Long) : DetailsConfig
+
+        @Serializable
+        data object Live : DetailsConfig
+    }
 
     @Serializable
     private data class ProfileConfig(val chatId: Long)
@@ -92,7 +119,8 @@ internal class DefaultChatsPanelComponentFactory(
     private val chats: ChatsComponent.Factory,
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
+    private val live: LiveComponent.Factory,
 ) : ChatsPanelComponent.Factory {
     override fun invoke(componentContext: ComponentContext): ChatsPanelComponent =
-        DefaultChatsPanelComponent(componentContext, chats, chat, profile)
+        DefaultChatsPanelComponent(componentContext, chats, chat, profile, live)
 }

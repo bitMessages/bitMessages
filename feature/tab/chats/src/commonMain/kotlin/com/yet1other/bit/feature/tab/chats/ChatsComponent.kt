@@ -16,7 +16,7 @@ import kotlinx.datetime.LocalDate
  *
  * The Model carries capabilities: [Model.actions] (swipe, long-press selection and the rows' custom actions),
  * [Model.fab], [Model.liveArea] and [Model.archived] hold only what the domain supports. The Default shows the
- * private chats, search and the network chip; pin, mute, archive and delete, groups and the Live area (M3, M6),
+ * private chats, search, the network chip and the Live area row; pin, mute, archive and delete, groups (M6),
  * and the FAB items (New chat M3, New group M6, Scan QR code M5) come with their milestones.
  * [PreviewChatsComponent] draws every state of the design.
  */
@@ -69,7 +69,7 @@ interface ChatsComponent {
     data class Model(
         val query: String,
         val network: NetworkChip,
-        /** The Live area row; null until the Live area exists (M3). */
+        /** The Live area row; null until the Live area reports its count. */
         val liveArea: LiveArea?,
         /** In this order: Pinned, Private, Local groups, Recent / Out of range. Empty sections are left out. */
         val sections: List<Section>,
@@ -196,6 +196,9 @@ interface ChatsComponent {
 
     sealed interface Output {
         data class OpenChat(val id: ChatId) : Output
+
+        /** The Live area row, or "Open live area" on the empty list. */
+        data object OpenLiveArea : Output
     }
 
     fun interface Factory {
