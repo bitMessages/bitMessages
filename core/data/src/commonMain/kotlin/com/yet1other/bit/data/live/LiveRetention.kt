@@ -1,0 +1,53 @@
+package com.yet1other.bit.data.live
+
+import com.yet1other.bit.database.live.LiveDao
+import com.yet1other.bit.database.setting.SettingDao
+import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+/**
+ * The "Live area history" setting (C10 Chats and media; architecture §6.4), one `setting` row. Not in the domain
+ * yet: C10 cannot change it until `SettingsRepository` offers it, so it stays [ClearOnLeave].
+ */
+internal enum class LiveHistory(val value: String) {
+    /** The history of an area goes when you are in an area again after you left it. */
+    ClearOnLeave("clear_on_leave"),
+
+    /** Kept for one day, across areas. */
+    OneDay("one_day"),
+}
+
+/**
+ * The Live area retention (§6.4: "cleared on leaving the area, or after 1 day"). Every row older than one day goes,
+ * with either choice: the sweep runs at start and every [SWEEP_EVERY_MS] while the app runs. With
+ * [LiveHistory.ClearOnLeave] the history also goes when you enter an area after leaving one; the design keeps it
+ * readable while you are out of the area ("You can read this history"), so it is not cleared at the moment you
+ * leave. A start counts as entering after leaving: the app was not in any area while it was closed.
+ */
+@Inject
+internal class LiveRetention(
+    private val live: LiveDao,
+    private val settings: SettingDao,
+) {
+    val history: Flow<LiveHistory> = settings.value(KEY).map { value ->
+        LiveHistory.entries.firstOrNull { it.value == value } ?: LiveHistory.ClearOnLeave
+    }
+
+    suspend fun setHistory(history: LiveHistory) = settings.put(KEY, history.value)
+
+    /** Deletes the rows older than one day before [nowMs]. */
+    suspend fun sweep(nowMs: Long) = live.deleteBefore(nowMs - KEEP_MS)
+
+    /** The in-area count went from 0 to more: a new area starts. */
+    suspend fun onAreaEntered() {
+        if (history.first() == LiveHistory.ClearOnLeave) live.deleteAll()
+    }
+
+    companion object {
+        const val KEY = "live_history"
+        const val KEEP_MS = 24L * 60 * 60 * 1000
+        const val SWEEP_EVERY_MS = 6L * 60 * 60 * 1000
+    }
+}

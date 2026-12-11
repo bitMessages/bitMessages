@@ -1,0 +1,57 @@
+package com.yet1other.bit.data.live
+
+import com.yet1other.bit.database.live.LiveKind
+import com.yet1other.bit.database.live.NewLiveEntry
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class LiveRetentionTest {
+
+    private val dao = FakeLiveDao()
+    private val retention = LiveRetention(dao, FakeSettingDao())
+
+    private suspend fun insert(n: Int, atMs: Long) {
+        dao.insert(NewLiveEntry(ByteArray(16) { n.toByte() }, null, null, LiveKind.TEXT, "text $n", null, atMs, null))
+    }
+
+    private suspend fun bodies() = dao.entries().first().map { it.body }
+
+    @Test
+    fun theDefaultIsClearOnLeave() = runTest {
+        assertEquals(LiveHistory.ClearOnLeave, retention.history.first())
+    }
+
+    @Test
+    fun theSweepDropsWhatIsOlderThanOneDay() = runTest {
+        val now = 10 * LiveRetention.KEEP_MS
+        insert(1, now - LiveRetention.KEEP_MS - 1)
+        insert(2, now - LiveRetention.KEEP_MS)
+        insert(3, now)
+
+        retention.sweep(now)
+
+        assertEquals(listOf("text 2", "text 3"), bodies())
+    }
+
+    @Test
+    fun clearOnLeaveClearsWhenAnAreaStarts() = runTest {
+        insert(1, 1)
+
+        retention.onAreaEntered()
+
+        assertEquals(emptyList(), bodies())
+    }
+
+    @Test
+    fun oneDayKeepsTheHistoryAcrossAreas() = runTest {
+        retention.setHistory(LiveHistory.OneDay)
+        insert(1, 1)
+
+        retention.onAreaEntered()
+
+        assertEquals(listOf("text 1"), bodies())
+        assertEquals(LiveHistory.OneDay, retention.history.first())
+    }
+}
