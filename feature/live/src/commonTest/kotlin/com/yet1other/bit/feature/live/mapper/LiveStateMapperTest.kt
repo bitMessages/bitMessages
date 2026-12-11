@@ -76,6 +76,14 @@ class LiveStateMapperTest {
     }
 
     @Test
+    fun lookAlikeLettersFromOtherScriptsDoNotMakeANameLookUnique() {
+        // Ruslan: compared by the UTS #39 confusable skeleton after NFKC.
+        for (impostor in listOf("\u0410lex", "\u0391lex", "\uFF21\uFF4C\uFF45\uFF58")) {
+            assertEquals(listOf("#B71C", "#E0E0"), suffixesOf(impostor), impostor)
+        }
+    }
+
+    @Test
     fun spacesAndCaseDoNotMakeANameLookUnique() {
         assertEquals(listOf("#B71C", "#E0E0"), suffixesOf(" ALEX "))
         assertEquals(listOf(null, null), suffixesOf("Alexa"))

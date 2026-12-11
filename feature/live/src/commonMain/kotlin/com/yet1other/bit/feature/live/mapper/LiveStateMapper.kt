@@ -98,42 +98,5 @@ internal fun sharedNicknames(entries: List<LiveEntry>): Set<String> {
  */
 internal fun isolated(nickname: String): String = "\u2068$nickname\u2069"
 
-/**
- * What a reader sees of a nickname, for comparing: without the invisible characters (zero-width space, word joiner,
- * the bidi marks, variation selectors, fillers: review 2026-12-11 M3 1.4 finding 3), with inner spaces collapsed,
- * outer spaces trimmed and case folded. "Alex", "alex " and "Alex" + U+200B are one name.
- */
-internal fun nameKey(nickname: String): String {
-    val visible = buildString(nickname.length) {
-        var i = 0
-        while (i < nickname.length) {
-            val cp = nickname.codePointAt(i)
-            val size = if (cp >= 0x10000) 2 else 1
-            if (!invisible(cp)) append(nickname, i, i + size)
-            i += size
-        }
-    }
-    return visible.trim().split(WHITESPACE).joinToString(" ").lowercase()
-}
-
-private val WHITESPACE = Regex("\\s+")
-
-internal fun String.codePointAt(index: Int): Int {
-    val high = this[index]
-    if (high.isHighSurrogate() && index + 1 < length && this[index + 1].isLowSurrogate()) {
-        return 0x10000 + ((high.code - 0xD800) shl 10) + (this[index + 1].code - 0xDC00)
-    }
-    return high.code
-}
-
-/**
- * Unicode's Default_Ignorable_Code_Point (ICU 79, Unicode 18) plus U+2800 BRAILLE PATTERN BLANK: they render as
- * nothing. The same list as the data layer's `LiveDisplayText`, which decides that a name made of them is empty.
- */
-internal fun invisible(cp: Int): Boolean = INVISIBLE.any { cp in it }
-
-private val INVISIBLE = listOf(
-    0x00AD..0x00AD, 0x034F..0x034F, 0x061C..0x061C, 0x115F..0x1160, 0x17B4..0x17B5, 0x180B..0x180F,
-    0x200B..0x200F, 0x202A..0x202E, 0x2060..0x206F, 0x2800..0x2800, 0x3164..0x3164, 0xFE00..0xFE0F,
-    0xFEFF..0xFEFF, 0xFFA0..0xFFA0, 0xFFF0..0xFFF8, 0x1BCA0..0x1BCA3, 0x1D173..0x1D17A, 0xE0000..0xE0FFF,
-)
+/** See [NameSkeleton]. */
+internal fun nameKey(nickname: String): String = NameSkeleton.of(nickname)
