@@ -5,9 +5,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
- * The seam between the Live area's storage ([DefaultLiveRepository]) and the mesh. `core:messaging` will provide
- * the real source (M3 1.2 and 1.3: ANNOUNCE and LIVE_MESSAGE, signed and verified); until then
- * [NoLiveSource] is bound: never in an area, nothing received, nothing sent.
+ * The app's internal port between the Live area's storage ([DefaultLiveRepository]) and the mesh. It stays in
+ * `core:data`: `core:messaging` (M3 1.3) exposes an ordered live stream and a broadcast in its own types, and an
+ * adapter here implements this interface over them (`core:data` already depends on `core:messaging`, so there is no
+ * cycle). Until then [NoLiveSource] is bound: never in an area, nothing received, nothing sent.
  *
  * What the repository expects from an implementation:
  * - [events] is ONE stream in arrival order: in-area changes and the packets received under them, so a message of
