@@ -9,6 +9,7 @@ import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.live.LiveComponent.Menu
 import com.yet1other.bit.feature.live.LiveComponent.Output
+import com.yet1other.bit.feature.live.mapper.isolated
 import com.yet1other.bit.feature.live.menu.message.DefaultMessageMenuComponentFactory
 import com.yet1other.bit.feature.live.menu.message.MessageMenuComponent.Action
 import com.yet1other.bit.feature.live.store.FakeLiveRepository
@@ -63,7 +64,7 @@ class LiveComponentTest {
         component.onMessageLongPressed(MessageKey("a"))
         val menu = messageMenu()
         assertEquals(listOf(Action.Reply, Action.Copy), menu.model.value.actions)
-        assertEquals("Alex", menu.model.value.from)
+        assertEquals(isolated("Alex"), menu.model.value.from)
 
         menu.onActionClicked(Action.Reply)
 

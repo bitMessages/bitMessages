@@ -40,7 +40,7 @@ class LiveStateMapperTest {
         val (incoming, outgoing) = state.messages()
 
         assertIs<Message.Incoming>(incoming)
-        assertEquals("Alex", incoming.author.nickname)
+        assertEquals(isolated("Alex"), incoming.author.nickname)
         assertEquals("A", incoming.author.initial)
         assertEquals(6, incoming.author.colorIndex)
         assertFalse(incoming.author.verified, "verified comes with M5")
@@ -64,7 +64,7 @@ class LiveStateMapperTest {
 
         val messages = state.messages()
 
-        assertEquals(Message.Event(MessageKey("j"), LiveEvent.Joined("alex ")), messages[0])
+        assertEquals(Message.Event(MessageKey("j"), LiveEvent.Joined(isolated("alex "))), messages[0])
         assertEquals("#B71C", (messages[1] as Message.Incoming).author.fingerprintSuffix)
     }
 
@@ -93,9 +93,38 @@ class LiveStateMapperTest {
         }
 
         assertEquals(
-            listOf(null, Quote(MessageKey("a"), "Alex", "power bank?"), Quote(MessageKey("b"), null, "tent 4"), null),
+            listOf(null, Quote(MessageKey("a"), isolated("Alex"), "power bank?"), Quote(MessageKey("b"), null, "tent 4"), null),
             quotes,
         )
+    }
+
+    @Test
+    fun anArabicNicknameIsIsolatedBeforeItsSuffix() {
+        val sara = LiveAuthor(PeerKey("a04e01"), "سارة", colorIndex = 1, fingerprintSuffix = "A04E")
+        val otherSara = LiveAuthor(PeerKey("c0de01"), "سارة", colorIndex = 2, fingerprintSuffix = "C0DE")
+
+        val author = (State(message("a", sara), message("b", otherSara)).messages()[0] as Message.Incoming).author
+
+        assertEquals("\u2068سارة\u2069", author.nickname)
+        assertEquals("س", author.initial, "the initial comes from the name, not the isolate")
+        // live_nickname_with_suffix is "%1$s %2$s" in every language.
+        assertEquals("\u2068سارة\u2069 #A04E", "${author.nickname} ${author.fingerprintSuffix}")
+    }
+
+    @Test
+    fun arabicAndHebrewTextAndWeakMarksComeThroughUnchanged() {
+        val arabic = "مرحبا، هل نقطة الماء مفتوحة؟ 20:00\u061C"
+        val hebrew = "שלום! נקודת המים פתוחה עד 20:00\u200F"
+
+        val texts = State(message("a", text = arabic), message("b", author = null, text = hebrew)).messages().map {
+            when (it) {
+                is Message.Incoming -> it.text
+                is Message.Outgoing -> it.text
+                is Message.Event -> null
+            }
+        }
+
+        assertEquals(listOf(arabic, hebrew), texts)
     }
 
     @Test
@@ -103,7 +132,7 @@ class LiveStateMapperTest {
         val composer = State(message("a", text = "power bank?"), text = "a".repeat(400), replyTo = "a")
             .toModel(TimeZone.UTC).composer
 
-        assertEquals(Quote(MessageKey("a"), "Alex", "power bank?"), composer.replyTo)
+        assertEquals(Quote(MessageKey("a"), isolated("Alex"), "power bank?"), composer.replyTo)
         assertEquals(100, composer.counter, "from 80 % of 500 B")
         assertTrue(composer.canSend)
     }

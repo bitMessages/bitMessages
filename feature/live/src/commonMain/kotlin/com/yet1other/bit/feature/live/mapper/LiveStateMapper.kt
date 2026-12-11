@@ -57,17 +57,17 @@ private fun LiveEntry.toMessage(
             Message.Incoming(key, author.toAuthor(shared), text, clockOf(at, zone), quote)
         }
     }
-    is LiveEntry.Joined -> Message.Event(key, LiveEvent.Joined(author.nickname))
+    is LiveEntry.Joined -> Message.Event(key, LiveEvent.Joined(isolated(author.nickname)))
     is LiveEntry.YouLeft -> Message.Event(key, LiveEvent.YouLeft(clockOf(at, zone)))
 }
 
 /** A reply to a message that is no longer in the history shows no quote. */
 private fun quoteOf(key: MessageKey, messages: Map<MessageKey, LiveEntry.Message>): Quote? =
-    messages[key]?.let { Quote(key, from = it.author?.nickname, text = it.text) }
+    messages[key]?.let { Quote(key, from = it.author?.nickname?.let(::isolated), text = it.text) }
 
 private fun LiveAuthor.toAuthor(shared: Set<String>): Author = Author(
     peer = peer,
-    nickname = nickname,
+    nickname = isolated(nickname),
     initial = nickname.firstOrNull()?.uppercase() ?: "?",
     colorIndex = colorIndex,
     fingerprintSuffix = "#$fingerprintSuffix".takeIf { nameKey(nickname) in shared },
@@ -90,5 +90,12 @@ internal fun sharedNicknames(entries: List<LiveEntry>): Set<String> {
     }
     return peersByName.filterValues { it.size > 1 }.keys
 }
+
+/**
+ * A peer's nickname as every Model field carries it: in a first-strong isolate (FSI U+2068 … PDI U+2069), so a
+ * right-to-left name cannot reorder the "#B71C" suffix or the words of a string it is put into ("%1$s joined the
+ * area"). Added here, after the data layer has stripped the sender's own isolates and overrides.
+ */
+internal fun isolated(nickname: String): String = "\u2068$nickname\u2069"
 
 private fun nameKey(nickname: String): String = nickname.trim().lowercase()
