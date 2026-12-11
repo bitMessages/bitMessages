@@ -68,7 +68,7 @@ private fun quoteOf(key: MessageKey, messages: Map<MessageKey, LiveEntry.Message
 private fun LiveAuthor.toAuthor(shared: Set<String>): Author = Author(
     peer = peer,
     nickname = isolated(nickname),
-    initial = nickname.firstOrNull()?.uppercase() ?: "?",
+    initial = initialOf(nickname),
     colorIndex = colorIndex,
     fingerprintSuffix = "#$fingerprintSuffix".takeIf { nameKey(nickname) in shared },
     verified = false,
@@ -100,3 +100,45 @@ internal fun isolated(nickname: String): String = "\u2068$nickname\u2069"
 
 /** See [NameSkeleton]. */
 internal fun nameKey(nickname: String): String = NameSkeleton.of(nickname)
+
+/**
+ * The avatar letter: the first visible character of the nickname, whole (review 2026-12-11 M3 1.4, finding 7).
+ * Invisible code points (a leading RLM, a zero-width space) and stray combining marks are skipped; an emoji keeps its
+ * skin tone, variation selector and ZWJ sequence, a flag both regional indicators, a letter its combining marks.
+ * A single letter is upper-cased. "?" when nothing visible is left.
+ */
+internal fun initialOf(nickname: String): String {
+    var i = 0
+    while (i < nickname.length) {
+        val cp = nickname.codePointAt(i)
+        if (!NameSkeleton.invisible(cp) && !nickname[i].isMark() && !nickname[i].isWhitespace()) break
+        i += cp.charCount()
+    }
+    if (i >= nickname.length) return "?"
+    val start = i
+    val first = nickname.codePointAt(i)
+    i += first.charCount()
+    if (first.isRegionalIndicator() && i < nickname.length && nickname.codePointAt(i).isRegionalIndicator()) {
+        i += 2
+    }
+    while (i < nickname.length) {
+        val cp = nickname.codePointAt(i)
+        when {
+            nickname[i].isMark() || cp in 0xFE00..0xFE0F || cp in 0x1F3FB..0x1F3FF || cp in 0xE0020..0xE007F ->
+                i += cp.charCount()
+            cp == ZWJ && i + 1 < nickname.length -> i += 1 + nickname.codePointAt(i + 1).charCount()
+            else -> break
+        }
+    }
+    val cluster = nickname.substring(start, i)
+    return if (cluster.length == 1) cluster.uppercase() else cluster
+}
+
+private const val ZWJ = 0x200D
+
+private fun Int.charCount(): Int = if (this >= 0x10000) 2 else 1
+
+private fun Int.isRegionalIndicator(): Boolean = this in 0x1F1E6..0x1F1FF
+
+private fun Char.isMark(): Boolean = category == CharCategory.NON_SPACING_MARK ||
+    category == CharCategory.ENCLOSING_MARK || category == CharCategory.COMBINING_SPACING_MARK

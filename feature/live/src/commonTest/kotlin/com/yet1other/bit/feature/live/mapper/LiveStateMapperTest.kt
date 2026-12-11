@@ -91,6 +91,30 @@ class LiveStateMapperTest {
     }
 
     @Test
+    fun theInitialIsTheFirstVisibleCharacterWhole() {
+        assertEquals("\u05D3", initialOf("\u200F\u05D3\u05E0\u05D4"), "a leading RLM is skipped")
+        assertEquals("\uD83D\uDC4B", initialOf("\uD83D\uDC4B Al"), "an emoji is not split")
+        assertEquals("A", initialOf("\u200B\u2060alex"))
+        assertEquals("\uD83D\uDC4D\uD83C\uDFFD", initialOf("\uD83D\uDC4D\uD83C\uDFFDx"), "skin tone")
+        assertEquals("\u2764\uFE0F", initialOf("\u2764\uFE0F love"), "variation selector")
+        val family = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
+        assertEquals(family, initialOf("$family fam"), "a ZWJ sequence")
+        assertEquals("\uD83C\uDDEC\uD83C\uDDEA", initialOf("\uD83C\uDDEC\uD83C\uDDEANino"), "a flag")
+        assertEquals("e\u0301", initialOf("e\u0301lla"), "a letter with its combining mark")
+        assertEquals("\u0639", initialOf("\u061C\u0639\u0644\u064A"))
+        assertEquals("?", initialOf("\u3164\u200B"))
+    }
+
+    @Test
+    fun anAuthorsInitialComesFromItsVisibleName() {
+        val rlm = LiveAuthor(PeerKey("d0d0"), "\u200F\u05D3\u05E0\u05D4", colorIndex = 0, fingerprintSuffix = "D0D0")
+
+        val incoming = State(message("a", rlm)).messages().single() as Message.Incoming
+
+        assertEquals("\u05D3", incoming.author.initial)
+    }
+
+    @Test
     fun aJoinedLineCountsForTheSuffix() {
         val state = State(LiveEntry.Joined(MessageKey("j"), Instant.fromEpochMilliseconds(0), otherAlex), message("a"))
 
