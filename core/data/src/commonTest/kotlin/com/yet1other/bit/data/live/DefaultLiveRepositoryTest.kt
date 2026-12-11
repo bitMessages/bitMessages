@@ -4,6 +4,8 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.database.live.LiveKind
+import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.live.LiveAuthor
@@ -13,6 +15,7 @@ import com.yet1other.bit.domain.live.PeerKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -244,6 +247,34 @@ class DefaultLiveRepositoryTest {
         advanceTimeBy(LiveRetention.SWEEP_EVERY_MS + 1)
 
         assertEquals(emptyList(), repository.entries().first())
+    }
+
+    @Test
+    fun aRowOlderThanOneDayIsNotReadBeforeTheNextSweep() = live(LiveHistory.OneDay) { repository ->
+        area(1)
+        receive(LiveEvent.Message(alex, id(1), "old", null, now))
+        now += 1
+        receive(LiveEvent.Message(alex, id(2), "newer", null, now))
+
+        now += LiveRetention.KEEP_MS
+        assertEquals(listOf("newer"), repository.entries().first().map { (it as LiveEntry.Message).text })
+        assertEquals(2, dao.rows.value.size, "still stored: the sweep runs every 6 h")
+    }
+
+    @Test
+    fun anOpenListDropsARowWhenItReachesOneDay() = liveTest {
+        // Not started: no sweep deletes the row, so only the read-time limit can drop it.
+        val repository = repository()
+        dao.insert(NewLiveEntry(id(1), alex.fingerprint, "Alex", LiveKind.TEXT, "old", null, now, now), seenAtMs = now)
+        val seen = mutableListOf<Int>()
+        val job = backgroundScope.launch { repository.entries().collect { seen += it.size } }
+        runCurrent()
+
+        now += LiveRetention.KEEP_MS + 1
+        advanceTimeBy(LiveRetention.KEEP_MS + 2)
+
+        assertEquals(listOf(1, 0), seen)
+        job.cancel()
     }
 
     @Test

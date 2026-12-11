@@ -22,12 +22,14 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -84,7 +86,20 @@ internal class DefaultLiveRepository(
         }
     }
 
-    override fun entries(): Flow<List<LiveEntry>> = live.entries().map { rows -> rows.mapNotNull { it.toDomain() } }
+    /**
+     * The history without rows older than [LiveRetention.KEEP_MS]: the sweep deletes them only every few hours, so
+     * "1 day" is exact here. While collected, the list is emitted again when its oldest row reaches the limit.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun entries(): Flow<List<LiveEntry>> = live.entries().transformLatest { rows ->
+        while (true) {
+            val cut = wall.nowEpochMs() - LiveRetention.KEEP_MS
+            val kept = rows.filter { it.sort_key >= cut }
+            emit(kept.mapNotNull { it.toDomain() })
+            val oldest = kept.minOfOrNull { it.sort_key } ?: break
+            delay(oldest - cut + 1)
+        }
+    }
 
     override suspend fun send(text: String, replyTo: MessageKey?): LiveSendResult {
         val body = LiveText.normalize(text) ?: return LiveSendResult.Invalid
