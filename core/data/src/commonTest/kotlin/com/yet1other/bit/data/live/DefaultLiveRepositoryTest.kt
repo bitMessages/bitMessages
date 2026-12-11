@@ -56,12 +56,18 @@ class DefaultLiveRepositoryTest {
         wall = WallClock { now },
         random = RandomBytes { size -> ByteArray(size) { (++nextId).toByte() } },
         dispatchers = AppDispatchers(default = StandardTestDispatcher(testScheduler)),
-    ).also { runCurrent() }
+    )
+
+    private fun TestScope.started(): DefaultLiveRepository = repository().also {
+        it.start()
+        it.start()
+        runCurrent()
+    }
 
     /** Runs [block] with a repository and always stops it: its sweep loop would keep the test scheduler busy. */
     private fun live(history: LiveHistory? = null, block: suspend TestScope.(DefaultLiveRepository) -> Unit) = runTest {
         if (history != null) settings.put(LiveRetention.KEY, history.value)
-        val repository = repository()
+        val repository = started()
         try {
             block(repository)
         } finally {
@@ -225,5 +231,15 @@ class DefaultLiveRepositoryTest {
         assertEquals("Alex", message.author?.nickname)
         assertEquals("B7B7", assertIs<LiveEntry.Joined>(entries[1]).author.nickname, "nothing visible: the suffix")
         assertEquals(2, entries.size, "whitespace-only text is dropped")
+    }
+
+    @Test
+    fun nothingIsRecordedBeforeTheStart() = runTest {
+        val repository = repository()
+        runCurrent()
+        area(1)
+        receive(LiveIncoming.Message(alex, id(1), "early", null, now))
+        assertEquals(emptyList(), repository.entries().first())
+        repository.close()
     }
 }

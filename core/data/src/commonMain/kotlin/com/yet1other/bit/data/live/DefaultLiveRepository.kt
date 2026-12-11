@@ -25,14 +25,15 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlin.time.Instant
 
 /**
- * The Live area (C5, ADR-011) over the `message` rows of the LIVE chat and a [LiveSource]. While the app runs it
- * records what the source receives, adds "You left the area" when the in-area count falls to 0, and applies
+ * The Live area (C5, ADR-011) over the `message` rows of the LIVE chat and a [LiveSource]. Once [start]ed (with the
+ * mesh runtime) it records what the source receives, adds "You left the area" when the in-area count falls to 0, and applies
  * [LiveRetention]. Area changes and received packets are handled one at a time, in the order the source emits them,
  * so a clear on entering an area never removes a message of the new area.
  */
@@ -45,13 +46,15 @@ internal class DefaultLiveRepository(
     private val wall: WallClock,
     private val random: RandomBytes,
     dispatchers: AppDispatchers,
-) : LiveRepository {
+) : LiveRepository, LiveRecording {
 
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
+    private val started = MutableStateFlow(false)
 
     override val area: Flow<LiveArea> = source.inArea.map(::LiveArea)
 
-    init {
+    override fun start() {
+        if (!started.compareAndSet(expect = false, update = true)) return
         scope.launch {
             while (true) {
                 retention.sweep(wall.nowEpochMs())

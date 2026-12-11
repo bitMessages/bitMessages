@@ -3,6 +3,7 @@ package com.yet1other.bit.data.di
 import com.yet1other.bit.data.chat.DefaultChatRepository
 import com.yet1other.bit.data.identity.DefaultIdentityRepository
 import com.yet1other.bit.data.live.DefaultLiveRepository
+import com.yet1other.bit.data.live.LiveRecording
 import com.yet1other.bit.data.live.LiveSource
 import com.yet1other.bit.data.live.NoLiveSource
 import com.yet1other.bit.data.settings.DefaultSettingsRepository
@@ -29,6 +30,10 @@ abstract class DataBindings {
 
     @Binds
     internal abstract val DefaultLiveRepository.bindLiveRepository: LiveRepository
+
+    /** The same single instance as the [LiveRepository] binding. */
+    @Binds
+    internal abstract val DefaultLiveRepository.bindLiveRecording: LiveRecording
 
     /** Until `core:messaging` sends and receives Live packets (M3 1.2, 1.3). */
     @Binds

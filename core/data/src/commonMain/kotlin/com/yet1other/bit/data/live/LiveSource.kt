@@ -28,6 +28,15 @@ interface LiveSource {
     suspend fun broadcast(message: LiveOutgoing): Boolean
 }
 
+/**
+ * Starts recording the Live area: what the [LiveSource] receives, the left-the-area lines and the retention sweep.
+ * Started with the mesh runtime (`DefaultIdentityRepository`), so packets that arrive before any screen asks for
+ * the Live area are kept. Idempotent.
+ */
+interface LiveRecording {
+    fun start()
+}
+
 /** Who sent a Live packet, from their signed ANNOUNCE: [fingerprint] (16 B) and the announced nickname. */
 class LiveSender(val fingerprint: ByteArray, val nickname: String)
 
