@@ -2,7 +2,8 @@
 //
 // key(c) = NFD(skeleton(foldCase(skeleton(NFKC(c))))), repeated until it stops changing, where skeleton is the
 // UTS #39 confusable skeleton; whitespace becomes U+0020. Code points whose key is themselves, the invisible ones
-// (NameSkeleton.invisible) and the Hangul syllables (decomposed by NameSkeleton) are left out.
+// (NameSkeleton.invisible) and the Hangul syllables (decomposed by NameSkeleton) are left out. A second table holds
+// the canonical combining classes, so the marks of a key can be put in canonical order.
 //
 // Run from the repository root with ICU4J (any Gradle cache copy works, e.g. 79.1):
 //   java -cp <icu4j.jar> feature/live/tools/NameSkeletonTableGenerator.java \
@@ -85,6 +86,19 @@ public class NameSkeletonTableGenerator {
         out.append("    fun data(): String = arrayOf(\n");
         for (String c : chunks) out.append("        \"").append(c).append("\",\n");
         out.append("    ).joinToString(\"\")\n");
+
+        // Canonical combining classes, so NameSkeleton can put each run of marks in canonical order (UAX #15).
+        StringBuilder classes = new StringBuilder();
+        int marks = 0;
+        for (int cp = 0; cp <= 0x10FFFF; cp++) {
+            int ccc = UCharacter.getCombiningClass(cp);
+            if (ccc == 0) continue;
+            escape(classes, new String(Character.toChars(cp)) + (char) ccc);
+            marks++;
+        }
+        out.append("\n    /** ").append(marks)
+            .append(" code points with a canonical combining class other than 0: each code point, then its class as one char. */\n");
+        out.append("    fun combiningClasses(): String =\n        \"").append(classes).append("\"\n");
         out.append("}\n");
         System.out.print(out);
     }
