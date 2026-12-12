@@ -20,6 +20,7 @@ import com.yet1other.bit.protocol.IdentityPacketVerifier
 import com.yet1other.bit.protocol.PinningAnnounceGate
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -162,21 +163,52 @@ class LiveFeedTest {
     }
 
     @Test
-    fun aSlowCollectorLosesNothingAndKeepsTheOrder() = runTest {
+    fun aSlowCollectorWithinTheCapsLosesNothingAndKeepsTheOrder() = runTest {
         val phone = Phone(this)
         phone.collect { delay(50) }
         phone.start()
+        runCurrent()
         val alex = remote(2)
         val link = phone.links.ready(1, alex.peer)
-        // More than every buffer on the way.
-        val texts = (1..300).map { "text $it" }
-        backgroundScope.launch {
-            phone.links.deliver(link, alex.announce())
-            texts.forEachIndexed { i, text -> phone.links.deliver(link, alex.frame(live(i, text))) }
-        }
+        val texts = (1..32).map { "text $it" }
+        phone.links.deliver(link, alex.announce())
+        texts.forEachIndexed { i, text -> phone.links.deliver(link, alex.frame(live(i, text))) }
         testScheduler.advanceTimeBy(60_000)
 
         assertEquals(listOf("area 1", "joined Alex") + texts.map { "Alex: $it" }, phone.shown())
+        assertEquals(0, phone.feed.textsDropped)
+    }
+
+    @Test
+    fun aHungCollectorNeverHoldsUpTheMeshAndOnlyTextsOverTheCapsAreDropped() = runTest {
+        val phone = Phone(this)
+        val hung = CompletableDeferred<Unit>()
+        phone.collect { hung.await() }
+        phone.start()
+        runCurrent()
+        val flooder = remote(2)
+        val kim = remote(3)
+        val link = phone.links.ready(1, flooder.peer)
+        val second = phone.links.ready(2, kim.peer)
+        // Far more frames than the buffers of the mesh hold; the last one is still read.
+        val feeding = launch {
+            phone.links.deliver(link, flooder.announce("Flood"))
+            for (i in 1..500) phone.links.deliver(link, flooder.frame(live(i, "f$i")))
+            phone.links.deliver(second, kim.announce("Kim"))
+            for (i in 1..10) phone.links.deliver(second, kim.frame(live(i, "k$i")))
+        }
+        runCurrent()
+        assertTrue(feeding.isCompleted, "the mesh took every frame")
+        assertEquals(512, phone.router.counters.value.packetsIn)
+        assertEquals(468, phone.feed.textsDropped)
+
+        hung.complete(Unit)
+        runCurrent()
+        assertEquals(
+            listOf("area 1", "joined Flood") + (1..32).map { "Flood: f$it" } +
+                listOf("area 2", "joined Kim") + (1..10).map { "Kim: k$it" },
+            phone.shown(),
+        )
     }
 
     @Test

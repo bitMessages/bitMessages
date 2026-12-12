@@ -120,7 +120,7 @@ class SimNode(
         )
         live.clear()
         val events = runtime.live.events
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { events.collect { live += it } }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { events.collect { onLive(it); live += it } }
         runtime.start()
         test.runCurrent()
         check(runtime.mode.value == RuntimeMode.Foreground) { "$name: ${runtime.mode.value}" }
@@ -161,6 +161,9 @@ class SimNode(
             }
         }
     }
+
+    /** The app's collector of the Live stream: it may be slow or hang. */
+    var onLive: suspend (LiveStreamEvent) -> Unit = {}
 
     /** Events of the Live stream since the last [start], in order. */
     val live = mutableListOf<LiveStreamEvent>()

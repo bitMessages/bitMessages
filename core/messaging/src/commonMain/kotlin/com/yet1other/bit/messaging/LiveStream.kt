@@ -13,10 +13,12 @@ interface LiveStream {
      * One stream in arrival order. It carries only packets that passed every check of the mesh: the signature by the
      * announced key, the 15 min window, the dedup; never our own.
      *
-     * An emission suspends until every collector took the event and nothing is dropped or conflated, so a collector
-     * that stays busy stops the mesh from reading (private packets too): store and return. Not replayed: collect it
-     * before [MeshRuntime.start], undispatched, with nothing in between that launches (`buffer`, `flowOn`, `shareIn`);
-     * events without a collector are lost.
+     * A busy collector never holds up the mesh: events wait for it in one bounded queue. At most 256 texts wait, at
+     * most 32 of one sender; a new text over that is dropped and counted (`Diagnostics.liveTextsDropped`), which a Live
+     * text allows (no retry, ADR-011). [LiveStreamEvent.AreaChanged] and [LiveStreamEvent.Joined] are never dropped.
+     * Only when more than 256 comings and goings wait are those of one peer between two texts merged to their result,
+     * and the counts still fit each other. Not replayed: collect it before [MeshRuntime.start], undispatched, with
+     * nothing in between that launches (`buffer`, `flowOn`, `shareIn`); events without a collector are lost.
      */
     val events: SharedFlow<LiveStreamEvent>
 

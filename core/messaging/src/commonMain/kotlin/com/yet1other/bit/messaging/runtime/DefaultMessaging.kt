@@ -84,6 +84,8 @@ data class Diagnostics(
     /** Hop-acked or waiting packets the buckets miss (an evicted write time, or a hop ack collected before its write). */
     val hopAckLatencyUnmeasured: Long = 0,
     val openDeliveries: Int = 0,
+    /** Live texts dropped because the app's collector was too far behind ([LiveStream.events]). */
+    val liveTextsDropped: Long = 0,
     val timeline: List<Timeline.Entry> = emptyList(),
 )
 
@@ -174,6 +176,7 @@ class DefaultMessaging(
             hopAckLatencyOver10s = delivery.hopAckLatency.over10s,
             hopAckLatencyUnmeasured = delivery.hopAckLatency.unmeasured,
             openDeliveries = delivery.entries.size,
+            liveTextsDropped = liveFeed.textsDropped,
             timeline = timeline.snapshot(),
         )
     }

@@ -15,11 +15,14 @@ import com.yet1other.bit.transport.Channel
 import com.yet1other.bit.transport.InboundFrame
 import com.yet1other.bit.transport.LinkManager
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -194,6 +197,65 @@ class LiveSimTest {
         advanceTimeBy(1_000)
         assertTrue(p.a.gate.isKnownPeer(b), "after a restart, from the database")
         assertFalse(p.b.gate.isKnownPeer(a), "incoming history alone, after a restart")
+    }
+
+    @Test
+    fun aHungLiveCollectorLeavesPrivateMessagesAndTheSilenceCheckWorking() = runTest(timeout = 5.minutes) {
+        val p = pair(seed = 8)
+        // In this air A, the first phone, links to both others; B and C do not link to each other.
+        val c = SimNode("C", p.air, this, 999).also { it.start() }
+        awaitUntil("all nearby", maxMs = 120_000) { p.a.runtime.nearby.value.size == 2 && p.a.inArea() == 2 }
+        val before = p.a.runtime.diagnostics().mesh
+        p.a.onLive = { awaitCancellation() }
+
+        // More than the 64 + 256 frames that fit in front of a blocked collector.
+        val flood = launch {
+            repeat(400) {
+                c.sendLive("flood $it")
+                delay(50)
+            }
+        }
+        advanceTimeBy(15_000)
+        val sentAt = testScheduler.currentTime
+        p.b.send(p.b.chatWith(p.a), "during the flood")
+        awaitUntil("delivered during the flood", maxMs = 5_000, stepMs = 50) { p.b.sentStatus()["during the flood"] == "DELIVERED" }
+        println("private message during a Live flood: delivered after ${testScheduler.currentTime - sentAt} ms")
+        flood.join()
+        advanceTimeBy(2_000)
+        p.b.send(p.b.chatWith(p.a), "after it")
+        awaitUntil("delivered after the flood", maxMs = 5_000) { p.b.sentStatus()["after it"] == "DELIVERED" }
+        assertEquals(listOf("during the flood", "after it"), p.a.received())
+        assertEquals(0, p.b.runtime.diagnostics().hopAckTimeouts, "the hop acks came")
+        val stats = p.a.runtime.diagnostics()
+        assertTrue(stats.mesh.packetsIn - before.packetsIn >= 320, "the flood came through")
+        assertTrue(stats.liveTextsDropped > 250, "dropped ${stats.liveTextsDropped}")
+        assertEquals(2, p.a.links.links.value.values.map { it.neighborHint }.distinct().size, "the links stay up")
+
+        // Nothing is heard any more and no disconnect is reported: only the silence check can end the links.
+        p.air.impairment = Impairment(loss = 1.0)
+        advanceTimeBy(40_000)
+        assertTrue(p.a.links.links.value.isNotEmpty(), "before the 45 s")
+        advanceTimeBy(10_000)
+        assertEquals(emptyMap(), p.a.links.links.value.toMap())
+    }
+
+    @Test
+    fun privateMessagesGoOnWhileLiveIsFloodedAndTheCollectorIsSlow() = runTest(timeout = 5.minutes) {
+        val p = pair(seed = 9)
+        awaitUntil("session", maxMs = 60_000) { p.a.runtime.nearby.value.isNotEmpty() && p.b.runtime.nearby.value.isNotEmpty() }
+        p.b.onLive = { delay(500) }
+        val chat = p.a.chatWith(p.b)
+        val texts = (1..10).map { "private $it" }
+        for (text in texts) {
+            repeat(30) {
+                p.a.sendLive("live")
+                delay(40)
+            }
+            p.a.send(chat, text)
+        }
+        awaitUntil("all delivered", maxMs = 10_000) { texts.all { p.a.sentStatus()[it] == "DELIVERED" } }
+        assertEquals(texts, p.b.received())
+        assertTrue(p.b.runtime.diagnostics().liveTextsDropped > 0)
     }
 
     private companion object {
