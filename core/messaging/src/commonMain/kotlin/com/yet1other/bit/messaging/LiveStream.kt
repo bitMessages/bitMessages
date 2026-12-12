@@ -31,13 +31,21 @@ interface LiveStream {
 }
 
 sealed interface LiveStreamEvent {
-    /** Peers in the area now: those with a Ready link to us whose announce came since that link is up. */
+    /**
+     * Peers in the area now. A peer enters with its first verified announce or text while it has a Ready link, and
+     * leaves 10 s after its last Ready link closed. A link back within that keeps it counted, with no event and before
+     * any new announce. So 0 follows the loss of the last link by 10 s, and [LiveStream.broadcast] can already fail.
+     */
     data class AreaChanged(val inArea: Int) : LiveStreamEvent
 
     /** The first announce of [sender] since it was out of the area, after the [AreaChanged] that counts it. */
     class Joined(val sender: LiveSender) : LiveStreamEvent
 
-    /** A LIVE_MESSAGE. [sentAtMs] is the signed send time, by the sender's clock. */
+    /**
+     * A LIVE_MESSAGE, after the [AreaChanged] that counts its sender. Except when the sender has no Ready link any more
+     * (its packet waited while the link closed) or is not a neighbor: then the sender may not be counted. [sentAtMs] is
+     * the signed send time, by the sender's clock.
+     */
     class Message(
         val sender: LiveSender,
         val messageId: ByteArray,

@@ -19,6 +19,7 @@ import com.yet1other.bit.protocol.IdentityPacketSigner
 import com.yet1other.bit.protocol.IdentityPacketVerifier
 import com.yet1other.bit.protocol.PinningAnnounceGate
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
+import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
@@ -128,7 +130,7 @@ class LiveFeedTest {
         phone.links.deliver(first, alex.announce())
         runCurrent()
         phone.links.gone(first)
-        runCurrent()
+        advanceTimeBy(LiveFeed.LEFT_AFTER_MS + 1)
         val second = phone.links.ready(2, alex.peer)
         runCurrent()
         assertEquals(listOf("area 1", "joined Alex", "area 0"), phone.shown(), "a link alone does not count")
@@ -147,9 +149,59 @@ class LiveFeedTest {
         phone.links.deliver(phone.links.ready(2, alex.peer), alex.announce())
         runCurrent()
         phone.links.gone(first)
-        runCurrent()
+        advanceTimeBy(LiveFeed.LEFT_AFTER_MS * 3)
 
         assertEquals(listOf("area 1", "joined Alex"), phone.shown())
+    }
+
+    private suspend fun TestScope.inAreaOverOneLink(): Triple<Phone, Remote, LinkId> {
+        val phone = Phone(this).started()
+        val alex = remote(2)
+        val link = phone.links.ready(1, alex.peer)
+        phone.links.deliver(link, alex.announce())
+        runCurrent()
+        phone.events.clear()
+        return Triple(phone, alex, link)
+    }
+
+    @Test
+    fun aPeerLeftOnlyAfterTheGrace() = runTest {
+        val (phone, _, link) = inAreaOverOneLink()
+        phone.links.gone(link)
+        advanceTimeBy(LiveFeed.LEFT_AFTER_MS)
+        assertEquals(emptyList(), phone.shown(), "just before")
+        runCurrent()
+        assertEquals(listOf("area 0"), phone.shown())
+    }
+
+    @Test
+    fun aLinkBackWithinTheGraceShowsNothing() = runTest {
+        val (phone, alex, link) = inAreaOverOneLink()
+        phone.links.gone(link)
+        advanceTimeBy(LiveFeed.LEFT_AFTER_MS - 1)
+        val back = phone.links.ready(2, alex.peer)
+        runCurrent()
+        phone.links.deliver(back, alex.announce())
+        advanceTimeBy(LiveFeed.LEFT_AFTER_MS * 3)
+        assertEquals(emptyList(), phone.shown())
+
+        phone.links.gone(back)
+        advanceTimeBy(LiveFeed.LEFT_AFTER_MS)
+        assertEquals(emptyList(), phone.shown(), "the next loss has its own whole grace")
+        runCurrent()
+        assertEquals(listOf("area 0"), phone.shown())
+    }
+
+    @Test
+    fun aDuplicateLinkThatClosesBeforeItsReplacementIsReadyShowsNothing() = runTest {
+        val (phone, alex, link) = inAreaOverOneLink()
+        phone.links.gone(link)
+        runCurrent()
+        assertEquals(emptyMap(), phone.links.links.value.toMap())
+        advanceTimeBy(40)
+        phone.links.ready(2, alex.peer)
+        advanceTimeBy(LiveFeed.LEFT_AFTER_MS * 3)
+        assertEquals(emptyList(), phone.shown())
     }
 
     @Test
