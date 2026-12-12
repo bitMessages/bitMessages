@@ -86,6 +86,8 @@ data class Diagnostics(
     val openDeliveries: Int = 0,
     /** Live texts dropped because the app's collector was too far behind ([LiveStream.events]). */
     val liveTextsDropped: Long = 0,
+    /** Announces not sent because their sequence could not be stored or none is left: nobody sees us join. */
+    val announcesFailed: Long = 0,
     val timeline: List<Timeline.Entry> = emptyList(),
 )
 
@@ -118,6 +120,7 @@ class DefaultMessaging(
         val session: SessionLayer,
         val delivery: DeliveryEngine,
         val inbox: Inbox,
+        val announces: AnnounceSchedule,
     )
 
     private val mutableMode = MutableStateFlow(RuntimeMode.Stopped)
@@ -177,6 +180,7 @@ class DefaultMessaging(
             hopAckLatencyUnmeasured = delivery.hopAckLatency.unmeasured,
             openDeliveries = delivery.entries.size,
             liveTextsDropped = liveFeed.textsDropped,
+            announcesFailed = s.announces.failed,
             timeline = timeline.snapshot(),
         )
     }
@@ -245,7 +249,8 @@ class DefaultMessaging(
         )
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;
         // one that is also in the snapshot is skipped by the reducer.
-        stack = Stack(self, links, mesh, session, delivery, inbox)
+        val announces = AnnounceSchedule(keys, mesh, links.links, identities.nickname(), AnnounceSequence(settings, wall))
+        stack = Stack(self, links, mesh, session, delivery, inbox, announces)
 
         val open = messages.openOutbox().map { row ->
             RestoredEntry(
@@ -310,8 +315,7 @@ class DefaultMessaging(
         // Replayed (last 64), so the steps of a link that comes up before this collector runs are kept.
         scope.launch { links.linkUps.collect(timeline::record) }
         liveFeed.start(scope, ownerDispatcher(), mesh, links.links)
-        AnnounceSchedule(keys, mesh, links.links, identities.nickname(), AnnounceSequence(settings, wall))
-            .start(CoroutineScope(scope.coroutineContext + ownerDispatcher()))
+        announces.start(CoroutineScope(scope.coroutineContext + ownerDispatcher()))
         scope.launch { known.load() }
         links.start()
     }

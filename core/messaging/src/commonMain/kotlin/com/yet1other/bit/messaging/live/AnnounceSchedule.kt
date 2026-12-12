@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.concurrent.Volatile
 
 /**
  * Sends our ANNOUNCE (ADR-033 §5): on every new or reopened Ready link at once, on every Ready link each
@@ -36,6 +37,11 @@ internal class AnnounceSchedule(
     private val turn = Mutex()
     private var name: String? = null
     private var announcedOn = emptySet<LinkId>()
+
+    /** Announces not sent because their sequence could not be stored, or there is none left. */
+    @Volatile
+    var failed = 0L
+        private set
 
     fun start(scope: CoroutineScope) {
         scope.launch {
@@ -77,8 +83,12 @@ internal class AnnounceSchedule(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            null
+        }
+        if (seq == null) {
             // Not stored, so not sent: the next interval tries again.
-            Log.w(TAG, "announce sequence not stored")
+            failed++
+            Log.w(TAG, "no announce sequence")
             return
         }
         send(Announce(name, keys.noiseStatic.publicKey, keys.signing.publicKey, seq))

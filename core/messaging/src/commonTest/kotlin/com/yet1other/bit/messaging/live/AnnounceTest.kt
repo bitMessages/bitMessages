@@ -27,6 +27,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** The announce sequence (ADR-033 §2) and the schedule (§5). */
@@ -61,7 +62,7 @@ class AnnounceTest {
         wallMs = Long.MAX_VALUE // and past what 4 bytes hold
         val last = sequence(settings).next()
 
-        val all = before + after + last
+        val all = (before + after + last).map { assertNotNull(it) }
         assertEquals(all.sorted().distinct(), all, "strictly increasing")
     }
 
@@ -72,7 +73,7 @@ class AnnounceTest {
         assertEquals(next.toString(), settings.value(AnnounceSequence.KEY).first())
     }
 
-    private class Phone(val links: FakeLinks, val nickname: MutableStateFlow<String?>)
+    private class Phone(val links: FakeLinks, val nickname: MutableStateFlow<String?>, val schedule: AnnounceSchedule)
 
     private fun TestScope.phone(settings: SettingDao, nickname: String? = "Kim"): Phone {
         val dispatcher = StandardTestDispatcher(testScheduler)
@@ -83,10 +84,10 @@ class AnnounceTest {
             RandomBytes { random.nextBytes(it) }, IdentityPacketSigner(keys), IdentityPacketVerifier, PinningAnnounceGate { false },
         )
         val name = MutableStateFlow(nickname)
-        AnnounceSchedule(keys, mesh, links.links, name, sequence(settings))
-            .start(CoroutineScope(backgroundScope.coroutineContext + dispatcher))
+        val schedule = AnnounceSchedule(keys, mesh, links.links, name, sequence(settings))
+        schedule.start(CoroutineScope(backgroundScope.coroutineContext + dispatcher))
         runCurrent()
-        return Phone(links, name)
+        return Phone(links, name, schedule)
     }
 
     @Test
@@ -171,15 +172,47 @@ class AnnounceTest {
     @Test
     fun anAnnounceWhoseSequenceWasNotStoredIsNotSent() = runTest {
         val settings = FailingSettings(settings())
-        val links = phone(settings).links
+        val phone = phone(settings)
+        val links = phone.links
         links.ready(1, PeerId(10))
         runCurrent()
         advanceTimeBy(AnnounceTiming.ANNOUNCE_INTERVAL_MS + 1)
         assertEquals(emptyList(), links.announces())
+        assertEquals(2, phone.schedule.failed)
 
         settings.broken = false
         advanceTimeBy(AnnounceTiming.ANNOUNCE_INTERVAL_MS)
         val sent = links.announces().single().second
         assertEquals(settings.value(AnnounceSequence.KEY).first(), sent.announceSeq.toString(), "the next interval sends")
+    }
+
+    @Test
+    fun theLastSequenceAndADamagedRowSendNothingAndDoNotThrow() = runTest {
+        for (row in listOf("4294967295", "4294967296", "-5", "", "abc")) {
+            val settings = settings()
+            settings.put(AnnounceSequence.KEY, row)
+            val phone = phone(settings)
+            phone.links.ready(1, PeerId(10))
+            runCurrent()
+            phone.nickname.value = "Kim 2"
+            advanceTimeBy(AnnounceTiming.ANNOUNCE_INTERVAL_MS + 1)
+
+            assertEquals(emptyList(), phone.links.announces(), "row '$row'")
+            assertEquals(3, phone.schedule.failed, "link, nickname and interval; row '$row'")
+            assertEquals(row, settings.value(AnnounceSequence.KEY).first(), "left as it was")
+        }
+    }
+
+    @Test
+    fun theLastSequenceIsUsedOnce() = runTest {
+        val settings = settings()
+        settings.put(AnnounceSequence.KEY, "4294967294")
+        val phone = phone(settings)
+        phone.links.ready(1, PeerId(10))
+        runCurrent()
+        advanceTimeBy(AnnounceTiming.ANNOUNCE_INTERVAL_MS + 1)
+
+        assertEquals(listOf(4_294_967_295L), phone.links.announces().map { it.second.announceSeq })
+        assertEquals(1, phone.schedule.failed)
     }
 }
