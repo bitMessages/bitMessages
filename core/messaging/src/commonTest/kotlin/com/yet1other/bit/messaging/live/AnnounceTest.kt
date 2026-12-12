@@ -161,4 +161,25 @@ class AnnounceTest {
         runCurrent()
         assertEquals(1, phone.links.announces().size, "the name came after the link")
     }
+
+    /** The `setting` table whose writes fail while [broken]. */
+    private class FailingSettings(private val real: SettingDao) : SettingDao by real {
+        var broken = true
+        override suspend fun put(key: String, value: String) = if (broken) error("disk full") else real.put(key, value)
+    }
+
+    @Test
+    fun anAnnounceWhoseSequenceWasNotStoredIsNotSent() = runTest {
+        val settings = FailingSettings(settings())
+        val links = phone(settings).links
+        links.ready(1, PeerId(10))
+        runCurrent()
+        advanceTimeBy(AnnounceTiming.ANNOUNCE_INTERVAL_MS + 1)
+        assertEquals(emptyList(), links.announces())
+
+        settings.broken = false
+        advanceTimeBy(AnnounceTiming.ANNOUNCE_INTERVAL_MS)
+        val sent = links.announces().single().second
+        assertEquals(settings.value(AnnounceSequence.KEY).first(), sent.announceSeq.toString(), "the next interval sends")
+    }
 }
