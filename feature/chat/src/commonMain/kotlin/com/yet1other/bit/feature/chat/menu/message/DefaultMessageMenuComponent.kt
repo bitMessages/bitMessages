@@ -9,25 +9,29 @@ import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent.MessageA
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent.Output
 import dev.zacsweers.metro.Inject
 
-/** What the domain can do today: Copy (text), Info and Select. No reaction row until REACTION (M4). */
+/**
+ * What the domain can do today: the quick reaction row (yours pressed) with its "+" for the emoji picker, Reply, Copy
+ * (text), Info, Select and Delete.
+ */
 internal class DefaultMessageMenuComponent(
     componentContext: ComponentContext,
     bubble: MessageMenuComponent.Bubble,
+    mine: Set<String>,
     private val onOutput: (Output) -> Unit,
 ) : MessageMenuComponent, ComponentContext by componentContext {
 
     override val model: Value<MessageMenuComponent.Model> = MutableValue(
         MessageMenuComponent.Model(
             bubble = bubble,
-            reactions = emptyList(),
-            moreReactions = false,
+            reactions = QuickReaction.entries.map { MessageMenuComponent.QuickChoice(it, mine = it.emoji in mine) },
+            moreReactions = true,
             actions = actionsOf(bubble),
         ),
     )
 
-    override fun onReactionClicked(reaction: QuickReaction) = Unit
+    override fun onReactionClicked(reaction: QuickReaction) = onOutput(Output.ReactionToggled(reaction))
 
-    override fun onMoreReactionsClicked() = Unit
+    override fun onMoreReactionsClicked() = onOutput(Output.MoreReactions)
 
     override fun onActionClicked(action: MessageAction) {
         if (action in model.value.actions) onOutput(Output.ActionClicked(action))
@@ -37,9 +41,11 @@ internal class DefaultMessageMenuComponent(
 
     companion object {
         internal fun actionsOf(bubble: MessageMenuComponent.Bubble): List<MessageAction> = listOfNotNull(
+            MessageAction.Reply,
             MessageAction.Copy.takeIf { bubble.body is ChatComponent.Body.Text },
             MessageAction.Info,
             MessageAction.Select,
+            MessageAction.Delete,
         )
     }
 }
@@ -49,6 +55,7 @@ internal class DefaultMessageMenuComponentFactory : MessageMenuComponent.Factory
     override fun invoke(
         componentContext: ComponentContext,
         bubble: MessageMenuComponent.Bubble,
+        mine: Set<String>,
         onOutput: (Output) -> Unit,
-    ): MessageMenuComponent = DefaultMessageMenuComponent(componentContext, bubble, onOutput)
+    ): MessageMenuComponent = DefaultMessageMenuComponent(componentContext, bubble, mine, onOutput)
 }

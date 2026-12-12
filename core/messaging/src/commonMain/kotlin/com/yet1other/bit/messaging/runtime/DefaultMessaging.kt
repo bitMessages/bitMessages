@@ -10,6 +10,10 @@ import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.message.DeleteResult
+import com.yet1other.bit.database.message.OwnDelete
+import com.yet1other.bit.database.message.OwnReactions
+import com.yet1other.bit.database.message.OwnReactionsResult
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshRouter
@@ -18,12 +22,16 @@ import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.RuntimeMode
+import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.SendTextResult
+import com.yet1other.bit.messaging.SetReactionsResult
 import com.yet1other.bit.messaging.delivery.DeliveryEngine
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.delivery.RestoredEntry
 import com.yet1other.bit.messaging.inbox.Inbox
+import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.messaging.inbox.InboxCounters
+import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionCounters
 import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.protocol.SessionLayerFactory
@@ -41,6 +49,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
 
 /** A snapshot of the counters for logs and the device tests (no identifiers, architecture §9.2). */
@@ -115,6 +126,13 @@ class DefaultMessaging(
 
     override val mode: StateFlow<RuntimeMode> = mutableMode.asStateFlow()
     override val nearby: StateFlow<Set<PeerId>> = mutableNearby.asStateFlow()
+
+    private val mutableTyping = MutableStateFlow<Set<PeerId>>(emptySet())
+    override val typing: StateFlow<Set<PeerId>> = mutableTyping.asStateFlow()
+
+    /** The last TYPING sent to each peer: whether it was a start, and when (monotonic ms). */
+    private val typingSent = HashMap<PeerId, Pair<Boolean, Long>>()
+    private val typingLock = Mutex()
 
     /** The local PeerId once the runtime runs (debug tools only). */
     val self: PeerId? get() = stack?.self
@@ -213,11 +231,12 @@ class DefaultMessaging(
             messages,
             wall,
             readyLinks = { links.links.value.keys },
-            onAck = delivery::offer,
+            toDelivery = delivery::offer,
         )
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;
         // one that is also in the snapshot is skipped by the reducer.
         stack = Stack(self, links, mesh, session, delivery, inbox)
+        messages.purgeDeleted(beforeMs = wall.nowEpochMs() - DELETED_KEPT_MS)
 
         val open = messages.openOutbox().map { row ->
             RestoredEntry(
@@ -248,11 +267,14 @@ class DefaultMessaging(
                     inbox.peerReachable(peer)
                 }
                 repeat((before - now).size) { timeline.record(Timeline.Phase.SessionDown) }
+                // A peer that comes back is told a typing start again at once.
+                typingLock.withLock { (before - now).forEach(typingSent::remove) }
                 before = now
                 mutableNearby.value = now
                 delivery.offer(DeliveryEvent.Reachable(now))
             }
         }
+        scope.launch { combine(inbox.typing, mutableNearby) { typing, near -> typing intersect near }.collect { mutableTyping.value = it } }
         scope.launch {
             mesh.hopAcks.collect {
                 delivery.offer(DeliveryEvent.HopAcked(it.packetIds, it.epoch, it.link, clock.nowMs()))
@@ -284,7 +306,7 @@ class DefaultMessaging(
         links.start()
     }
 
-    override suspend fun sendText(chatId: Long, text: String): SendTextResult {
+    override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendTextResult {
         val body = MessageText.normalize(text) ?: return SendTextResult.Invalid
         val peerBytes = chats.peerOf(chatId) ?: return SendTextResult.NoSuchChat
         val peer = PeerId.of(peerBytes)
@@ -301,10 +323,82 @@ class DefaultMessaging(
                 nowMs = now,
                 expiresAtMs = now + OUTBOX_PERIOD_MS,
                 status = if (path) MessageStatus.SENDING else MessageStatus.QUEUED,
+                replyTo = replyTo?.toBytes(),
             ),
         )
         running?.delivery?.offer(DeliveryEvent.Enqueued(id, peer))
+        // The message ends the indicator at the peer, so no stop is sent for it, and the next keystroke starts anew.
+        typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
         return SendTextResult.Committed(id)
+    }
+
+    override suspend fun setReactions(target: MessageId, emoji: List<String>): SetReactionsResult {
+        val valid = runCatching { InnerPayload.Reactions(target, target, 0, emoji) }.isSuccess
+        if (!valid) return SetReactionsResult.Invalid
+        val eventId = MessageId.of(random.next(MessageId.SIZE))
+        val now = wall.nowEpochMs()
+        val result = messages.setOwnReactions(
+            OwnReactions(eventId.toBytes(), target.toBytes(), emoji, now, expiresAtMs = now + OUTBOX_PERIOD_MS),
+        ) { version -> InnerPayload.encode(InnerPayload.Reactions(eventId, target, version, emoji)) }
+        return when (result) {
+            is OwnReactionsResult.Committed -> {
+                val delivery = stack?.delivery
+                result.replaced?.let { delivery?.offer(DeliveryEvent.Cancelled(listOf(MessageId.of(it)))) }
+                delivery?.offer(DeliveryEvent.Enqueued(eventId, PeerId.of(result.recipient)))
+                SetReactionsResult.Committed(eventId)
+            }
+            OwnReactionsResult.Unchanged -> SetReactionsResult.Unchanged
+            OwnReactionsResult.NoSuchMessage -> SetReactionsResult.NoSuchMessage
+        }
+    }
+
+    override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean): DeleteMessagesResult {
+        val now = wall.nowEpochMs()
+        val targets = ids.distinct().map(MessageId::toBytes)
+        val result = if (forEveryone) {
+            messages.deleteForEveryone(
+                OwnDelete(targets, now, expiresAtMs = now + OUTBOX_PERIOD_MS) { random.next(MessageId.SIZE) },
+            ) { event, chunk -> InnerPayload.encode(InnerPayload.Delete(MessageId.of(event), chunk.map(MessageId::of))) }
+        } else {
+            messages.deleteOnThisPhone(targets, now)
+        }
+        return when (result) {
+            is DeleteResult.Committed -> {
+                val delivery = stack?.delivery
+                if (result.cancelled.isNotEmpty()) delivery?.offer(DeliveryEvent.Cancelled(result.cancelled.map(MessageId::of)))
+                result.recipient?.let { to -> result.events.forEach { delivery?.offer(DeliveryEvent.Enqueued(MessageId.of(it), PeerId.of(to))) } }
+                DeleteMessagesResult.Committed(result.deleted)
+            }
+            DeleteResult.NotOwn -> DeleteMessagesResult.NotOwn
+        }
+    }
+
+    override suspend fun setTyping(chatId: Long, typing: Boolean) {
+        val running = stack ?: return
+        val peer = chats.peerOf(chatId)?.let(PeerId::of) ?: return
+        // Typing is never sent over a relay: only to a peer with a Ready link of its own, and only if it says it reads it.
+        if (peer !in running.mesh.neighbors.value || peer !in nearby.value) return
+        if (running.session.capabilities.value[peer]?.has(PeerCapabilities.TYPING) != true) return
+        val now = clock.nowMs()
+        typingLock.withLock {
+            val last = typingSent[peer]
+            // The peer dropped a start this old already: a stop would only cost a packet.
+            if (!typing && last?.first == true && now - last.second >= PEER_TYPING_TIMEOUT_MS) {
+                typingSent.remove(peer)
+                return
+            }
+            val skip = if (typing) last?.first == true && now - last.second < TYPING_REFRESH_MS else last?.first != true
+            if (skip) return
+            typingSent[peer] = typing to now
+        }
+        // Fire and forget: a lost one is renewed or times out at the peer.
+        running.session.send(peer, InnerPayload.encode(InnerPayload.Typing(typing)))
+    }
+
+    override suspend fun markChatRead(chatId: Long) {
+        // Stored even before the runtime runs: an owed mark goes at the peer's next session.
+        val peer = messages.markChatRead(chatId) ?: return
+        stack?.inbox?.readMarked(PeerId.of(peer))
     }
 
     override suspend fun chatWith(peer: PeerId): Long = chats.ensurePrivateChat(peer.toBytes(), wall.nowEpochMs())
@@ -317,7 +411,16 @@ class DefaultMessaging(
     private companion object {
         const val TAG = "Runtime"
 
+        /** A start goes again after this long while typing goes on; the peer's timeout is 15 s. */
+        const val TYPING_REFRESH_MS = 10_000L
+
+        /** How long the peer shows a start without a renewal (the Inbox's typing timeout). */
+        const val PEER_TYPING_TIMEOUT_MS = 15_000L
+
         /** ADR-025 default (72 h). Not enforced before M4. */
         const val OUTBOX_PERIOD_MS = 72 * 60 * 60_000L
+
+        /** A deleted message is remembered for the Outbox period and a day more: no resend of it outlives that. */
+        const val DELETED_KEPT_MS = OUTBOX_PERIOD_MS + 24 * 60 * 60_000L
     }
 }

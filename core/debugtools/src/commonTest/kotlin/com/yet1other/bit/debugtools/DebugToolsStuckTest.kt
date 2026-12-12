@@ -41,7 +41,14 @@ class DebugToolsStuckTest {
 
     private object NoMessaging : Messaging {
         override val nearby: StateFlow<Set<PeerId>> = MutableStateFlow(emptySet())
-        override suspend fun sendText(chatId: Long, text: String) = SendTextResult.NoSuchChat
+        override suspend fun sendText(chatId: Long, text: String, replyTo: com.yet1other.bit.messaging.MessageId?) = SendTextResult.NoSuchChat
+        override suspend fun setReactions(target: com.yet1other.bit.messaging.MessageId, emoji: List<String>) =
+            com.yet1other.bit.messaging.SetReactionsResult.NoSuchMessage
+        override suspend fun markChatRead(chatId: Long) = Unit
+        override val typing = kotlinx.coroutines.flow.MutableStateFlow(emptySet<com.yet1other.bit.transport.PeerId>())
+        override suspend fun setTyping(chatId: Long, typing: Boolean) = Unit
+        override suspend fun deleteMessages(ids: List<com.yet1other.bit.messaging.MessageId>, forEveryone: Boolean) =
+            com.yet1other.bit.messaging.DeleteMessagesResult.Committed(0)
         override suspend fun chatWith(peer: PeerId) = 0L
     }
 }

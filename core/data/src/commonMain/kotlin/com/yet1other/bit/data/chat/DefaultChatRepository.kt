@@ -1,9 +1,11 @@
 package com.yet1other.bit.data.chat
 
+import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.database.ChatById
 import com.yet1other.bit.database.ChatSummaries
 import com.yet1other.bit.database.MessagesOfChat
+import com.yet1other.bit.database.ReactionsOfChat
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
@@ -15,34 +17,78 @@ import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.LastMessage
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessageReactions
+import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.settings.SettingsRepository
+import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
+import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.SendTextResult
+import com.yet1other.bit.messaging.SetReactionsResult
 import com.yet1other.bit.transport.PeerId
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlin.time.Instant
 
+/**
+ * Read receipts and the typing indicator work both ways ([SettingsRepository]): off, this phone sends none and its
+ * own messages show Delivered instead of Read, or the header shows no typing.
+ */
 @Inject
 internal class DefaultChatRepository(
     private val chats: ChatDao,
     private val messages: MessageDao,
     private val messaging: Messaging,
+    private val settings: SettingsRepository,
 ) : ChatRepository {
 
     override fun chats(): Flow<List<ChatSummary>> =
-        combine(chats.chatSummaries(), messaging.nearby) { rows, nearby -> rows.map { it.toDomain(nearby) } }
+        combine(chats.chatSummaries(), messaging.nearby, settings.readReceipts) { rows, nearby, showRead ->
+            rows.map { it.toDomain(nearby, showRead) }
+        }
 
     override fun chat(id: ChatId): Flow<ChatHeader?> =
-        combine(chats.chat(id.value), messaging.nearby) { row, nearby -> row?.toDomain(nearby) }
+        combine(chats.chat(id.value), messaging.nearby, messaging.typing, settings.typingIndicator) { row, nearby, typing, on ->
+            row?.toDomain(nearby, if (on) typing else emptySet())
+        }
 
     override fun messages(id: ChatId): Flow<List<ChatMessage>> =
-        messages.messages(id.value).map { rows -> rows.map { it.toDomain() } }
+        combine(messages.messages(id.value), messages.reactions(id.value), settings.readReceipts) { rows, reactions, showRead ->
+            val byMessage = reactions.groupBy { it.message_id.toHex() }
+            rows.map { row ->
+                val message = row.toDomain(showRead)
+                byMessage[message.key.value]?.let { message.copy(reactions = it.toDomain()) } ?: message
+            }
+        }
 
-    override suspend fun sendText(chat: ChatId, text: String): SendResult =
-        when (messaging.sendText(chat.value, text)) {
+    override suspend fun setReactions(key: MessageKey, emoji: List<String>): Boolean {
+        val id = key.toMessageId() ?: return false
+        return when (messaging.setReactions(id, emoji)) {
+            is SetReactionsResult.Committed, SetReactionsResult.Unchanged -> true
+            SetReactionsResult.NoSuchMessage, SetReactionsResult.Invalid -> false
+        }
+    }
+
+    override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean =
+        when (messaging.deleteMessages(keys.mapNotNull { it.toMessageId() }, forEveryone)) {
+            is DeleteMessagesResult.Committed -> true
+            DeleteMessagesResult.NotOwn -> false
+        }
+
+    override suspend fun markRead(chat: ChatId) {
+        if (settings.readReceipts.first()) messaging.markChatRead(chat.value)
+    }
+
+    /** Off: a start already sent still gets its stop. */
+    override suspend fun setTyping(chat: ChatId, typing: Boolean) =
+        messaging.setTyping(chat.value, typing && settings.typingIndicator.first())
+
+    override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult =
+        when (messaging.sendText(chat.value, text, replyTo?.toMessageId())) {
             is SendTextResult.Committed -> SendResult.Committed
             SendTextResult.Invalid -> SendResult.Invalid
             SendTextResult.NoSuchChat -> SendResult.NoSuchChat
@@ -51,7 +97,7 @@ internal class DefaultChatRepository(
 
 private fun peerOf(bytes: ByteArray?): PeerId? = bytes?.takeIf { it.size == PeerId.SIZE }?.let(PeerId::of)
 
-internal fun ChatSummaries.toDomain(nearby: Set<PeerId>): ChatSummary {
+internal fun ChatSummaries.toDomain(nearby: Set<PeerId>, showRead: Boolean = true): ChatSummary {
     val peer = peerOf(peer_id)
     return ChatSummary(
         id = ChatId(chat_id),
@@ -62,7 +108,7 @@ internal fun ChatSummaries.toDomain(nearby: Set<PeerId>): ChatSummary {
             LastMessage(
                 text = body,
                 mine = mine,
-                status = if (mine) last_status?.toDeliveryStatus() else null,
+                status = if (mine) last_status?.toDeliveryStatus(showRead) else null,
                 at = Instant.fromEpochMilliseconds(last_at ?: last_activity),
             )
         },
@@ -70,27 +116,48 @@ internal fun ChatSummaries.toDomain(nearby: Set<PeerId>): ChatSummary {
     )
 }
 
-internal fun ChatById.toDomain(nearby: Set<PeerId>): ChatHeader {
+internal fun ChatById.toDomain(nearby: Set<PeerId>, typing: Set<PeerId> = emptySet()): ChatHeader {
     val peer = peerOf(peer_id)
     // M2: a peer is nearby (reachable) when its session is Established over a Ready link (ADR-029).
-    return ChatHeader(ChatId(chat_id), peer?.shortCode().orEmpty(), nearby = peer != null && peer in nearby)
+    return ChatHeader(
+        ChatId(chat_id),
+        peer?.shortCode().orEmpty(),
+        nearby = peer != null && peer in nearby,
+        typing = peer != null && peer in typing,
+    )
 }
 
-internal fun MessagesOfChat.toDomain(): ChatMessage {
+internal fun MessagesOfChat.toDomain(showRead: Boolean = true): ChatMessage {
     val isMine = mine == true
     return ChatMessage(
         key = MessageKey(message_id.toHex()),
         text = body,
         mine = isMine,
-        status = if (isMine) status.toDeliveryStatus() else null,
+        status = if (isMine) status.toDeliveryStatus(showRead) else null,
         at = Instant.fromEpochMilliseconds(sort_key),
+        replyTo = reply_to?.let { id ->
+            QuotedMessage(MessageKey(id.toHex()), text = reply_body, mine = reply_mine.takeIf { reply_body != null })
+        },
     )
 }
 
-internal fun String.toDeliveryStatus(): DeliveryStatus = when (this) {
+/** The rows of one message, already in the order chosen (reactionsOfChat). */
+internal fun List<ReactionsOfChat>.toDomain(): MessageReactions = MessageReactions(
+    peer = filter { !it.mine }.map { it.emoji },
+    mine = filter { it.mine }.map { it.emoji },
+    pending = filter { it.pending }.map { it.emoji }.toSet(),
+)
+
+/** A key of this chat's messages (hex of the 16-byte id); null for anything else. */
+private fun MessageKey.toMessageId(): MessageId? =
+    runCatching { value.hexToBytes() }.getOrNull()?.takeIf { it.size == MessageId.SIZE }?.let(MessageId::of)
+
+/** [showRead] false: read receipts are off here, so Read shows as Delivered. */
+internal fun String.toDeliveryStatus(showRead: Boolean = true): DeliveryStatus = when (this) {
     MessageStatus.QUEUED -> DeliveryStatus.Queued
     MessageStatus.SENDING -> DeliveryStatus.Sending
     MessageStatus.SENT -> DeliveryStatus.Sent
     MessageStatus.DELIVERED -> DeliveryStatus.Delivered
+    MessageStatus.READ -> if (showRead) DeliveryStatus.Read else DeliveryStatus.Delivered
     else -> DeliveryStatus.Queued
 }

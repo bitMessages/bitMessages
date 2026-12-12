@@ -13,12 +13,14 @@ import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.feature.tab.settings.page.about.AboutComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Page
+import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.builtins.serializer
 
 internal class DefaultSettingsPanelComponent(
     componentContext: ComponentContext,
     private val settings: SettingsComponent.Factory,
+    private val privacy: PrivacyComponent.Factory,
     private val about: AboutComponent.Factory,
 ) : SettingsPanelComponent, ComponentContext by componentContext {
 
@@ -34,6 +36,7 @@ internal class DefaultSettingsPanelComponent(
             mainFactory = { _, context -> settings(context, ::onSettingsOutput) },
             detailsFactory = { page, context ->
                 when (page) {
+                    Page.Privacy -> SettingsPanelComponent.Details.Privacy(privacy(context, ::onPrivacyOutput))
                     Page.About -> SettingsPanelComponent.Details.About(about(context, onBack = ::onBackClicked))
                 }
             },
@@ -45,6 +48,14 @@ internal class DefaultSettingsPanelComponent(
         }
     }
 
+    /** No verified peers are listed before M5, so OpenProfile does not come yet. */
+    private fun onPrivacyOutput(output: PrivacyComponent.Output) {
+        when (output) {
+            PrivacyComponent.Output.Back -> onBackClicked()
+            is PrivacyComponent.Output.OpenProfile -> Unit
+        }
+    }
+
     override fun setMode(mode: ChildPanelsMode) = navigation.setMode(mode)
 
     override fun onBackClicked() = navigation.dismissDetails()
@@ -53,8 +64,9 @@ internal class DefaultSettingsPanelComponent(
 @Inject
 internal class DefaultSettingsPanelComponentFactory(
     private val settings: SettingsComponent.Factory,
+    private val privacy: PrivacyComponent.Factory,
     private val about: AboutComponent.Factory,
 ) : SettingsPanelComponent.Factory {
     override fun invoke(componentContext: ComponentContext): SettingsPanelComponent =
-        DefaultSettingsPanelComponent(componentContext, settings, about)
+        DefaultSettingsPanelComponent(componentContext, settings, privacy, about)
 }

@@ -54,6 +54,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -152,6 +153,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val root = remember { CoordinatesHolder() }
     var menuAnchor by remember { mutableStateOf<Rect?>(null) }
     var menuAnchorJoined by remember { mutableStateOf(false) }
+    var menuTap by remember { mutableStateOf<Offset?>(null) }
     val messageMenu = menuSlot.child?.instance as? Menu.Message
 
     // Telegram-style frosted bars: the messages scroll under the top bar (with the status bar) and under the
@@ -193,6 +195,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                             else -> ChatTopBar(
                                 peer = model.peer,
                                 reach = model.reach,
+                                typing = model.typing,
                                 transport = model.transport,
                                 showBack = showBack,
                                 onBackClick = component::onBackClicked,
@@ -258,12 +261,14 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                         motion = motion,
                         component = component,
                         modifier = Modifier.hazeSource(hazeState),
-                        onMessageTap = { key, coordinates ->
+                        onMessageTap = { key, coordinates, tap ->
                             val screen = root.coordinates
-                            menuAnchor = if (coordinates != null && coordinates.isAttached && screen != null && screen.isAttached) {
-                                screen.localBoundingBoxOf(coordinates, clipBounds = false)
+                            if (coordinates != null && coordinates.isAttached && screen != null && screen.isAttached) {
+                                menuAnchor = screen.localBoundingBoxOf(coordinates, clipBounds = false)
+                                menuTap = tap?.let { screen.localPositionOf(coordinates, it) }
                             } else {
-                                null
+                                menuAnchor = null
+                                menuTap = null
                             }
                             menuAnchorJoined = model.items.any { it is Item.Message && it.key == key && it.joined }
                             component.onMessageClicked(key)
@@ -292,7 +297,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
         }
 
         messageMenu?.let { menu ->
-            key(menu) { MessageMenu(menu.component, anchor = menuAnchor, anchorJoined = menuAnchorJoined) }
+            key(menu) { MessageMenu(menu.component, anchor = menuAnchor, anchorJoined = menuAnchorJoined, tap = menuTap) }
         }
     }
 
@@ -346,7 +351,7 @@ private fun MessageList(
     barPadding: PaddingValues,
     motion: AppMotion,
     component: ChatComponent,
-    onMessageTap: (MessageKey, LayoutCoordinates?) -> Unit,
+    onMessageTap: (MessageKey, LayoutCoordinates?, Offset?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val reversed = remember(model.items) { model.items.asReversed() }
@@ -439,7 +444,7 @@ private fun MessageList(
                         peerName = peerName,
                         canReply = model.canReply,
                         selecting = selecting,
-                        onClick = { coordinates -> onMessageTap(item.key, coordinates) },
+                        onClick = { coordinates, tap -> onMessageTap(item.key, coordinates, tap) },
                         onLongPress = { component.onMessageLongPressed(item.key) },
                         onReply = { component.onMessageSwiped(item.key) },
                         onQuoteClick = { component.onQuoteClicked(item.key) },

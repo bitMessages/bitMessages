@@ -14,6 +14,7 @@ internal interface SettingsStore : Store<SettingsStore.Intent, SettingsStore.Sta
     data class State(
         val identity: MyIdentity? = null,
         val theme: ThemeMode = ThemeMode.System,
+        val readReceipts: Boolean = true,
         val fingerprintOpen: Boolean = false,
     )
 
@@ -24,6 +25,7 @@ internal interface SettingsStore : Store<SettingsStore.Intent, SettingsStore.Sta
     sealed interface Msg {
         data class IdentityLoaded(val identity: MyIdentity?) : Msg
         data class ThemeLoaded(val theme: ThemeMode) : Msg
+        data class ReadReceiptsLoaded(val on: Boolean) : Msg
         data object FingerprintToggled : Msg
     }
 }

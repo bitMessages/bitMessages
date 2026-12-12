@@ -1,0 +1,25 @@
+package com.yet1other.bit.feature.tab.settings.page.privacy.store
+
+import com.arkivanov.mvikotlin.core.store.Store
+
+internal interface PrivacyStore : Store<PrivacyStore.Intent, PrivacyStore.State, Nothing> {
+
+    sealed interface Intent {
+        data object ToggleReadReceipts : Intent
+        data object ToggleTypingIndicator : Intent
+    }
+
+    data class State(
+        val readReceipts: Boolean = true,
+        val typingIndicator: Boolean = true,
+    )
+
+    sealed interface Action {
+        data object Observe : Action
+    }
+
+    sealed interface Msg {
+        data class ReadReceiptsLoaded(val on: Boolean) : Msg
+        data class TypingIndicatorLoaded(val on: Boolean) : Msg
+    }
+}

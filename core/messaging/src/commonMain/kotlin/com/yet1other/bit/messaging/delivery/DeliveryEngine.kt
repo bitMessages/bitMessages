@@ -8,6 +8,7 @@ import com.yet1other.bit.common.state.Timers
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
+import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.protocol.SessionSendResult
@@ -63,22 +64,42 @@ class DeliveryEngine(
 
     private suspend fun transmit(effect: DeliveryEffect.Transmit) {
         val resend = (state.value.entries[effect.id]?.attempts ?: 0) > 0
-        val row = messages.outgoingForSend(effect.id.toBytes())
-        if (row == null) {
+        val inner = encodeMessage(effect.id) ?: encodeEvent(effect)
+        if (inner === NOT_NOW) return
+        if (inner == null) {
             offer(DeliveryEvent.Transmitted(effect.id, SessionSendResult.NoRoute))
             return
         }
-        val inner = InnerPayload.encode(
-            InnerPayload.PrivateMessage(
-                messageId = effect.id,
-                senderSeq = row.sender_seq,
-                sentAtMs = row.sent_at,
-                text = row.body,
-            ),
-        )
         val result = session.send(effect.to, inner)
         if (resend && result is SessionSendResult.Sent) onResend()
         offer(DeliveryEvent.Transmitted(effect.id, result))
+    }
+
+    private suspend fun encodeMessage(id: MessageId): ByteArray? {
+        val row = messages.outgoingForSend(id.toBytes()) ?: return null
+        return InnerPayload.encode(
+            InnerPayload.PrivateMessage(
+                messageId = id,
+                senderSeq = row.sender_seq,
+                sentAtMs = row.sent_at,
+                text = row.body,
+                replyTo = row.reply_to?.let(MessageId::of),
+            ),
+        )
+    }
+
+    /**
+     * An event entry (a reaction set, a delete, a read mark): its stored payload, sent only to a peer that announced
+     * the feature in its handshake. For any other peer it is parked until the peer's next session.
+     */
+    private suspend fun encodeEvent(effect: DeliveryEffect.Transmit): ByteArray? {
+        val payload = messages.eventToSend(effect.id.toBytes())?.payload ?: return null
+        val feature = InnerPayload.featureOf(payload) ?: return null
+        if (session.capabilities.value[effect.to]?.has(feature) != true) {
+            offer(DeliveryEvent.Parked(effect.id))
+            return NOT_NOW
+        }
+        return payload
     }
 
     private suspend fun persist(effect: DeliveryEffect.Persist) {
@@ -94,5 +115,8 @@ class DeliveryEngine(
 
     private companion object {
         const val TAG = "Delivery"
+
+        /** [encodeEvent] already answered the transmit (the peer lacks the feature). */
+        val NOT_NOW = ByteArray(0)
     }
 }

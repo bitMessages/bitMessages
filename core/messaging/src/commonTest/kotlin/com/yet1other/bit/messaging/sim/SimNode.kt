@@ -15,7 +15,11 @@ import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshRouterFactory
 import com.yet1other.bit.mesh.ReceivedPacket
 import com.yet1other.bit.messaging.RuntimeMode
+import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.SendTextResult
+import com.yet1other.bit.messaging.DeleteMessagesResult
+import com.yet1other.bit.messaging.SetReactionsResult
+import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
 import com.yet1other.bit.protocol.SessionLayerFactory
 import com.yet1other.bit.protocol.SessionManager
@@ -56,6 +60,10 @@ class SimNode(
     private val claimedPeerId: PeerId? = null,
     /** Wraps the real link manager of each run, to record calls the runtime makes to it. */
     private val wrapLinks: (LinkManager) -> LinkManager = { it },
+    /** Wraps the mesh router of each run, to change what the runtime reads from it. */
+    private val wrapRouter: (MeshRouter) -> MeshRouter = { it },
+    /** What this phone's handshake announces; [PeerCapabilities.NONE] is an M2 build. Read at each [start]. */
+    var capabilities: PeerCapabilities = PeerCapabilities.SUPPORTED,
 ) {
     private val dispatcher = StandardTestDispatcher(test.testScheduler)
     private val store = MemorySecretStore()
@@ -104,11 +112,13 @@ class SimNode(
             linkManagers = LinkManagerFactory { self, s -> wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, bytes)) },
             routers = MeshRouterFactory { self, links, s ->
                 val router = DefaultMeshRouter(claimedPeerId ?: self, links, s, clock, wall, bytes)
-                object : MeshRouter by router {
-                    override val received = router.received.map { tamper(it) }
-                }
+                wrapRouter(
+                    object : MeshRouter by router {
+                        override val received = router.received.map { tamper(it) }
+                    },
+                )
             },
-            sessions = SessionLayerFactory { keys, mesh, s -> SessionManager(keys, mesh, s, clock) },
+            sessions = SessionLayerFactory { keys, mesh, s -> SessionManager(keys, mesh, s, clock, ownCapabilities = capabilities) },
             clock = clock,
             wall = wall,
             random = bytes,
@@ -128,15 +138,40 @@ class SimNode(
 
     suspend fun chatWith(other: SimNode): Long = daos.chats.ensurePrivateChat(other.self.toBytes(), 0)
 
-    suspend fun send(chat: Long, text: String) {
-        check(runtime.sendText(chat, text) is SendTextResult.Committed)
+    suspend fun send(chat: Long, text: String, replyTo: MessageId? = null): MessageId {
+        val result = runtime.sendText(chat, text, replyTo)
+        check(result is SendTextResult.Committed)
+        return result.id
     }
+
+    suspend fun react(target: MessageId, vararg emoji: String) {
+        val result = runtime.setReactions(target, emoji.toList())
+        check(result is SetReactionsResult.Committed) { "$name: $result" }
+    }
+
+    suspend fun delete(vararg ids: MessageId, forEveryone: Boolean = true) {
+        val result = runtime.deleteMessages(ids.toList(), forEveryone)
+        check(result is DeleteMessagesResult.Committed) { "$name: $result" }
+    }
+
+    /** The reactions in [chat] as "who:emoji" ("me" for this phone), with a trailing "?" while unacked. */
+    suspend fun markRead(chat: Long) = runtime.markChatRead(chat)
+
+    suspend fun typing(chat: Long, typing: Boolean) = runtime.setTyping(chat, typing)
+
+    suspend fun reactions(chat: Long): List<String> = database.reactionQueries.reactionsOfChat(chat).awaitAsList()
+        .map { (if (it.mine) "me" else "peer") + ":" + it.emoji + if (it.pending) "?" else "" }
+
+    /** The messages of [chat] as the chat screen reads them. */
+    suspend fun chatRows(chat: Long) = database.messageQueries.messagesOfChat(chat).awaitAsList()
 
     /** Bodies of the messages this phone received, in display order. */
     suspend fun received(): List<String> =
         database.messageQueries.allMessages().awaitAsList().filter { it.status == "RECEIVED" }.map { it.body }
 
     /** `pending_ack` rows for [other]: acks owed and not yet hop-acked (ADR-028). */
+    suspend fun owedRead(other: SimNode): ByteArray? = daos.messages.owedReadMark(other.self.toBytes())
+
     suspend fun owedAcks(other: SimNode): Int = daos.messages.pendingAcks(other.self.toBytes()).size
 
     /** Own messages by body → status. */

@@ -70,7 +70,9 @@
 
     <!-- Privacy and security -->
     <string name="settings_read_receipts">Отчёты о прочтении</string>
-    <string name="settings_read_receipts_summary">Собеседники видят, когда вы прочли их сообщения</string>
+    <string name="settings_read_receipts_summary">Собеседники видят, когда вы прочли их сообщения. Если выключить, вы тоже не увидите, когда они прочли ваши</string>
+    <string name="settings_typing_indicator">Индикатор набора</string>
+    <string name="settings_typing_indicator_summary">Собеседники видят, что вы печатаете. Если выключить, вы тоже не увидите, что печатают они</string>
     <string name="settings_blocked">Заблокированные</string>
     <plurals name="settings_blocked_count">
         <item quantity="one">%1$d человек</item>

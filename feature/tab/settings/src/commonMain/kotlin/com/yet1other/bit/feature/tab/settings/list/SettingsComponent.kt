@@ -15,9 +15,9 @@ import kotlinx.serialization.Serializable
  * C10 Settings list: the identity card (avatar, nickname, status, fingerprint, My QR code, Edit), the "only on this
  * phone" note, one group of rows ([Model.rows]) and Emergency wipe in a group of its own.
  *
- * A row is in [Model.rows] only when its page or dialog exists: the Default has Appearance (Theme dialog) and About
- * (page). Privacy and security, Notifications, Network and Chats and media have contract and Preview pages
- * (page/privacy, page/notifications, page/network, page/chats) and join with their milestones; Emergency wipe opens
+ * A row is in [Model.rows] only when its page or dialog exists: the Default has Privacy and security (page: read
+ * receipts and typing), Appearance (Theme dialog) and About (page). Notifications, Network and Chats and media have
+ * contract and Preview pages (page/notifications, page/network, page/chats) and join with their milestones; Emergency wipe opens
  * C11 (feature:wipe, M9). [PreviewSettingsComponent] draws every row.
  *
  * Dialogs live in [dialogSlot], the photo sheet in [sheetSlot]. A subpage ([Page]) leaves through
@@ -61,7 +61,7 @@ interface SettingsComponent {
 
     /** The settings subpages that have a Default. */
     @Serializable
-    enum class Page { About }
+    enum class Page { Privacy, About }
 
     data class Model(
         val nickname: String,

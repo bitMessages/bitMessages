@@ -2,12 +2,16 @@ package com.yet1other.bit.messaging.inner
 
 import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.common.bytes.toHex
+import com.yet1other.bit.domain.chat.ReactionEmoji
 import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.protocol.PeerCapabilities
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class InnerPayloadTest {
 
@@ -50,19 +54,180 @@ class InnerPayloadTest {
         val ok = InnerPayload.encode(InnerPayload.PrivateMessage(id, 1, 1, "x"))
 
         assertIs<Decoded.Malformed>(InnerPayload.decode(ok.copyOf(20)), "cut")
-        assertIs<Decoded.Malformed>(InnerPayload.decode(byteArrayOf(0x09)), "unknown code")
+        assertIs<Decoded.Malformed>(InnerPayload.decode(byteArrayOf(0x7F)), "unknown code")
         assertIs<Decoded.Malformed>(InnerPayload.decode(byteArrayOf(0x02, 0x81.toByte(), 0x03, 1, 2, 3)), "ids not 16·n")
         assertIs<Decoded.Malformed>(InnerPayload.decode(byteArrayOf(0x01, 0x84.toByte(), 0x01, 0x41)), "no id")
         assertIs<Decoded.Malformed>(InnerPayload.decode(ByteArray(0)))
     }
 
     @Test
+    fun reactionsMatchTheGoldenBytes() {
+        val event = MessageId(0x1111111111111111, 0x2222222222222222)
+        val reactions = InnerPayload.Reactions(event, target = id, version = 0x0102, emoji = listOf("👍", "🔥"))
+        val bytes = InnerPayload.encode(reactions)
+
+        assertEquals(
+            "04" + "8110" + "11111111111111112222222222222222" + "8210" + "0102030405060708090a0b0c0d0e0f10" +
+                "83080000000000000102" + "840b" + "02" + "04f09f918d" + "04f09f94a5",
+            bytes.toHex(),
+        )
+        assertEquals(reactions, (InnerPayload.decode(bytes) as Decoded.Ok).value)
+        // 1 + 18 + 18 + 10 + 13 = 60 B: one 256 B packet with room to spare.
+        assertEquals(60, bytes.size)
+    }
+
+    @Test
+    fun anEmptyReactionSetRemovesAllAndEightLongEmojiStillFitOnePacket() {
+        val none = InnerPayload.Reactions(id, id, 1, emptyList())
+        assertEquals(none, (InnerPayload.decode(InnerPayload.encode(none)) as Decoded.Ok).value)
+
+        val family = "👨‍👩‍👧‍👦" // 25 B
+        val eight = listOf(family, "👍", "🔥", "😂", "❤️", "🎉", "👀", "🇬🇪")
+        val bytes = InnerPayload.encode(InnerPayload.Reactions(id, id, 1, eight))
+        assertTrue(bytes.size <= 192, "inner payloads up to 192 B go in one 256 B packet; this is ${bytes.size}")
+    }
+
+    @Test
+    fun reactionsThatAreNotEmojiOrTooManyAreRejected() {
+        assertFailsWith<IllegalArgumentException> { InnerPayload.Reactions(id, id, 1, listOf("ok")) }
+        assertFailsWith<IllegalArgumentException> { InnerPayload.Reactions(id, id, 1, listOf("👍", "👍")) }
+        assertFailsWith<IllegalArgumentException> { InnerPayload.Reactions(id, id, 1, List(9) { "👍".repeat(it + 1) }) }
+        assertTrue(ReactionEmoji.isValid("1\uFE0F\u20E3"), "keycap one")
+        assertFalse(ReactionEmoji.isValid(" "))
+        assertFalse(ReactionEmoji.isValid("👍".repeat(9)), "over 32 B")
+
+        val good = InnerPayload.encode(InnerPayload.Reactions(id, id, 1, listOf("👍")))
+        // The 8-byte emoji list (84 06 01 04 + 4 B) rewritten to the word "hi".
+        val head = good.copyOf(good.size - 8)
+        val word = head + byteArrayOf(0x84.toByte(), 0x04, 0x01, 0x02, 0x68, 0x69)
+        assertIs<Decoded.Malformed>(InnerPayload.decode(word))
+        val privet = "привет".encodeToByteArray() // 12 B
+        val word2 = head + byteArrayOf(0x84.toByte(), (2 + privet.size).toByte(), 0x01, privet.size.toByte()) + privet
+        assertIs<Decoded.Malformed>(InnerPayload.decode(word2), "a Cyrillic word is not a reaction")
+        val override = "\u202E".encodeToByteArray()
+        val rtl = head + byteArrayOf(0x84.toByte(), (2 + override.size).toByte(), 0x01, override.size.toByte()) + override
+        assertIs<Decoded.Malformed>(InnerPayload.decode(rtl), "a direction override is not a reaction")
+        val trailing = head + byteArrayOf(0x84.toByte(), 0x05, 0x00, 0x01, 0x02, 0x03, 0x04)
+        assertIs<Decoded.Malformed>(InnerPayload.decode(trailing), "bytes after the last emoji")
+        assertIs<Decoded.Malformed>(InnerPayload.decode(head), "no emoji list")
+    }
+
+    @Test
+    fun deleteMatchesTheGoldenBytes() {
+        val event = MessageId(0x1111111111111111, 0x2222222222222222)
+        val delete = InnerPayload.Delete(event, listOf(id))
+        val bytes = InnerPayload.encode(delete)
+
+        assertEquals(
+            "09" + "8110" + "11111111111111112222222222222222" + "8210" + "0102030405060708090a0b0c0d0e0f10",
+            bytes.toHex(),
+        )
+        assertEquals(delete, (InnerPayload.decode(bytes) as Decoded.Ok).value)
+        // 1 + 18 + 18 = 37 B for one message.
+        assertEquals(37, bytes.size)
+    }
+
+    @Test
+    fun aDeleteNamesOneTo32DistinctMessages() {
+        val many = List(32) { MessageId(it.toLong(), it.toLong()) }
+        val delete = InnerPayload.Delete(id, many)
+        assertEquals(delete, (InnerPayload.decode(InnerPayload.encode(delete)) as Decoded.Ok).value)
+        assertFailsWith<IllegalArgumentException> { InnerPayload.Delete(id, emptyList()) }
+        assertFailsWith<IllegalArgumentException> { InnerPayload.Delete(id, many + MessageId(99, 99)) }
+        assertFailsWith<IllegalArgumentException> { InnerPayload.Delete(id, listOf(id, id)) }
+
+        val one = InnerPayload.encode(InnerPayload.Delete(id, listOf(id)))
+        val twice = one.copyOf(one.size - 18) + byteArrayOf(0x82.toByte(), 0x20) + one.copyOfRange(one.size - 16, one.size) +
+            one.copyOfRange(one.size - 16, one.size)
+        assertIs<Decoded.Malformed>(InnerPayload.decode(twice), "the same target twice")
+        val cut = one.copyOf(one.size - 18) + byteArrayOf(0x82.toByte(), 0x0F) + one.copyOfRange(one.size - 16, one.size - 1)
+        assertIs<Decoded.Malformed>(InnerPayload.decode(cut), "a target that is not 16 B")
+        assertIs<Decoded.Malformed>(InnerPayload.decode(one.copyOf(one.size - 18)), "no targets")
+        assertEquals(PeerCapabilities.DELETE, InnerPayload.featureOf(one))
+    }
+
+    @Test
     fun randomBytesNeverThrow() {
         val random = Random(5)
-        repeat(20_000) {
-            val bytes = random.nextBytes(random.nextInt(0, 60))
-            if (bytes.isNotEmpty()) bytes[0] = (1 + random.nextInt(2)).toByte()
-            InnerPayload.decode(bytes)
+        val codes = listOf(0x01, 0x02, 0x03, 0x04, 0x09, 0x0A)
+        repeat(30_000) {
+            val bytes = random.nextBytes(random.nextInt(0, 301))
+            if (bytes.isNotEmpty()) bytes[0] = codes[random.nextInt(codes.size)].toByte()
+            roundTripIfDecoded(bytes)
         }
+    }
+
+    @Test
+    fun damagedPayloadsOfEveryCodeNeverThrow() {
+        val random = Random(6)
+        val other = MessageId(9, 9)
+        val valid = listOf(
+            InnerPayload.PrivateMessage(id, 3, 0x0102, "hi ".repeat(60), replyTo = other, readUpTo = other),
+            InnerPayload.DeliveryAck(List(32) { MessageId(it.toLong(), 1) }, readUpTo = other),
+            InnerPayload.Read(id),
+            InnerPayload.Reactions(id, other, 7, listOf("👍", "🔥", "👨‍👩‍👧", "🇬🇪", "1️⃣")),
+            InnerPayload.Delete(id, List(32) { MessageId(it.toLong(), 2) }),
+            InnerPayload.Typing(true),
+        ).map(InnerPayload::encode)
+        assertEquals(listOf(0x01, 0x02, 0x03, 0x04, 0x09, 0x0A), valid.map { it[0].toInt() })
+        for (bytes in valid) {
+            for (cut in 0..bytes.size) roundTripIfDecoded(bytes.copyOf(cut))
+            repeat(3_000) {
+                val damaged = bytes.copyOf()
+                repeat(1 + random.nextInt(4)) {
+                    val at = 1 + random.nextInt(damaged.size - 1)
+                    damaged[at] = random.nextInt(256).toByte()
+                }
+                roundTripIfDecoded(if (random.nextBoolean()) damaged else damaged + random.nextBytes(random.nextInt(1, 301)))
+            }
+        }
+    }
+
+    /** Whatever decodes is a value the encoder takes back (no invariant broken by a hostile peer). */
+    private fun roundTripIfDecoded(bytes: ByteArray) {
+        val decoded = InnerPayload.decode(bytes)
+        if (decoded is Decoded.Ok) InnerPayload.encode(decoded.value)
+    }
+
+    @Test
+    fun readAndTypingMatchTheGoldenBytes() {
+        val read = InnerPayload.encode(InnerPayload.Read(id))
+        assertEquals("03" + "8110" + "0102030405060708090a0b0c0d0e0f10", read.toHex())
+        assertEquals(19, read.size)
+        assertEquals(InnerPayload.Read(id), (InnerPayload.decode(read) as Decoded.Ok).value)
+
+        assertEquals("0a" + "8101" + "01", InnerPayload.encode(InnerPayload.Typing(true)).toHex())
+        assertEquals("0a" + "8101" + "00", InnerPayload.encode(InnerPayload.Typing(false)).toHex())
+        assertEquals(InnerPayload.Typing(false), (InnerPayload.decode(byteArrayOf(0x0A, 0x81.toByte(), 1, 0)) as Decoded.Ok).value)
+        assertEquals(PeerCapabilities.READ, InnerPayload.featureOf(read))
+        assertEquals(PeerCapabilities.TYPING, InnerPayload.featureOf(byteArrayOf(0x0A, 0x81.toByte(), 1, 1)))
+    }
+
+    @Test
+    fun aReadMarkRidesOnAnAckAndAnOldBuildSkipsIt() {
+        val ack = InnerPayload.DeliveryAck(listOf(MessageId(1, 2)), readUpTo = id)
+        val bytes = InnerPayload.encode(ack)
+
+        assertEquals(1 + 2 + 16 + 2 + 16, bytes.size)
+        assertEquals("0610" + "0102030405060708090a0b0c0d0e0f10", bytes.toHex().takeLast(36))
+        assertEquals(ack, (InnerPayload.decode(bytes) as Decoded.Ok).value)
+        // The mark is an optional type, so a build that knows only the ids reads the same ack without it.
+        val plain = InnerPayload.encode(InnerPayload.DeliveryAck(listOf(MessageId(1, 2))))
+        assertEquals(plain.toHex(), bytes.toHex().dropLast(36))
+
+        val message = InnerPayload.PrivateMessage(id, 1, 1, "x", readUpTo = MessageId(7, 8))
+        assertEquals(message, (InnerPayload.decode(InnerPayload.encode(message)) as Decoded.Ok).value)
+    }
+
+    @Test
+    fun badReadAndTypingPayloadsAreMalformed() {
+        assertIs<Decoded.Malformed>(InnerPayload.decode(byteArrayOf(0x03)), "no mark")
+        assertIs<Decoded.Malformed>(InnerPayload.decode(byteArrayOf(0x03, 0x81.toByte(), 2, 1, 2)), "short mark")
+        assertIs<Decoded.Malformed>(InnerPayload.decode(byteArrayOf(0x0A, 0x81.toByte(), 1, 2)), "unknown state")
+        assertIs<Decoded.Malformed>(InnerPayload.decode(byteArrayOf(0x0A)), "no state")
+        assertIs<Decoded.Malformed>(
+            InnerPayload.decode(byteArrayOf(0x02, 0x81.toByte(), 16) + ByteArray(16) + byteArrayOf(0x06, 3, 1, 2, 3)),
+            "short read mark on an ack",
+        )
     }
 }

@@ -16,7 +16,11 @@ CREATE TABLE chat (
     kind TEXT NOT NULL,
     peer_id BLOB UNIQUE REFERENCES peer(peer_id),
     unread INTEGER NOT NULL DEFAULT 0,
-    last_activity INTEGER NOT NULL
+    last_activity INTEGER NOT NULL,
+    -- Read receipts (ADR draft 2026-12-11), schema 5: this phone's read mark, the newest message from the peer
+    -- seen on screen, and whether it is still owed to the peer (1 until a packet carrying it was hop-acked).
+    read_up_to BLOB,
+    read_owed INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX chat_activity ON chat(last_activity);
@@ -53,3 +57,27 @@ LEFT JOIN message m ON m.message_id = (
     SELECT message_id FROM message WHERE chat_id = c.chat_id ORDER BY sort_key DESC, sender_seq DESC, message_id DESC LIMIT 1
 )
 ORDER BY c.last_activity DESC, c.chat_id DESC;
+
+-- The newest message from the chat's peer, in display order: the read mark once the chat is on screen.
+newestFromPeer:
+SELECT m.message_id FROM message m JOIN chat c ON c.chat_id = m.chat_id
+WHERE m.chat_id = ? AND m.sender = c.peer_id
+ORDER BY m.sort_key DESC, m.sender_seq DESC, m.message_id DESC LIMIT 1;
+
+setReadMark:
+UPDATE chat SET read_up_to = :mark, read_owed = 1
+WHERE chat_id = :chat_id AND (read_up_to IS NULL OR read_up_to <> :mark);
+
+peerOfChat:
+SELECT peer_id FROM chat WHERE chat_id = ?;
+
+owedReadMark:
+SELECT read_up_to FROM chat WHERE peer_id = ? AND read_owed = 1 AND read_up_to IS NOT NULL;
+
+-- Only the mark that was sent: a newer one set meanwhile stays owed.
+readMarkSent:
+UPDATE chat SET read_owed = 0 WHERE peer_id = ? AND read_up_to = ?;
+
+-- Read receipts were turned off: no mark set before goes out later.
+dropOwedReadMarks:
+UPDATE chat SET read_owed = 0 WHERE read_owed = 1;

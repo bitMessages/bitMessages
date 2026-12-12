@@ -49,6 +49,8 @@ class SessionManager(
     private val ephemerals: () -> KeyPair = X25519::generate,
     /** How long the higher PeerId waits for the lower one's message 1 before it initiates too. */
     private val fallbackMs: Long = FALLBACK_MS,
+    /** Sent in handshake messages 2 and 3. */
+    private val ownCapabilities: PeerCapabilities = PeerCapabilities.SUPPORTED,
 ) : SessionLayer {
 
     private val self = PeerId.of(identity.peerId)
@@ -59,11 +61,13 @@ class SessionManager(
     private val peersFlow = MutableSharedFlow<EstablishedPeer>(extraBufferCapacity = 64)
     private val establishedFlow = MutableStateFlow<Set<PeerId>>(emptySet())
     private val countersFlow = MutableStateFlow(SessionCounters())
+    private val capabilitiesFlow = MutableStateFlow<Map<PeerId, PeerCapabilities>>(emptyMap())
 
     override val received: Flow<InboundPayload> = receivedFlow.asSharedFlow()
     override val peers: Flow<EstablishedPeer> = peersFlow.asSharedFlow()
     override val established: StateFlow<Set<PeerId>> = establishedFlow.asStateFlow()
     override val counters: StateFlow<SessionCounters> = countersFlow.asStateFlow()
+    override val capabilities: StateFlow<Map<PeerId, PeerCapabilities>> = capabilitiesFlow.asStateFlow()
 
     init {
         scope.launch { for (command in commands) handle(command) }
@@ -293,13 +297,14 @@ class SessionManager(
         protocolVersion = PROTOCOL_VERSION,
         signingKey = identity.signing.publicKey,
         bindSignature = IdentityProof.sign(identity.signing.privateKey, handshakeHash),
+        capabilities = ownCapabilities,
     ).encode()
 
     private fun prove(sender: PeerId, remoteStatic: ByteArray, read: HandshakeStep.Read): EstablishedPeer? =
         IdentityBinding.prove(sender, remoteStatic, read.payload, read.hashBeforePayload)
 
     private fun EstablishedPeer.inSession(result: HandshakeResult) =
-        EstablishedPeer(peer, fingerprint, noiseKey, signingKey, epochOf(result.handshakeHash))
+        EstablishedPeer(peer, fingerprint, noiseKey, signingKey, epochOf(result.handshakeHash), capabilities)
 
     private fun establish(session: PeerSession, cipher: TransportCipher, peer: EstablishedPeer) {
         timers.cancel(SessionTimer.HandshakeTimeout(session.peer, session.generation))
@@ -318,6 +323,7 @@ class SessionManager(
         session.establishedAtMs = clock.nowMs()
         session.failures = 0
         countersFlow.update { it.copy(handshakesCompleted = it.handshakesCompleted + 1) }
+        capabilitiesFlow.update { it + (peer.peer to peer.capabilities) }
         peersFlow.tryEmit(peer)
         publishEstablished()
     }

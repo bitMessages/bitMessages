@@ -9,6 +9,7 @@ import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.MessageStatus
@@ -38,13 +39,41 @@ class ChatStoreTest {
     private val messages = MutableStateFlow(emptyList<ChatMessage>())
     private var commit = CompletableDeferred<SendResult>()
     private val sent = mutableListOf<String>()
+    private val sentReplyTo = mutableListOf<MessageKey?>()
+    private val reacted = mutableListOf<Pair<MessageKey, List<String>>>()
+    private val deleted = mutableListOf<Pair<List<MessageKey>, Boolean>>()
+    private val readMarks = mutableListOf<com.yet1other.bit.domain.chat.ChatId>()
+    private val typingSent = mutableListOf<Boolean>()
+
+    /** Holds every setTyping call until completed, as if messaging were busy. */
+    private var typingGate: CompletableDeferred<Unit>? = null
+    private var typingInFlight = 0
+    private var typingMostInFlight = 0
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
         override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, "3F2A", nearby = true))
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = messages
-        override suspend fun sendText(chat: ChatId, text: String): SendResult {
+        override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult {
             sent += text
+            sentReplyTo += replyTo
             return commit.await()
+        }
+        override suspend fun setReactions(key: MessageKey, emoji: List<String>): Boolean {
+            reacted += key to emoji
+            return true
+        }
+
+        override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) { readMarks += chat }
+        override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) {
+            typingInFlight++
+            typingMostInFlight = maxOf(typingMostInFlight, typingInFlight)
+            typingGate?.await()
+            typingSent += typing
+            typingInFlight--
+        }
+        override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean {
+            deleted += keys to forEveryone
+            return true
         }
     }
     private val drafts = ChatDrafts()
@@ -211,7 +240,20 @@ class ChatStoreTest {
         val selection = store.state.toModel(TimeZone.UTC, NOW).selection
 
         assertEquals("first\nthird", selection?.copyText)
-        assertEquals(listOf(ChatComponent.SelectionAction.Copy), selection?.actions)
+        assertEquals(listOf(ChatComponent.SelectionAction.Copy, ChatComponent.SelectionAction.Delete), selection?.actions)
+    }
+
+    @Test
+    fun deleteEndsSelectionDropsAReplyToADeletedMessageAndAsksTheRepository() {
+        messages.value = listOf(message("a", "first"), message("b", "second"))
+        store.accept(ChatStore.Intent.StartReply(MessageKey("a")))
+        store.accept(ChatStore.Intent.ToggleSelection(MessageKey("a")))
+
+        store.accept(ChatStore.Intent.Delete(listOf(MessageKey("a")), forEveryone = true))
+
+        assertEquals(emptySet(), store.state.selection)
+        assertEquals(null, store.state.replyTo)
+        assertEquals(listOf(listOf(MessageKey("a")) to true), deleted)
     }
 
     @Test
@@ -266,10 +308,118 @@ class ChatStoreTest {
 
     private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts).create(chat)
 
+    @Test
+    fun thePeersMessagesAreMarkedReadOnlyWhileTheChatIsOnScreen() {
+        val peers = ChatMessage(MessageKey("a"), "hi", mine = false, status = null, at = NOW)
+        messages.value = listOf(message("m", "mine"))
+        store.accept(ChatStore.Intent.Visible(true))
+        assertEquals(emptyList(), readMarks, "only own messages: nothing to read")
+
+        messages.value = listOf(message("m", "mine"), peers)
+        assertEquals(listOf(ChatId(1)), readMarks)
+
+        store.accept(ChatStore.Intent.Visible(false))
+        messages.value = listOf(message("m", "mine"), peers, peers.copy(key = MessageKey("b")))
+        assertEquals(listOf(ChatId(1)), readMarks, "not on screen: no receipt")
+
+        store.accept(ChatStore.Intent.Visible(true))
+        assertEquals(listOf(ChatId(1), ChatId(1)), readMarks, "back on screen: what came meanwhile is read")
+    }
+
+    @Test
+    fun typingFollowsTheComposerAndStopsWhenTheChatLeaves() {
+        store.accept(ChatStore.Intent.ChangeText("h"))
+        store.accept(ChatStore.Intent.ChangeText("hi"))
+        store.accept(ChatStore.Intent.ChangeText("  "))
+        store.accept(ChatStore.Intent.ChangeText("hey"))
+        store.accept(ChatStore.Intent.Visible(false))
+
+        assertEquals(listOf(true, true, false, true, false), typingSent, "messaging drops repeats")
+    }
+
+    @Test
+    fun typingChangesGoOneAtATimeAndTheNewestWins() {
+        val gate = CompletableDeferred<Unit>()
+        typingGate = gate
+        store.accept(ChatStore.Intent.ChangeText("h")) // in flight
+        store.accept(ChatStore.Intent.ChangeText(""))
+        store.accept(ChatStore.Intent.ChangeText("hi"))
+        store.accept(ChatStore.Intent.ChangeText("")) // only this one waits
+
+        gate.complete(Unit)
+
+        assertEquals(1, typingMostInFlight, "never two at once")
+        assertEquals(listOf(true, false), typingSent, "the start, then the newest change")
+    }
+
     private fun message(key: String, text: String) =
         ChatMessage(MessageKey(key), text, mine = true, status = DeliveryStatus.Sent, at = NOW)
 
     private companion object {
         val NOW: Instant = Instant.parse("2026-11-27T15:00:00Z")
+    }
+
+    @Test
+    fun aReplyGoesWithTheMessageAndEndsWithTheCommit() {
+        messages.value = listOf(message("a", "lunch?"))
+        store.accept(ChatStore.Intent.StartReply(MessageKey("a")))
+        assertEquals(
+            ChatComponent.Quote(MessageKey("a"), mine = true, body = ChatComponent.Body.Text("lunch?")),
+            store.state.toModel(TimeZone.UTC, NOW).composer.reply,
+        )
+
+        store.accept(ChatStore.Intent.ChangeText("yes"))
+        store.accept(ChatStore.Intent.Send)
+        commit.complete(SendResult.Committed)
+
+        assertEquals(listOf<MessageKey?>(MessageKey("a")), sentReplyTo)
+        assertNull(store.state.replyTo)
+    }
+
+    @Test
+    fun aReplyCanBeCancelledAndOnlyNamesAMessageOfThisChat() {
+        messages.value = listOf(message("a", "lunch?"))
+        store.accept(ChatStore.Intent.StartReply(MessageKey("zz")))
+        assertNull(store.state.replyTo)
+
+        store.accept(ChatStore.Intent.StartReply(MessageKey("a")))
+        store.accept(ChatStore.Intent.CancelReply)
+        assertNull(store.state.replyTo)
+    }
+
+    @Test
+    fun aReplyToAMessageThatIsGoneIsDropped() {
+        messages.value = listOf(message("a", "lunch?"))
+        store.accept(ChatStore.Intent.StartReply(MessageKey("a")))
+
+        messages.value = emptyList()
+
+        assertNull(store.state.replyTo)
+    }
+
+    @Test
+    fun aReactionIsAddedAfterYoursAndRemovedWhenItIsYours() {
+        messages.value = listOf(message("a", "lunch?").copy(reactions = MessageReactions(listOf("😂"), listOf("👍"), emptySet())))
+
+        store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "🔥"))
+        store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "👍"))
+        store.accept(ChatStore.Intent.ToggleReaction(MessageKey("gone"), "👍"))
+
+        assertEquals(
+            listOf(MessageKey("a") to listOf("👍", "🔥"), MessageKey("a") to emptyList()),
+            reacted,
+            "the whole set each time; the peer's 😂 is not yours to send",
+        )
+    }
+
+    @Test
+    fun aNinthReactionIsNotAdded() {
+        val eight = listOf("👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "🎉")
+        messages.value = listOf(message("a", "lunch?").copy(reactions = MessageReactions(emptyList(), eight, emptySet())))
+
+        store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "👀"))
+        store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "🎉"))
+
+        assertEquals(listOf(MessageKey("a") to eight.dropLast(1)), reacted, "removing one still works")
     }
 }

@@ -406,7 +406,7 @@ class PreviewChatComponent(
         if (keys.isEmpty()) return
         val dialog = PreviewDeleteMessagesComponent(count = keys.size, peer = SAM) { output ->
             dialogs.value = ChildSlot()
-            if (output == DeleteMessagesComponent.Output.Deleted) {
+            if (output is DeleteMessagesComponent.Output.Deleted) {
                 entries = entries.filterNot { it is PreviewEntry.Message && it.key in keys }
                 selection = emptySet()
                 if (keys.any { it == reply }) reply = null

@@ -64,7 +64,9 @@
 
     <!-- Privacy and security -->
     <string name="settings_read_receipts">Read receipts</string>
-    <string name="settings_read_receipts_summary">Peers see when you read their messages</string>
+    <string name="settings_read_receipts_summary">Peers see when you read their messages. Off, you don’t see when they read yours</string>
+    <string name="settings_typing_indicator">Typing indicator</string>
+    <string name="settings_typing_indicator_summary">Peers see when you type. Off, you don’t see when they type</string>
     <string name="settings_blocked">Blocked peers</string>
     <plurals name="settings_blocked_count">
         <item quantity="one">%1$d peer</item>

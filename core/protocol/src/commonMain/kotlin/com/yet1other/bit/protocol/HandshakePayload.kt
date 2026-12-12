@@ -7,14 +7,21 @@ import com.yet1other.bit.mesh.wire.Tlv
 
 /**
  * The payload of handshake messages 2 and 3 (ADR-029): protocol version, the Ed25519 signing key and the bind
- * signature over the handshake hash. Capabilities (PEER_STATE) are empty in M2 and omitted.
+ * signature over the handshake hash, and the optional CAPABILITIES ([PeerCapabilities]; omitted when [PeerCapabilities.NONE],
+ * as M2 builds do).
  */
-internal class HandshakePayload(val protocolVersion: Int, val signingKey: ByteArray, val bindSignature: ByteArray) {
+internal class HandshakePayload(
+    val protocolVersion: Int,
+    val signingKey: ByteArray,
+    val bindSignature: ByteArray,
+    val capabilities: PeerCapabilities = PeerCapabilities.NONE,
+) {
 
     fun encode(): ByteArray = Tlv.Writer()
         .put(VERSION, byteArrayOf(protocolVersion.toByte()))
         .put(SIGNING_KEY, signingKey)
         .put(BIND_SIGNATURE, bindSignature)
+        .apply { if (capabilities != PeerCapabilities.NONE) put(CAPABILITIES, capabilities.encode()) }
         .toByteArray()
 
     companion object {
@@ -34,7 +41,7 @@ internal class HandshakePayload(val protocolVersion: Int, val signingKey: ByteAr
             val version = fields[VERSION]?.takeIf { it.size == 1 } ?: return null
             val key = fields[SIGNING_KEY]?.takeIf { it.size == KeyPair.KEY_SIZE } ?: return null
             val signature = fields[BIND_SIGNATURE]?.takeIf { it.size == Ed25519.SIGNATURE_SIZE } ?: return null
-            return HandshakePayload(version[0].toInt() and 0xFF, key, signature)
+            return HandshakePayload(version[0].toInt() and 0xFF, key, signature, PeerCapabilities.decode(fields[CAPABILITIES]))
         }
     }
 }

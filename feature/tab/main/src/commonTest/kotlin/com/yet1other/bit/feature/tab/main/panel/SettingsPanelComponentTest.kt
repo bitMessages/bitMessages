@@ -9,6 +9,8 @@ import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
 import com.yet1other.bit.feature.tab.settings.page.about.PreviewAboutComponent
 import com.yet1other.bit.feature.tab.settings.list.PreviewSettingsComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
+import com.yet1other.bit.feature.tab.settings.page.privacy.PreviewPrivacyComponent
+import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -20,10 +22,12 @@ class SettingsPanelComponentTest {
     private val back = BackDispatcher()
     private var settingsOutput: ((SettingsComponent.Output) -> Unit)? = null
     private var aboutBack: (() -> Unit)? = null
+    private var privacyOutput: ((PrivacyComponent.Output) -> Unit)? = null
 
     private fun panel(): SettingsPanelComponent =
         DefaultSettingsPanelComponentFactory(
             settings = { _, onOutput -> settingsOutput = onOutput; PreviewSettingsComponent() },
+            privacy = { _, onOutput -> privacyOutput = onOutput; PreviewPrivacyComponent() },
             about = { _, onBack -> aboutBack = onBack; PreviewAboutComponent() },
         )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, backHandler = back))
 
@@ -41,6 +45,19 @@ class SettingsPanelComponentTest {
 
         settingsOutput!!(SettingsComponent.Output.OpenPage(SettingsComponent.Page.About))
         assertTrue(back.back())
+        assertNull(panel.panels.value.details)
+    }
+
+    @Test
+    fun privacyOpensAsTheDetailsAndItsBackClosesIt() {
+        val panel = panel()
+        settingsOutput!!(SettingsComponent.Output.OpenPage(SettingsComponent.Page.Privacy))
+
+        val details = panel.panels.value.details?.instance
+        assertIs<SettingsPanelComponent.Details.Privacy>(details)
+        assertEquals(SettingsComponent.Page.Privacy, details.page)
+
+        privacyOutput!!(PrivacyComponent.Output.Back)
         assertNull(panel.panels.value.details)
     }
 }

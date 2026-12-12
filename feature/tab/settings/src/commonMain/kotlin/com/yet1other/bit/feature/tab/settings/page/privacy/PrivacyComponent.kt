@@ -8,11 +8,11 @@ import com.yet1other.bit.feature.tab.settings.page.PeerItem
 import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.BlockedPeersComponent
 
 /**
- * C10 Privacy and security: Read receipts (switch), Blocked peers (opens the list dialog), Verified peers (each opens
- * the profile).
+ * C10 Privacy and security: Read receipts and Typing indicator (switches, both ways), Blocked peers (opens the list
+ * dialog), Verified peers (each opens the profile).
  *
- * Beyond the code: read receipts come with M4 (Read status), blocking and verification with M5. There is no Default;
- * the Settings list shows no Privacy row until then. [PreviewPrivacyComponent] draws the design.
+ * The Default has the two switches; blocking and verification come with M5, so it leaves [Model.blocked] null and
+ * [Model.verified] empty. [PreviewPrivacyComponent] draws the whole design.
  */
 interface PrivacyComponent {
     val model: Value<Model>
@@ -20,6 +20,8 @@ interface PrivacyComponent {
     val dialogSlot: Value<ChildSlot<*, Dialog>>
 
     fun onReadReceiptsToggled()
+
+    fun onTypingIndicatorToggled()
 
     fun onBlockedClicked()
 
@@ -31,8 +33,9 @@ interface PrivacyComponent {
 
     data class Model(
         val readReceipts: Boolean,
-        /** The Blocked peers row: "1 peer" or "None". */
-        val blocked: Int,
+        val typingIndicator: Boolean,
+        /** The Blocked peers row: "1 peer" or "None"; null: no row (blocking comes with M5). */
+        val blocked: Int?,
         val verified: List<PeerItem>,
     )
 

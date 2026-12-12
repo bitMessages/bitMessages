@@ -2,7 +2,9 @@
 -- state: PENDING (waits for a send), IN_FLIGHT (written to a link, waits for the ack), DONE (acked).
 CREATE TABLE outbox (
     outbox_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-    message_id BLOB NOT NULL UNIQUE REFERENCES message(message_id),
+    -- A PRIVATE_TEXT entry: the message's id. An event entry (REACTION; ADR draft 2026-12-11): the event's id, which
+    -- has no message row, so there is no reference to message (schema 3).
+    message_id BLOB NOT NULL UNIQUE,
     recipient BLOB NOT NULL,
     kind TEXT NOT NULL,
     state TEXT NOT NULL,
@@ -10,7 +12,9 @@ CREATE TABLE outbox (
     next_attempt_at INTEGER,
     expires_at INTEGER NOT NULL,
     last_packet_id INTEGER,
-    last_error TEXT
+    last_error TEXT,
+    -- An event entry's encoded inner payload, sent as is on every attempt. Null for PRIVATE_TEXT (built from the row).
+    payload BLOB
 );
 
 CREATE INDEX outbox_state ON outbox(state, next_attempt_at);
@@ -20,9 +24,18 @@ insert:
 INSERT INTO outbox(message_id, recipient, kind, state, attempts, next_attempt_at, expires_at, last_packet_id, last_error)
 VALUES (?, ?, 'PRIVATE_TEXT', 'PENDING', 0, NULL, ?, NULL, NULL);
 
+insertEvent:
+INSERT INTO outbox(message_id, recipient, kind, state, attempts, next_attempt_at, expires_at, last_packet_id, last_error, payload)
+VALUES (?, ?, ?, 'PENDING', 0, NULL, ?, NULL, NULL, ?);
+
+-- An event entry still to send: its recipient and payload. Null for a PRIVATE_TEXT entry or one already DONE.
+eventToSend:
+SELECT recipient, payload FROM outbox WHERE message_id = ? AND payload IS NOT NULL AND state <> 'DONE';
+
+-- status is null for an event entry (no message row).
 openEntries:
 SELECT o.message_id, o.recipient, o.state, o.attempts, m.status
-FROM outbox o JOIN message m ON m.message_id = o.message_id
+FROM outbox o LEFT JOIN message m ON m.message_id = o.message_id
 WHERE o.state IN ('PENDING', 'IN_FLIGHT') ORDER BY o.outbox_id;
 
 markInFlight:

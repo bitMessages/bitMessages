@@ -11,6 +11,7 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.lifecycle.doOnDestroy
+import com.arkivanov.essenty.lifecycle.subscribe
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.state.WallClock
@@ -21,11 +22,14 @@ import com.yet1other.bit.feature.chat.ChatComponent.Menu
 import com.yet1other.bit.feature.chat.ChatComponent.Output
 import com.yet1other.bit.feature.chat.ChatComponent.SelectionAction
 import com.yet1other.bit.feature.chat.ChatComponent.Sheet
+import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.mapper.clockOf
 import com.yet1other.bit.feature.chat.mapper.toModel
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
+import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
+import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.store.ChatStore
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
@@ -35,9 +39,9 @@ import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
 /**
- * The chat as M2 can do it: text, the composer, selection with Copy, search in the chat, and the overlays that have
- * a Default (the message menu, the chat menu, message info). [dialogSlot] and [recorderSlot] stay empty: their children are
- * Preview only. Intents for what the Model does not offer do nothing.
+ * The chat as M2 can do it: text, the composer, selection with Copy and Delete, search in the chat, and the overlays
+ * that have a Default (the message menu, the chat menu, message info, the emoji picker, who reacted, the delete dialog). [recorderSlot] stays empty:
+ * its child is Preview only. Intents for what the Model does not offer do nothing.
  */
 internal class DefaultChatComponent(
     componentContext: ComponentContext,
@@ -46,6 +50,9 @@ internal class DefaultChatComponent(
     private val messageMenu: MessageMenuComponent.Factory,
     private val chatMenu: ChatMenuComponent.Factory,
     private val messageInfo: MessageInfoComponent.Factory,
+    private val emojiPicker: EmojiPickerComponent.Factory,
+    private val reactions: ReactionsComponent.Factory,
+    private val deleteMessages: DeleteMessagesComponent.Factory,
     private val chat: ChatId,
     private val onOutput: (Output) -> Unit,
 ) : ChatComponent, ComponentContext by componentContext {
@@ -54,6 +61,7 @@ internal class DefaultChatComponent(
     private val zone = TimeZone.currentSystemDefault()
     private val menuNavigation = SlotNavigation<MenuConfig>()
     private val sheetNavigation = SlotNavigation<SheetConfig>()
+    private val dialogNavigation = SlotNavigation<DialogConfig>()
 
     override val model: Value<ChatComponent.Model> = store.asValue().map { it.toModel(zone, now()) }
 
@@ -73,8 +81,13 @@ internal class DefaultChatComponent(
         childFactory = ::sheet,
     )
 
-    /** Delete on this phone is M4. */
-    override val dialogSlot: Value<ChildSlot<*, Dialog>> = MutableValue(ChildSlot<Any, Dialog>())
+    override val dialogSlot: Value<ChildSlot<*, Dialog>> = childSlot(
+        source = dialogNavigation,
+        serializer = DialogConfig.serializer(),
+        key = "DialogSlot",
+        handleBackButton = true,
+        childFactory = ::dialog,
+    )
 
     /** Voice messages come after the beta (ADR-017). */
     override val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>> =
@@ -95,6 +108,11 @@ internal class DefaultChatComponent(
             selectionBack.isEnabled = it.selection.isNotEmpty()
         }
         lifecycle.doOnDestroy(watch::cancel)
+        // Read receipts only while the chat is in front; typing stops when it leaves.
+        lifecycle.subscribe(
+            onResume = { store.accept(ChatStore.Intent.Visible(true)) },
+            onPause = { store.accept(ChatStore.Intent.Visible(false)) },
+        )
     }
 
     private fun now(): Instant = Instant.fromEpochMilliseconds(wallClock.nowEpochMs())
@@ -106,7 +124,7 @@ internal class DefaultChatComponent(
             is MenuConfig.Message -> {
                 val key = MessageKey(config.key)
                 val bubble = MessageMenuComponent.Bubble(ChatComponent.Body.Text(config.text), config.time, config.mine)
-                Menu.Message(messageMenu(context, bubble) { onMessageMenuOutput(key, it) })
+                Menu.Message(messageMenu(context, bubble, config.reactions.toSet()) { onMessageMenuOutput(key, it) })
             }
             MenuConfig.Chat -> Menu.Chat(chatMenu(context, ::onChatMenuOutput))
         }
@@ -115,19 +133,79 @@ internal class DefaultChatComponent(
         when (config) {
             is SheetConfig.Info ->
                 Sheet.Info(messageInfo(context, chat, MessageKey(config.key), onDismissed = sheetNavigation::dismiss))
+            is SheetConfig.EmojiPicker -> {
+                val key = MessageKey(config.key)
+                val mine = store.state.messages.firstOrNull { it.key == key }?.reactions?.mine.orEmpty().toSet()
+                Sheet.EmojiPicker(
+                    emojiPicker(context, mine) { output ->
+                        sheetNavigation.dismiss()
+                        if (output is EmojiPickerComponent.Output.Toggled) {
+                            store.accept(ChatStore.Intent.ToggleReaction(key, output.emoji))
+                        }
+                    },
+                )
+            }
+            is SheetConfig.Reactions -> {
+                val key = MessageKey(config.key)
+                Sheet.Reactions(reactions(context, chat, key) { onReactionsOutput(key, it) })
+            }
         }
+
+    /** Removing stays in the sheet (its rows follow the message) unless it was the last reaction. */
+    private fun onReactionsOutput(key: MessageKey, output: ReactionsComponent.Output) {
+        when (output) {
+            ReactionsComponent.Output.Dismissed -> sheetNavigation.dismiss()
+            ReactionsComponent.Output.AddReaction -> sheetNavigation.activate(SheetConfig.EmojiPicker(key.value))
+            is ReactionsComponent.Output.Removed -> {
+                val left = store.state.messages.firstOrNull { it.key == key }?.reactions
+                if (left == null || left.peer.isEmpty() && left.mine == listOf(output.emoji)) sheetNavigation.dismiss()
+                store.accept(ChatStore.Intent.ToggleReaction(key, output.emoji))
+            }
+        }
+    }
+
+    private fun dialog(config: DialogConfig, context: ComponentContext): Dialog =
+        when (config) {
+            is DialogConfig.Delete -> {
+                val keys = config.keys.map(::MessageKey)
+                val peer = model.value.peer.name
+                Dialog.DeleteMessages(
+                    deleteMessages(context, keys.size, peer, forEveryoneOffered = config.allMine) { output ->
+                        dialogNavigation.dismiss()
+                        if (output is DeleteMessagesComponent.Output.Deleted) {
+                            store.accept(ChatStore.Intent.Delete(keys, output.forEveryone))
+                        }
+                    },
+                )
+            }
+        }
+
+    /** Delete for everyone is offered only when every message is yours (and still here). */
+    private fun openDelete(keys: Collection<MessageKey>) {
+        val messages = store.state.messages.filter { it.key in keys }
+        if (messages.isEmpty()) return
+        dialogNavigation.activate(DialogConfig.Delete(messages.map { it.key.value }, allMine = messages.all { it.mine }))
+    }
 
     private fun onMessageMenuOutput(key: MessageKey, output: MessageMenuComponent.Output) {
         menuNavigation.dismiss()
+        if (output is MessageMenuComponent.Output.ReactionToggled) {
+            store.accept(ChatStore.Intent.ToggleReaction(key, output.reaction.emoji))
+            return
+        }
+        if (output is MessageMenuComponent.Output.MoreReactions) {
+            sheetNavigation.activate(SheetConfig.EmojiPicker(key.value))
+            return
+        }
         if (output !is MessageMenuComponent.Output.ActionClicked) return
         when (output.action) {
             MessageMenuComponent.MessageAction.Info -> sheetNavigation.activate(SheetConfig.Info(key.value))
             MessageMenuComponent.MessageAction.Select -> store.accept(ChatStore.Intent.ToggleSelection(key))
-            // Copy: the UI has put the text on the clipboard. The rest is not offered by the Default menu.
+            MessageMenuComponent.MessageAction.Reply -> store.accept(ChatStore.Intent.StartReply(key))
+            MessageMenuComponent.MessageAction.Delete -> openDelete(listOf(key))
+            // Copy: the UI has put the text on the clipboard. Forward is not offered by the Default menu.
             MessageMenuComponent.MessageAction.Copy,
-            MessageMenuComponent.MessageAction.Reply,
             MessageMenuComponent.MessageAction.Forward,
-            MessageMenuComponent.MessageAction.Delete,
             -> Unit
         }
     }
@@ -160,20 +238,34 @@ internal class DefaultChatComponent(
         }
         val message = store.state.messages.firstOrNull { it.key == key } ?: return
         menuNavigation.activate(
-            MenuConfig.Message(key = key.value, text = message.text, time = clockOf(message.at, zone), mine = message.mine),
+            MenuConfig.Message(
+                key = key.value,
+                text = message.text,
+                time = clockOf(message.at, zone),
+                mine = message.mine,
+                reactions = message.reactions.mine,
+            ),
         )
     }
 
     /** Telegram for Android: a long press selects the message (and toggles it while selecting). */
     override fun onMessageLongPressed(key: MessageKey) = store.accept(ChatStore.Intent.ToggleSelection(key))
 
-    override fun onMessageSwiped(key: MessageKey) = Unit
+    override fun onMessageSwiped(key: MessageKey) {
+        if (!selecting()) store.accept(ChatStore.Intent.StartReply(key))
+    }
 
-    override fun onQuoteClicked(key: MessageKey) = Unit
+    /** [key] is the reply; its quote names the original. */
+    override fun onQuoteClicked(key: MessageKey) {
+        val original = store.state.messages.firstOrNull { it.key == key }?.replyTo?.key ?: return
+        store.accept(ChatStore.Intent.ShowOriginal(original))
+    }
 
-    override fun onReactionClicked(key: MessageKey, emoji: String) = Unit
+    override fun onReactionClicked(key: MessageKey, emoji: String) = store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
 
-    override fun onMoreReactionsClicked(key: MessageKey) = Unit
+    override fun onMoreReactionsClicked(key: MessageKey) {
+        if (!selecting()) sheetNavigation.activate(SheetConfig.Reactions(key.value))
+    }
 
     override fun onSendAgainClicked(key: MessageKey) = Unit
 
@@ -185,7 +277,7 @@ internal class DefaultChatComponent(
 
     override fun onMicPressed() = Unit
 
-    override fun onReplyCancelled() = Unit
+    override fun onReplyCancelled() = store.accept(ChatStore.Intent.CancelReply)
 
     override fun onUnblockClicked() = Unit
 
@@ -195,7 +287,8 @@ internal class DefaultChatComponent(
         when (action) {
             // The UI has put Selection.copyText on the clipboard.
             SelectionAction.Copy -> store.accept(ChatStore.Intent.ClearSelection)
-            SelectionAction.Forward, SelectionAction.Delete -> Unit
+            SelectionAction.Delete -> openDelete(store.state.selection)
+            SelectionAction.Forward -> Unit
         }
     }
 
@@ -211,16 +304,35 @@ internal class DefaultChatComponent(
     private sealed interface MenuConfig {
         /** A snapshot of the pressed message, so the menu survives a config change as it was opened. */
         @Serializable
-        data class Message(val key: String, val text: String, val time: String, val mine: Boolean) : MenuConfig
+        data class Message(
+            val key: String,
+            val text: String,
+            val time: String,
+            val mine: Boolean,
+            /** Your reactions when the menu opened. */
+            val reactions: List<String> = emptyList(),
+        ) : MenuConfig
 
         @Serializable
         data object Chat : MenuConfig
     }
 
     @Serializable
+    private sealed interface DialogConfig {
+        @Serializable
+        data class Delete(val keys: List<String>, val allMine: Boolean) : DialogConfig
+    }
+
+    @Serializable
     private sealed interface SheetConfig {
         @Serializable
         data class Info(val key: String) : SheetConfig
+
+        @Serializable
+        data class EmojiPicker(val key: String) : SheetConfig
+
+        @Serializable
+        data class Reactions(val key: String) : SheetConfig
     }
 }
 
@@ -231,7 +343,13 @@ internal class DefaultChatComponentFactory(
     private val messageMenu: MessageMenuComponent.Factory,
     private val chatMenu: ChatMenuComponent.Factory,
     private val messageInfo: MessageInfoComponent.Factory,
+    private val emojiPicker: EmojiPickerComponent.Factory,
+    private val reactions: ReactionsComponent.Factory,
+    private val deleteMessages: DeleteMessagesComponent.Factory,
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
-        DefaultChatComponent(componentContext, storeFactory, wallClock, messageMenu, chatMenu, messageInfo, chat, onOutput)
+        DefaultChatComponent(
+            componentContext, storeFactory, wallClock, messageMenu, chatMenu, messageInfo, emojiPicker, reactions, deleteMessages, chat,
+            onOutput,
+        )
 }

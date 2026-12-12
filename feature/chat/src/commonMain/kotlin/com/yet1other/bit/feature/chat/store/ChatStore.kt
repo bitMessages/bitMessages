@@ -30,6 +30,29 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, Nothing>
         data object SearchNewer : Intent
 
         data object CloseSearch : Intent
+
+        /** The next message replies to [key] (swipe or Reply in the message menu). Only a message of this chat. */
+        data class StartReply(val key: MessageKey) : Intent
+
+        data object CancelReply : Intent
+
+        /** A tap on a quote: its original is highlighted, if this chat has it. */
+        data class ShowOriginal(val key: MessageKey) : Intent
+
+        /**
+         * Removes [emoji] from your reactions on [key], or adds it after the others. Nothing when you already have
+         * [com.yet1other.bit.domain.chat.MessageReactions.MAX_PER_PERSON] and it is not one of them.
+         */
+        data class ToggleReaction(val key: MessageKey, val emoji: String) : Intent
+
+        /** Ends selection mode and deletes; the list drops them once committed (the messages flow). */
+        data class Delete(val keys: List<MessageKey>, val forEveryone: Boolean) : Intent
+
+        /**
+         * The chat is on screen (resumed) or not. While it is, the peer's messages are marked read as they come;
+         * when it goes, your typing stops.
+         */
+        data class Visible(val visible: Boolean) : Intent
     }
 
     data class State(
@@ -42,6 +65,10 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, Nothing>
         val selection: Set<MessageKey> = emptySet(),
         /** Searching in this chat; null when the search is closed. */
         val search: Search? = null,
+        /** The message the draft replies to; null when it is not a reply. */
+        val replyTo: MessageKey? = null,
+        /** The original of the last tapped quote. */
+        val original: MessageKey? = null,
     )
 
     /** [current]: the match the list shows; null when nothing matches [query]. */
@@ -59,5 +86,7 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, Nothing>
         data class SelectionToggled(val key: MessageKey) : Msg
         data object SelectionCleared : Msg
         data class SearchChanged(val search: Search?) : Msg
+        data class ReplyChanged(val key: MessageKey?) : Msg
+        data class OriginalShown(val key: MessageKey) : Msg
     }
 }

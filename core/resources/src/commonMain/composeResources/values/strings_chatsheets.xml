@@ -167,4 +167,16 @@
     <string name="chatsheet_delete_one_body">It stays on %1$s’s phone. You cannot undo this.</string>
     <string name="chatsheet_delete_many_body">They stay on %1$s’s phone. You cannot undo this.</string>
     <string name="chatsheet_delete_confirm">Delete</string>
+
+    <!-- Delete for everyone: the option shows when every message is yours. 1: the peer's name. -->
+    <string name="chatsheet_delete_everyone_option">Also delete for %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Delete this message for everyone?</string>
+    <!-- 2 and more. -->
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">Delete %1$d message for everyone?</item>
+        <item quantity="other">Delete %1$d messages for everyone?</item>
+    </plurals>
+    <!-- 1: the peer's name. -->
+    <string name="chatsheet_delete_everyone_one_body">It also goes from %1$s’s phone once that phone is in range. You cannot undo this.</string>
+    <string name="chatsheet_delete_everyone_many_body">They also go from %1$s’s phone once that phone is in range. You cannot undo this.</string>
 </resources>

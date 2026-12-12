@@ -28,6 +28,8 @@ data class Delivery(
     val transmitting: Boolean = false,
     /** It just failed: wait for the retry timer (or a reachability change) before the next transmit. */
     val held: Boolean = false,
+    /** An event the peer's session does not take ([DeliveryEvent.Parked]): it waits for the peer's next session. */
+    val parked: Boolean = false,
     val attempts: Int = 0,
     /** The written attempt: the link it went out on and its packets still without a hop ack. */
     val link: LinkId? = null,
@@ -220,6 +222,13 @@ sealed interface DeliveryEvent {
     data class Transmitted(val id: MessageId, val result: SessionSendResult) : DeliveryEvent
 
     /**
+     * The transmit of an event entry did not go: the peer's handshake did not announce its feature. Nothing can
+     * change that before the peer's next session, so the entry waits for [SessionEstablished] with no retry
+     * timer and no write to the database.
+     */
+    data class Parked(val id: MessageId) : DeliveryEvent
+
+    /**
      * LINK_ACK: the next hop opened these packets in the session [epoch] (ADR-028). [link] and [atMs] (monotonic)
      * feed the counters of ADR-031 item 3 only, whatever the packets.
      */
@@ -241,6 +250,12 @@ sealed interface DeliveryEvent {
      */
     data class SessionEstablished(val peer: PeerId, val epoch: Int = 0) : DeliveryEvent
     data class Acked(val ids: List<MessageId>, val from: PeerId) : DeliveryEvent
+
+    /**
+     * These entries must not be sent any more (an own reaction set superseded by a newer one before its ack); their
+     * Outbox entries are already DONE. They leave the state with their timers; a transmit still out is ignored.
+     */
+    data class Cancelled(val ids: List<MessageId>) : DeliveryEvent
     data class Timer(val timer: DeliveryTimer) : DeliveryEvent
 }
 
@@ -284,11 +299,13 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
             is DeliveryEvent.Enqueued -> enqueued(state, event, effects)
             is DeliveryEvent.Reachable -> reachable(state, event, effects)
             is DeliveryEvent.Transmitted -> transmitted(state, event, effects)
+            is DeliveryEvent.Parked -> parked(state, event, effects)
             is DeliveryEvent.HopAcked -> hopAcked(state, event, effects)
             is DeliveryEvent.Written -> written(state, event, effects)
             is DeliveryEvent.LinkDropped -> linkDropped(state, event, effects)
             is DeliveryEvent.SessionEstablished -> sessionEstablished(state, event, effects)
             is DeliveryEvent.Acked -> acked(state, event, effects)
+            is DeliveryEvent.Cancelled -> cancelled(state, event, effects)
             is DeliveryEvent.Timer -> timer(state, event.timer, effects)
         } ?: return Next(state.copy(unexpectedEvents = state.unexpectedEvents + 1))
         return Next(next, effects)
@@ -359,6 +376,14 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
         return settle(next, entry.to, effects)
     }
 
+    private fun parked(state: DeliveryState, event: DeliveryEvent.Parked, effects: MutableList<DeliveryEffect>): DeliveryState? {
+        val entry = state.entries[event.id] ?: return state // cancelled while the transmit was out
+        if (!entry.transmitting) return null
+        // It keeps its status (Sending, as the Outbox has it): nothing is written and no timer runs for it.
+        val next = state.put(entry.copy(transmitting = false, parked = true))
+        return settle(next, entry.to, effects)
+    }
+
     private fun hopAcked(state: DeliveryState, event: DeliveryEvent.HopAcked, effects: MutableList<DeliveryEffect>): DeliveryState {
         val acked = event.packetIds.toSet()
         var next = event.link?.let { state.copy(linkAcks = state.linkAcks.hopAcked(it)) } ?: state
@@ -411,6 +436,8 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
         var next = state
         for (entry in state.entries.values) {
             if (entry.to == event.peer && entry.written && entry.epoch != event.epoch) next = requeue(next, entry, effects)
+            // The new handshake may announce the feature: parked events go with the other entries from here on.
+            if (entry.to == event.peer && entry.parked) next = next.put(entry.copy(parked = false))
         }
         return settle(next, event.peer, effects, releaseHeld = true)
     }
@@ -428,6 +455,19 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
             next = next.copy(entries = next.entries - id)
         }
         return settle(next, event.from, effects)
+    }
+
+    private fun cancelled(state: DeliveryState, event: DeliveryEvent.Cancelled, effects: MutableList<DeliveryEffect>): DeliveryState {
+        val gone = event.ids.mapNotNull { state.entries[it] }
+        if (gone.isEmpty()) return state
+        for (entry in gone) {
+            effects += DeliveryEffect.CancelTimer(DeliveryTimer.HopAckTimeout(entry.id))
+            effects += DeliveryEffect.CancelTimer(DeliveryTimer.AckTimeout(entry.id))
+            effects += DeliveryEffect.CancelTimer(DeliveryTimer.Retry(entry.id))
+        }
+        val next = state.copy(entries = state.entries - gone.map { it.id }.toSet())
+        // A written or Sent entry held a window slot: the next entries for that peer may go now.
+        return gone.map { it.to }.toSet().fold(next) { s, peer -> settle(s, peer, effects) }
     }
 
     private fun timer(state: DeliveryState, timer: DeliveryTimer, effects: MutableList<DeliveryEffect>): DeliveryState {
@@ -481,6 +521,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
         }
         for (entry in state.entries.values) {
             if (entry.to != peer || entry.transmitting || entry.written || entry.status == DeliveryStatus.Sent) continue
+            if (entry.parked) continue
             if (!path) {
                 if (entry.status == DeliveryStatus.Sending) {
                     effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Queued)
