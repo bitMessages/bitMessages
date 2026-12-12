@@ -10,10 +10,12 @@ import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshRouterFactory
+import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
@@ -24,6 +26,13 @@ import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.delivery.RestoredEntry
 import com.yet1other.bit.messaging.inbox.Inbox
 import com.yet1other.bit.messaging.inbox.InboxCounters
+import com.yet1other.bit.messaging.live.AnnounceSchedule
+import com.yet1other.bit.messaging.live.AnnounceSequence
+import com.yet1other.bit.messaging.live.KnownPeers
+import com.yet1other.bit.messaging.live.LiveFeed
+import com.yet1other.bit.protocol.IdentityPacketSigner
+import com.yet1other.bit.protocol.IdentityPacketVerifier
+import com.yet1other.bit.protocol.PinningAnnounceGate
 import com.yet1other.bit.protocol.SessionCounters
 import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.protocol.SessionLayerFactory
@@ -82,13 +91,14 @@ data class Diagnostics(
  * The runtime: opens the vault and the `identity` row (both written by onboarding, ADR-005), then builds the
  * stack of one run — link manager, mesh router, Noise sessions, delivery engine, inbox — each owner on its own
  * single-threaded dispatcher (architecture §7.1). A peer whose session is Established gets its `peer` row and
- * private chat (ADR-029); Established peers are the reachable ones.
+ * private chat (ADR-029); Established peers are the reachable ones. The Live area ([live]) runs on the same router.
  */
 class DefaultMessaging(
     private val vault: KeyVault,
     private val identities: IdentityDao,
     private val chats: ChatDao,
     private val messages: MessageDao,
+    private val settings: SettingDao,
     private val linkManagers: LinkManagerFactory,
     private val routers: MeshRouterFactory,
     private val sessions: SessionLayerFactory,
@@ -111,6 +121,12 @@ class DefaultMessaging(
     private val mutableMode = MutableStateFlow(RuntimeMode.Stopped)
     private val mutableNearby = MutableStateFlow<Set<PeerId>>(emptySet())
     private val timeline = Timeline(clock)
+    private val known = KnownPeers(chats, messages)
+    private val liveFeed = LiveFeed()
+
+    /** One stream for the process: collect it before [start]. */
+    val live: LiveStream get() = liveFeed
+
     @kotlin.concurrent.Volatile private var stack: Stack? = null
 
     override val mode: StateFlow<RuntimeMode> = mutableMode.asStateFlow()
@@ -202,8 +218,17 @@ class DefaultMessaging(
     private suspend fun build(keys: IdentityKeys) {
         val self = PeerId.of(keys.peerId)
         val links = linkManagers.create(self, CoroutineScope(scope.coroutineContext + ownerDispatcher()))
-        val mesh = routers.create(self, links, CoroutineScope(scope.coroutineContext + ownerDispatcher()))
+        val gate = PinningAnnounceGate(known = known::contains)
+        // The router needs a scope that runs one coroutine at a time: its state is plain maps (MeshRouterFactory).
+        val mesh = routers.createSigned(
+            IdentityPacketSigner(keys),
+            IdentityPacketVerifier,
+            gate,
+            links,
+            CoroutineScope(scope.coroutineContext + ownerDispatcher()),
+        )
         val session = sessions.create(keys, mesh, CoroutineScope(scope.coroutineContext + ownerDispatcher()))
+        gate.attach(session)
         val deliveryScope = CoroutineScope(scope.coroutineContext + ownerDispatcher())
         val delivery = DeliveryEngine(deliveryScope, session, messages, clock, wall) { timeline.record(Timeline.Phase.Resend) }
         val inbox = Inbox(
@@ -281,6 +306,10 @@ class DefaultMessaging(
         }
         // Replayed (last 64), so the steps of a link that comes up before this collector runs are kept.
         scope.launch { links.linkUps.collect(timeline::record) }
+        liveFeed.start(scope, ownerDispatcher(), mesh, links.links)
+        AnnounceSchedule(keys, mesh, links.links, identities.nickname(), AnnounceSequence(settings, wall))
+            .start(CoroutineScope(scope.coroutineContext + ownerDispatcher()))
+        scope.launch { known.load() }
         links.start()
     }
 
@@ -303,6 +332,7 @@ class DefaultMessaging(
                 status = if (path) MessageStatus.SENDING else MessageStatus.QUEUED,
             ),
         )
+        known.sentTo(peer)
         running?.delivery?.offer(DeliveryEvent.Enqueued(id, peer))
         return SendTextResult.Committed(id)
     }

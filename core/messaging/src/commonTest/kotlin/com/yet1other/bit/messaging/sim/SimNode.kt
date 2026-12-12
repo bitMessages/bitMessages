@@ -10,10 +10,14 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.mesh.AnnounceGate
 import com.yet1other.bit.mesh.DefaultMeshRouter
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshRouterFactory
+import com.yet1other.bit.mesh.PacketSigner
+import com.yet1other.bit.mesh.PacketVerifier
 import com.yet1other.bit.mesh.ReceivedPacket
+import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.messaging.SendTextResult
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
@@ -30,6 +34,7 @@ import com.yet1other.bit.transport.link.DefaultLinkManager
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.KeyVaultResult
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.map
@@ -101,13 +106,11 @@ class SimNode(
             identities = daos.identities,
             chats = daos.chats,
             messages = daos.messages,
-            linkManagers = LinkManagerFactory { self, s -> wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, bytes)) },
-            routers = MeshRouterFactory { self, links, s ->
-                val router = DefaultMeshRouter(claimedPeerId ?: self, links, s, clock, wall, bytes)
-                object : MeshRouter by router {
-                    override val received = router.received.map { tamper(it) }
-                }
+            settings = daos.settings,
+            linkManagers = LinkManagerFactory { self, s ->
+                wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, bytes)).also { links = it }
             },
+            routers = SimRouters(),
             sessions = SessionLayerFactory { keys, mesh, s -> SessionManager(keys, mesh, s, clock) },
             clock = clock,
             wall = wall,
@@ -115,10 +118,58 @@ class SimNode(
             scope = scope,
             ownerDispatcher = { dispatcher },
         )
+        live.clear()
+        val events = runtime.live.events
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { events.collect { live += it } }
         runtime.start()
         test.runCurrent()
         check(runtime.mode.value == RuntimeMode.Foreground) { "$name: ${runtime.mode.value}" }
     }
+
+    /** The link manager of this run, wrapped. */
+    lateinit var links: LinkManager
+        private set
+
+    /** What the runtime gave the router to decide on announces and known peers. */
+    lateinit var gate: AnnounceGate
+        private set
+
+    private inner class SimRouters : MeshRouterFactory {
+        override fun create(self: PeerId, links: LinkManager, scope: CoroutineScope): MeshRouter = fail("the runtime signs")
+
+        override fun createSigned(
+            signer: PacketSigner,
+            verifier: PacketVerifier,
+            gate: AnnounceGate,
+            links: LinkManager,
+            scope: CoroutineScope,
+        ): MeshRouter {
+            this@SimNode.gate = gate
+            val self = claimedPeerId ?: signer.self
+            val router = DefaultMeshRouter(
+                self, links, scope, clock, wall, bytes,
+                signer = object : PacketSigner by signer { override val self = self },
+                // An impostor announces its own keys under the claimed PeerId: its own router must let it.
+                verifier = if (claimedPeerId == null) verifier else object : PacketVerifier by verifier {
+                    override fun peerIdOf(noiseStaticKey: ByteArray, signingKey: ByteArray) =
+                        verifier.peerIdOf(noiseStaticKey, signingKey).let { if (it == signer.self) claimedPeerId else it }
+                },
+                gate = gate,
+            )
+            return object : MeshRouter by router {
+                override val received = router.received.map { tamper(it) }
+            }
+        }
+    }
+
+    /** Events of the Live stream since the last [start], in order. */
+    val live = mutableListOf<LiveStreamEvent>()
+
+    fun liveTexts(): List<String> = live.filterIsInstance<LiveStreamEvent.Message>().map { it.text }
+
+    suspend fun sendLive(text: String): Boolean = runtime.live.broadcast(bytes.next(16), text)
+
+    suspend fun rename(nickname: String) = daos.identities.setNickname(nickname)
 
     /** The process dies: memory, timers and links are gone; the database and the vault stay. */
     fun kill() {
