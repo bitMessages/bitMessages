@@ -41,8 +41,20 @@
   A link whose loss was never reported to the delivery engine (the conflated `links` flow: {} → {L1} → {} can
   reach the collector as nothing) stays open until it is evicted (it must be the least recently updated, and no
   ended link left to evict first). Its value can overstate "Open" for that long; the "Max" values are not affected.
+- 2026-12-12 (M3 1.3): every announce we send has its own `announceSeq` (ADR-033 §2 read literally), also the 15 s
+  ones. Receivers drop an equal sequence as a duplicate, so a peer that went and came back would never see us join
+  again, and a lost first announce would be repaired only by ANNOUNCE_REQUEST. It costs one `setting` write
+  (`announce_seq`) per announce, and none without a Ready link.
+- 2026-12-12 (M3 1.3): `LiveStream` counts a peer in the area when a Ready link names it and a verified announce (or
+  live message) of it came while that link is up. The link hint is not authenticated: the count is a display value.
+- 2026-12-12 (M3 1.3): `isKnownPeer` = the user sent a message in the private chat (`KnownPeers`). Contacts and
+  verified keys have no storage yet. Announce pins live in memory only: the `PeerId` is a hash of the keys.
 
 ## Pitfalls
+- CryptoKit signs Ed25519 with randomness: a known-answer test can compare signature bytes only on the JVM. Verify the
+  known signature and a fresh one instead.
+- `chatSummaries().last_mine` is true for a chat without messages (a NULL sender from the outer join). Check `last_at`.
+- The Live stream suspends the mesh: a collector that hangs stops private packets too.
 - A failed Noise read ends the handshake object. Read a message that may be forged on `NoiseXxHandshake.copy()`.
 - `TransportCipher.open` checks the nonce before the tag: `Replay` from one session says nothing about the others.
 - Message 1 proves nothing. It must not end, replace or delay a handshake or a timer. A message 2 that decrypts proves
