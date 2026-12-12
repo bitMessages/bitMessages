@@ -65,6 +65,7 @@ class InboxTest {
 
         override val received = inbound
         override val established: StateFlow<Set<PeerId>> = MutableStateFlow(emptySet())
+        override fun establishedPeer(peer: PeerId): EstablishedPeer? = null
         override val peers = emptyFlow<EstablishedPeer>()
         override val counters: StateFlow<SessionCounters> = MutableStateFlow(SessionCounters())
     }
