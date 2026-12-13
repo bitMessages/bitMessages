@@ -18,6 +18,7 @@ import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshRouterFactory
 import com.yet1other.bit.mesh.PacketSigner
 import com.yet1other.bit.mesh.PacketVerifier
+import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.mesh.ReceivedPacket
 import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.messaging.LiveStreamEvent
@@ -40,6 +41,7 @@ import com.yet1other.bit.transport.LinkManagerFactory
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.link.DefaultLinkManager
 import com.yet1other.bit.vault.DefaultKeyVault
+import com.yet1other.bit.vault.IdentityKeys
 import com.yet1other.bit.vault.KeyVaultResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -123,7 +125,7 @@ class SimNode(
                 wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, bytes)).also { links = it }
             },
             routers = SimRouters(),
-            sessions = SessionLayerFactory { keys, mesh, s -> SessionManager(keys, mesh, s, clock, ownCapabilities = capabilities) },
+            sessions = SimSessions(),
             clock = clock,
             wall = wall,
             random = bytes,
@@ -145,6 +147,18 @@ class SimNode(
     /** What the runtime gave the router to decide on announces and known peers. */
     lateinit var gate: AnnounceGate
         private set
+
+    private inner class SimSessions : SessionLayerFactory {
+        override fun create(identity: IdentityKeys, mesh: MeshRouter, scope: CoroutineScope) = fail("the runtime has a directory")
+
+        override fun create(
+            identity: IdentityKeys,
+            mesh: MeshRouter,
+            scope: CoroutineScope,
+            directory: PeerDirectory,
+            known: (PeerId) -> Boolean,
+        ) = SessionManager(identity, mesh, scope, clock, ownCapabilities = capabilities, known = known, directory = directory)
+    }
 
     private inner class SimRouters : MeshRouterFactory {
         override fun create(self: PeerId, links: LinkManager, scope: CoroutineScope): MeshRouter = fail("the runtime signs")
