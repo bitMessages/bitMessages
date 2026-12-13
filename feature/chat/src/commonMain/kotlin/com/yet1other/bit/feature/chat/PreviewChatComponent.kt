@@ -5,6 +5,7 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
@@ -13,6 +14,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.Menu
 import com.yet1other.bit.feature.chat.ChatComponent.Model
 import com.yet1other.bit.feature.chat.ChatComponent.Note
+import com.yet1other.bit.feature.chat.ChatComponent.Notice
 import com.yet1other.bit.feature.chat.ChatComponent.Output
 import com.yet1other.bit.feature.chat.ChatComponent.Peer
 import com.yet1other.bit.feature.chat.ChatComponent.Quote
@@ -47,6 +49,9 @@ import com.yet1other.bit.feature.chat.sheet.reactions.PreviewReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.voice.PreviewVoiceRecorderComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 /**
  * For Compose previews and UI tests: the chat with Sam K. from Chat.dc.html. [state] picks a frame of the Chat,
@@ -116,6 +121,9 @@ class PreviewChatComponent(
 
     private val recorder = MutableValue<ChildSlot<Any, VoiceRecorderComponent>>(ChildSlot())
     override val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>> = recorder
+
+    private val noticeEvents = MutableSharedFlow<Notice>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val notices: Flow<Notice> = noticeEvents
 
     init {
         when (overlay) {
@@ -448,7 +456,12 @@ class PreviewChatComponent(
         render()
     }
 
-    private fun toggleReaction(key: MessageKey, emoji: String) =
+    private fun toggleReaction(key: MessageKey, emoji: String) {
+        val mine = messageOf(key)?.mineRx ?: return
+        if (emoji !in mine && mine.size >= MessageReactions.MAX_PER_PERSON) {
+            noticeEvents.tryEmit(Notice.ReactionLimit(MessageReactions.MAX_PER_PERSON))
+            return
+        }
         updateMessage(key) { message ->
             if (emoji in message.mineRx) {
                 message.copy(mineRx = message.mineRx - emoji, pendingRx = message.pendingRx - emoji)
@@ -459,6 +472,7 @@ class PreviewChatComponent(
                 )
             }
         }
+    }
 
     private fun updateMessage(key: MessageKey, change: (PreviewEntry.Message) -> PreviewEntry.Message) {
         entries = entries.map { if (it is PreviewEntry.Message && it.key == key) change(it) else it }
