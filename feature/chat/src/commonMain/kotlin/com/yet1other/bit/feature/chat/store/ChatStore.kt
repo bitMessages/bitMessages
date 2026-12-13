@@ -5,7 +5,7 @@ import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.MessageKey
 
-internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, Nothing> {
+internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> {
 
     sealed interface Intent {
         data class ChangeText(val text: String) : Intent
@@ -40,8 +40,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, Nothing>
         data class ShowOriginal(val key: MessageKey) : Intent
 
         /**
-         * Removes [emoji] from your reactions on [key], or adds it after the others. Nothing when you already have
-         * [com.yet1other.bit.domain.chat.MessageReactions.MAX_PER_PERSON] and it is not one of them.
+         * Removes [emoji] from your reactions on [key], or adds it after the others. When you already have
+         * [com.yet1other.bit.domain.chat.MessageReactions.MAX_PER_PERSON] and it is not one of them, nothing changes
+         * and [Label.ReactionLimitReached] says why.
          */
         data class ToggleReaction(val key: MessageKey, val emoji: String) : Intent
 
@@ -73,6 +74,12 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, Nothing>
 
     /** [current]: the match the list shows; null when nothing matches [query]. */
     data class Search(val query: String = "", val current: MessageKey? = null)
+
+    /** One-off events for the component; not kept in [State], so they never come back after a restore. */
+    sealed interface Label {
+        /** A new reaction was refused: you already have the most a person can put on one message. */
+        data object ReactionLimitReached : Label
+    }
 
     sealed interface Action {
         data object Observe : Action

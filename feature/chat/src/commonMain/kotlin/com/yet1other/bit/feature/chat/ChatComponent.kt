@@ -14,6 +14,7 @@ import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
+import kotlinx.coroutines.flow.Flow
 
 /**
  * C3 private conversation (Chat.dc.html, Chat-states, Msgact, Msgact2, Reactions, Composer, Limits, Album).
@@ -54,6 +55,13 @@ interface ChatComponent {
 
     val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>>
 
+    /**
+     * One-off notices the chat shows once as a short message (a snackbar), such as why a reaction was refused. Not
+     * in [model]: a notice that nobody collects when it happens is dropped, so it never comes back after a rotation
+     * or when the chat opens again.
+     */
+    val notices: Flow<Notice>
+
     fun onBackClicked()
 
     /** The title pill (avatar and name): the profile ([Output.OpenProfile]). */
@@ -77,7 +85,10 @@ interface ChatComponent {
     /** Tap on the quote inside [key]'s bubble: the original is highlighted; the UI scrolls to it. */
     fun onQuoteClicked(key: MessageKey)
 
-    /** A reaction chip under [key]: removes yours, or adds the same emoji as the peer's. */
+    /**
+     * A reaction chip under [key]: removes yours, or adds the same emoji as the peer's. Adding past the limit gives
+     * [Notice.ReactionLimit], as from the message menu's row and the emoji picker.
+     */
     fun onReactionClicked(key: MessageKey, emoji: String)
 
     /** The +N chip: who reacted ([Sheet.Reactions]). */
@@ -410,6 +421,14 @@ interface ChatComponent {
 
     sealed interface Dialog {
         class DeleteMessages(val component: DeleteMessagesComponent) : Dialog
+    }
+
+    sealed interface Notice {
+        /**
+         * A new reaction was refused: you already have [max] different emoji on that message
+         * ([com.yet1other.bit.domain.chat.MessageReactions.MAX_PER_PERSON]). Removing one of yours always works.
+         */
+        data class ReactionLimit(val max: Int) : Notice
     }
 
     sealed interface Output {

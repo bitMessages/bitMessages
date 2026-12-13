@@ -13,12 +13,15 @@ import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.lifecycle.doOnDestroy
 import com.arkivanov.essenty.lifecycle.subscribe
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.feature.chat.ChatComponent.Dialog
 import com.yet1other.bit.feature.chat.ChatComponent.Menu
+import com.yet1other.bit.feature.chat.ChatComponent.Notice
 import com.yet1other.bit.feature.chat.ChatComponent.Output
 import com.yet1other.bit.feature.chat.ChatComponent.SelectionAction
 import com.yet1other.bit.feature.chat.ChatComponent.Sheet
@@ -34,6 +37,8 @@ import com.yet1other.bit.feature.chat.store.ChatStore
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -88,6 +93,13 @@ internal class DefaultChatComponent(
         handleBackButton = true,
         childFactory = ::dialog,
     )
+
+    /** The store's labels as they happen; nothing is kept for a later collector. */
+    override val notices: Flow<Notice> = store.labels.map { label ->
+        when (label) {
+            ChatStore.Label.ReactionLimitReached -> Notice.ReactionLimit(MessageReactions.MAX_PER_PERSON)
+        }
+    }
 
     /** Voice messages come after the beta (ADR-017). */
     override val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>> =

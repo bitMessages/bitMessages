@@ -23,7 +23,7 @@ internal class ChatStoreFactory(
     private val drafts: ChatDrafts,
 ) {
     fun create(chat: ChatId): ChatStore =
-        object : ChatStore, Store<ChatStore.Intent, ChatStore.State, Nothing> by storeFactory.create(
+        object : ChatStore, Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> by storeFactory.create(
             name = "ChatStore",
             initialState = ChatStore.State(text = drafts[chat]),
             bootstrapper = SimpleBootstrapper(ChatStore.Action.Observe),
@@ -32,7 +32,7 @@ internal class ChatStoreFactory(
         ) {}
 
     private inner class ExecutorImpl(private val chat: ChatId) :
-        CoroutineExecutor<ChatStore.Intent, ChatStore.Action, ChatStore.State, ChatStore.Msg, Nothing>() {
+        CoroutineExecutor<ChatStore.Intent, ChatStore.Action, ChatStore.State, ChatStore.Msg, ChatStore.Label>() {
 
         private var visible = false
 
@@ -98,13 +98,19 @@ internal class ChatStoreFactory(
             scope.launch { chats.deleteMessages(keys, forEveryone) }
         }
 
-        /** The whole new set goes to the repository; the list shows it once it is committed (the messages flow). */
+        /**
+         * The whole new set goes to the repository; the list shows it once it is committed (the messages flow). A new
+         * emoji past the limit is refused, and the chat is told why: a silent tap looks broken.
+         */
         private fun toggleReaction(key: MessageKey, emoji: String) {
             val mine = state().messages.firstOrNull { it.key == key }?.reactions?.mine ?: return
             val next = when {
                 emoji in mine -> mine - emoji
                 mine.size < MessageReactions.MAX_PER_PERSON -> mine + emoji
-                else -> return
+                else -> {
+                    publish(ChatStore.Label.ReactionLimitReached)
+                    return
+                }
             }
             scope.launch { chats.setReactions(key, next) }
         }

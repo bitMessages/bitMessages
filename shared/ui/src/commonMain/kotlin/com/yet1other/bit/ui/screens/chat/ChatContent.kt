@@ -38,6 +38,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,6 +82,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Dialog
 import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.Menu
 import com.yet1other.bit.feature.chat.ChatComponent.Model
+import com.yet1other.bit.feature.chat.ChatComponent.Notice
 import com.yet1other.bit.feature.chat.ChatComponent.Reach
 import com.yet1other.bit.feature.chat.ChatComponent.Search
 import com.yet1other.bit.feature.chat.ChatComponent.Selection
@@ -116,9 +123,11 @@ import com.yet1other.bit.ui.screens.chat.voice.voiceHoldStart
 import com.yet1other.bit.ui.screens.chat.voice.voiceHoldTracking
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -161,6 +170,10 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val hazeState = rememberHazeState()
     val barColor = MaterialTheme.colorScheme.surface
 
+    // One-off notices (why a reaction was refused) as a short snackbar above the composer.
+    val snackbarHostState = remember { SnackbarHostState() }
+    NoticeEffect(component, snackbarHostState)
+
     Box(modifier.fillMaxSize().onGloballyPositioned { root.coordinates = it }) {
         Scaffold(
             // Under the message menu the screen is hidden from screen readers: the menu is the whole screen.
@@ -168,6 +181,13 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
             containerColor = MaterialTheme.colorScheme.surface,
             // The floating bars pad for the system bars, cutouts and keyboard themselves.
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                    snackbar = { data -> ChatSnackbar(data) },
+                )
+            },
             topBar = {
                 Column(Modifier.fillMaxWidth().frostedBar(hazeState, barColor)) {
                     // Selection mode wins over the search, which wins over the top bar.
@@ -314,6 +334,30 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
         is Dialog.DeleteMessages -> key(dialog) { DeleteMessagesDialog(dialog.component) }
         null -> Unit
     }
+}
+
+/**
+ * Shows each of the component's notices once, as a short snackbar. A notice that comes while one is showing is
+ * dropped, so repeated taps do not queue up several. The Material host announces it politely to screen readers and
+ * keeps it longer while one is on.
+ */
+@Composable
+private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState) {
+    LaunchedEffect(component, hostState) {
+        var showing: Job? = null
+        component.notices.collect { notice ->
+            if (showing?.isActive == true) return@collect
+            val message = when (notice) {
+                is Notice.ReactionLimit -> getPluralString(Res.plurals.chat_reaction_limit, notice.max, notice.max)
+            }
+            showing = launch { hostState.showSnackbar(message, duration = SnackbarDuration.Short) }
+        }
+    }
+}
+
+@Composable
+private fun ChatSnackbar(data: SnackbarData) {
+    Snackbar(data, modifier = Modifier.padding(AppTokens.Spacing.space200))
 }
 
 /** Plain holder: the screen's coordinates change on every layout, which must not recompose anything. */
@@ -634,6 +678,38 @@ private fun ChatPreview(
         ChatContent(remember(state, overlay) { PreviewChatComponent(state, overlay) })
     }
 }
+
+/** The snackbar as the host draws it; a static preview does not run the host's effect. */
+@Composable
+private fun ReactionLimitPreview(dark: Boolean) {
+    AppTheme(darkTheme = dark) {
+        val message = pluralStringResource(Res.plurals.chat_reaction_limit, 8, 8)
+        Box(Modifier.background(MaterialTheme.colorScheme.surface)) {
+            ChatSnackbar(remember(message) { PreviewSnackbarData(message) })
+        }
+    }
+}
+
+private class PreviewSnackbarData(message: String) : SnackbarData {
+    override val visuals: SnackbarVisuals = object : SnackbarVisuals {
+        override val message: String = message
+        override val actionLabel: String? = null
+        override val withDismissAction: Boolean = false
+        override val duration: SnackbarDuration = SnackbarDuration.Short
+    }
+
+    override fun performAction() = Unit
+
+    override fun dismiss() = Unit
+}
+
+@Preview
+@Composable
+private fun ChatReactionLimitLightPreview() = ReactionLimitPreview(dark = false)
+
+@Preview
+@Composable
+private fun ChatReactionLimitDarkPreview() = ReactionLimitPreview(dark = true)
 
 @Preview
 @Composable

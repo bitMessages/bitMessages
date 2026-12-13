@@ -1,10 +1,13 @@
 package com.yet1other.bit.feature.chat
 
+import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.backhandler.BackDispatcher
+import com.arkivanov.essenty.instancekeeper.InstanceKeeperDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.common.state.WallClock
@@ -40,6 +43,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -69,7 +75,7 @@ class ChatComponentTest {
                     mine = true,
                     status = DeliveryStatus.Sent,
                     at = at,
-                    reactions = com.yet1other.bit.domain.chat.MessageReactions(listOf("🔥"), listOf("👍"), emptySet()),
+                    reactions = com.yet1other.bit.domain.chat.MessageReactions(listOf("🔥"), mineOnB, emptySet()),
                 ),
             ),
         )
@@ -94,6 +100,8 @@ class ChatComponentTest {
         override suspend fun finish(nickname: String) = true
         override suspend fun rename(nickname: String) = true
     }
+    /** Your reactions on "b"; a test sets it before [chat]. */
+    private var mineOnB = listOf("👍")
     private val reacted = mutableListOf<Pair<MessageKey, List<String>>>()
     private val deleted = mutableListOf<Pair<List<MessageKey>, Boolean>>()
     private val readMarks = mutableListOf<com.yet1other.bit.domain.chat.ChatId>()
@@ -115,7 +123,9 @@ class ChatComponentTest {
         isAssertOnMainThreadEnabled = true
     }
 
-    private fun chat(): ChatComponent {
+    private fun chat(
+        context: ComponentContext = DefaultComponentContext(lifecycle, backHandler = back),
+    ): ChatComponent {
         val storeFactory = DefaultStoreFactory()
         val wallClock = WallClock { Instant.parse("2026-11-27T15:00:00Z").toEpochMilliseconds() }
         lifecycle.resume()
@@ -128,7 +138,7 @@ class ChatComponentTest {
             emojiPicker = DefaultEmojiPickerComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             reactions = DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, identity)),
             deleteMessages = DefaultDeleteMessagesComponentFactory(),
-        )(DefaultComponentContext(lifecycle, backHandler = back), ChatId(1)) { outputs += it }
+        )(context, ChatId(1)) { outputs += it }
     }
 
     private fun ChatComponent.messageMenu(): MessageMenuComponent =
@@ -478,5 +488,89 @@ class ChatComponentTest {
 
         assertNull(chat.model.value.search)
         assertEquals(emptyList(), chat.highlighted())
+    }
+
+    @Test
+    fun aNinthReactionFromTheQuickRowSaysWhyOnce() {
+        mineOnB = FULL
+        val chat = chat()
+        val notices = noticesOf(chat)
+        chat.onMessageClicked(MessageKey("b"))
+
+        chat.messageMenu().onReactionClicked(QuickReaction.FoldedHands)
+
+        assertNull(chat.menuSlot.value.child, "the menu closes as for any reaction")
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.ReactionLimit(8)), notices)
+        assertTrue(reacted.isEmpty())
+    }
+
+    @Test
+    fun aNinthReactionFromTheEmojiPickerSaysWhyOnce() {
+        mineOnB = FULL
+        val chat = chat()
+        val notices = noticesOf(chat)
+        chat.onMessageClicked(MessageKey("b"))
+        chat.messageMenu().onMoreReactionsClicked()
+
+        assertIs<ChatComponent.Sheet.EmojiPicker>(chat.sheetSlot.value.child?.instance).component.onEmojiClicked("🚀")
+
+        assertNull(chat.sheetSlot.value.child, "the sheet closes as for any reaction")
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.ReactionLimit(8)), notices)
+        assertTrue(reacted.isEmpty())
+    }
+
+    @Test
+    fun aNinthReactionFromThePeersChipSaysWhyOnce() {
+        mineOnB = FULL
+        val chat = chat()
+        val notices = noticesOf(chat)
+
+        chat.onReactionClicked(MessageKey("b"), "🔥")
+
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.ReactionLimit(8)), notices)
+        assertTrue(reacted.isEmpty())
+    }
+
+    @Test
+    fun removingOneOfYoursAtTheLimitSaysNothing() {
+        mineOnB = FULL
+        val chat = chat()
+        val notices = noticesOf(chat)
+
+        chat.onReactionClicked(MessageKey("b"), "👍")
+
+        assertEquals(listOf(MessageKey("b") to FULL - "👍"), reacted)
+        assertTrue(notices.isEmpty())
+    }
+
+    @Test
+    fun aRefusalIsNotShownAgainAfterTheStateIsRestored() {
+        mineOnB = FULL
+        val instances = InstanceKeeperDispatcher()
+        val firstState = StateKeeperDispatcher()
+        val first = chat(DefaultComponentContext(lifecycle, firstState, instances, back))
+        val seen = noticesOf(first)
+        first.onReactionClicked(MessageKey("b"), "🔥")
+        assertEquals(1, seen.size)
+
+        // A configuration change: the store is retained, the component and the UI's collector are new.
+        val saved = firstState.save()
+        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(saved), instances, BackDispatcher()))
+        val after = noticesOf(again)
+
+        assertTrue(after.isEmpty(), "the old refusal does not come back")
+        again.onReactionClicked(MessageKey("b"), "🔥")
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.ReactionLimit(8)), after, "a new tap still says why")
+    }
+
+    private fun noticesOf(chat: ChatComponent): List<ChatComponent.Notice> {
+        val notices = mutableListOf<ChatComponent.Notice>()
+        chat.notices.onEach { notices += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
+        return notices
+    }
+
+    private companion object {
+        /** Eight of yours on "b": not the peer's 🔥, not 🙏 from the quick row, not 🚀. */
+        val FULL = listOf("👍", "❤️", "😂", "😮", "😢", "🎉", "👀", "💯")
     }
 }
