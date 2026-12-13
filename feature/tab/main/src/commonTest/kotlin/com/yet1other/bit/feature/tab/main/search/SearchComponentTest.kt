@@ -5,6 +5,8 @@ import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackEvent
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.statekeeper.SerializableContainer
+import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.ChatHeader
@@ -23,6 +25,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -48,10 +52,13 @@ class SearchComponentTest {
     private val outputs = mutableListOf<SearchComponent.Output>()
     private val recents = InMemoryRecentSearches()
 
-    private fun search(origin: SearchComponent.Origin = SearchComponent.Origin.People): SearchComponent {
+    private fun search(
+        origin: SearchComponent.Origin = SearchComponent.Origin.People,
+        stateKeeper: StateKeeperDispatcher = StateKeeperDispatcher(),
+    ): SearchComponent {
         val lifecycle = LifecycleRegistry().apply { resume() }
         return DefaultSearchComponentFactory(SearchStoreFactory(DefaultStoreFactory(), repository))(
-            componentContext = DefaultComponentContext(lifecycle, backHandler = back),
+            componentContext = DefaultComponentContext(lifecycle, stateKeeper = stateKeeper, backHandler = back),
             origin = origin,
             recents = recents,
             onOutput = { outputs += it },
@@ -68,6 +75,36 @@ class SearchComponentTest {
     fun tearDown() {
         Dispatchers.resetMain()
         isAssertOnMainThreadEnabled = true
+    }
+
+    @Test
+    fun theQueryIsNotKeptInSavedStateOnlyThatSearchIsOpen() {
+        val saving = StateKeeperDispatcher()
+        val search = search(stateKeeper = saving)
+        search.onOpen()
+        search.onQueryChanged("private name")
+
+        val restored = search(stateKeeper = StateKeeperDispatcher(saving.save()))
+
+        assertTrue(restored.model.value.active)
+        assertEquals("", restored.model.value.query)
+    }
+
+    /** The shape saved before the query was dropped from saved state (key "search"). */
+    @Serializable
+    private data class SavedWithQuery(val active: Boolean, val query: String)
+
+    @Test
+    fun stateSavedWithAQueryByAnEarlierBuildIsIgnoredNotACrash() {
+        val earlier = StateKeeperDispatcher()
+        earlier.register("search", SavedWithQuery.serializer()) { SavedWithQuery(active = true, query = "private name") }
+
+        // Through JSON, as the platform stores it, so the entry is decoded and not handed back as the same object.
+        val stored = Json.encodeToString(SerializableContainer.serializer(), earlier.save())
+        val restored = search(stateKeeper = StateKeeperDispatcher(Json.decodeFromString(SerializableContainer.serializer(), stored)))
+
+        assertFalse(restored.model.value.active)
+        assertEquals("", restored.model.value.query)
     }
 
     @Test

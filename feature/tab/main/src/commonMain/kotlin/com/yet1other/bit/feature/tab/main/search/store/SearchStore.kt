@@ -32,16 +32,16 @@ internal interface SearchStore : Store<SearchStore.Intent, SearchStore.State, No
         val recents: List<String> = emptyList(),
     )
 
-    /** What survives process death: open or not, and the query (results are searched again). */
+    /**
+     * What survives process death: open or not, and nothing else. The query is never saved: iOS writes restore
+     * state to disk unencrypted, outside what an emergency wipe clears, so search comes back open and empty.
+     */
     @Serializable
-    data class Saved(val active: Boolean, val query: String)
+    data class Saved(val active: Boolean)
 
     sealed interface Action {
         data object ObserveChats : Action
         data object ObserveRecents : Action
-
-        /** After process death with a query typed: search it again at once. */
-        data class Restore(val query: String) : Action
     }
 
     sealed interface Msg {
