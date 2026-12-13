@@ -1,36 +1,86 @@
 package com.yet1other.bit.domain.chat
 
 /**
- * What may be a reaction (ADR-035): one emoji, 1..[MAX_BYTES] bytes of UTF-8, built only from Unicode emoji code
- * points. Any emoji fits, including skin tones, flags (regional indicator pairs and tag sequences), ZWJ sequences and
- * keycaps (a digit, # or * with U+20E3). A word in any script, ASCII punctuation, and invisible or direction
- * characters (U+200B, U+202E, a lone U+FE0F) do not, so a reaction chip never shows text a peer typed.
+ * What may be a reaction (ADR-035): exactly one emoji, 1..[MAX_BYTES] bytes of UTF-8. A word in any script, ASCII
+ * punctuation, invisible or direction characters (U+200B, U+202E, a lone U+FE0F), and several emoji in a row do not
+ * pass, so a reaction chip never shows text a peer typed and one reaction is never a row of emoji.
  *
- * The emoji code points are Extended_Pictographic and the regional indicators (Unicode 15.1 emoji-data.txt); the
- * only other code points allowed are the parts that build a sequence: ZWJ U+200D, U+FE0F, the skin tones
- * U+1F3FB-1F3FF, the tags U+E0020-E007F and U+20E3. A sequence starts with an emoji or a keycap base.
+ * The check is on the shape of the sequence (UTS #51), with the code point tables of Unicode 15.1. One emoji is one of:
+ * - a keycap: a digit, # or *, an optional U+FE0F, then U+20E3;
+ * - a flag: two regional indicators that spell one of Unicode's recommended region flags (no "🇦🇦");
+ * - a subdivision flag: U+1F3F4, the tag letters of England, Scotland or Wales, then the cancel tag U+E007F (the only
+ *   tag sequences Unicode recommends, so tags cannot carry hidden text);
+ * - one element: an Extended_Pictographic code point with at most one U+FE0F after it, or one skin tone U+1F3FB-1F3FF
+ *   when Unicode gives that emoji tones ([ReactionEmojiData.MODIFIER_BASES]);
+ * - two to [MAX_ZWJ_ELEMENTS] such elements joined by ZWJ U+200D that are one of Unicode's recommended ZWJ sequences,
+ *   with skin tones only where Unicode has them ([ReactionEmojiData.ZWJ_SEQUENCES]); U+FE0F may be there or not.
+ *
+ * A single new emoji in a range Unicode keeps for future emoji passes (Extended_Pictographic covers those ranges); a
+ * new kind of sequence does not until this check changes, which is a change to the decoder.
  */
 object ReactionEmoji {
-    const val MAX_BYTES = 32
+    /** The longest recommended emoji of Unicode 15.1, a kiss with two skin tones, is 35 B. */
+    const val MAX_BYTES = 35
 
     fun isValid(emoji: String): Boolean {
         if (emoji.encodeToByteArray().size !in 1..MAX_BYTES) return false
         val points = codePoints(emoji) ?: return false
-        val first = points.first()
-        if (first in KEYCAP_BASES) {
-            // "1⃣" or "1️⃣": nothing else around it.
-            return points == listOf(first, KEYCAP) || points == listOf(first, VS16, KEYCAP)
-        }
-        if (!isPictographic(first) && first !in REGIONAL) return false
-        var hasEmoji = false
-        for (point in points) {
-            when {
-                isPictographic(point) || point in REGIONAL -> hasEmoji = true
-                point == ZWJ || point == VS16 || point in SKIN_TONES || point in TAGS -> Unit
-                else -> return false
+        return isKeycap(points) || isFlag(points) || isSubdivisionFlag(points) || isZwjSequence(points)
+    }
+
+    /** "1⃣" or "1️⃣": nothing else around it. */
+    private fun isKeycap(points: List<Int>): Boolean =
+        points.first() in KEYCAP_BASES &&
+            (points == listOf(points.first(), KEYCAP) || points == listOf(points.first(), VS16, KEYCAP))
+
+    private fun isFlag(points: List<Int>): Boolean =
+        points.size == 2 && points[0] in REGIONAL && points[1] in REGIONAL &&
+            "${letter(points[0])}${letter(points[1])}" in FLAGS
+
+    private fun letter(regional: Int): Char = 'A' + (regional - REGIONAL.first)
+
+    private fun isSubdivisionFlag(points: List<Int>): Boolean =
+        points.size > 2 && points.first() == BLACK_FLAG && points.last() == CANCEL_TAG &&
+            points.subList(1, points.size - 1) in SUBDIVISIONS
+
+    private fun isZwjSequence(points: List<Int>): Boolean {
+        val bases = ArrayList<Int>(MAX_ZWJ_ELEMENTS)
+        val tones = ArrayList<Int?>(MAX_ZWJ_ELEMENTS)
+        var i = 0
+        while (true) {
+            if (i == points.size || !isPictographic(points[i])) return false
+            bases += points[i]
+            i++
+            var tone: Int? = null
+            if (i < points.size && (points[i] == VS16 || points[i] in SKIN_TONES)) {
+                if (points[i] != VS16) tone = points[i]
+                i++
             }
+            tones += tone
+            if (bases.size > MAX_ZWJ_ELEMENTS) return false
+            if (i == points.size) break
+            if (points[i] != ZWJ) return false
+            i++
         }
-        return hasEmoji
+        if (bases.size == 1) return tones[0] == null || inRanges(bases[0], ReactionEmojiData.MODIFIER_BASES)
+        val sequence = ZWJ_SEQUENCES[bases] ?: return false
+        val toned = tones.indices.filter { tones[it] != null }
+        if (toned.isEmpty()) return !sequence.tonedOnly
+        if (toned != sequence.toneSlots) return false
+        return !sequence.tonedOnly || toned.map { tones[it] }.toSet().size == toned.size
+    }
+
+    /** A recommended ZWJ sequence: which elements take a tone, and whether it exists only toned (distinct tones). */
+    private class ZwjSequence(val toneSlots: List<Int>, val tonedOnly: Boolean)
+
+    private val ZWJ_SEQUENCES: Map<List<Int>, ZwjSequence> by lazy {
+        ReactionEmojiData.ZWJ_SEQUENCES.associate { line ->
+            val parts = line.split(' ')
+            val tonedOnly = parts.last() == "!"
+            val elements = if (tonedOnly) parts.dropLast(1) else parts
+            val bases = elements.map { it.removeSuffix("*").toInt(16) }
+            bases to ZwjSequence(elements.indices.filter { elements[it].endsWith('*') }, tonedOnly)
+        }
     }
 
     /** Null when the string has an unpaired surrogate. */
@@ -52,27 +102,38 @@ object ReactionEmoji {
         return points.takeIf { it.isNotEmpty() }
     }
 
-    private fun isPictographic(point: Int): Boolean {
+    private fun isPictographic(point: Int): Boolean = inRanges(point, PICTOGRAPHIC)
+
+    /** [ranges] is sorted inclusive ranges (start, end, start, end, ...). */
+    private fun inRanges(point: Int, ranges: IntArray): Boolean {
         var low = 0
-        var high = PICTOGRAPHIC.size / 2 - 1
+        var high = ranges.size / 2 - 1
         while (low <= high) {
             val mid = (low + high) ushr 1
             when {
-                point < PICTOGRAPHIC[2 * mid] -> high = mid - 1
-                point > PICTOGRAPHIC[2 * mid + 1] -> low = mid + 1
+                point < ranges[2 * mid] -> high = mid - 1
+                point > ranges[2 * mid + 1] -> low = mid + 1
                 else -> return true
             }
         }
         return false
     }
 
+    /** The longest recommended ZWJ sequences (a family of four, a kiss) have four elements. */
+    private const val MAX_ZWJ_ELEMENTS = 4
+
     private const val ZWJ = 0x200D
     private const val VS16 = 0xFE0F
     private const val KEYCAP = 0x20E3
+    private const val BLACK_FLAG = 0x1F3F4
+    private const val CANCEL_TAG = 0xE007F
     private val KEYCAP_BASES = setOf('#'.code, '*'.code) + ('0'.code..'9'.code)
     private val REGIONAL = 0x1F1E6..0x1F1FF
+    private val FLAGS: Set<String> = ReactionEmojiData.FLAGS.chunked(2).toHashSet()
     private val SKIN_TONES = 0x1F3FB..0x1F3FF
-    private val TAGS = 0xE0020..0xE007F
+
+    /** England, Scotland and Wales as tag characters: each ASCII letter moved to U+E0000 + its code. */
+    private val SUBDIVISIONS = listOf("gbeng", "gbsct", "gbwls").map { name -> name.map { 0xE0000 + it.code } }
 
     /** Extended_Pictographic, as sorted inclusive ranges (start, end, start, end, ...). */
     private val PICTOGRAPHIC = intArrayOf(
