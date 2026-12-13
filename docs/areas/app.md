@@ -2,7 +2,7 @@
 
 ## Decisions
 - 2026-12-11: Live nicknames are FSI/PDI-isolated in the mapper (isolated()), after the data layer stripped the sender's isolates; Model nickname fields carry the isolate, the initial uses the bare name.
-- 2026-12-11: Live area storage = chat kind LIVE + message rows (Live.sq); message gained reply_to and sender_name (nickname of the announce at write time). sender = fingerprint (16 B) for Live rows. Home's chatSummaries lists kind PRIVATE only.
+- 2026-12-11: Live area storage = chat kind LIVE + message rows (Live.sq); message gained sender_name (nickname of the announce at write time). sender = fingerprint (16 B) for Live rows. Home's chatSummaries lists kind PRIVATE only.
 - 2026-12-11: Live retention (Ruslan): rows older than 1 day go in both modes (sweep at start and every 6 h); Clear on leave (default) clears on re-entering an area only after more than 5 min out (CLEAR_AFTER_OUT_MS), so the history stays readable out of the area and survives BLE gaps. Out-of-area time comes from persisted marks (live_left_at, live_in_area_at at most once a minute), never from the newest row. Setting row key live_history.
 - 2026-12-11: Live message ids stay in live_seen for 30 min whatever the history setting (replay inside the mesh's ±15 min window). Received text and nicknames go through LiveDisplayText (no C0/C1, bidi embeddings/overrides/isolates; LRM/RLM/ALM kept; trimmed; empty text dropped, empty nickname = suffix).
 - 2026-12-11: Live recording starts with the mesh runtime (DefaultIdentityRepository calls LiveRecording.start() before runtime.start()).
@@ -13,6 +13,8 @@
 - 2026-12-11: NameSkeleton puts each run of combining marks in canonical order (combining-class table from the same generator), so mark order cannot dodge the #suffix. initialOf walks code points, knows marks above U+FFFF from a generated range table, upper-cases only the base and only to one char (ß stays).
 - 2026-12-11: C5 opens as details of the Chats panel (ChatsPanelComponent.Details is sealed: Chat or Live), from the Home Live area row.
 - 2026-12-12: MeshService (M3 item 2.0): MeshServiceController (shared/logic androidMain, host-tested) decides, MeshServiceHost (androidApp) feeds it, MeshService stays thin. Tests of Android-only logic live in shared/logic: androidApp has no test source set, and CI runs testAndroidHostTest.
+- 2026-12-13: Schema 6 (5.sqm): message.sender_name, live_seen, chat.user_wrote (0/1, set in insertOutgoing, never cleared by deletes; ChatDao.peersUserWroteTo()). Live rows reuse reply_to of schema 2. The Live rows share the message table, so a by-id query of the private path needs kind = 'PRIVATE'; countById stays table-wide (message_id is the key): a private message that names a Live id is acked and not stored.
+- 2026-12-13: Search reads ChatRepository.chats() (chatSummaries, PRIVATE only), so the Live area is never a result.
 
 ## Pitfalls
 - 2026-12-11: A zsh heredoc wrote raw invisible bidi characters into Kotlin sources; spell them as \uXXXX escapes and scan for them.
