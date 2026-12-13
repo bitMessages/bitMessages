@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.live.dialog.block
 
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.feature.live.PeerKey
+import com.yet1other.bit.domain.live.PeerKey
 import com.yet1other.bit.feature.live.dialog.block.BlockPeerComponent.Output
 
 /** For Compose previews and UI tests. */

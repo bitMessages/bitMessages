@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.live.menu.message
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.feature.live.PeerKey
+import com.yet1other.bit.domain.live.PeerKey
 import com.yet1other.bit.feature.live.menu.message.MessageMenuComponent.Action
 import com.yet1other.bit.feature.live.menu.message.MessageMenuComponent.Output
 

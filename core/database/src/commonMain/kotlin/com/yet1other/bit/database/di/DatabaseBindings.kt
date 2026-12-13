@@ -7,6 +7,8 @@ import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.identity.DefaultIdentityDao
 import com.yet1other.bit.database.identity.IdentityDao
+import com.yet1other.bit.database.live.DefaultLiveDao
+import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.setting.DefaultSettingDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.message.DefaultMessageDao
@@ -32,6 +34,9 @@ abstract class DatabaseBindings {
 
     @Binds
     internal abstract val DefaultSettingDao.bindSettingDao: SettingDao
+
+    @Binds
+    internal abstract val DefaultLiveDao.bindLiveDao: LiveDao
 
     companion object {
         /**

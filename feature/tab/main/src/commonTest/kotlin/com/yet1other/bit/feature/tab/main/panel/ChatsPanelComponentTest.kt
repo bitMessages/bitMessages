@@ -8,6 +8,8 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent
+import com.yet1other.bit.feature.live.LiveComponent
+import com.yet1other.bit.feature.live.PreviewLiveComponent
 import com.yet1other.bit.feature.profile.PreviewProfileComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
@@ -28,6 +30,7 @@ class ChatsPanelComponentTest {
     private var chatsOutput: ((ChatsComponent.Output) -> Unit)? = null
     private var chatOutput: ((ChatComponent.Output) -> Unit)? = null
     private var profileOutput: ((ProfileComponent.Output) -> Unit)? = null
+    private var liveOutput: ((LiveComponent.Output) -> Unit)? = null
     private val searches = FakeSearchComponent.Factory()
 
     private fun panel(): ChatsPanelComponent =
@@ -35,10 +38,13 @@ class ChatsPanelComponentTest {
             chats = { _, onOutput -> chatsOutput = onOutput; PreviewChatsComponent() },
             chat = { _, _, onOutput -> chatOutput = onOutput; PreviewChatComponent() },
             profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
+            live = { _, onOutput -> liveOutput = onOutput; PreviewLiveComponent() },
             search = searches,
         )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, backHandler = back))
 
-    private fun ChatsPanelComponent.chat() = panels.value.details?.instance?.id
+    private fun ChatsPanelComponent.chat() = (panels.value.details?.instance as? ChatsPanelComponent.Details.Chat)?.id
+
+    private fun ChatsPanelComponent.live() = panels.value.details?.instance is ChatsPanelComponent.Details.Live
 
     private fun ChatsPanelComponent.profile() = panels.value.extra?.instance?.chat
 
@@ -141,6 +147,34 @@ class ChatsPanelComponentTest {
     }
 
     @Test
+    fun theLiveAreaRowOpensTheLiveAreaAndItsBackClosesIt() {
+        val panel = panel()
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5)))
+        panel.openProfile(ChatId(5))
+
+        chatsOutput!!(ChatsComponent.Output.OpenLiveArea)
+        assertTrue(panel.live(), "the Live area takes the chat's place")
+        assertNull(panel.panels.value.extra)
+
+        liveOutput!!(LiveComponent.Output.Back)
+        assertNull(panel.panels.value.details)
+    }
+
+    @Test
+    fun theLiveAreaOpensAPeersChatOrTheirProfileOverIt() {
+        val panel = panel()
+        panel.openLiveArea()
+
+        liveOutput!!(LiveComponent.Output.OpenChat(ChatId(8)))
+        assertEquals(ChatId(8), panel.chat())
+
+        panel.openLiveArea()
+        liveOutput!!(LiveComponent.Output.OpenProfile(ChatId(9)))
+        assertEquals(ChatId(9), panel.chat())
+        assertEquals(ChatId(9), panel.profile())
+    }
+
+    @Test
     fun theTabOwnsAChatsSearchThatStartsClosed() {
         val panel = panel()
 
@@ -169,5 +203,19 @@ class ChatsPanelComponentTest {
 
         assertEquals(ChatId(4), panel.chat())
         assertTrue(panel.search.model.value.active)
+    }
+
+    @Test
+    fun searchWorksBesideTheLiveAreaAndAResultTakesItsPlace() {
+        val panel = panel()
+        panel.setMode(ChildPanelsMode.DUAL)
+        panel.openLiveArea()
+        assertTrue(panel.live())
+
+        panel.search.onOpen()
+        assertTrue(panel.live(), "opening search leaves the Live area open")
+        panel.search.onResultClicked(ChatId(4))
+
+        assertEquals(ChatId(4), panel.chat())
     }
 }

@@ -9,9 +9,14 @@ import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.LastMessage
+import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.live.LiveArea
+import com.yet1other.bit.domain.live.LiveEntry
+import com.yet1other.bit.domain.live.LiveRepository
+import com.yet1other.bit.domain.live.LiveSendResult
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.mapper.toNetworkSheetModel
@@ -63,6 +68,13 @@ class ChatsStoreTest {
         }
     }
 
+    private val liveArea = MutableStateFlow(LiveArea(inArea = 4))
+    private val live = object : LiveRepository {
+        override val area: Flow<LiveArea> = liveArea
+        override fun entries(): Flow<List<LiveEntry>> = emptyFlow()
+        override suspend fun send(text: String, replyTo: MessageKey?) = LiveSendResult.OutOfArea
+    }
+
     private val now = Instant.parse("2026-11-27T18:00:00Z") // a Friday
     private lateinit var store: ChatsStore
 
@@ -70,7 +82,7 @@ class ChatsStoreTest {
     fun setUp() {
         isAssertOnMainThreadEnabled = false
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        store = ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth).create()
+        store = ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live).create()
     }
 
     @AfterTest
@@ -223,5 +235,14 @@ class ChatsStoreTest {
 
         store.accept(ChatsStore.Intent.ToggleSection(ChatsComponent.SectionKind.Recent))
         assertEquals(emptySet(), store.state.collapsed)
+    }
+
+    @Test
+    fun theLiveAreaRowFollowsTheAreaCount() {
+        assertEquals(ChatsComponent.LiveArea(4), model().liveArea)
+
+        liveArea.value = LiveArea(0)
+
+        assertEquals(ChatsComponent.LiveArea(0), model().liveArea, "out of the area the row stays: the history is readable")
     }
 }

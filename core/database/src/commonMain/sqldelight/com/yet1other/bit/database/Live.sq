@@ -1,0 +1,45 @@
+-- The Live area (C5, ADR-011): public, signed broadcasts and the area's system lines, in the `message` table under
+-- the one chat of kind LIVE (Chat.sq). kind TEXT: a message, body = its text. kind SYSTEM: body JOINED (sender =
+-- who joined) or LEFT (you left the area, no sender). Never in the Outbox. Retention: §6.4, "Live area history".
+
+-- Every Live message id this phone has seen, kept for LiveRetention.SEEN_MS whatever the history setting: the mesh
+-- accepts timestamps within ±15 min, so a replay can come up to 30 min after the first copy, also after the history
+-- was cleared (review 2026-12-11 M3 1.2, finding 1).
+CREATE TABLE live_seen (
+    message_id BLOB NOT NULL PRIMARY KEY,
+    seen_at INTEGER NOT NULL
+);
+
+CREATE INDEX live_seen_at ON live_seen(seen_at);
+
+insertSeen:
+INSERT OR IGNORE INTO live_seen(message_id, seen_at) VALUES (?, ?);
+
+countSeen:
+SELECT count(*) FROM live_seen WHERE message_id = ?;
+
+forgetSeenBefore:
+DELETE FROM live_seen WHERE seen_at < ?;
+
+-- message_id is the LIVE_MESSAGE messageId (16 B) or a random id for a system line.
+insertEntry:
+INSERT OR IGNORE INTO message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, kind, body, status,
+                              delivered_at, hops, reply_to, sender_name)
+SELECT ?, chat_id, ?, 0, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ? FROM chat WHERE kind = 'LIVE';
+
+countEntry:
+SELECT count(*) FROM message WHERE message_id = ?;
+
+-- Oldest first; ties by id (a burst in one millisecond keeps a stable order).
+liveEntries:
+SELECT m.message_id, m.sender, m.sender_name, m.kind, m.body, m.reply_to, m.sort_key
+FROM message m JOIN chat c ON c.chat_id = m.chat_id
+WHERE c.kind = 'LIVE'
+ORDER BY m.sort_key, m.message_id;
+
+-- The 1-day rule: everything that sorts before the cut.
+deleteBefore:
+DELETE FROM message WHERE sort_key < ? AND chat_id IN (SELECT chat_id FROM chat WHERE kind = 'LIVE');
+
+deleteAll:
+DELETE FROM message WHERE chat_id IN (SELECT chat_id FROM chat WHERE kind = 'LIVE');

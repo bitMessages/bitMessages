@@ -29,8 +29,8 @@ import kotlinx.serialization.Serializable
 import kotlin.time.Clock
 
 /**
- * M2: private chats, search, the network chip and its sheet, the Bluetooth card. The Model leaves out what the
- * domain cannot do yet ([ChatsComponent.Model.actions], [ChatsComponent.Model.fab], Live area, archive, snackbars),
+ * Private chats, search, the network chip and its sheet, the Bluetooth card and the Live area row (M3). The Model
+ * leaves out what the domain cannot do yet ([ChatsComponent.Model.actions], [ChatsComponent.Model.fab], archive, snackbars),
  * so the intents for them are never called from the UI and do nothing here.
  */
 internal class DefaultChatsComponent(
@@ -89,7 +89,7 @@ internal class DefaultChatsComponent(
 
     override fun onBluetoothActionClicked() = store.accept(ChatsStore.Intent.FixBluetooth)
 
-    override fun onLiveAreaClicked() = Unit
+    override fun onLiveAreaClicked() = onOutput(Output.OpenLiveArea)
 
     override fun onArchivedClicked() = Unit
 

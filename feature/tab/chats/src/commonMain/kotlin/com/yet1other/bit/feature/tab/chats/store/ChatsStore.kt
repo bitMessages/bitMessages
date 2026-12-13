@@ -22,11 +22,14 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Nothi
         val permission: BluetoothPermission = BluetoothPermission.NotAsked,
         /** Collapsible sections the user closed. */
         val collapsed: Set<SectionKind> = emptySet(),
+        /** Phones in the Live area now; null until the Live area reports. */
+        val liveInArea: Int? = null,
     )
 
     sealed interface Action {
         data object ObserveChats : Action
         data object ObservePermission : Action
+        data object ObserveLiveArea : Action
     }
 
     sealed interface Msg {
@@ -34,5 +37,6 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Nothi
         data class PermissionChanged(val permission: BluetoothPermission) : Msg
         data class QueryChanged(val query: String) : Msg
         data class SectionToggled(val kind: SectionKind) : Msg
+        data class LiveAreaChanged(val inArea: Int) : Msg
     }
 }

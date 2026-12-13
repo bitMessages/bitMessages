@@ -1,11 +1,5 @@
 package com.yet1other.bit.feature.live
 
-/** Live area limits (ADR-011, Limits board). They belong in `core:domain` with the Live types in M3. */
-internal object LiveLimits {
-    /** A Live message is one packet: text only, at most 500 bytes of UTF-8; Send off above it. */
-    const val MESSAGE_MAX_BYTES = 500
-}
-
 /**
  * The byte counter of the Limits board. It shows from 80 % of the limit and counts the characters that still fit,
  * measured by the last character typed (Latin 1 byte, Cyrillic 2, emoji 4). Negative once over the limit.

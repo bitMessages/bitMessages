@@ -1,5 +1,6 @@
 package com.yet1other.bit.database.chat
 
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.cash.sqldelight.coroutines.asFlow
@@ -29,6 +30,12 @@ interface ChatDao {
     fun chat(chatId: Long): Flow<ChatById?>
 
     suspend fun peerOf(chatId: Long): ByteArray?
+
+    /**
+     * Peer ids of the private chats the user ever sent a message in. Set with the message itself
+     * (`MessageDao.insertOutgoing`) and kept when messages are deleted; gone only with the chat row.
+     */
+    suspend fun peersUserWroteTo(): List<ByteArray>
 }
 
 @Inject
@@ -64,5 +71,9 @@ internal class DefaultChatDao(
 
     override suspend fun peerOf(chatId: Long): ByteArray? = withContext(dispatchers.io) {
         database.chatQueries.chatById(chatId).awaitAsOneOrNull()?.peer_id
+    }
+
+    override suspend fun peersUserWroteTo(): List<ByteArray> = withContext(dispatchers.io) {
+        database.chatQueries.peersUserWroteTo().awaitAsList()
     }
 }

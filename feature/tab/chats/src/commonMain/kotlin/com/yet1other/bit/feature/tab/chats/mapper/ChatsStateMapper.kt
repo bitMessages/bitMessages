@@ -17,7 +17,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * M2 has private chats only: one "Private" section, no pin, mute, archive, groups or Live area. [now] places the row
+ * Private chats in one "Private" section and the Live area row (M3); no pin, mute, archive or groups. [now] places the row
  * times (clock today, weekday this week, else the date).
  */
 internal fun ChatsStore.State.toModel(zone: TimeZone, now: Instant): ChatsComponent.Model {
@@ -25,7 +25,7 @@ internal fun ChatsStore.State.toModel(zone: TimeZone, now: Instant): ChatsCompon
     return ChatsComponent.Model(
         query = query,
         network = ChatsComponent.NetworkChip(bluetooth = permission.toBluetooth(), inArea = inArea()),
-        liveArea = null,
+        liveArea = liveInArea?.let(ChatsComponent::LiveArea),
         sections = if (rows.isEmpty()) {
             emptyList()
         } else {

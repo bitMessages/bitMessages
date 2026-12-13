@@ -49,7 +49,7 @@ import org.jetbrains.compose.resources.stringResource
  * public." The pill opens nothing and there is no menu.
  */
 @Composable
-internal fun LiveTopBar(inArea: Int, onBackClicked: () -> Unit, modifier: Modifier = Modifier) {
+internal fun LiveTopBar(inArea: Int, showBack: Boolean, onBackClicked: () -> Unit, modifier: Modifier = Modifier) {
     val left = inArea == 0
     val reach = if (left) {
         stringResource(Res.string.live_out_of_range)
@@ -64,12 +64,16 @@ internal fun LiveTopBar(inArea: Int, onBackClicked: () -> Unit, modifier: Modifi
     val reachIcon = painterResource(if (left) Res.drawable.ic_link_off else Res.drawable.ic_radar)
     FloatingTopBar(
         modifier = modifier,
-        navigationIcon = {
-            CircleIconButton(
-                painter = painterResource(Res.drawable.ic_arrow_back),
-                contentDescription = stringResource(Res.string.live_back),
-                onClick = onBackClicked,
-            )
+        navigationIcon = if (showBack) {
+            {
+                CircleIconButton(
+                    painter = painterResource(Res.drawable.ic_arrow_back),
+                    contentDescription = stringResource(Res.string.live_back),
+                    onClick = onBackClicked,
+                )
+            }
+        } else {
+            null
         },
         title = {
             FloatingTitlePill(

@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.live.dialog.block
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.feature.live.PeerKey
+import com.yet1other.bit.domain.live.PeerKey
 
 /**
  * "Block Alex?" confirmation from the Live area menus: icon block, body "Alex cannot send you messages. You can

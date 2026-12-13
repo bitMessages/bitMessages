@@ -61,9 +61,10 @@ import org.jetbrains.compose.resources.stringResource
  * C5 Live area (Live.dc.html, Live-states): the floating top bar, the public banner, the feed of peers' messages
  * (nickname button above each bubble), your own ("Sent") and system lines, and the floating composer. A tapped
  * nickname opens its menu at that message; a long press opens the message menu over the screen; Block asks first.
+ * [showBack]: false when the Live area is shown next to the chat list, which stays reachable.
  */
 @Composable
-fun LiveContent(component: LiveComponent, modifier: Modifier = Modifier) {
+fun LiveContent(component: LiveComponent, modifier: Modifier = Modifier, showBack: Boolean = true) {
     val model by component.model.subscribeAsState()
     val menuSlot by component.menuSlot.subscribeAsState()
     val dialogSlot by component.dialogSlot.subscribeAsState()
@@ -77,6 +78,7 @@ fun LiveContent(component: LiveComponent, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize()) {
         LiveChat(
             model = model,
+            showBack = showBack,
             component = component,
             onNicknameClicked = { key ->
                 tappedNickname = key
@@ -108,6 +110,7 @@ private fun nicknameAnchor(menu: NicknameMenuComponent, tapped: MessageKey?, mes
 @Composable
 private fun LiveChat(
     model: Model,
+    showBack: Boolean,
     component: LiveComponent,
     onNicknameClicked: (MessageKey) -> Unit,
     menuAnchor: MessageKey?,
@@ -194,7 +197,7 @@ private fun LiveChat(
                     .fillMaxWidth()
                     .onSizeChanged { topHeight = it.height },
             ) {
-                LiveTopBar(inArea = model.inArea, onBackClicked = component::onBackClicked)
+                LiveTopBar(inArea = model.inArea, showBack = showBack, onBackClicked = component::onBackClicked)
                 LiveBanner(left = left, modifier = Modifier.padding(horizontal = 16.dp))
             }
 

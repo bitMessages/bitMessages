@@ -20,7 +20,9 @@ CREATE TABLE chat (
     -- Read receipts (ADR draft 2026-12-11), schema 5: this phone's read mark, the newest message from the peer
     -- seen on screen, and whether it is still owed to the peer (1 until a packet carrying it was hop-acked).
     read_up_to BLOB,
-    read_owed INTEGER NOT NULL DEFAULT 0
+    read_owed INTEGER NOT NULL DEFAULT 0,
+    -- 1 once the user sent a message in this private chat; deleting messages never clears it (known peers); schema 6.
+    user_wrote INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX chat_activity ON chat(last_activity);
@@ -43,12 +45,24 @@ chatIdForPeer:
 SELECT chat_id FROM chat WHERE peer_id = ?;
 
 chatById:
-SELECT chat_id, peer_id FROM chat WHERE chat_id = ?;
+SELECT chat_id, peer_id FROM chat WHERE chat_id = ? AND kind = 'PRIVATE';
 
 touchChat:
 UPDATE chat SET last_activity = max(last_activity, ?) WHERE chat_id = ?;
 
--- The Home rows: every chat with its newest message (by the display order of §6.3).
+setUserWrote:
+UPDATE chat SET user_wrote = 1 WHERE chat_id = ? AND kind = 'PRIVATE' AND user_wrote = 0;
+
+peersUserWroteTo:
+SELECT peer_id FROM chat WHERE kind = 'PRIVATE' AND user_wrote = 1 AND peer_id IS NOT NULL;
+
+-- The Live area's one chat row (kind LIVE, no peer). Its messages are in Live.sq.
+insertLiveChat:
+INSERT INTO chat(kind, peer_id, unread, last_activity)
+SELECT 'LIVE', NULL, 0, ? WHERE NOT EXISTS (SELECT 1 FROM chat WHERE kind = 'LIVE');
+
+-- The Home rows: every private chat with its newest message (by the display order of §6.3). The Live area has its
+-- own row on Home (C2), not a chat row.
 chatSummaries:
 SELECT c.chat_id, c.peer_id, c.last_activity,
        m.body AS last_body, m.sender IS NULL AS last_mine, m.status AS last_status, m.sort_key AS last_at
@@ -56,6 +70,7 @@ FROM chat c
 LEFT JOIN message m ON m.message_id = (
     SELECT message_id FROM message WHERE chat_id = c.chat_id ORDER BY sort_key DESC, sender_seq DESC, message_id DESC LIMIT 1
 )
+WHERE c.kind = 'PRIVATE'
 ORDER BY c.last_activity DESC, c.chat_id DESC;
 
 -- The newest message from the chat's peer, in display order: the read mark once the chat is on screen.

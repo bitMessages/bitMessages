@@ -3,6 +3,7 @@ package com.yet1other.bit.data.identity
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.crypto.Fingerprint
 import com.yet1other.bit.database.identity.IdentityDao
+import com.yet1other.bit.data.live.LiveRecording
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.IdentityKeysView
@@ -31,7 +32,8 @@ import kotlinx.coroutines.sync.withLock
 /**
  * The identity of this phone: keys in the vault, nickname in the `identity` row. Onboarding makes the keys
  * ([prepare], only when the vault has none, ADR-005) and then the row ([finish]). This class also starts the mesh,
- * once, when the identity is Ready and Bluetooth is allowed, so neither app has to.
+ * once, when the identity is Ready and Bluetooth is allowed, so neither app has to, and with it the Live area's
+ * recording.
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -39,6 +41,7 @@ internal class DefaultIdentityRepository(
     private val vault: KeyVault,
     private val identities: IdentityDao,
     private val runtime: MeshRuntime,
+    private val live: LiveRecording,
     private val bluetooth: BluetoothAccess,
     private val wall: WallClock,
 ) : IdentityRepository {
@@ -57,7 +60,13 @@ internal class DefaultIdentityRepository(
         scope.launch {
             combine(mutableState, bluetooth.permission) { state, permission ->
                 state is IdentityState.Ready && permission == BluetoothPermission.Granted
-            }.collect { ready -> if (ready) runtime.start() }
+            }.collect { ready ->
+                if (ready) {
+                    // Live recording first: start() returns subscribed to the source, so it hears what the mesh delivers.
+                    live.start()
+                    runtime.start()
+                }
+            }
         }
     }
 

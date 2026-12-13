@@ -178,6 +178,7 @@ class TabComponentTest {
         override fun openChat(id: ChatId) {
             opened += id
         }
+        override fun openLiveArea() = Unit
         override fun openProfile(chat: ChatId) = Unit
     }
 
