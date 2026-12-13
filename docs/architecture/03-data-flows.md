@@ -33,7 +33,7 @@ sequenceDiagram
   MR->>DE: ack
   DE->>Out: onAck(M, Delivered) → "Delivered"
   Note over R: Sam opens the chat (read receipts on)
-  R->>MR: READ_RECEIPT{M, readAt}
+  R->>MR: READ{readUpTo M} or readUpTo on an ack (ADR-035)
   DE->>Out: onAck(M, Read) → "Read 14:04" (chat only; Home row shows Delivered icon)
 ```
 
