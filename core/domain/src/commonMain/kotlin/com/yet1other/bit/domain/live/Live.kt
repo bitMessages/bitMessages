@@ -64,7 +64,7 @@ sealed interface LiveSendResult {
     /** Empty, or over [LiveText.MAX_BYTES]. */
     data object Invalid : LiveSendResult
 
-    /** [LiveArea.inArea] is 0. */
+    /** No link took the message: [LiveArea.inArea] is 0, or still counts a peer whose link was lost under 10 s ago. */
     data object OutOfArea : LiveSendResult
 }
 

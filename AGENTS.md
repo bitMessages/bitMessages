@@ -29,7 +29,7 @@ Clean Architecture, SOLID, KISS, YAGNI. In practice:
 |---|---|---|
 | `:androidApp` | `app/androidApp` | Android entry point: `BitMessageApplication` owns the graph, `MainActivity` the retained root |
 | — | `app/iosApp` | iOS app (SwiftUI shell). `AppDelegate` owns `IosApp` (from the static `SharedUI` framework) and forwards state restoration to it; the build phase runs `:sharedUI:embedAndSignAppleFrameworkForXcode` |
-| `:sharedUI` | `shared/ui` | Compose UI for both platforms: `App(root)`, one `XxxContent` per component under `ui/screens/` in the same folders as the feature (`screens/tab/settings/list/SettingsContent`). `screens/tab/main/MainTabContent` puts the tabs on Material 3 `NavigationSuiteScaffold` (bar or rail by window size). `iosMain` holds only the UIKit entry `IosApp` (`ApplicationLifecycle`, `ComposeUIViewController`) |
+| `:sharedUI` | `shared/ui` | Compose UI for both platforms: `App(root)`, one `XxxContent` per component under `ui/screens/` in the same folders as the feature (`screens/tab/settings/list/SettingsContent`). `screens/tab/main/MainTabContent` puts the tabs on `AppNavigationSuiteScaffold`, our copy of Material's (floating bar or rail by window size); search opens in the bar over the tab's list. `iosMain` holds only the UIKit entry `IosApp` (`ApplicationLifecycle`, `ComposeUIViewController`) |
 | `:sharedLogic` | `shared/logic` | The Metro application graph: `AppGraph` (common) + `AndroidAppGraph` / `NativeAppGraph` with the platform bindings. `nativeMain`: `AppRoot` (graph, root component, `StateKeeperDispatcher`) and `StateKeeperUtils` (save/restore through `NSCoder`) |
 | `:core:common` | `core/common` | `AppDispatchers`, `Log` (Kermit), Decompose/MVIKotlin glue (`asValue`, `combine`, `coroutineScope`, `PreviewComponentContext`), `CommonBindings` (StoreFactory, dispatchers) |
 | `:core:domain` | `core/domain` | Entities, value classes, repository interfaces, pure rules. Plain Kotlin |
@@ -48,7 +48,8 @@ Clean Architecture, SOLID, KISS, YAGNI. In practice:
 | `:feature:onboarding` | `feature/onboarding` | C1 onboarding |
 | `:feature:chat` | `feature/chat` | C3 private chat |
 | `:feature:profile` | `feature/profile` | C7 profile; opened from a chat as the third Chats panel |
-| `:feature:groupchat`, `:feature:live`, `:feature:media`, `:feature:wipe`, `:feature:pairing` | `feature/<name>` | Design-port contracts and previews for M3-M10 (C4, C5, media, C11, C13); not reachable in the app yet (review 2026-12-08) |
+| `:feature:live` | `feature/live` | C5 Live area; opened from its row on Chats as the details panel |
+| `:feature:groupchat`, `:feature:media`, `:feature:wipe`, `:feature:pairing` | `feature/<name>` | Design-port contracts and previews for M6-M10 (C4, media, C11, C13); not reachable in the app yet (review 2026-12-08) |
 | `:feature:tab:main` | `feature/tab/main` | `TabComponent` (Chats, People, Outbox, Settings; `bringToFront`) and the `ChildPanels` hosts: Chats + Chat, Settings + subpage (About). The UI sets the panels mode from the window width |
 | `:feature:tab:chats` | `feature/tab/chats` | C2 Chats: the chat rows |
 | `:feature:tab:people` | `feature/tab/people` | C6 People (content with M3) |
