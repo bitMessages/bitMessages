@@ -14,8 +14,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Packet codec, dedup, fragments (architecture §2.2). M1: one hop, directed packets only, no relay
- * (relay, announces and the peer directory are M3). Knows nothing about Noise or the database.
+ * Packet codec, dedup, fragments, relay of directed packets (architecture §2.2, ADR-020). Broadcasts are not relayed
+ * yet (M3 phase 3). Knows nothing about Noise or the database.
  */
 interface MeshRouter {
     /**
@@ -51,7 +51,10 @@ interface MeshRouter {
      */
     fun ackOpened(packet: ReceivedPacket, epoch: Int)
 
-    /** Directed send to a neighbor; fragments when the packet would exceed 1 024 B. Never suspends. */
+    /**
+     * Directed send: on the link to [to] if it is a neighbor, otherwise on every Ready link, for the neighbors to
+     * relay. Fragments when the packet would exceed 1 024 B. Never suspends.
+     */
     fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean = false): MeshSendResult
 
     /**
@@ -153,9 +156,12 @@ sealed interface ReceivedBroadcast {
 sealed interface MeshSendResult {
     /**
      * Queued on [link] toward the peer. [packetIds]: every packet of this attempt (one unless fragmented); the
-     * attempt is hop-acked when all of them are (ADR-028).
+     * attempt is hop-acked when all of them are (ADR-028). [links]: every link that took the whole attempt, [link]
+     * first; more than one only when the peer is not a neighbor. The hop ack of a relay has epoch 0.
      */
-    data class Sent(val packetIds: List<PacketId>, val link: LinkId) : MeshSendResult
+    data class Sent(val packetIds: List<PacketId>, val link: LinkId, val links: List<LinkId> = listOf(link)) : MeshSendResult
+
+    /** No Ready link at all. Sent does not mean that a route to the peer exists: only its session knows. */
     data object NoRoute : MeshSendResult
     data object Backpressure : MeshSendResult
 }
@@ -217,11 +223,27 @@ data class MeshCounters(
     val clockSkewDrops: Long = 0,
     /** Bad header or payload, a signed payload that does not decode, or a broadcast-only type with a recipient. */
     val malformedDrops: Long = 0,
-    /** A directed packet for someone else, or a broadcast of a type this phone does not take (no relay yet). */
+    /** A broadcast of a type this phone does not take (broadcasts are not relayed yet). */
     val notForMeDrops: Long = 0,
     val fragmentTimeouts: Long = 0,
     val hopAcksSent: Long = 0,
     val hopAcksReceived: Long = 0,
+    /** Directed packets of other phones we forwarded (§5.7), and the frames that took, one per link. */
+    val relayedPackets: Long = 0,
+    val relayedFrames: Long = 0,
+    /** Forwards sent again because no neighbor hop-acked them, and forwards given up after the last resend. */
+    val relayResends: Long = 0,
+    val relayUnacked: Long = 0,
+    /** Directed packets for others not forwarded: seen before, or our own coming back. */
+    val relayDuplicateDrops: Long = 0,
+    /** The same: the hop limit; no other Ready link; a FILE_CHUNK (ADR-023); every queue full. */
+    val relayTtlDrops: Long = 0,
+    val relayNoRouteDrops: Long = 0,
+    val relayFileDrops: Long = 0,
+    val relayQueueDrops: Long = 0,
+    /** The same: the neighbor, or the sender on that link, is over its [RelayLimits] share. */
+    val relayNeighborLimitDrops: Long = 0,
+    val relaySenderLimitDrops: Long = 0,
 )
 
 /**

@@ -43,7 +43,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
- * The router: directed packets (M1) and signed broadcasts over direct links (M3 phase 1, no relay yet).
+ * The router: directed packets, relayed over hops ([Relay], M3 phase 3), and signed broadcasts over direct links (not
+ * relayed yet).
  *
  * **[scope] must run one coroutine at a time** (a serial dispatcher, e.g. `Dispatchers.Default.limitedParallelism(1)`,
  * as `DefaultMessaging` gives it). Several coroutines in it touch the same plain maps: the inbound collector (seen-sets,
@@ -68,6 +69,7 @@ class DefaultMeshRouter(
     private val gate: AnnounceGate? = null,
     /** The dedup set of signed broadcasts; tests pass a small one. */
     private val broadcastSeen: BroadcastSeenSet = BroadcastSeenSet(),
+    relayLimits: RelayLimits = RelayLimits(),
 ) : MeshRouter {
 
     init {
@@ -107,6 +109,11 @@ class DefaultMeshRouter(
     /** Packets for us that the session layer opened, with their epoch: a duplicate is acked the same way. */
     private val openedEpochs = LinkedHashMap<Long, Int>()
     private val scope = scope
+    private val relay = Relay(
+        self, links, scope, clock, relayLimits,
+        count = { change -> mutableCounters.update(change) },
+        ackCustody = { link, id -> owe(link, id, Relay.CUSTODY_EPOCH) },
+    )
 
     private val writtenFlow = MutableSharedFlow<Long>(extraBufferCapacity = 1_024)
     override val written: Flow<Long> = writtenFlow.asSharedFlow()
@@ -135,8 +142,10 @@ class DefaultMeshRouter(
                 broadcastSeen.leftRange(left.filterTo(HashSet()) { !inRange(it) })
                 before = now
                 lastAnswer.keys.retainAll(ready.keys)
+                relay.onLinks(ready.keys)
             }
         }
+        scope.launch { links.hopAcks.collect { relay.onHopAck(it) } }
         scope.launch { links.announceRequests.collect { onAnnounceRequest(it) } }
     }
 
@@ -145,30 +154,52 @@ class DefaultMeshRouter(
         links.links.value.values.any { it.neighborHint == peer } || gate?.hasSession(peer) == true
 
     override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean): MeshSendResult {
-        val link = links.links.value.values.firstOrNull { it.neighborHint == to } ?: return MeshSendResult.NoRoute
+        val targets = route(links.links.value.values, to)
+        if (targets.isEmpty()) return MeshSendResult.NoRoute
         val packets = if (Fragments.fitsOnePacket(payload.size, directed = true)) {
             listOf(packet(to, type, payload, padded))
         } else {
             Fragments.split(newId(), type, payload).map { packet(to, PacketType.Fragment, it.encode()) }
         }
-        for (packet in packets) {
-            val id = packet.packetId.value
-            val frame = PacketCodec.encode(packet)
-            val onWritten: () -> Unit = { writtenFlow.tryEmit(id) }
-            // The link is watched for this packet's hop ack (§8.1) unless none is due: a handshake gets none, and
-            // fragments get theirs only once the last one arrived and the whole packet opened (ADR-028).
-            val result = if (type != PacketType.NoiseHandshake && packet === packets.last()) {
-                links.sendAwaitingHopAck(link.id, frame, id, onWritten)
-            } else {
-                links.send(link.id, Channel.Mesh, frame, TrafficClass.Directed, onWritten)
-            }
-            when (result) {
-                SendResult.Queued -> mutableCounters.update { it.copy(packetsOut = it.packetsOut + 1) }
-                SendResult.QueueFull -> return MeshSendResult.Backpressure
-                SendResult.LinkGone -> return MeshSendResult.NoRoute
+        // Encoded once for all links. `written` names a packet once, at its first write.
+        val frames = packets.map { packet ->
+            var reported = false
+            OwnFrame(packet.packetId.value, PacketCodec.encode(packet)) {
+                if (!reported) {
+                    reported = true
+                    writtenFlow.tryEmit(packet.packetId.value)
+                }
             }
         }
-        return MeshSendResult.Sent(packets.map { it.packetId }, link.id)
+        val direct = targets.first().neighborHint == to
+        val results = targets.map { it.id to queueAll(it.id, frames, awaitAck = direct && type != PacketType.NoiseHandshake) }
+        val sentOn = results.filter { it.second == SendResult.Queued }.map { it.first }
+        return when {
+            sentOn.isNotEmpty() -> MeshSendResult.Sent(packets.map { it.packetId }, sentOn.first(), sentOn)
+            results.any { it.second == SendResult.QueueFull } -> MeshSendResult.Backpressure
+            else -> MeshSendResult.NoRoute
+        }
+    }
+
+    private class OwnFrame(val id: Long, val bytes: ByteArray, val onWritten: () -> Unit)
+
+    /**
+     * Queues every one of [frames] on [link], or stops at the first that it refuses. With [awaitAck] the link is
+     * watched for the hop ack of the last one (§8.1): fragments get theirs only once the last one arrived and the
+     * whole packet opened (ADR-028). Not for a handshake, which gets none, and not toward a relay: a healthy one with
+     * nowhere to send the packet does not ack it.
+     */
+    private fun queueAll(link: LinkId, frames: List<OwnFrame>, awaitAck: Boolean): SendResult {
+        for (frame in frames) {
+            val result = if (awaitAck && frame === frames.last()) {
+                links.sendAwaitingHopAck(link, frame.bytes, frame.id, frame.onWritten)
+            } else {
+                links.send(link, Channel.Mesh, frame.bytes, TrafficClass.Directed, frame.onWritten)
+            }
+            if (result != SendResult.Queued) return result
+            count { copy(packetsOut = packetsOut + 1) }
+        }
+        return SendResult.Queued
     }
 
     override fun broadcast(payload: SignedBroadcast): BroadcastResult {
@@ -266,15 +297,14 @@ class DefaultMeshRouter(
             count { copy(malformedDrops = malformedDrops + 1) }
             return
         }
+        if (packet.recipient != self) {
+            relay.onPacket(packet, frame.bytes, frame.link)
+            return
+        }
         if (!seen.firstSeen(packet.sender, packet.packetId, now)) {
             count { copy(dedupDrops = dedupDrops + 1) }
             // The sender did not get our first hop ack, or it would not have sent this again.
-            if (packet.recipient == self) openedEpochs[packet.packetId.value]?.let { owe(frame.link, packet.packetId, it) }
-            return
-        }
-        if (packet.recipient != self) {
-            // No relay before M3 phase 3: a packet for someone else is not ours to process.
-            count { copy(notForMeDrops = notForMeDrops + 1) }
+            openedEpochs[packet.packetId.value]?.let { owe(frame.link, packet.packetId, it) }
             return
         }
         count { copy(packetsIn = packetsIn + 1) }
