@@ -6,6 +6,7 @@ import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.SendResult
 import com.yet1other.bit.transport.TrafficClass
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -186,6 +187,27 @@ class HopAckLivenessTest {
         pair.run(100)
         pair.peripheral.links.sendHopAck(pair.peripheral.ready()!!, listOf(2), epoch = 1)
         pair.run(18_000)
+        assertEquals(link, pair.central.ready())
+    }
+
+    @Test
+    fun framesThatWaitForASlowCollectorStillCount() = runTest {
+        val pair = pair()
+        val link = pair.central.ready()!!
+        backgroundScope.launch { pair.central.links.inbound.collect { awaitCancellation() } }
+        fun neighborSends(n: Int) =
+            pair.peripheral.links.send(pair.peripheral.ready()!!, Channel.Mesh, PairAir.frame(n), TrafficClass.Directed)
+        // More than the 256 frames the inbound flow holds: the central's reader now waits for the collector.
+        repeat(300) {
+            neighborSends(it)
+            pair.run(10)
+        }
+        pair.send(pair.central, 1)
+        repeat(15) {
+            neighborSends(it)
+            pair.run(1_000)
+        }
+        assertTrue(pair.central.inbound.size < 300, "the reader is held up")
         assertEquals(link, pair.central.ready())
     }
 

@@ -356,6 +356,20 @@ class LinkReaderTest {
     }
 
     @Test
+    fun aHopAckThatAReplacedLinkWaitedForDoesNotEndTheNewLinkOnItsRef() = runTest {
+        val phone = Phone(this)
+        phone.readyPeripheral()
+        val old = phone.link(session)!!
+        phone.links.sendAwaitingHopAck(old, ByteArray(40), packetId = 9)
+        phone.frames(6_000, session, hello(2), keepAlive())
+        val fresh = phone.link(session)
+        assertNotEquals(old, fresh)
+        phone.on(45_000)
+        assertEquals(LinkPhase.Ready, phone.phase(session), "39 s of silence, nothing outstanding on this link")
+        assertEquals(fresh, phone.link(session))
+    }
+
+    @Test
     fun aKeepAliveMovesTheSilenceWindow() = runTest {
         val phone = Phone(this)
         phone.readyPeripheral()
