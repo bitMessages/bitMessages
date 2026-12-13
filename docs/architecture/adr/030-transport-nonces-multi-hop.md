@@ -1,6 +1,6 @@
 # ADR-030: Noise transport over multi-hop paths: explicit nonce, sliding replay window
 
-Status: **Proposed** (2026-12-01, written before M3; the developer decides) · makes the transport part of
+Status: **Decided** by the developer (2026-12-13; proposed 2026-12-01) · makes the transport part of
 [ADR-004](004-noise-xx.md) precise for relayed paths
 
 ## Context
@@ -64,6 +64,19 @@ lost:
 - the whole attempt has a deadline of 20 s (§4.2), after which it fails and backs off 5, 15, 60 s;
 - an established session stays in use until a new handshake finishes and passes the ADR-029 check; a message 1
   (also a replayed one) never replaces it.
+
+**What a relay sees, and replay.** A relay reads the whole mesh header in plaintext: packet type, TTL and hops, flags,
+the sender's clock time, `packetId`, sender, recipient and length. So it learns who writes to whom, when and how
+often, and because a `PeerId` is stable (ADR-018) it can connect that over time. It does not see the text, the
+`messageId`, receipts, reactions or typing: they are inside Noise, and padding to 256, 512 or 1 024 B hides the
+exact length. A handshake packet shows that two peers start a session, but not their static keys. Directed packets
+are not signed, so a relay can also drop, delay, copy or change them. Replay is stopped in layers. The seen-set on
+`(sender, packetId)` drops plain copies for 15 min at every phone, and a packet more than 15 min off the local clock is
+dropped; a relay can get past both by writing a new `packetId` or time, which costs the mesh traffic but nothing
+else. The recipient then refuses the copy by its Noise nonce (the window above), and a changed ciphertext does not
+open. A replayed message 1 never replaces a session, and the stable `messageId` inside keeps a message that was sealed
+again by its sender exactly once in the chat. Signed broadcasts cannot get a new `packetId` or time; their seen-set
+lasts 30 min, longer than the clock window. The traffic a relay can cause is limited per neighbor and per sender (M3 phase 3).
 
 **Window size.** 1 024 covers the reorder depth of a 7-hop mesh at the M3 rates (a few messages per second per
 peer); the device runs of M3 check it with counter `replays` (too old).
