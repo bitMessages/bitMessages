@@ -104,6 +104,9 @@ object PacketCodec {
         }
     }
 
+    /** The one byte a relay changes (§5.3). */
+    const val TTL_OFFSET = 2
+
     const val VERSION_MISMATCH = "version"
 
     /** ADR-032: the label every packet signature starts with. A [com.yet1other.bit.mesh.PacketSigner] signs nothing else. */
