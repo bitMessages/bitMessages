@@ -212,6 +212,8 @@ class ChatExtensionsSimTest {
         awaitUntil("both delivered") { p.a.sentStatus() == mapOf("one" to "DELIVERED", "two" to "DELIVERED") }
         advanceTimeBy(5_000)
         assertEquals(0, p.b.runtime.diagnostics().inbox.readsSent, "not read yet")
+        // A duplicate link closed at the start can leave one phone without its session for up to 5 s (see the next test).
+        awaitUntil("a session on both", maxMs = 10_000) { p.a.runtime.nearby.value.isNotEmpty() && p.b.runtime.nearby.value.isNotEmpty() }
 
         p.b.markRead(p.b.chatWith(p.a))
         awaitUntil("both read at A") { p.a.sentStatus() == mapOf("one" to "READ", "two" to "READ") }
@@ -219,6 +221,27 @@ class ChatExtensionsSimTest {
         p.b.markRead(p.b.chatWith(p.a))
         advanceTimeBy(5_000)
         assertEquals(1L, p.b.runtime.diagnostics().inbox.readsSent, "one READ; reading again with nothing new sends none")
+    }
+
+    /** B reads while A may have no session: a READ sealed for A's old session is lost and must go again in the new one. */
+    @Test
+    fun aReadSentWhileThePeerHasNoSessionStillArrives() = runTest(timeout = 5.minutes) {
+        for (waitMs in listOf(2_000L, 3_000L, 5_000L)) {
+            val p = linkedPair(seed = 105)
+            p.a.send(p.a.chatWith(p.b), "one")
+            awaitUntil("delivered") { p.a.sentStatus() == mapOf("one" to "DELIVERED") }
+            advanceTimeBy(waitMs)
+
+            p.b.markRead(p.b.chatWith(p.a))
+            awaitUntil("read at A after $waitMs ms", maxMs = 15_000) { p.a.sentStatus() == mapOf("one" to "READ") }
+            awaitUntil("no longer owed", maxMs = 5_000) { p.b.owedRead(p.a) == null }
+            val sent = p.b.runtime.diagnostics().inbox.readsSent
+            p.b.markRead(p.b.chatWith(p.a))
+            advanceTimeBy(5_000)
+            assertEquals(sent, p.b.runtime.diagnostics().inbox.readsSent, "reading again with nothing new sends none")
+            p.a.kill()
+            p.b.kill()
+        }
     }
 
     @Test
