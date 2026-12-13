@@ -86,3 +86,13 @@ peer); the device runs of M3 check it with counter `replays` (too old).
   reorder, duplicate, forged copy).
 - An L2CAP link (M7) still carries the same explicit-nonce packets: one format on every bearer.
 - CipherState is never stored: no nonce can repeat after a crash.
+
+## Amendment (2026-12-13, the developer): limits on handshake answers
+The sender of a handshake packet is not authenticated, and a modified phone can use a new name in every message 1. A
+limit per sender therefore does not bound anything by itself.
+- **Global cap:** the whole phone sends at most a fixed number of handshake answers per second, a repeated message 2 included.
+  It is checked before any Noise work and before a session entry is made. Above it the request is dropped and counted.
+- **One link:** an answer goes only to the link the request came in on, never to every link. If that link is gone, there is
+  no answer, and the initiator's next message 1 gets one.
+- **Shares:** each link gets only a part of the cap, and a part is kept for direct neighbors, so one flooding neighbor
+  cannot lock the others out. A neighbor that floods can still delay sessions of honest phones that are reached through it.
