@@ -95,7 +95,7 @@ class SessionManager(
         var generation = 0
 
         /** The handshake we started, while it waits for message 2. */
-        var initiating: NoiseXxHandshake? = null
+        var initiating: Initiating? = null
 
         /** The handshake we started, after message 3 went out. */
         var unconfirmed: Unconfirmed? = null
@@ -119,7 +119,14 @@ class SessionManager(
         var message3: ByteArray? = null
         var message3UntilMs = 0L
 
+        /** The message 1 of that handshake: a repeat that was slower than message 3 needs no answer. */
+        var message1: ByteArray? = null
+
         val ownHandshake: Boolean get() = initiating != null || unconfirmed != null
+    }
+
+    private class Initiating(val handshake: NoiseXxHandshake, val message1: ByteArray, val startedAtMs: Long) {
+        var repeats = 0
     }
 
     /** The responder may not have these keys yet: they open packets, they never seal (ADR-030). */
@@ -127,7 +134,14 @@ class SessionManager(
         var sent = 0
     }
 
-    private class Response(val handshake: NoiseXxHandshake, val message1: ByteArray, val untilMs: Long)
+    /** [message2] is kept to answer a repeated message 1 without any new cryptography (ADR-030). */
+    private class Response(
+        val handshake: NoiseXxHandshake,
+        val message1: ByteArray,
+        val message2: ByteArray,
+        val untilMs: Long,
+        var answeredAtMs: Long,
+    )
 
     private sealed interface Command {
         class Packet(val packet: ReceivedPacket) : Command
@@ -141,6 +155,7 @@ class SessionManager(
         val generation: Int
 
         data class HandshakeTimeout(override val peer: PeerId, override val generation: Int) : SessionTimer
+        data class Message1(override val peer: PeerId, override val generation: Int) : SessionTimer
         data class Message3(override val peer: PeerId, override val generation: Int) : SessionTimer
         data class Retry(override val peer: PeerId, override val generation: Int) : SessionTimer
         data class Fallback(override val peer: PeerId, override val generation: Int) : SessionTimer
@@ -196,6 +211,7 @@ class SessionManager(
         session.unconfirmed = null
         session.responding.clear()
         session.message3 = null
+        session.message1 = null
         session.transport = null
         session.proven = null
         session.previous = null
@@ -215,11 +231,26 @@ class SessionManager(
         val handshake = NoiseXxHandshake(NoiseRole.Initiator, identity.noiseStatic, PROLOGUE)
         val step = handshake.writeMessage(ephemerals()) { ByteArray(0) }
         if (step !is HandshakeStep.Write) return failHandshake(session)
-        session.initiating = handshake
+        session.initiating = Initiating(handshake, step.message, clock.nowMs())
         session.unconfirmed = null
         countersFlow.update { it.copy(handshakesStarted = it.handshakesStarted + 1) }
         sendHandshake(session.peer, STAGE_1, step.message)
+        scheduleMessage1(session)
         timers.start(SessionTimer.HandshakeTimeout(session.peer, session.generation), clock.nowMs() + HANDSHAKE_TIMEOUT_MS)
+    }
+
+    /** The same bytes again 3, 6 and 12 s after the first, while message 2 has not come (ADR-030). */
+    private fun scheduleMessage1(session: PeerSession) {
+        val initiating = session.initiating ?: return
+        val afterMs = MESSAGE_1_REPEATS_MS.getOrNull(initiating.repeats) ?: return
+        timers.start(SessionTimer.Message1(session.peer, session.generation), initiating.startedAtMs + afterMs)
+    }
+
+    private fun repeatMessage1(session: PeerSession) {
+        val initiating = session.initiating ?: return
+        initiating.repeats++
+        sendHandshake(session.peer, STAGE_1, initiating.message1)
+        scheduleMessage1(session)
     }
 
     private fun handshakePacket(packet: ReceivedPacket) {
@@ -234,7 +265,7 @@ class SessionManager(
                 respond(session, message)
             }
             STAGE_2 -> {
-                val handshake = session.initiating?.copy() ?: return countBad()
+                val handshake = session.initiating?.handshake?.copy() ?: return countBad()
                 val read = handshake.readMessage(message) as? HandshakeStep.Read ?: return countBad()
                 val remote = handshake.remoteStaticKey ?: return failHandshake(session)
                 val proven = prove(packet.sender, remote, read) ?: return countFailure(identity = true)
@@ -245,6 +276,7 @@ class SessionManager(
                 // an answer knows that the lower one has no handshake in progress.
                 session.responding.clear()
                 session.initiating = null
+                timers.cancel(SessionTimer.Message1(session.peer, session.generation))
                 session.unconfirmed = Unconfirmed(TransportCipher(result.keys), proven.inSession(result), written.message)
                 sendMessage3(session)
             }
@@ -254,14 +286,21 @@ class SessionManager(
     }
 
     private fun respond(session: PeerSession, message1: ByteArray) {
-        session.responding.removeAll { it.untilMs <= clock.nowMs() }
-        if (session.responding.any { it.message1.contentEquals(message1) }) return
+        val now = clock.nowMs()
+        session.responding.removeAll { it.untilMs <= now }
+        if (now < session.message3UntilMs && session.message1.contentEquals(message1)) return
+        session.responding.firstOrNull { it.message1.contentEquals(message1) }?.let { pending ->
+            // Our message 2 was lost, or someone replays message 1.
+            if (now - pending.answeredAtMs < MESSAGE_2_SPACING_MS) return
+            pending.answeredAtMs = now
+            return sendHandshake(session.peer, STAGE_2, pending.message2)
+        }
         val handshake = NoiseXxHandshake(NoiseRole.Responder, identity.noiseStatic, PROLOGUE)
         if (handshake.readMessage(message1) !is HandshakeStep.Read) return countBad()
         val written = handshake.writeMessage(ephemerals()) { h -> myPayload(h) }
         if (written !is HandshakeStep.Write) return countBad()
         if (session.responding.size == MAX_RESPONDING) session.responding.removeFirst()
-        session.responding.addLast(Response(handshake, message1, clock.nowMs() + HANDSHAKE_TIMEOUT_MS))
+        session.responding.addLast(Response(handshake, message1, written.message, now + HANDSHAKE_TIMEOUT_MS, now))
         sendHandshake(session.peer, STAGE_2, written.message)
     }
 
@@ -288,6 +327,7 @@ class SessionManager(
             establish(session, TransportCipher(result.keys), proven.inSession(result))
             session.responding.addAll(newer)
             session.message3 = message
+            session.message1 = response.message1
             session.message3UntilMs = clock.nowMs() + HANDSHAKE_TIMEOUT_MS
             return confirm(session)
         }
@@ -314,6 +354,7 @@ class SessionManager(
 
     private fun establish(session: PeerSession, cipher: TransportCipher, peer: EstablishedPeer) {
         timers.cancel(SessionTimer.HandshakeTimeout(session.peer, session.generation))
+        timers.cancel(SessionTimer.Message1(session.peer, session.generation))
         timers.cancel(SessionTimer.Fallback(session.peer, session.generation))
         session.transport?.let {
             session.previous = it
@@ -327,6 +368,7 @@ class SessionManager(
         session.unconfirmed = null
         session.responding.clear()
         session.message3 = null
+        session.message1 = null
         session.establishedAtMs = clock.nowMs()
         session.failures = 0
         countersFlow.update { it.copy(handshakesCompleted = it.handshakesCompleted + 1) }
@@ -338,6 +380,7 @@ class SessionManager(
     /** The handshake we started failed. */
     private fun failHandshake(session: PeerSession) {
         timers.cancel(SessionTimer.HandshakeTimeout(session.peer, session.generation))
+        timers.cancel(SessionTimer.Message1(session.peer, session.generation))
         session.initiating = null
         session.unconfirmed = null
         session.failures++
@@ -419,6 +462,7 @@ class SessionManager(
         val session = sessions[timer.peer]?.takeIf { it.generation == timer.generation } ?: return
         when (timer) {
             is SessionTimer.HandshakeTimeout -> if (session.ownHandshake) failHandshake(session)
+            is SessionTimer.Message1 -> repeatMessage1(session)
             is SessionTimer.Message3 -> sendMessage3(session)
             is SessionTimer.Retry, is SessionTimer.Fallback -> initiateIfNeeded(session)
         }
@@ -456,6 +500,12 @@ class SessionManager(
         /** §4.2 */
         const val HANDSHAKE_TIMEOUT_MS = 20_000L
         const val FALLBACK_MS = 5_000L
+
+        /** ADR-030: message 1 again this long after the first time. */
+        val MESSAGE_1_REPEATS_MS = listOf(3_000L, 6_000L, 12_000L)
+
+        /** A repeated message 1 is answered at most this often: the peer repeats after 3 s, a replay may come faster. */
+        const val MESSAGE_2_SPACING_MS = 2_000L
 
         /** ADR-030: the wait before the first repeat of message 3; each next one is twice as long. */
         const val MESSAGE_3_MS = 1_000L
