@@ -316,6 +316,62 @@ class DeliveryReducerTest {
         assertEquals(false, r.state.entries.getValue(id(1)).overdue)
     }
 
+    /**
+     * Review 2026-12-13, finding 1: [stuck] older entries are never acked, the peer reconnects every [everyMs] (which
+     * restarts each backoff), and a text misses its first ack. Runs the reducer with its timers; a hop ack takes
+     * 100 ms, the text's second ack 1 s. Returns how long the text took, or null after 2 h.
+     */
+    private fun deliveryTime(stuck: Int, everyMs: Long, offsetMs: Long): Long? {
+        val text = id(1_000)
+        var state = DeliveryState()
+        var now = 0L
+        var packet = 0L
+        var textSends = 0
+        val timers = mutableMapOf<DeliveryTimer, Long>()
+        val later = mutableListOf<kotlin.Pair<Long, DeliveryEvent>>()
+        fun offer(event: DeliveryEvent) {
+            val queue = ArrayDeque(listOf(event))
+            while (queue.isNotEmpty()) {
+                val next = reducer.reduce(state, queue.removeFirst())
+                state = next.state
+                for (effect in next.effects) when (effect) {
+                    is DeliveryEffect.StartTimer -> timers[effect.timer] = now + effect.delayMs
+                    is DeliveryEffect.CancelTimer -> timers.remove(effect.timer)
+                    is DeliveryEffect.Transmit -> {
+                        val sent = ++packet
+                        queue += DeliveryEvent.Transmitted(effect.id, sent(sent))
+                        later += now + 100 to DeliveryEvent.HopAcked(listOf(sent))
+                        if (effect.id == text && ++textSends == 2) later += now + 1_000 to DeliveryEvent.Acked(listOf(text), sam)
+                    }
+                    is DeliveryEffect.Persist -> Unit
+                }
+            }
+        }
+        offer(DeliveryEvent.Reachable(setOf(sam)))
+        (1..stuck).forEach { offer(DeliveryEvent.Enqueued(id(it), sam)) }
+        val enqueuedAt = 2 * everyMs + offsetMs
+        while (now < enqueuedAt + 2 * 3_600_000L) {
+            now += 100
+            if (now == enqueuedAt) offer(DeliveryEvent.Enqueued(text, sam))
+            later.filter { it.first <= now }.also { later -= it.toSet() }.forEach { offer(it.second) }
+            timers.filterValues { it <= now }.keys.forEach { timers -= it; offer(DeliveryEvent.Timer(it)) }
+            if (now % everyMs == 0L) {
+                offer(DeliveryEvent.Reachable(emptySet()))
+                offer(DeliveryEvent.Reachable(setOf(sam)))
+            }
+            if (now > enqueuedAt && text !in state.entries) return now - enqueuedAt
+        }
+        return null
+    }
+
+    @Test
+    fun aTextThatMissedOneAckIsNotStarvedByOlderEntriesThatAreNeverAcked() {
+        for (stuck in listOf(8, 12, 16)) for (everyMs in listOf(60_000L, 120_000L)) {
+            val times = (0 until everyMs step 10_000).map { deliveryTime(stuck, everyMs, it) }
+            assertTrue(times.all { it != null && it <= 120_000 }, "$stuck stuck, reconnect every $everyMs ms: $times")
+        }
+    }
+
     @Test
     fun aQueuedMessageGoesWhenThePeerBecomesReachable() {
         val r = run().on(DeliveryEvent.Enqueued(id(1), sam)).also { it.take() }

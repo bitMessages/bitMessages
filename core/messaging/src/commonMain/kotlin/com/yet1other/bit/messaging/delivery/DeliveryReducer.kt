@@ -523,7 +523,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
      * waits for its hop ack, a link drop or the hop-ack timeout). A held entry (it just failed) waits for its
      * retry timer unless [releaseHeld] (reachability changed), so a NoRoute that races a link loss cannot spin.
      * [releaseHeld] also starts the ack backoff of every entry again. Overdue entries get at most
-     * [DeliveryLimits.OVERDUE_WINDOW] slots; the others go in enqueue order.
+     * [DeliveryLimits.OVERDUE_WINDOW] slots, those with the fewest attempts first; the others go in enqueue order.
      */
     private fun settle(
         state: DeliveryState,
@@ -540,7 +540,9 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
         val inWindow = entries.filter { it.to == peer && (it.status == DeliveryStatus.Sent || it.transmitting || it.written) }
         var window = inWindow.size
         var overdue = inWindow.count { it.overdue }
-        for (entry in entries) {
+        // Overdue entries first, up to their share, the one tried least first: entries that are never acked cannot keep
+        // out one the peer would ack. A stable sort, so first attempts keep their order.
+        for (entry in entries.sortedBy { if (it.overdue) it.attempts else Int.MAX_VALUE }) {
             if (entry.to != peer || entry.transmitting || entry.written || entry.status == DeliveryStatus.Sent) continue
             if (entry.parked) continue
             if (!path) {
