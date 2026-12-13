@@ -1,0 +1,112 @@
+package com.yet1other.bit.audio
+
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import platform.AVFAudio.*
+import platform.CoreAudioTypes.kAudioFormatMPEG4AAC
+import platform.Foundation.*
+import platform.darwin.NSObjectProtocol
+
+/**
+ * AVAudioRecorder: AAC-LC in MPEG-4 ([VoiceFormat]); it writes no location. A call or another app (the audio
+ * session's interruption) and an unplugged headset (route change, old device unavailable) end the part.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal class NativeAudioRecorder(private val player: NativeAudioPlayer) : AudioRecorder {
+
+    private val events = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override val interruptions: Flow<Unit> = events
+
+    private var recorder: AVAudioRecorder? = null
+    private var path: String? = null
+    private var observers: List<NSObjectProtocol> = emptyList()
+    private var interruptedResult: Boolean? = null
+
+    override fun start(path: String): Boolean {
+        interruptedResult = null
+        val session = AVAudioSession.sharedInstance()
+        val ready = session.setCategory(
+            AVAudioSessionCategoryPlayAndRecord,
+            mode = AVAudioSessionModeDefault,
+            options = AVAudioSessionCategoryOptionDefaultToSpeaker,
+            error = null,
+        ) && session.setActive(true, error = null)
+        if (!ready) return false
+        val settings = mapOf<Any?, Any?>(
+            AVFormatIDKey to kAudioFormatMPEG4AAC.toInt(),
+            AVSampleRateKey to VoiceFormat.SAMPLE_RATE.toDouble(),
+            AVNumberOfChannelsKey to VoiceFormat.CHANNELS,
+            AVEncoderBitRateKey to VoiceFormat.BIT_RATE,
+        )
+        val created = AVAudioRecorder(uRL = NSURL.fileURLWithPath(path), settings = settings, error = null)
+        created.meteringEnabled = true
+        if (!created.prepareToRecord() || !created.record()) {
+            created.deleteRecording()
+            return false
+        }
+        recorder = created
+        this.path = path
+        observe()
+        return true
+    }
+
+    override fun level(): Float {
+        val current = recorder ?: return 0f
+        current.updateMeters()
+        // dB below full scale, on a 60 dB scale so speech fills the bar.
+        val decibels = current.peakPowerForChannel(0uL)
+        return ((decibels + RANGE_DB) / RANGE_DB).coerceIn(0f, 1f)
+    }
+
+    override fun stop(): Boolean {
+        interruptedResult?.let {
+            interruptedResult = null
+            return it
+        }
+        return end()
+    }
+
+    private fun interrupt() {
+        if (recorder == null) return
+        interruptedResult = end()
+        events.tryEmit(Unit)
+    }
+
+    /** Stops and finishes the file; it counts as kept only if it opens for playing. */
+    private fun end(): Boolean {
+        val current = recorder ?: return false
+        val file = path
+        recorder = null
+        path = null
+        observers.forEach(NSNotificationCenter.defaultCenter::removeObserver)
+        observers = emptyList()
+        current.stop()
+        return file != null && player.durationMs(file) != null
+    }
+
+    private fun observe() {
+        val center = NSNotificationCenter.defaultCenter
+        val queue = NSOperationQueue.mainQueue
+        observers = listOf(
+            center.addObserverForName(AVAudioSessionInterruptionNotification, null, queue) { note: NSNotification? ->
+                if (note.number(AVAudioSessionInterruptionTypeKey) == AVAudioSessionInterruptionTypeBegan.toLong()) interrupt()
+            },
+            center.addObserverForName(AVAudioSessionRouteChangeNotification, null, queue) { note: NSNotification? ->
+                if (note.number(AVAudioSessionRouteChangeReasonKey) == AVAudioSessionRouteChangeReasonOldDeviceUnavailable.toLong()) {
+                    interrupt()
+                }
+            },
+        )
+    }
+
+    private fun NSNotification?.number(key: String): Long? = when (val value = this?.userInfo?.get(key)) {
+        is NSNumber -> value.longLongValue
+        is Number -> value.toLong()
+        else -> null
+    }
+
+    private companion object {
+        const val RANGE_DB = 60f
+    }
+}
