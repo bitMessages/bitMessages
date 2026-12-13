@@ -31,7 +31,14 @@ class FakeLinks(self: PeerId) : LinkManager {
     override val links = MutableStateFlow<Map<LinkId, LinkInfo>>(emptyMap())
     private val inboundFlow = MutableSharedFlow<InboundFrame>()
     override val inbound: Flow<InboundFrame> = inboundFlow
-    override val hopAcks: Flow<HopAck> = emptyFlow()
+    private val hopAckFlow = MutableSharedFlow<HopAck>()
+    override val hopAcks: Flow<HopAck> = hopAckFlow
+
+    /** The neighbor on [link] hop-acks [packetIds]. */
+    suspend fun hopAck(link: LinkId, vararg packetIds: Long, epoch: Int = 0) = hopAckFlow.emit(HopAck(link, packetIds.toList(), epoch))
+
+    /** Hop acks the router sent: (link, packet id, epoch). */
+    val hopAcksSent = mutableListOf<Triple<LinkId, Long, Int>>()
     override val linkUps: Flow<LinkUpEvent> = emptyFlow()
 
     val sent = mutableListOf<Sent>()
@@ -83,7 +90,10 @@ class FakeLinks(self: PeerId) : LinkManager {
         return SendResult.Queued
     }
 
-    override fun sendHopAck(link: LinkId, packetIds: List<Long>, epoch: Int) = Unit
+    override fun sendHopAck(link: LinkId, packetIds: List<Long>, epoch: Int) {
+        packetIds.forEach { hopAcksSent += Triple(link, it, epoch) }
+    }
+
     override fun start() = Unit
     override fun stop() = Unit
     override fun disconnectAll() = Unit

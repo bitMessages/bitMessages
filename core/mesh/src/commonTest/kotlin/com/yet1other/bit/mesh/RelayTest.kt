@@ -1,0 +1,286 @@
+package com.yet1other.bit.mesh
+
+import com.yet1other.bit.common.bytes.Decoded
+import com.yet1other.bit.common.state.RandomBytes
+import com.yet1other.bit.mesh.wire.MeshPacket
+import com.yet1other.bit.mesh.wire.PacketCodec
+import com.yet1other.bit.mesh.wire.PacketId
+import com.yet1other.bit.mesh.wire.PacketType
+import com.yet1other.bit.transport.LinkId
+import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.transport.TrafficClass
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+/** One relay and its links: what goes where, what is acked, and the limits (§5.7, ADR-020 B, ADR-028). */
+@OptIn(ExperimentalCoroutinesApi::class)
+class RelayTest {
+
+    private val me = PeerId(1)
+    private val alice = PeerId(10) // the neighbor packets come from
+    private val bob = PeerId(20)
+    private val carol = PeerId(30)
+    private val far = PeerId(99) // nobody's neighbor here
+
+    private val links = FakeLinks(me)
+    private val fromAlice = links.ready(1, alice)
+    private val toBob = links.ready(2, bob)
+    private val toCarol = links.ready(3, carol)
+
+    private fun TestScope.router(limits: RelayLimits = RelayLimits()): DefaultMeshRouter {
+        var n = 0
+        val ids = RandomBytes { size -> ByteArray(size).also { it[size - 1] = (++n).toByte() } }
+        return DefaultMeshRouter(me, links, backgroundScope, { currentTime }, { NOW }, ids, relayLimits = limits)
+    }
+
+    private fun packet(
+        id: Long,
+        to: PeerId = far,
+        from: PeerId = alice,
+        type: PacketType = PacketType.NoiseTransport,
+        hops: Int = 0,
+        ttl: Int = 7,
+        sentAt: Long = NOW,
+    ) = PacketCodec.encode(MeshPacket(type, ttl, hops, true, false, sentAt, PacketId(id), from, to, ByteArray(200) { it.toByte() }, null))
+
+    private fun sentOn() = links.sent.map { it.link }
+
+    private fun test(body: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher()) { body() }
+
+    // --- where it goes -------------------------------------------------------------------------------------
+
+    @Test
+    fun aPacketForAFarPeerGoesToEveryOtherLinkWithOnlyTheTtlByteChanged() = test {
+        val router = router()
+        val bytes = packet(1, hops = 2)
+        links.deliver(fromAlice, bytes)
+
+        assertEquals(listOf(toBob, toCarol), sentOn(), "never back to alice")
+        val expected = bytes.copyOf().also { it[2] = 0x73 }
+        links.sent.forEach {
+            assertContentEquals(expected, it.bytes)
+            assertEquals(TrafficClass.Relay, it.cls)
+        }
+        assertEquals(emptyList(), links.awaitedAcks, "a missing relay ack never ends a link")
+        advanceTimeBy(60)
+        assertEquals(listOf(Triple(fromAlice, 1L, 0)), links.hopAcksSent, "custody")
+        assertEquals(1, router.counters.value.relayedPackets)
+        assertEquals(2, router.counters.value.relayedFrames)
+        assertEquals(0, router.counters.value.packetsIn)
+    }
+
+    @Test
+    fun aPacketForANeighborGoesOnlyToIt() = test {
+        router()
+        links.deliver(fromAlice, packet(1, to = carol))
+        assertEquals(listOf(toCarol), sentOn())
+    }
+
+    @Test
+    fun neverBackToTheNeighborItCameFromOnAnotherLinkEither() = test {
+        val router = router()
+        links.gone(toBob)
+        links.gone(toCarol)
+        links.ready(4, alice)
+        links.deliver(fromAlice, packet(1))
+        advanceTimeBy(60)
+        assertEquals(emptyList(), sentOn())
+        assertEquals(emptyList(), links.hopAcksSent, "nowhere to send it, so no custody")
+        assertEquals(1, router.counters.value.relayNoRouteDrops)
+    }
+
+    @Test
+    fun theHopLimitEndsIt() = test {
+        val router = router()
+        links.deliver(fromAlice, packet(1, hops = 7))
+        links.deliver(fromAlice, packet(2, hops = 2, ttl = 2, to = carol))
+        links.deliver(fromAlice, packet(3, hops = 6)) // every neighbor would drop it
+        assertEquals(emptyList(), sentOn())
+        assertEquals(3, router.counters.value.relayTtlDrops)
+        links.deliver(fromAlice, packet(4, hops = 6, to = carol))
+        assertEquals(listOf(toCarol), sentOn(), "the last hop, to the recipient itself")
+        assertEquals(0x77, links.sent.single().bytes[2].toInt())
+    }
+
+    @Test
+    fun aCopyIsDroppedAndAcked() = test {
+        val router = router()
+        links.deliver(fromAlice, packet(1))
+        links.deliver(toBob, packet(1, hops = 1))
+        advanceTimeBy(60)
+        assertEquals(2, links.sent.size)
+        assertEquals(setOf(Triple(fromAlice, 1L, 0), Triple(toBob, 1L, 0)), links.hopAcksSent.toSet())
+        assertEquals(1, router.counters.value.relayDuplicateDrops)
+        assertEquals(0, router.counters.value.dedupDrops)
+    }
+
+    @Test
+    fun ourOwnPacketComingBackIsNotRelayed() = test {
+        val router = router()
+        links.deliver(fromAlice, packet(1, from = me, hops = 1))
+        assertEquals(emptyList(), sentOn())
+        assertEquals(1, router.counters.value.relayDuplicateDrops)
+    }
+
+    @Test
+    fun unknownDirectedTypesAreRelayedFileDataAndBadPacketsAreNot() = test {
+        val router = router()
+        links.deliver(fromAlice, packet(1, type = PacketType.FileChunk))
+        links.deliver(fromAlice, packet(2, type = PacketType.LiveMessage))
+        links.deliver(fromAlice, packet(3, sentAt = NOW - 16 * 60_000))
+        links.deliver(fromAlice, packet(4).also { it[0] = 2 })
+        assertEquals(emptyList(), sentOn())
+        assertEquals(1, router.counters.value.relayFileDrops)
+        links.deliver(fromAlice, packet(5, type = PacketType(0x7E)))
+        assertEquals(2, links.sent.size, "§5.9: an unknown type is relayed per its flags")
+    }
+
+    @Test
+    fun aFragmentIsRelayedAtOnce() = test {
+        router()
+        links.deliver(fromAlice, packet(1, type = PacketType.Fragment, to = carol))
+        assertEquals(listOf(toCarol), sentOn())
+    }
+
+    // --- custody ------------------------------------------------------------------------------------------
+
+    @Test
+    fun withoutAHopAckAForwardGoesOutTwiceMoreAndThenNoMore() = test {
+        val router = router()
+        links.deliver(fromAlice, packet(1, to = carol))
+        advanceTimeBy(4_999)
+        assertEquals(1, links.sent.size)
+        advanceTimeBy(2)
+        assertEquals(2, links.sent.size)
+        advanceTimeBy(60_000)
+        assertEquals(3, links.sent.size)
+        assertEquals(2, router.counters.value.relayResends)
+        assertEquals(1, router.counters.value.relayUnacked)
+    }
+
+    @Test
+    fun theFirstAckFromANeighborItWentToEndsIt() = test {
+        val router = router()
+        links.deliver(fromAlice, packet(1))
+        links.hopAck(fromAlice, 1L) // it never went there
+        advanceTimeBy(5_001)
+        assertEquals(4, links.sent.size, "that ack did not count")
+        links.hopAck(toBob, 1L)
+        advanceTimeBy(60_000)
+        assertEquals(4, links.sent.size)
+        assertEquals(0, router.counters.value.relayUnacked)
+    }
+
+    @Test
+    fun aResendTakesTheRouteOfThatMoment() = test {
+        router()
+        links.gone(toBob)
+        links.deliver(fromAlice, packet(1))
+        links.gone(toCarol)
+        val toDave = links.ready(4, PeerId(40))
+        links.ready(5, alice) // the neighbor it came from, on a new link
+        advanceTimeBy(5_001)
+        assertEquals(listOf(toCarol, toDave), sentOn())
+    }
+
+    @Test
+    fun aHandshakeToItsRecipientIsNotSentAgain() = test {
+        router()
+        links.deliver(fromAlice, packet(1, to = carol, type = PacketType.NoiseHandshake))
+        advanceTimeBy(60_000)
+        assertEquals(1, links.sent.size, "a recipient never acks a handshake")
+    }
+
+    @Test
+    fun aPacketRefusedForAFullQueueMayComeAgain() = test {
+        val router = router()
+        links.full = setOf(toBob, toCarol)
+        links.deliver(fromAlice, packet(1))
+        advanceTimeBy(60)
+        assertEquals(emptyList(), links.hopAcksSent)
+        assertEquals(1, router.counters.value.relayQueueDrops)
+        links.full = emptySet()
+        links.deliver(fromAlice, packet(1))
+        assertEquals(2, links.sent.size)
+    }
+
+    // --- limits -------------------------------------------------------------------------------------------
+
+    @Test
+    fun aSenderOverItsShareIsRefusedAndNobodyElse() = test {
+        val router = router()
+        repeat(100) { links.deliver(fromAlice, packet(it + 1L, to = carol)) }
+        assertEquals(64, links.sent.size)
+        assertEquals(36, router.counters.value.relaySenderLimitDrops)
+        links.deliver(fromAlice, packet(1_000, to = carol, from = PeerId(77)))
+        links.deliver(toBob, packet(1_001, to = carol)) // the same sender name on another link
+        assertEquals(66, links.sent.size)
+        advanceTimeBy(1_000)
+        repeat(100) { links.deliver(fromAlice, packet(it + 2_000L, to = carol)) }
+        assertEquals(8, links.sent.count { it.idIn(2_000L until 2_100L) && it.cls == TrafficClass.Relay }, "8 more after a second")
+    }
+
+    @Test
+    fun aNeighborWithManySenderNamesIsRefusedTooAndOthersAreNot() = test {
+        val router = router()
+        repeat(500) { links.deliver(fromAlice, packet(it + 1L, to = carol, from = PeerId(1_000L + it))) }
+        assertEquals(120, links.sent.size)
+        assertEquals(380, router.counters.value.relayNeighborLimitDrops)
+        links.deliver(toBob, packet(9_999, to = carol, from = bob))
+        assertEquals(121, links.sent.size)
+    }
+
+    private fun FakeLinks.Sent.idIn(ids: LongRange): Boolean =
+        assertIs<Decoded.Ok<MeshPacket>>(PacketCodec.decode(bytes)).value.packetId.value in ids
+
+    // --- our own sends ------------------------------------------------------------------------------------
+
+    @Test
+    fun ourPacketForAFarPeerGoesToEveryLinkAndIsReportedWrittenOnce() = test {
+        val router = router()
+        val written = mutableListOf<Long>()
+        backgroundScope.launch { router.written.collect { written += it } }
+        val sent = assertIs<MeshSendResult.Sent>(router.sendDirected(far, PacketType.NoiseTransport, ByteArray(100)))
+        assertEquals(listOf(fromAlice, toBob, toCarol), sent.links)
+        assertEquals(sent.links.first(), sent.link)
+        assertEquals(sent.links, sentOn())
+        assertTrue(links.sent.all { it.cls == TrafficClass.Directed })
+        assertEquals(sent.packetIds.map { it.value }, written)
+        assertEquals(emptyList(), links.awaitedAcks, "a relay with no other link does not ack, and its link is fine")
+    }
+
+    @Test
+    fun ourPacketForANeighborStillGoesOnlyToIt() = test {
+        val sent = assertIs<MeshSendResult.Sent>(router().sendDirected(bob, PacketType.NoiseTransport, ByteArray(100)))
+        assertEquals(listOf(toBob), sent.links)
+        assertEquals(1, links.awaitedAcks.size)
+    }
+
+    @Test
+    fun onlyLinksThatTookEveryFragmentCountAndNoLinkIsNoRoute() = test {
+        val router = router()
+        links.full = setOf(toBob)
+        val sent = assertIs<MeshSendResult.Sent>(router.sendDirected(far, PacketType.NoiseTransport, ByteArray(4_096)))
+        assertEquals(listOf(fromAlice, toCarol), sent.links)
+        links.full = setOf(fromAlice, toBob, toCarol)
+        assertEquals(MeshSendResult.Backpressure, router.sendDirected(far, PacketType.NoiseTransport, ByteArray(100)))
+        listOf(fromAlice, toBob, toCarol).forEach { links.gone(it) }
+        assertEquals(MeshSendResult.NoRoute, router.sendDirected(far, PacketType.NoiseTransport, ByteArray(100)))
+        assertFalse(links.links.value.containsKey(LinkId(1)))
+    }
+
+    private companion object {
+        const val NOW = 1_800_000_000_000L
+    }
+}
