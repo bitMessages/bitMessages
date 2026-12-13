@@ -12,7 +12,6 @@ import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * Packet codec, dedup, fragments (architecture §2.2). M1: one hop, directed packets only, no relay
@@ -28,10 +27,9 @@ interface MeshRouter {
     /**
      * Signed broadcasts for everyone (ANNOUNCE, LIVE_MESSAGE) that passed the checks: version, the 15 min clock
      * window, dedup by `(sender, packetId)`, the signature, and for ANNOUNCE its keys naming its sender. A
-     * LIVE_MESSAGE is taken only from a sender whose ANNOUNCE this router verified before. The default (for test
-     * doubles of other modules) is empty.
+     * LIVE_MESSAGE is taken only from a sender whose ANNOUNCE this router verified before.
      */
-    val broadcasts: Flow<ReceivedBroadcast> get() = emptyFlow()
+    val broadcasts: Flow<ReceivedBroadcast>
 
     /** Peers with a Ready link, by their LINK_HELLO hint (unauthenticated; the `PeerDirectory` of M3 replaces it). */
     val neighbors: StateFlow<Set<PeerId>>
@@ -60,24 +58,22 @@ interface MeshRouter {
      * Signs [payload] with the router's [PacketSigner] and queues it once on every Ready link, initial TTL 7
      * (architecture §5.5, §5.7). Never suspends. No hop ack, no retry: a broadcast is fire and forget (ADR-011:
      * never in the Outbox). Throws [IllegalStateException] on a router made without a signer (a wiring error).
-     * The default (for test doubles of other modules) throws [UnsupportedOperationException].
      */
-    fun broadcast(payload: SignedBroadcast): BroadcastResult =
-        throw UnsupportedOperationException("this MeshRouter does not broadcast")
+    fun broadcast(payload: SignedBroadcast): BroadcastResult
 
     /**
      * Our current ANNOUNCE (ADR-033 §5, §7): what [announceOn] sends and what answers an ANNOUNCE_REQUEST for our
      * `PeerId`. [broadcast] of an [Announce] sets it too. Messaging owns the schedule and the persisted sequence:
      * [announceOn] each new Ready link at once, and [broadcast] every [AnnounceTiming.ANNOUNCE_INTERVAL_MS]. Its keys
-     * must be ours. The default (for test doubles of other modules) throws.
+     * must be ours.
      */
-    fun setAnnounce(announce: Announce): Unit = throw UnsupportedOperationException("this MeshRouter does not announce")
+    fun setAnnounce(announce: Announce)
 
     /**
      * Sends the current announce on [link] only (a new Ready link, ADR-033 §5). NoNeighbors if the link is not
-     * Ready. Throws [IllegalStateException] before [setAnnounce]. The default (for test doubles) throws.
+     * Ready. Throws [IllegalStateException] before [setAnnounce].
      */
-    fun announceOn(link: LinkId): BroadcastResult = throw UnsupportedOperationException("this MeshRouter does not announce")
+    fun announceOn(link: LinkId): BroadcastResult
 }
 
 /** ADR-033 timing, in one place. Messaging reads [ANNOUNCE_INTERVAL_MS] for its schedule. */
@@ -233,14 +229,13 @@ data class MeshCounters(
  * at a time (a serial dispatcher such as `limitedParallelism(1)`): the router's state is plain maps that only that
  * serialisation protects (see `DefaultMeshRouter`; review 1.2, R6).
  */
-fun interface MeshRouterFactory {
+interface MeshRouterFactory {
     /** A router without signing: it cannot [MeshRouter.broadcast] and delivers no broadcast (M1, M2). */
     fun create(self: PeerId, links: LinkManager, scope: CoroutineScope): MeshRouter
 
     /**
      * A router that signs its broadcasts with [signer] (its `self` is [PacketSigner.self]) and delivers only
-     * broadcasts that [verifier] checks and whose announce [gate] accepted (M3). The default refuses, so a test factory written as a lambda fails
-     * loudly instead of building an unsigned router; the app's factory overrides it.
+     * broadcasts that [verifier] checks and whose announce [gate] accepted (M3).
      */
     fun createSigned(
         signer: PacketSigner,
@@ -248,6 +243,5 @@ fun interface MeshRouterFactory {
         gate: AnnounceGate,
         links: LinkManager,
         scope: CoroutineScope,
-    ): MeshRouter =
-        throw UnsupportedOperationException("this MeshRouterFactory makes unsigned routers only")
+    ): MeshRouter
 }
