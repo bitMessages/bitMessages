@@ -212,6 +212,26 @@ class HopAckLivenessTest {
     }
 
     @Test
+    fun pastTheCapTheOldestStillCountsAndAnAckForTheNewestStillEndsTheWait() = runTest {
+        val pair = pair()
+        val link = pair.central.ready()!!
+        fun sendMany() = repeat(300) {
+            pair.send(pair.central, it)
+            pair.run(20)
+        }
+        sendMany()
+        pair.peripheral.links.sendHopAck(pair.peripheral.ready()!!, listOf(299), epoch = 1)
+        pair.run(18_000)
+        assertEquals(link, pair.central.ready(), "nothing outstanding")
+
+        pair.air.stalled = true
+        val from = currentTime
+        sendMany()
+        val closedAt = pair.await("the stalled link closes", 5_000) { pair.central.ready() != link }
+        assertTrue(closedAt - from in 9_900..10_100, "closed ${closedAt - from} ms after the first write")
+    }
+
+    @Test
     fun aFrameThatExpectsNoAckLeavesTheFortyFiveSeconds() = runTest {
         val pair = pair()
         val link: LinkId = pair.central.ready()!!

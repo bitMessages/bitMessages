@@ -260,7 +260,11 @@ class DefaultLinkManager(
         private var closeReason: CloseReason? = null
         private var seq = 0
 
-        /** In write order. Like [ackWatch], used only on the link manager's serial scope. */
+        /**
+         * In write order. Like [ackWatch], used only on the link manager's serial scope. At most [MAX_AWAITED]: a
+         * neighbor that keeps sending but never acks would let it grow. The oldest stays, since the count runs from
+         * it, and so do the newest, whose acks end the wait; the second oldest goes.
+         */
         private val awaited = ArrayDeque<AwaitedAck>()
         private var ackWatch: Job? = null
         private val job: Job = scope.launch { run() }
@@ -317,7 +321,10 @@ class DefaultLinkManager(
             while (true) {
                 val next = nextFrame() ?: break
                 // Listed before the write: the hop ack can come before the radio reports the write done.
-                val awaiting = next.second.ackId?.let(::AwaitedAck)?.also(awaited::addLast)
+                val awaiting = next.second.ackId?.let(::AwaitedAck)?.also {
+                    if (awaited.size == MAX_AWAITED) awaited.removeAt(1)
+                    awaited.addLast(it)
+                }
                 if (!writeFrame(next.first, next.second.bytes)) {
                     offer(LinkEvent.Disconnected(ref))
                     return
@@ -524,5 +531,8 @@ class DefaultLinkManager(
     private companion object {
         const val TAG = "LinkManager"
         const val SEGMENT_QUEUE = 512
+
+        /** Twice what a burst of 50 messages/s has outstanding at the slowest simulated hop ack (2.4 s). */
+        const val MAX_AWAITED = 256
     }
 }
