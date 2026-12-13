@@ -60,7 +60,7 @@ and R5 as planned, moved here from M2), phase 3 relay over hops.
      screen off without a freeze or kill and still receiving; gone after a kill; notification allowed and denied.
 4. **Liveness** (Ruslan, 2026-12-12): while a hop ack is outstanding, a link closes after 10 s without an inbound
    frame, counted from the end of the write. An idle link keeps the 45 s limit until the battery profiles of phase 3.
-   §4 and §8 change with the code.
+   **Implemented 2026-12-13 (ADR-036, ADR-037), not device-verified.**
 5. **Features first, one combined device run after them** (Ruslan, 2026-12-12). The per-feature device runs stop;
    reviews, host and iOS tests and the sims go on as before. Until the combined run, a feature counts as
    "implemented, not device-verified", and no milestone is marked done. The open rows of the PR #5 run

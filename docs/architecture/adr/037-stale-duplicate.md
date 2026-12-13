@@ -1,6 +1,6 @@
-# ADR draft: a neighbor that comes back after a Duplicate close wins
+# ADR-037: a neighbor that comes back after a Duplicate close wins
 
-Status: **Draft** (radio-engineer, 2026-12-13). Amends the duplicate rule of §4.1. No frame changes.
+Status: **Decided** 2026-12-13 (lead), not device-verified. Amends the duplicate rule of §4.1. No frame changes.
 
 ## Context
 A phone can end a link without the neighbor knowing: an iOS peripheral cannot hang up, and on Android another GATT

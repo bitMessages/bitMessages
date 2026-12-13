@@ -23,7 +23,7 @@ stateDiagram-v2
   Upgrading --> Ready: open failed (stay on GATT, no retry for 5 min)
   Ready --> Closing: idle budget / power profile / wipe
   ReadyL2cap --> Closing: idle budget / power profile / wipe
-  Ready --> Backoff: supervision timeout / disconnect / 45 s without a frame other than LINK_HELLO
+  Ready --> Backoff: supervision timeout / disconnect / 45 s without a frame other than LINK_HELLO (10 s while a hop ack is outstanding)
   Ready --> Hello: the neighbor's LINK_HELLO with a new nonce (it reopened over the same connection): new link, Ready on its next other frame
   ReadyL2cap --> Backoff: channel or link lost
   Closing --> Closed: queues drained or 2 s, then disconnect
@@ -37,6 +37,9 @@ stateDiagram-v2
 - **Duplicate link**: two links whose hellos name the same neighbor peer. Keep the link where the central is the
   phone with the lower `PeerId` (byte order); the other side closes the loser after a 2 s drain. The rule is
   symmetric, so both phones pick the same link without a round trip.
+  Exception (ADR-037): if a Ready link refused a link that the neighbor opened to us, and the neighbor opens another
+  one within 30 s, the new link wins. The neighbor does not connect while it counts us as linked, so the Ready link
+  is one it ended and whose hang-up did not reach us.
 - **Reconnect**: backoff state is kept per neighbor `PeerId` (falls back to device ref before the first hello),
   so address rotation does not reset it.
 - **Reopen** (ADR-031): a LINK_HELLO with a new nonce on a Ready link means the neighbor opened a new link over the

@@ -1,6 +1,6 @@
-# ADR draft: link liveness while a hop ack is outstanding
+# ADR-036: link liveness while a hop ack is outstanding
 
-Status: **Draft** (radio-engineer, 2026-12-13) of the rule Ruslan approved on 2026-12-12 (12-milestones.md, "M3
+Status: **Decided** 2026-12-13, not device-verified; the rule Ruslan approved on 2026-12-12 (12-milestones.md, "M3
 decisions" item 4). It settles option C of ADR-031. No frame changes. Changes §4.1 and §8.1.
 
 ## Context
@@ -34,7 +34,7 @@ not change: its 5 s hop-ack timeout still resends, and the link's end requeues a
   central write, 10.5 s on a notification) are per segment and bound only the waits: one Blue Falcon call can add up to
   10 s. A frame of several segments can take much longer.
 - A phone can now end a link up to 35 s before an idle neighbor does. If its hang-up does not reach the neighbor, the
-  duplicate rule refused every new link in that time. `2026-12-13-adr-stale-duplicate.md` fixes that.
+  duplicate rule refused every new link in that time. [ADR-037](037-stale-duplicate.md) fixes that.
 
 ## Accepted false closes
 Each costs one reconnect and a handshake; no message is lost. The combined device run counts the log line `with a hop
