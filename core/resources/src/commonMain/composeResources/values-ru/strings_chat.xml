@@ -96,6 +96,12 @@
     <string name="chat_reaction_peer">%1$s: %2$s. Дважды коснитесь, чтобы добавить такую же</string>
     <string name="chat_reaction_mine">Ваша реакция: %1$s. Дважды коснитесь, чтобы убрать</string>
     <string name="chat_reaction_mine_pending">Ваша реакция: %1$s, ждёт доставки. Дважды коснитесь, чтобы убрать</string>
+    <plurals name="chat_reaction_limit">
+        <item quantity="one">Можно поставить не больше %1$d реакции на сообщение.</item>
+        <item quantity="few">Можно поставить не больше %1$d реакций на сообщение.</item>
+        <item quantity="many">Можно поставить не больше %1$d реакций на сообщение.</item>
+        <item quantity="other">Можно поставить не больше %1$d реакции на сообщение.</item>
+    </plurals>
     <string name="chat_emoji_thumbs_up">большой палец вверх</string>
     <string name="chat_emoji_red_heart">красное сердце</string>
     <string name="chat_emoji_joy">лицо со слезами радости</string>
