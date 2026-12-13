@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Snackbars after a hold of the mic that recorded nothing (VoiceRecorderComponent.Reason). -->
+    <string name="voice_microphone_denied">Чтобы записывать голосовые, разрешите этому приложению доступ к микрофону в Настройках.</string>
+    <string name="voice_recording_failed">Не удалось записать голосовое сообщение. Попробуйте ещё раз.</string>
+</resources>

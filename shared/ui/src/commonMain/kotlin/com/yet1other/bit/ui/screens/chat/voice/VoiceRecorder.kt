@@ -15,6 +15,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,11 +54,16 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.feature.chat.voice.PreviewVoiceRecorderComponent
@@ -330,6 +337,37 @@ private fun LockPill(modifier: Modifier) {
     }
 }
 
+/**
+ * Review: a tap or a drag on the waveform plays on from there (RTL measures from the right edge, as the bars run).
+ * Screen readers get the same as a progress they can set.
+ */
+@Composable
+private fun Modifier.seekable(position: Float, onSeek: (Float) -> Unit): Modifier {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    return seekable(position, rtl, onSeek)
+}
+
+private fun Modifier.seekable(position: Float, rtl: Boolean, onSeek: (Float) -> Unit): Modifier = this
+    .pointerInput(onSeek, rtl) {
+        detectTapGestures { offset -> onSeek(share(offset.x, size.width, rtl)) }
+    }
+    .pointerInput(onSeek, rtl) {
+        detectHorizontalDragGestures { change, _ -> onSeek(share(change.position.x, size.width, rtl)) }
+    }
+    .semantics {
+        progressBarRangeInfo = ProgressBarRangeInfo(position, 0f..1f)
+        setProgress { target ->
+            onSeek(target.coerceIn(0f, 1f))
+            true
+        }
+    }
+
+private fun share(x: Float, width: Int, rtl: Boolean): Float {
+    if (width <= 0) return 0f
+    val share = (x / width).coerceIn(0f, 1f)
+    return if (rtl) 1f - share else share
+}
+
 /** Locked and Review: the recording on the first row, the buttons on the second. */
 @Composable
 private fun HandsFreePanel(model: VoiceRecorderComponent.Model, component: VoiceRecorderComponent) {
@@ -364,7 +402,11 @@ private fun HandsFreePanel(model: VoiceRecorderComponent.Model, component: Voice
                         levels = model.levels,
                         color = colors.primary,
                         played = model.position,
-                        modifier = Modifier.weight(1f).height(24.dp).semantics { contentDescription = label },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(24.dp)
+                            .seekable(model.position, component::onSeek)
+                            .semantics { contentDescription = label },
                     )
                     Timer(model.elapsed, model.nearLimit)
                 } else {
