@@ -48,8 +48,8 @@
 - 2026-12-12 (M3 1.3): `LiveStream` counts a peer in the area when a Ready link names it and a verified announce (or
   live message) of it came while it has one, until 10 s after the last link closed (`LiveFeed.LEFT_AFTER_MS`). The link hint is not authenticated: the count is a display value.
 - 2026-12-12 (M3 1.3): `isKnownPeer` = the user sent a message in the private chat (`KnownPeers`). Contacts and
-  verified keys have no storage yet. It reads own rows, so after PR #5 deleting them forgets the peer at the next
-  start: to be replaced by a "user wrote" flag on the chat (5.sqm). Announce pins live in memory only: the `PeerId` is a hash of the keys.
+  verified keys have no storage yet. It reads `ChatDao.peersUserWroteTo()` (a mark on the chat) at start, so deleting
+  the messages does not forget the peer. Announce pins live in memory only: the `PeerId` is a hash of the keys.
 
 ## Pitfalls
 - CryptoKit signs Ed25519 with randomness: a known-answer test can compare signature bytes only on the JVM. Verify the

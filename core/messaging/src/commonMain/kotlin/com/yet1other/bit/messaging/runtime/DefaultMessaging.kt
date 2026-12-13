@@ -137,7 +137,7 @@ class DefaultMessaging(
     private val mutableMode = MutableStateFlow(RuntimeMode.Stopped)
     private val mutableNearby = MutableStateFlow<Set<PeerId>>(emptySet())
     private val timeline = Timeline(clock)
-    private val known = KnownPeers(chats, messages)
+    private val known = KnownPeers(chats)
     private val liveFeed = LiveFeed()
 
     /** One stream for the process: collect it before [start]. */

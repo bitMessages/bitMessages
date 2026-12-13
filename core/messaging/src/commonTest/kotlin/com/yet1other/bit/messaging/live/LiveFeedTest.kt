@@ -299,7 +299,7 @@ class LiveFeedTest {
         val id = late.keys.peerId
         val chat = daos.chats.ensurePrivateChat(id, 0)
         if (known) daos.messages.insertOutgoing(NewOutgoing(ByteArray(16), chat, id, "hi", 0, 1, MessageStatus.QUEUED))
-        val peers = KnownPeers(daos.chats, daos.messages).also { it.load() }
+        val peers = KnownPeers(daos.chats).also { it.load() }
         val phone = Phone(this, peers, BroadcastSeenSet(capacity = 8, perSender = 4)).started()
         val link = phone.links.ready(1, PeerId(99))
         for (seed in 100..120) phone.links.deliver(link, remote(seed).announce("x"))
