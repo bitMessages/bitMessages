@@ -63,6 +63,18 @@ class TwoNodeSimTest {
         assertEquals(texts, received, "display order follows the sender's order (sender_seq clamp, §6.3)")
     }
 
+    /**
+     * 60 s in which A hears B every 5 s, but no hop ack: a link where nothing comes in while a hop ack is outstanding
+     * is closed after some seconds.
+     */
+    private suspend fun TestScope.aMinuteWithBTalking(p: Pair) {
+        repeat(12) {
+            assertTrue(p.b.sendLive("alive $it"))
+            advanceTimeBy(5_000)
+        }
+        runCurrent()
+    }
+
     /** The sender's recovery phases, in ms after [fromMs] (the disruption). */
     private fun TestScope.timeline(node: SimNode, fromMs: Long, label: String) {
         val phases = node.runtime.diagnostics().timeline.filter { it.atMs >= fromMs }
@@ -193,9 +205,10 @@ class TwoNodeSimTest {
             if (packet.type != PacketType.NoiseTransport) packet
             else packet.copy(payload = packet.payload.copyOf().also { it[it.lastIndex] = (it[it.lastIndex].toInt() xor 1).toByte() })
         }
+        val link = p.a.links.links.value.keys
         burst(p.a, p.b, 1, "stuck")
-        advanceTimeBy(60_000) // timeouts at 5, 10 and 20 s after each write
-        runCurrent()
+        aMinuteWithBTalking(p) // timeouts at 5, 10 and 20 s after each write
+        assertEquals(link, p.a.links.links.value.keys, "all on one link")
 
         val d = p.a.runtime.diagnostics()
         assertEquals(0, d.noHopAckTimeoutsOpen, "the link had hop acks: not the never-acked case")
@@ -255,10 +268,14 @@ class TwoNodeSimTest {
             else packet.copy(payload = packet.payload.copyOf().also { it[it.lastIndex] = (it[it.lastIndex].toInt() xor 1).toByte() })
         }
         p.air.dropLinks("A", "B")
-        awaitUntil("a new link and session on A", maxMs = 60_000) { p.a.runtime.nearby.value.isNotEmpty() }
+        awaitUntil("the old link gone on A", maxMs = 10_000, stepMs = 10) { p.a.runtime.nearby.value.isEmpty() }
+        awaitUntil("a new link, and a session on A", maxMs = 60_000) {
+            p.a.runtime.nearby.value.isNotEmpty() && p.b.links.links.value.isNotEmpty()
+        }
+        val link = p.a.links.links.value.keys
         burst(p.a, p.b, 1, "lost")
-        advanceTimeBy(60_000) // timeouts at 5, 10 and 20 s after each write
-        runCurrent()
+        aMinuteWithBTalking(p) // timeouts at 5, 10 and 20 s after each write
+        assertEquals(link, p.a.links.links.value.keys, "all on one link")
 
         val d = p.a.runtime.diagnostics()
         assertTrue(d.hopAckTimeouts >= 2, "$d")
