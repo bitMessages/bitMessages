@@ -70,6 +70,7 @@
     <string name="live_composer_placeholder">Сообщение всем в этой зоне</string>
     <string name="live_send">Отправить всем в этой зоне</string>
     <string name="live_composer_left">История доступна для чтения. Отправка выключена, пока вы снова не окажетесь в зоне.</string>
+    <string name="live_composer_not_sent">Не отправлено. Сейчас рядом никого нет.</string>
     <string name="live_reply_cancel">Отменить ответ</string>
     <string name="live_counter_left">Осталось %1$d</string>
     <string name="live_counter_over">−%1$d</string>

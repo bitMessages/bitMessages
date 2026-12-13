@@ -278,4 +278,8 @@ private fun LiveLimitOverDarkPreview() = LivePreview(PreviewLiveComponent.State.
 
 @Preview
 @Composable
+private fun LiveNotSentPreview() = LivePreview(PreviewLiveComponent.State.NotSent, dark = false)
+
+@Preview
+@Composable
 private fun LiveBlockPreview() = LivePreview(PreviewLiveComponent.State.Block, dark = false)

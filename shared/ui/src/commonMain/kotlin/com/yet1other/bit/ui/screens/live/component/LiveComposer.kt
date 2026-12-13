@@ -7,11 +7,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.feature.live.LiveComponent.Composer
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.ic_send
 import com.yet1other.bit.resources.live_composer_left
+import com.yet1other.bit.resources.live_composer_not_sent
 import com.yet1other.bit.resources.live_composer_placeholder
 import com.yet1other.bit.resources.live_counter_hint
 import com.yet1other.bit.resources.live_counter_hint_over
@@ -37,7 +41,7 @@ import org.jetbrains.compose.resources.stringResource
  * No attach and no mic: Live messages are text only. After you left the area ([left]) the pill says "You can read
  * this history. Sending is off until you are back in the area." and the field is off. The counter shows from 80 %
  * of the 500-byte packet, with "Live messages fit one packet." or, over it, "Too long for the Live area. Shorten
- * it." in the error colour.
+ * it." in the error colour. A send nobody took keeps its text, with "Not sent. Nobody is in range right now."
  */
 @Composable
 internal fun LiveComposer(
@@ -71,7 +75,7 @@ internal fun LiveComposer(
             placeholder = placeholder,
             accessibilityLabel = placeholder,
             enabled = !left,
-            top = if (left || reply != null) {
+            top = if (left || composer.notSent || reply != null) {
                 {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (left) {
@@ -79,6 +83,14 @@ internal fun LiveComposer(
                                 text = stringResource(Res.string.live_composer_left),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.onSurfaceVariant,
+                            )
+                        }
+                        if (composer.notSent) {
+                            Text(
+                                text = stringResource(Res.string.live_composer_not_sent),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.error,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                             )
                         }
                         if (reply != null) {

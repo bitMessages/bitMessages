@@ -33,6 +33,7 @@ internal fun LiveStore.State.toModel(zone: TimeZone): Model {
             replyTo = replyTo?.let { quoteOf(it, messages) },
             counter = ByteLimit.charsLeft(text, LiveText.MAX_BYTES),
             canSend = canSend(),
+            notSent = notSent,
         ),
     )
 }

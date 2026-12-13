@@ -32,7 +32,7 @@ class PreviewLiveComponent(
 ) : LiveComponent {
 
     /** The design's states (Live.dc.html `state`), and the Block confirmation. */
-    enum class State { Normal, Menu, MessageMenu, Empty, Left, LimitNear, LimitOver, Block }
+    enum class State { Normal, Menu, MessageMenu, Empty, Left, LimitNear, LimitOver, NotSent, Block }
 
     private var nextKey = 100
     private val current = MutableValue(modelOf(state))
@@ -202,12 +202,14 @@ class PreviewLiveComponent(
             val draft = when (state) {
                 State.LimitNear -> DRAFT_NEAR
                 State.LimitOver -> DRAFT_OVER
+                State.NotSent -> "Who has a spare tent peg?"
                 else -> ""
             }
             return LiveComponent.Model(
                 inArea = inArea,
                 messages = messages,
-                composer = composerWith(Composer("", replyTo = null, counter = null, canSend = false), draft, inArea),
+                composer = composerWith(Composer("", replyTo = null, counter = null, canSend = false), draft, inArea)
+                    .copy(notSent = state == State.NotSent),
             )
         }
 
@@ -215,6 +217,7 @@ class PreviewLiveComponent(
             val counter = ByteLimit.charsLeft(text, LiveText.MAX_BYTES)
             return composer.copy(
                 text = text,
+                notSent = false,
                 counter = counter,
                 canSend = inArea > 0 && LiveText.normalize(text) != null,
             )

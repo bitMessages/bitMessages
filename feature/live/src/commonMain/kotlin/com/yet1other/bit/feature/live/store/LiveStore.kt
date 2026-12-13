@@ -29,6 +29,8 @@ internal interface LiveStore : Store<LiveStore.Intent, LiveStore.State, Nothing>
         val replyTo: MessageKey? = null,
         /** A send is on its way to the mesh; the draft stays until it is Sent. */
         val sending: Boolean = false,
+        /** The mesh took the last send on no link: the draft is still here, until it is edited or sent again. */
+        val notSent: Boolean = false,
     )
 
     sealed interface Action {
@@ -41,6 +43,7 @@ internal interface LiveStore : Store<LiveStore.Intent, LiveStore.State, Nothing>
         data class TextChanged(val text: String) : Msg
         data class ReplyChanged(val key: MessageKey?) : Msg
         data class Sending(val on: Boolean) : Msg
+        data object NotSent : Msg
     }
 }
 
