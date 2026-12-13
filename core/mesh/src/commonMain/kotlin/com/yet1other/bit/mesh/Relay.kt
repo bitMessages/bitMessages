@@ -87,6 +87,9 @@ internal class Relay(
     /** By packet id; a list, because two senders can use one id (a forgery). In the order they came. */
     private val pending = HashMap<Long, MutableList<Forward>>()
 
+    /** For tests: how many neighbor shares, sender shares and waiting forwards are kept. */
+    internal val sizes: Triple<Int, Int, Int> get() = Triple(neighborShares.size, senderShares.size, pending.values.sumOf { it.size })
+
     private class Forward(val packet: MeshPacket, val frame: ByteArray, val ingress: LinkId, val from: PeerId?) {
         var sentOn: Set<LinkId> = emptySet()
 
