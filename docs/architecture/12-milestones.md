@@ -54,9 +54,17 @@ and R5 as planned, moved here from M2), phase 3 relay over hops.
      granted (Android 14 throws `SecurityException` otherwise). **Stop:** mesh off or wipe.
    - A missing `POST_NOTIFICATIONS` permission must not crash it.
    - Not in this step: a restart after a kill or at boot. The rest of M8 stays in M8.
+   - **Implemented 2026-12-12, not device-verified.** Left for later: `MeshRuntime.stop()` (mesh off, wipe), a future
+     `RuntimeMode.Background` counted as running, and asking for `POST_NOTIFICATIONS` (with M8's notifications; until
+     then Android 13+ hides the service's notification). For the combined run: 30 min in the background with the
+     screen off without a freeze or kill and still receiving; gone after a kill; notification allowed and denied.
 4. **Liveness** (Ruslan, 2026-12-12): while a hop ack is outstanding, a link closes after 10 s without an inbound
    frame, counted from the end of the write. An idle link keeps the 45 s limit until the battery profiles of phase 3.
    §4 and §8 change with the code.
+5. **Features first, one combined device run after them** (Ruslan, 2026-12-12). The per-feature device runs stop;
+   reviews, host and iOS tests and the sims go on as before. Until the combined run, a feature counts as
+   "implemented, not device-verified", and no milestone is marked done. The open rows of the PR #5 run
+   (14-device-results.md) are part of the combined run.
 
 ## M3 notes from the M2 rerun (V3, block D, 2026-12-10)
 

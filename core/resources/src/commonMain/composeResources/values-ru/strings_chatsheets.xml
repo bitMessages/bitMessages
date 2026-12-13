@@ -176,4 +176,16 @@
     <string name="chatsheet_delete_one_body">Оно останется на телефоне %1$s. Это нельзя отменить.</string>
     <string name="chatsheet_delete_many_body">Они останутся на телефоне %1$s. Это нельзя отменить.</string>
     <string name="chatsheet_delete_confirm">Удалить</string>
+
+    <!-- Удалить у всех -->
+    <string name="chatsheet_delete_everyone_option">Удалить и у %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Удалить это сообщение у всех?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">Удалить %1$d сообщение у всех?</item>
+        <item quantity="few">Удалить %1$d сообщения у всех?</item>
+        <item quantity="many">Удалить %1$d сообщений у всех?</item>
+        <item quantity="other">Удалить %1$d сообщения у всех?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Оно удалится и с телефона %1$s, когда этот телефон будет рядом. Это нельзя отменить.</string>
+    <string name="chatsheet_delete_everyone_many_body">Они удалятся и с телефона %1$s, когда этот телефон будет рядом. Это нельзя отменить.</string>
 </resources>

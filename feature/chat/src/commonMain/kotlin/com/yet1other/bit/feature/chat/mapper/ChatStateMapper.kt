@@ -12,6 +12,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.Model
 import com.yet1other.bit.feature.chat.ChatComponent.Note
 import com.yet1other.bit.feature.chat.ChatComponent.Peer
+import com.yet1other.bit.feature.chat.ChatComponent.Quote
 import com.yet1other.bit.feature.chat.ChatComponent.Reach
 import com.yet1other.bit.feature.chat.ChatComponent.ReactionChip
 import com.yet1other.bit.feature.chat.ChatComponent.Reactions
@@ -44,15 +45,18 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
             muted = false,
         ),
         reach = if (nearby) Reach.Nearby else Reach.OutOfRange(lastSeen = null),
+        typing = nearby && header?.typing == true,
         transport = if (nearby) Transport.Bluetooth else null,
         noPeers = false,
-        canReply = false,
-        items = itemsOf(messages, selection, search?.current, zone, now.toLocalDateTime(zone).date),
+        canReply = header != null,
+        // The search match while searching, else the original of the last tapped quote.
+        items = itemsOf(messages, selection, search?.current ?: original, zone, now.toLocalDateTime(zone).date),
         composer = Composer(
             text = text,
             canSend = !committing && MessageText.normalize(text) != null,
             counter = counterOf(text),
-            reply = null,
+            reply = replyTo?.let { key -> messages.firstOrNull { it.key == key } }
+                ?.let { Quote(it.key, it.mine, Body.Text(it.text)) },
             toOutbox = header != null && !nearby,
             canAttach = false,
             voice = Voice.NotAvailable,
@@ -100,8 +104,13 @@ private fun itemsOf(
             status = if (message.mine) message.status?.toStatus() else null,
             // Under the last of a run of queued messages (Chat.dc.html "out-of-range", "no-peers").
             note = Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true },
+            // Only a quote this phone has; a reply to a message it never got (or deleted) shows no quote.
+            quote = message.replyTo?.let { quoted ->
+                quoted.text?.let { Quote(quoted.key, quoted.mine == true, Body.Text(it)) }
+            },
+            reactions = message.reactions.let { reactionsOf(it.peer, it.mine, it.pending) },
             selected = message.key in selection,
-            // The current search match: outlined, and the list scrolls to it.
+            // The current search match or a quote's original: outlined, and the list scrolls to it.
             highlighted = message.key == match,
         )
     }
@@ -116,7 +125,7 @@ private fun selectionOf(messages: List<ChatMessage>, selection: Set<MessageKey>)
     val selected = messages.filter { it.key in selection }
     return Selection(
         count = selected.size,
-        actions = listOf(SelectionAction.Copy),
+        actions = listOf(SelectionAction.Copy, SelectionAction.Delete),
         copyText = selected.joinToString("\n") { it.text },
     )
 }

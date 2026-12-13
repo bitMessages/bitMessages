@@ -1,0 +1,9 @@
+-- Schema 3 -> 4: deleted messages (ADR draft 2026-12-11), remembered so they are not shown again.
+CREATE TABLE deleted_message (
+    message_id BLOB NOT NULL,
+    sender BLOB NOT NULL,
+    deleted_at INTEGER NOT NULL,
+    PRIMARY KEY (message_id, sender)
+);
+
+CREATE INDEX deleted_message_at ON deleted_message(deleted_at);

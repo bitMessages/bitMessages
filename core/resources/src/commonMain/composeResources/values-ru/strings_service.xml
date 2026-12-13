@@ -1,0 +1,5 @@
+<resources>
+    <!-- The ongoing notification of the Android foreground service (MeshService), and its channel. -->
+    <string name="service_mesh_channel">Bluetooth-сеть</string>
+    <string name="service_mesh_title">Bluetooth-сеть включена</string>
+</resources>

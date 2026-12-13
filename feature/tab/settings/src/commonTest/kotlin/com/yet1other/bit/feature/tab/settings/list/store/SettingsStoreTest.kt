@@ -44,6 +44,14 @@ class SettingsStoreTest {
         override suspend fun setTheme(mode: ThemeMode) {
             theme.value = mode
         }
+        override val readReceipts = MutableStateFlow(true)
+        override suspend fun setReadReceipts(on: Boolean) {
+            readReceipts.value = on
+        }
+        override val typingIndicator = MutableStateFlow(true)
+        override suspend fun setTypingIndicator(on: Boolean) {
+            typingIndicator.value = on
+        }
         override val about = AboutInfo("1.0", 1)
     }
 
@@ -94,11 +102,21 @@ class SettingsStoreTest {
 
     @Test
     fun theListHasOnlyTheRowsThatWorkToday() {
-        val model = store().state.toModel(settings.about)
+        val store = store()
+        val model = store.state.toModel(settings.about)
 
         assertEquals(
-            listOf(SettingsComponent.Row.Appearance(ThemeMode.System), SettingsComponent.Row.About("1.0")),
+            listOf(
+                SettingsComponent.Row.Privacy(readReceipts = true, blocked = 0, verified = 0),
+                SettingsComponent.Row.Appearance(ThemeMode.System),
+                SettingsComponent.Row.About("1.0"),
+            ),
             model.rows,
+        )
+        settings.readReceipts.value = false
+        assertEquals(
+            SettingsComponent.Row.Privacy(readReceipts = false, blocked = 0, verified = 0),
+            store.state.toModel(settings.about).rows.first(),
         )
         assertEquals(false, model.canEmergencyWipe)
         assertEquals(false, model.canEditPhoto)

@@ -2,19 +2,20 @@ package com.yet1other.bit.feature.chat.dialog.delete
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.chat.PeerName
 
 /**
- * Delete on this phone (Chat.dc.html "delete-confirm"): "Delete this message on this phone?" / "Delete 2 messages
- * on this phone?", "It stays on Sam's phone. You cannot undo this." / "They stay …", Cancel and Delete (error).
- * After it the chat shows "Message deleted on this phone" / "2 messages deleted on this phone".
+ * Delete (Chat.dc.html "delete-confirm"): "Delete this message on this phone?" / "Delete 2 messages on this
+ * phone?", "It stays on Sam's phone. You cannot undo this." / "They stay …", Cancel and Delete (error).
  *
- * Beyond the code (M4: the domain cannot delete a message yet). No Default.
+ * Delete for everyone (ADR draft 2026-12-11): when every selected message is yours, an "Also delete for Sam" option.
+ * Ticked, the title reads "Delete this message for everyone?" and the text says it also goes from Sam's phone once
+ * that phone is in range.
  */
 interface DeleteMessagesComponent {
     val model: Value<Model>
+
+    fun onForEveryoneToggled()
 
     fun onDeleteClicked()
 
@@ -23,12 +24,15 @@ interface DeleteMessagesComponent {
 
     data class Model(
         val count: Int,
-        /** Whose phone keeps the messages. */
+        /** Whose phone keeps the messages, or also loses them. */
         val peer: PeerName,
+        /** Every message is yours: the option shows. */
+        val forEveryoneOffered: Boolean = false,
+        val forEveryone: Boolean = false,
     )
 
     sealed interface Output {
-        data object Deleted : Output
+        data class Deleted(val forEveryone: Boolean) : Output
 
         data object Cancelled : Output
     }
@@ -36,8 +40,9 @@ interface DeleteMessagesComponent {
     fun interface Factory {
         operator fun invoke(
             componentContext: ComponentContext,
-            chat: ChatId,
-            keys: List<MessageKey>,
+            count: Int,
+            peer: PeerName,
+            forEveryoneOffered: Boolean,
             onOutput: (Output) -> Unit,
         ): DeleteMessagesComponent
     }

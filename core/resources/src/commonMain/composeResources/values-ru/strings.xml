@@ -15,6 +15,7 @@
     <string name="status_sending">Отправляется</string>
     <string name="status_sent">Отправлено</string>
     <string name="status_delivered">Доставлено</string>
+    <string name="status_read">Прочитано</string>
     <string name="tab_chats">Чаты</string>
     <string name="tab_settings">Настройки</string>
     <string name="chat_encrypted">Сквозное шифрование</string>

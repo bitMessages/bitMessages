@@ -41,7 +41,11 @@ class ChatsStoreTest {
         override fun chats(): Flow<List<ChatSummary>> = chats
         override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = emptyFlow()
-        override suspend fun sendText(chat: ChatId, text: String) = SendResult.Committed
+        override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?) = SendResult.Committed
+        override suspend fun setReactions(key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>) = true
+        override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) = Unit
+        override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) = Unit
+        override suspend fun deleteMessages(keys: List<com.yet1other.bit.domain.chat.MessageKey>, forEveryone: Boolean) = true
     }
 
     private val permission = MutableStateFlow(BluetoothPermission.Granted)

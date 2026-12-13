@@ -12,6 +12,7 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.feature.tab.main.search.store.SearchStoreFactory
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +37,11 @@ class SearchComponentTest {
         override fun chats(): Flow<List<ChatSummary>> = flowOf(emptyList())
         override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = emptyFlow()
-        override suspend fun sendText(chat: ChatId, text: String) = SendResult.Committed
+        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.Committed
+        override suspend fun setReactions(key: MessageKey, emoji: List<String>) = true
+        override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean) = true
+        override suspend fun markRead(chat: ChatId) = Unit
+        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
     }
 
     private val back = BackDispatcher()

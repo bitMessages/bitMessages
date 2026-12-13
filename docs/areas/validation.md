@@ -150,6 +150,16 @@
 - A sleeping Mac stops background waits and loops without an error line. After a break, check each phone's
   installed build (`dumpsys package` flags and install time, `devicectl` apps) before you continue.
 
+- "Done" from the person at the phones is not a result (PR #5, part 1: it had been skipped). Check every step in both
+  databases, and keep what only the person saw as "reported".
+- After `adb input text`, read the composer text (uiautomator, class `EditText`) before the row counts. Twice the tap
+  did not focus the field and 0 packets looked like a pass.
+- `uiautomator` matches: a bubble's description repeats its chips ("3 more reactions"). Tap the smallest matching node.
+- `devicectl device capture screenshot` works on the iPhone: use it instead of asking for screenshots.
+- A first `devicectl ... copy` after a pause can fail silently. Retry, and check that the file is there.
+- `packetsOut` includes hop acks: airtime = packetsOut - hopAcksSent, and no handshake inside the window.
+- Put a validation worktree outside shared scratch names: two were removed by other agents' cleanups.
+
 ## Open items
 - 2026-12-08 (V1, superseded): matrix at `6c6fee7`; K3 failed (36 s).
 - 2026-12-08 (V2): matrix at `9fc76c1`; D6 failed (105 s, Pixel peripheral, cancelConnection had no effect).

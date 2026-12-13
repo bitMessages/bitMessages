@@ -14,6 +14,7 @@ class PreviewPrivacyComponent(blockedOpen: Boolean = false) : PrivacyComponent {
     private val state = MutableValue(
         PrivacyComponent.Model(
             readReceipts = true,
+            typingIndicator = true,
             blocked = 1,
             verified = listOf(
                 PeerItem(ChatId(2), "Sam K.", "S", 5, LocalDate(2026, 11, 12)),
@@ -28,6 +29,10 @@ class PreviewPrivacyComponent(blockedOpen: Boolean = false) : PrivacyComponent {
 
     override fun onReadReceiptsToggled() {
         state.value = state.value.copy(readReceipts = !state.value.readReceipts)
+    }
+
+    override fun onTypingIndicatorToggled() {
+        state.value = state.value.copy(typingIndicator = !state.value.typingIndicator)
     }
 
     override fun onBlockedClicked() {

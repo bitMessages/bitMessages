@@ -8,9 +8,12 @@ import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.chat.SendResult
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
 @Inject
@@ -31,11 +34,25 @@ internal class ChatStoreFactory(
     private inner class ExecutorImpl(private val chat: ChatId) :
         CoroutineExecutor<ChatStore.Intent, ChatStore.Action, ChatStore.State, ChatStore.Msg, Nothing>() {
 
+        private var visible = false
+
+        /**
+         * Composer changes for messaging, one call at a time and only the newest waiting: a coroutine per keystroke
+         * could run a stop after the start that followed it.
+         */
+        private val typingChanges = Channel<Boolean>(Channel.CONFLATED)
+
         override fun executeAction(action: ChatStore.Action) {
             when (action) {
                 ChatStore.Action.Observe -> {
                     scope.launch { chats.chat(chat).collect { dispatch(ChatStore.Msg.HeaderLoaded(it)) } }
-                    scope.launch { chats.messages(chat).collect { dispatch(ChatStore.Msg.MessagesLoaded(it)) } }
+                    scope.launch { for (typing in typingChanges) chats.setTyping(chat, typing) }
+                    scope.launch {
+                        chats.messages(chat).collect {
+                            dispatch(ChatStore.Msg.MessagesLoaded(it))
+                            markRead()
+                        }
+                    }
                 }
             }
         }
@@ -55,13 +72,49 @@ internal class ChatStoreFactory(
                 ChatStore.Intent.SearchOlder -> stepSearch(-1)
                 ChatStore.Intent.SearchNewer -> stepSearch(+1)
                 ChatStore.Intent.CloseSearch -> dispatch(ChatStore.Msg.SearchChanged(null))
+                is ChatStore.Intent.StartReply ->
+                    if (state().messages.any { it.key == intent.key }) dispatch(ChatStore.Msg.ReplyChanged(intent.key))
+                ChatStore.Intent.CancelReply -> dispatch(ChatStore.Msg.ReplyChanged(null))
+                is ChatStore.Intent.ShowOriginal ->
+                    if (state().messages.any { it.key == intent.key }) dispatch(ChatStore.Msg.OriginalShown(intent.key))
+                is ChatStore.Intent.ToggleReaction -> toggleReaction(intent.key, intent.emoji)
+                is ChatStore.Intent.Delete -> delete(intent.keys, intent.forEveryone)
+                is ChatStore.Intent.Visible -> {
+                    visible = intent.visible
+                    if (visible) markRead() else typingChanges.trySend(false)
+                }
             }
+        }
+
+        /** A read receipt for what is on screen. The repository sends nothing when the newest peer message is known. */
+        private fun markRead() {
+            if (visible && state().messages.any { !it.mine }) scope.launch { chats.markRead(chat) }
+        }
+
+        private fun delete(keys: List<MessageKey>, forEveryone: Boolean) {
+            if (keys.isEmpty()) return
+            dispatch(ChatStore.Msg.SelectionCleared)
+            if (state().replyTo in keys) dispatch(ChatStore.Msg.ReplyChanged(null))
+            scope.launch { chats.deleteMessages(keys, forEveryone) }
+        }
+
+        /** The whole new set goes to the repository; the list shows it once it is committed (the messages flow). */
+        private fun toggleReaction(key: MessageKey, emoji: String) {
+            val mine = state().messages.firstOrNull { it.key == key }?.reactions?.mine ?: return
+            val next = when {
+                emoji in mine -> mine - emoji
+                mine.size < MessageReactions.MAX_PER_PERSON -> mine + emoji
+                else -> return
+            }
+            scope.launch { chats.setReactions(key, next) }
         }
 
         /** The draft follows every change, so leaving the chat keeps it. */
         private fun changeText(text: String) {
             drafts[chat] = text
             dispatch(ChatStore.Msg.TextChanged(text))
+            // Every change: messaging sends a start at most every 10 s, and a stop only after a start.
+            typingChanges.trySend(text.isNotBlank())
         }
 
         /** Telegram: the newest match is shown first. */
@@ -85,15 +138,17 @@ internal class ChatStoreFactory(
             val state = state()
             if (state.committing || MessageText.normalize(state.text) == null) return
             val draft = state.text
+            val replyTo = state.replyTo
             dispatch(ChatStore.Msg.Committing(true))
             // The kept draft goes now: leaving the chat mid-commit cancels this scope, and the sent text must not
             // come back as a draft. A failed commit puts it back below.
             drafts[chat] = ""
             scope.launch {
-                val result = chats.sendText(chat, draft)
+                val result = chats.sendText(chat, draft, replyTo)
                 // The composer clears only after the commit, and only if nobody typed meanwhile.
                 if (result == SendResult.Committed) {
                     if (state().text == draft) dispatch(ChatStore.Msg.TextChanged(""))
+                    if (state().replyTo == replyTo) dispatch(ChatStore.Msg.ReplyChanged(null))
                 } else {
                     drafts[chat] = state().text
                 }
@@ -113,6 +168,9 @@ internal class ChatStoreFactory(
                         messages = msg.messages,
                         selection = selection.filterTo(LinkedHashSet()) { it in keys },
                         search = search?.followed(msg.messages),
+                        // A reply to a message that is gone (deleted) is no reply.
+                        replyTo = replyTo?.takeIf { it in keys },
+                        original = original?.takeIf { it in keys },
                     )
                 }
                 is ChatStore.Msg.TextChanged -> copy(text = msg.text)
@@ -121,6 +179,8 @@ internal class ChatStoreFactory(
                     copy(selection = if (msg.key in selection) selection - msg.key else selection + msg.key)
                 ChatStore.Msg.SelectionCleared -> copy(selection = emptySet())
                 is ChatStore.Msg.SearchChanged -> copy(search = msg.search)
+                is ChatStore.Msg.ReplyChanged -> copy(replyTo = msg.key)
+                is ChatStore.Msg.OriginalShown -> copy(original = msg.key)
             }
 
         /** The current match stays while it still matches; otherwise the newest match takes its place. */

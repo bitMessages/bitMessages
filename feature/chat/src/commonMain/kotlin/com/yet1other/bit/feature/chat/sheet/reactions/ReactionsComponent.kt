@@ -12,8 +12,7 @@ import com.yet1other.bit.feature.chat.PeerName
  * message, then one row per person with their emoji as chips. Your chips are selected; a tap removes one. The
  * add_reaction button opens the emoji picker.
  *
- * Beyond the code: Pass 5 (several reactions per person, any emoji); see [com.yet1other.bit.feature.chat.QuickReaction].
- * No Default until then.
+ * The Default ([DefaultReactionsComponent]) names the peer by its code until M3 brings nicknames.
  */
 interface ReactionsComponent {
     val model: Value<Model>

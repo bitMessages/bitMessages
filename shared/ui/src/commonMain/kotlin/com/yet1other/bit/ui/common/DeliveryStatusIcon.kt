@@ -17,6 +17,7 @@ import com.yet1other.bit.resources.ic_status_sending
 import com.yet1other.bit.resources.ic_status_sent
 import com.yet1other.bit.resources.status_delivered
 import com.yet1other.bit.resources.status_queued
+import com.yet1other.bit.resources.status_read
 import com.yet1other.bit.resources.status_sending
 import com.yet1other.bit.resources.status_sent
 import org.jetbrains.compose.resources.DrawableResource
@@ -29,7 +30,8 @@ private fun DeliveryStatus.icon(): DrawableResource = when (this) {
     DeliveryStatus.Queued -> Res.drawable.ic_status_queued
     DeliveryStatus.Sending -> Res.drawable.ic_status_sending
     DeliveryStatus.Sent -> Res.drawable.ic_status_sent
-    DeliveryStatus.Delivered -> Res.drawable.ic_status_delivered
+    // Read shares done_all with Delivered (13-ui-coverage); the label and the chat's tint tell them apart.
+    DeliveryStatus.Delivered, DeliveryStatus.Read -> Res.drawable.ic_status_delivered
 }
 
 fun DeliveryStatus.label(): StringResource = when (this) {
@@ -37,6 +39,7 @@ fun DeliveryStatus.label(): StringResource = when (this) {
     DeliveryStatus.Sending -> Res.string.status_sending
     DeliveryStatus.Sent -> Res.string.status_sent
     DeliveryStatus.Delivered -> Res.string.status_delivered
+    DeliveryStatus.Read -> Res.string.status_read
 }
 
 /**

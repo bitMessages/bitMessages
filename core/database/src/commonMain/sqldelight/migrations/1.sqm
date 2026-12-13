@@ -1,0 +1,2 @@
+-- Schema 1 -> 2: a message can reply to another message (ADR draft 2026-12-11, replies).
+ALTER TABLE message ADD COLUMN reply_to BLOB;

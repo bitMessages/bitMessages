@@ -20,6 +20,9 @@ kotlin {
 dependencies {
     implementation(projects.sharedUI)
     implementation(projects.core.messaging)
+    // The text of the MeshService notification.
+    implementation(projects.core.resources)
+    implementation(libs.compose.components.resources)
     implementation(libs.androidx.activity.compose)
     // The device-test deep links exist only in debug builds; checkReleaseHasNoDebugTools guards it.
     debugImplementation(projects.core.debugtools)

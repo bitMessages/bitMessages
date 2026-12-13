@@ -69,6 +69,7 @@
     <string name="chat_selected_state">Выбрано</string>
     <string name="chat_message_actions">Действия с сообщением</string>
     <string name="chat_status_read">Прочитано</string>
+    <string name="chat_typing">печатает…</string>
     <string name="chat_status_failed">Не доставлено</string>
     <string name="chat_reactions_label">Реакции: %1$s</string>
 

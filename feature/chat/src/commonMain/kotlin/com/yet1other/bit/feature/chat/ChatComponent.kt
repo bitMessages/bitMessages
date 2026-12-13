@@ -127,6 +127,8 @@ interface ChatComponent {
     data class Model(
         val peer: Peer,
         val reach: Reach,
+        /** The peer is typing now: "typing…" takes the reach text's place in the header. */
+        val typing: Boolean = false,
         /** How the peer is reached while reachable; null when out of range. */
         val transport: Transport?,
         /** "No peers nearby" banner: nobody is in the area (M3, area counts). */
@@ -376,7 +378,7 @@ interface ChatComponent {
 
     data class Selection(
         val count: Int,
-        /** The selection bar's actions; Default: Copy. Delete on this phone is M4; Forward is not in the milestones. */
+        /** The selection bar's actions; Default: Copy and Delete. Forward is not in the milestones. */
         val actions: List<SelectionAction>,
         /** The selected texts in list order, one per line: what Copy puts on the clipboard. */
         val copyText: String,
@@ -393,10 +395,10 @@ interface ChatComponent {
     sealed interface Sheet {
         class Info(val component: MessageInfoComponent) : Sheet
 
-        /** Pass 5: Preview only. */
+        /** Every emoji, from the "+" in the message menu's reaction row. */
         class EmojiPicker(val component: EmojiPickerComponent) : Sheet
 
-        /** Pass 5: Preview only. */
+        /** Who reacted, from the +N chip. */
         class Reactions(val component: ReactionsComponent) : Sheet
 
         /** M7: Preview only. */
@@ -407,7 +409,6 @@ interface ChatComponent {
     }
 
     sealed interface Dialog {
-        /** M4: Preview only. */
         class DeleteMessages(val component: DeleteMessagesComponent) : Dialog
     }
 

@@ -1,5 +1,6 @@
 package com.yet1other.bit.ui.common
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -18,7 +19,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A confirm dialog (M3 AlertDialog): [title], optional [text] and [icon], a [confirmLabel] text button and
  * a Cancel button. [destructive] colours the confirm label with the error colour (delete, wipe, block).
- * Both buttons close the dialog through [onDismissRequest] except confirm, which calls [onConfirm].
+ * Both buttons close the dialog through [onDismissRequest] except confirm, which calls [onConfirm]. [extra] goes under
+ * the text (an option such as "Also delete for Sam").
  */
 @Composable
 internal fun ConfirmDialog(
@@ -32,13 +34,23 @@ internal fun ConfirmDialog(
     dismissLabel: String = stringResource(Res.string.common_cancel),
     destructive: Boolean = false,
     confirmEnabled: Boolean = true,
+    extra: (@Composable () -> Unit)? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         icon = icon?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(AppTokens.Size.icon)) } },
         title = { Text(title) },
-        text = text?.let { { Text(it) } },
+        text = if (text == null && extra == null) {
+            null
+        } else {
+            {
+                Column {
+                    text?.let { Text(it) }
+                    extra?.invoke()
+                }
+            }
+        },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,

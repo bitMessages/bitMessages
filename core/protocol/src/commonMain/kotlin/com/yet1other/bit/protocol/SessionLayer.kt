@@ -6,6 +6,7 @@ import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -32,7 +33,15 @@ interface SessionLayer {
     val peers: Flow<EstablishedPeer>
 
     val counters: StateFlow<SessionCounters>
+
+    /**
+     * What each peer's app understands, from its latest handshake. Updated before [peers] and [established] show
+     * the session, so a send that follows either sees it. A peer never seen reads as [PeerCapabilities.NONE].
+     */
+    val capabilities: StateFlow<Map<PeerId, PeerCapabilities>> get() = NO_CAPABILITIES
 }
+
+private val NO_CAPABILITIES: StateFlow<Map<PeerId, PeerCapabilities>> = MutableStateFlow(emptyMap())
 
 class InboundPayload(val from: PeerId, val hops: Int, val ingress: LinkId, val inner: ByteArray)
 
@@ -46,6 +55,8 @@ class EstablishedPeer(
     val noiseKey: ByteArray,
     val signingKey: ByteArray,
     val epoch: Int = 0,
+    /** What the peer's app understands beyond M2, from its handshake payload. */
+    val capabilities: PeerCapabilities = PeerCapabilities.NONE,
 )
 
 sealed interface SessionSendResult {

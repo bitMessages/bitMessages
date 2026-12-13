@@ -38,6 +38,7 @@ internal class SettingsStoreFactory(
                         }
                     }
                     scope.launch { settings.theme.collect { dispatch(SettingsStore.Msg.ThemeLoaded(it)) } }
+                    scope.launch { settings.readReceipts.collect { dispatch(SettingsStore.Msg.ReadReceiptsLoaded(it)) } }
                 }
             }
         }
@@ -55,6 +56,7 @@ internal class SettingsStoreFactory(
             when (msg) {
                 is SettingsStore.Msg.IdentityLoaded -> copy(identity = msg.identity)
                 is SettingsStore.Msg.ThemeLoaded -> copy(theme = msg.theme)
+                is SettingsStore.Msg.ReadReceiptsLoaded -> copy(readReceipts = msg.on)
                 SettingsStore.Msg.FingerprintToggled -> copy(fingerprintOpen = !fingerprintOpen)
             }
     }

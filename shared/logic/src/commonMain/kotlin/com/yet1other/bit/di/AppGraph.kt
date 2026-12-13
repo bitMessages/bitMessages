@@ -2,6 +2,7 @@ package com.yet1other.bit.di
 
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
 
@@ -17,6 +18,9 @@ interface AppGraph {
      * runtime itself any more).
      */
     val identityRepository: IdentityRepository
+
+    /** The mode of the mesh: the Android foreground service follows it. */
+    val meshRuntime: MeshRuntime
 
     /** For the debug tools of debug builds. */
     val messaging: Messaging
