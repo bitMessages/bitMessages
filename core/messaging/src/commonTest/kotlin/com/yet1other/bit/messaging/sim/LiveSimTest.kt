@@ -258,6 +258,38 @@ class LiveSimTest {
         assertTrue(p.b.runtime.diagnostics().liveTextsDropped > 0)
     }
 
+    @Test
+    fun typingReactionsAndDeletesWorkWhileLiveIsFlooded() = runTest(timeout = 5.minutes) {
+        val p = pair(seed = 10)
+        awaitUntil("session", maxMs = 60_000) { p.a.runtime.nearby.value.isNotEmpty() && p.b.runtime.nearby.value.isNotEmpty() }
+        val (atA, atB) = p.a.chatWith(p.b) to p.b.chatWith(p.a)
+        val kept = p.a.send(atA, "kept")
+        val deleted = p.a.send(atA, "deleted")
+        awaitUntil("both at B", maxMs = 10_000) { p.b.received().size == 2 }
+        p.b.onLive = { awaitCancellation() }
+        val flood = launch {
+            while (true) {
+                p.a.sendLive("live")
+                delay(50)
+            }
+        }
+        advanceTimeBy(20_000)
+        assertTrue(p.b.runtime.diagnostics().liveTextsDropped > 300, "more than the buffers of the mesh hold")
+
+        p.a.typing(atA, true)
+        awaitUntil("B sees A typing", maxMs = 5_000, stepMs = 100) { p.a.self in p.b.runtime.typing.value }
+        p.a.typing(atA, false)
+        awaitUntil("and that A stopped", maxMs = 5_000, stepMs = 100) { p.b.runtime.typing.value.isEmpty() }
+        p.b.react(kept, "\uD83D\uDC4D")
+        awaitUntil("the reaction at A, acked to B", maxMs = 5_000, stepMs = 100) {
+            p.a.reactions(atA) == listOf("peer:\uD83D\uDC4D") && p.b.reactions(atB) == listOf("me:\uD83D\uDC4D")
+        }
+        p.a.delete(deleted)
+        awaitUntil("deleted at B", maxMs = 5_000, stepMs = 100) { p.b.received() == listOf("kept") }
+        assertTrue(flood.isActive, "flooded all the time")
+        flood.cancel()
+    }
+
     private companion object {
         /** One GATT write = one frame, so loss and duplicates hit whole packets. */
         const val WHOLE_FRAMES = 2_000
