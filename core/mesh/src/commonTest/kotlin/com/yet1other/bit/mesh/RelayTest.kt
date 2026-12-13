@@ -277,6 +277,53 @@ class RelayTest {
         assertEquals(121, links.sent.size)
     }
 
+    @Test
+    fun aReconnectGivesNoNewBurst() = test {
+        val router = router()
+        var link = fromAlice
+        var n = 0L
+        repeat(5) { round ->
+            repeat(200) { links.deliver(link, packet(++n, to = carol, from = PeerId(1_000 + n))) }
+            links.gone(link)
+            link = links.ready(10L + round, alice)
+        }
+        assertEquals(120, router.counters.value.relayedPackets)
+        repeat(200) { links.deliver(link, packet(++n, to = carol)) } // one sender: its share holds over links too
+        advanceTimeBy(10_000)
+        assertEquals(120, router.counters.value.relayedPackets)
+        links.gone(link)
+        links.deliver(links.ready(99, alice), packet(++n, to = carol))
+        assertEquals(121, router.counters.value.relayedPackets)
+    }
+
+    @Test
+    fun oneNeighborCannotTakeEveryResendPlace() = test {
+        val router = router()
+        repeat(100) { links.deliver(fromAlice, packet(it + 1L, to = carol, from = PeerId(1_000L + it))) }
+        links.deliver(toBob, packet(500, to = carol, from = bob))
+        links.sent.clear()
+        advanceTimeBy(5_001)
+        assertEquals(1, links.sent.count { it.idIn(500L..500L) }, "bob's packet is sent again")
+        assertEquals(33, links.sent.size, "and 32 of alice's")
+        advanceTimeBy(60_000)
+        assertEquals(33, router.counters.value.relayUnacked)
+    }
+
+    @Test
+    fun aForgedPacketWithTheSameIdDoesNotTakeTheResendOfTheRealOne() = test {
+        router()
+        links.deliver(toBob, packet(1, to = carol, from = PeerId(666)))
+        links.deliver(fromAlice, packet(1, to = carol))
+        links.hopAck(toCarol, 1L)
+        links.sent.clear()
+        advanceTimeBy(5_001)
+        val again = assertIs<Decoded.Ok<MeshPacket>>(PacketCodec.decode(links.sent.single().bytes)).value
+        assertEquals(alice, again.sender)
+        links.hopAck(toCarol, 1L)
+        advanceTimeBy(60_000)
+        assertEquals(1, links.sent.size)
+    }
+
     private fun FakeLinks.Sent.idIn(ids: LongRange): Boolean =
         assertIs<Decoded.Ok<MeshPacket>>(PacketCodec.decode(bytes)).value.packetId.value in ids
 
