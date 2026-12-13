@@ -318,6 +318,28 @@ class LinkReducerTest {
     }
 
     @Test
+    fun aReadyLinkThatRefusedADuplicateGivesWayToTheNextOneForThirtySeconds() {
+        val sessions = (1..3).map { RadioDeviceRef.Session("H-central-$it") }
+        fun Run.neighborConnects(n: Int) = on(
+            LinkEvent.PeripheralReady(sessions[n], 100),
+            LinkEvent.Control(sessions[n], hello(high, nonce = (n + 1).toByte())),
+        )
+        val r = run(self = low).on(LinkEvent.Start, LinkEvent.AdapterChanged(true)).readyCentral(neighbor = high)
+        val kept = r.state.links.values.single().id
+        r.neighborConnects(0)
+        assertEquals(kept, r.state.readyLinks.keys.single(), "the first one is an ordinary duplicate")
+
+        val late = Run(reducer, r.state).on(LinkEvent.Timer(LinkTimer.DuplicateRefused(kept), 30_000)).also { it.take() }
+        late.neighborConnects(1)
+        assertEquals(kept, late.state.readyLinks.keys.single(), "refused again once the window is over")
+
+        r.take()
+        r.neighborConnects(1)
+        assertEquals(r.state.linkFor(sessions[1])!!.id, r.state.readyLinks.keys.single())
+        assertTrue(r.take().any { it is LinkEffect.CloseLink && it.link == kept && it.reason == CloseReason.Duplicate })
+    }
+
+    @Test
     fun duplicateLinksKeepTheOneWhoseCentralIsTheLowerPeerIdOnBothPhones() {
         // Phone L (lower id) and phone H both connect as central to each other.
         val l = run(self = low).on(LinkEvent.Start, LinkEvent.AdapterChanged(true))
