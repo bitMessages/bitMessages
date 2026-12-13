@@ -101,7 +101,7 @@ Inner payloads (first byte of the Noise plaintext; all TLV):
 | 0x01 | PRIVATE_MESSAGE | messageId(16), senderSeq(4), sentAt(8), text, replyTo, readUpTo (optional) |
 | 0x02 | DELIVERY_ACK | messageIds (≤ 32 per ack), readUpTo (optional) |
 | 0x03 | READ | readUpTo(16) |
-| 0x04 | REACTIONS | eventId(16), target(16), version(8), emoji list (0..8 emoji, 1..35 B UTF-8 each, each one emoji of ADR-035 rule 1) |
+| 0x04 | REACTIONS | eventId(16), target(16), version(8), emoji list (0..8 emoji, 1..35 B UTF-8 each, each one emoji of ADR-035 rule 1; the receiver skips a well-formed entry of up to 64 B it does not know) |
 | 0x05 | PEER_STATE | protocolVersion, capabilities (fastTransfer kinds, needsPairing), favorite flag, statusText (≤ 60 B), avatarHash |
 | 0x06 | LINK_BIND | linkNonce(16) of the link this was sent on |
 | 0x07 | AVATAR_REQUEST / 0x08 AVATAR | hash / image (≤ 8 KiB, metadata stripped) |

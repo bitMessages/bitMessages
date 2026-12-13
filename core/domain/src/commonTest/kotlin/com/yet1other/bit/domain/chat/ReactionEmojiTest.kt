@@ -64,6 +64,7 @@ class ReactionEmojiTest {
             "👍" + tags("hi") + "\uDB40\uDC7F", // the same, closed with the cancel tag
             "🏴" + tags("hidden") + "\uDB40\uDC7F", // a tag flag that is not England, Scotland or Wales
             "🏴" + tags("gbsct"), // Scotland without its cancel tag
+            "🏴" + tags("gbsct") + "👍", // an emoji where the cancel tag belongs
             tagFlag("gbsct") + "👍", // something after a tag flag
             "👍🏻🏻", "👍🏻️", "👍️️", // two modifiers on one element
             "👍‍👍‍👍‍👍‍👍", // five elements: no recommended sequence is that long
