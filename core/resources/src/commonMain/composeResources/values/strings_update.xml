@@ -1,0 +1,5 @@
+<resources>
+    <!-- Shown instead of the app when the database was saved by a newer build (package A). No button. -->
+    <string name="update_title">Update BitMessage</string>
+    <string name="update_body">Your messages were saved by a newer version of the app. Nothing was deleted. Install the latest version to open them.</string>
+</resources>
