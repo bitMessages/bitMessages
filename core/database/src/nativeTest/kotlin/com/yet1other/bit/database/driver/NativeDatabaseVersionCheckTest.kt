@@ -2,7 +2,16 @@ package com.yet1other.bit.database.driver
 
 import cnames.structs.sqlite3
 import co.touchlab.sqliter.DatabaseFileContext
+import co.touchlab.sqliter.sqlite3.SQLITE_OK
+import co.touchlab.sqliter.sqlite3.sqlite3_close_v2
+import co.touchlab.sqliter.sqlite3.sqlite3_exec
+import co.touchlab.sqliter.sqlite3.sqlite3_open
 import com.yet1other.bit.database.AppDatabase
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
@@ -15,18 +24,9 @@ import platform.Foundation.NSString
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUUID
+import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.writeToFile
-import platform.Foundation.create
-import platform.sqlite3.SQLITE_OK
-import platform.sqlite3.sqlite3_close_v2
-import platform.sqlite3.sqlite3_exec
-import platform.sqlite3.sqlite3_open
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /** The native reader against the system SQLite, as the app runs it. */
 @OptIn(ExperimentalForeignApi::class)

@@ -2,9 +2,19 @@ package com.yet1other.bit.database.driver
 
 import cnames.structs.sqlite3
 import cnames.structs.sqlite3_stmt
+import co.touchlab.sqliter.sqlite3.SQLITE_OK
+import co.touchlab.sqliter.sqlite3.SQLITE_OPEN_READONLY
+import co.touchlab.sqliter.sqlite3.SQLITE_ROW
+import co.touchlab.sqliter.sqlite3.sqlite3_close_v2
+import co.touchlab.sqliter.sqlite3.sqlite3_column_int64
+import co.touchlab.sqliter.sqlite3.sqlite3_finalize
+import co.touchlab.sqliter.sqlite3.sqlite3_open_v2
+import co.touchlab.sqliter.sqlite3.sqlite3_prepare_v2
+import co.touchlab.sqliter.sqlite3.sqlite3_step
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.cstr
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
@@ -12,15 +22,6 @@ import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
-import platform.sqlite3.SQLITE_OK
-import platform.sqlite3.SQLITE_OPEN_READONLY
-import platform.sqlite3.SQLITE_ROW
-import platform.sqlite3.sqlite3_close_v2
-import platform.sqlite3.sqlite3_column_int64
-import platform.sqlite3.sqlite3_finalize
-import platform.sqlite3.sqlite3_open_v2
-import platform.sqlite3.sqlite3_prepare_v2
-import platform.sqlite3.sqlite3_step
 
 /**
  * Reads the schema version of the app's database before [nativeDatabaseDriverFactory] opens it. Once per launch,
@@ -38,9 +39,9 @@ internal fun nativeDatabasePath(): String {
 }
 
 /**
- * The system SQLite directly, not sqliter: its connections always open read-write with CREATE, set the journal mode
- * and run the version check that throws on a newer file. This one is read-only, so it neither creates the file nor
- * checkpoints the WAL on close.
+ * The SQLite C API through sqliter's own bindings (Kotlin/Native ships none for iOS), not sqliter's connections: those
+ * always open read-write with CREATE, set the journal mode and run the version check that throws on a newer file.
+ * This one is read-only, so it neither creates the file nor checkpoints the WAL on close.
  */
 @OptIn(ExperimentalForeignApi::class)
 internal fun readStoredVersion(path: String): StoredVersion {
@@ -50,7 +51,7 @@ internal fun readStoredVersion(path: String): StoredVersion {
         try {
             if (sqlite3_open_v2(path, db.ptr, SQLITE_OPEN_READONLY, null) != SQLITE_OK) return@memScoped StoredVersion.Unreadable
             val statement = alloc<CPointerVar<sqlite3_stmt>>()
-            if (sqlite3_prepare_v2(db.value, "PRAGMA user_version", -1, statement.ptr, null) != SQLITE_OK) {
+            if (sqlite3_prepare_v2(db.value, "PRAGMA user_version".cstr, -1, statement.ptr, null) != SQLITE_OK) {
                 return@memScoped StoredVersion.Unreadable
             }
             try {
