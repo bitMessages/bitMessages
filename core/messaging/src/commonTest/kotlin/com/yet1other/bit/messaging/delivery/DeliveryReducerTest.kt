@@ -232,14 +232,72 @@ class DeliveryReducerTest {
     }
 
     @Test
-    fun noAckIn30SecondsSendsAgainWhileThePathExists() {
+    fun noAckIn30SecondsSendsAgainWithBackoffWhileThePathExists() {
         val r = written()
         r.on(DeliveryEvent.HopAcked(listOf(101))).take()
 
-        r.on(DeliveryEvent.Timer(DeliveryTimer.AckTimeout(id(1))))
+        for (wait in listOf(5_000L, 15_000L, 60_000L, 300_000L, 300_000L)) {
+            r.on(DeliveryEvent.Timer(DeliveryTimer.AckTimeout(id(1))))
+            assertEquals(DeliveryStatus.Queued, r.status(id(1)))
+            assertEquals(
+                listOf(
+                    DeliveryEffect.Persist(id(1), DeliveryStatus.Queued),
+                    DeliveryEffect.StartTimer(DeliveryTimer.Retry(id(1)), wait),
+                ),
+                r.take(),
+            )
+            r.resend(1)
+        }
 
-        assertEquals(DeliveryStatus.Sending, r.status(id(1)))
+        // A reachability change starts the backoff again, also for an entry that is Sent at that moment.
+        r.on(DeliveryEvent.Reachable(emptySet()), DeliveryEvent.Reachable(setOf(sam))).take()
+        r.on(DeliveryEvent.Timer(DeliveryTimer.AckTimeout(id(1))))
+        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.Retry(id(1)), 5_000) in r.take())
+        // And it releases one that waits for its backoff.
+        r.on(DeliveryEvent.Reachable(emptySet()), DeliveryEvent.Reachable(setOf(sam)))
         assertTrue(DeliveryEffect.Transmit(id(1), sam) in r.take())
+    }
+
+    /** The retry timer of entry [n] fires, and the peer hop-acks the new attempt. */
+    private fun Run.resend(n: Int) {
+        on(DeliveryEvent.Timer(DeliveryTimer.Retry(id(n))))
+        assertTrue(DeliveryEffect.Transmit(id(n), sam) in take(), "entry $n goes again")
+        hopAck(n)
+    }
+
+    private fun Run.hopAck(n: Int) {
+        val packet = 1_000L * n + state.entries.getValue(id(n)).attempts
+        on(DeliveryEvent.Transmitted(id(n), sent(packet)), DeliveryEvent.HopAcked(listOf(packet)))
+        take()
+    }
+
+    private fun Run.transmits() = take().filterIsInstance<DeliveryEffect.Transmit>().map { it.id }
+
+    @Test
+    fun entriesThePeerNeverAcksLeaveMostOfTheWindowToNewerOnes() {
+        val r = run().on(DeliveryEvent.Reachable(setOf(sam)))
+        (1..16).forEach { r.on(DeliveryEvent.Enqueued(id(it), sam)); r.hopAck(it) }
+        (17..40).forEach { r.on(DeliveryEvent.Enqueued(id(it), sam)) }
+        assertEquals(emptyList(), r.transmits(), "the window is full")
+
+        val sentInOrder = (1..16).flatMap { r.on(DeliveryEvent.Timer(DeliveryTimer.AckTimeout(id(it)))).transmits() }
+        assertEquals((17..32).map(::id), sentInOrder, "every slot goes to the next text, in their order")
+        (17..32).forEach { r.hopAck(it) }
+        (1..16).forEach { r.on(DeliveryEvent.Timer(DeliveryTimer.Retry(id(it)))) }
+        assertEquals(emptyList(), r.transmits())
+
+        r.on(DeliveryEvent.Acked((17..32).map(::id), sam))
+        assertEquals((1..4).map(::id) + (33..40).map(::id), r.transmits(), "four overdue entries and every newer one")
+
+        r.on(DeliveryEvent.Enqueued(id(41), sam))
+        assertEquals(listOf(id(41)), r.transmits(), "at once")
+
+        r.on(DeliveryEvent.SessionEstablished(sam, epoch = 0), DeliveryEvent.Reachable(emptySet()), DeliveryEvent.Reachable(setOf(sam)))
+        assertEquals(emptyList(), r.transmits(), "a new session does not give them the whole window again")
+
+        r.hopAck(1)
+        r.on(DeliveryEvent.Timer(DeliveryTimer.AckTimeout(id(1))))
+        assertEquals(listOf(id(5)), r.transmits(), "the slot of one that waits goes to the next overdue entry")
     }
 
     @Test
@@ -252,6 +310,10 @@ class DeliveryReducerTest {
 
         assertEquals(DeliveryStatus.Queued, r.status(id(1)))
         assertEquals(listOf(DeliveryEffect.Persist(id(1), DeliveryStatus.Queued)), r.take())
+
+        r.on(DeliveryEvent.Reachable(setOf(sam)))
+        assertTrue(DeliveryEffect.Transmit(id(1), sam) in r.take(), "no backoff: no path explains the missing ack")
+        assertEquals(false, r.state.entries.getValue(id(1)).overdue)
     }
 
     @Test

@@ -50,6 +50,12 @@
 - 2026-12-12 (M3 1.3): `isKnownPeer` = the user sent a message in the private chat (`KnownPeers`). Contacts and
   verified keys have no storage yet. It reads `ChatDao.peersUserWroteTo()` (a mark on the chat) at start, so deleting
   the messages does not forget the peer. Announce pins live in memory only: the `PeerId` is a hash of the keys.
+- 2026-12-13: a missed DELIVERY_ACK (30 s, with a path) waits 5 s, 15 s, 60 s, then 5 min before the resend
+  (`Delivery.ackTimeouts`; a reachability change or a new session starts it again). After one, the entry is `overdue`
+  until acked: overdue entries share 4 of the 16 window slots per peer, so they cannot keep newer texts out. A timeout
+  without a path counts for nothing. The first attempt still uses the full window: 16 entries never acked delay a new
+  text by up to 30 s once (and once after a restart, the state is in memory only). "Retry now" does not exist yet (M4):
+  it must clear `held` and `ackTimeouts`, not `overdue`.
 
 ## Pitfalls
 - CryptoKit signs Ed25519 with randomness: a known-answer test can compare signature bytes only on the JVM. Verify the

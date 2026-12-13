@@ -521,4 +521,40 @@ class TwoNodeSimTest {
         awaitUntil("long text delivered") { p.a.sentStatus()[long] == "DELIVERED" }
         assertEquals(listOf(long), p.b.received())
     }
+
+    /** PR 6 review, finding 1: 16 such entries held the whole window for good, resent every 30 s each. */
+    @Test
+    fun sixteenEventsThePeerNeverAcksDoNotKeepTextsOut() = runTest(timeout = 10.minutes) {
+        val p = pair(seed = 12)
+        linked(p)
+        val chat = p.a.chatWith(p.b)
+        val targets = (1..16).map { p.a.send(chat, "target $it") }
+        awaitUntil("delivered") { p.a.runtime.diagnostics().openDeliveries == 0 }
+        p.a.kill()
+        targets.forEachIndexed { i, target -> p.a.storeUnreadableEvent(target, i) }
+        p.a.start()
+        linked(p)
+        awaitUntil("the events are out", maxMs = 10_000) { p.a.runtime.diagnostics().openDeliveries == 16 }
+
+        suspend fun textTakes(text: String): Long {
+            val at = testScheduler.currentTime
+            p.a.send(chat, text)
+            awaitUntil("$text delivered", maxMs = 60_000, stepMs = 100) { p.a.sentStatus()[text] == "DELIVERED" }
+            return testScheduler.currentTime - at
+        }
+        // Their first attempt fills the window, as 16 fresh texts would: at most one ack timeout.
+        val first = textTakes("at once")
+        assertTrue(first <= 32_000, "took $first ms")
+
+        var packets = 0
+        p.b.tamper = { packets++; it }
+        val later = (1..60).map { minute ->
+            advanceTimeBy(60_000)
+            textTakes("minute $minute")
+        }
+        println("16 events never acked: first text $first ms, later ones at most ${later.max()} ms, $packets packets at B in 1 h")
+        assertTrue(later.max() <= 2_000, "took $later ms")
+        assertTrue(packets < 600, "$packets packets in an hour: 60 texts and the events with their backoff")
+        assertEquals(16, p.a.runtime.diagnostics().openDeliveries, "never Delivered without an ack")
+    }
 }
