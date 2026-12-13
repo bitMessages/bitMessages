@@ -78,6 +78,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -87,6 +88,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.lerp
@@ -165,7 +167,9 @@ internal object FloatingTabBarDefaults {
  * Hides the [FloatingTabBar] on downward scroll and shows it again (design N6, "Scroll"): it hides after 24 dp of
  * downward scroll and shows on any upward scroll, at the top of the list, on tab change and when focus enters the
  * bar. A list that fits the screen never scrolls, so the bar stays. Attach [nestedScroll] above the tab content.
- * [keepVisible] (screen reader on) overrides everything.
+ * [keepVisible] (screen reader on) overrides everything. While [pinned] (search open, the bar holds the field and
+ * its Close button) scrolling never hides the bar, and unpinning shows it again, so closing search over a short
+ * list that cannot scroll never leaves the tabs off screen.
  */
 @Stable
 internal class FloatingTabBarState(private val hideAfterPx: Float) {
@@ -175,7 +179,18 @@ internal class FloatingTabBarState(private val hideAfterPx: Float) {
     /** Set while a screen reader runs: the bar never hides then. */
     var keepVisible by mutableStateOf(false)
 
-    val visible: Boolean get() = keepVisible || !scrolledAway
+    private var pinnedState by mutableStateOf(false)
+
+    /** Set while search is open in the bar: scrolling the results leaves the bar where it is. */
+    var pinned: Boolean
+        get() = pinnedState
+        set(value) {
+            if (pinnedState == value) return
+            pinnedState = value
+            show()
+        }
+
+    val visible: Boolean get() = keepVisible || pinnedState || !scrolledAway
 
     fun show() {
         downward = 0f
@@ -188,6 +203,7 @@ internal class FloatingTabBarState(private val hideAfterPx: Float) {
 
     val nestedScroll: NestedScrollConnection = object : NestedScrollConnection {
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+            if (pinnedState) return Offset.Zero
             when {
                 consumed.y < 0f -> {
                     downward += -consumed.y
@@ -249,7 +265,7 @@ internal fun FloatingTabBar(
     val keyboardUp = WindowInsets.ime.getBottom(density) > 0
     // Open search rides on the keyboard; otherwise the keyboard hides the bar.
     val shown = state.visible && (searchOpen || !keyboardUp)
-    LaunchedEffect(searchOpen) { if (searchOpen) state.show() }
+    LaunchedEffect(searchOpen) { state.pinned = searchOpen }
 
     val navInset = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
     val bottomInset = if (searchOpen) navInset.union(WindowInsets.ime.only(WindowInsetsSides.Bottom)) else navInset
@@ -352,8 +368,12 @@ private fun TabBarRow(
     val slotPx = with(density) { FloatingTabBarDefaults.SlotWidth.toPx() }
     val pillPx = with(density) { FloatingTabBarDefaults.PillWidth.toPx() }
     val widthPx = slotPx * tabs.size
+    // The pill, the press layer and the bubble run in start-relative px, like the Row; touches come in from the
+    // left edge, so a right-to-left layout turns them round first.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     fun centerOf(index: Int) = slotPx * index + slotPx / 2f
-    fun nearest(x: Float) = (x / slotPx).toInt().coerceIn(0, tabs.lastIndex)
+    fun fromStart(x: Float) = fromStartEdge(x, widthPx, rtl)
+    fun nearest(x: Float) = tabIndexAt(x, slotPx, tabs.size)
 
     val pill = remember { PillState() }
     val currentSelected by rememberUpdatedState(selectedIndex)
@@ -377,11 +397,11 @@ private fun TabBarRow(
         if (index != currentSelected) currentOnSelect(index)
     }
 
-    val gestures = Modifier.pointerInput(tabs.size, slotPx) {
+    val gestures = Modifier.pointerInput(tabs.size, slotPx, rtl) {
         coroutineScope {
             awaitEachGesture {
                 val down = awaitFirstDown()
-                val start = nearest(down.position.x)
+                val start = nearest(fromStart(down.position.x))
                 pressedIndex = start
                 var held = false
                 val hold: Job = launch {
@@ -408,12 +428,13 @@ private fun TabBarRow(
                     }
                     return@awaitEachGesture
                 }
-                lensIndex = nearest(slide.position.x)
+                val slideX = fromStart(slide.position.x)
+                lensIndex = nearest(slideX)
                 bubble.targetState = true
-                launch { pill.lens(slide.position.x.coerceIn(centerOf(0), centerOf(tabs.lastIndex)), pillPx, motion) }
+                launch { pill.lens(slideX.coerceIn(centerOf(0), centerOf(tabs.lastIndex)), pillPx, motion) }
                 drag(slide.id) { change ->
                     change.consume()
-                    val x = change.position.x.coerceIn(centerOf(0), centerOf(tabs.lastIndex))
+                    val x = fromStart(change.position.x).coerceIn(centerOf(0), centerOf(tabs.lastIndex))
                     launch { pill.follow(x, pillPx) }
                     val over = nearest(x)
                     if (over != lensIndex) {
@@ -477,8 +498,9 @@ private fun TabBarRow(
                     foldLayer = {
                         val f = fold()
                         if (index == selectedIndex) {
-                            // The selected icon slides into the 48 dp circle at the bar's left end.
-                            translationX = (FoldedCenter.toPx() - centerOf(index)) * f
+                            // The selected icon slides into the 48 dp circle at the bar's start.
+                            val towardStart = (FoldedCenter.toPx() - centerOf(index)) * f
+                            translationX = if (rtl) -towardStart else towardStart
                         } else {
                             alpha = (1f - f * 2f).coerceAtLeast(0f)
                         }
@@ -498,6 +520,13 @@ private fun TabBarRow(
 }
 
 private const val UnselectedIconAlpha = 0.55f
+
+/** A touch's x, which always counts from the left edge, as px from the bar's start edge ([rtl]: the right one). */
+internal fun fromStartEdge(touchX: Float, widthPx: Float, rtl: Boolean): Float = if (rtl) widthPx - touchX else touchX
+
+/** The tab under [xFromStart] px, counted from the bar's inner start edge, [slotPx] per tab. */
+internal fun tabIndexAt(xFromStart: Float, slotPx: Float, count: Int): Int =
+    (xFromStart / slotPx).toInt().coerceIn(0, count - 1)
 
 /**
  * Where the pill is: its two edges in px from the bar's inner start, and how far it has turned into the lens
@@ -593,7 +622,8 @@ private fun GlassPill(
     Box(
         Modifier
             .layout { measurable, _ ->
-                // Folded (search open), the pill is the 48 dp circle at the bar's left end.
+                // Folded (search open), the pill is the 48 dp circle at the bar's start. Edges count from the start,
+                // so the pill is placed relative: mirrored in a right-to-left layout.
                 val f = fold()
                 val left = lerp(pill.left.value, -FloatingTabBarDefaults.Padding.toPx(), f)
                 val right = lerp(pill.right.value, FoldedRight.toPx(), f)
@@ -601,7 +631,7 @@ private fun GlassPill(
                 val height = lerp(FloatingTabBarDefaults.PillHeight.toPx(), FoldedSize.toPx(), f).roundToInt()
                 val top = lerp(pillTop.toPx(), FoldedTop.toPx(), f).roundToInt()
                 val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(width, height))
-                layout(width, height) { placeable.place(left.roundToInt(), top) }
+                layout(width, height) { placeable.placeRelative(left.roundToInt(), top) }
             }
             .graphicsLayer {
                 val t = pill.lens.value
@@ -797,7 +827,7 @@ private fun NameBubble(visibleState: MutableTransitionState<Boolean>, label: Str
                 layout(0, 0) {
                     val x = (centerX() - placeable.width / 2f).roundToInt()
                     val y = (lensTop - 10.dp).roundToPx() - placeable.height
-                    placeable.place(x, y)
+                    placeable.placeRelative(x, y)
                 }
             },
     ) {

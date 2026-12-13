@@ -91,7 +91,7 @@ internal object BarSearchDefaults {
 }
 
 /**
- * The bar's search slot: the closed glass circle ([fold] 0) or the field ([fold] 1), right edge fixed, width
+ * The bar's search slot: the closed glass circle ([fold] 0) or the field ([fold] 1), end edge fixed, width
  * 48 to 296 dp in between. [fieldAlpha] dims the field under reduce motion, where the back gesture is opacity only.
  */
 @Composable
@@ -123,13 +123,14 @@ internal fun BarSearchSlot(
                 onQueryChange = search.onQueryChange,
                 onSubmit = search.onSubmit,
                 onClose = search.onClose,
-                // Laid out at full width and clipped by the slot, so the field is revealed right to left.
+                // Laid out at full width and clipped by the slot, so the field is revealed from its end edge
+                // (right to left, mirrored in a right-to-left layout).
                 modifier = Modifier
                     .layout { measurable, constraints ->
                         val width = BarSearchDefaults.FieldWidth.roundToPx()
                         val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
                         layout(constraints.maxWidth, constraints.maxHeight) {
-                            placeable.place(constraints.maxWidth - width, 0)
+                            placeable.placeRelative(constraints.maxWidth - width, 0)
                         }
                     }
                     .graphicsLayer { alpha = fieldAlpha() },

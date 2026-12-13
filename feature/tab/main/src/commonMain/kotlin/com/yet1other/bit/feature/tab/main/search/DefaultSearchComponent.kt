@@ -45,7 +45,7 @@ internal class DefaultSearchComponent(
         backHandler.register(back)
         model.subscribe { back.isEnabled = it.active }
         stateKeeper.register(SAVED_KEY, SearchStore.Saved.serializer()) {
-            store.state.let { SearchStore.Saved(it.active, it.query) }
+            store.state.let { SearchStore.Saved(it.active) }
         }
     }
 
@@ -77,7 +77,9 @@ internal class DefaultSearchComponent(
     }
 
     private companion object {
-        const val SAVED_KEY = "search"
+        // Not "search": builds up to #7 saved {active, query} there, and Essenty's Json rejects the unknown key, so
+        // reading that entry as Saved(active) would throw on the first start after an update.
+        const val SAVED_KEY = "search.open"
     }
 }
 

@@ -131,15 +131,16 @@ class SearchStoreTest {
     }
 
     @Test
-    fun aRestoredSearchComesBackOpenWithItsResults() {
+    fun aRestoredSearchComesBackOpenAndEmpty() {
         val restored = SearchStoreFactory(DefaultStoreFactory(), repository)
-            .create(recents, SearchStore.Saved(active = true, query = "sa"))
+            .create(recents, SearchStore.Saved(active = true))
         dispatcher.scheduler.advanceTimeBy(SearchStore.DEBOUNCE_MILLIS + 1)
         dispatcher.scheduler.runCurrent()
 
         val restoredModel = restored.state.toModel(SearchComponent.Origin.Chats)
         assertTrue(restoredModel.active)
-        assertEquals("sa", restoredModel.results?.query)
+        assertEquals("", restoredModel.query)
+        assertNull(restoredModel.results)
     }
 
     @Test

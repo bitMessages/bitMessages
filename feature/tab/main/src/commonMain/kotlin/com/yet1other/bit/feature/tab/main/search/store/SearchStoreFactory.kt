@@ -18,17 +18,14 @@ internal class SearchStoreFactory(
     private val chats: ChatRepository,
 ) {
     fun create(recents: RecentSearches, saved: SearchStore.Saved? = null): SearchStore {
-        val restored = saved?.takeIf { it.active }
-        val actions = listOfNotNull(
+        val actions = listOf(
             SearchStore.Action.ObserveChats,
             SearchStore.Action.ObserveRecents,
-            restored?.query?.takeIf { it.isNotBlank() }?.let { SearchStore.Action.Restore(it) },
         )
         return object : SearchStore, Store<SearchStore.Intent, SearchStore.State, Nothing> by storeFactory.create(
             name = "SearchStore",
             initialState = SearchStore.State(
-                active = restored != null,
-                query = restored?.query.orEmpty(),
+                active = saved?.active == true,
                 recents = recents.items.value,
             ),
             bootstrapper = SimpleBootstrapper(*actions.toTypedArray()),
@@ -50,8 +47,6 @@ internal class SearchStoreFactory(
 
                 SearchStore.Action.ObserveRecents ->
                     scope.launch { recents.items.collect { dispatch(SearchStore.Msg.RecentsLoaded(it)) } }
-
-                is SearchStore.Action.Restore -> dispatch(SearchStore.Msg.Searched(action.query.trim()))
             }
         }
 
