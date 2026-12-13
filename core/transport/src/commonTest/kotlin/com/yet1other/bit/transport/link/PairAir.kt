@@ -47,6 +47,9 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
     /** One-way delay of every write. */
     var latencyMs = 10L
 
+    /** The connection is up and takes writes, but nothing arrives on either side (the PR #5 run, observation 2). */
+    var stalled = false
+
     val central = Radio("central", isCentral = true)
     val peripheral = Radio("peripheral", isCentral = false)
     private var connection: Connection? = null
@@ -69,6 +72,12 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
 
         /** False = an iOS peripheral: not told when its central's connection drops. */
         var toldOfCentralDisconnect = true
+
+        /** Time one write takes. */
+        var writeMs = 8L
+
+        /** Time the radio takes to report a write done after its segment left. */
+        var reportMs = 0L
         private var advertising = false
         private var scan: Job? = null
         private val segment = 182
@@ -143,7 +152,7 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
         }
 
         override suspend fun write(ref: RadioDeviceRef, segment: ByteArray): WriteResult {
-            delay(8) // one connection event per write
+            delay(writeMs) // one connection event per write
             val c = connection?.takeIf { it.open }
                 ?: return if (!isCentral && !toldOfCentralDisconnect) WriteResult.Sent else WriteResult.Disconnected
             val arrival: Long
@@ -155,7 +164,7 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
             val bytes = segment.copyOf()
             scope.launch {
                 delay(arrival - now())
-                if (!c.open) return@launch
+                if (!c.open || stalled) return@launch
                 if (isCentral) {
                     if (!c.peripheralReported) {
                         // Blue Falcon re-tracks a session that writes again (BlueFalconRadio.deliver).
@@ -167,6 +176,7 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
                     central.deliver(RadioEvent.SegmentReceived(remoteRef, bytes))
                 }
             }
+            delay(reportMs)
             return WriteResult.Sent
         }
     }

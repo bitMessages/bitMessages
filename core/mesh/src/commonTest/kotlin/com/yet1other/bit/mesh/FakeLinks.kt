@@ -50,6 +50,12 @@ class FakeLinks(self: PeerId) : LinkManager {
         return SendResult.Queued
     }
 
+    /** Packet ids whose hop ack the router asked the link to watch for, in order. */
+    val awaitedAcks = mutableListOf<Long>()
+
+    override fun sendAwaitingHopAck(link: LinkId, frame: ByteArray, packetId: Long, onWritten: (() -> Unit)?): SendResult =
+        send(link, Channel.Mesh, frame, TrafficClass.Directed, onWritten).also { if (it == SendResult.Queued) awaitedAcks += packetId }
+
     /** Links whose queue answers QueueFull. */
     var full: Set<LinkId> = emptySet()
 
