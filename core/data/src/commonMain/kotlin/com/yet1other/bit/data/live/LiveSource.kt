@@ -11,13 +11,15 @@ import kotlinx.coroutines.flow.emptyFlow
  * cycle). Until then [NoLiveSource] is bound: never in an area, nothing received, nothing sent.
  *
  * What the repository expects from an implementation:
- * - [events] is ONE stream in arrival order: in-area changes and the packets received under them, so a message of
- *   a peer comes after the [LiveEvent.AreaChanged] that counts that peer. The repository records only from it.
+ * - [events] is ONE stream in arrival order. A message comes after the [LiveEvent.AreaChanged] that counts its
+ *   sender, except when the sender has no Ready link any more or is not a neighbor: then it may not be counted. A
+ *   peer leaves the count 10 s after its last Ready link closed; a link back within that gives no event.
  * - [events] carries only packets whose signature checked out against the sender's announced signing key, inside
  *   the 15-minute window, after dedup; never this phone's own broadcasts.
- * - [events] suspends its producer when the collector is busy and never drops an event: a dropped
- *   [LiveEvent.AreaChanged] leaves the count wrong until the next change, a dropped packet is lost. So no
- *   `SharedFlow` with `BufferOverflow.DROP_OLDEST`/`DROP_LATEST`, no `conflate`.
+ * - A busy collector never holds up the mesh. At most 256 texts wait, 32 per sender; a new text over that is dropped
+ *   and counted. [LiveEvent.AreaChanged] and [LiveEvent.Joined] are not dropped; past 256 waiting, the comings and
+ *   goings of one peer between two texts are merged to their result. The adapter adds no buffer, `conflate` or
+ *   `DROP_*`.
  * - [LiveRecording.start] collects [events] undispatched, so it is subscribed when it returns, before the mesh
  *   starts. That holds only if nothing between the hot source and the collect launches a coroutine: no `buffer`,
  *   `flowOn`, `channelFlow` or `shareIn` with a lazy start in the adapter (re-review R3). Plain `map`/`filter` over a
