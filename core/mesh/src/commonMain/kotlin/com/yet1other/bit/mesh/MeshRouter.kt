@@ -241,7 +241,7 @@ data class MeshCounters(
     val relayNoRouteDrops: Long = 0,
     val relayFileDrops: Long = 0,
     val relayQueueDrops: Long = 0,
-    /** The same: the neighbor, or the sender on that link, is over its [RelayLimits] share. */
+    /** The same: the neighbor, or the sender behind that neighbor, is over its [RelayLimits] share. */
     val relayNeighborLimitDrops: Long = 0,
     val relaySenderLimitDrops: Long = 0,
 )

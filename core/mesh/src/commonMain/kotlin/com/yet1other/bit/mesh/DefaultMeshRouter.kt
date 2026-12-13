@@ -142,7 +142,7 @@ class DefaultMeshRouter(
                 broadcastSeen.leftRange(left.filterTo(HashSet()) { !inRange(it) })
                 before = now
                 lastAnswer.keys.retainAll(ready.keys)
-                relay.onLinks(ready.keys)
+                relay.onLinks(ready.values)
             }
         }
         scope.launch { links.hopAcks.collect { relay.onHopAck(it) } }
