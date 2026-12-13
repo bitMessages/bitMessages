@@ -7,6 +7,7 @@ import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback
 import com.arkivanov.essenty.lifecycle.ApplicationLifecycle
 import com.yet1other.bit.transport.ble.appleBleRadio
 import com.yet1other.bit.ui.App
+import com.yet1other.bit.ui.DatabaseNewerApp
 import platform.Foundation.NSCoder
 import platform.UIKit.UIViewController
 
@@ -15,7 +16,8 @@ import platform.UIKit.UIViewController
  * (ApplicationLifecycle, ComposeUIViewController); the graph, root and state live in `AppRoot` (nativeMain).
  */
 class IosApp {
-    private val appRoot = AppRoot(ApplicationLifecycle(), appleBleRadio(), IosBluetoothAccess())
+    // The radio and Bluetooth access are made only if the database can be opened (package A).
+    private val appRoot = AppRoot(ApplicationLifecycle(), radio = { appleBleRadio() }, bluetooth = { IosBluetoothAccess() })
 
     /** `application(_:didFinishLaunchingWithOptions:)` */
     fun start() = appRoot.start()
@@ -29,15 +31,22 @@ class IosApp {
     /** `application(_:shouldRestoreSecureApplicationState:)`, called before the UI exists. */
     fun restoreState(coder: NSCoder) = appRoot.restoreState(coder)
 
-    /** The swipe from the leading edge is iOS's back: it drives the root's back dispatcher, no icon. */
+    /**
+     * The swipe from the leading edge is iOS's back: it drives the root's back dispatcher, no icon. Over a database
+     * from a newer build, only the screen that says so.
+     */
     fun mainViewController(): UIViewController = ComposeUIViewController {
-        PredictiveBackGestureOverlay(
-            backDispatcher = appRoot.backDispatcher,
-            backIcon = null,
-            endEdgeEnabled = false,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            App(appRoot.component)
+        if (appRoot.databaseNewer) {
+            DatabaseNewerApp()
+        } else {
+            PredictiveBackGestureOverlay(
+                backDispatcher = appRoot.backDispatcher,
+                backIcon = null,
+                endEdgeEnabled = false,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                App(appRoot.component)
+            }
         }
     }
 }
