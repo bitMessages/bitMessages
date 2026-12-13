@@ -68,6 +68,12 @@ class DefaultLinkManager(
     private val clock: MonotonicClock,
     private val random: RandomBytes,
     private val limits: LinkLimits = LinkLimits(),
+    /**
+     * How many links we open as central. The app keeps the default, one, until the duplicate-close fix and its phone
+     * test (m3-phase3-plan, decision 2). `peripheral` is not enforced: after a lost hang-up the radio may still count
+     * a dead session (iOS tells a peripheral nothing), so refusing at the limit would lock the neighbor out for 45 s.
+     */
+    budget: LinkBudget = LinkBudget(),
 ) : LinkManager {
 
     private val timers = Timers<LinkTimer>(scope, clock) { offer(LinkEvent.Timer(it, clock.nowMs())) }
@@ -92,7 +98,7 @@ class DefaultLinkManager(
 
     private val owner = ActorStateOwner(
         scope = scope,
-        initial = LinkManagerState(self = self),
+        initial = LinkManagerState(self = self, budget = budget),
         reducer = linkUpRecorder.recording(LinkReducer()),
         onDrop = { Log.w(TAG, "inbox full, dropped ${it::class.simpleName}") },
         interpret = ::interpret,
