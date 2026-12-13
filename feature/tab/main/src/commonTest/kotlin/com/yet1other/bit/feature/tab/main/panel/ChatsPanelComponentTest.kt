@@ -204,4 +204,18 @@ class ChatsPanelComponentTest {
         assertEquals(ChatId(4), panel.chat())
         assertTrue(panel.search.model.value.active)
     }
+
+    @Test
+    fun searchWorksBesideTheLiveAreaAndAResultTakesItsPlace() {
+        val panel = panel()
+        panel.setMode(ChildPanelsMode.DUAL)
+        panel.openLiveArea()
+        assertTrue(panel.live())
+
+        panel.search.onOpen()
+        assertTrue(panel.live(), "opening search leaves the Live area open")
+        panel.search.onResultClicked(ChatId(4))
+
+        assertEquals(ChatId(4), panel.chat())
+    }
 }
