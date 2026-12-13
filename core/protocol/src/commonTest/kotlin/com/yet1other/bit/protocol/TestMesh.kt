@@ -13,6 +13,7 @@ import com.yet1other.bit.mesh.BroadcastResult
 import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshSendResult
+import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.ReceivedBroadcast
 import com.yet1other.bit.mesh.ReceivedPacket
 import com.yet1other.bit.mesh.wire.Announce
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -54,6 +56,17 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
 
     /** Every packet this side sent, in order. */
     val sent = mutableListOf<ReceivedPacket>()
+
+    /** The same for every recipient, also one that is not [other]: those packets go nowhere. */
+    val sentTo = mutableListOf<Pair<PeerId, ReceivedPacket>>()
+
+    /** The relay a packet for a peer without a link goes to; null = no route. */
+    var relay: LinkId? = LinkId(99)
+
+    /** What the peer directory says. A Ready link counts as Nearby without an entry here. */
+    val reachability = MutableStateFlow<Map<PeerId, Reachability>>(emptyMap())
+
+    fun heardOf(peer: PeerId, how: Reachability = Reachability.ViaHops(2)) = reachability.update { it + (peer to how) }
 
     /** True = the packet is lost on the way. */
     var drop: (PacketType, ByteArray) -> Boolean = { _, _ -> false }
@@ -110,9 +123,11 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
 
     override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean): MeshSendResult {
         checkNonce(type, payload)
-        val link = links.value[to] ?: return MeshSendResult.NoRoute
+        val link = links.value[to] ?: relay ?: return MeshSendResult.NoRoute
         val id = PacketId(nextId++)
-        val packet = ReceivedPacket(type, self, id, 0, link, payload, 0)
+        val packet = ReceivedPacket(type, self, id, if (to in links.value) 0 else 2, link, payload, 0)
+        sentTo += to to packet
+        if (to != other.self) return MeshSendResult.Sent(listOf(id), link)
         sent += packet
         when {
             drop(type, payload) -> Unit
@@ -188,6 +203,7 @@ internal fun TestScope.sessionPair(
     fallbackMs: Long = SessionManager.FALLBACK_MS,
     capabilitiesA: PeerCapabilities = PeerCapabilities.SUPPORTED,
     capabilitiesB: PeerCapabilities = PeerCapabilities.SUPPORTED,
+    knownB: (PeerId) -> Boolean = { false },
     before: (FakeMesh, FakeMesh) -> Unit = { _, _ -> },
 ): SessionPair {
     val clock = MonotonicClock { testScheduler.currentTime }
@@ -200,7 +216,7 @@ internal fun TestScope.sessionPair(
     for (mesh in listOf(ma, mb)) mesh.onNonceReuse = { launch { fail("a key and nonce sealed twice") } }
     before(ma, mb)
     val sa = SessionManager(a, ma, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA)
-    val sb = SessionManager(b, mb, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesB)
+    val sb = SessionManager(b, mb, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesB, known = knownB)
     // BouncyCastle refuses to seal with the key and nonce that its shared cipher tried to open last. Here both sides
     // share one; a phone never opens with its own send key. So each failed open (a counter) is followed by another one.
     // That also hides real reuse from BouncyCastle; FakeMesh.checkNonce finds it.

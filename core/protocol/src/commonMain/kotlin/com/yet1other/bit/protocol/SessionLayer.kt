@@ -81,6 +81,8 @@ data class SessionCounters(
     val identityBindFailures: Long = 0,
     val replays: Long = 0,
     val openFailures: Long = 0,
+    /** Handshake packets dropped because their claimed sender, or all senders, cost too much work or memory. */
+    val handshakesLimited: Long = 0,
 )
 
 /** Builds the session layer of one runtime run, for the identity the vault returned. */

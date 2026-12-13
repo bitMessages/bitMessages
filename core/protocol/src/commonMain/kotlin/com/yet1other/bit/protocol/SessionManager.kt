@@ -51,11 +51,17 @@ class SessionManager(
     private val fallbackMs: Long = FALLBACK_MS,
     /** Sent in handshake messages 2 and 3. */
     private val ownCapabilities: PeerCapabilities = PeerCapabilities.SUPPORTED,
+    /** The user wrote to this peer: strangers never take its place. Any thread. */
+    private val known: (PeerId) -> Boolean = { false },
 ) : SessionLayer {
 
     private val self = PeerId.of(identity.peerId)
     private val commands = Channel<Command>(COMMAND_QUEUE)
-    private val sessions = HashMap<PeerId, PeerSession>()
+
+    /** Oldest first. Bounded: peers with a link, peers the user wrote to, and [MAX_STRANGERS] others. */
+    private val sessions = LinkedHashMap<PeerId, PeerSession>()
+    private var lastGeneration = 0
+    private val totals = HandshakeRoute.entries.associateWith { HandshakeLimits.total() }
     private val timers = Timers<SessionTimer>(scope, clock) { commands.trySend(Command.TimerFired(it)) }
     private val receivedFlow = MutableSharedFlow<InboundPayload>(extraBufferCapacity = 256)
     private val peersFlow = MutableSharedFlow<EstablishedPeer>(extraBufferCapacity = 64)
@@ -89,10 +95,13 @@ class SessionManager(
         return reply.await()
     }
 
-    private class PeerSession(val peer: PeerId) {
+    private class PeerSession(val peer: PeerId, var generation: Int) {
         /** The Ready link this session belongs to (M2: one hop). */
         var link: LinkId? = null
-        var generation = 0
+
+        /** A flood of relayed packets in the peer's name does not shut out the peer on its own link. */
+        val directLimits = HandshakeLimits.ofSender()
+        val relayedLimits = HandshakeLimits.ofSender()
 
         /** The handshake we started, while it waits for message 2. */
         var initiating: Initiating? = null
@@ -139,6 +148,7 @@ class SessionManager(
         val handshake: NoiseXxHandshake,
         val message1: ByteArray,
         val message2: ByteArray,
+        val direct: Boolean,
         val untilMs: Long,
         var answeredAtMs: Long,
     )
@@ -177,7 +187,7 @@ class SessionManager(
 
     private fun neighbors(links: Map<PeerId, LinkId>) {
         for ((peer, link) in links) {
-            val session = sessions.getOrPut(peer) { PeerSession(peer) }
+            val session = sessions.getOrPut(peer) { newSession(peer) }
             if (session.link == link) continue
             if (session.link != null) {
                 // Still connected, on another link: a duplicate link was closed, or the peer restarted and the loss of
@@ -205,8 +215,20 @@ class SessionManager(
         publishEstablished()
     }
 
+    private fun newSession(peer: PeerId) = PeerSession(peer, ++lastGeneration)
+
+    /** False = no place for another stranger: every one there has a session or a handshake that waits. */
+    private fun makeRoom(): Boolean {
+        val strangers = sessions.values.filter { it.link == null && !it.ownHandshake && !known(it.peer) }
+        if (strangers.size < MAX_STRANGERS) return true
+        val now = clock.nowMs()
+        val idle = strangers.firstOrNull { it.transport == null && it.responding.none { r -> r.untilMs > now } } ?: return false
+        sessions.remove(idle.peer)
+        return true
+    }
+
     private fun reset(session: PeerSession) {
-        session.generation++
+        session.generation = ++lastGeneration
         session.initiating = null
         session.unconfirmed = null
         session.responding.clear()
@@ -256,16 +278,20 @@ class SessionManager(
     private fun handshakePacket(packet: ReceivedPacket) {
         val bytes = packet.payload
         if (bytes.isEmpty()) return countBad()
-        val session = sessions.getOrPut(packet.sender) { PeerSession(packet.sender) }
+        val direct = packet.hops == 0 && mesh.neighborLinks.value[packet.sender] == packet.ingress
+        // Only a message 1 can make an entry, and only within the limits ([respond]).
+        val session = sessions[packet.sender]
+            ?: if (bytes[0].toInt() == STAGE_1) newSession(packet.sender) else return countBad()
         val message = bytes.copyOfRange(1, bytes.size)
         when (bytes[0].toInt()) {
             STAGE_1 -> {
                 // Both initiated: the lower PeerId (mine) stays initiator, they yield (§4.2).
                 if (session.ownHandshake && self < packet.sender) return
-                respond(session, message)
+                respond(session, message, direct)
             }
             STAGE_2 -> {
                 val handshake = session.initiating?.handshake?.copy() ?: return countBad()
+                if (!allowed(session, direct) { it.reads }) return
                 val read = handshake.readMessage(message) as? HandshakeStep.Read ?: return countBad()
                 val remote = handshake.remoteStaticKey ?: return failHandshake(session)
                 val proven = prove(packet.sender, remote, read) ?: return countFailure(identity = true)
@@ -280,12 +306,33 @@ class SessionManager(
                 session.unconfirmed = Unconfirmed(TransportCipher(result.keys), proven.inSession(result), written.message)
                 sendMessage3(session)
             }
-            STAGE_3 -> readMessage3(session, message)
+            STAGE_3 -> readMessage3(session, message, direct)
             else -> countBad()
         }
     }
 
-    private fun respond(session: PeerSession, message1: ByteArray) {
+    /** Takes one piece of work from the limits of the claimed sender and of everyone on that route. */
+    private fun allowed(session: PeerSession, direct: Boolean, limit: (HandshakeLimits) -> RateLimit): Boolean {
+        val route = when {
+            direct -> HandshakeRoute.Direct
+            session.transport != null || known(session.peer) -> HandshakeRoute.Known
+            else -> HandshakeRoute.Stranger
+        }
+        val limits = listOf(if (direct) session.directLimits else session.relayedLimits, totals.getValue(route)).map(limit)
+        val now = clock.nowMs()
+        if (!limits.all { it.allows(now) }) {
+            countLimited()
+            return false
+        }
+        limits.forEach { it.take(now) }
+        return true
+    }
+
+    private fun countLimited() {
+        countersFlow.update { it.copy(handshakesLimited = it.handshakesLimited + 1) }
+    }
+
+    private fun respond(session: PeerSession, message1: ByteArray, direct: Boolean) {
         val now = clock.nowMs()
         session.responding.removeAll { it.untilMs <= now }
         if (now < session.message3UntilMs && session.message1.contentEquals(message1)) return
@@ -297,10 +344,20 @@ class SessionManager(
         }
         val handshake = NoiseXxHandshake(NoiseRole.Responder, identity.noiseStatic, PROLOGUE)
         if (handshake.readMessage(message1) !is HandshakeStep.Read) return countBad()
+        if (!allowed(session, direct) { it.answers }) return
+        if (session.responding.size == MAX_RESPONDING) {
+            // A relayed message 1 never pushes out one that came over the peer's own link.
+            val oldest = session.responding.firstOrNull { !it.direct } ?: session.responding.first()
+            if (oldest.direct && !direct) return countLimited()
+            session.responding.remove(oldest)
+        }
         val written = handshake.writeMessage(ephemerals()) { h -> myPayload(h) }
         if (written !is HandshakeStep.Write) return countBad()
-        if (session.responding.size == MAX_RESPONDING) session.responding.removeFirst()
-        session.responding.addLast(Response(handshake, message1, written.message, now + HANDSHAKE_TIMEOUT_MS, now))
+        if (session.peer !in sessions) {
+            if (!direct && !known(session.peer) && !makeRoom()) return countLimited()
+            sessions[session.peer] = session
+        }
+        session.responding.addLast(Response(handshake, message1, written.message, direct, now + HANDSHAKE_TIMEOUT_MS, now))
         sendHandshake(session.peer, STAGE_2, written.message)
     }
 
@@ -311,8 +368,11 @@ class SessionManager(
         timers.start(SessionTimer.Message3(session.peer, session.generation), clock.nowMs() + (MESSAGE_3_MS shl unconfirmed.sent++))
     }
 
-    private fun readMessage3(session: PeerSession, message: ByteArray) {
-        if (clock.nowMs() < session.message3UntilMs && session.message3.contentEquals(message)) return confirm(session)
+    private fun readMessage3(session: PeerSession, message: ByteArray, direct: Boolean) {
+        val repeated = clock.nowMs() < session.message3UntilMs && session.message3.contentEquals(message)
+        if (!repeated && session.responding.isEmpty()) return countBad()
+        if (!allowed(session, direct) { it.reads }) return
+        if (repeated) return confirm(session)
         for ((index, response) in session.responding.withIndex()) {
             if (response.untilMs <= clock.nowMs()) continue
             val read = response.handshake.copy().readMessage(message) as? HandshakeStep.Read ?: continue
@@ -372,7 +432,9 @@ class SessionManager(
         session.establishedAtMs = clock.nowMs()
         session.failures = 0
         countersFlow.update { it.copy(handshakesCompleted = it.handshakesCompleted + 1) }
-        capabilitiesFlow.update { it + (peer.peer to peer.capabilities) }
+        capabilitiesFlow.update { all ->
+            (if (all.size < MAX_CAPABILITIES) all else all.filterKeys(sessions::containsKey)) + (peer.peer to peer.capabilities)
+        }
         peersFlow.tryEmit(peer)
         publishEstablished()
     }
@@ -512,6 +574,15 @@ class SessionManager(
 
         /** Handshakes of one peer that may wait for message 3 at the same time. */
         const val MAX_RESPONDING = 4
+
+        /**
+         * Peers without a link that the user never wrote to, with a session or a handshake that waits. When full, only
+         * idle ones make room: a stranger never takes a session from another one.
+         */
+        const val MAX_STRANGERS = 256
+
+        /** Above this, the capabilities of peers without a session are forgotten; the next handshake brings them back. */
+        private const val MAX_CAPABILITIES = 1_024
         const val PREVIOUS_KEYS_MS = 60_000L
         const val REKEY_MESSAGES = 1L shl 20
         const val REKEY_AFTER_MS = 24 * 60 * 60_000L
