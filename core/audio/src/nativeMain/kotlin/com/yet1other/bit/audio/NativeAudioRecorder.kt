@@ -100,7 +100,7 @@ internal class NativeAudioRecorder(private val player: NativeAudioPlayer) : Audi
         )
     }
 
-    private fun NSNotification?.number(key: String): Long? = when (val value = this?.userInfo?.get(key)) {
+    private fun NSNotification?.number(key: String?): Long? = when (val value = this?.userInfo?.get(key)) {
         is NSNumber -> value.longLongValue
         is Number -> value.toLong()
         else -> null
