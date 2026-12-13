@@ -200,6 +200,29 @@ class LiveSimTest {
     }
 
     @Test
+    fun aPeerStaysKnownWhenAllOwnMessagesToItAreDeleted() = runTest(timeout = 5.minutes) {
+        for (forEveryone in listOf(true, false)) {
+            val p = pair(seed = 9)
+            awaitUntil("session", maxMs = 60_000) { p.a.runtime.nearby.value.isNotEmpty() && p.b.runtime.nearby.value.isNotEmpty() }
+            val chat = p.a.chatWith(p.b)
+            val ids = listOf("one", "two").map { p.a.send(chat, it) }
+            awaitUntil("delivered") { p.a.sentStatus().values.toList() == listOf("DELIVERED", "DELIVERED") }
+            val peer = p.b.self
+
+            p.a.delete(*ids.toTypedArray(), forEveryone = forEveryone)
+            assertTrue(p.a.chatRows(chat).isEmpty(), "no own message left")
+            assertTrue(p.a.gate.isKnownPeer(peer))
+
+            p.a.kill()
+            p.a.start()
+            advanceTimeBy(1_000)
+            assertTrue(p.a.gate.isKnownPeer(peer), "after a restart (forEveryone=$forEveryone)")
+            p.a.kill()
+            p.b.kill()
+        }
+    }
+
+    @Test
     fun aHungLiveCollectorLeavesPrivateMessagesAndTheSilenceCheckWorking() = runTest(timeout = 5.minutes) {
         val p = pair(seed = 8)
         // In this air A, the first phone, links to both others; B and C do not link to each other.

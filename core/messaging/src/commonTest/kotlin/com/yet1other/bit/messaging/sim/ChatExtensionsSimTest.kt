@@ -69,6 +69,30 @@ class ChatExtensionsSimTest {
         assertEquals(0, p.a.owedAcks(p.b), "every event acked")
     }
 
+    /** A newer build's emoji: the set is applied without it and acked, and the sender is done (ADR-035 amendment). */
+    @Test
+    fun anUnknownEmojiIsLeftOutAndTheSetIsAcked() = runTest(timeout = 5.minutes) {
+        val p = linkedPair(seed = 112)
+        val atA = p.a.chatWith(p.b)
+        val atB = p.b.chatWith(p.a)
+        val targets = listOf("one", "two").map { p.a.send(atA, it) }
+        awaitUntil("delivered") { p.a.runtime.diagnostics().openDeliveries == 0 }
+        targets.forEach { p.b.react(it, "😂") }
+        awaitUntil("A has B's first sets") { p.a.reactions(atA) == listOf("peer:😂", "peer:😂") && p.b.runtime.diagnostics().openDeliveries == 0 }
+
+        p.b.kill()
+        p.b.storeReactions(targets[0], "👍", "new-emoji", "🔥")
+        p.b.storeReactions(targets[1], "new-emoji")
+        p.b.start()
+
+        awaitUntil("both sets acked", maxMs = 60_000) { p.a.reactions(atA) == listOf("peer:👍", "peer:🔥") && p.b.runtime.diagnostics().openDeliveries == 0 }
+        assertEquals(0, p.a.owedAcks(p.b))
+        val text = p.b.send(atB, "after them")
+        awaitUntil("a text goes", maxMs = 5_000) { p.b.sentStatus()["after them"] == "DELIVERED" }
+        p.a.react(text, "👍")
+        awaitUntil("and reactions work the other way", maxMs = 5_000) { "peer:👍" in p.b.reactions(atB) }
+    }
+
     @Test
     fun aPhoneWithoutReactionsIsNotSentThemUntilItUpdates() = runTest(timeout = 10.minutes) {
         val air = SimAir(backgroundScope, 103) { testScheduler.currentTime }
@@ -188,6 +212,8 @@ class ChatExtensionsSimTest {
         awaitUntil("both delivered") { p.a.sentStatus() == mapOf("one" to "DELIVERED", "two" to "DELIVERED") }
         advanceTimeBy(5_000)
         assertEquals(0, p.b.runtime.diagnostics().inbox.readsSent, "not read yet")
+        // A duplicate link closed at the start can leave one phone without its session for up to 5 s (see the next test).
+        awaitUntil("a session on both", maxMs = 10_000) { p.a.runtime.nearby.value.isNotEmpty() && p.b.runtime.nearby.value.isNotEmpty() }
 
         p.b.markRead(p.b.chatWith(p.a))
         awaitUntil("both read at A") { p.a.sentStatus() == mapOf("one" to "READ", "two" to "READ") }
@@ -195,6 +221,28 @@ class ChatExtensionsSimTest {
         p.b.markRead(p.b.chatWith(p.a))
         advanceTimeBy(5_000)
         assertEquals(1L, p.b.runtime.diagnostics().inbox.readsSent, "one READ; reading again with nothing new sends none")
+    }
+
+    /** B reads while A may have no session: a READ sealed for A's old session is lost and must go again in the new one. */
+    @Test
+    fun aReadSentWhileThePeerHasNoSessionStillArrives() = runTest(timeout = 5.minutes) {
+        for (waitMs in listOf(5_000L, 3_000L, 2_000L)) {
+            val p = linkedPair(seed = 105)
+            p.a.send(p.a.chatWith(p.b), "one")
+            p.a.send(p.a.chatWith(p.b), "two")
+            awaitUntil("delivered") { p.a.sentStatus() == mapOf("one" to "DELIVERED", "two" to "DELIVERED") }
+            advanceTimeBy(waitMs)
+
+            p.b.markRead(p.b.chatWith(p.a))
+            awaitUntil("read at A after $waitMs ms", maxMs = 15_000) { p.a.sentStatus() == mapOf("one" to "READ", "two" to "READ") }
+            awaitUntil("no longer owed", maxMs = 5_000) { p.b.owedRead(p.a) == null }
+            val sent = p.b.runtime.diagnostics().inbox.readsSent
+            p.b.markRead(p.b.chatWith(p.a))
+            advanceTimeBy(5_000)
+            assertEquals(sent, p.b.runtime.diagnostics().inbox.readsSent, "reading again with nothing new sends none")
+            p.a.kill()
+            p.b.kill()
+        }
     }
 
     @Test

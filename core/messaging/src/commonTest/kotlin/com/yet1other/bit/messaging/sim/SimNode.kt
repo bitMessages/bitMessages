@@ -10,6 +10,8 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.message.OwnReactions
+import com.yet1other.bit.database.message.OwnReactionsResult
 import com.yet1other.bit.mesh.AnnounceGate
 import com.yet1other.bit.mesh.DefaultMeshRouter
 import com.yet1other.bit.mesh.MeshRouter
@@ -17,12 +19,14 @@ import com.yet1other.bit.mesh.MeshRouterFactory
 import com.yet1other.bit.mesh.PacketSigner
 import com.yet1other.bit.mesh.PacketVerifier
 import com.yet1other.bit.mesh.ReceivedPacket
+import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.SendTextResult
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.SetReactionsResult
+import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
 import com.yet1other.bit.protocol.SessionLayerFactory
@@ -201,6 +205,27 @@ class SimNode(
     suspend fun react(target: MessageId, vararg emoji: String) {
         val result = runtime.setReactions(target, emoji.toList())
         check(result is SetReactionsResult.Committed) { "$name: $result" }
+    }
+
+    /**
+     * An event the peer opens (hop ack) but cannot read (no DELIVERY_ACK), queued in the database only: it goes out
+     * after the next [start].
+     */
+    suspend fun storeUnreadableEvent(target: MessageId, n: Int) =
+        storeEvent(target) { _, _ -> byteArrayOf(InnerPayload.REACTIONS.toByte(), n.toByte()) }
+
+    /** A reaction set with any strings, as a newer build would send; it goes out after the next [start]. */
+    suspend fun storeReactions(target: MessageId, vararg emoji: String) = storeEvent(target) { event, version ->
+        val list = emoji.map { it.encodeToByteArray() }.fold(byteArrayOf(emoji.size.toByte())) { all, e -> all + e.size.toByte() + e }
+        byteArrayOf(InnerPayload.REACTIONS.toByte()) + Tlv.Writer()
+            .put(0x81, event).put(0x82, target.toBytes()).put(0x83, ByteArray(8) { (version shr (56 - 8 * it)).toByte() })
+            .put(0x84, list).toByteArray()
+    }
+
+    private suspend fun storeEvent(target: MessageId, encode: (event: ByteArray, version: Long) -> ByteArray) {
+        val set = OwnReactions(bytes.next(16), target.toBytes(), listOf("👍"), wall.nowEpochMs(), Long.MAX_VALUE)
+        val result = daos.messages.setOwnReactions(set) { version -> encode(set.eventId, version) }
+        check(result is OwnReactionsResult.Committed)
     }
 
     suspend fun delete(vararg ids: MessageId, forEveryone: Boolean = true) {

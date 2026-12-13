@@ -14,8 +14,8 @@ import com.yet1other.bit.transport.PeerId
  *  - Queued: no path (no Established session with the peer), waits for reachability or the retry timer.
  *  - Sending: a path exists; being written, waiting for a slot in the window, or written and waiting for the
  *    hop ack ([Delivery.link] set). A link drop or 5 s without a hop ack sends it back to Queued at once.
- *  - Sent: the next phone has it (hop ack); waits for DELIVERY_ACK, 30 s, then back to Queued. A link drop
- *    does not move it.
+ *  - Sent: the next phone has it (hop ack); waits for DELIVERY_ACK, 30 s, then back to Queued, and goes again after
+ *    a backoff ([Delivery.ackTimeouts]). A link drop does not move it.
  *  - Delivered: acked end to end; terminal here, the entry leaves the state (the database keeps the row).
  */
 enum class DeliveryStatus { Queued, Sending, Sent, Delivered }
@@ -38,6 +38,13 @@ data class Delivery(
     val unwritten: Set<Long> = emptySet(),
     /** Hop-ack timeouts in a row (backoff, ADR-028); a hop ack resets it. */
     val hopTimeouts: Int = 0,
+    /** DELIVERY_ACK timeouts with a path, since the last reachability change or new session: the backoff. */
+    val ackTimeouts: Int = 0,
+    /**
+     * It had such a timeout: it shares [DeliveryLimits.OVERDUE_WINDOW] slots with the other overdue entries until it is
+     * acked, so entries the peer never acks cannot keep newer ones out. A reachability change does not clear it.
+     */
+    val overdue: Boolean = false,
     /** The session the written attempt was sealed in; only hop acks of this epoch count (ADR-028). */
     val epoch: Int = 0,
 ) {
@@ -274,6 +281,9 @@ sealed interface DeliveryEffect {
 object DeliveryLimits {
     /** Messages written and not yet acked end to end (or being written) per peer. */
     const val WINDOW = 16
+
+    /** Of [WINDOW], the most that entries with a missed DELIVERY_ACK ([Delivery.overdue]) take together. */
+    const val OVERDUE_WINDOW = 4
     const val HOP_ACK_TIMEOUT_MS = 5_000L
 
     /** 5 s, then 10 s, then 20 s for a message whose hop ack keeps not coming (ADR-028). */
@@ -484,9 +494,14 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
             }
             is DeliveryTimer.AckTimeout -> {
                 val entry = state.entries[timer.id]?.takeIf { it.status == DeliveryStatus.Sent } ?: return state
-                // Sent → Queued (no end-to-end ack in 30 s); settle moves it on to Sending at once when a path exists.
+                // Sent → Queued (no end-to-end ack in 30 s). Without a path that says nothing about the peer: it goes
+                // when the path is back. With one it waits for its backoff, and its window slot goes to another entry.
                 effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Queued)
-                settle(state.put(entry.copy(status = DeliveryStatus.Queued)), entry.to, effects)
+                val queued = entry.copy(status = DeliveryStatus.Queued)
+                if (entry.to !in state.reachable) return state.put(queued)
+                val timeouts = entry.ackTimeouts + 1
+                effects += DeliveryEffect.StartTimer(DeliveryTimer.Retry(entry.id), DeliveryLimits.retryMs(timeouts))
+                settle(state.put(queued.copy(held = true, ackTimeouts = timeouts, overdue = true)), entry.to, effects)
             }
             is DeliveryTimer.Retry -> {
                 val entry = state.entries[timer.id] ?: return state
@@ -507,6 +522,8 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
      * oldest go out up to the window; without one, Sending that is not written becomes Queued (a written one
      * waits for its hop ack, a link drop or the hop-ack timeout). A held entry (it just failed) waits for its
      * retry timer unless [releaseHeld] (reachability changed), so a NoRoute that races a link loss cannot spin.
+     * [releaseHeld] also starts the ack backoff of every entry again. Overdue entries get at most
+     * [DeliveryLimits.OVERDUE_WINDOW] slots, those with the fewest attempts first; the others go in enqueue order.
      */
     private fun settle(
         state: DeliveryState,
@@ -516,10 +533,16 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
     ): DeliveryState {
         val path = peer in state.reachable
         var next = state
-        var window = state.entries.values.count {
-            it.to == peer && (it.status == DeliveryStatus.Sent || it.transmitting || it.written)
+        if (releaseHeld) {
+            state.entries.values.filter { it.to == peer && it.ackTimeouts > 0 }.forEach { next = next.put(it.copy(ackTimeouts = 0)) }
         }
-        for (entry in state.entries.values) {
+        val entries = next.entries.values
+        val inWindow = entries.filter { it.to == peer && (it.status == DeliveryStatus.Sent || it.transmitting || it.written) }
+        var window = inWindow.size
+        var overdue = inWindow.count { it.overdue }
+        // Overdue entries first, up to their share, the one tried least first: entries that are never acked cannot keep
+        // out one the peer would ack. A stable sort, so first attempts keep their order.
+        for (entry in entries.sortedBy { if (it.overdue) it.attempts else Int.MAX_VALUE }) {
             if (entry.to != peer || entry.transmitting || entry.written || entry.status == DeliveryStatus.Sent) continue
             if (entry.parked) continue
             if (!path) {
@@ -537,10 +560,11 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
                 updated = updated.copy(status = DeliveryStatus.Sending)
             }
             updated = updated.copy(held = false)
-            if (window < DeliveryLimits.WINDOW) {
+            if (window < DeliveryLimits.WINDOW && (!entry.overdue || overdue < DeliveryLimits.OVERDUE_WINDOW)) {
                 effects += DeliveryEffect.Transmit(entry.id, entry.to)
                 updated = updated.copy(transmitting = true)
                 window++
+                if (entry.overdue) overdue++
             }
             next = next.put(updated)
         }

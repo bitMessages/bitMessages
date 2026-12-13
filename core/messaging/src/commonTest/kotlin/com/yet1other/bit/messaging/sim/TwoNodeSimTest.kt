@@ -63,6 +63,18 @@ class TwoNodeSimTest {
         assertEquals(texts, received, "display order follows the sender's order (sender_seq clamp, §6.3)")
     }
 
+    /**
+     * 60 s in which A hears B every 5 s, but no hop ack: a link where nothing comes in while a hop ack is outstanding
+     * is closed after some seconds.
+     */
+    private suspend fun TestScope.aMinuteWithBTalking(p: Pair) {
+        repeat(12) {
+            assertTrue(p.b.sendLive("alive $it"))
+            advanceTimeBy(5_000)
+        }
+        runCurrent()
+    }
+
     /** The sender's recovery phases, in ms after [fromMs] (the disruption). */
     private fun TestScope.timeline(node: SimNode, fromMs: Long, label: String) {
         val phases = node.runtime.diagnostics().timeline.filter { it.atMs >= fromMs }
@@ -193,9 +205,10 @@ class TwoNodeSimTest {
             if (packet.type != PacketType.NoiseTransport) packet
             else packet.copy(payload = packet.payload.copyOf().also { it[it.lastIndex] = (it[it.lastIndex].toInt() xor 1).toByte() })
         }
+        val link = p.a.links.links.value.keys
         burst(p.a, p.b, 1, "stuck")
-        advanceTimeBy(60_000) // timeouts at 5, 10 and 20 s after each write
-        runCurrent()
+        aMinuteWithBTalking(p) // timeouts at 5, 10 and 20 s after each write
+        assertEquals(link, p.a.links.links.value.keys, "all on one link")
 
         val d = p.a.runtime.diagnostics()
         assertEquals(0, d.noHopAckTimeoutsOpen, "the link had hop acks: not the never-acked case")
@@ -255,10 +268,14 @@ class TwoNodeSimTest {
             else packet.copy(payload = packet.payload.copyOf().also { it[it.lastIndex] = (it[it.lastIndex].toInt() xor 1).toByte() })
         }
         p.air.dropLinks("A", "B")
-        awaitUntil("a new link and session on A", maxMs = 60_000) { p.a.runtime.nearby.value.isNotEmpty() }
+        awaitUntil("the old link gone on A", maxMs = 10_000, stepMs = 10) { p.a.runtime.nearby.value.isEmpty() }
+        awaitUntil("a new link, and a session on A", maxMs = 60_000) {
+            p.a.runtime.nearby.value.isNotEmpty() && p.b.links.links.value.isNotEmpty()
+        }
+        val link = p.a.links.links.value.keys
         burst(p.a, p.b, 1, "lost")
-        advanceTimeBy(60_000) // timeouts at 5, 10 and 20 s after each write
-        runCurrent()
+        aMinuteWithBTalking(p) // timeouts at 5, 10 and 20 s after each write
+        assertEquals(link, p.a.links.links.value.keys, "all on one link")
 
         val d = p.a.runtime.diagnostics()
         assertTrue(d.hopAckTimeouts >= 2, "$d")
@@ -520,5 +537,41 @@ class TwoNodeSimTest {
 
         awaitUntil("long text delivered") { p.a.sentStatus()[long] == "DELIVERED" }
         assertEquals(listOf(long), p.b.received())
+    }
+
+    /** PR 6 review, finding 1: 16 such entries held the whole window for good, resent every 30 s each. */
+    @Test
+    fun sixteenEventsThePeerNeverAcksDoNotKeepTextsOut() = runTest(timeout = 10.minutes) {
+        val p = pair(seed = 12)
+        linked(p)
+        val chat = p.a.chatWith(p.b)
+        val targets = (1..16).map { p.a.send(chat, "target $it") }
+        awaitUntil("delivered") { p.a.runtime.diagnostics().openDeliveries == 0 }
+        p.a.kill()
+        targets.forEachIndexed { i, target -> p.a.storeUnreadableEvent(target, i) }
+        p.a.start()
+        linked(p)
+        awaitUntil("the events are out", maxMs = 10_000) { p.a.runtime.diagnostics().openDeliveries == 16 }
+
+        suspend fun textTakes(text: String): Long {
+            val at = testScheduler.currentTime
+            p.a.send(chat, text)
+            awaitUntil("$text delivered", maxMs = 60_000, stepMs = 100) { p.a.sentStatus()[text] == "DELIVERED" }
+            return testScheduler.currentTime - at
+        }
+        // Their first attempt fills the window, as 16 fresh texts would: at most one ack timeout.
+        val first = textTakes("at once")
+        assertTrue(first <= 32_000, "took $first ms")
+
+        var packets = 0
+        p.b.tamper = { packets++; it }
+        val later = (1..60).map { minute ->
+            advanceTimeBy(60_000)
+            textTakes("minute $minute")
+        }
+        println("16 events never acked: first text $first ms, later ones at most ${later.max()} ms, $packets packets at B in 1 h")
+        assertTrue(later.max() <= 2_000, "took $later ms")
+        assertTrue(packets < 600, "$packets packets in an hour: 60 texts and the events with their backoff")
+        assertEquals(16, p.a.runtime.diagnostics().openDeliveries, "never Delivered without an ack")
     }
 }

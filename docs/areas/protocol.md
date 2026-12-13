@@ -48,10 +48,26 @@
 - 2026-12-12 (M3 1.3): `LiveStream` counts a peer in the area when a Ready link names it and a verified announce (or
   live message) of it came while it has one, until 10 s after the last link closed (`LiveFeed.LEFT_AFTER_MS`). The link hint is not authenticated: the count is a display value.
 - 2026-12-12 (M3 1.3): `isKnownPeer` = the user sent a message in the private chat (`KnownPeers`). Contacts and
-  verified keys have no storage yet. It reads own rows, so after PR #5 deleting them forgets the peer at the next
-  start: to be replaced by a "user wrote" flag on the chat (5.sqm). Announce pins live in memory only: the `PeerId` is a hash of the keys.
+  verified keys have no storage yet. It reads `ChatDao.peersUserWroteTo()` (a mark on the chat) at start, so deleting
+  the messages does not forget the peer. Announce pins live in memory only: the `PeerId` is a hash of the keys.
+- 2026-12-13: a missed DELIVERY_ACK (30 s, with a path) waits 5 s, 15 s, 60 s, then 5 min before the resend
+  (`Delivery.ackTimeouts`; a reachability change or a new session starts it again). After one, the entry is `overdue`
+  until acked: overdue entries share 4 of the 16 window slots per peer, so they cannot keep newer texts out. A timeout
+  without a path counts for nothing. Those 4 slots go to the overdue entries with the fewest attempts: in enqueue order,
+  8 entries never acked and a reconnect every minute starved a text that had missed one ack (review 2026-12-13).
+  First attempts use the full window and `overdue` is in memory only, so entries never acked delay a new text once when
+  they are new and again after every app start: about 30 s for each 16 of them (31 s for 16, 61 s for 32, 122 s for 64).
+  M4 should store the mark. "Retry now" does not exist yet (M4):
+  it must clear `held` and `ackTimeouts`, not `overdue`.
+- 2026-12-13 (docs/drafts/adr-035-amendment-unknown-reactions.md): the decoder skips a reaction entry this build does
+  not know (1..64 B of valid UTF-8); the rest of the set is applied and the event acked. Only broken structure is
+  Malformed. The skipped text is never stored or logged, only counted. Rule for new payloads: never answer "I do not
+  know this value" with Malformed, it makes an older build block a newer one's event.
 
 ## Pitfalls
+- A READ has no timer and no sender to repeat it: whatever is sealed in a session the peer gave up must go again when the
+  new session is established (`Inbox.sessionEstablished` drops the in-flight entries of other epochs). One phone can
+  reset its session while the other keeps the link and the old keys (2026-12-13, found by the radio branch's timing).
 - CryptoKit signs Ed25519 with randomness: a known-answer test can compare signature bytes only on the JVM. Verify the
   known signature and a fresh one instead.
 - `chatSummaries().last_mine` is true for a chat without messages (a NULL sender from the outer join). Check `last_at`.

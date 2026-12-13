@@ -6,10 +6,12 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.protocol.EstablishedPeer
 import com.yet1other.bit.protocol.InboundPayload
+import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionCounters
 import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.protocol.SessionSendResult
@@ -30,6 +32,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.first
 
 /**
  * Owed DELIVERY_ACKs and link losses (P2): sent again when the link that carried them is gone, rows kept until
@@ -48,24 +51,34 @@ class InboxTest {
     private class FakeSession(private val ready: () -> Set<LinkId>) : SessionLayer {
         val inbound = MutableSharedFlow<InboundPayload>()
         val sentAcks = mutableListOf<List<MessageId>>()
+        val sentReads = mutableListOf<MessageId>()
+        var epoch = 1
         var link = LinkId(1)
         var refuse: SessionSendResult? = null
         var gate: CompletableDeferred<Unit>? = null
         private var nextPacket = 1L
 
         override suspend fun send(to: PeerId, inner: ByteArray): SessionSendResult {
+            val sealedIn = epoch
             val on = link // the mesh picks the link when the send is queued
             if (on !in ready()) return SessionSendResult.NoRoute
             gate?.await()
             refuse?.let { return it }
-            val ack = (InnerPayload.decode(inner) as Decoded.Ok).value as InnerPayload.DeliveryAck
+            val payload = (InnerPayload.decode(inner) as Decoded.Ok).value
+            if (payload is InnerPayload.Read) {
+                sentReads += payload.readUpTo
+                return SessionSendResult.Sent(listOf(nextPacket++), on, sealedIn)
+            }
+            val ack = payload as InnerPayload.DeliveryAck
             sentAcks += ack.messageIds
-            return SessionSendResult.Sent(listOf(nextPacket++), on, epoch = 1)
+            return SessionSendResult.Sent(listOf(nextPacket++), on, sealedIn)
         }
 
         override val received = inbound
         override val established: StateFlow<Set<PeerId>> = MutableStateFlow(emptySet())
-        override fun establishedPeer(peer: PeerId): EstablishedPeer? = null
+        override fun establishedPeer(peer: PeerId) =
+            EstablishedPeer(peer, ByteArray(32), ByteArray(32), ByteArray(32), epoch, PeerCapabilities.SUPPORTED)
+        override val capabilities = MutableStateFlow(emptyMap<PeerId, PeerCapabilities>())
         override val peers = emptyFlow<EstablishedPeer>()
         override val counters: StateFlow<SessionCounters> = MutableStateFlow(SessionCounters())
     }
@@ -160,6 +173,51 @@ class InboxTest {
     }
 
     @Test
+    fun aReadSealedInAReplacedSessionGoesAgainInTheNewOne() = runTest {
+        val f = received()
+        f.inbox.onHopAck(listOf(1)) // only the read mark is owed from here on
+        runCurrent()
+        f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
+        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.inbox.readMarked(peer)
+        advanceTimeBy(500)
+        runCurrent()
+        assertEquals(listOf(message), f.session.sentReads)
+
+        f.inbox.sessionEstablished(peer, epoch = 1)
+        runCurrent()
+        assertEquals(1, f.session.sentReads.size, "on the way in this session: not twice")
+
+        // The peer lost its session and made a new one. The link stays, so no link change brings the READ back.
+        f.session.epoch = 2
+        f.inbox.sessionEstablished(peer, epoch = 2)
+        runCurrent()
+        assertEquals(listOf(message, message), f.session.sentReads)
+
+        f.inbox.onHopAck(listOf(3))
+        runCurrent()
+        f.inbox.sessionEstablished(peer, epoch = 3)
+        runCurrent()
+        assertEquals(2, f.session.sentReads.size, "hop-acked: done")
+    }
+
+    @Test
+    fun anAckWhoseSessionWasReplacedWhileItWaitedGoesAgain() = runTest {
+        val f = Fixture(this)
+        runCurrent()
+        val gate = CompletableDeferred<Unit>()
+        f.session.gate = gate
+        deliver(f)
+        f.session.epoch = 2
+        f.inbox.sessionEstablished(peer, epoch = 2) // before the old send came back
+        gate.complete(Unit)
+        runCurrent()
+
+        assertEquals(1, f.owed())
+        assertEquals(3, f.session.sentAcks.size, "the old one, the new session's, and the one for the old result")
+    }
+
+    @Test
     fun aHopAckForAnUnknownPacketDeletesNothing() = runTest {
         val f = received()
         f.inbox.onHopAck(listOf(99))
@@ -228,6 +286,68 @@ class InboxTest {
             assertEquals(0, c.acksSent)
             assertEquals(0, f.resent, "no retry before M3")
             assertEquals(1, f.owed())
+        }
+    }
+
+    /** A peer's reaction set on [message] with any strings, as a newer build may send, and [trailing] bytes too many. */
+    private fun set(event: Long, version: Byte, vararg emoji: String, trailing: Int = 0): ByteArray {
+        val list = emoji.map { it.encodeToByteArray() }.fold(byteArrayOf(emoji.size.toByte())) { all, e -> all + e.size.toByte() + e }
+        return byteArrayOf(InnerPayload.REACTIONS.toByte()) + Tlv.Writer()
+            .put(0x81, MessageId(9, event).toBytes()).put(0x82, message.toBytes())
+            .put(0x83, ByteArray(7) + version).put(0x84, list + ByteArray(trailing)).toByteArray()
+    }
+
+    /** A set with an emoji this build does not know: acked, the resend too, and applied once; a broken one is neither. */
+    @Test
+    fun aSetWithAnUnknownEmojiIsAppliedOnceAndAckedEachTime() = runTest {
+        val f = received()
+        suspend fun receive(inner: ByteArray) {
+            f.session.sentAcks.clear()
+            f.session.inbound.emit(InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = inner))
+            advanceTimeBy(300)
+            runCurrent()
+        }
+        val chat = f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)
+        suspend fun shown() = f.daos.messages.reactions(chat).first().map { it.emoji }
+
+        repeat(2) {
+            receive(set(event = 1, version = 5, "👍", "unknown"))
+            assertEquals(listOf(listOf(MessageId(9, 1))), f.session.sentAcks, "acked, time ${it + 1}")
+            assertEquals(listOf("👍"), shown())
+        }
+        receive(set(event = 2, version = 4, "unknown"))
+        assertEquals(listOf(listOf(MessageId(9, 2))), f.session.sentAcks, "an older set is acked")
+        assertEquals(listOf("👍"), shown(), "and not applied")
+        receive(set(event = 3, version = 6, "unknown"))
+        assertEquals(listOf(listOf(MessageId(9, 3))), f.session.sentAcks)
+        assertEquals(emptyList(), shown(), "the peer no longer has the older set")
+        assertEquals(4, f.inbox.counters.value.unknownReactionsSkipped)
+        assertEquals(0, f.inbox.counters.value.malformedPayloads)
+
+        receive(set(event = 4, version = 7, "👍", trailing = 1))
+        assertEquals(emptyList(), f.session.sentAcks, "a broken payload is not acked")
+        assertEquals(emptyList(), shown())
+        assertEquals(1, f.inbox.counters.value.malformedPayloads)
+    }
+
+    @Test
+    fun aSetHeldForItsMessageLeavesOutTheUnknownEmojiToo() = runTest {
+        for (newer in listOf(false, true)) {
+            val f = Fixture(this)
+            runCurrent()
+            suspend fun receive(inner: ByteArray) = f.session.inbound.emit(InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = inner))
+            receive(set(event = 1, version = 5, "👍", "unknown"))
+            if (newer) receive(set(event = 2, version = 6, "unknown"))
+            advanceTimeBy(300)
+            runCurrent()
+            val events = if (newer) listOf(MessageId(9, 1), MessageId(9, 2)) else listOf(MessageId(9, 1))
+            assertEquals(events, f.session.sentAcks.flatten(), "acked before the message is here")
+            assertEquals(1, f.inbox.counters.value.earlyReactionsHeld)
+
+            deliver(f)
+            val shown = f.daos.messages.reactions(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)).first().map { it.emoji }
+            assertEquals(if (newer) emptyList() else listOf("👍"), shown, "newer all-unknown set: $newer")
+            assertEquals(1, f.inbox.counters.value.earlyReactionsApplied)
         }
     }
 
