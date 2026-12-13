@@ -2,9 +2,11 @@ package com.yet1other.bit.protocol.di
 
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.mesh.MeshRouter
+import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.protocol.SessionLayerFactory
 import com.yet1other.bit.protocol.SessionManager
+import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
@@ -24,4 +26,12 @@ abstract class ProtocolBindings {
 internal class DefaultSessionLayerFactory(private val clock: MonotonicClock) : SessionLayerFactory {
     override fun create(identity: IdentityKeys, mesh: MeshRouter, scope: CoroutineScope): SessionLayer =
         SessionManager(identity, mesh, scope, clock)
+
+    override fun create(
+        identity: IdentityKeys,
+        mesh: MeshRouter,
+        scope: CoroutineScope,
+        directory: PeerDirectory,
+        known: (PeerId) -> Boolean,
+    ): SessionLayer = SessionManager(identity, mesh, scope, clock, directory = directory, known = known)
 }

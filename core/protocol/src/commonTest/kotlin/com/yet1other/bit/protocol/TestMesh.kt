@@ -13,6 +13,7 @@ import com.yet1other.bit.mesh.BroadcastResult
 import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshSendResult
+import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.ReceivedBroadcast
 import com.yet1other.bit.mesh.ReceivedPacket
@@ -28,6 +29,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -65,6 +67,10 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
 
     /** What the peer directory says. A Ready link counts as Nearby without an entry here. */
     val reachability = MutableStateFlow<Map<PeerId, Reachability>>(emptyMap())
+
+    val directory = object : PeerDirectory {
+        override val reachability get() = this@FakeMesh.reachability
+    }
 
     fun heardOf(peer: PeerId, how: Reachability = Reachability.ViaHops(2)) = reachability.update { it + (peer to how) }
 
@@ -176,12 +182,23 @@ internal fun provenPayload(signing: KeyPair, handshakeHash: ByteArray): ByteArra
 
 internal fun ByteArray.flip(at: Int): ByteArray = copyOf().also { it[at] = (it[at].toInt() xor 1).toByte() }
 
-internal class SessionPair(val a: SessionManager, val b: SessionManager, val ma: FakeMesh, val mb: FakeMesh) {
+internal class SessionPair(
+    val a: SessionManager,
+    var b: SessionManager,
+    val ma: FakeMesh,
+    val mb: FakeMesh,
+    private val newB: () -> SessionManager,
+) {
+    /** B's app starts again: the same keys, no session. Nobody is told. */
+    fun restartB() {
+        b = newB()
+    }
+
     private val aFirst = ma.self < mb.self
 
     /** The lower PeerId starts the first handshake. */
-    val initiator = if (aFirst) a else b
-    val responder = if (aFirst) b else a
+    val initiator get() = if (aFirst) a else b
+    val responder get() = if (aFirst) b else a
     val initiatorMesh = if (aFirst) ma else mb
     val responderMesh = if (aFirst) mb else ma
 }
@@ -198,11 +215,12 @@ internal suspend fun TestScope.assertWorks(p: SessionPair, text: String) {
     assertEquals("$text b", atA.await().inner.decodeToString())
 }
 
-/** Two session managers whose link becomes Ready on both at the same moment. */
+/** Two session managers whose link becomes Ready on both at the same moment, or who hear of each other over hops. */
 internal fun TestScope.sessionPair(
     fallbackMs: Long = SessionManager.FALLBACK_MS,
     capabilitiesA: PeerCapabilities = PeerCapabilities.SUPPORTED,
     capabilitiesB: PeerCapabilities = PeerCapabilities.SUPPORTED,
+    linked: Boolean = true,
     knownB: (PeerId) -> Boolean = { false },
     before: (FakeMesh, FakeMesh) -> Unit = { _, _ -> },
 ): SessionPair {
@@ -215,8 +233,15 @@ internal fun TestScope.sessionPair(
     mb.other = ma
     for (mesh in listOf(ma, mb)) mesh.onNonceReuse = { launch { fail("a key and nonce sealed twice") } }
     before(ma, mb)
-    val sa = SessionManager(a, ma, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA)
-    val sb = SessionManager(b, mb, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesB, known = knownB)
+    val sa = SessionManager(a, ma, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA, directory = ma.directory)
+    var runB: Job? = null
+    val newB = {
+        runB?.cancel()
+        val job = Job(backgroundScope.coroutineContext[Job]).also { runB = it }
+        val scope = CoroutineScope(backgroundScope.coroutineContext + job)
+        SessionManager(b, mb, scope, clock, { X25519.generate() }, fallbackMs, capabilitiesB, knownB, mb.directory)
+    }
+    val sb = newB()
     // BouncyCastle refuses to seal with the key and nonce that its shared cipher tried to open last. Here both sides
     // share one; a phone never opens with its own send key. So each failed open (a counter) is followed by another one.
     // That also hides real reuse from BouncyCastle; FakeMesh.checkNonce finds it.
@@ -226,7 +251,13 @@ internal fun TestScope.sessionPair(
         }
     }
     runCurrent()
-    ma.links.value = mapOf(mb.self to LinkId(1))
-    mb.links.value = mapOf(ma.self to LinkId(1))
-    return SessionPair(sa, sb, ma, mb)
+    if (linked) {
+        ma.links.value = mapOf(mb.self to LinkId(1))
+        mb.links.value = mapOf(ma.self to LinkId(1))
+    } else {
+        ma.heardOf(mb.self)
+        mb.heardOf(ma.self)
+        runCurrent()
+    }
+    return SessionPair(sa, sb, ma, mb, newB)
 }
