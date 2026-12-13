@@ -22,6 +22,14 @@ interface LinkManager : StateOwner<LinkManagerState, LinkEvent> {
      */
     fun send(link: LinkId, channel: Channel, frame: ByteArray, cls: TrafficClass, onWritten: (() -> Unit)? = null): SendResult
 
+    /**
+     * [send] of the mesh packet [packetId] that the neighbor will hop-ack (ADR-028). From the end of its write until
+     * a LINK_ACK names it or a packet written after it, the link closes after 10 s without an inbound frame
+     * (architecture §8.1). For a fragmented packet use it for the last fragment only: the neighbor acks none before
+     * it has them all. Never for a packet that gets no hop ack when all is well (handshakes, broadcasts).
+     */
+    fun sendAwaitingHopAck(link: LinkId, frame: ByteArray, packetId: Long, onWritten: (() -> Unit)? = null): SendResult
+
     /** Hop acks received: the neighbor on [HopAck.link] has custody of these packets (ADR-028). */
     val hopAcks: Flow<HopAck>
 

@@ -28,6 +28,7 @@ import com.yet1other.bit.transport.radio.WriteResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel as KChannel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +50,8 @@ data class LinkLimits(
     val meshQueue: Int = 64,
     val keepAliveAfterMs: Long = 20_000,
     val silentAfterMs: Long = 45_000,
+    /** The silence window while a written frame waits for its hop ack, from the end of that write (§8.1). */
+    val ackSilentAfterMs: Long = 10_000,
     val drainMs: Long = 2_000,
 )
 
@@ -69,7 +72,7 @@ class DefaultLinkManager(
 
     private val timers = Timers<LinkTimer>(scope, clock) { offer(LinkEvent.Timer(it, clock.nowMs())) }
     private val writers = MutableStateFlow<Map<LinkId, LinkWriter>>(emptyMap())
-    private val readers = HashMap<RadioDeviceRef, LinkReader>() // used only from the radio collector
+    private val readers = HashMap<RadioDeviceRef, LinkReader>() // used only on the serial [scope]
     private val inboundFlow = MutableSharedFlow<InboundFrame>(extraBufferCapacity = 256)
     private val hopAckFlow = MutableSharedFlow<HopAck>(extraBufferCapacity = 256)
     private val announceRequestFlow = MutableSharedFlow<AnnounceRequest>(extraBufferCapacity = 64)
@@ -128,10 +131,16 @@ class DefaultLinkManager(
         forceStuckReopen = enabled
     }
 
-    override fun send(link: LinkId, channel: Channel, frame: ByteArray, cls: TrafficClass, onWritten: (() -> Unit)?): SendResult {
+    override fun send(link: LinkId, channel: Channel, frame: ByteArray, cls: TrafficClass, onWritten: (() -> Unit)?): SendResult =
+        enqueue(link, channel, Outgoing(frame, onWritten))
+
+    override fun sendAwaitingHopAck(link: LinkId, frame: ByteArray, packetId: Long, onWritten: (() -> Unit)?): SendResult =
+        enqueue(link, Channel.Mesh, Outgoing(frame, onWritten, packetId))
+
+    private fun enqueue(link: LinkId, channel: Channel, frame: Outgoing): SendResult {
         val writer = writers.value[link] ?: return SendResult.LinkGone
         if (state.value.links[link]?.phase != LinkPhase.Ready) return SendResult.LinkGone
-        return writer.enqueue(channel, frame, onWritten)
+        return writer.enqueue(channel, frame)
     }
 
     override fun sendHopAck(link: LinkId, packetIds: List<Long>, epoch: Int) {
@@ -234,8 +243,11 @@ class DefaultLinkManager(
         maxFrame = Segments.MAX_FRAME,
     )
 
-    /** A queued frame; [onWritten] runs when its last segment went to the radio. */
-    private class Outgoing(val bytes: ByteArray, val onWritten: (() -> Unit)? = null)
+    /** A queued frame; [onWritten] runs when its last segment went to the radio. [ackId]: the packet a hop ack names. */
+    private class Outgoing(val bytes: ByteArray, val onWritten: (() -> Unit)? = null, val ackId: Long? = null)
+
+    /** A packet that waits for its hop ack; [writtenAt] is null while its write runs. */
+    private class AwaitedAck(val packetId: Long, var writtenAt: Long? = null)
 
     /**
      * One link's outbound side: bounded queues, one write outstanding, keepalive when idle. Control (hop acks
@@ -247,12 +259,49 @@ class DefaultLinkManager(
         private var closing = false
         private var closeReason: CloseReason? = null
         private var seq = 0
+
+        /**
+         * In write order. Like [ackWatch], used only on the link manager's serial scope. At most [MAX_AWAITED]: a
+         * neighbor that keeps sending but never acks would let it grow. The oldest stays, since the count runs from
+         * it, and so do the newest, whose acks end the wait; the second oldest goes.
+         */
+        private val awaited = ArrayDeque<AwaitedAck>()
+        private var ackWatch: Job? = null
         private val job: Job = scope.launch { run() }
 
-        fun enqueue(channel: Channel, frame: ByteArray, onWritten: (() -> Unit)? = null): SendResult {
+        fun enqueue(channel: Channel, frame: ByteArray): SendResult = enqueue(channel, Outgoing(frame))
+
+        fun enqueue(channel: Channel, frame: Outgoing): SendResult {
             if (closing) return SendResult.LinkGone
             val queue = if (channel == Channel.Control) control else mesh
-            return if (queue.trySend(Outgoing(frame, onWritten)).isSuccess) SendResult.Queued else SendResult.QueueFull
+            return if (queue.trySend(frame).isSuccess) SendResult.Queued else SendResult.QueueFull
+        }
+
+        /**
+         * The neighbor acknowledged [packetIds]. It read our frames in order, so nothing written before them can
+         * still tell us that the link is dead: an older packet without an ack was not opened, or its ack was lost.
+         */
+        fun acked(packetIds: List<Long>) {
+            val last = awaited.indexOfLast { it.packetId in packetIds }
+            repeat(last + 1) { awaited.removeFirst() }
+        }
+
+        /**
+         * Ends the link after [LinkLimits.ackSilentAfterMs] with a hop ack outstanding and no inbound frame, from the
+         * end of the oldest unacknowledged write or the neighbor's last frame, whichever is later.
+         */
+        private suspend fun watchAcks() {
+            while (true) {
+                val writtenAt = awaited.firstOrNull()?.writtenAt ?: return
+                val from = maxOf(writtenAt, readers[ref]?.lastLive ?: writtenAt)
+                val leftMs = from + limits.ackSilentAfterMs - clock.nowMs()
+                if (leftMs <= 0) {
+                    Log.w(TAG, "no frame for ${limits.ackSilentAfterMs} ms with a hop ack outstanding on L${id.value}")
+                    offer(LinkEvent.Silent(ref))
+                    return
+                }
+                delay(leftMs)
+            }
         }
 
         fun close(reason: CloseReason?) {
@@ -265,14 +314,24 @@ class DefaultLinkManager(
         fun drop() {
             closing = true
             job.cancel()
+            ackWatch?.cancel()
         }
 
         private suspend fun run() {
             while (true) {
                 val next = nextFrame() ?: break
+                // Listed before the write: the hop ack can come before the radio reports the write done.
+                val awaiting = next.second.ackId?.let(::AwaitedAck)?.also {
+                    if (awaited.size == MAX_AWAITED) awaited.removeAt(1)
+                    awaited.addLast(it)
+                }
                 if (!writeFrame(next.first, next.second.bytes)) {
                     offer(LinkEvent.Disconnected(ref))
                     return
+                }
+                if (awaiting != null) {
+                    awaiting.writtenAt = clock.nowMs()
+                    if (ackWatch?.isActive != true) ackWatch = scope.launch { watchAcks() }
                 }
                 next.second.onWritten?.invoke()
             }
@@ -328,10 +387,14 @@ class DefaultLinkManager(
          */
         private var replacedLink: LinkId? = null
 
-        /** ADR-031, B2: when the neighbor last sent a segment of a frame other than LINK_HELLO. */
-        private var lastLive = clock.nowMs()
+        /**
+         * ADR-031, B2: when the radio last delivered a segment of a frame other than LINK_HELLO. Taken on arrival, so
+         * a reader held up by a slow collector does not make the neighbor look silent.
+         */
+        var lastLive = clock.nowMs()
+            private set
 
-        /** Whether the frame being put together counts for liveness; decided by its first segment. */
+        /** Whether the frame now arriving counts for liveness; decided by its first segment. */
         private var liveFrame = true
 
         /** Debug only ([debugForceStuckReopen]): the link on which the neighbor's last mesh frame came. */
@@ -339,6 +402,8 @@ class DefaultLinkManager(
         private val job = scope.launch { run() }
 
         fun offer(bytes: ByteArray) {
+            Segments.startsHello(bytes)?.let { liveFrame = !it }
+            if (liveFrame) lastLive = clock.nowMs()
             if (!segments.trySend(bytes).isSuccess) Log.w(TAG, "segment queue full")
         }
 
@@ -359,8 +424,6 @@ class DefaultLinkManager(
                     continue
                 }
                 val bytes = segment.getOrNull() ?: return
-                Segments.startsHello(bytes)?.let { liveFrame = !it }
-                if (liveFrame) lastLive = clock.nowMs()
                 val frame = reassembler.add(bytes) ?: continue
                 when (frame.channel) {
                     Channel.Control -> when (val decoded = ControlFrame.decode(frame.bytes)) {
@@ -370,7 +433,10 @@ class DefaultLinkManager(
                                 helloUsed()
                                 val link = readyLink()
                                 if (link == null || helloSeen) owner.offer(LinkEvent.PeerFrame(ref))
-                                if (link != null) hopAckFlow.emit(HopAck(link, control.packetIds, control.epoch))
+                                if (link != null) {
+                                    writers.value[link]?.acked(control.packetIds)
+                                    hopAckFlow.emit(HopAck(link, control.packetIds, control.epoch))
+                                }
                             }
                             // Like hop acks: no link state, and proof for a reopened link (ADR-031, B1).
                             is ControlFrame.AnnounceRequest -> {
@@ -465,5 +531,8 @@ class DefaultLinkManager(
     private companion object {
         const val TAG = "LinkManager"
         const val SEGMENT_QUEUE = 512
+
+        /** Twice what a burst of 50 messages/s has outstanding at the slowest simulated hop ack (2.4 s). */
+        const val MAX_AWAITED = 256
     }
 }

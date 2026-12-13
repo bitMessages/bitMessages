@@ -153,7 +153,16 @@ class DefaultMeshRouter(
         }
         for (packet in packets) {
             val id = packet.packetId.value
-            when (links.send(link.id, Channel.Mesh, PacketCodec.encode(packet), TrafficClass.Directed) { writtenFlow.tryEmit(id) }) {
+            val frame = PacketCodec.encode(packet)
+            val onWritten: () -> Unit = { writtenFlow.tryEmit(id) }
+            // The link is watched for this packet's hop ack (§8.1) unless none is due: a handshake gets none, and
+            // fragments get theirs only once the last one arrived and the whole packet opened (ADR-028).
+            val result = if (type != PacketType.NoiseHandshake && packet === packets.last()) {
+                links.sendAwaitingHopAck(link.id, frame, id, onWritten)
+            } else {
+                links.send(link.id, Channel.Mesh, frame, TrafficClass.Directed, onWritten)
+            }
+            when (result) {
                 SendResult.Queued -> mutableCounters.update { it.copy(packetsOut = it.packetsOut + 1) }
                 SendResult.QueueFull -> return MeshSendResult.Backpressure
                 SendResult.LinkGone -> return MeshSendResult.NoRoute

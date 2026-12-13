@@ -37,6 +37,12 @@ data class Link(
      * stays in Hello until the neighbor's first frame other than LINK_HELLO proves it took ours, within 5 s.
      */
     val awaitingProof: Boolean = false,
+    /**
+     * This Ready link won the duplicate rule against a link the neighbor opened to us, less than
+     * [LinkTimeouts.DUPLICATE_REFUSED_MS] ago. A neighbor that counts this link too does not come again; if it does,
+     * it ended this one without our knowing, and its next link wins.
+     */
+    val refusedDuplicate: Boolean = false,
 )
 
 data class BackoffEntry(
@@ -101,6 +107,9 @@ sealed interface LinkTimer {
     data class SetupTimeout(val link: LinkId) : LinkTimer
     data class HelloTimeout(val link: LinkId) : LinkTimer
     data class Healthy(val link: LinkId) : LinkTimer
+
+    /** [Link.refusedDuplicate] of [link] is over. */
+    data class DuplicateRefused(val link: LinkId) : LinkTimer
     data class BackoffDone(val key: BackoffKey) : LinkTimer
 
     /** The reopen damping window of [ref] is over (review R5-6). */
@@ -178,6 +187,12 @@ object LinkTimeouts {
      * reopens came 5-11 s apart (V2 D6).
      */
     const val REOPEN_QUIET_MS = 2_000L
+
+    /**
+     * How long a Ready link that refused a duplicate from its neighbor gives way to the neighbor's next one: long
+     * enough for a sighting, a connect and its setup; well under the time after which a phone's address rotates.
+     */
+    const val DUPLICATE_REFUSED_MS = 30_000L
     const val NOT_SEEN_MS = 60_000L
     const val PROTOCOL_VERSION = 1
 
@@ -434,7 +449,11 @@ class LinkReducer : Reducer<LinkManagerState, LinkEvent, LinkEffect> {
         val candidates = next.links.values.filter {
             it.neighbor == neighbor && (it.phase == LinkPhase.Ready || it.id == link.id)
         }
-        val winner = candidates.minWith(compareBy<Link>({ centralOf(state.self, it) }, { -it.id.value }))
+        // The exception: our Ready link already refused a link the neighbor opened to us, and here is another one. A
+        // phone does not connect to a neighbor it counts as linked, so the neighbor ended the Ready link and its
+        // hang-up did not reach us. Without this it is refused at every try until our 45 s silence window.
+        val stale = link.role == LinkRole.Peripheral && candidates.any { it.id != link.id && it.refusedDuplicate }
+        val winner = if (stale) link else candidates.minWith(compareBy<Link>({ centralOf(state.self, it) }, { -it.id.value }))
         for (loser in candidates) {
             if (loser.id == winner.id) continue
             next = next.update(loser.copy(phase = LinkPhase.Closing, closeReason = CloseReason.Duplicate))
@@ -446,6 +465,9 @@ class LinkReducer : Reducer<LinkManagerState, LinkEvent, LinkEffect> {
             effects += LinkEffect.StartTimer(LinkTimer.Healthy(link.id), LinkTimeouts.HEALTHY_MS)
             // ADR-031: the neighbor's reopened link waits for a frame of ours other than LINK_HELLO.
             effects += LinkEffect.SendKeepAlive(link.id)
+        } else if (link.role == LinkRole.Peripheral) {
+            next = next.update(winner.copy(refusedDuplicate = true))
+            effects += LinkEffect.StartTimer(LinkTimer.DuplicateRefused(winner.id), LinkTimeouts.DUPLICATE_REFUSED_MS)
         }
         return Next(next, effects)
     }
@@ -552,6 +574,7 @@ class LinkReducer : Reducer<LinkManagerState, LinkEvent, LinkEffect> {
                     Next(state.copy(backoff = state.backoff - keys))
                 }
             }
+            is LinkTimer.DuplicateRefused -> Next(state.links[t.link]?.let { state.update(it.copy(refusedDuplicate = false)) } ?: state)
             is LinkTimer.BackoffDone -> backoffDone(state, t.key, event.nowMs)
             is LinkTimer.ReopenQuiet -> Next(state.copy(recentReopens = state.recentReopens - t.ref))
         }
@@ -592,6 +615,7 @@ class LinkReducer : Reducer<LinkManagerState, LinkEvent, LinkEffect> {
         LinkTimer.SetupTimeout(id),
         LinkTimer.HelloTimeout(id),
         LinkTimer.Healthy(id),
+        LinkTimer.DuplicateRefused(id),
     )
 
     private fun centralOf(self: PeerId, link: Link): PeerId =

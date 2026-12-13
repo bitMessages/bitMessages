@@ -64,6 +64,9 @@ internal class FakeLinks(self: PeerId) : LinkManager {
         return SendResult.Queued
     }
 
+    override fun sendAwaitingHopAck(link: LinkId, frame: ByteArray, packetId: Long, onWritten: (() -> Unit)?): SendResult =
+        send(link, Channel.Mesh, frame, TrafficClass.Directed, onWritten)
+
     override fun sendHopAck(link: LinkId, packetIds: List<Long>, epoch: Int) = Unit
     override fun start() = Unit
     override fun stop() = Unit
