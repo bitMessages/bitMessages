@@ -11,7 +11,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import kotlin.test.assertNotNull
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
@@ -61,12 +61,13 @@ class NativeDatabaseVersionCheckTest {
     @Test
     fun aFileFromANewerBuildIsReportedAndLeftByteForByte() {
         database(supported + 1)
-        val before = bytes()
+        val before = assertNotNull(bytes())
 
         val check = readStoredVersion(path).check()
 
         assertEquals(DatabaseVersionCheck.NewerThanApp(stored = supported + 1, supported = supported), check)
-        assertTrue(before!!.isEqualToData(bytes()!!))
+        // NSData equality is isEqual: on the contents.
+        assertEquals(before, bytes(), "The file must be byte for byte the same")
     }
 
     @Test
@@ -80,11 +81,12 @@ class NativeDatabaseVersionCheckTest {
     @Test
     fun anOlderSchemaIsLeftForTheDriverToMigrate() {
         database(supported - 1)
-        val before = bytes()
+        val before = assertNotNull(bytes())
 
         assertEquals(StoredVersion.Found(supported - 1), readStoredVersion(path))
         assertEquals(DatabaseVersionCheck.CanOpen, readStoredVersion(path).check())
-        assertTrue(before!!.isEqualToData(bytes()!!))
+        // NSData equality is isEqual: on the contents.
+        assertEquals(before, bytes(), "The file must be byte for byte the same")
     }
 
     @Test
@@ -96,10 +98,11 @@ class NativeDatabaseVersionCheckTest {
     @Test
     fun aFileSqliteCannotReadIsNotCalledNewer() {
         NSString.create(string = "not a database, ".repeat(64)).writeToFile(path, true, NSUTF8StringEncoding, null)
-        val before = bytes()
+        val before = assertNotNull(bytes())
 
         assertEquals(StoredVersion.Unreadable, readStoredVersion(path))
-        assertTrue(before!!.isEqualToData(bytes()!!))
+        // NSData equality is isEqual: on the contents.
+        assertEquals(before, bytes(), "The file must be byte for byte the same")
     }
 
     @Test
