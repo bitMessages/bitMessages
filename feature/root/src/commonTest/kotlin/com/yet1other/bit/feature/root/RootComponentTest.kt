@@ -47,6 +47,14 @@ class RootComponentTest {
         override suspend fun setTheme(mode: ThemeMode) {
             themeFlow.value = mode
         }
+        override val readReceipts = MutableStateFlow(true)
+        override suspend fun setReadReceipts(on: Boolean) {
+            readReceipts.value = on
+        }
+        override val typingIndicator = MutableStateFlow(true)
+        override suspend fun setTypingIndicator(on: Boolean) {
+            typingIndicator.value = on
+        }
         override val about = AboutInfo("1.0", 1)
     }
 
@@ -109,6 +117,7 @@ class RootComponentTest {
         override val childStack = MutableValue(
             ChildStack(configuration = Unit, instance = TabComponent.MainChild.OutboxChild(PreviewOutboxComponent())),
         )
+        override val barSearch = MutableValue(TabComponent.BarSearch(null))
         override fun openChats() = Unit
         override fun openPeople() = Unit
         override fun openOutbox() = Unit

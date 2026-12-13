@@ -5,7 +5,7 @@ import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore
 
-/** M2: only the rows whose dialog or page exists (Appearance, About); no status, photo or wipe yet. */
+/** Only the rows whose dialog or page exists (Privacy, Appearance, About); no status, photo or wipe yet. */
 internal fun SettingsStore.State.toModel(about: AboutInfo) = SettingsComponent.Model(
     nickname = identity?.nickname.orEmpty(),
     initial = initial(),
@@ -17,6 +17,8 @@ internal fun SettingsStore.State.toModel(about: AboutInfo) = SettingsComponent.M
     canEditPhoto = false,
     canShowMyQrCode = identity != null,
     rows = listOf(
+        // Blocking and verification come with M5.
+        SettingsComponent.Row.Privacy(readReceipts = readReceipts, blocked = 0, verified = 0),
         SettingsComponent.Row.Appearance(theme),
         SettingsComponent.Row.About(about.version),
     ),

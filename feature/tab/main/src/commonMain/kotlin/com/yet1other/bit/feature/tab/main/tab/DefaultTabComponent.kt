@@ -8,10 +8,12 @@ import com.arkivanov.decompose.router.stack.bringToFront
 import com.arkivanov.decompose.router.stack.childStack
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.decompose.value.operator.map
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
+import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.main.tab.TabComponent.MainChild
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent
 import dev.zacsweers.metro.Inject
@@ -35,6 +37,9 @@ internal class DefaultTabComponent(
         childFactory = ::child,
     )
 
+    override val barSearch: Value<TabComponent.BarSearch> =
+        childStack.map { TabComponent.BarSearch(it.active.instance.search) }
+
     /** No Outbox in the domain until M4, so no badge. */
     override val model: Value<TabComponent.Model> = MutableValue(TabComponent.Model(outboxFailed = 0))
 
@@ -52,16 +57,23 @@ internal class DefaultTabComponent(
         }
     }
 
-    override fun openChats() = navigation.bringToFront(Config.Chats)
+    override fun openChats() = open(Config.Chats)
 
-    override fun openPeople() = navigation.bringToFront(Config.People)
+    override fun openPeople() = open(Config.People)
 
-    override fun openOutbox() = navigation.bringToFront(Config.Outbox)
+    override fun openOutbox() = open(Config.Outbox)
 
-    override fun openSettings() = navigation.bringToFront(Config.Settings)
+    override fun openSettings() = open(Config.Settings)
+
+    /** Leaving a tab closes its search first (N3 v3), so it is closed when the tab comes back. */
+    private fun open(config: Config, onComplete: () -> Unit = {}) {
+        val active = childStack.value.active
+        if (active.configuration != config) active.instance.search?.onCloseClicked()
+        navigation.bringToFront(config, onComplete)
+    }
 
     override fun openChat(id: ChatId) {
-        navigation.bringToFront(Config.Chats) {
+        open(Config.Chats) {
             childStack.value.items
                 .firstNotNullOfOrNull { it.instance as? MainChild.ChatsChild }
                 ?.component
@@ -73,6 +85,13 @@ internal class DefaultTabComponent(
         panelsMode = mode
         childStack.value.items.forEach { it.instance.setPanelsMode(mode) }
     }
+
+    private val MainChild.search: SearchComponent?
+        get() = when (this) {
+            is MainChild.ChatsChild -> component.search
+            is MainChild.PeopleChild -> component.search
+            is MainChild.SettingsChild, is MainChild.OutboxChild -> null
+        }
 
     private fun MainChild.setPanelsMode(mode: ChildPanelsMode) =
         when (this) {

@@ -8,6 +8,7 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
+import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent
 
 /**
@@ -16,6 +17,12 @@ import com.yet1other.bit.feature.tab.outbox.OutboxComponent
  */
 interface TabComponent {
     val childStack: Value<ChildStack<*, MainChild>>
+
+    /**
+     * The shown tab's search, for the field in the tab bar (N3 v3): Chats and People have one, Outbox and Settings
+     * none. Switching tabs closes an open search first, dropping its query.
+     */
+    val barSearch: Value<BarSearch>
 
     /** What the navigation bar shows besides the tabs. */
     val model: Value<Model>
@@ -36,6 +43,9 @@ interface TabComponent {
      * details follows it, the ones not shown too, so a tab never opens in the wrong layout.
      */
     fun setPanelsMode(mode: ChildPanelsMode)
+
+    /** [search] is null on a tab without search. */
+    data class BarSearch(val search: SearchComponent?)
 
     data class Model(
         /** The Outbox badge: messages that failed. 0 until the Outbox exists (M4). */

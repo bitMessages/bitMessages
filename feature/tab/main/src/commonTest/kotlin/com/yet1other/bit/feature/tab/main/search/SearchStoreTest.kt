@@ -1,0 +1,259 @@
+package com.yet1other.bit.feature.tab.main.search
+
+import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.yet1other.bit.domain.chat.ChatHeader
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.LastMessage
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.feature.tab.main.search.mapper.toModel
+import com.yet1other.bit.feature.tab.main.search.store.SearchStore
+import com.yet1other.bit.feature.tab.main.search.store.SearchStoreFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SearchStoreTest {
+
+    private val chats = MutableStateFlow(
+        listOf(
+            chat(1, "Levan · 0D44", nearby = true, text = "Sam is with me"),
+            chat(2, "Nika · 91C0", nearby = false, text = "ok"),
+            chat(3, "Sara · 3F2A", nearby = true, text = null),
+            chat(4, "Tsasha · 12AB", nearby = true, text = "water"),
+        ),
+    )
+    private val repository = object : ChatRepository {
+        override fun chats(): Flow<List<ChatSummary>> = chats
+        override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
+        override fun messages(id: ChatId): Flow<List<ChatMessage>> = emptyFlow()
+        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.Committed
+        override suspend fun setReactions(key: MessageKey, emoji: List<String>) = true
+        override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean) = true
+        override suspend fun markRead(chat: ChatId) = Unit
+        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+    }
+
+    private val dispatcher = StandardTestDispatcher()
+    private val recents = InMemoryRecentSearches()
+    private lateinit var store: SearchStore
+
+    private val model get() = store.state.toModel(SearchComponent.Origin.Chats)
+
+    @BeforeTest
+    fun setUp() {
+        isAssertOnMainThreadEnabled = false
+        Dispatchers.setMain(dispatcher)
+        store = SearchStoreFactory(DefaultStoreFactory(), repository).create(recents)
+        store.accept(SearchStore.Intent.Open)
+        dispatcher.scheduler.runCurrent()
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+        isAssertOnMainThreadEnabled = true
+    }
+
+    @Test
+    fun searchStartsClosedAndTypingWhileClosedDoesNothing() {
+        val closed = SearchStoreFactory(DefaultStoreFactory(), repository).create(recents)
+        dispatcher.scheduler.runCurrent()
+        assertFalse(closed.state.active)
+
+        closed.accept(SearchStore.Intent.ChangeQuery("sa"))
+        dispatcher.scheduler.advanceTimeBy(SearchStore.DEBOUNCE_MILLIS + 1)
+        dispatcher.scheduler.runCurrent()
+
+        assertEquals("", closed.state.query)
+    }
+
+    @Test
+    fun nothingTypedShowsNoResults() {
+        assertTrue(model.active)
+        assertNull(model.results)
+    }
+
+    @Test
+    fun nothingTypedShowsTheWholeListUnderRecentAndTypingHidesIt() {
+        assertEquals(listOf(ChatId(1), ChatId(2), ChatId(3), ChatId(4)), model.everyone.map { it.id })
+        assertEquals("Sam is with me", model.everyone.first().line)
+
+        search("sa")
+        assertEquals(emptyList(), model.everyone)
+    }
+
+    @Test
+    fun theWholeListOnPeopleHasNoMessageLines() {
+        val people = store.state.toModel(SearchComponent.Origin.People)
+
+        assertEquals(listOf(null, null, null, null), people.everyone.map { it.line })
+    }
+
+    @Test
+    fun closingDropsTheQueryAndItsResults() {
+        search("sa")
+
+        store.accept(SearchStore.Intent.Close)
+        dispatcher.scheduler.runCurrent()
+
+        assertFalse(model.active)
+        assertEquals("", model.query)
+        assertNull(model.results)
+    }
+
+    @Test
+    fun closingCancelsAResultStillWaitingForTheDebounce() {
+        store.accept(SearchStore.Intent.ChangeQuery("sa"))
+        store.accept(SearchStore.Intent.Close)
+        dispatcher.scheduler.advanceTimeBy(SearchStore.DEBOUNCE_MILLIS + 1)
+        dispatcher.scheduler.runCurrent()
+
+        assertNull(model.results)
+    }
+
+    @Test
+    fun aRestoredSearchComesBackOpenWithItsResults() {
+        val restored = SearchStoreFactory(DefaultStoreFactory(), repository)
+            .create(recents, SearchStore.Saved(active = true, query = "sa"))
+        dispatcher.scheduler.advanceTimeBy(SearchStore.DEBOUNCE_MILLIS + 1)
+        dispatcher.scheduler.runCurrent()
+
+        val restoredModel = restored.state.toModel(SearchComponent.Origin.Chats)
+        assertTrue(restoredModel.active)
+        assertEquals("sa", restoredModel.results?.query)
+    }
+
+    @Test
+    fun peopleSearchFindsPeersByNameOnly() {
+        search("sa")
+
+        val people = store.state.toModel(SearchComponent.Origin.People).results!!
+        assertEquals(emptyList(), people.chats)
+        assertEquals(listOf(ChatId(3), ChatId(4)), people.people.map { it.id })
+    }
+
+    @Test
+    fun resultsWaitFor150MillisecondsAfterTheLastKey() {
+        store.accept(SearchStore.Intent.ChangeQuery("s"))
+        dispatcher.scheduler.advanceTimeBy(100)
+        store.accept(SearchStore.Intent.ChangeQuery("sa"))
+        dispatcher.scheduler.advanceTimeBy(149)
+        dispatcher.scheduler.runCurrent()
+        assertEquals("sa", model.query)
+        assertNull(model.results, "the field shows the text at once, results wait")
+
+        dispatcher.scheduler.advanceTimeBy(2)
+        dispatcher.scheduler.runCurrent()
+        assertEquals("sa", model.results?.query)
+    }
+
+    @Test
+    fun namesThatStartWithTheQueryComeFirstThenNamesThenLastMessages() {
+        search("sa")
+
+        val hits = model.results!!.chats
+        assertEquals(listOf(ChatId(3), ChatId(4), ChatId(1)), hits.map { it.id })
+        assertEquals(0..1, hits[0].nameMatch)
+        assertEquals(1..2, hits[1].nameMatch)
+        assertNull(hits[2].nameMatch)
+        assertEquals(0..1, hits[2].lineMatch, "Levan is found by \"Sam is with me\"")
+    }
+
+    @Test
+    fun noResultsKeepsTheQueryTheyAreFor() {
+        search("zebra")
+
+        assertEquals("zebra", model.results?.query)
+        assertEquals(emptyList(), model.results?.chats)
+    }
+
+    @Test
+    fun clearingTheFieldGoesBackToTheEmptyPageAtOnce() {
+        search("sa")
+        store.accept(SearchStore.Intent.ChangeQuery(""))
+
+        assertNull(model.results)
+    }
+
+    @Test
+    fun aQueryIsKeptInRecentOnlyWhenSaved() {
+        search("water")
+        assertEquals(emptyList(), model.recents, "typing alone saves nothing")
+
+        store.accept(SearchStore.Intent.SaveQuery)
+        dispatcher.scheduler.runCurrent()
+        assertEquals(listOf("water"), model.recents)
+    }
+
+    @Test
+    fun recentKeepsFiveNewestFirstWithoutDuplicates() {
+        listOf("a", "b", "c", "d", "e", "f", "C").forEach {
+            store.accept(SearchStore.Intent.ChangeQuery(it))
+            store.accept(SearchStore.Intent.SaveQuery)
+        }
+        dispatcher.scheduler.runCurrent()
+
+        assertEquals(listOf("C", "f", "e", "d", "b"), model.recents)
+    }
+
+    @Test
+    fun oneRecentCanBeRemovedOrAllCleared() {
+        recents.add("water")
+        recents.add("Sara")
+        store.accept(SearchStore.Intent.RemoveRecent("water"))
+        dispatcher.scheduler.runCurrent()
+        assertEquals(listOf("Sara"), model.recents)
+
+        store.accept(SearchStore.Intent.ClearRecents)
+        dispatcher.scheduler.runCurrent()
+        assertEquals(emptyList(), model.recents)
+    }
+
+    @Test
+    fun resultsFollowNewChats() {
+        search("giorgi")
+        assertEquals(emptyList(), model.results?.chats)
+
+        chats.value = chats.value + chat(5, "Giorgi · 77B1", nearby = false, text = null)
+        dispatcher.scheduler.runCurrent()
+
+        assertEquals(listOf(ChatId(5)), model.results?.chats?.map { it.id })
+    }
+
+    private fun search(query: String) {
+        store.accept(SearchStore.Intent.ChangeQuery(query))
+        dispatcher.scheduler.advanceTimeBy(SearchStore.DEBOUNCE_MILLIS + 1)
+        dispatcher.scheduler.runCurrent()
+    }
+
+    private fun chat(id: Long, name: String, nearby: Boolean, text: String?) = ChatSummary(
+        id = ChatId(id),
+        peerCode = name,
+        nearby = nearby,
+        lastMessage = text?.let { LastMessage(it, mine = false, status = null, at = at) },
+        lastActivity = at,
+    )
+
+    private companion object {
+        val at = Instant.parse("2026-12-11T18:00:00Z")
+    }
+}

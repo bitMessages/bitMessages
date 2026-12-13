@@ -10,6 +10,8 @@ import com.yet1other.bit.feature.tab.settings.list.DefaultSettingsComponentFacto
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.about.AboutComponent
 import com.yet1other.bit.feature.tab.settings.page.about.DefaultAboutComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.privacy.DefaultPrivacyComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds
@@ -23,6 +25,9 @@ abstract class SettingsBindings {
 
     @Binds
     internal abstract val DefaultAboutComponentFactory.bindAboutComponentFactory: AboutComponent.Factory
+
+    @Binds
+    internal abstract val DefaultPrivacyComponentFactory.bindPrivacyComponentFactory: PrivacyComponent.Factory
 
     @Binds
     internal abstract val DefaultEditNicknameComponentFactory.bindEditNicknameComponentFactory:

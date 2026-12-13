@@ -2,9 +2,12 @@ package com.yet1other.bit.ui.screens.tab.chats
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -22,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -52,21 +54,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -84,7 +80,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.domain.chat.ChatId
@@ -95,6 +90,7 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent.FabAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Model
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.SectionKind
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
+import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
@@ -142,7 +138,6 @@ import com.yet1other.bit.resources.home_location_off_body
 import com.yet1other.bit.resources.home_location_off_title
 import com.yet1other.bit.resources.home_no_results_body
 import com.yet1other.bit.resources.home_no_results_title
-import com.yet1other.bit.resources.home_search
 import com.yet1other.bit.resources.home_section_count
 import com.yet1other.bit.resources.home_section_groups
 import com.yet1other.bit.resources.home_section_pinned
@@ -172,14 +167,15 @@ import com.yet1other.bit.resources.ic_radar
 import com.yet1other.bit.resources.ic_search
 import com.yet1other.bit.resources.tab_chats
 import com.yet1other.bit.ui.common.AppMotion
-import com.yet1other.bit.ui.common.AppSearchBar
 import com.yet1other.bit.ui.common.AppSearchBarDefaults
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.EmptyState
 import com.yet1other.bit.ui.common.EmptyStateDefaults
+import com.yet1other.bit.ui.common.LocalFloatingBarInsets
 import com.yet1other.bit.ui.common.NetworkChip
 import com.yet1other.bit.ui.common.SectionHeader
+import com.yet1other.bit.ui.common.frostedBar
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.tab.chats.component.ChatRow
 import com.yet1other.bit.ui.screens.tab.chats.component.SwipeAction
@@ -187,17 +183,16 @@ import com.yet1other.bit.ui.screens.tab.chats.component.rowAnimation
 import com.yet1other.bit.ui.screens.tab.chats.page.archive.ArchiveContent
 import com.yet1other.bit.ui.screens.tab.chats.sheet.network.NetworkSheet
 import com.yet1other.bit.ui.screens.tab.main.TabHeading
-import kotlin.math.roundToInt
+import com.yet1other.bit.ui.screens.tab.main.search.LocalSearchInTopRow
+import com.yet1other.bit.ui.screens.tab.main.search.SearchList
+import com.yet1other.bit.ui.screens.tab.main.search.TopRowSearch
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import com.yet1other.bit.ui.common.frostedBar
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.graphics.Color
 
 /**
  * C2 Home, the Chats tab's list: the search bar with the network chip (it slides away while the list scrolls
@@ -207,12 +202,17 @@ import androidx.compose.ui.graphics.Color
  * X; a short fade with reduce motion) and the network details open as a sheet.
  *
  * [selected] is the chat open in the other pane (two panes): its row is marked and shows no unread badge.
+ *
+ * [search] (N3 v3) is this tab's search. While it is open the list switches to its search state in place
+ * ([SearchList]), the network chip and the New chat button fade out and, with the floating bar, the top row goes
+ * and the list starts 8 dp under the status bar. On the rail the top row keeps the search, which widens there.
  */
 @Composable
 fun ChatsContent(
     component: ChatsComponent,
     modifier: Modifier = Modifier,
     selected: ChatId? = null,
+    search: SearchComponent? = null,
 ) {
     val pageSlot by component.pageSlot.subscribeAsState()
     val sheetSlot by component.sheetSlot.subscribeAsState()
@@ -228,7 +228,7 @@ fun ChatsContent(
         label = "home-page",
     ) { page ->
         when (page) {
-            null -> HomeScreen(component = component, selected = selected, listState = listState)
+            null -> HomeScreen(component = component, selected = selected, listState = listState, search = search)
             is ChatsComponent.Page.Archive -> ArchiveContent(page.component, selected = selected)
         }
     }
@@ -262,8 +262,12 @@ private fun HomeScreen(
     component: ChatsComponent,
     selected: ChatId?,
     listState: LazyListState,
+    search: SearchComponent?,
 ) {
     val model by component.model.subscribeAsState()
+    val searching = search?.model?.subscribeAsState()?.value?.active == true
+    val searchInTopRow = LocalSearchInTopRow.current
+    val motion = rememberAppMotion()
     val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
@@ -271,30 +275,16 @@ private fun HomeScreen(
     SnackbarEffect(model.snackbar, snackbarHostState, component)
 
     val selecting = model.selection != null
-    val showFab = model.fab.isNotEmpty() && !selecting
+    val showFab = model.fab.isNotEmpty() && !selecting && !searching
     var fabExpanded by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showFab) { if (!showFab) fabExpanded = false }
 
-    // Quick return: the bar follows the scroll up to its own height; it shows again at the top and on focus.
+    // The top row stays on screen while the list scrolls (N6 changelog, Dec 11); only the tab bar hides.
     val barHeight = remember { mutableIntStateOf(0) }
-    val barOffset = remember { mutableFloatStateOf(0f) }
-    val connection = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                barOffset.floatValue =
-                    (barOffset.floatValue + available.y).coerceIn(-barHeight.intValue.toFloat(), 0f)
-                return Offset.Zero
-            }
-        }
-    }
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
-            .collect { atTop -> if (atTop) barOffset.floatValue = 0f }
-    }
-    LaunchedEffect(selecting) { if (selecting) barOffset.floatValue = 0f }
 
     // Telegram-style frosted header: the list scrolls under the status bar and the search bar, blurred.
     val hazeState = rememberHazeState()
+    val barInsets = LocalFloatingBarInsets.current
     val bandColor = if (selecting) colors.surfaceContainer else colors.surface
 
     Scaffold(
@@ -313,37 +303,47 @@ private fun HomeScreen(
                 ),
         ) {
             TabHeading(stringResource(Res.string.tab_chats))
-            HomeList(
-                model = model,
-                component = component,
-                selected = selected,
-                state = listState,
-                contentPadding = PaddingValues(
-                    top = top + barHeightDp,
-                    bottom = bottom + if (showFab) FabRoom else AppTokens.Spacing.space200,
-                ),
-                modifier = Modifier.fillMaxSize().nestedScroll(connection).hazeSource(hazeState),
-            )
-            // The frosted band covers the status bar and whatever part of the bar is on screen; its height
-            // follows the quick return in the layout phase, so scrolling does not recompose.
+            AnimatedContent(
+                targetState = searching,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = { motion.fadeEnter() togetherWith motion.fadeExit() },
+                label = "home-search",
+            ) { inSearch ->
+                if (inSearch && search != null) {
+                    SearchList(
+                        component = search,
+                        contentPadding = PaddingValues(
+                            top = top + barHeightDp + if (searchInTopRow) 0.dp else AppTokens.Spacing.space100,
+                            bottom = bottom + barInsets.room + AppTokens.Spacing.space200,
+                        ),
+                        modifier = Modifier.fillMaxSize().hazeSource(hazeState),
+                    )
+                } else {
+                    HomeList(
+                        model = model,
+                        component = component,
+                        selected = selected,
+                        state = listState,
+                        contentPadding = PaddingValues(
+                            top = top + barHeightDp,
+                            bottom = bottom + barInsets.room + if (showFab) FabRoom else AppTokens.Spacing.space200,
+                        ),
+                        modifier = Modifier.fillMaxSize().hazeSource(hazeState),
+                    )
+                }
+            }
+            // The frosted band covers the status bar and the top row; the list scrolls under both.
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .layout { measurable, constraints ->
-                        val height = top.roundToPx() +
-                            (barHeight.intValue + barOffset.floatValue.roundToInt()).coerceAtLeast(0)
-                        val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
-                        layout(placeable.width, height) { placeable.place(0, 0) }
-                    }
+                    .height(top + barHeightDp)
                     .frostedBar(hazeState, bandColor)
                     .clearAndSetSemantics { },
             )
             Box(
                 Modifier
                     .padding(top = top)
-                    .offset { IntOffset(0, barOffset.floatValue.roundToInt()) }
                     .onSizeChanged { barHeight.intValue = it.height }
-                    .onFocusChanged { if (it.hasFocus) barOffset.floatValue = 0f }
                     .semantics {
                         isTraversalGroup = true
                         traversalIndex = -0.5f
@@ -353,7 +353,14 @@ private fun HomeScreen(
                 if (selection != null) {
                     SelectionBar(model, selection, component)
                 } else {
-                    HomeSearchBar(model, component)
+                    // With the floating bar, search lives there: the top row (the chip) goes while it is open.
+                    AnimatedVisibility(
+                        visible = !searching || searchInTopRow,
+                        enter = fadeIn(motion.fastEffects()) + expandVertically(motion.defaultSpatial()),
+                        exit = fadeOut(motion.fastEffects()) + shrinkVertically(motion.defaultSpatial()),
+                    ) {
+                        HomeTopRow(model, component, search.takeIf { searchInTopRow }, searching)
+                    }
                 }
             }
             if (fabExpanded) {
@@ -369,7 +376,7 @@ private fun HomeScreen(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = bottom + if (showFab) FabRoom else 0.dp)
+                    .padding(bottom = bottom + barInsets.current + if (showFab) FabRoom else 0.dp)
                     .semantics { traversalIndex = 1f },
                 snackbar = { data -> Snackbar(data, modifier = Modifier.padding(AppTokens.Spacing.space200)) },
             )
@@ -381,7 +388,8 @@ private fun HomeScreen(
                     onAction = component::onFabActionClicked,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(bottom = bottom)
+                        // 16 dp above the floating bar, and down with it when it hides (design N6).
+                        .padding(bottom = bottom + barInsets.current)
                         .semantics {
                             isTraversalGroup = true
                             traversalIndex = 1f
@@ -441,17 +449,21 @@ private fun HomeList(
 /** The empty state takes most of the viewport, so it sits in the middle of the free space. */
 private const val EmptyHeightFraction = 0.7f
 
+/**
+ * N3 top row: the network chip on the left. With the floating bar that is all, since search is in the bar; on the
+ * rail the search circle sits on the right and widens across the row while open, the chip gone.
+ */
 @Composable
-private fun HomeSearchBar(model: Model, component: ChatsComponent) {
+private fun HomeTopRow(model: Model, component: ChatsComponent, search: SearchComponent?, searching: Boolean) {
     val chip = model.network
     val colors = MaterialTheme.colorScheme
     val error = chip.bluetooth != Bluetooth.On
-    AppSearchBar(
-        query = model.query,
-        onQueryChange = component::onSearchChanged,
-        placeholder = stringResource(Res.string.home_search),
+    Row(
         modifier = Modifier.fillMaxWidth().padding(AppSearchBarDefaults.OuterPadding),
-        trailing = {
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (!searching) {
             NetworkChip(
                 icon = painterResource(
                     when (chip.bluetooth) {
@@ -464,9 +476,11 @@ private fun HomeSearchBar(model: Model, component: ChatsComponent) {
                 onClick = component::onNetworkClicked,
                 count = if (error) null else chip.inArea?.toString(),
                 iconTint = if (error) colors.error else colors.onSurfaceVariant,
+                glass = true,
             )
-        },
-    )
+        }
+        if (search != null) TopRowSearch(search, Modifier.weight(1f))
+    }
 }
 
 /** "12 peers in this area. Bluetooth mesh on." or "Bluetooth is off." */

@@ -36,6 +36,7 @@ fun PeoplePanelContent(
             PeopleContent(
                 component = it.instance,
                 selected = if (twoPanes) panels.details?.instance?.chat else null,
+                search = component.search,
             )
         },
         detailsChild = { ProfileContent(component = it.instance.component, modifier = Modifier) },

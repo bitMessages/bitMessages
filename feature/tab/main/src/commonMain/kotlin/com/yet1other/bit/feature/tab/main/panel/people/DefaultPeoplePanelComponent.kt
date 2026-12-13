@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.tab.main.panel.people
 
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.childContext
 import com.arkivanov.decompose.router.panels.ChildPanels
 import com.arkivanov.decompose.router.panels.ChildPanelsMode
 import com.arkivanov.decompose.router.panels.Panels
@@ -10,10 +11,13 @@ import com.arkivanov.decompose.router.panels.childPanels
 import com.arkivanov.decompose.router.panels.dismissDetails
 import com.arkivanov.decompose.router.panels.setMode
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.instancekeeper.getOrCreate
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent.Details
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent.Output
+import com.yet1other.bit.feature.tab.main.search.InMemoryRecentSearches
+import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.people.PeopleComponent
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.Serializable
@@ -23,8 +27,17 @@ internal class DefaultPeoplePanelComponent(
     componentContext: ComponentContext,
     private val people: PeopleComponent.Factory,
     private val profile: ProfileComponent.Factory,
+    search: SearchComponent.Factory,
     private val onOutput: (Output) -> Unit,
 ) : PeoplePanelComponent, ComponentContext by componentContext {
+
+    /** The tab's search, kept while the tab lives; its recent queries are this tab's own. */
+    override val search: SearchComponent = search(
+        childContext(key = "search"),
+        SearchComponent.Origin.People,
+        instanceKeeper.getOrCreate("search.recents") { InMemoryRecentSearches() },
+        ::onSearchOutput,
+    )
 
     private val navigation = PanelsNavigation<Unit, ProfileConfig, Nothing>()
 
@@ -47,6 +60,16 @@ internal class DefaultPeoplePanelComponent(
         }
     }
 
+    private fun onSearchOutput(output: SearchComponent.Output) {
+        when (output) {
+            is SearchComponent.Output.OpenPerson -> {
+                if (panels.value.mode == ChildPanelsMode.SINGLE) search.onCloseClicked()
+                navigation.activateDetails(ProfileConfig(output.chat.value))
+            }
+            is SearchComponent.Output.OpenChat -> Unit
+        }
+    }
+
     private fun onProfileOutput(output: ProfileComponent.Output) {
         when (output) {
             ProfileComponent.Output.Back -> onBackClicked()
@@ -66,7 +89,8 @@ internal class DefaultPeoplePanelComponent(
 internal class DefaultPeoplePanelComponentFactory(
     private val people: PeopleComponent.Factory,
     private val profile: ProfileComponent.Factory,
+    private val search: SearchComponent.Factory,
 ) : PeoplePanelComponent.Factory {
     override fun invoke(componentContext: ComponentContext, onOutput: (Output) -> Unit): PeoplePanelComponent =
-        DefaultPeoplePanelComponent(componentContext, people, profile, onOutput)
+        DefaultPeoplePanelComponent(componentContext, people, profile, search, onOutput)
 }

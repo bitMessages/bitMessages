@@ -7,15 +7,19 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.profile.ProfileComponent
+import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.people.PeopleComponent
 
 /**
  * The People tab: the people list (C6) and the open profile (C7). In [ChildPanelsMode.SINGLE] the profile covers
  * the list; in [ChildPanelsMode.DUAL] they are side by side. "Message" on the profile leaves the tab through
- * [Output.OpenChat]; the Chats tab shows that chat. [backHandler] drives the back gesture animation.
+ * [Output.OpenChat]; the Chats tab shows that chat. [backHandler] drives the back gesture animation. [search] is the
+ * tab's search state (N3 v3): a person found opens their profile, closing search on one pane.
  */
 interface PeoplePanelComponent : BackHandlerOwner {
     val panels: Value<ChildPanels<*, PeopleComponent, *, Details, Nothing, Nothing>>
+
+    val search: SearchComponent
 
     fun setMode(mode: ChildPanelsMode)
 

@@ -107,4 +107,15 @@ class LinkFramesTest {
         assertIs<Decoded.Malformed>(ControlFrame.decode(bytes + byteArrayOf(0)), "trailing byte")
         assertEquals(32, ControlFrame.MAX_ACK_IDS)
     }
+
+    @Test
+    fun announceRequestRoundTrips() {
+        val request = ControlFrame.AnnounceRequest(PeerId(0x0102030405060708))
+        val bytes = ControlFrame.encode(request)
+
+        assertEquals("06" + "0102030405060708", bytes.toHex())
+        assertEquals(request, (ControlFrame.decode(bytes) as Decoded.Ok).value)
+        assertIs<Decoded.Malformed>(ControlFrame.decode(bytes.copyOf(8)), "short")
+        assertIs<Decoded.Malformed>(ControlFrame.decode(bytes + byteArrayOf(0)), "trailing byte")
+    }
 }

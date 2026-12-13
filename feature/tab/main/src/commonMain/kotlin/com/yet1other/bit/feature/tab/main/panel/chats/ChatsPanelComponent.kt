@@ -10,15 +10,19 @@ import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.live.LiveComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
+import com.yet1other.bit.feature.tab.main.search.SearchComponent
 
 /**
  * The Chats tab: the chat list (C2) in the main panel, the open chat (C3) or the Live area (C5) in details and the
  * peer's profile (C7) in the extra panel. In [ChildPanelsMode.SINGLE] each covers the one before; in [ChildPanelsMode.DUAL] the list and
  * the top one are side by side; in [ChildPanelsMode.TRIPLE] all three. [backHandler] drives the back gesture
- * animation; back closes the profile first, then the chat.
+ * animation; back closes the profile first, then the chat. [search] is the tab's search state (N3 v3): while it is
+ * active the list shows its results in place; opening a result closes it on one pane and keeps it on two.
  */
 interface ChatsPanelComponent : BackHandlerOwner {
     val panels: Value<ChildPanels<*, ChatsComponent, *, Details, *, Extra>>
+
+    val search: SearchComponent
 
     fun setMode(mode: ChildPanelsMode)
 

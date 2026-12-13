@@ -47,6 +47,9 @@ data class LinkInfo(
  */
 class HopAck(val link: LinkId, val packetIds: List<Long>, val epoch: Int)
 
+/** The neighbor on [link] asks for the ANNOUNCE of [peerId] (control frame ANNOUNCE_REQUEST, ADR-033 §7). */
+data class AnnounceRequest(val link: LinkId, val peerId: PeerId)
+
 /** A step of getting a link up, in this order. There is no L2CAP step before M7. */
 enum class LinkUpPhase {
     /** Central only: the first advertisement of the device since its own last link loss or failed connect. */

@@ -2,6 +2,7 @@ package com.yet1other.bit.ui.common
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +43,7 @@ import com.yet1other.bit.resources.common_clear_search
 import com.yet1other.bit.resources.common_network_details
 import com.yet1other.bit.resources.ic_close
 import com.yet1other.bit.resources.ic_search
+import com.yet1other.bit.resources.search_open
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -124,7 +126,7 @@ internal fun AppSearchBar(
 
 /**
  * The network chip at the end of the search bar: a 20 dp [icon] in [iconTint] and the peer [count]
- * (hidden at the largest text sizes). 48 dp min, surface-container-highest. [contentDescription] is the
+ * (hidden at the largest text sizes). 48 dp min, surface-container-highest, or [glass] over a blurred band (N6 top row). [contentDescription] is the
  * whole spoken state ("12 in this area. Bluetooth mesh and fast transfer on."); the click hint is
  * "Open network details".
  */
@@ -137,6 +139,7 @@ internal fun NetworkChip(
     count: String? = null,
     iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     interactionSource: MutableInteractionSource? = null,
+    glass: Boolean = false,
 ) {
     val interactions = interactionSource ?: remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
@@ -146,8 +149,7 @@ internal fun NetworkChip(
         modifier = modifier
             .sizeIn(minWidth = AppTokens.Size.touchTarget, minHeight = AppTokens.Size.touchTarget)
             .focusRing(focused, CircleShape, colors.primary)
-            .clip(CircleShape)
-            .background(colors.surfaceContainerHighest)
+            .then(if (glass) Modifier.glassSurface(CircleShape) else Modifier.clip(CircleShape).background(colors.surfaceContainerHighest))
             .clickable(
                 interactionSource = interactions,
                 indication = ripple(),
@@ -176,3 +178,48 @@ internal fun NetworkChip(
         }
     }
 }
+
+/**
+ * The closed search on the rail (N4), a 40 dp circle with the search icon (48 dp touch target) at the top right of
+ * Chats and People, in the same glass as the tab bar's pill. Tapping it widens it into the field in place.
+ * [contentDescription] is "Search chats" or "Search people".
+ */
+@Composable
+internal fun SearchButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentDescription: String = stringResource(Res.string.search_open),
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .size(AppTokens.Size.touchTarget)
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(SearchButtonSize)
+                .focusRing(focused, CircleShape, colors.primary)
+                .glassSurface(CircleShape)
+                .indication(interactions, ripple()),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_search),
+                contentDescription = contentDescription,
+                tint = colors.onSurface,
+                modifier = Modifier.size(AppTokens.Size.icon),
+            )
+        }
+    }
+}
+
+private val SearchButtonSize = 40.dp

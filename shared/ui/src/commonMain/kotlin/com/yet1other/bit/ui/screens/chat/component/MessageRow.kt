@@ -42,6 +42,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
@@ -87,9 +91,10 @@ private val SwipeMax = 72.dp
  * One message in the list: the quote it answers, the bubble, reaction chips overlapping the bubble's lower
  * edge, the note ("Queued in the Outbox") and "Send again". Aligned to its side with 16 dp page margins; a
  * selected message gets a full-width primary 12 % band. Swipe toward the end replies when [canReply]
- * (threshold 56 dp, a tick, then the row springs back). As in Telegram for Android, a tap opens the message
- * menu ([onClick] gets the bubble's coordinates so the menu can sit next to it) and a long press selects the
- * message (a tick). While selecting, both toggle the message.
+ * (threshold 56 dp, a tick, then the row springs back). As in Telegram for Android, a tap anywhere on the bubble
+ * opens the message menu ([onClick] gets the bubble's coordinates and the touch point in them, so the menu can sit
+ * next to the bubble, or at the touch on a long one; no point for a keyboard or screen-reader click) and a long
+ * press selects the message (a tick). While selecting, both toggle the message.
  *
  * Screen readers get the bubble as one element ("Sam: Are you still at the camp? 14:02.") with "Message
  * actions" as the click action, Select as the long-press action and Reply as a custom action; the quote, chips
@@ -102,7 +107,7 @@ internal fun MessageRow(
     peerName: String,
     canReply: Boolean,
     selecting: Boolean,
-    onClick: (LayoutCoordinates?) -> Unit,
+    onClick: (LayoutCoordinates?, Offset?) -> Unit,
     onLongPress: () -> Unit,
     onReply: () -> Unit,
     onQuoteClick: () -> Unit,
@@ -215,6 +220,12 @@ internal fun MessageRow(
                     // onPlaced, not onGloballyPositioned: the menu only needs the node, and global position callbacks
                     // would run for every visible bubble on every scroll frame.
                     .onPlaced { coordinates.value = it }
+                    // Notes where a touch lands, in the same coordinates, without taking it from the click below.
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            coordinates.tap = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
+                        }
+                    }
                     .focusRing(focused, shape, colors.primary)
                     .focusRing(highlight > 0f, shape, colors.primary.copy(alpha = highlight), width = 2.dp)
                     .clip(shape)
@@ -227,7 +238,10 @@ internal fun MessageRow(
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             onLongPress()
                         },
-                        onClick = { onClick(coordinates.value) },
+                        onClick = {
+                            onClick(coordinates.value, coordinates.tap)
+                            coordinates.tap = null
+                        },
                     )
                     .semantics {
                         contentDescription = label
@@ -288,6 +302,9 @@ private const val HIGHLIGHT_MILLIS = 1_000L
 
 private class CoordinatesHolder {
     var value: LayoutCoordinates? = null
+
+    /** The last touch on the bubble, until a click uses it. */
+    var tap: Offset? = null
 }
 
 /** "You: Yes, at the east side. 14:03. Read 14:04." with the status, note and reactions in words. */

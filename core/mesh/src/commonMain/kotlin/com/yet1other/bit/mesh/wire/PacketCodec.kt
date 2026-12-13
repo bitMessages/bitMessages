@@ -21,24 +21,47 @@ object PacketCodec {
 
     fun encode(packet: MeshPacket): ByteArray {
         require(packet.encodedSize <= MeshPacket.MAX_SIZE) { "packet over ${MeshPacket.MAX_SIZE} B: fragment it" }
-        var flags = 0
-        if (packet.recipient != null) flags = flags or FLAG_RECIPIENT
-        if (packet.signature != null) flags = flags or FLAG_SIGNED
-        if (packet.padded) flags = flags or FLAG_PADDED
-        if (packet.fragmentOfSigned) flags = flags or FLAG_FRAGMENT_OF_SIGNED
         return Buffer().apply {
-            writeByte(MeshPacket.VERSION.toByte())
-            writeByte(packet.type.code.toByte())
-            writeByte(((packet.initialTtl shl 4) or packet.hops).toByte())
-            writeByte(flags.toByte())
-            writeLong(packet.timestampMs)
-            writeLong(packet.packetId.value)
-            writeLong(packet.sender.value)
-            packet.recipient?.let { writeLong(it.value) }
-            writeShort(packet.payload.size.toShort())
-            write(packet.payload)
+            writeHeaderAndPayload(packet, withTtl = true, signed = packet.signature != null)
             packet.signature?.let { write(it) }
         }.readByteArray()
+    }
+
+    /**
+     * The message a packet signature covers (architecture §5.3, ADR-032): the label [SIGNATURE_LABEL]
+     * (`"bitmessage/pkt/1"`, 16 ASCII bytes, never sent), then every byte of the encoded packet before the signature
+     * except `ttl`, that is `version type flags timestamp packetId sender [recipient] payloadLength payload`, with
+     * SIGNED set in `flags` whether or not [packet] carries its signature yet. So the signer calls it on the packet
+     * before signing and the verifier on the packet as received, and both get the same bytes. `ttl` is left out
+     * because relays change its hops nibble. The codec is canonical (reserved flags are zero, lengths fixed), so
+     * after the label these are exactly the received bytes minus `ttl` and the signature.
+     */
+    fun signedBytes(packet: MeshPacket): ByteArray {
+        require(packet.headerSize + packet.payload.size + MeshPacket.SIGNATURE_SIZE <= MeshPacket.MAX_SIZE) {
+            "signed packet over ${MeshPacket.MAX_SIZE} B"
+        }
+        return Buffer().apply {
+            write(SIGNATURE_LABEL)
+            writeHeaderAndPayload(packet, withTtl = false, signed = true)
+        }.readByteArray()
+    }
+
+    private fun Buffer.writeHeaderAndPayload(packet: MeshPacket, withTtl: Boolean, signed: Boolean) {
+        var flags = 0
+        if (packet.recipient != null) flags = flags or FLAG_RECIPIENT
+        if (signed) flags = flags or FLAG_SIGNED
+        if (packet.padded) flags = flags or FLAG_PADDED
+        if (packet.fragmentOfSigned) flags = flags or FLAG_FRAGMENT_OF_SIGNED
+        writeByte(MeshPacket.VERSION.toByte())
+        writeByte(packet.type.code.toByte())
+        if (withTtl) writeByte(((packet.initialTtl shl 4) or packet.hops).toByte())
+        writeByte(flags.toByte())
+        writeLong(packet.timestampMs)
+        writeLong(packet.packetId.value)
+        writeLong(packet.sender.value)
+        packet.recipient?.let { writeLong(it.value) }
+        writeShort(packet.payload.size.toShort())
+        write(packet.payload)
     }
 
     /** [Decoded.Malformed] with reason "version" for another major version (counted as `version_drops`). */
@@ -82,4 +105,7 @@ object PacketCodec {
     }
 
     const val VERSION_MISMATCH = "version"
+
+    /** ADR-032: the label every packet signature starts with. A [com.yet1other.bit.mesh.PacketSigner] signs nothing else. */
+    val SIGNATURE_LABEL: ByteArray get() = "bitmessage/pkt/1".encodeToByteArray()
 }

@@ -6,6 +6,8 @@ import com.yet1other.bit.feature.tab.main.panel.people.DefaultPeoplePanelCompone
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent
 import com.yet1other.bit.feature.tab.main.panel.settings.DefaultSettingsPanelComponentFactory
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
+import com.yet1other.bit.feature.tab.main.search.DefaultSearchComponentFactory
+import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.main.tab.DefaultTabComponentFactory
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import dev.zacsweers.metro.AppScope
@@ -30,4 +32,7 @@ abstract class MainBindings {
     @Binds
     internal abstract val DefaultSettingsPanelComponentFactory.bindSettingsPanelComponentFactory:
         SettingsPanelComponent.Factory
+
+    @Binds
+    internal abstract val DefaultSearchComponentFactory.bindSearchComponentFactory: SearchComponent.Factory
 }

@@ -16,6 +16,8 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.DefaultChatsPanelComponentFactory
+import com.yet1other.bit.feature.tab.main.search.FakeSearchComponent
+import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -29,6 +31,7 @@ class ChatsPanelComponentTest {
     private var chatOutput: ((ChatComponent.Output) -> Unit)? = null
     private var profileOutput: ((ProfileComponent.Output) -> Unit)? = null
     private var liveOutput: ((LiveComponent.Output) -> Unit)? = null
+    private val searches = FakeSearchComponent.Factory()
 
     private fun panel(): ChatsPanelComponent =
         DefaultChatsPanelComponentFactory(
@@ -36,6 +39,7 @@ class ChatsPanelComponentTest {
             chat = { _, _, onOutput -> chatOutput = onOutput; PreviewChatComponent() },
             profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
             live = { _, onOutput -> liveOutput = onOutput; PreviewLiveComponent() },
+            search = searches,
         )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, backHandler = back))
 
     private fun ChatsPanelComponent.chat() = (panels.value.details?.instance as? ChatsPanelComponent.Details.Chat)?.id
@@ -168,5 +172,36 @@ class ChatsPanelComponentTest {
         liveOutput!!(LiveComponent.Output.OpenProfile(ChatId(9)))
         assertEquals(ChatId(9), panel.chat())
         assertEquals(ChatId(9), panel.profile())
+    }
+
+    @Test
+    fun theTabOwnsAChatsSearchThatStartsClosed() {
+        val panel = panel()
+
+        assertEquals(SearchComponent.Origin.Chats, panel.search.origin)
+        assertFalse(panel.search.model.value.active)
+    }
+
+    @Test
+    fun aResultOnOnePaneClosesSearchAndOpensTheChat() {
+        val panel = panel()
+        panel.search.onOpen()
+
+        panel.search.onResultClicked(ChatId(4))
+
+        assertEquals(ChatId(4), panel.chat())
+        assertFalse(panel.search.model.value.active)
+    }
+
+    @Test
+    fun aResultOnTwoPanesKeepsSearchOpenBesideTheChat() {
+        val panel = panel()
+        panel.setMode(ChildPanelsMode.DUAL)
+        panel.search.onOpen()
+
+        panel.search.onResultClicked(ChatId(4))
+
+        assertEquals(ChatId(4), panel.chat())
+        assertTrue(panel.search.model.value.active)
     }
 }

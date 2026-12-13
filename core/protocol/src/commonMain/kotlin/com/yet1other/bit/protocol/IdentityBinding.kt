@@ -18,6 +18,6 @@ internal object IdentityBinding {
         if (!IdentityProof.verify(payload.signingKey, hashBeforePayload, payload.bindSignature)) return null
         val fingerprint = Fingerprint.of(remoteStatic, payload.signingKey)
         if (PeerId(Fingerprint.peerId(fingerprint)) != sender) return null
-        return EstablishedPeer(sender, fingerprint, remoteStatic, payload.signingKey)
+        return EstablishedPeer(sender, fingerprint, remoteStatic, payload.signingKey, capabilities = payload.capabilities)
     }
 }

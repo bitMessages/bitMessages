@@ -8,9 +8,8 @@ import com.arkivanov.decompose.value.Value
  * search field, the category tabs, then the groups as a grid. A tap adds the emoji; a highlighted one is yours and a
  * tap removes it. The sheet closes after a tap.
  *
- * Beyond the code: Pass 5 (any emoji, several per person) needs REACTION to carry the emoji as UTF-8 text instead
- * of the index 0-5, and the store to keep one row per message, reactor and emoji. No Default until then; the
- * real catalog (names in the app language, skin tones on long press) comes with it.
+ * The Default ([DefaultEmojiPickerComponent]) offers [EmojiCatalog]: English names, no skin tones. Names in the app
+ * language, skin tones on long press and a history of your reactions for Recent come later.
  */
 interface EmojiPickerComponent {
     val model: Value<Model>

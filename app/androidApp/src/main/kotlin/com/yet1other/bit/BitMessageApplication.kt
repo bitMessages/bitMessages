@@ -8,5 +8,6 @@ import com.yet1other.bit.di.createAndroidAppGraph
 class BitMessageApplication : Application() {
     val bluetooth: AndroidBluetoothAccess by lazy { AndroidBluetoothAccess(this) }
     val graph: AppGraph by lazy { createAndroidAppGraph(this, bluetooth) }
+    internal val meshService = MeshServiceHost(this)
     val debugLinks: (String) -> Unit by lazy { BuildMode.debugLinks(graph) }
 }

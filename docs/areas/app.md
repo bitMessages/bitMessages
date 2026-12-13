@@ -12,6 +12,7 @@
 - 2026-12-11: Shared-name #suffix (Ruslan): nicknames compared by NameSkeleton = per code point NFD(skeleton(foldCase(skeleton(NFKC)))) from a table generated with ICU4J (feature/live/tools/NameSkeletonTableGenerator.java, ~37k chars, 85 KB class), invisible code points dropped, Hangul decomposed, spaces collapsed. Shown text unchanged. A name of only invisible code points = suffix (LiveDisplayText). Avatar initial = first visible grapheme (initialOf).
 - 2026-12-11: NameSkeleton puts each run of combining marks in canonical order (combining-class table from the same generator), so mark order cannot dodge the #suffix. initialOf walks code points, knows marks above U+FFFF from a generated range table, upper-cases only the base and only to one char (ß stays).
 - 2026-12-11: C5 opens as details of the Chats panel (ChatsPanelComponent.Details is sealed: Chat or Live), from the Home Live area row.
+- 2026-12-12: MeshService (M3 item 2.0): MeshServiceController (shared/logic androidMain, host-tested) decides, MeshServiceHost (androidApp) feeds it, MeshService stays thin. Tests of Android-only logic live in shared/logic: androidApp has no test source set, and CI runs testAndroidHostTest.
 
 ## Pitfalls
 - 2026-12-11: A zsh heredoc wrote raw invisible bidi characters into Kotlin sources; spell them as \uXXXX escapes and scan for them.
@@ -23,6 +24,7 @@
 - 2026-12-09: Agent worktrees have no local.properties. Pass the SDK with ANDROID_HOME=<sdk.dir of the main checkout>; do not copy local.properties in.
 - 2026-12-09: The native debug BuildMode compiles only with -Pbitmessage.debugTools=true (shared/logic build.gradle.kts). Without it, compileKotlinIosSimulatorArm64 checks nativeRelease and skips the debug wiring.
 - 2026-12-09: A debug toggle follows the "drop" pattern: a DefaultMessaging method, an AppGraph forwarding fun ((messaging as? DefaultMessaging)?.x()), a DebugTools ctor lambda, and the lambda passed in both debug BuildMode files. Nothing goes in release source sets.
+- 2026-12-12: Never stop a foreground service between startForegroundService and its startForeground: the system crashes the app. MeshServiceHost lets onStartCommand go to the foreground first and stop after.
 
 ## Open items
 - 2026-12-11: Open: Live nickname menu and Block need a PeerKey -> ChatId way (domain) and PeerRepository.block (M5); the Default keeps them closed.

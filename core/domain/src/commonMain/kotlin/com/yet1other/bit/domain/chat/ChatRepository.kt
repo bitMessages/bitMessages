@@ -11,8 +11,30 @@ interface ChatRepository {
     /** Messages of one chat in display order (architecture §6.3). */
     fun messages(id: ChatId): Flow<List<ChatMessage>>
 
-    /** Returns once the message is committed (it is in [messages] then); delivery goes on in the background. */
-    suspend fun sendText(chat: ChatId, text: String): SendResult
+    /**
+     * Returns once the message is committed (it is in [messages] then); delivery goes on in the background.
+     * [replyTo] quotes a message of the same chat.
+     */
+    suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey? = null): SendResult
+
+    /**
+     * Replaces your reactions on [key] with [emoji] (empty removes them); committed when this returns, sent to the
+     * peer in the background. False when the message is gone or the set is not valid reactions.
+     */
+    suspend fun setReactions(key: MessageKey, emoji: List<String>): Boolean
+
+    /**
+     * Deletes messages of one chat; committed when this returns. [forEveryone]: your own messages only, also removed
+     * from the peer's phone when it is reached (a message that never left this phone is just not sent). False when
+     * [forEveryone] names a message that is not yours.
+     */
+    suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean
+
+    /** The chat is on screen with its newest messages: the peer gets a read receipt for them. Cheap to repeat. */
+    suspend fun markRead(chat: ChatId)
+
+    /** Your composer in [chat] has text, or was cleared. Cheap to call on every change; the peer sees "typing". */
+    suspend fun setTyping(chat: ChatId, typing: Boolean)
 }
 
 sealed interface SendResult {

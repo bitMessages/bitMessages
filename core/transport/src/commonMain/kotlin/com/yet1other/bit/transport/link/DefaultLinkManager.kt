@@ -7,6 +7,7 @@ import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.Timers
 import com.yet1other.bit.transport.Channel
+import com.yet1other.bit.transport.AnnounceRequest
 import com.yet1other.bit.transport.HopAck
 import com.yet1other.bit.transport.InboundFrame
 import com.yet1other.bit.transport.LinkId
@@ -71,6 +72,7 @@ class DefaultLinkManager(
     private val readers = HashMap<RadioDeviceRef, LinkReader>() // used only from the radio collector
     private val inboundFlow = MutableSharedFlow<InboundFrame>(extraBufferCapacity = 256)
     private val hopAckFlow = MutableSharedFlow<HopAck>(extraBufferCapacity = 256)
+    private val announceRequestFlow = MutableSharedFlow<AnnounceRequest>(extraBufferCapacity = 64)
     private val linkUpRecorder = LinkUpRecorder(clock)
     private var radioJob: Job? = null
 
@@ -98,6 +100,7 @@ class DefaultLinkManager(
         owner.state.map { it.readyLinks }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
     override val inbound: Flow<InboundFrame> = inboundFlow.asSharedFlow()
     override val hopAcks: Flow<HopAck> = hopAckFlow.asSharedFlow()
+    override val announceRequests: Flow<AnnounceRequest> = announceRequestFlow.asSharedFlow()
     override val linkUps: Flow<LinkUpEvent> = linkUpRecorder.events
 
     override fun offer(event: LinkEvent): Boolean = owner.offer(event)
@@ -139,6 +142,12 @@ class DefaultLinkManager(
                 Log.w(TAG, "control queue full, hop ack dropped")
             }
         }
+    }
+
+    override fun sendAnnounceRequest(link: LinkId, peerId: PeerId): SendResult {
+        val writer = writers.value[link] ?: return SendResult.LinkGone
+        if (state.value.links[link]?.phase != LinkPhase.Ready) return SendResult.LinkGone
+        return writer.enqueue(Channel.Control, ControlFrame.encode(ControlFrame.AnnounceRequest(peerId)))
     }
 
     private fun onRadio(event: RadioEvent) {
@@ -362,6 +371,15 @@ class DefaultLinkManager(
                                 val link = readyLink()
                                 if (link == null || helloSeen) owner.offer(LinkEvent.PeerFrame(ref))
                                 if (link != null) hopAckFlow.emit(HopAck(link, control.packetIds, control.epoch))
+                            }
+                            // Like hop acks: no link state, and proof for a reopened link (ADR-031, B1).
+                            is ControlFrame.AnnounceRequest -> {
+                                helloUsed()
+                                val link = readyLink()
+                                if (link == null || helloSeen) owner.offer(LinkEvent.PeerFrame(ref))
+                                if (link != null && !announceRequestFlow.tryEmit(AnnounceRequest(link, control.peerId))) {
+                                    Log.w(TAG, "announce request dropped: collector behind")
+                                }
                             }
                             is ControlFrame.Hello -> hello(control)
                             else -> {

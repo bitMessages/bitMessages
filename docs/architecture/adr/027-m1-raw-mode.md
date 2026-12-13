@@ -29,3 +29,18 @@ the Play internal track, or a sideloaded APK on a third phone):
 - `verifyMigrations = true` is set in the SQLDelight convention plugin and its verify-migration task runs in CI;
   a pull request whose migrations do not produce the current schema fails;
 - the release lanes refuse a build whose database version has no migration path from the previous release.
+
+## Cutoff moved forward: numbered migrations from now on (Ruslan, 2026-12-11)
+The cutoff above now applies, before any outside tester build. Two branches changed the schema at the same time:
+PR #5 brought numbered migrations, and the Live area branch still changed the schema in place. Either merge order
+would break the test phones, and resetting them loses both identities. So:
+- **Baseline:** schema version 1 is the schema on `main` at `f38d6ff`. It is kept as
+  `core/database/src/commonMain/sqldelight/databases/1.db`.
+- **Check:** `verifyMigrations` is on in the SQLDelight convention plugin. CI runs `verifySqlDelightMigration`
+  before the host tests, and it fails when the migrations do not turn every kept `.db` into the current schema.
+- **Order:** PR #5 merges first with `1.sqm`-`4.sqm`, giving version 5. The Live area branch then moves its
+  changes into `5.sqm`, reuses PR #5's `message.reply_to`, and adds a test that upgrades from PR #5's schema.
+- **No more in-place changes:** a branch never edits a table without a migration, and test phones are upgraded,
+  never reset.
+- **Kept schemas:** the schema of each released build is kept as `<version>.db`. The release-lane check from the
+  section above comes with the first outside build.

@@ -19,6 +19,7 @@ value class PacketType(val code: Int) {
 
     companion object {
         val Announce = PacketType(0x01)
+        val LiveMessage = PacketType(0x03)
         val NoiseHandshake = PacketType(0x10)
         val NoiseTransport = PacketType(0x11)
         val Fragment = PacketType(0x30)
@@ -48,6 +49,11 @@ class MeshPacket(
         require(hops in 0..initialTtl) { "hops is 0..initial TTL" }
         require(signature == null || signature.size == SIGNATURE_SIZE) { "signature is 64 bytes" }
     }
+
+    /** This packet with [signature] (and SIGNED on the wire). */
+    fun withSignature(signature: ByteArray): MeshPacket = MeshPacket(
+        type, initialTtl, hops, padded, fragmentOfSigned, timestampMs, packetId, sender, recipient, payload, signature,
+    )
 
     val headerSize: Int get() = if (recipient != null) DIRECTED_HEADER else BROADCAST_HEADER
     val encodedSize: Int get() = headerSize + payload.size + (signature?.size ?: 0)

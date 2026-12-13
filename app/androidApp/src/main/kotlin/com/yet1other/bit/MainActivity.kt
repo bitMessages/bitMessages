@@ -26,6 +26,16 @@ class MainActivity : ComponentActivity() {
         handle(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        app.meshService.activityStarted()
+    }
+
+    override fun onStop() {
+        app.meshService.activityStopped()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         app.bluetooth.refresh() // back from the system settings

@@ -1,0 +1,6 @@
+-- Schema 4 -> 5: read receipts (ADR draft 2026-12-11). read_up_to is this phone's read mark in a chat, the newest
+-- message from the peer seen on screen; read_owed is 1 until a packet carrying it was hop-acked. read_at is when
+-- the peer's read mark reached an own message.
+ALTER TABLE chat ADD COLUMN read_up_to BLOB;
+ALTER TABLE chat ADD COLUMN read_owed INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE message ADD COLUMN read_at INTEGER;

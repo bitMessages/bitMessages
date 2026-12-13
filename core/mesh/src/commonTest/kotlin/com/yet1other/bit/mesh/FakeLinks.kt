@@ -1,0 +1,84 @@
+package com.yet1other.bit.mesh
+
+import com.yet1other.bit.transport.AnnounceRequest
+import com.yet1other.bit.transport.Bearer
+import com.yet1other.bit.transport.Channel
+import com.yet1other.bit.transport.HopAck
+import com.yet1other.bit.transport.InboundFrame
+import com.yet1other.bit.transport.LinkId
+import com.yet1other.bit.transport.LinkInfo
+import com.yet1other.bit.transport.LinkManager
+import com.yet1other.bit.transport.LinkRole
+import com.yet1other.bit.transport.LinkUpEvent
+import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.transport.SendResult
+import com.yet1other.bit.transport.TrafficClass
+import com.yet1other.bit.transport.link.LinkEvent
+import com.yet1other.bit.transport.link.LinkManagerState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.update
+
+/** A link manager with Ready links set by the test: records what is sent, delivers what the test injects. */
+class FakeLinks(self: PeerId) : LinkManager {
+    class Sent(val link: LinkId, val channel: Channel, val bytes: ByteArray, val cls: TrafficClass)
+
+    override val state = MutableStateFlow(LinkManagerState(self))
+    override fun offer(event: LinkEvent) = true
+
+    override val links = MutableStateFlow<Map<LinkId, LinkInfo>>(emptyMap())
+    private val inboundFlow = MutableSharedFlow<InboundFrame>()
+    override val inbound: Flow<InboundFrame> = inboundFlow
+    override val hopAcks: Flow<HopAck> = emptyFlow()
+    override val linkUps: Flow<LinkUpEvent> = emptyFlow()
+
+    val sent = mutableListOf<Sent>()
+
+    /** ANNOUNCE_REQUESTs the router sent: (link, peer). */
+    val announceRequestsSent = mutableListOf<Pair<LinkId, PeerId>>()
+    private val announceRequestFlow = MutableSharedFlow<AnnounceRequest>()
+    override val announceRequests: Flow<AnnounceRequest> = announceRequestFlow
+
+    /** The neighbor on [link] asks for the announce of [peer]. */
+    suspend fun requestAnnounce(link: LinkId, peer: PeerId) = announceRequestFlow.emit(AnnounceRequest(link, peer))
+
+    override fun sendAnnounceRequest(link: LinkId, peerId: PeerId): SendResult {
+        if (link !in links.value) return SendResult.LinkGone
+        announceRequestsSent += link to peerId
+        return SendResult.Queued
+    }
+
+    /** Links whose queue answers QueueFull. */
+    var full: Set<LinkId> = emptySet()
+
+    /** Called for every frame queued: lets two fakes form a pair of phones. */
+    var onSent: (Sent) -> Unit = {}
+
+    fun gone(link: LinkId) = links.update { it - link }
+
+    fun ready(id: Long, neighbor: PeerId): LinkId {
+        val link = LinkId(id)
+        links.update { it + (link to LinkInfo(link, LinkRole.Central, Bearer.Gatt, neighbor, maxSegment = 180)) }
+        return link
+    }
+
+    /** Suspends until the router took the frame (the router collects on an unconfined test dispatcher). */
+    suspend fun deliver(link: LinkId, bytes: ByteArray) = inboundFlow.emit(InboundFrame(link, Channel.Mesh, bytes))
+
+    override fun send(link: LinkId, channel: Channel, frame: ByteArray, cls: TrafficClass, onWritten: (() -> Unit)?): SendResult {
+        if (link !in links.value) return SendResult.LinkGone
+        if (link in full) return SendResult.QueueFull
+        val record = Sent(link, channel, frame, cls)
+        sent += record
+        onWritten?.invoke()
+        onSent(record)
+        return SendResult.Queued
+    }
+
+    override fun sendHopAck(link: LinkId, packetIds: List<Long>, epoch: Int) = Unit
+    override fun start() = Unit
+    override fun stop() = Unit
+    override fun disconnectAll() = Unit
+}

@@ -28,7 +28,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.serialization.Serializable
 
 /**
- * M2: the identity card, Appearance and About. The rows and the photo sheet the Model leaves out are never
+ * The identity card, Privacy and security, Appearance and About. The rows and the photo sheet the Model leaves out are never
  * clicked, so their intents do nothing here.
  */
 internal class DefaultSettingsComponent(
@@ -82,7 +82,7 @@ internal class DefaultSettingsComponent(
 
     override fun onPhotoClicked() = Unit
 
-    override fun onPrivacyClicked() = Unit
+    override fun onPrivacyClicked() = onOutput(Output.OpenPage(Page.Privacy))
 
     override fun onNotificationsClicked() = Unit
 

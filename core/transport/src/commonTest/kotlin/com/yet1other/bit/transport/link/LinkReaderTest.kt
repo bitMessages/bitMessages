@@ -1,5 +1,8 @@
 package com.yet1other.bit.transport.link
 
+import com.yet1other.bit.transport.SendResult
+import com.yet1other.bit.transport.LinkId
+import com.yet1other.bit.transport.AnnounceRequest
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.bytes.Decoded
@@ -118,6 +121,7 @@ class LinkReaderTest {
                         ControlFrame.KeepAlive -> "keepalive"
                         is ControlFrame.Close -> "close"
                         is ControlFrame.Ack -> "ack"
+                        is ControlFrame.AnnounceRequest -> "announce request"
                     }
                 }
             }
@@ -239,6 +243,44 @@ class LinkReaderTest {
         phone.frames(2_000, session, hello(2), Channel.Control to ControlFrame.encode(ControlFrame.Ack(1, listOf(42L))))
 
         assertEquals(LinkPhase.Ready, phone.phase(session), "a hop ack (it bypasses the link machine) did not count as proof")
+    }
+
+    // --- ADR-033 §6-7: ANNOUNCE_REQUEST -----------------------------------------------------------------------
+
+    @Test
+    fun anAnnounceRequestSurfacesWithItsLink() = runTest {
+        val phone = Phone(this)
+        val requests = ArrayList<AnnounceRequest>()
+        backgroundScope.launch { phone.links.announceRequests.collect { requests += it } }
+        phone.readyPeripheral()
+
+        phone.frames(2_000, session, Channel.Control to ControlFrame.encode(ControlFrame.AnnounceRequest(SELF)))
+
+        assertEquals(listOf(AnnounceRequest(phone.link(session)!!, SELF)), requests)
+    }
+
+    @Test
+    fun anAnnounceRequestIsProofForAReopenedLink() = runTest {
+        val phone = Phone(this)
+        phone.readyPeripheral()
+
+        // Behind a reopening HELLO the link is not Ready yet when the request is read: the request is proof (as a
+        // hop ack is) but is not surfaced; the asker's held message times out or a later request is answered.
+        phone.frames(2_000, session, hello(2), Channel.Control to ControlFrame.encode(ControlFrame.AnnounceRequest(SELF)))
+
+        assertEquals(LinkPhase.Ready, phone.phase(session), "an announce request did not count as proof")
+    }
+
+    @Test
+    fun anAnnounceRequestGoesOutOnAReadyLinkOnly() = runTest {
+        val phone = Phone(this)
+        assertEquals(SendResult.LinkGone, phone.links.sendAnnounceRequest(LinkId(99), NEIGHBOR))
+        phone.readyPeripheral()
+
+        assertEquals(SendResult.Queued, phone.links.sendAnnounceRequest(phone.link(session)!!, NEIGHBOR))
+        phone.on(1_500)
+
+        assertEquals("announce request", phone.sent(session).last())
     }
 
     // --- review R4 / ADR-031 decision item 4: a burst behind a reopening LINK_HELLO --------------------------

@@ -24,6 +24,9 @@ class SqlDelightConventionPlugin : Plugin<Project> {
         extensions.configure<SqlDelightExtension> {
             databases.configureEach {
                 generateAsync.set(true)
+                // ADR-027 (amended 2026-12-11): every schema change is a numbered .sqm migration. The verify task
+                // checks that the migrations turn each kept databases/<version>.db into the current schema.
+                verifyMigrations.set(true)
             }
         }
 

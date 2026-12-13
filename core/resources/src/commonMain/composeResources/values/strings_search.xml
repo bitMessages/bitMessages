@@ -1,0 +1,21 @@
+<resources>
+    <!-- N3 Search. shared/ui screens/tab/main/search and the search button on Chats and People. -->
+    <string name="search_open">Search</string>
+    <string name="search_close">Close search</string>
+    <string name="search_close_to_tab">Close search, back to %1$s</string>
+    <string name="tab_search_chats">Search chats</string>
+    <string name="tab_search_people">Search people</string>
+    <string name="search_all_chats">All chats</string>
+    <string name="search_everyone">Everyone</string>
+    <string name="search_group_chats">Chats</string>
+    <string name="search_group_people">People</string>
+    <string name="search_recent">Recent</string>
+    <string name="search_recent_clear_all">Clear all</string>
+    <string name="search_recent_remove">Remove %1$s from recent</string>
+    <string name="search_no_results">No results for “%1$s”</string>
+    <string name="search_no_results_hint">Search looks in chat names and people. Message text comes in a later update.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+</resources>

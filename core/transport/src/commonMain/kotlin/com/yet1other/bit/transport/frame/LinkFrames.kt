@@ -124,7 +124,7 @@ class SegmentReassembler {
     }
 }
 
-/** Control frames on channel 0 (architecture §5.2). M1: hello, keepalive, close. */
+/** Control frames on channel 0 (architecture §5.2). M1: hello, keepalive, close; M2: ack; M3: announce request. */
 sealed interface ControlFrame {
     data class Hello(
         val protoMin: Int,
@@ -159,6 +159,12 @@ sealed interface ControlFrame {
         }
     }
 
+    /**
+     * ANNOUNCE_REQUEST (ADR-033 §7): "send the announce of [peerId]" on this link. Sent when a LIVE_MESSAGE comes
+     * from a sender whose announce we have not accepted; a phone answers for its own `PeerId`.
+     */
+    data class AnnounceRequest(val peerId: PeerId) : ControlFrame
+
     companion object {
         const val NONCE_SIZE = 16
         internal const val HELLO_CODE = 0x01
@@ -166,6 +172,7 @@ sealed interface ControlFrame {
         private const val KEEPALIVE = 0x02
         private const val CLOSE = 0x04
         private const val ACK = 0x05
+        private const val ANNOUNCE_REQUEST = 0x06
 
         /** Packet ids per LINK_ACK frame. */
         const val MAX_ACK_IDS = 32
@@ -192,6 +199,10 @@ sealed interface ControlFrame {
                     writeByte(frame.packetIds.size.toByte())
                     frame.packetIds.forEach { writeLong(it) }
                 }
+                is AnnounceRequest -> {
+                    writeByte(ANNOUNCE_REQUEST.toByte())
+                    writeLong(frame.peerId.value)
+                }
             }
         }.readByteArray()
 
@@ -214,6 +225,7 @@ sealed interface ControlFrame {
                     if (count !in 1..MAX_ACK_IDS) malformed("ack count")
                     Ack(epoch, List(count) { s64("packetId") })
                 }
+                ANNOUNCE_REQUEST -> AnnounceRequest(PeerId(s64("peerId")))
                 else -> malformed("control code")
             }
         }

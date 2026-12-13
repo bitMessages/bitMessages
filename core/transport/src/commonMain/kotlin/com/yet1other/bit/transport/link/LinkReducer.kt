@@ -377,6 +377,7 @@ class LinkReducer : Reducer<LinkManagerState, LinkEvent, LinkEffect> {
             }
             ControlFrame.KeepAlive -> proven(state, link)
             is ControlFrame.Ack -> Next(state) // the link manager routes acks around the reducer
+            is ControlFrame.AnnounceRequest -> Next(state) // and announce requests (ADR-033 §7)
         }
     }
 

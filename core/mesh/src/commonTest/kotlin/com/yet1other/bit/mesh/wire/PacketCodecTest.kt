@@ -91,4 +91,34 @@ class PacketCodecTest {
         }
         assertTrue(true)
     }
+
+    @Test
+    fun signedBytesAreTheLabelThenThePacketBeforeTheSignatureWithoutTtlAndWithSignedSet() {
+        val unsigned = MeshPacket(
+            PacketType.LiveMessage, 7, 0, padded = false, fragmentOfSigned = false, timestampMs = 0x0102030405060708,
+            packetId = PacketId(0x1112131415161718), sender = PeerId(0x2122232425262728), recipient = null,
+            payload = byteArrayOf(0x0A, 0x0B), signature = null,
+        )
+        val signedBytes = PacketCodec.signedBytes(unsigned)
+
+        val label = "6269746d6573736167652f706b742f31" // "bitmessage/pkt/1", ADR-032
+        val golden = label + "01" + "03" + "02" + "0102030405060708" + "1112131415161718" + "2122232425262728" + "0002" + "0a0b"
+        assertEquals(golden, signedBytes.toHex())
+
+        val sent = unsigned.withSignature(ByteArray(MeshPacket.SIGNATURE_SIZE) { 0x55 })
+        val wire = PacketCodec.encode(sent)
+        val received = (PacketCodec.decode(wire) as Decoded.Ok).value
+        assertEquals(golden, PacketCodec.signedBytes(received).toHex(), "same bytes before and after signing")
+        assertEquals(golden, ("bitmessage/pkt/1".encodeToByteArray() + wire.copyOfRange(0, 2) + wire.copyOfRange(3, wire.size - 64)).toHex(), "the label, then the wire minus ttl and signature")
+    }
+
+    @Test
+    fun signedBytesDoNotDependOnHops() {
+        fun at(hops: Int) = MeshPacket(
+            PacketType.Announce, 7, hops, padded = false, fragmentOfSigned = false, timestampMs = 1,
+            packetId = PacketId(2), sender = PeerId(3), recipient = null, payload = byteArrayOf(1), signature = null,
+        )
+
+        assertEquals(PacketCodec.signedBytes(at(0)).toHex(), PacketCodec.signedBytes(at(5)).toHex())
+    }
 }

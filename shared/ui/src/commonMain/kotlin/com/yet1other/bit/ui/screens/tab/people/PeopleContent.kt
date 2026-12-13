@@ -1,5 +1,7 @@
 package com.yet1other.bit.ui.screens.tab.people
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,8 +41,10 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.people.PeopleComponent
 import com.yet1other.bit.feature.tab.people.PreviewPeopleComponent
 import com.yet1other.bit.resources.AppTheme
@@ -57,7 +61,6 @@ import com.yet1other.bit.resources.people_no_one_refresh
 import com.yet1other.bit.resources.people_no_results
 import com.yet1other.bit.resources.people_open_profile
 import com.yet1other.bit.resources.people_scan_qr
-import com.yet1other.bit.resources.people_search
 import com.yet1other.bit.resources.people_section_favorites
 import com.yet1other.bit.resources.people_section_in_area
 import com.yet1other.bit.resources.people_section_in_area_empty
@@ -67,13 +70,17 @@ import com.yet1other.bit.resources.people_section_results
 import com.yet1other.bit.resources.people_section_verified
 import com.yet1other.bit.resources.settings_my_qr
 import com.yet1other.bit.resources.tab_people
-import com.yet1other.bit.ui.common.AppSearchBar
 import com.yet1other.bit.ui.common.AppSearchBarDefaults
 import com.yet1other.bit.ui.common.EmptyState
+import com.yet1other.bit.ui.common.LocalFloatingBarInsets
 import com.yet1other.bit.ui.common.SectionHeader
 import com.yet1other.bit.ui.common.isLargeText
+import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.tab.chats.component.rowAnimation
 import com.yet1other.bit.ui.screens.tab.main.TabHeading
+import com.yet1other.bit.ui.screens.tab.main.search.LocalSearchInTopRow
+import com.yet1other.bit.ui.screens.tab.main.search.SearchList
+import com.yet1other.bit.ui.screens.tab.main.search.TopRowSearch
 import com.yet1other.bit.ui.screens.tab.people.component.PersonRow
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -84,14 +91,22 @@ import org.jetbrains.compose.resources.stringResource
  * now, Favorites, Verified, Recently seen, or the search results). Pull down scans the area again when the Model
  * allows it. "No people yet" replaces the search and the sections. [selected] is the person whose profile is open
  * in the other pane.
+ *
+ * [search] (N3 v3) is this tab's search. While it is open the list switches to its search state in place
+ * ([SearchList]) and the QR buttons fade out; with the floating bar the list starts 8 dp under the status bar, on
+ * the rail the search widens in the top row.
  */
 @Composable
 fun PeopleContent(
     component: PeopleComponent,
     modifier: Modifier = Modifier,
     selected: ChatId? = null,
+    search: SearchComponent? = null,
 ) {
     val model by component.model.subscribeAsState()
+    val searching = search?.model?.subscribeAsState()?.value?.active == true
+    val searchInTopRow = LocalSearchInTopRow.current
+    val motion = rememberAppMotion()
     val layoutDirection = LocalLayoutDirection.current
     Scaffold(
         modifier = modifier,
@@ -111,43 +126,28 @@ fun PeopleContent(
             enabled = model.canRefresh,
         ) {
             TabHeading(stringResource(Res.string.tab_people))
-            LazyColumn(
+            val bottom = padding.calculateBottomPadding() + LocalFloatingBarInsets.current.room + AppTokens.Spacing.space200
+            val topRowSearch = search?.takeIf { searchInTopRow }
+            AnimatedContent(
+                targetState = searching,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + AppTokens.Spacing.space200),
-            ) {
-                if (!model.empty) {
-                    item(key = "search", contentType = "search") {
-                        AppSearchBar(
-                            query = model.query,
-                            onQueryChange = component::onSearchChanged,
-                            placeholder = stringResource(Res.string.people_search),
-                            modifier = Modifier.fillMaxWidth().padding(AppSearchBarDefaults.OuterPadding),
+                transitionSpec = { motion.fadeEnter() togetherWith motion.fadeExit() },
+                label = "people-search",
+            ) { inSearch ->
+                if (inSearch && search != null) {
+                    Column(Modifier.fillMaxSize()) {
+                        topRowSearch?.let { TopRowSearch(it, Modifier.padding(AppSearchBarDefaults.OuterPadding)) }
+                        SearchList(
+                            component = search,
+                            contentPadding = PaddingValues(
+                                top = if (topRowSearch != null) 0.dp else AppTokens.Spacing.space100,
+                                bottom = bottom,
+                            ),
+                            modifier = Modifier.weight(1f),
                         )
-                    }
-                }
-                if (model.canShowMyQrCode || model.canScanQrCode) {
-                    item(key = "qr", contentType = "qr") {
-                        QrButtons(
-                            onMyQrCode = if (model.canShowMyQrCode) component::onMyQrCodeClicked else null,
-                            onScan = if (model.canScanQrCode) component::onScanQrCodeClicked else null,
-                        )
-                    }
-                }
-                if (model.empty) {
-                    item(key = "empty", contentType = "empty") {
-                        Box(
-                            Modifier.fillParentMaxWidth().fillParentMaxHeight(EmptyHeightFraction),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            EmptyState(
-                                title = stringResource(Res.string.people_empty_title),
-                                icon = painterResource(Res.drawable.ic_person),
-                                body = stringResource(Res.string.people_empty_body),
-                            )
-                        }
                     }
                 } else {
-                    peopleSections(model, selected, component)
+                    PeopleList(model, selected, component, topRowSearch, PaddingValues(bottom = bottom))
                 }
             }
         }
@@ -155,6 +155,52 @@ fun PeopleContent(
 }
 
 private const val EmptyHeightFraction = 0.7f
+
+/** The People list: the QR buttons, then the sections or "No people yet". */
+@Composable
+private fun PeopleList(
+    model: PeopleComponent.Model,
+    selected: ChatId?,
+    component: PeopleComponent,
+    topRowSearch: SearchComponent?,
+    contentPadding: PaddingValues,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+    ) {
+        // The rail has no floating bar: the search circle sits alone at the right of the top row.
+        topRowSearch?.let { search ->
+            item(key = "search", contentType = "search") {
+                TopRowSearch(search, Modifier.padding(AppSearchBarDefaults.OuterPadding))
+            }
+        }
+        if (model.canShowMyQrCode || model.canScanQrCode) {
+            item(key = "qr", contentType = "qr") {
+                QrButtons(
+                    onMyQrCode = if (model.canShowMyQrCode) component::onMyQrCodeClicked else null,
+                    onScan = if (model.canScanQrCode) component::onScanQrCodeClicked else null,
+                )
+            }
+        }
+        if (model.empty) {
+            item(key = "empty", contentType = "empty") {
+                Box(
+                    Modifier.fillParentMaxWidth().fillParentMaxHeight(EmptyHeightFraction),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    EmptyState(
+                        title = stringResource(Res.string.people_empty_title),
+                        icon = painterResource(Res.drawable.ic_person),
+                        body = stringResource(Res.string.people_empty_body),
+                    )
+                }
+            }
+        } else {
+            peopleSections(model, selected, component)
+        }
+    }
+}
 
 private fun LazyListScope.peopleSections(
     model: PeopleComponent.Model,

@@ -16,12 +16,23 @@ import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.identity.IdentityKeysView
+import com.yet1other.bit.domain.identity.IdentityRepository
+import com.yet1other.bit.domain.identity.IdentityState
+import com.yet1other.bit.domain.identity.MyIdentity
+import com.yet1other.bit.feature.chat.dialog.delete.DefaultDeleteMessagesComponentFactory
+import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.DefaultChatMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.message.DefaultMessageMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
+import com.yet1other.bit.feature.chat.sheet.emoji.DefaultEmojiPickerComponentFactory
+import com.yet1other.bit.feature.chat.sheet.emoji.store.EmojiPickerStoreFactory
 import com.yet1other.bit.feature.chat.sheet.info.DefaultMessageInfoComponentFactory
 import com.yet1other.bit.feature.chat.sheet.info.store.MessageInfoStoreFactory
+import com.yet1other.bit.feature.chat.sheet.reactions.DefaultReactionsComponentFactory
+import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
+import com.yet1other.bit.feature.chat.sheet.reactions.store.ReactionsStoreFactory
 import com.yet1other.bit.feature.chat.store.ChatDrafts
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
 import kotlinx.coroutines.Dispatchers
@@ -52,11 +63,41 @@ class ChatComponentTest {
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = MutableStateFlow(
             listOf(
                 ChatMessage(MessageKey("a"), "Are you at the gate?", mine = false, status = null, at = at),
-                ChatMessage(MessageKey("b"), "On my way", mine = true, status = DeliveryStatus.Sent, at = at),
+                ChatMessage(
+                    MessageKey("b"),
+                    "On my way",
+                    mine = true,
+                    status = DeliveryStatus.Sent,
+                    at = at,
+                    reactions = com.yet1other.bit.domain.chat.MessageReactions(listOf("🔥"), listOf("👍"), emptySet()),
+                ),
             ),
         )
-        override suspend fun sendText(chat: ChatId, text: String): SendResult = SendResult.Committed
+        override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult = SendResult.Committed
+        override suspend fun setReactions(key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>): Boolean {
+            reacted += key to emoji
+            return true
+        }
+
+        override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) { readMarks += chat }
+        override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) { typingSent += typing }
+        override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean {
+            deleted += keys to forEveryone
+            return true
+        }
     }
+    private val identity = object : IdentityRepository {
+        override val state = MutableStateFlow<IdentityState>(
+            IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("fingerprint", colorIndex = 4, qrText = "qr"))),
+        )
+        override suspend fun prepare(): IdentityKeysView? = null
+        override suspend fun finish(nickname: String) = true
+        override suspend fun rename(nickname: String) = true
+    }
+    private val reacted = mutableListOf<Pair<MessageKey, List<String>>>()
+    private val deleted = mutableListOf<Pair<List<MessageKey>, Boolean>>()
+    private val readMarks = mutableListOf<com.yet1other.bit.domain.chat.ChatId>()
+    private val typingSent = mutableListOf<Boolean>()
     private val back = BackDispatcher()
     private val lifecycle = LifecycleRegistry()
     private val outputs = mutableListOf<ChatComponent.Output>()
@@ -84,6 +125,9 @@ class ChatComponentTest {
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),
             messageInfo = DefaultMessageInfoComponentFactory(MessageInfoStoreFactory(storeFactory, repository), wallClock),
+            emojiPicker = DefaultEmojiPickerComponentFactory(EmojiPickerStoreFactory(storeFactory)),
+            reactions = DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, identity)),
+            deleteMessages = DefaultDeleteMessagesComponentFactory(),
         )(DefaultComponentContext(lifecycle, backHandler = back), ChatId(1)) { outputs += it }
     }
 
@@ -101,13 +145,103 @@ class ChatComponentTest {
         assertTrue(menu.bubble.mine)
         assertEquals(
             listOf(
+                MessageMenuComponent.MessageAction.Reply,
                 MessageMenuComponent.MessageAction.Copy,
                 MessageMenuComponent.MessageAction.Info,
                 MessageMenuComponent.MessageAction.Select,
+                MessageMenuComponent.MessageAction.Delete,
             ),
             menu.actions,
         )
-        assertEquals(emptyList(), menu.reactions, "no reaction row before REACTION (M4)")
+        assertEquals(QuickReaction.entries, menu.reactions.map { it.reaction })
+        assertEquals(listOf(QuickReaction.ThumbsUp), menu.reactions.filter { it.mine }.map { it.reaction }, "yours pressed")
+        assertTrue(menu.moreReactions, "the \"+\" opens the emoji picker")
+    }
+
+    @Test
+    fun aQuickReactionClosesTheMenuAndAChipTapTogglesYours() {
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("b"))
+
+        chat.messageMenu().onReactionClicked(QuickReaction.RedHeart)
+        assertNull(chat.menuSlot.value.child)
+        chat.onReactionClicked(MessageKey("b"), "👍")
+
+        assertEquals(listOf(MessageKey("b") to listOf("👍", "❤️"), MessageKey("b") to emptyList()), reacted)
+    }
+
+    @Test
+    fun thePlusOpensTheEmojiPickerAndAnEmojiReactsAndClosesIt() {
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("b"))
+
+        chat.messageMenu().onMoreReactionsClicked()
+
+        assertNull(chat.menuSlot.value.child, "the menu closes")
+        val picker = assertIs<ChatComponent.Sheet.EmojiPicker>(chat.sheetSlot.value.child?.instance).component
+        val recent = picker.model.value.groups.first().emoji
+        assertEquals("👍", recent.first().emoji)
+        assertTrue(recent.first().mine, "yours are highlighted, so a tap removes them")
+
+        picker.onQueryChanged("fire")
+        val fire = picker.model.value.groups.single().emoji.first { it.name == "fire" }
+        picker.onEmojiClicked(fire.emoji)
+
+        assertNull(chat.sheetSlot.value.child, "the sheet closes after a tap")
+        assertEquals(listOf(MessageKey("b") to listOf("👍", "🔥")), reacted)
+    }
+
+    @Test
+    fun dismissingTheEmojiPickerChangesNothing() {
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("b"))
+        chat.messageMenu().onMoreReactionsClicked()
+
+        assertIs<ChatComponent.Sheet.EmojiPicker>(chat.sheetSlot.value.child?.instance).component.onDismissed()
+
+        assertNull(chat.sheetSlot.value.child)
+        assertTrue(reacted.isEmpty())
+    }
+
+    @Test
+    fun theMoreChipShowsWhoReactedYouFirst() {
+        val chat = chat()
+
+        chat.onMoreReactionsClicked(MessageKey("b"))
+
+        val sheet = assertIs<ChatComponent.Sheet.Reactions>(chat.sheetSlot.value.child?.instance).component
+        val model = sheet.model.value
+        assertEquals(2, model.count)
+        assertEquals(ChatComponent.Body.Text("On my way"), model.body)
+        assertEquals(
+            listOf(
+                ReactionsComponent.Row(mine = true, name = null, initial = "R", colorIndex = 4, emoji = listOf("👍")),
+                ReactionsComponent.Row(
+                    mine = false,
+                    name = PeerName(nickname = null, code = "3F2A"),
+                    initial = "3",
+                    colorIndex = 0x3F % 8,
+                    emoji = listOf("🔥"),
+                ),
+            ),
+            model.rows,
+        )
+    }
+
+    @Test
+    fun whoReactedRemovesYoursAndItsAddOpensThePicker() {
+        val chat = chat()
+        chat.onMoreReactionsClicked(MessageKey("b"))
+        val sheet = assertIs<ChatComponent.Sheet.Reactions>(chat.sheetSlot.value.child?.instance).component
+
+        sheet.onRemoveClicked("🔥")
+        assertTrue(reacted.isEmpty(), "the peer's emoji is not yours to remove")
+        sheet.onRemoveClicked("👍")
+        assertEquals(listOf(MessageKey("b") to emptyList<String>()), reacted)
+        assertIs<ChatComponent.Sheet.Reactions>(chat.sheetSlot.value.child?.instance, "the peer's row is still there")
+
+        sheet.onAddClicked()
+        assertIs<ChatComponent.Sheet.EmojiPicker>(chat.sheetSlot.value.child?.instance)
     }
 
     @Test
@@ -208,8 +342,53 @@ class ChatComponentTest {
         assertEquals(listOf<ChatComponent.Output>(ChatComponent.Output.Back), outputs)
     }
 
+    private fun ChatComponent.deleteDialog(): DeleteMessagesComponent =
+        assertIs<ChatComponent.Dialog.DeleteMessages>(dialogSlot.value.child?.instance).component
+
     @Test
-    fun theDefaultHasNoDialogOrRecorder() {
+    fun deleteFromTheMenuOffersDeleteForEveryoneForYourMessage() {
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("b"))
+
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Delete)
+
+        assertNull(chat.menuSlot.value.child)
+        val dialog = chat.deleteDialog()
+        assertEquals(DeleteMessagesComponent.Model(1, PeerName(null, "3F2A"), forEveryoneOffered = true), dialog.model.value)
+        dialog.onForEveryoneToggled()
+        assertTrue(dialog.model.value.forEveryone)
+        dialog.onDeleteClicked()
+
+        assertNull(chat.dialogSlot.value.child)
+        assertEquals(listOf(listOf(MessageKey("b")) to true), deleted)
+    }
+
+    @Test
+    fun aSelectionWithThePeersMessageIsDeletedOnThisPhoneOnly() {
+        val chat = chat()
+        chat.onMessageLongPressed(MessageKey("a"))
+        chat.onMessageLongPressed(MessageKey("b"))
+
+        chat.onSelectionActionClicked(ChatComponent.SelectionAction.Delete)
+
+        val dialog = chat.deleteDialog()
+        assertEquals(2, dialog.model.value.count)
+        assertFalse(dialog.model.value.forEveryoneOffered, "Sam's message cannot be deleted on Sam's phone")
+        dialog.onForEveryoneToggled()
+        assertFalse(dialog.model.value.forEveryone)
+        dialog.onCancelClicked()
+        assertNull(chat.dialogSlot.value.child)
+        assertEquals(2, chat.model.value.selection?.count, "cancel keeps the selection")
+        assertEquals(emptyList(), deleted)
+
+        chat.onSelectionActionClicked(ChatComponent.SelectionAction.Delete)
+        chat.deleteDialog().onDeleteClicked()
+        assertEquals(listOf(listOf(MessageKey("a"), MessageKey("b")) to false), deleted)
+        assertNull(chat.model.value.selection)
+    }
+
+    @Test
+    fun theDefaultHasNoRecorder() {
         val chat = chat()
         chat.onMicPressed()
 

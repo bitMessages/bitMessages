@@ -229,4 +229,19 @@ class InboxTest {
             assertEquals(1, f.owed())
         }
     }
+
+    @Test
+    fun typingThatCameOverARelayIsDropped() = runTest {
+        val f = Fixture(this)
+        runCurrent()
+        val start = InnerPayload.encode(InnerPayload.Typing(true))
+
+        f.session.inbound.emit(InboundPayload(peer, hops = 1, ingress = LinkId(1), inner = start))
+        runCurrent()
+        assertEquals(emptySet(), f.inbox.typing.value, "typing is told only over a direct link")
+
+        f.session.inbound.emit(InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = start))
+        runCurrent()
+        assertEquals(setOf(peer), f.inbox.typing.value)
+    }
 }

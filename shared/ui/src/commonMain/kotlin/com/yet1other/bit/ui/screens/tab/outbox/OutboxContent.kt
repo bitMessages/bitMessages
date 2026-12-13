@@ -90,6 +90,7 @@ import com.yet1other.bit.resources.outbox_waiting
 import com.yet1other.bit.resources.tab_outbox
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.LocalFloatingBarInsets
 import com.yet1other.bit.ui.common.isApplePlatform
 import com.yet1other.bit.ui.common.isLargeText
 import com.yet1other.bit.ui.screens.tab.chats.component.rowAnimation
@@ -122,7 +123,7 @@ fun OutboxContent(component: OutboxComponent, modifier: Modifier = Modifier) {
                     start = padding.calculateStartPadding(layoutDirection) + AppTokens.Spacing.space200,
                     end = padding.calculateEndPadding(layoutDirection) + AppTokens.Spacing.space200,
                     top = padding.calculateTopPadding(),
-                    bottom = padding.calculateBottomPadding() + AppTokens.Spacing.space200,
+                    bottom = padding.calculateBottomPadding() + LocalFloatingBarInsets.current.room + AppTokens.Spacing.space200,
                 ),
                 verticalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space150),
             ) {

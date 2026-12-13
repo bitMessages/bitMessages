@@ -110,6 +110,7 @@ private fun DeliveryStatus.toStatus(): ChatsComponent.Status =
         DeliveryStatus.Sending -> ChatsComponent.Status.Sending
         DeliveryStatus.Sent -> ChatsComponent.Status.Sent
         DeliveryStatus.Delivered -> ChatsComponent.Status.Delivered
+        DeliveryStatus.Read -> ChatsComponent.Status.Read
     }
 
 private fun Instant.toTime(zone: TimeZone, now: Instant): Time {

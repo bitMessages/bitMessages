@@ -87,10 +87,12 @@ import kotlin.math.roundToInt
  * The message menu, opened by a tap on a bubble as in Telegram for Android. The bubble itself stays in the
  * list (no copy of it is drawn): a 32 % scrim covers the screen except the bubble's own shape, the quick
  * reaction row sits just above the bubble ("+" opens the emoji picker) and the action list just under it, both
- * on the bubble's side. Near the bottom the list goes above the bubble; next to a bubble taller than the
- * screen both overlap it. Everything stays inside the safe area (keyboard included). [anchor] is the bubble's
- * bounds in this composable's coordinates (the chat screen passes them); null centres the menu. The reaction
- * row and the list scale in from the bubble's side (0.85 to 1); under reduce motion everything fades.
+ * on the bubble's side. Near the bottom the list goes above the bubble. When neither fits (a long message that
+ * fills the screen, wherever it was tapped) the menu goes to [tap]: the row just above it, the list just under it.
+ * Everything stays inside the safe area (keyboard included). [anchor] is the bubble's bounds and [tap] the touch
+ * point, both in this composable's coordinates (the chat screen passes them); no [tap] (keyboard, screen reader)
+ * means the middle of the bubble's visible part, and no [anchor] centres the menu. The reaction row and the list
+ * scale in from the bubble's side (0.85 to 1); under reduce motion everything fades.
  *
  * Copy puts the text on the clipboard before it tells the component. The scrim, back and Escape dismiss.
  */
@@ -100,6 +102,7 @@ internal fun MessageMenu(
     modifier: Modifier = Modifier,
     anchor: Rect? = null,
     anchorJoined: Boolean = false,
+    tap: Offset? = null,
 ) {
     val model by component.model.subscribeAsState()
     val motion = rememberAppMotion()
@@ -158,6 +161,7 @@ internal fun MessageMenu(
         }
         MenuLayout(
             anchor = anchor,
+            tap = tap,
             mine = mine,
             topInset = { insets.getTop(it) },
             bottomInset = { insets.getBottom(it) },
@@ -205,14 +209,12 @@ private fun menuEnter(motion: AppMotion, mine: Boolean, fromBelow: Boolean) =
     }
 
 /**
- * Places the reaction row just above the bubble at [anchor] and the action list just under it, 8 dp from the
- * bubble, on the bubble's side with 16 dp margins. When the list does not fit under the bubble it goes above
- * it (the row above the list); when it fits neither way (a bubble taller than the screen) the row keeps to the
- * top and the list to the bottom of the safe area, over the bubble. Without [anchor] the menu is centred.
+ * Places the reaction row and the action list (vertically: [placeMenu]) on the bubble's side with 16 dp margins.
  */
 @Composable
 private fun MenuLayout(
     anchor: Rect?,
+    tap: Offset?,
     mine: Boolean,
     topInset: (Density) -> Int,
     bottomInset: (Density) -> Int,
@@ -232,37 +234,16 @@ private fun MenuLayout(
         val height = constraints.maxHeight
         val child = Constraints(maxWidth = (width - margin * 2).coerceAtLeast(0), maxHeight = height)
         val (reactionRow, list) = measurables.map { it.measure(child) }
-        val rowHeight = reactionRow.height
-        val rowGap = if (rowHeight > 0) gap else 0
-        val minTop = topInset(this) + gap
-        val maxBottom = height - bottomInset(this) - gap
-
-        val rowTop: Int
-        val listTop: Int
-        if (anchor == null) {
-            val total = rowHeight + rowGap + list.height
-            rowTop = ((height - total) / 2).coerceAtLeast(minTop)
-            listTop = rowTop + rowHeight + rowGap
-        } else {
-            val bubbleTop = anchor.top.roundToInt()
-            val bubbleBottom = anchor.bottom.roundToInt()
-            val below = bubbleBottom + gap
-            val above = bubbleTop - gap - list.height
-            when {
-                below + list.height <= maxBottom -> {
-                    listTop = below
-                    rowTop = (bubbleTop - gap - rowHeight).coerceIn(minTop, (listTop - rowGap - rowHeight).coerceAtLeast(minTop))
-                }
-                above - rowGap - rowHeight >= minTop -> {
-                    listTop = above
-                    rowTop = above - rowGap - rowHeight
-                }
-                else -> {
-                    listTop = (maxBottom - list.height).coerceAtLeast(minTop)
-                    rowTop = minTop
-                }
-            }
-        }
+        val (rowTop, listTop) = placeMenu(
+            minTop = topInset(this) + gap,
+            maxBottom = height - bottomInset(this) - gap,
+            gap = gap,
+            rowHeight = reactionRow.height,
+            listHeight = list.height,
+            bubbleTop = anchor?.top?.roundToInt(),
+            bubbleBottom = anchor?.bottom?.roundToInt(),
+            tapY = tap?.y?.roundToInt(),
+        )
 
         fun xOf(w: Int, bubbleX: Int?): Int {
             val fallback = if (mine) width - margin - w else margin
@@ -276,6 +257,54 @@ private fun MenuLayout(
         layout(width, height) {
             reactionRow.place(xOf(reactionRow.width, edge), rowTop)
             list.place(xOf(list.width, edge), listTop)
+        }
+    }
+}
+
+/** Where the reaction row and the action list start ([rowTop], [listTop]), in pixels from the top. */
+internal data class MenuPlacement(val rowTop: Int, val listTop: Int)
+
+/**
+ * The menu's vertical layout inside the safe area [minTop]..[maxBottom], [gap] from the bubble. The list goes just
+ * under the bubble and the row just above it, or both above it when the list does not fit under it. When neither
+ * fits (a bubble taller than the free space, often taller than the screen) the menu goes to the tap: the row ends
+ * [gap] above [tapY] and the list starts at it, moved as a block to stay inside the safe area. No [tapY] means the
+ * middle of the bubble's visible part; no bubble ([bubbleTop] null) centres the menu. A [rowHeight] of 0 (no
+ * reactions) leaves no gap for the row.
+ */
+internal fun placeMenu(
+    minTop: Int,
+    maxBottom: Int,
+    gap: Int,
+    rowHeight: Int,
+    listHeight: Int,
+    bubbleTop: Int?,
+    bubbleBottom: Int?,
+    tapY: Int?,
+): MenuPlacement {
+    val rowGap = if (rowHeight > 0) gap else 0
+    val block = rowHeight + rowGap + listHeight
+
+    fun stackAt(top: Int): MenuPlacement {
+        val rowTop = top.coerceAtMost(maxBottom - block).coerceAtLeast(minTop)
+        return MenuPlacement(rowTop, rowTop + rowHeight + rowGap)
+    }
+
+    if (bubbleTop == null || bubbleBottom == null) return stackAt((minTop + maxBottom - block) / 2)
+
+    val below = bubbleBottom + gap
+    val above = bubbleTop - gap - listHeight
+    return when {
+        below + listHeight <= maxBottom && bubbleBottom >= minTop -> {
+            val rowTop = (bubbleTop - gap - rowHeight).coerceIn(minTop, (below - rowGap - rowHeight).coerceAtLeast(minTop))
+            MenuPlacement(rowTop, below)
+        }
+        above - rowGap - rowHeight >= minTop && bubbleTop <= maxBottom -> MenuPlacement(above - rowGap - rowHeight, above)
+        else -> {
+            val visibleTop = bubbleTop.coerceIn(minTop, maxBottom)
+            val visibleBottom = bubbleBottom.coerceIn(minTop, maxBottom)
+            val point = tapY?.coerceIn(visibleTop, visibleBottom) ?: ((visibleTop + visibleBottom) / 2)
+            stackAt(point - rowGap - rowHeight)
         }
     }
 }

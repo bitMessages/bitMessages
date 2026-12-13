@@ -13,9 +13,43 @@ interface Messaging {
 
     /**
      * Commits the message and its Outbox entry in one transaction (ADR-009); the UI shows it only after this
-     * returns. Delivery continues in the background, also across restarts.
+     * returns. Delivery continues in the background, also across restarts. [replyTo] quotes an earlier message
+     * of the chat; the peer shows the quote only if it has that message.
      */
-    suspend fun sendText(chatId: Long, text: String): SendTextResult
+    suspend fun sendText(chatId: Long, text: String, replyTo: MessageId? = null): SendTextResult
+
+    /**
+     * Replaces this phone's reactions on [target] with [emoji] (empty removes them) and queues the whole set for the
+     * chat's peer, in one transaction. A set not yet acked is superseded and never sent. Only a peer whose handshake
+     * announced reactions is sent it; for any other it waits.
+     */
+    suspend fun setReactions(target: MessageId, emoji: List<String>): SetReactionsResult
+
+    /**
+     * Deletes messages, in one transaction. [forEveryone]: this phone's own messages of one chat only; the chat's
+     * peer is sent a DELETE for those that may have reached it (one never sent is just cancelled), once its handshake
+     * announced delete. Otherwise any messages, on this phone only.
+     */
+    suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean): DeleteMessagesResult
+
+    /**
+     * The chat is on screen: the peer is told it was read up to its newest message there (a read receipt), once
+     * its handshake announced read receipts. Cheap to call on every change of the chat; nothing goes when the
+     * mark did not move.
+     */
+    suspend fun markChatRead(chatId: Long)
+
+    /** Peers typing to this phone now, among [nearby] (typing is told only over a direct link). */
+    val typing: StateFlow<Set<PeerId>>
+
+    /**
+     * This phone's composer in [chatId] has text ([typing]) or was cleared. Cheap to call on every keystroke: the
+     * chat's peer is sent a TYPING only over a direct link (never over a relay) and only when it announced typing,
+     * at most once per 10 s while typing
+     * goes on, and a stop only after a start the peer still shows (15 s). A sent message ends it at the peer: no
+     * stop follows it, and the next start goes at once. Never stored or resent.
+     */
+    suspend fun setTyping(chatId: Long, typing: Boolean)
 
     /** The private chat with [peer] (created when missing). */
     suspend fun chatWith(peer: PeerId): Long
@@ -25,6 +59,15 @@ sealed interface SendTextResult {
     data class Committed(val id: MessageId) : SendTextResult
     data object NoSuchChat : SendTextResult
     data object Invalid : SendTextResult
+}
+
+sealed interface SetReactionsResult {
+    data class Committed(val eventId: MessageId) : SetReactionsResult
+    /** The same set as stored: nothing sent. */
+    data object Unchanged : SetReactionsResult
+    data object NoSuchMessage : SetReactionsResult
+    /** More than [com.yet1other.bit.domain.chat.MessageReactions.MAX_PER_PERSON], a duplicate, or not an emoji. */
+    data object Invalid : SetReactionsResult
 }
 
 /** Starts and stops the whole stack (architecture §2.5). M1: started once per process, in the foreground. */
@@ -43,3 +86,11 @@ interface MeshRuntime {
  * `identity` row is empty, so onboarding (C1) must run; the runtime never creates an identity (ADR-005).
  */
 enum class RuntimeMode { Stopped, Starting, NoIdentity, Locked, Foreground, Failed }
+
+sealed interface DeleteMessagesResult {
+    /** [deleted] messages were removed from this phone (ids already gone are not counted). */
+    data class Committed(val deleted: Int) : DeleteMessagesResult
+
+    /** Delete for everyone named a message that is not this phone's own, or messages of more than one chat. */
+    data object NotOwn : DeleteMessagesResult
+}

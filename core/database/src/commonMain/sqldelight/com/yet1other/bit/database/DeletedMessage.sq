@@ -1,0 +1,25 @@
+-- Deleted messages (delete for everyone and delete on this phone, ADR draft 2026-12-11), schema 4. A message that a
+-- peer deleted, or that this phone deleted, is remembered by id and sender so a resend of it (its ack was lost) or a
+-- copy still travelling the mesh is acked and not shown again. sender is the peer that wrote the message. Rows older
+-- than the Outbox period plus a margin are purged when messaging starts.
+CREATE TABLE deleted_message (
+    message_id BLOB NOT NULL,
+    sender BLOB NOT NULL,
+    deleted_at INTEGER NOT NULL,
+    PRIMARY KEY (message_id, sender)
+);
+
+CREATE INDEX deleted_message_at ON deleted_message(deleted_at);
+
+insertTombstone:
+INSERT OR IGNORE INTO deleted_message(message_id, sender, deleted_at) VALUES (?, ?, ?);
+
+countTombstones:
+SELECT count(*) FROM deleted_message WHERE message_id = ? AND sender = ?;
+
+-- How many deleted messages are remembered for one sender (the cap on ids a peer names that are not here).
+countTombstonesOf:
+SELECT count(*) FROM deleted_message WHERE sender = ?;
+
+purgeTombstones:
+DELETE FROM deleted_message WHERE deleted_at < ?;

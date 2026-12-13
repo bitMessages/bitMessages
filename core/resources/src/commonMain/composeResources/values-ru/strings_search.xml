@@ -1,0 +1,23 @@
+<resources>
+    <!-- N3 Поиск. shared/ui screens/tab/main/search и кнопка поиска на вкладках Чаты и Люди. -->
+    <string name="search_open">Поиск</string>
+    <string name="search_close">Закрыть поиск</string>
+    <string name="search_close_to_tab">Закрыть поиск, вернуться в «%1$s»</string>
+    <string name="tab_search_chats">Поиск по чатам</string>
+    <string name="tab_search_people">Поиск людей</string>
+    <string name="search_all_chats">Все чаты</string>
+    <string name="search_everyone">Все</string>
+    <string name="search_group_chats">Чаты</string>
+    <string name="search_group_people">Люди</string>
+    <string name="search_recent">Недавние</string>
+    <string name="search_recent_clear_all">Очистить всё</string>
+    <string name="search_recent_remove">Удалить «%1$s» из недавних</string>
+    <string name="search_no_results">Ничего не найдено по запросу «%1$s»</string>
+    <string name="search_no_results_hint">Поиск идёт по названиям чатов и людям. Поиск по тексту сообщений появится в одном из следующих обновлений.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d результат</item>
+        <item quantity="few">%1$d результата</item>
+        <item quantity="many">%1$d результатов</item>
+        <item quantity="other">%1$d результата</item>
+    </plurals>
+</resources>

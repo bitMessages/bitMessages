@@ -174,7 +174,12 @@ internal suspend fun TestScope.assertWorks(p: SessionPair, text: String) {
 }
 
 /** Two session managers whose link becomes Ready on both at the same moment. */
-internal fun TestScope.sessionPair(fallbackMs: Long = SessionManager.FALLBACK_MS, before: (FakeMesh, FakeMesh) -> Unit = { _, _ -> }): SessionPair {
+internal fun TestScope.sessionPair(
+    fallbackMs: Long = SessionManager.FALLBACK_MS,
+    capabilitiesA: PeerCapabilities = PeerCapabilities.SUPPORTED,
+    capabilitiesB: PeerCapabilities = PeerCapabilities.SUPPORTED,
+    before: (FakeMesh, FakeMesh) -> Unit = { _, _ -> },
+): SessionPair {
     val clock = MonotonicClock { testScheduler.currentTime }
     val a = IdentityKeys(X25519.generate(), Ed25519.generate())
     val b = IdentityKeys(X25519.generate(), Ed25519.generate())
@@ -184,8 +189,8 @@ internal fun TestScope.sessionPair(fallbackMs: Long = SessionManager.FALLBACK_MS
     mb.other = ma
     for (mesh in listOf(ma, mb)) mesh.onNonceReuse = { launch { fail("a key and nonce sealed twice") } }
     before(ma, mb)
-    val sa = SessionManager(a, ma, backgroundScope, clock, fallbackMs = fallbackMs)
-    val sb = SessionManager(b, mb, backgroundScope, clock, fallbackMs = fallbackMs)
+    val sa = SessionManager(a, ma, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA)
+    val sb = SessionManager(b, mb, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesB)
     // BouncyCastle refuses to seal with the key and nonce that its shared cipher tried to open last. Here both sides
     // share one; a phone never opens with its own send key. So each failed open (a counter) is followed by another one.
     // That also hides real reuse from BouncyCastle; FakeMesh.checkNonce finds it.

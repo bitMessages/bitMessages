@@ -10,10 +10,13 @@ import com.yet1other.bit.feature.profile.PreviewProfileComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.tab.main.panel.people.DefaultPeoplePanelComponentFactory
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent
+import com.yet1other.bit.feature.tab.main.search.FakeSearchComponent
+import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.people.PeopleComponent
 import com.yet1other.bit.feature.tab.people.PreviewPeopleComponent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -23,11 +26,13 @@ class PeoplePanelComponentTest {
     private var peopleOutput: ((PeopleComponent.Output) -> Unit)? = null
     private var profileOutput: ((ProfileComponent.Output) -> Unit)? = null
     private val outputs = mutableListOf<PeoplePanelComponent.Output>()
+    private val searches = FakeSearchComponent.Factory()
 
     private fun panel(): PeoplePanelComponent =
         DefaultPeoplePanelComponentFactory(
             people = { _, onOutput -> peopleOutput = onOutput; PreviewPeopleComponent() },
             profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
+            search = searches,
         )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, backHandler = back)) { outputs += it }
 
     @Test
@@ -64,5 +69,17 @@ class PeoplePanelComponentTest {
         panel.setMode(ChildPanelsMode.DUAL)
         assertEquals(ChildPanelsMode.DUAL, panel.panels.value.mode)
         assertEquals(ChatId(5), panel.panels.value.details?.instance?.chat)
+    }
+
+    @Test
+    fun aPersonFoundOnOnePaneClosesSearchAndOpensTheirProfile() {
+        val panel = panel()
+        assertEquals(SearchComponent.Origin.People, panel.search.origin)
+        panel.search.onOpen()
+
+        panel.search.onResultClicked(ChatId(6))
+
+        assertEquals(ChatId(6), panel.panels.value.details?.instance?.chat)
+        assertFalse(panel.search.model.value.active)
     }
 }

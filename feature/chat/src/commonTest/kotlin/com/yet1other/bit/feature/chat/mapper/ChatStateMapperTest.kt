@@ -5,6 +5,7 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
 import com.yet1other.bit.feature.chat.ChatComponent.Item
@@ -103,6 +104,16 @@ class ChatStateMapperTest {
     }
 
     @Test
+    fun theHeaderShowsThePeerTypingOnlyWhileNearby() {
+        val typing = state(header = ChatHeader(ChatId(1), "7C41", nearby = true, typing = true)).toModel(TimeZone.UTC, NOW)
+        val gone = state(header = ChatHeader(ChatId(1), "7C41", nearby = false, typing = true)).toModel(TimeZone.UTC, NOW)
+
+        assertTrue(typing.typing)
+        assertFalse(gone.typing)
+        assertFalse(state().toModel(TimeZone.UTC, NOW).typing)
+    }
+
+    @Test
     fun theHeaderShowsReachAndTheIdentityColour() {
         val nearby = state(header = ChatHeader(ChatId(1), "7C41", nearby = true)).toModel(TimeZone.UTC, NOW)
         val away = state(header = ChatHeader(ChatId(1), "7C41", nearby = false)).toModel(TimeZone.UTC, NOW)
@@ -168,6 +179,59 @@ class ChatStateMapperTest {
         val reactions = reactionsOf(peer = listOf("👍"), mine = listOf("🙏"), pending = setOf("👍", "🙏"))
 
         assertEquals(listOf(false, true), reactions?.chips?.map { it.pending })
+    }
+
+    @Test
+    fun aReplyShowsItsQuoteOnlyWhenThisPhoneHasTheOriginal() {
+        val original = message("a", mine = false, status = null)
+        val reply = message("b").copy(replyTo = QuotedMessage(MessageKey("a"), text = "text a", mine = false))
+        val orphan = message("c").copy(replyTo = QuotedMessage(MessageKey("zz"), text = null, mine = null))
+
+        val items = state(messages = listOf(original, reply, orphan)).toModel(TimeZone.UTC, NOW)
+            .items.filterIsInstance<Item.Message>().associateBy { it.key.value }
+
+        assertEquals(Quote(MessageKey("a"), mine = false, body = Body.Text("text a")), items.getValue("b").quote)
+        assertNull(items.getValue("c").quote)
+        assertFalse(items.getValue("b").joined, "a bubble with a quote starts a new run")
+    }
+
+    @Test
+    fun aTappedQuoteHighlightsItsOriginalUnlessSearchIsOpen() {
+        val messages = listOf(message("a"), message("b"))
+        val shown = ChatStore.State(messages = messages, original = MessageKey("a")).toModel(TimeZone.UTC, NOW)
+        assertEquals(listOf("a"), shown.items.filterIsInstance<Item.Message>().filter { it.highlighted }.map { it.key.value })
+
+        val searching = ChatStore.State(
+            messages = messages,
+            original = MessageKey("a"),
+            search = ChatStore.Search("x", current = MessageKey("b")),
+        ).toModel(TimeZone.UTC, NOW)
+        assertEquals(listOf("b"), searching.items.filterIsInstance<Item.Message>().filter { it.highlighted }.map { it.key.value })
+    }
+
+    @Test
+    fun aMessagesReactionsBecomeItsChips() {
+        val reacted = message("a").copy(
+            reactions = com.yet1other.bit.domain.chat.MessageReactions(
+                peer = listOf("🔥"),
+                mine = listOf("👍", "🔥"),
+                pending = setOf("👍"),
+            ),
+        )
+        val items = ChatStore.State(messages = listOf(reacted, message("b"))).toModel(TimeZone.UTC, NOW)
+            .items.filterIsInstance<Item.Message>()
+
+        assertEquals(
+            com.yet1other.bit.feature.chat.ChatComponent.Reactions(
+                listOf(
+                    com.yet1other.bit.feature.chat.ChatComponent.ReactionChip("🔥", count = 2, mine = true, pending = false),
+                    com.yet1other.bit.feature.chat.ChatComponent.ReactionChip("👍", count = 1, mine = true, pending = true),
+                ),
+                more = 0,
+            ),
+            items.first().reactions,
+        )
+        assertNull(items.last().reactions, "nobody reacted")
     }
 
     private fun state(

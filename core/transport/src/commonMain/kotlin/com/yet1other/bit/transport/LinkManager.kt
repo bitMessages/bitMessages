@@ -6,6 +6,7 @@ import com.yet1other.bit.transport.link.LinkManagerState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 
 /** Owns every link: discovery, role choice, duplicate detection, reconnect, teardown (architecture §2.1). */
 interface LinkManager : StateOwner<LinkManagerState, LinkEvent> {
@@ -35,6 +36,18 @@ interface LinkManager : StateOwner<LinkManagerState, LinkEvent> {
 
     /** Sends LINK_ACK frames (32 ids each) for packets received on [link]. Never suspends; a full queue drops them. */
     fun sendHopAck(link: LinkId, packetIds: List<Long>, epoch: Int)
+
+    /**
+     * ANNOUNCE_REQUESTs from neighbors, by link (ADR-033 §7). They change no link state. The default (for test
+     * doubles of other modules) is empty.
+     */
+    val announceRequests: Flow<AnnounceRequest> get() = emptyFlow()
+
+    /**
+     * Asks the neighbor on [link] for the ANNOUNCE of [peerId] (ADR-033 §6). Never suspends. The default (for test
+     * doubles of other modules) sends nothing.
+     */
+    fun sendAnnounceRequest(link: LinkId, peerId: PeerId): SendResult = SendResult.LinkGone
 
     /** Starts scanning, advertising and the radio event loop. Idempotent. */
     fun start()

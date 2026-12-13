@@ -6,15 +6,20 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.NewIncoming
+import com.yet1other.bit.database.message.PeerDelete
+import com.yet1other.bit.database.message.PeerReactions
+import com.yet1other.bit.database.message.PeerReactionsResult
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.protocol.InboundPayload
+import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.protocol.SessionSendResult
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +45,17 @@ data class InboxCounters(
     val acksNotSentBackpressure: Long = 0,
     val acksNotSentNoRoute: Long = 0,
     val acksNotSentNoSession: Long = 0,
+    /** Read marks sent riding on a DELIVERY_ACK, and as a READ packet of their own. */
+    val readMarksOnAcks: Long = 0,
+    val readsSent: Long = 0,
+    val readMarksReceived: Long = 0,
+    /**
+     * Reaction sets that came before the message they react to: held for [Inbox.EARLY_REACTION_HOLD_MS], then
+     * applied when it came, or dropped (time out, or more than [Inbox.MAX_EARLY_REACTIONS] held).
+     */
+    val earlyReactionsHeld: Long = 0,
+    val earlyReactionsApplied: Long = 0,
+    val earlyReactionsDropped: Long = 0,
 )
 
 /**
@@ -49,6 +65,18 @@ data class InboxCounters(
  * it was hop-acked, i.e. the sender opened it (ADR-028); until then it goes out again whenever the peer is
  * reachable (a new session) and whenever the link it was written to is gone, so an ack lost with a link is not
  * lost, also when the session stays. DELIVERY_ACKs go to the delivery engine.
+ *
+ * Read marks (ADR draft 2026-12-11) go only to a peer whose capabilities have READ, and the same way: the chat's
+ * mark is owed until a packet carrying it is hop-acked. It rides on a DELIVERY_ACK when one is going, and goes as
+ * a READ of its own otherwise, [READ_DELAY_MS] after the chat was read. A mark received names an own message the
+ * peer has, so it also acks that message.
+ *
+ * A reaction set for a message not on this phone yet (the mesh can reorder) is acked and held in memory for
+ * [EARLY_REACTION_HOLD_MS], newest version per reactor and message, at most [MAX_EARLY_REACTIONS]; it is applied
+ * when that message arrives and dropped after that. A process death loses what is held.
+ *
+ * TYPING is taken only over a direct link (hops 0) and kept for [TYPING_TIMEOUT_MS] unless renewed; a message from
+ * the peer or its stop ends it at once.
  */
 class Inbox(
     private val scope: CoroutineScope,
@@ -61,23 +89,55 @@ class Inbox(
      * counter: once it left this set it never comes back.
      */
     private val readyLinks: () -> Set<LinkId>,
-    private val onAck: (DeliveryEvent.Acked) -> Unit,
+    /** To delivery: an ack received, or this phone's own entries a peer's delete made pointless. */
+    private val toDelivery: (DeliveryEvent) -> Unit,
 ) {
     private val owed = Channel<Pair<PeerId, MessageId>>(Channel.UNLIMITED)
 
-    private class AckInFlight(val peer: PeerId, val ids: List<MessageId>, val link: LinkId)
+    /** A DELIVERY_ACK or READ on the way: the ack ids and the read mark it carries (either may be empty). */
+    private class AckInFlight(val peer: PeerId, val ids: List<MessageId>, val read: MessageId?, val link: LinkId)
 
     /**
      * DELIVERY_ACK packets on the way, by packet id, each on a link that was Ready when it was recorded. Confined
      * to [scope]. Bounded by the links: an entry whose link is gone is removed at the next [linksChanged].
      */
     private val acksInFlight = HashMap<Long, AckInFlight>()
+
+    /** The read mark on the way to each peer (in some entry of [acksInFlight]): not sent again meanwhile. */
+    private val readsInFlight = HashMap<PeerId, MessageId>()
+
+    /** Peers seen with READ in their capabilities, so a mark owed to one goes as soon as it has the bit. */
+    private var readPeers = emptySet<PeerId>()
     private val mutableCounters = MutableStateFlow(InboxCounters())
     val counters: StateFlow<InboxCounters> = mutableCounters.asStateFlow()
+
+    private val mutableTyping = MutableStateFlow<Set<PeerId>>(emptySet())
+
+    /** Peers typing to this phone now. The runtime keeps only those still nearby. */
+    val typing: StateFlow<Set<PeerId>> = mutableTyping.asStateFlow()
+    private val typingTimeouts = HashMap<PeerId, Job>()
+
+    /** Early reaction sets by target and reactor, oldest first, each with its drop timer. Confined to [scope]. */
+    private val early = LinkedHashMap<Pair<MessageId, PeerId>, Pair<PeerReactions, Job>>()
 
     init {
         scope.launch { session.received.collect { receive(it) } }
         scope.launch { batchAcks() }
+        scope.launch {
+            session.capabilities.collect { all ->
+                val now = all.filterValues { it.has(PeerCapabilities.READ) }.keys
+                (now - readPeers).forEach { sendOwedRead(it) }
+                readPeers = now
+            }
+        }
+    }
+
+    /** This phone set a new read mark in its chat with [peer]: it goes soon, on an ack if one is going. */
+    fun readMarked(peer: PeerId) {
+        scope.launch {
+            delay(READ_DELAY_MS)
+            sendOwedRead(peer)
+        }
     }
 
     /** Hop acks: a DELIVERY_ACK the sender opened is done, its `pending_ack` rows go. */
@@ -85,7 +145,11 @@ class Inbox(
         scope.launch {
             for (id in packetIds) {
                 val ack = acksInFlight.remove(id) ?: continue
-                messages.deletePendingAcks(ack.peer.toBytes(), ack.ids.map { it.toBytes() })
+                if (ack.ids.isNotEmpty()) messages.deletePendingAcks(ack.peer.toBytes(), ack.ids.map { it.toBytes() })
+                ack.read?.let { read ->
+                    messages.readMarkSent(ack.peer.toBytes(), read.toBytes())
+                    if (readsInFlight[ack.peer] == read) readsInFlight.remove(ack.peer)
+                }
             }
         }
     }
@@ -111,13 +175,28 @@ class Inbox(
         val lost = acksInFlight.filterValues { it.link !in ready }
         if (lost.isEmpty()) return
         lost.keys.forEach(acksInFlight::remove)
+        lost.values.forEach { if (it.read != null && readsInFlight[it.peer] == it.read) readsInFlight.remove(it.peer) }
         mutableCounters.update { it.copy(acksResentOnLinkDrop = it.acksResentOnLinkDrop + 1) }
         lost.values.map { it.peer }.distinct().forEach { sendOwed(it) }
     }
 
     private suspend fun sendOwed(peer: PeerId) {
         val ids = messages.pendingAcks(peer.toBytes()).map(MessageId::of)
-        ids.chunked(InnerPayload.MAX_ACK_IDS).forEach { sendAck(peer, it) }
+        if (ids.isEmpty()) return sendOwedRead(peer)
+        val read = owedRead(peer)
+        ids.chunked(InnerPayload.MAX_ACK_IDS).forEachIndexed { i, chunk -> sendAck(peer, chunk, read.takeIf { i == 0 }) }
+    }
+
+    /** The read mark owed to [peer], if it has READ and the mark is not already on the way. */
+    private suspend fun owedRead(peer: PeerId): MessageId? {
+        if (session.capabilities.value[peer]?.has(PeerCapabilities.READ) != true) return null
+        val mark = messages.owedReadMark(peer.toBytes())?.let(MessageId::of) ?: return null
+        return mark.takeIf { readsInFlight[peer] != it }
+    }
+
+    private suspend fun sendOwedRead(peer: PeerId) {
+        val mark = owedRead(peer) ?: return
+        send(peer, InnerPayload.encode(InnerPayload.Read(mark)), emptyList(), mark)
     }
 
     private suspend fun receive(payload: InboundPayload) {
@@ -127,11 +206,21 @@ class Inbox(
                 Log.w(TAG, "malformed inner payload: ${decoded.reason}")
             }
             is Decoded.Ok -> when (val inner = decoded.value) {
-                is InnerPayload.PrivateMessage -> store(payload, inner)
+                is InnerPayload.PrivateMessage -> {
+                    typing(payload.from, false)
+                    store(payload, inner)
+                    inner.readUpTo?.let { read(payload.from, it) }
+                }
                 is InnerPayload.DeliveryAck -> {
                     mutableCounters.update { it.copy(acksReceived = it.acksReceived + 1) }
-                    onAck(DeliveryEvent.Acked(inner.messageIds, payload.from))
+                    toDelivery(DeliveryEvent.Acked(inner.messageIds, payload.from))
+                    inner.readUpTo?.let { read(payload.from, it) }
                 }
+                is InnerPayload.Reactions -> react(payload, inner)
+                is InnerPayload.Delete -> delete(payload, inner)
+                is InnerPayload.Read -> read(payload.from, inner.readUpTo)
+                // Over a relay it would come late and cost the mesh airtime: a relayed one is dropped.
+                is InnerPayload.Typing -> if (payload.hops == 0) typing(payload.from, inner.typing)
             }
         }
     }
@@ -150,6 +239,7 @@ class Inbox(
                 receivedAtMs = now,
                 body = message.text,
                 hops = payload.hops,
+                replyTo = message.replyTo?.toBytes(),
             ),
         )
         mutableCounters.update {
@@ -158,6 +248,78 @@ class Inbox(
         }
         // Committed: now the ack may go (architecture §8.3).
         owed.send(payload.from to message.messageId)
+        if (inserted) early.remove(message.messageId to payload.from)?.let { (set, timer) ->
+            timer.cancel()
+            // Acked when it came: no second ack.
+            if (messages.applyPeerReactions(set, oweAck = false) == PeerReactionsResult.Applied) {
+                mutableCounters.update { it.copy(earlyReactionsApplied = it.earlyReactionsApplied + 1) }
+            }
+        }
+    }
+
+    /**
+     * A peer's reaction set: stored if it is newer, acked either way, so the peer stops resending it. One for a
+     * message not here yet is held until it comes.
+     */
+    private suspend fun react(payload: InboundPayload, reactions: InnerPayload.Reactions) {
+        val set = PeerReactions(
+            eventId = reactions.eventId.toBytes(),
+            target = reactions.target.toBytes(),
+            reactor = payload.from.toBytes(),
+            version = reactions.version,
+            emoji = reactions.emoji,
+            receivedAtMs = wall.nowEpochMs(),
+        )
+        if (messages.applyPeerReactions(set) == PeerReactionsResult.NoMessage) hold(reactions.target, payload.from, set)
+        owed.send(payload.from to reactions.eventId)
+    }
+
+    private fun hold(target: MessageId, reactor: PeerId, set: PeerReactions) {
+        val key = target to reactor
+        val older = early[key]
+        if (older != null && older.first.version >= set.version) return // a resend, or a set it replaced
+        older?.second?.cancel()
+        early.remove(key)
+        if (older == null) mutableCounters.update { it.copy(earlyReactionsHeld = it.earlyReactionsHeld + 1) }
+        if (early.size >= MAX_EARLY_REACTIONS) {
+            val oldest = early.keys.first()
+            early.remove(oldest)?.second?.cancel()
+            mutableCounters.update { it.copy(earlyReactionsDropped = it.earlyReactionsDropped + 1) }
+        }
+        early[key] = set to scope.launch {
+            delay(EARLY_REACTION_HOLD_MS)
+            if (early.remove(key) != null) mutableCounters.update { it.copy(earlyReactionsDropped = it.earlyReactionsDropped + 1) }
+        }
+    }
+
+    /**
+     * A peer's delete for everyone: removes only that peer's own messages, remembers the rest so they are not shown
+     * if they arrive later, drops this phone's reaction events on them, and acks it.
+     */
+    private suspend fun delete(payload: InboundPayload, delete: InnerPayload.Delete) {
+        val result = messages.applyPeerDelete(
+            PeerDelete(delete.eventId.toBytes(), payload.from.toBytes(), delete.targets.map(MessageId::toBytes), wall.nowEpochMs()),
+        )
+        if (result.cancelled.isNotEmpty()) toDelivery(DeliveryEvent.Cancelled(result.cancelled.map(MessageId::of)))
+        owed.send(payload.from to delete.eventId)
+    }
+
+    /** [peer] read up to [mark]: it has that message, so the mark acks it too, and the read status is stored. */
+    private suspend fun read(peer: PeerId, mark: MessageId) {
+        mutableCounters.update { it.copy(readMarksReceived = it.readMarksReceived + 1) }
+        toDelivery(DeliveryEvent.Acked(listOf(mark), peer))
+        messages.applyPeerRead(peer.toBytes(), mark.toBytes(), wall.nowEpochMs())
+    }
+
+    private fun typing(peer: PeerId, typing: Boolean) {
+        typingTimeouts.remove(peer)?.cancel()
+        if (!typing) return mutableTyping.update { it - peer }
+        mutableTyping.update { it + peer }
+        typingTimeouts[peer] = scope.launch {
+            delay(TYPING_TIMEOUT_MS)
+            typingTimeouts.remove(peer)
+            mutableTyping.update { it - peer }
+        }
     }
 
     private suspend fun batchAcks() {
@@ -171,14 +333,29 @@ class Inbox(
                     batch.getOrPut(peer) { mutableListOf() } += id
                 }
             }
-            batch.forEach { (peer, ids) -> ids.distinct().chunked(InnerPayload.MAX_ACK_IDS).forEach { sendAck(peer, it) } }
+            batch.forEach { (peer, ids) ->
+                val read = owedRead(peer)
+                ids.distinct().chunked(InnerPayload.MAX_ACK_IDS).forEachIndexed { i, chunk ->
+                    sendAck(peer, chunk, read.takeIf { i == 0 })
+                }
+            }
         }
     }
 
-    private suspend fun sendAck(peer: PeerId, ids: List<MessageId>) {
-        val result = session.send(peer, InnerPayload.encode(InnerPayload.DeliveryAck(ids)))
+    private suspend fun sendAck(peer: PeerId, ids: List<MessageId>, read: MessageId?) =
+        send(peer, InnerPayload.encode(InnerPayload.DeliveryAck(ids, read)), ids, read)
+
+    /** Sends a DELIVERY_ACK (ack [ids], maybe a [read] mark) or a READ (no ids) and tracks it until its hop ack. */
+    private suspend fun send(peer: PeerId, payload: ByteArray, ids: List<MessageId>, read: MessageId?) {
+        val result = session.send(peer, payload)
         if (result is SessionSendResult.Sent) {
-            mutableCounters.update { it.copy(acksSent = it.acksSent + 1) }
+            mutableCounters.update {
+                it.copy(
+                    acksSent = it.acksSent + if (ids.isEmpty()) 0 else 1,
+                    readMarksOnAcks = it.readMarksOnAcks + if (read != null && ids.isNotEmpty()) 1 else 0,
+                    readsSent = it.readsSent + if (ids.isEmpty()) 1 else 0,
+                )
+            }
             if (result.link !in readyLinks()) {
                 // The link went while we waited for the session owner (or before the links collector saw it):
                 // send again. The mesh picks only from the Ready set, and a gone link id never comes back, so
@@ -190,7 +367,8 @@ class Inbox(
                 // changes after it. `links` is conflated, though: a set equal to the one the collector saw last
                 // (the link came and went) emits nothing. So the entry is checked again after
                 // [GONE_LINK_CHECK_MS] in any case; that also bounds acksInFlight.
-                result.packetIds.forEach { acksInFlight[it] = AckInFlight(peer, ids, result.link) }
+                result.packetIds.forEach { acksInFlight[it] = AckInFlight(peer, ids, read, result.link) }
+                if (read != null) readsInFlight[peer] = read
                 scope.launch {
                     delay(GONE_LINK_CHECK_MS)
                     if (result.packetIds.any { it in acksInFlight }) resendFromGoneLinks()
@@ -212,11 +390,26 @@ class Inbox(
         // again meanwhile.
     }
 
-    private companion object {
-        const val TAG = "Inbox"
-        const val ACK_FLUSH_MS = 200L
+    companion object {
+        /** How long a reaction set waits for the message it reacts to. */
+        const val EARLY_REACTION_HOLD_MS = 5 * 60_000L
+
+        /** Early reaction sets held at once; the oldest goes when another comes. */
+        const val MAX_EARLY_REACTIONS = 64
+
+        private const val TAG = "Inbox"
+        private const val ACK_FLUSH_MS = 200L
+
+        /**
+         * A new read mark waits this long for an ack to ride on: longer than [ACK_FLUSH_MS], so a message read as
+         * it arrives (the chat is open) sends one DELIVERY_ACK with the mark, not an ack and a READ.
+         */
+        private const val READ_DELAY_MS = 400L
+
+        /** A typing peer that sent nothing more for this long has stopped (the sender renews every 10 s). */
+        private const val TYPING_TIMEOUT_MS = 15_000L
 
         /** The hop-ack timeout of a message (ADR-028): a missed link loss delays an ack by at most this. */
-        const val GONE_LINK_CHECK_MS = 5_000L
+        private const val GONE_LINK_CHECK_MS = 5_000L
     }
 }

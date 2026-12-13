@@ -47,6 +47,7 @@ import org.jetbrains.compose.resources.stringResource
  * At large text the status line shrinks to the reach icon; at the largest the transport drops. Screen readers
  * hear the pill as one button: "Sam K., verified, favorite. Nearby. Fast transfer. End-to-end encrypted."
  * [moreMenu] is drawn in the Box that holds More, so a DropdownMenu there (ChatMenu) opens under the button.
+ * While the peer is [typing], "typing…" stands in place of the reach text.
  */
 @Composable
 internal fun ChatTopBar(
@@ -59,9 +60,11 @@ internal fun ChatTopBar(
     onMoreClick: () -> Unit,
     modifier: Modifier = Modifier,
     moreMenu: @Composable () -> Unit = {},
+    typing: Boolean = false,
 ) {
     val name = peerNameText(peer.name)
-    val reachLine = reachText(reach)
+    // The peer typing takes the reach text's place; the reach icon stays.
+    val reachLine = if (typing) stringResource(Res.string.chat_typing) else reachText(reach)
     val transportLine = transport?.let { transportText(it) }
     val encrypted = stringResource(Res.string.chat_encrypted)
     val nameLine = listOfNotNull(

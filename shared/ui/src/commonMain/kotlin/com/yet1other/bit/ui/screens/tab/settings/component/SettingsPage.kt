@@ -37,6 +37,7 @@ import com.yet1other.bit.resources.settings_back_label
 import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.FloatingBarDefaults
 import com.yet1other.bit.ui.common.GroupedListDefaults
+import com.yet1other.bit.ui.common.LocalFloatingBarInsets
 import com.yet1other.bit.ui.common.rememberAppMotion
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -78,7 +79,9 @@ internal fun SettingsPage(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(scroll)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                // Under the floating tab bar on the Settings tab itself; 0 on subpages, which cover the bar.
+                .padding(bottom = LocalFloatingBarInsets.current.room),
         ) {
             Box(
                 modifier = Modifier

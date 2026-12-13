@@ -1,0 +1,105 @@
+package com.yet1other.bit.feature.tab.main.search
+
+import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.domain.chat.ChatId
+import kotlinx.serialization.Serializable
+
+/**
+ * N3 v3 search: a state of the Chats or People tab, not a page over it. The bar's search button opens it
+ * ([onOpen]), the field in the bar types into it, and the tab's own list shows its results in place. Each searchable
+ * tab owns one, kept while the tab lives; [origin] is that tab and sets the scope and the placeholder. Everything
+ * runs on this phone, nothing goes over the radio.
+ */
+interface SearchComponent {
+    /** The tab this search belongs to. */
+    val origin: Origin
+
+    val model: Value<Model>
+
+    /** Predictive back while open: 0 at rest, up to 1 while the gesture is held (the bar runs its open motion back). */
+    val backProgress: Value<Float>
+
+    /** The search button in the bar. */
+    fun onOpen()
+
+    fun onQueryChanged(query: String)
+
+    /** The keyboard's search key: keeps the query in Recent. */
+    fun onSearchSubmitted()
+
+    /** Fills the field with a recent query. */
+    fun onRecentClicked(query: String)
+
+    fun onRecentRemoved(query: String)
+
+    fun onRecentsCleared()
+
+    /** A result: keeps the query in Recent and opens it ([Output.OpenChat] on Chats, [Output.OpenPerson] on People). */
+    fun onResultClicked(id: ChatId)
+
+    /** The folded tab circle, Esc, or a finished back gesture. The query is dropped. */
+    fun onCloseClicked()
+
+    @Serializable
+    enum class Origin { Chats, People }
+
+    data class Model(
+        /** The field is open in the bar and the tab's list is in its search state. */
+        val active: Boolean,
+        val query: String,
+        /** Nothing typed: up to five queries of this tab, newest first. */
+        val recents: List<String>,
+        /**
+         * Nothing typed: the whole list under Recent ("All chats" on Chats, "Everyone" on People), most recent
+         * first. Empty while closed or typing.
+         */
+        val everyone: List<ChatHit>,
+        /** The results below, or null while nothing is typed or the 150 ms after the last key has not passed. */
+        val results: Results?,
+        /** A query is typed and its results are not in yet. */
+        val searching: Boolean,
+    )
+
+    data class Results(
+        /** The query these results are for; the no-results state quotes it. */
+        val query: String,
+        /** Chats tab: chats by name, then by their last message. */
+        val chats: List<ChatHit>,
+        /** People tab: people by name. */
+        val people: List<ChatHit>,
+    ) {
+        val count: Int get() = chats.size + people.size
+    }
+
+    data class ChatHit(
+        val id: ChatId,
+        val name: String,
+        val initials: String,
+        val colorIndex: Int?,
+        val nearby: Boolean,
+        /** Characters of [name] that matched, for the tertiary-container mark. */
+        val nameMatch: IntRange?,
+        /** The last message, the line under the name (Chats only). */
+        val line: String?,
+        /** Characters of [line] that matched, when the name did not. */
+        val lineMatch: IntRange?,
+    )
+
+    sealed interface Output {
+        /** A chat found on Chats. */
+        data class OpenChat(val id: ChatId) : Output
+
+        /** A person found on People: their profile. */
+        data class OpenPerson(val chat: ChatId) : Output
+    }
+
+    fun interface Factory {
+        operator fun invoke(
+            componentContext: ComponentContext,
+            origin: Origin,
+            recents: RecentSearches,
+            onOutput: (Output) -> Unit,
+        ): SearchComponent
+    }
+}

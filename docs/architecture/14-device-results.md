@@ -815,3 +815,127 @@ release builds delivered 31 texts of 4 096 bytes plus one short text, 0 lost and
 (Pixel) and 1 092 ms (iPhone). Not part of the exit criteria and not run or not exercised: I1 (skipped by Ruslan), R5
 as planned (moved to M3), the Pixel's scan while locked and priority with the Pixel as the central. The M3 notes in
 12-milestones.md and the block R link churn (00:23:58 and 00:34:22) go to M3's `LinkManager` work.
+
+## PR #5 (chat extensions): 2026-12-11 and 2026-12-12, partial
+
+Ruslan ended the phone testing before the run was complete. What is missing moves to one combined device run after
+all features are in (checklist at the end of this section).
+
+| | |
+|---|---|
+| PR build | **debug `f632d99`**: the Pixel from 2026-12-11 21:07, the iPhone from 21:28 |
+| Older peer (phase A) | **debug `4f1797a`** (main) on the iPhone, 2026-12-11 21:05 to 21:28 |
+| Distance | about 3 m, clear line of sight, nothing between the phones (Ruslan, confirmed on both days) |
+| Connection to the Mac | Pixel: adb over wireless. The Pixel was driven with adb taps and typing |
+| Pixel reboot | **2026-12-12 about 19:49, a system update (OTA)**. Every row says whether it ran before or after it |
+| Evidence | databases of both phones, stats counters, screenshots (not committed). Times on one row come from one clock |
+
+Distance, line of sight and adb over wireless are the same in every row below. "P" is the Pixel, "i" is the iPhone.
+
+### Phase A: older peer (case 7), before the reboot
+
+Builds: P `f632d99`, i `4f1797a`.
+
+| Row | Sender | Measured | Result |
+|---|---|---|---|
+| X7a: 20 texts, 250 ms apart | P | 20 / 0 / 0 delivered / duplicates / lost; send to ack p50 267 ms, max 346 ms | pass |
+| X7i: 20 texts, 250 ms apart | i | 20 / 0 / 0; p50 290 ms, max 592 ms | pass |
+| Reply | P | delivered; `reply_to` stored on P; a plain text on i | pass |
+| 4 reactions on one text | P | chips "waiting to be delivered"; 1 REACTION pending; 0 packets out in the 3 min 20 s between the two readings | pass |
+| Delete for everyone | P | gone on P, DELETE pending, 0 packets out; the text stays on i | pass |
+| Read mark | P | owed on P, `readsSent` 0 | pass |
+| Typing, 30 s | P | 0 packets out, but no proof that the text was in the composer | **not confirmed** |
+| Privacy page | P | opens; the Typing indicator switch goes off and on. Read receipts not switched | pass (typing switch only) |
+| Reply menu on the old build | i | - | not run (needs a downgrade now) |
+
+Only evidence that typing is not sent to an older peer: the host test `typingIsNotSentToAPhoneThatDoesNotAnnounceIt`.
+`malformedPayloads` stayed 0 on the iPhone.
+
+### Upgrade of the iPhone, schema 1 to 5, before the reboot
+
+Builds: i `4f1797a` to `f632d99`, P `f632d99`.
+
+| Check | Measured | Result |
+|---|---|---|
+| Schema, identity | 1 to 5; identity row unchanged | pass |
+| Messages | 7 772 to 7 766; the 6 missing texts are the targets of the 4 queued DELETEs | pass |
+| Queued events (4 DELETE, 2 REACTION) | each DONE after 1 attempt; no deleted text was back on 2026-12-12 at 22:30 | pass |
+| Owed read mark | went out; all 20 X7i texts READ on i | pass |
+
+The Pixel was already at schema 5 (a build reported by Ruslan as `ace83ae`, not verified), so its own 1 to 5 upgrade
+was not watched. Its identity and messages were unchanged by the install of `f632d99`.
+
+### Phase B: both phones on `f632d99`
+
+| Case | Row | Reboot | Measured | Result |
+|---|---|---|---|---|
+| 2 | P removes one reaction in the "who reacted" list | before | both databases: 4 to 3 | pass |
+| 2 | P adds up to 8 with the "+" picker | before | 8 on P at once; i had 5 at 08:27 and 8 at the next reading (21:57). One event took 3 attempts (below) | pass, slow once |
+| 2 | +N chip opens who reacted (P) | before | own first, then the peer | pass |
+| 2 | P tries a 9th | after | refused, nothing sent, 8 on both phones; no message on the screen | pass |
+| 2 | Reactions made by hand on i (unscripted) | before | 4 reactions on 2 texts, the same on both phones | pass |
+| 1 | P deletes `X7i 17/20` on this phone only | after | gone on P, still on i | pass |
+| 4 | P types, then clears | after | composer text confirmed; i: "typing…", then "Nearby" | pass |
+| 4 | P stops, text stays | after | composer text confirmed; "typing…" gone by the screenshot about 25 s later (limit 15 s) | pass |
+| 4 | P types, then sends | after | composer text confirmed; "typing…", then "Nearby"; text delivered | pass |
+| 4 | P types, then leaves the chat | after | composer text confirmed. Runs 2 and 3: one start and one stop packet, "typing…" gone within about 8 s. Run 1: still "typing…" a few seconds after leaving | **open, 2 of 3** |
+
+Run 1 of the last row typed right after sending a text; runs 2 and 3 did not.
+
+### Not run (deferred to the combined run)
+
+| Item | Reason |
+|---|---|
+| iPhone part 1 (replies, reactions, delete for everyone, delete on this phone, +N list, long-message menu) | not run: skipped by Ruslan |
+| iPhone part 2 (typing from the iPhone) | not run: phone testing ended |
+| iPhone part 3 (delete with the Pixel offline) | not run: phone testing ended |
+| iPhone part 4 (read receipts, Privacy switches) | not run: phone testing ended |
+| Case 1, both ways between two PR builds, and a reply whose original is missing | not run |
+| Case 2: quick emoji added, then removed from the menu row | not run |
+| Case 2 probe: eight thumbs as one reaction, a thumbs-up with tag characters | not tried: the picker shows no free text entry |
+| Case 3 (delete for everyone between two PR builds, peer online, offline, queued) | not run |
+| Case 5 (read on opening, both switches off) | not run. Only seen: one text read in an open chat became READ on P |
+| Case 6 (long-message menu) | not run |
+| Case 8 (airtime) | not run: no 60 s baseline without a handshake |
+| Case 7 with an old Pixel and a new iPhone | not run: needs a schema downgrade |
+
+### Observations
+
+1. **The surviving link dies about 4.1 s after a duplicate close.** 8 times after the reboot (2026-12-12 21:57 to
+   23:25): P closes one link as `Duplicate`, the other one ends 4.06-4.12 s later and a new handshake follows. Same as
+   V3 F6; open in `docs/areas/radio.md` (R9 review, finding 1). It also spoils the idle baseline. Not new in this PR.
+2. **Stalled link** (before the reboot): one reaction event went out 3 times. Two hop-ack timeouts, 10 s apart, then the
+   link went down 10.7 s later. The logs do not show why it stalled.
+3. **Freezer kill**: Android killed the app on P on 2026-12-11 at 21:49:53 while it was frozen in the background
+   (`FREEZER BINDER ASYNC FULL`, importance 400). Not a crash.
+4. **Read receipt as its own packet**: one text read in an open chat cost a DELIVERY_ACK and a READ. The ADR draft
+   expects the mark on the ack (0 extra packets). One sample.
+5. The message menu stayed open once after Reply; a second try closed it.
+6. Screen reader labels of picker emoji are the raw character, not a name.
+
+No `FATAL EXCEPTION` in the captured Pixel logs.
+
+### Verdict
+
+**Not done.** No measured row failed, one is open and one is not confirmed. Cases 3, 5, 6 and 8, the replies between two
+PR builds and almost everything sent from the iPhone are not run.
+
+### Checklist for the combined run
+
+- [ ] Case 1: reply with quote, both ways; a reply whose original is missing, both ways
+- [ ] Case 2: quick emoji added and removed, both ways; 8 and a 9th from the iPhone; +N list on the iPhone
+- [ ] Case 2 probe: eight thumbs as one reaction, thumbs-up with tag characters (needs a debug sender)
+- [ ] Case 3: delete for everyone, both ways: online, peer offline, still queued; no text back after 60 s
+- [ ] Case 4: typing from the iPhone (clear, 15 s timeout, send, leave the chat)
+- [ ] Case 4, open: the Pixel sends a text, types again at once, leaves the chat; count start and stop packets
+- [ ] Case 5: read in an open chat and on opening with N unread, both ways; Read receipts off on each phone, then on
+- [ ] Case 5: Typing indicator off on each phone
+- [ ] Case 6: menu on a 4 KB text tapped at the top, middle and bottom, on both phones
+- [ ] Case 7: typing to an older peer with the composer text confirmed; Reply on the old build. Run it before any
+      upgrade, because it needs a phone on an old build and no downgrade is allowed
+- [ ] Baseline: 60 s idle with no handshake; then case 8, packets per read and per typing event
+- [ ] Recheck: the link death 4.1 s after a duplicate close
+- [ ] Recheck: the stalled link and the 3 attempts (keep the LinkManager and BleRadio log for the whole run)
+- [ ] Recheck: the freezer kill (app in the background for 30 min, then `dumpsys activity exit-info`)
+- [ ] Recheck: the read receipt as a separate packet (at least 10 reads in an open chat)
+- [ ] Recheck: the message menu staying open after Reply
