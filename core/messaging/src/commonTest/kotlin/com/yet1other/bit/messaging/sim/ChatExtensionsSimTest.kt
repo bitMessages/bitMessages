@@ -69,6 +69,30 @@ class ChatExtensionsSimTest {
         assertEquals(0, p.a.owedAcks(p.b), "every event acked")
     }
 
+    /** A newer build's emoji: the set is applied without it and acked, and the sender is done (ADR-035 amendment). */
+    @Test
+    fun anUnknownEmojiIsLeftOutAndTheSetIsAcked() = runTest(timeout = 5.minutes) {
+        val p = linkedPair(seed = 112)
+        val atA = p.a.chatWith(p.b)
+        val atB = p.b.chatWith(p.a)
+        val targets = listOf("one", "two").map { p.a.send(atA, it) }
+        awaitUntil("delivered") { p.a.runtime.diagnostics().openDeliveries == 0 }
+        targets.forEach { p.b.react(it, "😂") }
+        awaitUntil("A has B's first sets") { p.a.reactions(atA) == listOf("peer:😂", "peer:😂") && p.b.runtime.diagnostics().openDeliveries == 0 }
+
+        p.b.kill()
+        p.b.storeReactions(targets[0], "👍", "new-emoji", "🔥")
+        p.b.storeReactions(targets[1], "new-emoji")
+        p.b.start()
+
+        awaitUntil("both sets acked", maxMs = 60_000) { p.a.reactions(atA) == listOf("peer:👍", "peer:🔥") && p.b.runtime.diagnostics().openDeliveries == 0 }
+        assertEquals(0, p.a.owedAcks(p.b))
+        val text = p.b.send(atB, "after them")
+        awaitUntil("a text goes", maxMs = 5_000) { p.b.sentStatus()["after them"] == "DELIVERED" }
+        p.a.react(text, "👍")
+        awaitUntil("and reactions work the other way", maxMs = 5_000) { "peer:👍" in p.b.reactions(atB) }
+    }
+
     @Test
     fun aPhoneWithoutReactionsIsNotSentThemUntilItUpdates() = runTest(timeout = 10.minutes) {
         val air = SimAir(backgroundScope, 103) { testScheduler.currentTime }

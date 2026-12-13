@@ -56,6 +56,10 @@
   without a path counts for nothing. The first attempt still uses the full window: 16 entries never acked delay a new
   text by up to 30 s once (and once after a restart, the state is in memory only). "Retry now" does not exist yet (M4):
   it must clear `held` and `ackTimeouts`, not `overdue`.
+- 2026-12-13 (docs/drafts/adr-035-amendment-unknown-reactions.md): the decoder skips a reaction entry this build does
+  not know (1..64 B of valid UTF-8); the rest of the set is applied and the event acked. Only broken structure is
+  Malformed. The skipped text is never stored or logged, only counted. Rule for new payloads: never answer "I do not
+  know this value" with Malformed, it makes an older build block a newer one's event.
 
 ## Pitfalls
 - CryptoKit signs Ed25519 with randomness: a known-answer test can compare signature bytes only on the JVM. Verify the

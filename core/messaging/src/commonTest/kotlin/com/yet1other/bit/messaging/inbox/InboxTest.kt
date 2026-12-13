@@ -6,6 +6,7 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.protocol.EstablishedPeer
@@ -30,6 +31,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.first
 
 /**
  * Owed DELIVERY_ACKs and link losses (P2): sent again when the link that carried them is gone, rows kept until
@@ -229,6 +231,45 @@ class InboxTest {
             assertEquals(0, f.resent, "no retry before M3")
             assertEquals(1, f.owed())
         }
+    }
+
+    /** A set with an emoji this build does not know: acked, the resend too, and applied once; a broken one is neither. */
+    @Test
+    fun aSetWithAnUnknownEmojiIsAppliedOnceAndAckedEachTime() = runTest {
+        val f = received()
+        fun set(event: Long, version: Byte, vararg emoji: String, trailing: Int = 0): ByteArray {
+            val list = emoji.map { it.encodeToByteArray() }.fold(byteArrayOf(emoji.size.toByte())) { all, e -> all + e.size.toByte() + e }
+            return byteArrayOf(InnerPayload.REACTIONS.toByte()) + Tlv.Writer()
+                .put(0x81, MessageId(9, event).toBytes()).put(0x82, message.toBytes())
+                .put(0x83, ByteArray(7) + version).put(0x84, list + ByteArray(trailing)).toByteArray()
+        }
+        suspend fun receive(inner: ByteArray) {
+            f.session.sentAcks.clear()
+            f.session.inbound.emit(InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = inner))
+            advanceTimeBy(300)
+            runCurrent()
+        }
+        val chat = f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)
+        suspend fun shown() = f.daos.messages.reactions(chat).first().map { it.emoji }
+
+        repeat(2) {
+            receive(set(event = 1, version = 5, "👍", "unknown"))
+            assertEquals(listOf(listOf(MessageId(9, 1))), f.session.sentAcks, "acked, time ${it + 1}")
+            assertEquals(listOf("👍"), shown())
+        }
+        receive(set(event = 2, version = 4, "unknown"))
+        assertEquals(listOf(listOf(MessageId(9, 2))), f.session.sentAcks, "an older set is acked")
+        assertEquals(listOf("👍"), shown(), "and not applied")
+        receive(set(event = 3, version = 6, "unknown"))
+        assertEquals(listOf(listOf(MessageId(9, 3))), f.session.sentAcks)
+        assertEquals(emptyList(), shown(), "the peer no longer has the older set")
+        assertEquals(4, f.inbox.counters.value.unknownReactionsSkipped)
+        assertEquals(0, f.inbox.counters.value.malformedPayloads)
+
+        receive(set(event = 4, version = 7, "👍", trailing = 1))
+        assertEquals(emptyList(), f.session.sentAcks, "a broken payload is not acked")
+        assertEquals(emptyList(), shown())
+        assertEquals(1, f.inbox.counters.value.malformedPayloads)
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.yet1other.bit.messaging.inner
 import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.domain.chat.ReactionEmoji
+import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.protocol.PeerCapabilities
 import kotlin.random.Random
@@ -95,21 +96,46 @@ class InnerPayloadTest {
         assertTrue(ReactionEmoji.isValid("1\uFE0F\u20E3"), "keycap one")
         assertFalse(ReactionEmoji.isValid(" "))
         assertFalse(ReactionEmoji.isValid("👍".repeat(9)), "over 32 B")
+    }
 
-        val good = InnerPayload.encode(InnerPayload.Reactions(id, id, 1, listOf("👍")))
-        // The 8-byte emoji list (84 06 01 04 + 4 B) rewritten to the word "hi".
-        val head = good.copyOf(good.size - 8)
-        val word = head + byteArrayOf(0x84.toByte(), 0x04, 0x01, 0x02, 0x68, 0x69)
-        assertIs<Decoded.Malformed>(InnerPayload.decode(word))
-        val privet = "привет".encodeToByteArray() // 12 B
-        val word2 = head + byteArrayOf(0x84.toByte(), (2 + privet.size).toByte(), 0x01, privet.size.toByte()) + privet
-        assertIs<Decoded.Malformed>(InnerPayload.decode(word2), "a Cyrillic word is not a reaction")
-        val override = "\u202E".encodeToByteArray()
-        val rtl = head + byteArrayOf(0x84.toByte(), (2 + override.size).toByte(), 0x01, override.size.toByte()) + override
-        assertIs<Decoded.Malformed>(InnerPayload.decode(rtl), "a direction override is not a reaction")
-        val trailing = head + byteArrayOf(0x84.toByte(), 0x05, 0x00, 0x01, 0x02, 0x03, 0x04)
-        assertIs<Decoded.Malformed>(InnerPayload.decode(trailing), "bytes after the last emoji")
-        assertIs<Decoded.Malformed>(InnerPayload.decode(head), "no emoji list")
+    /** A REACTIONS payload with any bytes as its entries, as a build with other emoji rules would write it. */
+    private fun rawReactions(vararg entries: ByteArray, count: Int = entries.size): ByteArray {
+        val list = entries.fold(byteArrayOf(count.toByte())) { all, e -> all + e.size.toByte() + e }
+        return byteArrayOf(0x04) + Tlv.Writer()
+            .put(0x81, id.toBytes()).put(0x82, id.toBytes()).put(0x83, ByteArray(7) + 1).put(0x84, list).toByteArray()
+    }
+
+    private fun decodeReactions(vararg entries: String) =
+        (InnerPayload.decode(rawReactions(*entries.map { it.encodeToByteArray() }.toTypedArray())) as Decoded.Ok).value
+
+    @Test
+    fun entriesThisBuildDoesNotKnowAreSkipped() {
+        assertEquals(InnerPayload.Reactions(id, id, 1, listOf("👍")), decodeReactions("👍"), "the helper writes the format")
+
+        val longest = "a".repeat(InnerPayload.MAX_REACTION_ENTRY_BYTES)
+        for (unknown in listOf("hi", "привет", "\u202E", " ", longest)) {
+            assertEquals(InnerPayload.Reactions(id, id, 1, listOf("👍", "🔥"), skipped = 1), decodeReactions("👍", unknown, "🔥"))
+            assertEquals(InnerPayload.Reactions(id, id, 1, emptyList(), skipped = 1), decodeReactions(unknown))
+        }
+        val eight = (0 until 8).map { it.toString() + longest.drop(1) }.toTypedArray()
+        assertEquals(InnerPayload.Reactions(id, id, 1, emptyList(), skipped = 8), decodeReactions(*eight))
+    }
+
+    @Test
+    fun reactionsWithABrokenStructureAreMalformed() {
+        val thumb = "👍".encodeToByteArray()
+        val broken = mapOf(
+            "an entry over the bound" to rawReactions(ByteArray(InnerPayload.MAX_REACTION_ENTRY_BYTES + 1) { 'a'.code.toByte() }),
+            "an empty entry" to rawReactions(thumb, ByteArray(0)),
+            "not UTF-8" to rawReactions(thumb, byteArrayOf(0xF0.toByte(), 0x9F.toByte())),
+            "the same entry twice" to rawReactions(thumb, thumb),
+            "the same unknown entry twice" to rawReactions("hi".encodeToByteArray(), "hi".encodeToByteArray()),
+            "nine entries" to rawReactions(*(1..9).map { byteArrayOf(('a' + it).code.toByte()) }.toTypedArray()),
+            "cut" to rawReactions(thumb, count = 2),
+            "bytes after the last emoji" to rawReactions(thumb, thumb, count = 1),
+            "no emoji list" to rawReactions().let { it.copyOf(it.size - 3) },
+        )
+        for ((what, bytes) in broken) assertIs<Decoded.Malformed>(InnerPayload.decode(bytes), what)
     }
 
     @Test

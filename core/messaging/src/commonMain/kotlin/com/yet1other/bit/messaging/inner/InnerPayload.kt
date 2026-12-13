@@ -51,8 +51,15 @@ sealed interface InnerPayload {
     /**
      * The sender's whole reaction set on [target] (empty: removes them all). The receiver keeps the set with the
      * highest [version] per (target, sender); a lower or equal one is acked and dropped.
+     * [skipped]: entries a decoded set had that this build does not know as emoji (ADR-035 amendment); never sent.
      */
-    data class Reactions(val eventId: MessageId, val target: MessageId, val version: Long, val emoji: List<String>) : InnerPayload {
+    data class Reactions(
+        val eventId: MessageId,
+        val target: MessageId,
+        val version: Long,
+        val emoji: List<String>,
+        val skipped: Int = 0,
+    ) : InnerPayload {
         init {
             require(emoji.size <= MAX_REACTIONS) { "at most $MAX_REACTIONS emoji" }
             require(emoji.distinct().size == emoji.size) { "duplicate emoji" }
@@ -87,6 +94,9 @@ sealed interface InnerPayload {
         const val MAX_DELETE_IDS = 32
         /** One rule with the domain: [MessageReactions.MAX_PER_PERSON]. */
         const val MAX_REACTIONS = MessageReactions.MAX_PER_PERSON
+
+        /** The receiver's bound per emoji entry: room for emoji longer than the sender's [ReactionEmoji.MAX_BYTES]. */
+        const val MAX_REACTION_ENTRY_BYTES = 64
         const val MAX_TEXT_BYTES = 4_096
         const val MAX_ACK_IDS = 32
 
@@ -112,7 +122,7 @@ sealed interface InnerPayload {
             T_EVENT to 16,
             T_TARGET to 16,
             T_VERSION to 8,
-            T_EMOJI to 1 + MAX_REACTIONS * (1 + ReactionEmoji.MAX_BYTES),
+            T_EMOJI to 1 + MAX_REACTIONS * (1 + MAX_REACTION_ENTRY_BYTES),
         )
         private val deleteLimits = mapOf(T_EVENT to 16, T_TARGET to 16 * MAX_DELETE_IDS)
 
@@ -219,10 +229,11 @@ sealed interface InnerPayload {
                     val event = fields.exact(T_EVENT, 16)
                     val target = fields.exact(T_TARGET, 16)
                     val version = fields.exact(T_VERSION, 8).readLongAt(0)
-                    val emoji = emojiList(fields[T_EMOJI] ?: malformed("no emoji list"))
-                    if (emoji.size > MAX_REACTIONS || emoji.distinct().size != emoji.size) malformed("emoji list")
-                    if (!emoji.all(ReactionEmoji::isValid)) malformed("not a reaction emoji")
-                    Reactions(MessageId.of(event), MessageId.of(target), version, emoji)
+                    val entries = emojiList(fields[T_EMOJI] ?: malformed("no emoji list"))
+                    if (entries.size > MAX_REACTIONS || entries.distinct().size != entries.size) malformed("emoji list")
+                    // A newer build may know more emoji: the rest of its set counts, and the event is acked.
+                    val emoji = entries.filter(ReactionEmoji::isValid)
+                    Reactions(MessageId.of(event), MessageId.of(target), version, emoji, skipped = entries.size - emoji.size)
                 }
                 DELETE -> {
                     val fields = readAll(deleteLimits)
@@ -246,7 +257,7 @@ sealed interface InnerPayload {
             repeat(count) {
                 if (at >= bytes.size) malformed("emoji cut")
                 val length = bytes[at].toInt() and 0xFF
-                if (length == 0 || at + 1 + length > bytes.size) malformed("emoji length")
+                if (length !in 1..MAX_REACTION_ENTRY_BYTES || at + 1 + length > bytes.size) malformed("emoji length")
                 val raw = bytes.copyOfRange(at + 1, at + 1 + length)
                 val text = raw.decodeToString()
                 if (!text.encodeToByteArray().contentEquals(raw)) malformed("emoji not UTF-8")

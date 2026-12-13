@@ -56,6 +56,8 @@ data class InboxCounters(
     val earlyReactionsHeld: Long = 0,
     val earlyReactionsApplied: Long = 0,
     val earlyReactionsDropped: Long = 0,
+    /** Entries of peers' reaction sets this build does not know as emoji: left out, the rest applied and acked. */
+    val unknownReactionsSkipped: Long = 0,
 )
 
 /**
@@ -262,6 +264,7 @@ class Inbox(
      * message not here yet is held until it comes.
      */
     private suspend fun react(payload: InboundPayload, reactions: InnerPayload.Reactions) {
+        if (reactions.skipped > 0) mutableCounters.update { it.copy(unknownReactionsSkipped = it.unknownReactionsSkipped + reactions.skipped) }
         val set = PeerReactions(
             eventId = reactions.eventId.toBytes(),
             target = reactions.target.toBytes(),
