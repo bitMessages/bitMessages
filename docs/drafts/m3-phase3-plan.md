@@ -1,13 +1,19 @@
-# M3 phase 3 plan: relay over hops (draft for Ruslan's approval)
+# M3 phase 3 plan: relay over hops
 
-Status: draft, 2026-12-13. Base: `main` at `3db8759`. No code until Ruslan approves.
+Status: **approved by Ruslan 2026-12-13**, with the three recommendations and his additions below. Base: `main` at `3db8759`.
 
 **Goal:** a message reaches a phone that is not in direct range, through other phones, and the app shows who is
 nearby and who is reachable over hops. Routing is decided (ADR-020 B). **Exit:** 7-hop chain in the sim; a 16-node sim with 100 % delivery within
 60 % of a plain flood's writes. On the two phones only one hop can be checked, in the combined run; the 3-hop
 corridor is before the beta gate.
 
-## Decisions for Ruslan
+## Decisions (Ruslan, 2026-12-13)
+
+All three recommendations are approved, with these additions:
+- ADR-030 has a paragraph on what a relay sees in plaintext and how replay is prevented.
+- Several outgoing links are built and simulated **behind a flag**. The app keeps one until the duplicate-close (F6) fix and the phone test.
+- Battery modes come last, but their interface (`PowerProfile`: scan windows, advertising, announce interval) is defined in step 3.1, so
+  the relay code never assumes constant scanning.
 
 1. **ADR-030 is still "Proposed".** The explicit nonce and the replay window are in the code since M2. Phase 3 adds its
    handshake resend (3, 6, 12 s) and the stored answer to a repeated message 1. *Recommendation: accept.*
@@ -25,7 +31,7 @@ One logical change per commit; each step is reviewed once before its merge (prot
 
 | Step | Owner | What | Proof |
 |---|---|---|---|
-| 3.1 Contracts | lead | `Reachability` (Nearby, ViaHops(n), OutOfRange(last seen)) and area counts in `core:domain`; `PeerDirectory` (02-interfaces) | compiles |
+| 3.1 Contracts | lead | `PeerDirectory` and `Reachability` in `core:mesh`, `PowerProfile` in `core:transport`; the `core:domain` types come with 3.8, their first user | compiles |
 | 3.2 Relay of directed packets | radio | a packet for someone else goes on: hop + 1, never back on the link it came from, only to the recipient's link when it is a neighbour; hop ack per hop; fragments relayed without reassembly; bounded queues, own traffic first | sim: 3 and 7 nodes in a chain, a ring, loss and duplicates; no loops |
 | 3.3 Relay of broadcasts | radio | announces and live texts: signature checked before the relay, suppression when heard on 2 links within 20-80 ms, TTL 5 with 6 or more links; the eviction and replay items open in `docs/areas/radio.md` are decided first | forged and altered packets are not relayed; 16-node cost |
 | 3.4 Peer directory | radio | built from relayed announces and links; a kept announce sequence per peer; a hop change is shown only after it holds (10 s rule) | a peer moves from near to far and away |
