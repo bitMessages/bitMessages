@@ -210,6 +210,7 @@ class SessionRobustnessTest {
     @Test
     fun theMeshHelperFindsARepeatedNonce() = runTest {
         val mesh = FakeMesh(PeerId(1), backgroundScope)
+        mesh.relay = null
         var found = 0
         mesh.onNonceReuse = { found++ }
         val keys = TransportKeys(ByteArray(32) { 1 }, ByteArray(32) { 2 })
