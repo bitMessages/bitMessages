@@ -95,7 +95,7 @@ class InnerPayloadTest {
         assertFailsWith<IllegalArgumentException> { InnerPayload.Reactions(id, id, 1, List(9) { "👍".repeat(it + 1) }) }
         assertTrue(ReactionEmoji.isValid("1\uFE0F\u20E3"), "keycap one")
         assertFalse(ReactionEmoji.isValid(" "))
-        assertFalse(ReactionEmoji.isValid("👍".repeat(9)), "over 32 B")
+        assertFalse(ReactionEmoji.isValid("👍".repeat(9)), "36 B, over the limit")
     }
 
     /** A REACTIONS payload with any bytes as its entries, as a build with other emoji rules would write it. */
@@ -109,11 +109,20 @@ class InnerPayloadTest {
         (InnerPayload.decode(rawReactions(*entries.map { it.encodeToByteArray() }.toTypedArray())) as Decoded.Ok).value
 
     @Test
+    fun eightOfTheLongestEmojiRoundTrip() {
+        val tones = listOf("\uD83C\uDFFB", "\uD83C\uDFFC", "\uD83C\uDFFD", "\uD83C\uDFFE", "\uD83C\uDFFF")
+        val kisses = tones.flatMap { woman -> tones.map { man -> "👩$woman\u200D❤\uFE0F\u200D💋\u200D👨$man" } }.take(8)
+        assertTrue(kisses.all { it.encodeToByteArray().size == ReactionEmoji.MAX_BYTES })
+        val set = InnerPayload.Reactions(id, id, 1, kisses)
+        assertEquals(set, (InnerPayload.decode(InnerPayload.encode(set)) as Decoded.Ok).value)
+    }
+
+    @Test
     fun entriesThisBuildDoesNotKnowAreSkipped() {
         assertEquals(InnerPayload.Reactions(id, id, 1, listOf("👍")), decodeReactions("👍"), "the helper writes the format")
 
         val longest = "a".repeat(InnerPayload.MAX_REACTION_ENTRY_BYTES)
-        for (unknown in listOf("hi", "привет", "\u202E", " ", longest)) {
+        for (unknown in listOf("hi", "привет", "\u202E", " ", "👍".repeat(8), longest, TAG_FLAG_THEN_EMOJI)) {
             assertEquals(InnerPayload.Reactions(id, id, 1, listOf("👍", "🔥"), skipped = 1), decodeReactions("👍", unknown, "🔥"))
             assertEquals(InnerPayload.Reactions(id, id, 1, emptyList(), skipped = 1), decodeReactions(unknown))
         }
@@ -255,5 +264,11 @@ class InnerPayloadTest {
             InnerPayload.decode(byteArrayOf(0x02, 0x81.toByte(), 16) + ByteArray(16) + byteArrayOf(0x06, 3, 1, 2, 3)),
             "short read mark on an ack",
         )
+    }
+
+    private companion object {
+        /** The England flag with a thumb where its cancel tag belongs: never one emoji. */
+        const val TAG_FLAG_THEN_EMOJI =
+            "\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC65\uDB40\uDC6E\uDB40\uDC67👍"
     }
 }

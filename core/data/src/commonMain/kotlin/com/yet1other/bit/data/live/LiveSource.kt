@@ -1,14 +1,11 @@
 package com.yet1other.bit.data.live
 
-import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * The app's internal port between the Live area's storage ([DefaultLiveRepository]) and the mesh. It stays in
- * `core:data`: `core:messaging` (M3 1.3) exposes an ordered live stream and a broadcast in its own types, and an
- * adapter here implements this interface over them (`core:data` already depends on `core:messaging`, so there is no
- * cycle). Until then [NoLiveSource] is bound: never in an area, nothing received, nothing sent.
+ * `core:data`: `core:messaging` exposes an ordered `LiveStream` in its own types, and [MeshLiveSource] implements this
+ * interface over it (`core:data` depends on `core:messaging`, so there is no cycle).
  *
  * What the repository expects from an implementation:
  * - [events] is ONE stream in arrival order. A message comes after the [LiveEvent.AreaChanged] that counts its
@@ -24,9 +21,9 @@ import kotlinx.coroutines.flow.emptyFlow
  *   starts. That holds only if nothing between the hot source and the collect launches a coroutine: no `buffer`,
  *   `flowOn`, `channelFlow` or `shareIn` with a lazy start in the adapter (re-review R3). Plain `map`/`filter` over a
  *   `SharedFlow` are fine.
- * - The adapter carries the `startReturnsSubscribedToTheSource` test from `DefaultLiveRepositoryTest`, run against
- *   its real stream.
- * - [broadcast] signs and hands the message to every Ready link; true when at least one link took it.
+ *   `MeshLiveSourceTest.startReturnsSubscribedToTheStream` guards it.
+ * - [broadcast] signs, stamps the send time and hands the message to every Ready link; true when at least one link
+ *   took it. It can be false while the count is above 0: the count follows a lost link by 10 s.
  */
 interface LiveSource {
     val events: Flow<LiveEvent>
@@ -74,13 +71,4 @@ class LiveOutgoing(
     val messageId: ByteArray,
     val text: String,
     val replyTo: ByteArray?,
-    val sentAtMs: Long,
 )
-
-/** The source until `core:messaging` has one: out of the area, so Send stays off. */
-@Inject
-internal class NoLiveSource : LiveSource {
-    override val events: Flow<LiveEvent> = emptyFlow()
-
-    override suspend fun broadcast(message: LiveOutgoing): Boolean = false
-}

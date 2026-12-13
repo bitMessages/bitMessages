@@ -23,6 +23,7 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlin.time.Instant
 
 /**
@@ -107,10 +109,14 @@ internal class DefaultLiveRepository(
         val id = random.next(MESSAGE_ID_SIZE)
         val reply = replyTo?.let { idOf(it.value) }
         val now = wall.nowEpochMs()
-        if (!source.broadcast(LiveOutgoing(id, body, reply, now))) return LiveSendResult.OutOfArea
-        val own = NewLiveEntry(id, null, null, LiveKind.TEXT, body, reply, atMs = now, receivedAtMs = null)
-        live.insert(own, seenAtMs = now)
-        return LiveSendResult.Sent
+        // Not cancelled between the two (the screen may close): what was broadcast is always in the history.
+        return withContext(NonCancellable) {
+            // False also while the area still counts a peer whose link was just lost: nothing is kept, the caller is told.
+            if (!source.broadcast(LiveOutgoing(id, body, reply))) return@withContext LiveSendResult.OutOfArea
+            val own = NewLiveEntry(id, null, null, LiveKind.TEXT, body, reply, atMs = now, receivedAtMs = null)
+            live.insert(own, seenAtMs = now)
+            LiveSendResult.Sent
+        }
     }
 
     /** For tests: stops recording. The app keeps the repository for its whole life. */

@@ -219,4 +219,12 @@ class LiveStateMapperTest {
 
         assertNull(State(text = "hi").toModel(TimeZone.UTC).composer.counter, "below 80 %")
     }
+
+    @Test
+    fun aSendNobodyTookShowsWithItsText() {
+        val composer = State(text = "hello").copy(notSent = true).toModel(TimeZone.UTC).composer
+
+        assertTrue(composer.notSent)
+        assertEquals("hello", composer.text)
+    }
 }

@@ -121,13 +121,15 @@ interface LiveComponent {
     /**
      * [counter]: characters left from 80 % of 500 bytes (negative = over: error colour, Send off, "Too long for
      * the Live area. Shorten it."; below the limit the hint is "Live messages fit one packet."). [canSend] is
-     * false over the limit, with an empty field and while [Model.inArea] is 0.
+     * false over the limit, with an empty field and while [Model.inArea] is 0. [notSent]: nobody took the last send;
+     * the text is still in the field, with "Not sent. Nobody is in range right now." in the error colour.
      */
     data class Composer(
         val text: String,
         val replyTo: Quote?,
         val counter: Int?,
         val canSend: Boolean,
+        val notSent: Boolean = false,
     )
 
     sealed interface Menu {

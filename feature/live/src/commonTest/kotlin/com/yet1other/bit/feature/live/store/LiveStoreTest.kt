@@ -101,6 +101,27 @@ class LiveStoreTest {
 
         assertEquals("hello", store.state.text)
         assertTrue(store.state.canSend())
+        assertTrue(store.state.notSent, "the user is told")
+
+        repository.result = CompletableDeferred()
+        store.accept(LiveStore.Intent.Send)
+        assertFalse(store.state.notSent, "a new try")
+        repository.result.complete(LiveSendResult.OutOfArea)
+        assertTrue(store.state.notSent)
+        store.accept(LiveStore.Intent.ChangeText("hello!"))
+        assertFalse(store.state.notSent, "an edit")
+    }
+
+    @Test
+    fun notSentGivesWayToOutOfTheAreaWhenTheLastPeerLeavesTheCount() {
+        store.accept(LiveStore.Intent.ChangeText("hello"))
+        store.accept(LiveStore.Intent.Send)
+        repository.result.complete(LiveSendResult.OutOfArea)
+
+        repository.areaFlow.value = LiveArea(0)
+
+        assertFalse(store.state.notSent, "the composer says that sending is off")
+        assertEquals("hello", store.state.text)
     }
 
     @Test

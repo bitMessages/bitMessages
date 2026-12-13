@@ -62,6 +62,7 @@
     <string name="live_composer_placeholder">Message everyone in this area</string>
     <string name="live_send">Send to everyone in this area</string>
     <string name="live_composer_left">You can read this history. Sending is off until you are back in the area.</string>
+    <string name="live_composer_not_sent">Not sent. Nobody is in range right now.</string>
     <string name="live_reply_cancel">Cancel reply</string>
     <string name="live_counter_left">%1$d left</string>
     <string name="live_counter_over">−%1$d</string>

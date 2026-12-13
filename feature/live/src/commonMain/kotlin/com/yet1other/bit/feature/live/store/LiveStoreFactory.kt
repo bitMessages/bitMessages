@@ -57,12 +57,14 @@ internal class LiveStoreFactory(
             scope.launch {
                 val result = live.send(draft, state.replyTo)
                 // A broadcast is in the history once Sent; the composer clears only then, and only if nobody
-                // typed meanwhile. Invalid or OutOfArea keep the draft (Send is off until it can go).
+                // typed meanwhile. Otherwise the draft stays, and OutOfArea says so: for 10 s after the last link is
+                // lost the area still counts its peer, so Send is on but nobody takes the message.
                 if (result == LiveSendResult.Sent) {
                     if (state().text == draft) dispatch(LiveStore.Msg.TextChanged(""))
                     if (state().replyTo == state.replyTo) dispatch(LiveStore.Msg.ReplyChanged(null))
                 }
                 dispatch(LiveStore.Msg.Sending(false))
+                if (result == LiveSendResult.OutOfArea) dispatch(LiveStore.Msg.NotSent)
             }
         }
     }
@@ -70,15 +72,17 @@ internal class LiveStoreFactory(
     private object ReducerImpl : Reducer<LiveStore.State, LiveStore.Msg> {
         override fun LiveStore.State.reduce(msg: LiveStore.Msg): LiveStore.State =
             when (msg) {
-                is LiveStore.Msg.AreaChanged -> copy(inArea = msg.inArea)
+                is LiveStore.Msg.AreaChanged -> copy(inArea = msg.inArea, notSent = notSent && msg.inArea > 0)
                 // A reply to a message that left the history (retention) is dropped with it.
                 is LiveStore.Msg.EntriesLoaded -> copy(
                     entries = msg.entries,
                     replyTo = replyTo?.takeIf { key -> msg.entries.any { it is LiveEntry.Message && it.key == key } },
                 )
-                is LiveStore.Msg.TextChanged -> copy(text = msg.text)
+                is LiveStore.Msg.TextChanged -> copy(text = msg.text, notSent = false)
                 is LiveStore.Msg.ReplyChanged -> copy(replyTo = msg.key)
-                is LiveStore.Msg.Sending -> copy(sending = msg.on)
+                is LiveStore.Msg.Sending -> copy(sending = msg.on, notSent = false)
+                // Out of the area the composer already says that sending is off.
+                LiveStore.Msg.NotSent -> copy(notSent = inArea > 0)
             }
     }
 }
