@@ -5,6 +5,10 @@ plugins {
 }
 
 kotlin {
+    // LiveTwoPhonesTest opens real SQLite databases (system SQLite on iOS, as in :core:messaging).
+    targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget>().configureEach {
+        binaries.configureEach { linkerOpts("-lsqlite3") }
+    }
     sourceSets {
         commonMain.dependencies {
             implementation(projects.core.domain)
@@ -13,6 +17,9 @@ kotlin {
             implementation(projects.core.vault)
             implementation(projects.core.crypto)
             implementation(projects.core.common)
+        }
+        commonTest.dependencies {
+            implementation(projects.core.testing)
         }
     }
 }

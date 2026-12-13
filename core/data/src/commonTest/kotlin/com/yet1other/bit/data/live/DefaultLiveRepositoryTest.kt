@@ -175,7 +175,9 @@ class DefaultLiveRepositoryTest {
         assertEquals(LiveSendResult.Invalid, repository.send(" ", null))
         assertEquals(LiveSendResult.Invalid, repository.send("я".repeat(251), null))
         source.accepts = false
+        // The last link is lost; the area counts its peer for 10 s more.
         assertEquals(LiveSendResult.OutOfArea, repository.send("hi", null), "no link took it")
+        assertEquals(LiveArea(1), repository.area.first())
 
         assertEquals(emptyList(), repository.entries().first())
     }

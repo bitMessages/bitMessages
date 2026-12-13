@@ -60,6 +60,7 @@ class DatabaseDaos(
     val messages: com.yet1other.bit.database.message.MessageDao,
     val identities: com.yet1other.bit.database.identity.IdentityDao,
     val settings: SettingDao,
+    val live: LiveDao,
 ) {
     companion object {
         fun create(database: AppDatabase, dispatchers: com.yet1other.bit.common.AppDispatchers) = DatabaseDaos(
@@ -67,6 +68,7 @@ class DatabaseDaos(
             messages = DefaultMessageDao(database, dispatchers),
             identities = DefaultIdentityDao(database, dispatchers),
             settings = DefaultSettingDao(database, dispatchers),
+            live = DefaultLiveDao(database, dispatchers),
         )
     }
 }
