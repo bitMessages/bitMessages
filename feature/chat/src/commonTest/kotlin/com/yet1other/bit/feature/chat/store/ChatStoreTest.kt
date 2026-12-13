@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.chat.store
 
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
@@ -20,6 +21,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -413,13 +417,49 @@ class ChatStoreTest {
     }
 
     @Test
-    fun aNinthReactionIsNotAdded() {
+    fun aNinthReactionIsRefusedOnceWithAReasonAndNotSent() {
         val eight = listOf("👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "🎉")
         messages.value = listOf(message("a", "lunch?").copy(reactions = MessageReactions(emptyList(), eight, emptySet())))
+        val labels = labelsOf(store)
 
         store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "👀"))
+
+        assertEquals(listOf<ChatStore.Label>(ChatStore.Label.ReactionLimitReached), labels, "one refusal per refused tap")
+        assertTrue(reacted.isEmpty(), "nothing goes to the repository")
+
         store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "🎉"))
 
-        assertEquals(listOf(MessageKey("a") to eight.dropLast(1)), reacted, "removing one still works")
+        assertEquals(listOf(MessageKey("a") to eight.dropLast(1)), reacted, "removing one of yours always works")
+        assertEquals(1, labels.size, "a removal says nothing")
+    }
+
+    @Test
+    fun theEighthReactionIsAddedWithoutARefusal() {
+        val seven = listOf("👍", "❤️", "😂", "😮", "😢", "🙏", "🔥")
+        messages.value = listOf(message("a", "lunch?").copy(reactions = MessageReactions(emptyList(), seven, emptySet())))
+        val labels = labelsOf(store)
+
+        store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "🎉"))
+
+        assertEquals(listOf(MessageKey("a") to seven + "🎉"), reacted)
+        assertTrue(labels.isEmpty())
+    }
+
+    @Test
+    fun theLimitIsTheDomainConstant() {
+        val full = (1..MessageReactions.MAX_PER_PERSON).map { "e$it" }
+        messages.value = listOf(message("a", "lunch?").copy(reactions = MessageReactions(emptyList(), full, emptySet())))
+        val labels = labelsOf(store)
+
+        store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "👀"))
+
+        assertEquals(listOf<ChatStore.Label>(ChatStore.Label.ReactionLimitReached), labels)
+        assertTrue(reacted.isEmpty())
+    }
+
+    private fun labelsOf(store: ChatStore): List<ChatStore.Label> {
+        val labels = mutableListOf<ChatStore.Label>()
+        store.labels.onEach { labels += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
+        return labels
     }
 }
