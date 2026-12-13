@@ -289,16 +289,18 @@ class InboxTest {
         }
     }
 
+    /** A peer's reaction set on [message] with any strings, as a newer build may send, and [trailing] bytes too many. */
+    private fun set(event: Long, version: Byte, vararg emoji: String, trailing: Int = 0): ByteArray {
+        val list = emoji.map { it.encodeToByteArray() }.fold(byteArrayOf(emoji.size.toByte())) { all, e -> all + e.size.toByte() + e }
+        return byteArrayOf(InnerPayload.REACTIONS.toByte()) + Tlv.Writer()
+            .put(0x81, MessageId(9, event).toBytes()).put(0x82, message.toBytes())
+            .put(0x83, ByteArray(7) + version).put(0x84, list + ByteArray(trailing)).toByteArray()
+    }
+
     /** A set with an emoji this build does not know: acked, the resend too, and applied once; a broken one is neither. */
     @Test
     fun aSetWithAnUnknownEmojiIsAppliedOnceAndAckedEachTime() = runTest {
         val f = received()
-        fun set(event: Long, version: Byte, vararg emoji: String, trailing: Int = 0): ByteArray {
-            val list = emoji.map { it.encodeToByteArray() }.fold(byteArrayOf(emoji.size.toByte())) { all, e -> all + e.size.toByte() + e }
-            return byteArrayOf(InnerPayload.REACTIONS.toByte()) + Tlv.Writer()
-                .put(0x81, MessageId(9, event).toBytes()).put(0x82, message.toBytes())
-                .put(0x83, ByteArray(7) + version).put(0x84, list + ByteArray(trailing)).toByteArray()
-        }
         suspend fun receive(inner: ByteArray) {
             f.session.sentAcks.clear()
             f.session.inbound.emit(InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = inner))
@@ -326,6 +328,27 @@ class InboxTest {
         assertEquals(emptyList(), f.session.sentAcks, "a broken payload is not acked")
         assertEquals(emptyList(), shown())
         assertEquals(1, f.inbox.counters.value.malformedPayloads)
+    }
+
+    @Test
+    fun aSetHeldForItsMessageLeavesOutTheUnknownEmojiToo() = runTest {
+        for (newer in listOf(false, true)) {
+            val f = Fixture(this)
+            runCurrent()
+            suspend fun receive(inner: ByteArray) = f.session.inbound.emit(InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = inner))
+            receive(set(event = 1, version = 5, "👍", "unknown"))
+            if (newer) receive(set(event = 2, version = 6, "unknown"))
+            advanceTimeBy(300)
+            runCurrent()
+            val events = if (newer) listOf(MessageId(9, 1), MessageId(9, 2)) else listOf(MessageId(9, 1))
+            assertEquals(events, f.session.sentAcks.flatten(), "acked before the message is here")
+            assertEquals(1, f.inbox.counters.value.earlyReactionsHeld)
+
+            deliver(f)
+            val shown = f.daos.messages.reactions(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)).first().map { it.emoji }
+            assertEquals(if (newer) emptyList() else listOf("👍"), shown, "newer all-unknown set: $newer")
+            assertEquals(1, f.inbox.counters.value.earlyReactionsApplied)
+        }
     }
 
     @Test
