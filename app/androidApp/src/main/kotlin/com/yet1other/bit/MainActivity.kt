@@ -7,14 +7,23 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.arkivanov.decompose.retainedComponent
 import com.yet1other.bit.ui.App
+import com.yet1other.bit.ui.DatabaseNewerApp
 
 class MainActivity : ComponentActivity() {
 
     private val app get() = application as BitMessageApplication
 
+    /** The database was saved by a newer build: only its screen, and nothing that reaches the graph (package A). */
+    private val databaseNewer get() = app.start == AppStart.DatabaseNewer
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (databaseNewer) {
+            // No Bluetooth, no root component, no mesh service, no deep links. A recreated activity lands here again.
+            setContent { DatabaseNewerApp() }
+            return
+        }
         app.bluetooth.attach(this)
 
         // Retained across configuration changes; back presses reach the stack through its back handler.
@@ -28,17 +37,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        app.meshService.activityStarted()
+        if (!databaseNewer) app.meshService.activityStarted()
     }
 
     override fun onStop() {
-        app.meshService.activityStopped()
+        if (!databaseNewer) app.meshService.activityStopped()
         super.onStop()
     }
 
     override fun onResume() {
         super.onResume()
-        app.bluetooth.refresh() // back from the system settings
+        if (!databaseNewer) app.bluetooth.refresh() // back from the system settings
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -47,6 +56,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent?) {
+        if (databaseNewer) return
         intent?.dataString?.let(app.debugLinks)
     }
 }
