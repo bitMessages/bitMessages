@@ -94,7 +94,7 @@ class InnerPayloadTest {
         assertFailsWith<IllegalArgumentException> { InnerPayload.Reactions(id, id, 1, List(9) { "👍".repeat(it + 1) }) }
         assertTrue(ReactionEmoji.isValid("1\uFE0F\u20E3"), "keycap one")
         assertFalse(ReactionEmoji.isValid(" "))
-        assertFalse(ReactionEmoji.isValid("👍".repeat(9)), "over 32 B")
+        assertFalse(ReactionEmoji.isValid("👍".repeat(9)), "36 B, over the limit")
 
         val good = InnerPayload.encode(InnerPayload.Reactions(id, id, 1, listOf("👍")))
         // The 8-byte emoji list (84 06 01 04 + 4 B) rewritten to the word "hi".
@@ -107,6 +107,9 @@ class InnerPayloadTest {
         val override = "\u202E".encodeToByteArray()
         val rtl = head + byteArrayOf(0x84.toByte(), (2 + override.size).toByte(), 0x01, override.size.toByte()) + override
         assertIs<Decoded.Malformed>(InnerPayload.decode(rtl), "a direction override is not a reaction")
+        val thumbs = "👍".repeat(8).encodeToByteArray() // 32 B, under the byte limit
+        val eight = head + byteArrayOf(0x84.toByte(), (2 + thumbs.size).toByte(), 0x01, thumbs.size.toByte()) + thumbs
+        assertIs<Decoded.Malformed>(InnerPayload.decode(eight), "eight emoji are not one reaction")
         val trailing = head + byteArrayOf(0x84.toByte(), 0x05, 0x00, 0x01, 0x02, 0x03, 0x04)
         assertIs<Decoded.Malformed>(InnerPayload.decode(trailing), "bytes after the last emoji")
         assertIs<Decoded.Malformed>(InnerPayload.decode(head), "no emoji list")
