@@ -66,6 +66,16 @@ class FakeLinks(self: PeerId) : LinkManager {
     /** Links whose queue answers QueueFull. */
     var full: Set<LinkId> = emptySet()
 
+    /** Links that queue frames but write none until [write]. */
+    var stuck: Set<LinkId> = emptySet()
+    private val unwritten = mutableListOf<() -> Unit>()
+
+    /** The stuck writes end now. */
+    fun write() {
+        stuck = emptySet()
+        unwritten.toList().also { unwritten.clear() }.forEach { it() }
+    }
+
     /** Called for every frame queued: lets two fakes form a pair of phones. */
     var onSent: (Sent) -> Unit = {}
 
@@ -85,7 +95,7 @@ class FakeLinks(self: PeerId) : LinkManager {
         if (link in full) return SendResult.QueueFull
         val record = Sent(link, channel, frame, cls)
         sent += record
-        onWritten?.invoke()
+        if (link !in stuck) onWritten?.invoke() else if (onWritten != null) unwritten += onWritten
         onSent(record)
         return SendResult.Queued
     }

@@ -170,6 +170,42 @@ class RelayTest {
     }
 
     @Test
+    fun aFrameStillInTheLinkQueueIsNotQueuedAgain() = test {
+        router()
+        links.stuck = setOf(toCarol)
+        links.deliver(fromAlice, packet(1, to = carol))
+        advanceTimeBy(60_000)
+        assertEquals(1, links.sent.size, "nothing was written yet")
+        links.write()
+        advanceTimeBy(4_999)
+        assertEquals(1, links.sent.size, "the count starts at the end of the write")
+        advanceTimeBy(2)
+        assertEquals(2, links.sent.size)
+    }
+
+    @Test
+    fun onlyTheLinkThatWroteItsCopyGetsAnother() = test {
+        router()
+        links.stuck = setOf(toCarol)
+        links.deliver(fromAlice, packet(1))
+        advanceTimeBy(60_000)
+        assertEquals(listOf(toBob, toCarol, toBob, toBob), sentOn())
+    }
+
+    @Test
+    fun aCopyLostInTheQueueOfAGoneLinkIsSentOnTheNextRoute() = test {
+        router()
+        links.gone(toBob)
+        links.stuck = setOf(toCarol)
+        links.deliver(fromAlice, packet(1))
+        advanceTimeBy(20_000)
+        links.gone(toCarol)
+        val toDave = links.ready(4, PeerId(40))
+        advanceTimeBy(5_001)
+        assertEquals(listOf(toCarol, toDave), sentOn())
+    }
+
+    @Test
     fun theFirstAckFromANeighborItWentToEndsIt() = test {
         val router = router()
         links.deliver(fromAlice, packet(1))

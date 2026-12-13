@@ -14,12 +14,15 @@ import com.yet1other.bit.transport.LinkManager
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.SendResult
 import com.yet1other.bit.transport.TrafficClass
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * What this phone spends on other phones' packets (tune). None of these times depends on how often phones scan:
@@ -40,8 +43,6 @@ data class RelayLimits(
     /** A forward without a hop ack goes out again this long after its write, as our own packets do (ADR-028). */
     val ackTimeoutMs: Long = 5_000,
     val resends: Int = 2,
-    /** How long a forward may wait in the link queue before the ack timeout starts anyway. */
-    val writeWaitMs: Long = 5_000,
 ) {
     data class Rate(val perSecond: Int, val burst: Int)
 }
@@ -61,7 +62,8 @@ internal fun route(ready: Collection<LinkInfo>, to: PeerId, except: (LinkInfo) -
  *
  * **Custody.** We hop-ack a packet (epoch 0) once at least one link queue took it, and every later copy of it. A
  * packet that we refuse is neither acked nor remembered, so a resend or a copy on a shorter path gets another chance.
- * A forward that no neighbor acks is sent again at most [RelayLimits.resends] times, on the route of that moment. The
+ * A forward that no neighbor acks is sent again at most [RelayLimits.resends] times, on the route of that moment, but
+ * never on a link where a copy still waits to be written or had less than [RelayLimits.ackTimeoutMs] for its ack. The
  * first ack from any neighbor ends it. The packet keeps its id, so a copy that did arrive is only a duplicate.
  */
 internal class Relay(
@@ -81,7 +83,9 @@ internal class Relay(
 
     private class Forward(val packet: MeshPacket, val frame: ByteArray, val ingress: LinkId, val from: PeerId?) {
         var sentOn: Set<LinkId> = emptySet()
-        var written = CompletableDeferred<Unit>()
+
+        /** The copies on the way: when each link's write ended, or null while the copy waits in the link queue. */
+        val copies = MutableStateFlow<Map<LinkId, Long?>>(emptyMap())
         var watch: Job? = null
     }
 
@@ -140,12 +144,16 @@ internal class Relay(
 
     /** True if at least one link queue took it. */
     private fun send(forward: Forward, targets: List<LinkInfo>): Boolean {
-        val written = CompletableDeferred<Unit>()
-        val taken = targets.filter {
-            links.send(it.id, Channel.Mesh, forward.frame, TrafficClass.Relay) { written.complete(Unit) } == SendResult.Queued
+        // Listed before the send: the write can end at once.
+        val taken = targets.filter { link ->
+            forward.copies.update { it + (link.id to null) }
+            val result = links.send(link.id, Channel.Mesh, forward.frame, TrafficClass.Relay) {
+                forward.copies.update { it + (link.id to clock.nowMs()) }
+            }
+            if (result != SendResult.Queued) forward.copies.update { it - link.id }
+            result == SendResult.Queued
         }
         if (taken.isEmpty()) return false
-        forward.written = written
         forward.sentOn += taken.map { it.id }
         count { copy(relayedFrames = relayedFrames + taken.size) }
         return true
@@ -159,7 +167,10 @@ internal class Relay(
     private suspend fun watch(forward: Forward) {
         repeat(limits.resends) {
             awaitAckTime(forward)
-            val targets = targets(forward)
+            val now = clock.nowMs()
+            // What is left are copies whose ack may still come; the others are over.
+            forward.copies.update { it.filterValues { writtenAt -> writtenAt == null || now - writtenAt < limits.ackTimeoutMs } }
+            val targets = targets(forward).filter { it.id !in forward.copies.value }
             if (targets.isNotEmpty() && send(forward, targets)) {
                 count { copy(relayResends = relayResends + 1) }
                 if (!awaitsAck(forward.packet, targets)) {
@@ -173,9 +184,15 @@ internal class Relay(
         count { copy(relayUnacked = relayUnacked + 1) }
     }
 
+    /**
+     * Until the oldest written copy had its time for an ack. While every copy still waits in a link queue there is
+     * nothing to count; once all their links are gone, the count starts then.
+     */
     private suspend fun awaitAckTime(forward: Forward) {
-        withTimeoutOrNull(limits.writeWaitMs) { forward.written.await() }
-        delay(limits.ackTimeoutMs)
+        val from = combine(forward.copies, links.links) { copies, ready ->
+            copies.values.filterNotNull().minOrNull() ?: clock.nowMs().takeIf { copies.keys.none { it in ready } }
+        }.filterNotNull().first()
+        delay(from + limits.ackTimeoutMs - clock.nowMs())
     }
 
     private fun senderShare(link: LinkId, sender: PeerId, now: Long): TokenBucket {
