@@ -97,7 +97,7 @@ class Inbox(
     private val owed = Channel<Pair<PeerId, MessageId>>(Channel.UNLIMITED)
 
     /** A DELIVERY_ACK or READ on the way: the ack ids and the read mark it carries (either may be empty). */
-    private class AckInFlight(val peer: PeerId, val ids: List<MessageId>, val read: MessageId?, val link: LinkId)
+    private class AckInFlight(val peer: PeerId, val ids: List<MessageId>, val read: MessageId?, val link: LinkId, val epoch: Int)
 
     /**
      * DELIVERY_ACK packets on the way, by packet id, each on a link that was Ready when it was recorded. Confined
@@ -162,6 +162,23 @@ class Inbox(
     }
 
     /**
+     * A new session with [peer] ([epoch]). What was sealed in another one and not hop-acked may never open there: it is
+     * no longer on the way, and everything owed goes again with the new keys. The link may have stayed, so
+     * [linksChanged] does not cover this.
+     */
+    fun sessionEstablished(peer: PeerId, epoch: Int) {
+        scope.launch {
+            forget(acksInFlight.filterValues { it.peer == peer && it.epoch != epoch })
+            sendOwed(peer)
+        }
+    }
+
+    private fun forget(lost: Map<Long, AckInFlight>) {
+        lost.keys.forEach(acksInFlight::remove)
+        lost.values.forEach { if (it.read != null && readsInFlight[it.peer] == it.read) readsInFlight.remove(it.peer) }
+    }
+
+    /**
      * The Ready set changed. A DELIVERY_ACK written to a link that is gone and not hop-acked may be lost, and when
      * the session stays (a duplicate link closed) no new session sends it again: every peer that had one on a gone
      * link is sent all its owed acks now. A peer without a session gets NoSession here and its acks at the next
@@ -176,8 +193,7 @@ class Inbox(
         val ready = readyLinks()
         val lost = acksInFlight.filterValues { it.link !in ready }
         if (lost.isEmpty()) return
-        lost.keys.forEach(acksInFlight::remove)
-        lost.values.forEach { if (it.read != null && readsInFlight[it.peer] == it.read) readsInFlight.remove(it.peer) }
+        forget(lost)
         mutableCounters.update { it.copy(acksResentOnLinkDrop = it.acksResentOnLinkDrop + 1) }
         lost.values.map { it.peer }.distinct().forEach { sendOwed(it) }
     }
@@ -365,12 +381,15 @@ class Inbox(
                 // this ends.
                 mutableCounters.update { it.copy(acksResentOnLinkDrop = it.acksResentOnLinkDrop + 1) }
                 scope.launch { sendOwed(peer) }
+            } else if ((session.establishedPeer(peer)?.epoch ?: result.epoch) != result.epoch) {
+                // A new session came while we waited: [sessionEstablished] may have run before this entry exists.
+                scope.launch { sendOwed(peer) }
             } else {
                 // No suspension between the check and the record: if the link goes after this, the Ready set
                 // changes after it. `links` is conflated, though: a set equal to the one the collector saw last
                 // (the link came and went) emits nothing. So the entry is checked again after
                 // [GONE_LINK_CHECK_MS] in any case; that also bounds acksInFlight.
-                result.packetIds.forEach { acksInFlight[it] = AckInFlight(peer, ids, read, result.link) }
+                result.packetIds.forEach { acksInFlight[it] = AckInFlight(peer, ids, read, result.link, result.epoch) }
                 if (read != null) readsInFlight[peer] = read
                 scope.launch {
                     delay(GONE_LINK_CHECK_MS)

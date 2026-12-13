@@ -62,6 +62,9 @@
   know this value" with Malformed, it makes an older build block a newer one's event.
 
 ## Pitfalls
+- A READ has no timer and no sender to repeat it: whatever is sealed in a session the peer gave up must go again when the
+  new session is established (`Inbox.sessionEstablished` drops the in-flight entries of other epochs). One phone can
+  reset its session while the other keeps the link and the old keys (2026-12-13, found by the radio branch's timing).
 - CryptoKit signs Ed25519 with randomness: a known-answer test can compare signature bytes only on the JVM. Verify the
   known signature and a fresh one instead.
 - `chatSummaries().last_mine` is true for a chat without messages (a NULL sender from the outer join). Check `last_at`.

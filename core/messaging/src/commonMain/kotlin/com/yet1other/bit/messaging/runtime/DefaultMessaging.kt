@@ -285,7 +285,7 @@ class DefaultMessaging(
                 delivery.offer(DeliveryEvent.SessionEstablished(peer.peer, peer.epoch))
                 // A new session may replace one in place (the peer never left the reachable set): the acks it is
                 // owed may have been lost with the old one, so they go out again now.
-                inbox.peerReachable(peer.peer)
+                inbox.sessionEstablished(peer.peer, peer.epoch)
                 chats.recordPeer(
                     ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey),
                     wall.nowEpochMs(),
