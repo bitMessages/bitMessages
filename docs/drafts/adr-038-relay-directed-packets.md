@@ -26,6 +26,9 @@ forward gets no hop ack, what it does with a packet it refuses, and how much it 
 5. **Limits** (tune): 20 packets/s (burst 120) per neighbor; 8/s (burst 64) per sender *and link*, because a
    directed packet's sender is not authenticated and a forger must not use up the share of the real one; 64 relayed
    frames per link in a queue of their own, behind our traffic. A full queue refuses the new packet.
+6. **A relay's ack is not delivery** (Ruslan, 2026-12-13). It only stops the resends to that neighbor and may show Sent.
+   Delivered comes only from the recipient's DELIVERY_ACK inside Noise, which comes back over the hops as a directed
+   packet. A relay's ack of that packet does not settle the owed ack either. Rules: ADR-028, amendment of 2026-12-13.
 
 ## Consequences
 - An ack of a phone that had already seen the packet also ends the resend. If the only useful link lost its copy while
