@@ -106,3 +106,15 @@ No UI test covers the bar, its scroll state, gestures or insets.
 - **Dependencies:** none added. Haze 2.2.0 was already in `libs.versions.toml` and in the audit (Apache-2.0, compatible with GPLv3).
 - **Ownership:** all 41 files are in `feature/`, `shared/ui` or `core/resources`, the app-engineer's area. Read from the file list;
   the hook compares with the current checkout, and its output listed only later or untracked files.
+
+## Follow-up: PR #8 (majors 1-3), head e9905b3, 2026-12-13
+
+Read by the lead, code only; nothing seen on a screen. **Verdict: merge.** CI is green on Android and iOS, and it merges without
+conflicts into `main` with PR #5.
+
+- **Major 1, fixed.** Only `active` is saved, under the new key `search.open`. Essenty's Json rejects unknown keys, so the old
+  `{active, query}` entry under `search` is never read. Tests: the query is not restored; state of an earlier build is ignored.
+- **Major 2, fixed.** `FloatingTabBarState.pinned` while search is open: scrolling does not hide the bar, and closing search shows it.
+- **Major 3, fixed.** Touches are counted from the start edge; the pill, bubble and field use `placeRelative`. Tests cover the index, not the drawing.
+- **Owed in the combined device run:** scroll search results and close search on a short list; taps, slide and pill with "Force RTL layout" on.
+- Minors 5-13 are still open.
