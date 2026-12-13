@@ -278,6 +278,7 @@ internal class DefaultMessageDao(
             )
             outbox.insert(message.messageId, message.recipient, message.expiresAtMs)
             database.chatQueries.touchChat(message.nowMs, message.chatId)
+            database.chatQueries.setUserWrote(message.chatId)
             seq
         }
     }
@@ -385,7 +386,8 @@ internal class DefaultMessageDao(
                 if (oweAck) outbox.insertPendingAck(set.eventId, set.reactor, set.receivedAtMs)
                 if (set.reactor.isEmpty()) return@transactionWithResult PeerReactionsResult.Ignored
                 if (reactions.countInPrivateChat(set.target, set.reactor).awaitAsOne() == 0L) {
-                    val here = messages.messageForDelete(set.target).awaitAsOneOrNull() != null
+                    // Any chat's message, a Live row too: it is here, so there is nothing to wait for.
+                    val here = messages.countById(set.target).awaitAsOne() > 0
                     val deletedHere = deleted.countTombstones(set.target, set.reactor).awaitAsOne() > 0
                     return@transactionWithResult if (here || deletedHere) PeerReactionsResult.Ignored else PeerReactionsResult.NoMessage
                 }
@@ -434,6 +436,8 @@ internal class DefaultMessageDao(
             for (target in delete.targets) {
                 val row = messages.messageForDelete(target).awaitAsOneOrNull()
                 if (row == null) {
+                    // A Live row's id: not a private message, nothing to delete or remember.
+                    if (messages.countById(target).awaitAsOne() > 0) continue
                     // Not here (yet): remembered so a copy still on its way is not shown, within the sender's cap.
                     if (deleted.countTombstonesOf(delete.sender).awaitAsOne() < MAX_TOMBSTONES_PER_SENDER) {
                         deleted.insertTombstone(target, delete.sender, delete.receivedAtMs)

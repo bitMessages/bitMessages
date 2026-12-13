@@ -34,6 +34,8 @@ insertIncoming:
 INSERT INTO message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, kind, body, status, delivered_at, hops, reply_to)
 VALUES (?, ?, ?, ?, ?, ?, ?, 'TEXT', ?, 'RECEIVED', NULL, ?, ?);
 
+-- Any kind of chat, on purpose: message_id is the key of the whole table, so a private message that names a Live
+-- row's id cannot be stored. It is a duplicate: acked, not shown, and the Live row stays.
 countById:
 SELECT count(*) FROM message WHERE message_id = ?;
 
@@ -58,33 +60,35 @@ SELECT message_id, chat_id, sender IS NULL AS mine, body, status, sort_key FROM 
 outgoingForSend:
 SELECT m.message_id, m.body, m.sender_seq, m.sent_at, m.reply_to, c.peer_id
 FROM message m JOIN chat c ON c.chat_id = m.chat_id
-WHERE m.message_id = ? AND m.sender IS NULL;
+WHERE m.message_id = ? AND m.sender IS NULL AND c.kind = 'PRIVATE';
 
 setStatus:
-UPDATE message SET status = ? WHERE message_id = ? AND sender IS NULL AND status NOT IN ('DELIVERED', 'READ');
+UPDATE message SET status = ? WHERE message_id = ? AND sender IS NULL AND status NOT IN ('DELIVERED', 'READ')
+  AND chat_id IN (SELECT chat_id FROM chat WHERE kind = 'PRIVATE');
 
 -- A READ message keeps READ; the delivery time is still recorded when the ack comes after the read mark.
 setDelivered:
 UPDATE message SET status = CASE status WHEN 'READ' THEN 'READ' ELSE 'DELIVERED' END, delivered_at = coalesce(delivered_at, ?)
-WHERE message_id = ? AND sender IS NULL;
+WHERE message_id = ? AND sender IS NULL AND chat_id IN (SELECT chat_id FROM chat WHERE kind = 'PRIVATE');
 
 -- An own message named by a peer's read mark, if it is in that peer's private chat.
 ownMessageForRead:
 SELECT m.chat_id, m.sender_seq FROM message m JOIN chat c ON c.chat_id = m.chat_id
-WHERE m.message_id = ? AND m.sender IS NULL AND c.peer_id = ?;
+WHERE m.message_id = ? AND m.sender IS NULL AND c.kind = 'PRIVATE' AND c.peer_id = ?;
 
 -- The peer read up to the marked message: it and the delivered own messages sent before it are read. One that
 -- is not confirmed delivered stays as it is (it may not have arrived yet).
 markReadUpTo:
 UPDATE message SET status = 'READ', read_at = :at
-WHERE chat_id = :chat_id AND sender IS NULL AND status <> 'READ'
+WHERE chat_id = :chat_id AND chat_id IN (SELECT chat_id FROM chat WHERE kind = 'PRIVATE')
+  AND sender IS NULL AND status <> 'READ'
   AND (message_id = :mark OR (status = 'DELIVERED' AND sender_seq < :seq));
 
--- A message to delete: who wrote it (null: this phone), its chat's peer and its Outbox entry if it has one.
+-- A private message to delete: who wrote it (null: this phone), its chat's peer and its Outbox entry if it has one.
 messageForDelete:
 SELECT m.message_id, m.sender, m.chat_id, c.peer_id, o.state AS outbox_state, o.attempts AS outbox_attempts
 FROM message m JOIN chat c ON c.chat_id = m.chat_id LEFT JOIN outbox o ON o.message_id = m.message_id
-WHERE m.message_id = ?;
+WHERE m.message_id = ? AND c.kind = 'PRIVATE';
 
 deleteMessage:
-DELETE FROM message WHERE message_id = ?;
+DELETE FROM message WHERE message_id = ? AND chat_id IN (SELECT chat_id FROM chat WHERE kind = 'PRIVATE');

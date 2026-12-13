@@ -6,6 +6,9 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.DefaultChatDao
+import com.yet1other.bit.database.live.DefaultLiveDao
+import com.yet1other.bit.database.live.LiveKind
+import com.yet1other.bit.database.live.NewLiveEntry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -518,5 +521,104 @@ class MessageDaoTest {
             messages.openOutbox().map { it.message_id.toList() },
             "a read mark closes no entry by itself",
         )
+    }
+
+    @Test
+    fun theUserWroteFlagComesWithTheFirstOwnMessageAndOutlivesItsDeletion() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        val other = ByteArray(8) { 8 }
+        val otherChat = chats.ensurePrivateChat(other, 1)
+        messages.insertIncoming(NewIncoming(id(9), otherChat, other, 1, 5, 5, "hi", 0))
+        assertEquals(emptyList(), chats.peersUserWroteTo(), "a chat or a peer's message is not enough")
+
+        messages.insertOutgoing(NewOutgoing(id(1), chat, peer, "a", 10, 999, MessageStatus.QUEUED))
+        assertEquals(listOf(peer.toList()), chats.peersUserWroteTo().map { it.toList() })
+
+        messages.deleteOnThisPhone(listOf(id(1)), nowMs = 20)
+        assertEquals(emptyList(), messages.messages(chat).first())
+        assertEquals(listOf(peer.toList()), chats.peersUserWroteTo().map { it.toList() })
+    }
+
+    // Live message ids are public: a private peer can name one of mine (review 2026-12-11 M3 1.4, finding 9).
+
+    /** My Live row (id 1) and a peer's (id 2), next to a private chat with one own message (id 5). */
+    private suspend fun TestScope.withLiveRows(check: suspend (Long, DefaultChatDao, DefaultMessageDao) -> Unit) {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        val live = DefaultLiveDao(database, AppDispatchers(io = StandardTestDispatcher(testScheduler)))
+        live.insert(NewLiveEntry(id(1), null, null, LiveKind.TEXT, "my live", null, 10, null), 10)
+        live.insert(NewLiveEntry(id(2), ByteArray(16) { 7 }, "Alex", LiveKind.TEXT, "their live", null, 11, 11), 11)
+        messages.insertOutgoing(NewOutgoing(id(5), chat, peer, "private", 12, 999, MessageStatus.SENT))
+        suspend fun rows() = database.messageQueries.allMessages().executeAsList().filter { it.chat_id != chat }.map { it.body to it.status } to
+            live.entries().first().map { listOf(it.message_id.toList(), it.sender?.toList(), it.sender_name, it.kind, it.body, it.sort_key) }
+        val before = rows()
+        assertEquals(2, before.first.size)
+
+        check(chat, chats, messages)
+
+        assertEquals(before, rows(), "the Live rows are unchanged")
+    }
+
+    @Test
+    fun anAckOrAStatusForALiveIdChangesNothing() = runTest {
+        withLiveRows { _, _, messages ->
+            messages.markDelivered(id(1), atMs = 50)
+            messages.markSent(id(1))
+            messages.markPending(id(1), MessageStatus.QUEUED)
+            messages.markInFlight(id(1), packetId = 3)
+            assertEquals(null, messages.outgoingForSend(id(1)))
+        }
+    }
+
+    @Test
+    fun aDeleteNamingALiveIdRemovesAndRemembersNothing() = runTest {
+        withLiveRows { _, _, messages ->
+            assertEquals(0, messages.applyPeerDelete(PeerDelete(id(20), peer, listOf(id(1), id(2)), 50)).deleted)
+            assertEquals(0, database.deletedMessageQueries.countTombstonesOf(peer).executeAsOne())
+            assertEquals(0, assertIs<DeleteResult.Committed>(messages.deleteOnThisPhone(listOf(id(1), id(2)), 50)).deleted)
+            val everyone = messages.deleteForEveryone(OwnDelete(listOf(id(1)), 50, 999) { id(21) }) { _, _ -> byteArrayOf(1) }
+            assertEquals(0, assertIs<DeleteResult.Committed>(everyone).deleted)
+            database.messageQueries.deleteMessage(id(1))
+        }
+    }
+
+    @Test
+    fun aReactionToALiveIdIsIgnoredNotHeld() = runTest {
+        withLiveRows { _, _, messages ->
+            assertEquals(PeerReactionsResult.Ignored, messages.applyPeerReactions(PeerReactions(id(20), id(1), peer, 1, listOf("ok"), 50)))
+            val own = messages.setOwnReactions(OwnReactions(id(21), id(2), listOf("ok"), 50, 999)) { byteArrayOf(1) }
+            assertEquals(OwnReactionsResult.NoSuchMessage, own)
+            assertEquals(emptyList(), database.reactionQueries.reactionsOf(id(1), peer).executeAsList())
+        }
+    }
+
+    @Test
+    fun aReadMarkNamingALiveIdReadsNothing() = runTest {
+        withLiveRows { chat, _, messages ->
+            messages.markDelivered(id(5), atMs = 20)
+            assertEquals(0, messages.applyPeerRead(peer, id(1), atMs = 50))
+            assertEquals("DELIVERED", messages.messages(chat).first().single().status)
+        }
+    }
+
+    @Test
+    fun aPrivateReplyCannotQuoteALiveRowNorReplaceIt() = runTest {
+        withLiveRows { chat, _, messages ->
+            messages.insertIncoming(NewIncoming(id(6), chat, peer, 1, 60, 60, "see this", 0, replyTo = id(1)))
+            assertFalse(messages.insertIncoming(NewIncoming(id(1), chat, peer, 2, 70, 70, "same id", 0)), "acked, not stored")
+            val reply = messages.messages(chat).first().last()
+            assertEquals("see this", reply.body)
+            assertEquals(null, reply.reply_body)
+            assertFalse(reply.reply_mine == true)
+        }
+    }
+
+    @Test
+    fun theLiveChatRowIsNotAPrivateChat() = runTest {
+        withLiveRows { chat, chats, _ ->
+            assertEquals(listOf(chat), chats.chatSummaries().first().map { it.chat_id })
+            assertEquals(null, chats.chat(chat + 1).first(), "the LIVE row's id opens no chat")
+        }
     }
 }

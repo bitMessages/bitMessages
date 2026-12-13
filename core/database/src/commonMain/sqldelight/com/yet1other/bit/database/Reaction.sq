@@ -33,11 +33,11 @@ INSERT INTO reaction(message_id, reactor, emoji, position) VALUES (?, ?, ?, ?);
 
 -- The message a peer may react to: one in that peer's private chat.
 countInPrivateChat:
-SELECT count(*) FROM message m JOIN chat c ON c.chat_id = m.chat_id WHERE m.message_id = ? AND c.peer_id = ?;
+SELECT count(*) FROM message m JOIN chat c ON c.chat_id = m.chat_id WHERE m.message_id = ? AND c.kind = 'PRIVATE' AND c.peer_id = ?;
 
 -- The private chat peer of a message, for an own reaction's recipient.
 peerOfMessage:
-SELECT c.peer_id FROM message m JOIN chat c ON c.chat_id = m.chat_id WHERE m.message_id = ?;
+SELECT c.peer_id FROM message m JOIN chat c ON c.chat_id = m.chat_id WHERE m.message_id = ? AND c.kind = 'PRIVATE';
 
 -- Every reaction in a chat. pending: an own set whose event is not yet acked by the peer.
 reactionsOfChat:

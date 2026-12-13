@@ -20,7 +20,9 @@ CREATE TABLE chat (
     -- Read receipts (ADR draft 2026-12-11), schema 5: this phone's read mark, the newest message from the peer
     -- seen on screen, and whether it is still owed to the peer (1 until a packet carrying it was hop-acked).
     read_up_to BLOB,
-    read_owed INTEGER NOT NULL DEFAULT 0
+    read_owed INTEGER NOT NULL DEFAULT 0,
+    -- 1 once the user sent a message in this private chat; deleting messages never clears it (known peers); schema 6.
+    user_wrote INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX chat_activity ON chat(last_activity);
@@ -43,10 +45,16 @@ chatIdForPeer:
 SELECT chat_id FROM chat WHERE peer_id = ?;
 
 chatById:
-SELECT chat_id, peer_id FROM chat WHERE chat_id = ?;
+SELECT chat_id, peer_id FROM chat WHERE chat_id = ? AND kind = 'PRIVATE';
 
 touchChat:
 UPDATE chat SET last_activity = max(last_activity, ?) WHERE chat_id = ?;
+
+setUserWrote:
+UPDATE chat SET user_wrote = 1 WHERE chat_id = ? AND kind = 'PRIVATE' AND user_wrote = 0;
+
+peersUserWroteTo:
+SELECT peer_id FROM chat WHERE kind = 'PRIVATE' AND user_wrote = 1 AND peer_id IS NOT NULL;
 
 -- The Live area's one chat row (kind LIVE, no peer). Its messages are in Live.sq.
 insertLiveChat:
