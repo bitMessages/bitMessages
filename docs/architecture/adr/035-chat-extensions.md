@@ -1,11 +1,9 @@
-# ADR-035 (draft): Replies, reactions, delete for everyone, typing and read receipts in private chats
+# ADR-035: Replies, reactions, delete for everyone, typing and read receipts in private chats
 
-Status: **Proposed** (draft for Ruslan and the lead, 2026-12-11). Number **035**, as the lead's review of PR #5
-gave it (032 and 033 are the packet signature label and the announce rules, 034 is the Wi-Fi Aware draft). The
-lead moves it to `docs/architecture/adr/`, then updates 05-wire-format §5.5 with the rows and the sub-table of
-"Changes to 05-wire-format §5.5" below, and 06-storage §6.1 and 04-state-machines §4.3 from it. Extends the inner payloads of §5.5, the handshake payload of
-[ADR-029](../architecture/adr/029-identity-in-handshake.md) and the Outbox of
-[ADR-009](../architecture/adr/009-transactional-outbox.md). Branch `feat/chat-protocol-extensions`.
+Status: **Decided** 2026-12-11 (developer), merged with PR #5 on 2026-12-12; not device-verified in full
+([14-device-results.md](../14-device-results.md)). Changes §5.5 ([05-wire-format.md](../05-wire-format.md)), §6.1 and
+§4.3. Extends the inner payloads of §5.5, the handshake payload of [ADR-029](029-identity-in-handshake.md) and the
+Outbox of [ADR-009](009-transactional-outbox.md). Number 034 is reserved for the Wi-Fi Aware draft.
 
 ## Context
 PR #2 and PR #4 put the Telegram-style chat UI in place (quote block, reaction chips, emoji picker, who-reacted

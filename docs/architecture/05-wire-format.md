@@ -81,22 +81,32 @@ are critical: unknown → reject the payload. Duplicate types → reject. This i
 the TLV numbers in their rows: ANNOUNCE 0x01 nickname, 0x82 noiseStaticKey, 0x83 signingKey, 0x04 announceSeq;
 LIVE_MESSAGE 0x81 messageId, 0x82 text (1..500 B), 0x03 replyTo. Control frame 0x06 ANNOUNCE_REQUEST is taken too. No other change may use them. New private-message payloads
 (between two peers, inside Noise) take inner payload codes below, never a packet type: 0x01-0x08, 0x10-0x12,
-0x20-0x25 and 0x30-0x33 are assigned; 0x09-0x0F is free for them. A new number needs an ADR that names it.
+0x20-0x25 and 0x30-0x33 are assigned, 0x09 and 0x0A too ([ADR-035](adr/035-chat-extensions.md)); 0x0B-0x0F is free for them. A new number needs an ADR that names it.
 
-No capabilities, fast-transfer flags or pairing needs in any public packet. They travel only in PEER_STATE
-inside Noise (fixed decision).
+No capabilities, fast-transfer flags or pairing needs in any public packet (fixed decision). They travel only
+inside Noise: what a peer needs to talk to us in the handshake's TLV 0x04 `capabilities` (ADR-035 amends the
+PEER_STATE-only rule), the rest in PEER_STATE.
+
+Nested fields of the handshake's TLV 0x04 `capabilities` (≤ 64 B, §5.4 rules), numbered only here:
+
+| Nested type | Field | Size | Meaning |
+|---|---|---|---|
+| 0x01 | chatFeatures | 1 | bit 0 reactions, bit 1 delete, bit 2 typing, bit 3 read; bits 4-7 free for chat features |
+| 0x02-0x7F, 0x82-0xFF | free | | taken by an ADR that names them (034, Wi-Fi Aware, takes its fast-transfer flags here) |
 
 Inner payloads (first byte of the Noise plaintext; all TLV):
 
 | Code | Inner payload | Key fields |
 |---|---|---|
-| 0x01 | PRIVATE_MESSAGE | messageId(16), senderSeq(4), sentAt(8), text, replyTo |
-| 0x02 | DELIVERY_ACK | messageIds (≤ 32 per ack) |
-| 0x03 | READ_RECEIPT | messageIds, readAt |
-| 0x04 | REACTION | messageId, emoji index (0-5), on/off |
+| 0x01 | PRIVATE_MESSAGE | messageId(16), senderSeq(4), sentAt(8), text, replyTo, readUpTo (optional) |
+| 0x02 | DELIVERY_ACK | messageIds (≤ 32 per ack), readUpTo (optional) |
+| 0x03 | READ | readUpTo(16) |
+| 0x04 | REACTIONS | eventId(16), target(16), version(8), emoji list (0..8 emoji, 1..32 B UTF-8 each) |
 | 0x05 | PEER_STATE | protocolVersion, capabilities (fastTransfer kinds, needsPairing), favorite flag, statusText (≤ 60 B), avatarHash |
 | 0x06 | LINK_BIND | linkNonce(16) of the link this was sent on |
 | 0x07 | AVATAR_REQUEST / 0x08 AVATAR | hash / image (≤ 8 KiB, metadata stripped) |
+| 0x09 | DELETE | eventId(16), targets (16 B each, 1..32) |
+| 0x0A | TYPING | state(1); direct link only, never stored or retried |
 | 0x10-0x12 | VERIFY_REQUEST, VERIFY_CONFIRM, VERIFY_REJECT | oneTimeValue(16) |
 | 0x20-0x25 | FILE_OFFER, FILE_ACCEPT, FILE_DECLINE, FILE_RESUME, FILE_COMPLETE, FILE_CANCEL | fileId, size, sha256, blurhash, fileKey, chunkSize, bitmap |
 | 0x30-0x33 | GROUP_INVITE, GROUP_KEY_UPDATE, SYNC_INVENTORY, SYNC_DATA | signed roster, epoch key, ids, ciphertexts |

@@ -39,3 +39,4 @@ answered during the architecture work).
 | [031](031-link-liveness.md) | Link liveness: a reopened link is Ready only on the neighbor's next other frame; LINK_HELLO does not count as life | Decided 2026-12-09 (M2: B1 + B2; C measured first) |
 | [032](032-packet-signature-label.md) | A fixed label `bitmessage/pkt/1` on every packet signature; every identity-key signature has its own label | Decided 2026-12-11 (M3) |
 | [033](033-announce-rules.md) | Announce rules: required fields, persisted sequence, pinned keys decided by the protocol side, schedule, unknown signers held | Decided 2026-12-11 (M3) |
+| [035](035-chat-extensions.md) | Replies, reactions, delete for everyone, typing and read receipts in private chats; capabilities in the handshake (034 is reserved for Wi-Fi Aware) | Decided 2026-12-11 (PR #5) |

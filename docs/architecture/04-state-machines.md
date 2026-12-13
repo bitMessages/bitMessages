@@ -108,7 +108,7 @@ stateDiagram-v2
   Sent --> Delivered: DELIVERY_ACK
   Sent --> Queued: no end-to-end ack in 30 s (retry with backoff); a link drop does not move it
   Queued --> Sending: path found / Retry now / backoff timer
-  Delivered --> Read: READ_RECEIPT (only if the peer has read receipts on)
+  Delivered --> Read: read mark (READ or readUpTo on an ack, ADR-035), only if both phones have read receipts on
   Queued --> Failed: expiresAt
   Sent --> Failed: expiresAt
   Failed --> Queued: Send again (same messageId, new expiresAt)

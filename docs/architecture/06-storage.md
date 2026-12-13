@@ -10,10 +10,12 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 |---|---|---|---|
 | `identity` | singleton | nickname, status_text, avatar_file, created_at | M1 |
 | `peer` | peer_id (8 B) | fingerprint (16 B), noise_key, signing_key, nickname, status_text, avatar_hash, trust (UNKNOWN, VERIFIED), verified_at, favorite, they_favorite, blocked, first_seen, last_seen, fast_paired | M1 |
-| `chat` | chat_id | kind (PRIVATE, GROUP, LIVE), peer_id?, group_id?, pinned, archived, muted, unread, last_activity, hidden_at (Undo) | M1 |
-| `message` | message_id (16 B) | chat_id, sender (null = me), sender_seq, sent_at, received_at, sort_key, kind (TEXT, FILE, ALBUM, SYSTEM), body, reply_to, status, delivered_at, read_at, transport, hops | M1 |
-| `reaction` | (message_id, reactor) | emoji | M4 |
-| `outbox` | outbox_id | message_id, recipient (peer or group), kind, state (PENDING, IN_FLIGHT, DONE, EXPIRED, CANCELLED), attempts, next_attempt_at, expires_at, last_packet_id, last_error | M1 (basic), M4 |
+| `chat` | chat_id | kind (PRIVATE, GROUP, LIVE), peer_id?, group_id?, pinned, archived, muted, unread, last_activity, hidden_at (Undo), read_up_to, read_owed (ADR-035) | M1 |
+| `message` | message_id (16 B) | chat_id, sender (null = me), sender_seq, sent_at, received_at, sort_key, kind (TEXT, FILE, ALBUM, SYSTEM), body, reply_to (16 B id of the quoted message, same chat only, not a foreign key; ADR-035), status, delivered_at, read_at, transport, hops | M1 |
+| `reaction` | (message_id, reactor, emoji) | position; reactor `X''` = this phone | ADR-035 |
+| `reaction_set` | (message_id, reactor) | version (last writer wins), event_id | ADR-035 |
+| `deleted_message` | (message_id, sender) | deleted_at: tombstones of deleted messages, purged after 96 h | ADR-035 |
+| `outbox` | outbox_id | message_id, recipient (peer or group), kind, state (PENDING, IN_FLIGHT, DONE, EXPIRED, CANCELLED), attempts, next_attempt_at, expires_at, last_packet_id, last_error, payload (REACTIONS and DELETE entries; message_id is then the event id) | M1 (basic), M4 |
 | `outbox_member` | (outbox_id, peer_id) | state (WAITING, DELIVERED, FAILED), delivered_at | M6 |
 | `pending_ack` | (message_id, to_peer, kind) | created_at | M1 |
 | `received_id` | message_id | chat_id, received_at (tombstones of deleted messages) | M4 |
