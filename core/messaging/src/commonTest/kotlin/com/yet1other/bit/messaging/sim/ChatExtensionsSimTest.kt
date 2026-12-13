@@ -226,14 +226,15 @@ class ChatExtensionsSimTest {
     /** B reads while A may have no session: a READ sealed for A's old session is lost and must go again in the new one. */
     @Test
     fun aReadSentWhileThePeerHasNoSessionStillArrives() = runTest(timeout = 5.minutes) {
-        for (waitMs in listOf(2_000L, 3_000L, 5_000L)) {
+        for (waitMs in listOf(5_000L, 3_000L, 2_000L)) {
             val p = linkedPair(seed = 105)
             p.a.send(p.a.chatWith(p.b), "one")
-            awaitUntil("delivered") { p.a.sentStatus() == mapOf("one" to "DELIVERED") }
+            p.a.send(p.a.chatWith(p.b), "two")
+            awaitUntil("delivered") { p.a.sentStatus() == mapOf("one" to "DELIVERED", "two" to "DELIVERED") }
             advanceTimeBy(waitMs)
 
             p.b.markRead(p.b.chatWith(p.a))
-            awaitUntil("read at A after $waitMs ms", maxMs = 15_000) { p.a.sentStatus() == mapOf("one" to "READ") }
+            awaitUntil("read at A after $waitMs ms", maxMs = 15_000) { p.a.sentStatus() == mapOf("one" to "READ", "two" to "READ") }
             awaitUntil("no longer owed", maxMs = 5_000) { p.b.owedRead(p.a) == null }
             val sent = p.b.runtime.diagnostics().inbox.readsSent
             p.b.markRead(p.b.chatWith(p.a))
