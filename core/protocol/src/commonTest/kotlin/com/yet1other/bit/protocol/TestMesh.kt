@@ -9,12 +9,16 @@ import com.yet1other.bit.crypto.IdentityProof
 import com.yet1other.bit.crypto.KeyPair
 import com.yet1other.bit.crypto.TransportCipher
 import com.yet1other.bit.crypto.X25519
+import com.yet1other.bit.mesh.BroadcastResult
 import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshSendResult
+import com.yet1other.bit.mesh.ReceivedBroadcast
 import com.yet1other.bit.mesh.ReceivedPacket
+import com.yet1other.bit.mesh.wire.Announce
 import com.yet1other.bit.mesh.wire.PacketId
 import com.yet1other.bit.mesh.wire.PacketType
+import com.yet1other.bit.mesh.wire.SignedBroadcast
 import com.yet1other.bit.transport.HopAck
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
@@ -97,6 +101,12 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
     override val counters: StateFlow<MeshCounters> = MutableStateFlow(MeshCounters())
     override val hopAcks: Flow<HopAck> = emptyFlow()
     override val written: Flow<Long> = emptyFlow()
+
+    // The session layer has no broadcasts. Written out, so the interface needs no defaults for this fake.
+    override val broadcasts: Flow<ReceivedBroadcast> = emptyFlow()
+    override fun broadcast(payload: SignedBroadcast): BroadcastResult = fail("no broadcasts here")
+    override fun setAnnounce(announce: Announce) = fail("no announces here")
+    override fun announceOn(link: LinkId): BroadcastResult = fail("no announces here")
 
     override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean): MeshSendResult {
         checkNonce(type, payload)

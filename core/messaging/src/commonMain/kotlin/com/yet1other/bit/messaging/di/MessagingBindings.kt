@@ -6,7 +6,9 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.message.MessageDao
+import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.mesh.MeshRouterFactory
+import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
@@ -30,17 +32,22 @@ object MessagingBindings {
         identities: IdentityDao,
         chats: ChatDao,
         messages: MessageDao,
+        settings: SettingDao,
         linkManagers: LinkManagerFactory,
         routers: MeshRouterFactory,
         sessions: SessionLayerFactory,
         clock: MonotonicClock,
         wall: WallClock,
         random: RandomBytes,
-    ): DefaultMessaging = DefaultMessaging(vault, identities, chats, messages, linkManagers, routers, sessions, clock, wall, random)
+    ): DefaultMessaging =
+        DefaultMessaging(vault, identities, chats, messages, settings, linkManagers, routers, sessions, clock, wall, random)
 
     @Provides
     fun provideMessaging(messaging: DefaultMessaging): Messaging = messaging
 
     @Provides
     fun provideMeshRuntime(messaging: DefaultMessaging): MeshRuntime = messaging
+
+    @Provides
+    fun provideLiveStream(messaging: DefaultMessaging): LiveStream = messaging.live
 }

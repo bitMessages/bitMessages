@@ -60,12 +60,14 @@ class SessionManager(
     private val receivedFlow = MutableSharedFlow<InboundPayload>(extraBufferCapacity = 256)
     private val peersFlow = MutableSharedFlow<EstablishedPeer>(extraBufferCapacity = 64)
     private val establishedFlow = MutableStateFlow<Set<PeerId>>(emptySet())
+    private val provenFlow = MutableStateFlow<Map<PeerId, EstablishedPeer>>(emptyMap())
     private val countersFlow = MutableStateFlow(SessionCounters())
     private val capabilitiesFlow = MutableStateFlow<Map<PeerId, PeerCapabilities>>(emptyMap())
 
     override val received: Flow<InboundPayload> = receivedFlow.asSharedFlow()
     override val peers: Flow<EstablishedPeer> = peersFlow.asSharedFlow()
     override val established: StateFlow<Set<PeerId>> = establishedFlow.asStateFlow()
+    override fun establishedPeer(peer: PeerId): EstablishedPeer? = provenFlow.value[peer]
     override val counters: StateFlow<SessionCounters> = countersFlow.asStateFlow()
     override val capabilities: StateFlow<Map<PeerId, PeerCapabilities>> = capabilitiesFlow.asStateFlow()
 
@@ -101,6 +103,9 @@ class SessionManager(
         /** The peer's handshakes that wait for message 3, oldest first. Anyone can send a message 1 in its name. */
         val responding = ArrayDeque<Response>()
         var transport: TransportCipher? = null
+
+        /** The keys the handshake of [transport] proved. */
+        var proven: EstablishedPeer? = null
         var epoch = 0
         var establishedAtMs = 0L
 
@@ -192,6 +197,7 @@ class SessionManager(
         session.responding.clear()
         session.message3 = null
         session.transport = null
+        session.proven = null
         session.previous = null
         session.failures = 0
     }
@@ -315,6 +321,7 @@ class SessionManager(
             session.previousUntilMs = clock.nowMs() + PREVIOUS_KEYS_MS
         }
         session.transport = cipher
+        session.proven = peer
         session.epoch = peer.epoch
         session.initiating = null
         session.unconfirmed = null
@@ -425,6 +432,8 @@ class SessionManager(
     }
 
     private fun publishEstablished() {
+        // First the keys, so a peer in [established] always has them.
+        provenFlow.value = sessions.values.mapNotNull { it.proven }.associateBy { it.peer }
         establishedFlow.value = sessions.values.filter { it.transport != null }.map { it.peer }.toSet()
     }
 

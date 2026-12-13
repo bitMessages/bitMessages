@@ -10,6 +10,7 @@ import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.message.DeleteResult
 import com.yet1other.bit.database.message.OwnDelete
 import com.yet1other.bit.database.message.OwnReactions
@@ -18,6 +19,7 @@ import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshRouterFactory
+import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
@@ -31,6 +33,13 @@ import com.yet1other.bit.messaging.delivery.RestoredEntry
 import com.yet1other.bit.messaging.inbox.Inbox
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.messaging.inbox.InboxCounters
+import com.yet1other.bit.messaging.live.AnnounceSchedule
+import com.yet1other.bit.messaging.live.AnnounceSequence
+import com.yet1other.bit.messaging.live.KnownPeers
+import com.yet1other.bit.messaging.live.LiveFeed
+import com.yet1other.bit.protocol.IdentityPacketSigner
+import com.yet1other.bit.protocol.IdentityPacketVerifier
+import com.yet1other.bit.protocol.PinningAnnounceGate
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionCounters
 import com.yet1other.bit.protocol.SessionLayer
@@ -86,6 +95,10 @@ data class Diagnostics(
     /** Hop-acked or waiting packets the buckets miss (an evicted write time, or a hop ack collected before its write). */
     val hopAckLatencyUnmeasured: Long = 0,
     val openDeliveries: Int = 0,
+    /** Live texts dropped because the app's collector was too far behind ([LiveStream.events]). */
+    val liveTextsDropped: Long = 0,
+    /** Announces not sent because their sequence could not be stored or none is left: nobody sees us join. */
+    val announcesFailed: Long = 0,
     val timeline: List<Timeline.Entry> = emptyList(),
 )
 
@@ -93,13 +106,14 @@ data class Diagnostics(
  * The runtime: opens the vault and the `identity` row (both written by onboarding, ADR-005), then builds the
  * stack of one run — link manager, mesh router, Noise sessions, delivery engine, inbox — each owner on its own
  * single-threaded dispatcher (architecture §7.1). A peer whose session is Established gets its `peer` row and
- * private chat (ADR-029); Established peers are the reachable ones.
+ * private chat (ADR-029); Established peers are the reachable ones. The Live area ([live]) runs on the same router.
  */
 class DefaultMessaging(
     private val vault: KeyVault,
     private val identities: IdentityDao,
     private val chats: ChatDao,
     private val messages: MessageDao,
+    private val settings: SettingDao,
     private val linkManagers: LinkManagerFactory,
     private val routers: MeshRouterFactory,
     private val sessions: SessionLayerFactory,
@@ -117,11 +131,18 @@ class DefaultMessaging(
         val session: SessionLayer,
         val delivery: DeliveryEngine,
         val inbox: Inbox,
+        val announces: AnnounceSchedule,
     )
 
     private val mutableMode = MutableStateFlow(RuntimeMode.Stopped)
     private val mutableNearby = MutableStateFlow<Set<PeerId>>(emptySet())
     private val timeline = Timeline(clock)
+    private val known = KnownPeers(chats, messages)
+    private val liveFeed = LiveFeed()
+
+    /** One stream for the process: collect it before [start]. */
+    val live: LiveStream get() = liveFeed
+
     @kotlin.concurrent.Volatile private var stack: Stack? = null
 
     override val mode: StateFlow<RuntimeMode> = mutableMode.asStateFlow()
@@ -176,6 +197,8 @@ class DefaultMessaging(
             hopAckLatencyOver10s = delivery.hopAckLatency.over10s,
             hopAckLatencyUnmeasured = delivery.hopAckLatency.unmeasured,
             openDeliveries = delivery.entries.size,
+            liveTextsDropped = liveFeed.textsDropped,
+            announcesFailed = s.announces.failed,
             timeline = timeline.snapshot(),
         )
     }
@@ -220,8 +243,17 @@ class DefaultMessaging(
     private suspend fun build(keys: IdentityKeys) {
         val self = PeerId.of(keys.peerId)
         val links = linkManagers.create(self, CoroutineScope(scope.coroutineContext + ownerDispatcher()))
-        val mesh = routers.create(self, links, CoroutineScope(scope.coroutineContext + ownerDispatcher()))
+        val gate = PinningAnnounceGate(known = known::contains)
+        // The router needs a scope that runs one coroutine at a time: its state is plain maps (MeshRouterFactory).
+        val mesh = routers.createSigned(
+            IdentityPacketSigner(keys),
+            IdentityPacketVerifier,
+            gate,
+            links,
+            CoroutineScope(scope.coroutineContext + ownerDispatcher()),
+        )
         val session = sessions.create(keys, mesh, CoroutineScope(scope.coroutineContext + ownerDispatcher()))
+        gate.attach(session)
         val deliveryScope = CoroutineScope(scope.coroutineContext + ownerDispatcher())
         val delivery = DeliveryEngine(deliveryScope, session, messages, clock, wall) { timeline.record(Timeline.Phase.Resend) }
         val inbox = Inbox(
@@ -235,7 +267,8 @@ class DefaultMessaging(
         )
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;
         // one that is also in the snapshot is skipped by the reducer.
-        stack = Stack(self, links, mesh, session, delivery, inbox)
+        val announces = AnnounceSchedule(keys, mesh, links.links, identities.nickname(), AnnounceSequence(settings, wall))
+        stack = Stack(self, links, mesh, session, delivery, inbox, announces)
         messages.purgeDeleted(beforeMs = wall.nowEpochMs() - DELETED_KEPT_MS)
 
         val open = messages.openOutbox().map { row ->
@@ -303,6 +336,9 @@ class DefaultMessaging(
         }
         // Replayed (last 64), so the steps of a link that comes up before this collector runs are kept.
         scope.launch { links.linkUps.collect(timeline::record) }
+        liveFeed.start(scope, ownerDispatcher(), mesh, links.links)
+        announces.start(CoroutineScope(scope.coroutineContext + ownerDispatcher()))
+        scope.launch { known.load() }
         links.start()
     }
 
@@ -326,6 +362,7 @@ class DefaultMessaging(
                 replyTo = replyTo?.toBytes(),
             ),
         )
+        known.sentTo(peer)
         running?.delivery?.offer(DeliveryEvent.Enqueued(id, peer))
         // The message ends the indicator at the peer, so no stop is sent for it, and the next keystroke starts anew.
         typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }

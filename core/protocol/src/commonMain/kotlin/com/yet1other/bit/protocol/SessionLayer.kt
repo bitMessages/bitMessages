@@ -23,6 +23,12 @@ interface SessionLayer {
     /** Peers with an Established session: M2 reachability ("Nearby") and the lock icon. */
     val established: StateFlow<Set<PeerId>>
 
+    /**
+     * The keys the handshake of the current session with [peer] proved (ADR-029), or null without a session. Any
+     * thread; never suspends.
+     */
+    fun establishedPeer(peer: PeerId): EstablishedPeer?
+
     /** Each time a session is Established: the peer's proven keys (ADR-029), for its `peer` row. */
     val peers: Flow<EstablishedPeer>
 
