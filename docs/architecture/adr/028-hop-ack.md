@@ -78,3 +78,19 @@ it and acknowledged end to end.
   until then it goes out again whenever the peer is reachable (before, a DELIVERY_ACK lost with a link was gone).
   It also goes out again when the Ready link it was written to is gone while the session stays (a duplicate link
   closed at first contact); otherwise it would wait for the sender's 30 s timeout. Amended 2026-12-08 (P2).
+
+## Amendment (2026-12-13, the developer): a relay's ack is not delivery
+Hop ack and end-to-end delivery stay separate, also over several hops (M3 phase 3).
+- **A relay's LINK_ACK (epoch 0)** means only "this neighbor has the packet". It stops the resends to that neighbor and
+  may show **Sent**. It never shows Delivered, never finishes an Outbox entry and never proves that the recipient is
+  reachable or has the packet.
+- **Delivered** comes only from the recipient's DELIVERY_ACK, sealed inside Noise. It travels back over the hops as a
+  directed packet of its own. No relay can make, read or change one.
+- The 30 s end-to-end timeout runs on after a relay's ack: without a DELIVERY_ACK the message goes back to Queued and
+  is sent again; the `messageId` keeps it exactly once.
+- **The way back is the same.** A relay's ack for a packet that carries a DELIVERY_ACK or a READ stops the resends to that
+  neighbor, but does not settle what is owed. Only a hop ack of the recipient of that packet (the session's epoch) does.
+  Until then it stays owed and goes out again at the next reachability change or new session, and a DELIVERY_ACK also
+  whenever the message arrives again.
+- An epoch of 0 counts only for an attempt that went out over relays. For a packet sent directly to the recipient the
+  epoch must match, as before.
