@@ -56,6 +56,8 @@ include(":core:messaging")
 include(":core:testing")
 include(":core:crypto")
 include(":core:protocol")
+// Emergency wipe (M9): the hold, the wipe marker and the order of the erase steps.
+include(":core:wipe")
 // Debug builds only: the device-test deep links; never a dependency of a release build.
 include(":core:debugtools")
 
