@@ -6,6 +6,18 @@
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>BitMessage sends and receives messages over Bluetooth with phones nearby, without the internet.</string>
+	<!-- Home screen quick action: opens the emergency wipe screen. The title is localized in */InfoPlist.strings. -->
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER).wipe</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Emergency wipe</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>trash</string>
+		</dict>
+	</array>
 	<!-- Debug links of the device tests (bitmessage://debug/...); release builds ignore them. -->
 	<key>CFBundleURLTypes</key>
 	<array>
