@@ -15,11 +15,8 @@ import com.arkivanov.decompose.value.Value
  * every state; one strong haptic when the wipe starts; reduce motion drops the corner morph, keeps the bar. Known
  * limitation: holding is hard with tremor or Switch Access (the developer decides the alternative).
  *
- * No Default yet: the wipe comes with **M9** (docs/architecture/12-milestones.md). The Default needs `WipeService`
- * from `:core:wipe` behind a `core:domain` interface: `state` (Idle, Holding(progress), Erasing(step),
- * Failed(step), Done), `holdStarted()` / `holdReleased()` (the 3 s hold is timed by the service, not the UI),
- * and `resumeIfMarked()` at launch (architecture §2.7, §3.7); the entry points are the platform shortcut / quick
- * action (§7.3, §7.4) and a deep link into this screen.
+ * [DefaultWipeComponent] reports the hold to `WipeService` (`:core:wipe`), which times the 3 s and runs the erase
+ * (architecture §2.7, §3.7). Entry points: Settings, the platform shortcut / quick action (§7.3, §7.4).
  */
 interface WipeComponent {
     val model: Value<Model>
