@@ -1,0 +1,54 @@
+package com.yet1other.bit.wipe
+
+import com.yet1other.bit.vault.SecretStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * What the emergency wipe erases in this app (architecture §6.6). The order is [WipeSteps]'s; every step can run
+ * again after a crash. Runs on the main thread (a hold) or inside the launch's blocking resume, so file work moves to
+ * a background thread and nothing here waits for the main thread.
+ */
+internal class AppWipeSteps(
+    private val secrets: SecretStore,
+    private val radio: RadioSwitch,
+    private val platform: PlatformWipe,
+) : WipeSteps {
+
+    override suspend fun stopRuntime() {
+        radio.fence()
+        platform.stopService()
+    }
+
+    /**
+     * Interim until `KeyVault.wipeAll()` (ADR-005: clearAll on the stores): the identity entry is overwritten with
+     * nothing, which `DefaultKeyVault` reads as Absent. The KSafe store has no other entries today.
+     */
+    override suspend fun eraseKeys() = secrets.put(IDENTITY_ENTRY, "")
+
+    override suspend fun eraseDatabase() = withContext(Dispatchers.Default) { platform.deleteDatabase() }
+
+    override suspend fun eraseFiles() = withContext(Dispatchers.Default) { platform.deleteFiles() }
+
+    override suspend fun clearSystemTraces() = platform.clearSystemTraces()
+
+    companion object {
+        /** `DefaultKeyVault`'s entry (private there); `WipeStepsTest` fails if the two drift apart. */
+        internal const val IDENTITY_ENTRY = "identity.keys.v2"
+    }
+}
+
+/** The platform's part of the wipe. Each throws when it could not finish; erasing what is gone succeeds. */
+internal interface PlatformWipe {
+    /** Android: the mesh foreground service. Apple: nothing. */
+    fun stopService()
+
+    /** `app.db` and its side files. */
+    fun deleteDatabase()
+
+    /** Media, partial transfers, avatars and caches. */
+    fun deleteFiles()
+
+    /** Notifications; Android: dynamic shortcuts. */
+    fun clearSystemTraces()
+}

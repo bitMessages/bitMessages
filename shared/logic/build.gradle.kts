@@ -40,6 +40,7 @@ kotlin {
             implementation(projects.core.transport)
             implementation(projects.core.mesh)
             implementation(projects.core.vault)
+            implementation(projects.core.wipe)
         }
         nativeMain {
             kotlin.srcDir(if (debugTools) "src/nativeDebugTools/kotlin" else "src/nativeRelease/kotlin")
