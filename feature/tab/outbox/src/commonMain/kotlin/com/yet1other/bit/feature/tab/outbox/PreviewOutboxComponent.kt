@@ -24,8 +24,12 @@ class PreviewOutboxComponent(state: State = State.Normal) : OutboxComponent {
 
         /** Two failed (time limit ended), two waiting. */
         Error,
+
+        /** What the app can show before M4's delivery work: no time left, no buttons, no "since". */
+        Today,
     }
 
+    private val actions = state != State.Today
     private val mutableModel = MutableValue(buildModel(items(state)))
     override val model: Value<OutboxComponent.Model> = mutableModel
 
@@ -49,6 +53,7 @@ class PreviewOutboxComponent(state: State = State.Normal) : OutboxComponent {
         items = items,
         waiting = items.count { !it.failed },
         failed = items.count { it.failed },
+        actions = actions,
     )
 
     private companion object {
@@ -64,7 +69,7 @@ class PreviewOutboxComponent(state: State = State.Normal) : OutboxComponent {
             colorIndex: Int,
             preview: Preview,
             reason: Reason,
-            timeLeft: TimeLeft,
+            timeLeft: TimeLeft?,
             group: Boolean = false,
             progress: Float? = null,
             failed: Boolean = false,
@@ -120,6 +125,21 @@ class PreviewOutboxComponent(state: State = State.Normal) : OutboxComponent {
                     ),
                     sam(Preview.Text("Reply when you are back in range"), Reason.PeerOutOfRange("14:20"), 47),
                     levan(Reason.PeerOutOfRange("13:05"), 46),
+                )
+                // Names are peer codes until nicknames reach private chats.
+                State.Today -> listOf(
+                    item(
+                        "01", LEVAN, "3F2A", 3, Preview.Text("Did you get the map photo?"),
+                        Reason.PeerOutOfRange(since = null), timeLeft = null,
+                    ),
+                    item(
+                        "02", SAM, "91C0", 1, Preview.Text("Reply when you are back in range"),
+                        Reason.NextTry, timeLeft = null,
+                    ),
+                    item(
+                        "03", MARIAM, "C7E1", 7, Preview.Text("See you at the north gate at 18:00"),
+                        Reason.Sending, timeLeft = null,
+                    ),
                 )
             }
     }

@@ -12,7 +12,7 @@ internal class DefaultOutboxComponent(
 ) : OutboxComponent, ComponentContext by componentContext {
 
     override val model: Value<OutboxComponent.Model> =
-        MutableValue(OutboxComponent.Model(items = emptyList(), waiting = 0, failed = 0))
+        MutableValue(OutboxComponent.Model(items = emptyList(), waiting = 0, failed = 0, actions = false))
 
     override fun onCancelClicked(key: MessageKey) = Unit
 

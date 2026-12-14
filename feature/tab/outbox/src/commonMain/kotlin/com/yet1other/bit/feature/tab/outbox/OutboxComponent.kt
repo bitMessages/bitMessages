@@ -11,8 +11,10 @@ import com.yet1other.bit.domain.chat.MessageKey
  * Cancel / Retry now (Delete / Send again once it failed). The failed count is the Outbox badge in the navigation
  * bar (TabComponent.Model.outboxFailed).
  *
- * The queue, retry and cancel come with M4 (store-and-forward, the 72 h time limit). Until then the Default shows
- * the empty state: own messages wait in their chat as Queued. [PreviewOutboxComponent] draws the design.
+ * The Model carries what the domain can do today: [Model.actions] is false while there is no Cancel or Retry, a card
+ * has no [Item.timeLeft] while nothing ends a wait, and [Reason.PeerOutOfRange] has no time while nobody records when
+ * the peer left. The time limit, Failed, Cancel, Retry now and Send again come with M4's delivery work.
+ * [PreviewOutboxComponent] draws the design.
  */
 interface OutboxComponent {
     val model: Value<Model>
@@ -28,6 +30,8 @@ interface OutboxComponent {
         val items: List<Item>,
         val waiting: Int,
         val failed: Int,
+        /** Cancel / Retry now (Delete / Send again once failed) exist; false hides the cards' buttons. */
+        val actions: Boolean,
     )
 
     data class Item(
@@ -42,7 +46,8 @@ interface OutboxComponent {
         val reason: Reason,
         /** Group delivery 0..1 for the progress bar; null for no bar. */
         val progress: Float?,
-        val timeLeft: TimeLeft,
+        /** Null while nothing ends a wait (no time limit yet): the card has no time line. */
+        val timeLeft: TimeLeft?,
         val failed: Boolean,
     )
 
@@ -55,8 +60,14 @@ interface OutboxComponent {
 
     /** Why it waits, or why it failed. [since] is the formatted clock ("13:05"). */
     sealed interface Reason {
-        /** "Peer out of range since 13:05". */
-        data class PeerOutOfRange(val since: String) : Reason
+        /** "Peer out of range since 13:05", or "Peer out of range" when [since] is not known. */
+        data class PeerOutOfRange(val since: String?) : Reason
+
+        /** "Sending now": on its way to the next phone, which has not acknowledged it yet. */
+        data object Sending : Reason
+
+        /** "Waiting for the next try": the peer is in range, the last try got no answer. */
+        data object NextTry : Reason
 
         /** "No peers nearby since 14:40". */
         data class NoPeersNearby(val since: String) : Reason
