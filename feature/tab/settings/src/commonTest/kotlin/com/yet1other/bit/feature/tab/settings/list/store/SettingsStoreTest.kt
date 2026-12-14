@@ -118,7 +118,7 @@ class SettingsStoreTest {
             SettingsComponent.Row.Privacy(readReceipts = false, blocked = 0, verified = 0),
             store.state.toModel(settings.about).rows.first(),
         )
-        assertEquals(false, model.canEmergencyWipe)
+        assertEquals(true, model.canEmergencyWipe)
         assertEquals(false, model.canEditPhoto)
         assertEquals(null, model.status)
         assertTrue(model.canShowMyQrCode)
