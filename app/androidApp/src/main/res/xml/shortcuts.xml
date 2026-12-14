@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Architecture §7.3: the static "Emergency wipe" shortcut opens C11; the hold is still needed there. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_wipe"
+        android:shortcutId="emergency_wipe"
+        android:shortcutLongLabel="@string/shortcut_wipe_long"
+        android:shortcutShortLabel="@string/shortcut_wipe_short">
+        <intent
+            android:action="com.yet1other.bit.action.EMERGENCY_WIPE"
+            android:targetClass="com.yet1other.bit.MainActivity"
+            android:targetPackage="com.yet1other.bit" />
+    </shortcut>
+</shortcuts>

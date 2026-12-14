@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">BitMessage</string>
+    <!-- The static app shortcut (res/xml/shortcuts.xml): opens C11 Emergency wipe. -->
+    <string name="shortcut_wipe_short">Emergency wipe</string>
+    <string name="shortcut_wipe_long">Emergency wipe</string>
 </resources>
