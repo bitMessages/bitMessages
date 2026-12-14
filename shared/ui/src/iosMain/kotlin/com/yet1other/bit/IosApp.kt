@@ -1,9 +1,12 @@
 package com.yet1other.bit
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
 import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.PredictiveBackGestureOverlay
+import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.arkivanov.essenty.lifecycle.ApplicationLifecycle
 import com.yet1other.bit.transport.ble.appleBleRadio
 import com.yet1other.bit.ui.App
@@ -25,6 +28,9 @@ class IosApp {
     /** `.onOpenURL` (debug links of debug builds; ignored otherwise). */
     fun openUrl(url: String) = appRoot.openUrl(url)
 
+    /** The Home Screen quick action "Emergency wipe" (cold launch or while running): C11. */
+    fun openWipe() = appRoot.openWipe()
+
     /** `application(_:shouldSaveSecureApplicationState:)` */
     fun saveState(coder: NSCoder) = appRoot.saveState(coder)
 
@@ -45,7 +51,9 @@ class IosApp {
                 endEdgeEnabled = false,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                App(appRoot.component)
+                // A new root after an emergency wipe: C1, with nothing of the old one kept.
+                val root by appRoot.component.subscribeAsState()
+                key(root) { App(root) }
             }
         }
     }
