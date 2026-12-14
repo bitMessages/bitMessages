@@ -1,5 +1,6 @@
 package com.yet1other.bit.database.driver
 
+import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import platform.Foundation.NSFileManager
@@ -7,6 +8,7 @@ import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
 
 /** The emergency wipe's database step with the posix calls the app uses on iOS. */
+@OptIn(ExperimentalForeignApi::class)
 class NativeDatabaseFilesTest {
 
     @Test
