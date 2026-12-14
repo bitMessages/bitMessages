@@ -25,3 +25,6 @@ sealed interface DriverResult {
 }
 
 internal const val DATABASE_NAME = "app.db"
+
+/** The database file and the side files SQLite keeps beside it, as suffixes of its path. */
+internal val DATABASE_FILE_SUFFIXES = listOf("", "-wal", "-shm", "-journal")
