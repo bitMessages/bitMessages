@@ -74,6 +74,11 @@ data class DeliveryState(
     val hopAckTimeouts: Long = 0,
     val linkAcks: LinkAckStats = LinkAckStats(),
     val hopAckLatency: HopAckLatency = HopAckLatency(),
+    /**
+     * Links that dropped lately ([DeliveryLimits.GONE_LINKS] kept; ids only grow). A transmit result can come after its
+     * link's [DeliveryEvent.LinkDropped] (review 3.6 finding 3): such a link is no part of the attempt.
+     */
+    val goneLinks: Set<LinkId> = emptySet(),
 )
 
 /**
@@ -319,6 +324,9 @@ object DeliveryLimits {
     const val ACK_TIMEOUT_MS = 30_000L
     const val BACKPRESSURE_RETRY_MS = 1_000L
 
+    /** Dropped links remembered for transmit results that come late. */
+    const val GONE_LINKS = 64
+
     /** Per relay on the route, added to the end-to-end timeout and to the backoff (3.6). */
     const val PER_RELAY_MS = 10_000L
 
@@ -398,14 +406,21 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
         if (!entry.transmitting) return null
         val next = when (val result = event.result) {
             is SessionSendResult.Sent -> {
+                val live = (result.links.toSet() + result.link) - state.goneLinks
+                if (live.isEmpty()) {
+                    // Every link of the attempt dropped before this result came: nothing will be written or acked
+                    // there. Queued again, and settled below like any entry with a path (the mesh picks live links).
+                    effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Queued)
+                    return settle(state.put(entry.copy(status = DeliveryStatus.Queued, transmitting = false)), entry.to, effects)
+                }
                 // The hop-ack timer starts when the frames leave our queue (Written), not now.
                 effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Sending, result.packetIds.first())
                 state.put(
                     entry.copy(
                         transmitting = false,
                         attempts = entry.attempts + 1,
-                        link = result.link,
-                        links = result.links.toSet() + result.link,
+                        link = result.link.takeIf { it in live } ?: live.first(),
+                        links = live,
                         unacked = result.packetIds.toSet(),
                         unwritten = result.packetIds.toSet(),
                         epoch = result.epoch,
@@ -468,7 +483,10 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
     }
 
     private fun linkDropped(state: DeliveryState, event: DeliveryEvent.LinkDropped, effects: MutableList<DeliveryEffect>): DeliveryState {
-        val ended = state.copy(linkAcks = state.linkAcks.ended(event.link))
+        val ended = state.copy(
+            linkAcks = state.linkAcks.ended(event.link),
+            goneLinks = (state.goneLinks + event.link).let { if (it.size > DeliveryLimits.GONE_LINKS) it.drop(it.size - DeliveryLimits.GONE_LINKS).toSet() else it },
+        )
         val on = state.entries.values.filter { it.written && event.link in it.links }
         // An attempt that other links still carry waits for their hop acks: one of those neighbors may have it.
         var next = on.filter { it.links.size > 1 }.fold(ended) { s, entry ->

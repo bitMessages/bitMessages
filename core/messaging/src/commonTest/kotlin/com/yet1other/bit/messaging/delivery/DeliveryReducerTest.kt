@@ -237,6 +237,25 @@ class DeliveryReducerTest {
     }
 
     @Test
+    fun aTransmitResultForALinkThatDroppedMeanwhileIsNotAnAttempt() {
+        // Review 3.6 finding 3: LinkDropped(L1) comes between the Transmit effect and its Transmitted result.
+        val r = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(1), sam))
+        assertTrue(DeliveryEffect.Transmit(id(1), sam) in r.take())
+        r.on(DeliveryEvent.LinkDropped(linkA), DeliveryEvent.RouteChanged, DeliveryEvent.Transmitted(id(1), sent(7)))
+        val effects = r.take()
+        assertTrue(r.state.entries.getValue(id(1)).link == null, "no attempt recorded on the dead link")
+        assertTrue(DeliveryEffect.Persist(id(1), DeliveryStatus.Queued) in effects || DeliveryEffect.Transmit(id(1), sam) in effects, "requeued: $effects")
+
+        // Over two links, one of them already gone: the attempt stays on the live one only.
+        val s = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(2), sam)).also { it.take() }
+        s.on(DeliveryEvent.LinkDropped(linkA), DeliveryEvent.Transmitted(id(2), SessionSendResult.Sent(listOf(8), linkA, 3, links = listOf(linkA, linkB), direct = false)))
+        assertEquals(setOf(linkB), s.state.entries.getValue(id(2)).links)
+        assertEquals(linkB, s.state.entries.getValue(id(2)).link)
+        s.on(DeliveryEvent.LinkDropped(linkB))
+        assertEquals(DeliveryStatus.Queued, s.status(id(2)), "its last live link dropped")
+    }
+
+    @Test
     fun theTimerStartsWhenTheLastPacketLeavesTheQueue() {
         val r = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(1), sam))
         r.on(DeliveryEvent.Transmitted(id(1), sent(1, 2, 3))).take()
