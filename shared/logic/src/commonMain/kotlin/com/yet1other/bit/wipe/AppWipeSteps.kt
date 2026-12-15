@@ -13,11 +13,14 @@ internal class AppWipeSteps(
     private val secrets: SecretStore,
     private val radio: RadioSwitch,
     private val database: DatabaseSwitch,
+    private val keep: SavedKeep,
     private val platform: PlatformWipe,
 ) : WipeSteps {
 
     override suspend fun stopRuntime() {
         radio.fence()
+        // While the database is still open: Saved messages when the user chose to keep them (ADR draft 050).
+        keep.beforeSeal()
         // Before the files go: the graph that is wiped can no longer start a statement or open a connection.
         database.seal()
         platform.stopService()

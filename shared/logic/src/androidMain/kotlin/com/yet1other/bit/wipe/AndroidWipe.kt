@@ -13,7 +13,7 @@ import java.io.File
 
 /**
  * The parts of the Android app that live outside the graph so the wipe can reach them: the secret store, the radio
- * and database switches and the wipe service. One per process.
+ * and database switches, what a wipe keeps of Saved messages, and the wipe service. One per process.
  *
  * [restart] runs after a finished wipe: the process starts again on C1 (the old graph, its runtime and its cached
  * identity end with it). [stopMeshService] is the foreground service's stop; both run on the main thread.
@@ -22,9 +22,10 @@ internal class AndroidWipe(context: Context, stopMeshService: () -> Unit, restar
     val secrets: SecretStore = androidSecretStore(context)
     val radio = RadioSwitch({ androidBleRadio(context) }, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     val database = DatabaseSwitch()
+    val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     val service = DefaultWipeService(
         marker = fileWipeMarker(File(context.noBackupFilesDir, MARKER).path),
-        steps = AppWipeSteps(secrets, radio, database, AndroidPlatformWipe(context, stopMeshService)),
+        steps = AppWipeSteps(secrets, radio, database, keep, AndroidPlatformWipe(context, stopMeshService)),
         scope = MainScope(),
         afterWipe = restart,
     )
