@@ -27,8 +27,10 @@ class HandshakeFloodTest {
 
     private var nextId = 1L
 
-    private fun relayed(from: PeerId, payload: ByteArray) =
-        ReceivedPacket(PacketType.NoiseHandshake, from, PacketId(-1_000_000 - nextId++), 2, LinkId(1), payload, 0)
+    private fun relayed(from: PeerId, payload: ByteArray, ingress: LinkId = LinkId(1), hops: Int = 2) =
+        ReceivedPacket(PacketType.NoiseHandshake, from, PacketId(-1_000_000 - nextId++), hops, ingress, payload, 0)
+
+    private fun FakeMesh.injectCopy(of: ReceivedPacket) = inject(relayed(of.sender, of.payload, of.ingress))
 
     private fun stranger(n: Int) = PeerId(0x7000_0000_0000_0000L + n)
 
@@ -48,9 +50,82 @@ class HandshakeFloodTest {
         flood(p.mb, seconds = 60, perSecond = 50, from = ::stranger)
 
         val answers = p.mb.answersTo { it != p.ma.self }
-        assertTrue(answers in 60..76, "16 at once, then 1 per second: $answers")
+        assertTrue(answers in 110..124, "the share of one link: 4 at once, then 2 per second: $answers")
         assertEquals(3_000L - answers, p.b.counters.value.handshakesLimited)
         assertWorks(p, "after")
+    }
+
+    @Test
+    fun repeatsOfMadeUpMessages1CountToo() = runTest {
+        val p = sessionPair()
+        runCurrent()
+        val copies = List(20) { relayed(stranger(it), madeUpMessage1()) }
+        repeat(60) {
+            copies.forEach { p.mb.injectCopy(it) }
+            advanceTimeBy(1_000)
+        }
+        val answers = p.mb.answersTo { it != p.ma.self }
+        assertTrue(answers in 110..124, "$answers")
+    }
+
+    @Test
+    fun manyLinksTogetherStayUnderTheCapAndADirectNeighbourStillGetsItsSession() = runTest {
+        val p = sessionPair()
+        runCurrent()
+        val d = neighbourThatStarts(p.mb.self)
+        val dId = PeerId.of(d.peerId)
+        p.mb.links.value = (0 until 20).associate { PeerId(500L + it) to LinkId(50L + it) } + (p.ma.self to LinkId(1)) + (dId to LinkId(4))
+        runCurrent()
+        repeat(60) { second ->
+            repeat(10) { burst ->
+                repeat(20) { link -> p.mb.inject(relayed(stranger(10_000 * second + 100 * burst + link), madeUpMessage1(), LinkId(50L + link))) }
+                advanceTimeBy(100)
+            }
+            if (second == 30) assertTrue(handshakeWith(p.mb, d, hops = 0, ingress = LinkId(4)), "the reserve for direct neighbours")
+        }
+        val answers = p.mb.answersTo { it != p.ma.self && it != dId }
+        val most = AnswerCap.CAP - AnswerCap.RESERVE + 60 * AnswerCap.PER_SECOND
+        assertTrue(answers in most - 20..most, "relayed requests get the cap without its reserve: $answers")
+        assertTrue(dId in p.b.established.value)
+        assertWorks(p, "after")
+    }
+
+    @Test
+    fun aNeighbourThatSendsMessages1UnderHundredsOfNamesIsHeldToItsShare() = runTest {
+        // Peer 66 floods over its own link 6; A is another neighbour with a session, D one that starts during the flood.
+        val p = sessionPair()
+        runCurrent()
+        val d = neighbourThatStarts(p.mb.self)
+        val dId = PeerId.of(d.peerId)
+        p.mb.links.value = mapOf(p.ma.self to LinkId(1), PeerId(66) to LinkId(6), dId to LinkId(4))
+        runCurrent()
+        val before = p.mb.sentTo.size
+        repeat(20) { second ->
+            val start = p.mb.sentTo.size
+            // Hops 0: it comes straight from peer 66, but in other names.
+            repeat(50) { p.mb.inject(relayed(stranger(1_000 * second + it), madeUpMessage1(), LinkId(6), hops = 0)) }
+            assertWorks(p, "text $second")
+            val ahead = p.mb.sentTo.drop(start).indexOfFirst { it.first == p.ma.self }
+            assertTrue(ahead <= AnswerCap.LINK_SHARE, "$ahead answers went before the text")
+            if (second == 10) assertTrue(handshakeWith(p.mb, d, hops = 0, ingress = LinkId(4)))
+            advanceTimeBy(1_000)
+        }
+        val flood = p.mb.sentTo.drop(before).filter { (to, packet, _) -> to.value >= stranger(0).value && isHandshake(2, packet.type, packet.payload) }
+        assertTrue(flood.size <= AnswerCap.LINK_SHARE + 20 * AnswerCap.LINK_PER_SECOND, "${flood.size}")
+        assertTrue(flood.all { it.third == LinkId(6) }, "only on the link the requests came in on")
+        assertTrue(p.b.sessionCount <= flood.size + 3, "no entry for a request that was refused: ${p.b.sessionCount}")
+        assertTrue(dId in p.b.established.value)
+    }
+
+    @Test
+    fun anAnswerWhoseLinkIsGoneIsDropped() = runTest {
+        val p = sessionPair()
+        runCurrent()
+        p.mb.relay = null
+        val sent = p.mb.sentTo.size
+        p.mb.inject(relayed(stranger(1), madeUpMessage1(), LinkId(77)))
+        runCurrent()
+        assertEquals(sent, p.mb.sentTo.size)
     }
 
     @Test
@@ -101,11 +176,11 @@ class HandshakeFloodTest {
         for (keys in first) {
             assertTrue(handshakeWith(p.mb, keys))
             p.mb.heardOf(PeerId.of(keys.peerId))
-            advanceTimeBy(1_000)
+            advanceTimeBy(2_000)
         }
         for (keys in strangers.drop(SessionManager.MAX_STRANGERS)) {
             handshakeWith(p.mb, keys)
-            advanceTimeBy(1_000)
+            advanceTimeBy(2_000)
         }
         runCurrent()
         assertEquals(first.map { PeerId.of(it.peerId) }.toSet() + p.ma.self, p.b.established.value)
@@ -121,20 +196,25 @@ class HandshakeFloodTest {
         assertEquals(listOf(true, true, false), List(3) { take(60_000) })
     }
 
-    private fun FakeMesh.answersTo(match: (PeerId) -> Boolean) = sentTo.count { (to, packet) -> match(to) && isHandshake(2, packet.type, packet.payload) }
+    /** A neighbour whose PeerId is lower, so it starts the handshake on its link and we answer. */
+    private fun neighbourThatStarts(self: PeerId): IdentityKeys {
+        while (true) IdentityKeys(X25519.generate(), Ed25519.generate()).let { if (PeerId.of(it.peerId) < self) return it }
+    }
 
-    /** A whole handshake of [keys] with the phone behind [mesh], over relays. False = message 1 got no answer. */
-    private fun TestScope.handshakeWith(mesh: FakeMesh, keys: IdentityKeys): Boolean {
+    private fun FakeMesh.answersTo(match: (PeerId) -> Boolean) = sentTo.count { (to, packet, _) -> match(to) && isHandshake(2, packet.type, packet.payload) }
+
+    /** A whole handshake of [keys] with the phone behind [mesh], over relays unless [hops] is 0. False = message 1 got no answer. */
+    private fun TestScope.handshakeWith(mesh: FakeMesh, keys: IdentityKeys, hops: Int = 2, ingress: LinkId = LinkId(1)): Boolean {
         val from = PeerId.of(keys.peerId)
         val before = mesh.sentTo.size
         val handshake = NoiseXxHandshake(NoiseRole.Initiator, keys.noiseStatic, SessionManager.PROLOGUE)
         val m1 = assertIs<HandshakeStep.Write>(handshake.writeMessage(X25519.generate()) { ByteArray(0) })
-        mesh.inject(relayed(from, byteArrayOf(1) + m1.message))
+        mesh.inject(relayed(from, byteArrayOf(1) + m1.message, ingress, hops))
         runCurrent()
         val m2 = mesh.sentTo.drop(before).firstOrNull { it.first == from }?.second?.payload ?: return false
         assertIs<HandshakeStep.Read>(handshake.readMessage(m2.copyOfRange(1, m2.size)))
         val m3 = assertIs<HandshakeStep.Write>(handshake.writeMessage(X25519.generate()) { h -> provenPayload(keys.signing, h) })
-        mesh.inject(relayed(from, byteArrayOf(3) + m3.message))
+        mesh.inject(relayed(from, byteArrayOf(3) + m3.message, ingress, hops))
         runCurrent()
         return true
     }

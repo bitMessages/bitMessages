@@ -60,7 +60,7 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
     val sent = mutableListOf<ReceivedPacket>()
 
     /** The same for every recipient, also one that is not [other]: those packets go nowhere. */
-    val sentTo = mutableListOf<Pair<PeerId, ReceivedPacket>>()
+    val sentTo = mutableListOf<Triple<PeerId, ReceivedPacket, LinkId?>>()
 
     /** The relay a packet for a peer without a link goes to; null = no route. */
     var relay: LinkId? = LinkId(99)
@@ -130,9 +130,23 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
     override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean): MeshSendResult {
         checkNonce(type, payload)
         val link = links.value[to] ?: relay ?: return MeshSendResult.NoRoute
+        return deliver(to, type, payload, link, via = null)
+    }
+
+    /** [MeshRouter.sendDirected] on one link: [via] must be one of ours, a neighbor's or the relay. */
+    fun sendVia(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId): MeshSendResult {
+        checkNonce(type, payload)
+        if (via !in links.value.values && via != relay) return MeshSendResult.NoRoute
+        return deliver(to, type, payload, via, via)
+    }
+
+    private fun deliver(to: PeerId, type: PacketType, payload: ByteArray, link: LinkId, via: LinkId?): MeshSendResult {
         val id = PacketId(nextId++)
-        val packet = ReceivedPacket(type, self, id, if (to in links.value) 0 else 2, link, payload, 0)
-        sentTo += to to packet
+        // As the other side sees it: over its own link to us, or from its relay.
+        val direct = links.value[to] == link && ::other.isInitialized && self in other.links.value
+        val ingress = if (direct) other.links.value.getValue(self) else if (::other.isInitialized) other.relay ?: LinkId(99) else link
+        val packet = ReceivedPacket(type, self, id, if (direct) 0 else 2, ingress, payload, 0)
+        sentTo += Triple(to, packet, via)
         if (to != other.self) return MeshSendResult.Sent(listOf(id), link)
         sent += packet
         when {
@@ -215,6 +229,17 @@ internal suspend fun TestScope.assertWorks(p: SessionPair, text: String) {
     assertEquals("$text b", atA.await().inner.decodeToString())
 }
 
+/**
+ * BouncyCastle refuses to seal with the key and nonce that its shared cipher tried to open last. Here both sides share
+ * one; a phone never opens with its own send key. So each failed open (a counter) is followed by another one. That also
+ * hides real reuse from BouncyCastle; FakeMesh.checkNonce finds it. Every manager needs it, also one made by a restart.
+ */
+private fun CoroutineScope.clearSharedCipherAfterFailedOpens(session: SessionManager) {
+    launch(Dispatchers.Unconfined) {
+        session.counters.collect { ChaChaPoly.open(ByteArray(32), ByteArray(12), ByteArray(0), ByteArray(32)) }
+    }
+}
+
 /** Two session managers whose link becomes Ready on both at the same moment, or who hear of each other over hops. */
 internal fun TestScope.sessionPair(
     fallbackMs: Long = SessionManager.FALLBACK_MS,
@@ -233,23 +258,17 @@ internal fun TestScope.sessionPair(
     mb.other = ma
     for (mesh in listOf(ma, mb)) mesh.onNonceReuse = { launch { fail("a key and nonce sealed twice") } }
     before(ma, mb)
-    val sa = SessionManager(a, ma, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA, directory = ma.directory)
+    val sa = SessionManager(a, ma, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA, directory = ma.directory, linkSender = LinkSender(ma::sendVia))
     var runB: Job? = null
     val newB = {
         runB?.cancel()
         val job = Job(backgroundScope.coroutineContext[Job]).also { runB = it }
         val scope = CoroutineScope(backgroundScope.coroutineContext + job)
-        SessionManager(b, mb, scope, clock, { X25519.generate() }, fallbackMs, capabilitiesB, knownB, mb.directory)
+        SessionManager(b, mb, scope, clock, { X25519.generate() }, fallbackMs, capabilitiesB, knownB, mb.directory, LinkSender(mb::sendVia))
+            .also { scope.clearSharedCipherAfterFailedOpens(it) }
     }
     val sb = newB()
-    // BouncyCastle refuses to seal with the key and nonce that its shared cipher tried to open last. Here both sides
-    // share one; a phone never opens with its own send key. So each failed open (a counter) is followed by another one.
-    // That also hides real reuse from BouncyCastle; FakeMesh.checkNonce finds it.
-    for (session in listOf(sa, sb)) {
-        backgroundScope.launch(Dispatchers.Unconfined) {
-            session.counters.collect { ChaChaPoly.open(ByteArray(32), ByteArray(12), ByteArray(0), ByteArray(32)) }
-        }
-    }
+    backgroundScope.clearSharedCipherAfterFailedOpens(sa)
     runCurrent()
     if (linked) {
         ma.links.value = mapOf(mb.self to LinkId(1))
