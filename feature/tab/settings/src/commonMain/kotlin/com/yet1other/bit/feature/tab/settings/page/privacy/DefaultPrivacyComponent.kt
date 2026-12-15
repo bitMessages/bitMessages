@@ -13,7 +13,7 @@ import com.yet1other.bit.feature.tab.settings.page.privacy.store.PrivacyStore
 import com.yet1other.bit.feature.tab.settings.page.privacy.store.PrivacyStoreFactory
 import dev.zacsweers.metro.Inject
 
-/** The two switches. The Blocked row and the Verified peers are not shown (M5), so their intents do nothing. */
+/** The switches. The Blocked row and the Verified peers are not shown (M5), so their intents do nothing. */
 internal class DefaultPrivacyComponent(
     componentContext: ComponentContext,
     storeFactory: PrivacyStoreFactory,
@@ -30,6 +30,8 @@ internal class DefaultPrivacyComponent(
     override fun onReadReceiptsToggled() = store.accept(PrivacyStore.Intent.ToggleReadReceipts)
 
     override fun onTypingIndicatorToggled() = store.accept(PrivacyStore.Intent.ToggleTypingIndicator)
+
+    override fun onEraseSavedToggled() = store.accept(PrivacyStore.Intent.ToggleEraseSaved)
 
     override fun onBlockedClicked() = Unit
 

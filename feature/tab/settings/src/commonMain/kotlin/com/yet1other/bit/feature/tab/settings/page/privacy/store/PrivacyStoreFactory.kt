@@ -5,6 +5,7 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
@@ -14,6 +15,7 @@ import kotlinx.coroutines.launch
 internal class PrivacyStoreFactory(
     private val storeFactory: StoreFactory,
     private val settings: SettingsRepository,
+    private val saved: SavedMessagesRepository,
 ) {
     fun create(): PrivacyStore =
         object : PrivacyStore, Store<PrivacyStore.Intent, PrivacyStore.State, Nothing> by storeFactory.create(
@@ -34,6 +36,7 @@ internal class PrivacyStoreFactory(
                     scope.launch {
                         settings.typingIndicator.collect { dispatch(PrivacyStore.Msg.TypingIndicatorLoaded(it)) }
                     }
+                    scope.launch { saved.eraseOnWipe.collect { dispatch(PrivacyStore.Msg.EraseSavedLoaded(it)) } }
                 }
             }
         }
@@ -44,6 +47,7 @@ internal class PrivacyStoreFactory(
                 PrivacyStore.Intent.ToggleReadReceipts -> scope.launch { settings.setReadReceipts(!state.readReceipts) }
                 PrivacyStore.Intent.ToggleTypingIndicator ->
                     scope.launch { settings.setTypingIndicator(!state.typingIndicator) }
+                PrivacyStore.Intent.ToggleEraseSaved -> scope.launch { saved.setEraseOnWipe(!state.eraseSaved) }
             }
         }
     }
@@ -53,6 +57,7 @@ internal class PrivacyStoreFactory(
             when (msg) {
                 is PrivacyStore.Msg.ReadReceiptsLoaded -> copy(readReceipts = msg.on)
                 is PrivacyStore.Msg.TypingIndicatorLoaded -> copy(typingIndicator = msg.on)
+                is PrivacyStore.Msg.EraseSavedLoaded -> copy(eraseSaved = msg.on)
             }
     }
 }

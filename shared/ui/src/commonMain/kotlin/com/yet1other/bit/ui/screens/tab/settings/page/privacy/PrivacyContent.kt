@@ -14,8 +14,15 @@ import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.ic_block
+import com.yet1other.bit.resources.ic_bookmark
 import com.yet1other.bit.resources.ic_done_all
 import com.yet1other.bit.resources.ic_edit
+import com.yet1other.bit.resources.ic_info
+import com.yet1other.bit.resources.saved_wipe_erase
+import com.yet1other.bit.resources.saved_wipe_erase_off
+import com.yet1other.bit.resources.saved_wipe_erase_on
+import com.yet1other.bit.resources.saved_wipe_header
+import com.yet1other.bit.resources.saved_wipe_note
 import com.yet1other.bit.resources.settings_blocked
 import com.yet1other.bit.resources.settings_blocked_count
 import com.yet1other.bit.resources.settings_blocked_none
@@ -33,6 +40,7 @@ import com.yet1other.bit.ui.common.GroupedListSection
 import com.yet1other.bit.ui.common.GroupedSwitchListItem
 import com.yet1other.bit.ui.common.IdentityAvatar
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsChevron
+import com.yet1other.bit.ui.screens.tab.settings.component.SettingsNote
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsPage
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsRowIcon
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsRowMinHeight
@@ -44,7 +52,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * C10 Privacy and security: Read receipts and Typing indicator (switches) and Blocked peers (opens the list dialog;
- * left out while [PrivacyComponent.Model.blocked] is null), then Verified peers, each opening its profile.
+ * left out while [PrivacyComponent.Model.blocked] is null), then Verified peers, each opening its profile, then the
+ * Emergency wipe group with "Also erase Saved messages" and its note (C16).
  * [showBack]: false when the page sits beside the settings list.
  */
 @Composable
@@ -120,6 +129,25 @@ internal fun PrivacyContent(component: PrivacyComponent, modifier: Modifier = Mo
                 }
             }
         }
+
+        GroupedListSection(header = stringResource(Res.string.saved_wipe_header)) {
+            GroupedSwitchListItem(
+                index = 0,
+                count = 1,
+                checked = model.eraseSaved,
+                onCheckedChange = { component.onEraseSavedToggled() },
+                modifier = rowModifier,
+                leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_bookmark)) },
+                supportingContent = {
+                    Text(
+                        stringResource(
+                            if (model.eraseSaved) Res.string.saved_wipe_erase_on else Res.string.saved_wipe_erase_off,
+                        ),
+                    )
+                },
+            ) { Text(stringResource(Res.string.saved_wipe_erase)) }
+        }
+        SettingsNote(painterResource(Res.drawable.ic_info), stringResource(Res.string.saved_wipe_note))
     }
 
     val dialogSlot by component.dialogSlot.subscribeAsState()

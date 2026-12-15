@@ -2,6 +2,10 @@ package com.yet1other.bit.feature.tab.settings.page.privacy.store
 
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.saved.SavedItem
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
+import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.settings.AboutInfo
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
@@ -9,6 +13,7 @@ import com.yet1other.bit.feature.tab.settings.page.privacy.mapper.toModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -36,7 +41,17 @@ class PrivacyStoreTest {
         override val about = AboutInfo(version = "1.0", protocolVersion = 1)
     }
 
-    private fun store() = PrivacyStoreFactory(DefaultStoreFactory(), settings).create()
+    private val saved = object : SavedMessagesRepository {
+        override suspend fun chat() = ChatId(1)
+        override val summary = emptyFlow<SavedSummary>()
+        override suspend fun save(items: List<SavedItem>) = true
+        override val eraseOnWipe = MutableStateFlow(true)
+        override suspend fun setEraseOnWipe(erase: Boolean) {
+            eraseOnWipe.value = erase
+        }
+    }
+
+    private fun store() = PrivacyStoreFactory(DefaultStoreFactory(), settings, saved).create()
 
     @BeforeTest
     fun setUp() {
@@ -65,6 +80,18 @@ class PrivacyStoreTest {
 
         store.accept(PrivacyStore.Intent.ToggleReadReceipts)
         assertEquals(true, settings.readReceipts.value)
+    }
+
+    @Test
+    fun eraseSavedStartsOnAndTogglesTheStoredSetting() {
+        val store = store()
+        assertTrue(store.state.eraseSaved)
+        assertTrue(store.state.toModel().eraseSaved)
+
+        store.accept(PrivacyStore.Intent.ToggleEraseSaved)
+
+        assertEquals(false, saved.eraseOnWipe.value)
+        assertEquals(false, store.state.toModel().eraseSaved)
     }
 
     @Test
