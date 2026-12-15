@@ -320,13 +320,14 @@ class DefaultMessaging(
             }
         }
         // Delivery's "reachable" comes from the directory (3.6): a peer it shows over relays has a path before its
-        // session, and the transmit starts the handshake (ADR-030 amendment 2). An Established session counts too:
-        // until the mesh has its directory (3.4) a peer over relays is not named, and the session layer keeps it for
-        // as long as it is heard.
+        // session, and the transmit starts the handshake (ADR-030 amendment 2). An Established session counts too
+        // unless the directory says out of range: until the mesh has its directory (3.4) a peer over relays is not
+        // named, and the session layer keeps it for as long as it is heard.
         scope.launch {
             combine(session.established, directory.reachability) { established, all ->
                 val relays = all.mapNotNull { (peer, how) -> (how as? Reachability.ViaHops)?.let { peer to it.relays } }.toMap()
-                (established + all.filterValues { it.isReachable }.keys) to relays
+                // Out of range is no path at all (Ruslan, 2026-12-15), also while the session layer keeps the session.
+                (established.filterTo(HashSet()) { all[it] !is Reachability.OutOfRange } + all.filterValues { it.isReachable }.keys) to relays
             }.collect { (now, relays) ->
                 reachable.value = now
                 delivery.offer(DeliveryEvent.Reachable(now, relays))
