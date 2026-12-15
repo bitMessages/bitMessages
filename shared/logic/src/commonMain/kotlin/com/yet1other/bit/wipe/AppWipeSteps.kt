@@ -12,11 +12,14 @@ import kotlinx.coroutines.withContext
 internal class AppWipeSteps(
     private val secrets: SecretStore,
     private val radio: RadioSwitch,
+    private val database: DatabaseSwitch,
     private val platform: PlatformWipe,
 ) : WipeSteps {
 
     override suspend fun stopRuntime() {
         radio.fence()
+        // Before the files go: the graph that is wiped can no longer start a statement or open a connection.
+        database.seal()
         platform.stopService()
     }
 
@@ -26,7 +29,11 @@ internal class AppWipeSteps(
      */
     override suspend fun eraseKeys() = secrets.put(IDENTITY_ENTRY, "")
 
-    override suspend fun eraseDatabase() = withContext(Dispatchers.Default) { platform.deleteDatabase() }
+    override suspend fun eraseDatabase() {
+        // A statement that had passed the gate before the seal finishes on the old files first.
+        database.awaitIdle()
+        withContext(Dispatchers.Default) { platform.deleteDatabase() }
+    }
 
     override suspend fun eraseFiles() = withContext(Dispatchers.Default) { platform.deleteFiles() }
 

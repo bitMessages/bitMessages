@@ -1,7 +1,6 @@
 package com.yet1other.bit.di
 
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
-import com.yet1other.bit.database.driver.nativeDatabaseDriverFactory
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.domain.wipe.WipeService
@@ -18,9 +17,6 @@ import platform.Foundation.NSBundle
 internal interface NativeAppGraph : AppGraph {
 
     @Provides
-    fun databaseDriverFactory(): DatabaseDriverFactory = nativeDatabaseDriverFactory()
-
-    @Provides
     fun appVersion(): AppVersion =
         AppVersion(NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "")
 
@@ -29,6 +25,7 @@ internal interface NativeAppGraph : AppGraph {
         fun create(
             @Provides radio: BleRadio,
             @Provides bluetooth: BluetoothAccess,
+            @Provides database: DatabaseDriverFactory,
             @Provides secrets: SecretStore,
             @Provides wipe: WipeService,
         ): NativeAppGraph
@@ -36,8 +33,14 @@ internal interface NativeAppGraph : AppGraph {
 }
 
 /**
- * [radio] and [bluetooth] are platform parts (CoreBluetooth on iOS). [radio], [secrets] and [wipe] outlive the graph:
- * after an emergency wipe [AppRoot] builds a new graph over the same store and a new radio generation.
+ * [radio] and [bluetooth] are platform parts (CoreBluetooth on iOS). [radio], [database], [secrets] and [wipe] come
+ * from [AppRoot]: after an emergency wipe it builds a new graph over the same store, a new radio generation and a new
+ * database gate.
  */
-internal fun createNativeAppGraph(radio: BleRadio, bluetooth: BluetoothAccess, secrets: SecretStore, wipe: WipeService): AppGraph =
-    createGraphFactory<NativeAppGraph.Factory>().create(radio, bluetooth, secrets, wipe)
+internal fun createNativeAppGraph(
+    radio: BleRadio,
+    bluetooth: BluetoothAccess,
+    database: DatabaseDriverFactory,
+    secrets: SecretStore,
+    wipe: WipeService,
+): AppGraph = createGraphFactory<NativeAppGraph.Factory>().create(radio, bluetooth, database, secrets, wipe)

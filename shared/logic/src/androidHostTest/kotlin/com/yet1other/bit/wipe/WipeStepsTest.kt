@@ -25,6 +25,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraphFactory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,19 +41,22 @@ import java.util.Properties
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 
 /**
  * The emergency wipe end to end on the host: a real graph over a database file and a secret store, an identity and a
  * changed setting, then the app's wipe steps, then a new graph over the same file path and store, as iOS builds after
- * a wipe and Android after its restart. Nothing of the first identity may be left.
+ * a wipe and Android after its restart. Nothing of the first identity may be left, and the first graph, still in
+ * memory as on iOS, cannot reach the new database file (review of PR 13, finding 1).
  */
 class WipeStepsTest {
 
     private val dir: File = Files.createTempDirectory("wipe-app").toFile()
     private val database = File(dir, "app.db")
     private val secrets = MapSecretStore()
+    private val databases = DatabaseSwitch()
 
     @AfterTest
     fun tearDown() {
@@ -78,14 +82,20 @@ class WipeStepsTest {
         // The vault's own reader sees no identity: the entry name here and in DefaultKeyVault still match.
         assertEquals(KeyVaultResult.Absent, DefaultKeyVault(secrets).identity())
 
+        databases.next()
         val after = graph()
         assertEquals(IdentityState.NeedsOnboarding, after.identityRepository.state.first { it != IdentityState.Loading })
+        assertEquals(ThemeMode.System, after.settingsRepository.theme.first())
+
+        // The old graph writes again, as its runtime or a repository scope could after the reset: it is cut off.
+        assertFailsWith<CancellationException> { before.settingsRepository.setTheme(ThemeMode.Light) }
         assertEquals(ThemeMode.System, after.settingsRepository.theme.first())
     }
 
     private fun steps() = AppWipeSteps(
         secrets,
         RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
+        databases,
         object : PlatformWipe {
             override fun stopService() = Unit
             // The same files as deleteAndroidDatabase, which needs an Android Context (core:database tests it).
@@ -98,9 +108,11 @@ class WipeStepsTest {
     )
 
     private fun graph(): WipeTestGraph = createGraphFactory<WipeTestGraph.Factory>().create(
-        DatabaseDriverFactory {
-            DriverResult.Ok(JdbcSqliteDriver("jdbc:sqlite:${database.path}", Properties(), AppDatabase.Schema.synchronous()))
-        },
+        databases.current(
+            DatabaseDriverFactory {
+                DriverResult.Ok(JdbcSqliteDriver("jdbc:sqlite:${database.path}", Properties(), AppDatabase.Schema.synchronous()))
+            },
+        ),
         secrets,
     )
 }

@@ -1,6 +1,7 @@
 package com.yet1other.bit
 
 import android.content.Context
+import com.yet1other.bit.database.driver.androidDatabaseDriverFactory
 import com.yet1other.bit.database.driver.androidDatabaseVersionCheck
 import com.yet1other.bit.di.createAndroidAppGraph
 import com.yet1other.bit.domain.device.BluetoothAccess
@@ -23,6 +24,13 @@ fun startAndroidApp(
     val wipe = AndroidWipe(context.applicationContext, stopMeshService, restartApp)
     wipe.resumeIfMarked()
     return startApp(androidDatabaseVersionCheck(context)) {
-        createAndroidAppGraph(context, bluetooth(), wipe.radio.current(), wipe.secrets, wipe.service)
+        createAndroidAppGraph(
+            context = context,
+            bluetooth = bluetooth(),
+            radio = wipe.radio.current(),
+            database = wipe.database.current(androidDatabaseDriverFactory(context)),
+            secrets = wipe.secrets,
+            wipe = wipe.service,
+        )
     }
 }

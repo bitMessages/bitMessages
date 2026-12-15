@@ -13,7 +13,7 @@ import java.io.File
 
 /**
  * The parts of the Android app that live outside the graph so the wipe can reach them: the secret store, the radio
- * switch and the wipe service. One per process.
+ * and database switches and the wipe service. One per process.
  *
  * [restart] runs after a finished wipe: the process starts again on C1 (the old graph, its runtime and its cached
  * identity end with it). [stopMeshService] is the foreground service's stop; both run on the main thread.
@@ -21,16 +21,23 @@ import java.io.File
 internal class AndroidWipe(context: Context, stopMeshService: () -> Unit, restart: () -> Unit) {
     val secrets: SecretStore = androidSecretStore(context)
     val radio = RadioSwitch({ androidBleRadio(context) }, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    val database = DatabaseSwitch()
     val service = DefaultWipeService(
         marker = fileWipeMarker(File(context.noBackupFilesDir, MARKER).path),
-        steps = AppWipeSteps(secrets, radio, AndroidPlatformWipe(context, stopMeshService)),
+        steps = AppWipeSteps(secrets, radio, database, AndroidPlatformWipe(context, stopMeshService)),
         scope = MainScope(),
         afterWipe = restart,
     )
 
-    /** Architecture §7.5: first thing at launch, before the database or the vault opens. Main thread. */
+    /**
+     * Architecture §7.5: first thing at launch, before the database or the vault opens. Main thread. A resumed wipe
+     * fences the radio and seals the database like any wipe, so the graph of this launch gets fresh ones.
+     */
     fun resumeIfMarked() {
-        runBlocking { service.resumeIfMarked() }
+        if (runBlocking { service.resumeIfMarked() }) {
+            radio.next()
+            database.next()
+        }
     }
 
     private companion object {

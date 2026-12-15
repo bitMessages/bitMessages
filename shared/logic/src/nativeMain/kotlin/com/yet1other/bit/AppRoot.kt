@@ -8,6 +8,7 @@ import com.arkivanov.essenty.lifecycle.Lifecycle
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
+import com.yet1other.bit.database.driver.nativeDatabaseDriverFactory
 import com.yet1other.bit.database.driver.nativeDatabaseVersionCheck
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.di.createNativeAppGraph
@@ -17,6 +18,7 @@ import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.SecretStore
 import com.yet1other.bit.vault.nativeSecretStore
 import com.yet1other.bit.wipe.AppWipeSteps
+import com.yet1other.bit.wipe.DatabaseSwitch
 import com.yet1other.bit.wipe.DefaultWipeService
 import com.yet1other.bit.wipe.NativePlatformWipe
 import com.yet1other.bit.wipe.RadioSwitch
@@ -39,24 +41,30 @@ import platform.Foundation.NSCoder
  * [openUrl] and [openWipe] do nothing, and the UI shows only the newer-database screen instead of [component].
  *
  * After a wipe the app does not quit (Apple forbids it, and App Review rejects apps that do): the radio of the old
- * graph is switched off, a new graph is built over the same secret store, and [component] changes to a new root on
- * C1. The old graph's mesh runtime stays in memory, cut off from the radio, until the process ends: interim until
- * `MeshRuntime.stop()` exists.
+ * graph is switched off and its database sealed before the files go, a new graph is built over the same secret store,
+ * and [component] changes to a new root on C1. The old graph's mesh runtime and repositories stay in memory until the
+ * process ends, cut off from the radio and from every database file, the new `app.db` included: a call they make
+ * ends with a cancellation (review of PR 13, finding 1). Interim until `MeshRuntime.stop()` exists.
  */
 class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private val bluetooth: () -> BluetoothAccess) {
 
     private val secrets: SecretStore = nativeSecretStore()
     private val radios = RadioSwitch(radio, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    private val databases = DatabaseSwitch()
     private val wipe = DefaultWipeService(
         marker = fileWipeMarker(NativePlatformWipe.markerPath()),
-        steps = AppWipeSteps(secrets, radios, NativePlatformWipe()),
+        steps = AppWipeSteps(secrets, radios, databases, NativePlatformWipe()),
         scope = MainScope(),
         afterWipe = ::reset,
     )
 
     private var graph: AppGraph? = run {
-        runBlocking { wipe.resumeIfMarked() }
-        when (val start = startApp(nativeDatabaseVersionCheck()) { newGraph(radios.current()) }) {
+        // A resumed wipe fenced the radio and sealed the database like any wipe: this launch's graph gets fresh ones.
+        if (runBlocking { wipe.resumeIfMarked() }) {
+            radios.next()
+            databases.next()
+        }
+        when (val start = startApp(nativeDatabaseVersionCheck()) { newGraph() }) {
             is AppStart.Ready -> start.graph
             AppStart.DatabaseNewer -> null
         }
@@ -94,7 +102,14 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
         stateKeeper = StateKeeperDispatcher(savedState = restore(coder))
     }
 
-    private fun newGraph(radio: BleRadio): AppGraph = createNativeAppGraph(radio, bluetooth(), secrets, wipe)
+    /** A graph over the current radio generation and database gate. */
+    private fun newGraph(): AppGraph = createNativeAppGraph(
+        radio = radios.current(),
+        bluetooth = bluetooth(),
+        database = databases.current(nativeDatabaseDriverFactory()),
+        secrets = secrets,
+        wipe = wipe,
+    )
 
     /** A root with a lifecycle of its own that follows the app's, so a wipe can destroy it alone. */
     private fun newRoot(): RootComponent {
@@ -106,9 +121,14 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
         )
     }
 
-    /** After a finished wipe (main thread): a new graph over the new radio generation and a new root on C1. */
+    /**
+     * After a finished wipe (main thread): a new graph over a new radio generation and a new database gate, and a new
+     * root on C1. The old graph's radio was fenced and its database sealed in the wipe's first step.
+     */
     private fun reset() {
-        val fresh = newGraph(radios.next())
+        radios.next()
+        databases.next()
+        val fresh = newGraph()
         graph = fresh
         debugLinks = BuildMode.debugLinks(fresh)
         stateKeeper = StateKeeperDispatcher(savedState = null)
