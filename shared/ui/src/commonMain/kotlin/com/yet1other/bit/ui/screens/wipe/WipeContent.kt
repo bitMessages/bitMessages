@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -97,8 +99,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C11 emergency wipe (Wipe.dc.html, Wipe-states): Close ("Close without erasing"), the delete_forever circle (the
- * error icon after a failed wipe), "Erase everything?" or "Wipe did not finish" and the body, then the 96 dp
+ * C11 emergency wipe (Wipe.dc.html, Wipe-states): Close ("Close without erasing"; not shown after a failed wipe,
+ * like Cancel, since only a new hold can end that screen), the delete_forever circle (the error icon after a failed
+ * wipe), "Erase everything?" or "Wipe did not finish" and the body, then the 96 dp
  * "Hold to erase" button in the error colour with the hold progress above it while it runs, and Cancel. The hold
  * is timed by the component: pressing calls [WipeComponent.onHoldStarted], lifting the finger (or leaving the
  * button) [WipeComponent.onHoldReleased]. One strong haptic when erasing starts; the corner morph is dropped
@@ -124,12 +127,15 @@ fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
         Column(Modifier.fillMaxSize()) {
             FloatingTopBar(
                 navigationIcon = {
-                    CircleIconButton(
-                        painter = painterResource(Res.drawable.ic_close),
-                        contentDescription = stringResource(Res.string.wipe_close),
-                        onClick = component::onCloseClicked,
-                        enabled = !erasing,
-                    )
+                    // After a failed step there is no way out but a new hold (WipeComponent.Model.canLeave).
+                    if (model.canLeave) {
+                        CircleIconButton(
+                            painter = painterResource(Res.drawable.ic_close),
+                            contentDescription = stringResource(Res.string.wipe_close),
+                            onClick = component::onCloseClicked,
+                            enabled = !erasing,
+                        )
+                    }
                 },
             )
             WipeMessage(
@@ -162,8 +168,10 @@ fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
                     onHoldStarted = component::onHoldStarted,
                     onHoldReleased = component::onHoldReleased,
                 )
-                TextButton(onClick = component::onCloseClicked, enabled = !erasing) {
-                    Text(stringResource(Res.string.common_cancel))
+                if (model.canLeave) {
+                    TextButton(onClick = component::onCloseClicked, enabled = !erasing) {
+                        Text(stringResource(Res.string.common_cancel))
+                    }
                 }
             }
         }
@@ -244,7 +252,8 @@ private fun HoldProgress(progress: Float, holdMillis: Long, erasing: Boolean) {
 /**
  * "Hold to erase": 96 dp high, full width, error / on-error, extra-large corners that tighten to large while the
  * hold runs (not under reduce motion). Pointer down starts the hold and up or leaving the button releases it; a
- * keyboard's Space or Enter does the same. Screen readers hear "Erase all data. Double tap and hold for 3
+ * keyboard's Space or Enter does the same. A cancelled gesture, a lost focus or the button leaving the composition
+ * also releases it, so a hold never outlives the press across a rotation. Screen readers hear "Erase all data. Double tap and hold for 3
  * seconds." and get no click action: the hold is the confirmation.
  */
 @Composable
@@ -270,6 +279,10 @@ private fun HoldButton(
     val start by rememberUpdatedState(onHoldStarted)
     val release by rememberUpdatedState(onHoldReleased)
     var keyHeld by remember { mutableStateOf(false) }
+    // The button leaves the screen while a key holds it (a rotation, the screen closing): release with it.
+    DisposableEffect(Unit) {
+        onDispose { if (keyHeld) release() }
+    }
     val container = if (enabled) colors.error else colors.onSurface.copy(alpha = AppTokens.Opacity.disabledContainer)
     val content = if (enabled) colors.onError else colors.onSurface.copy(alpha = AppTokens.Opacity.disabledContent)
     Row(
@@ -300,16 +313,28 @@ private fun HoldButton(
                 }
                 true
             }
+            .onFocusChanged { focus ->
+                // A key hold that loses focus before its KeyUp would never be released.
+                if (!focus.isFocused && keyHeld) {
+                    keyHeld = false
+                    release()
+                }
+            }
             .focusable(enabled = enabled, interactionSource = interactions)
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     if (!currentEnabled) return@awaitEachGesture
                     down.consume()
-                    start()
-                    waitForUpOrCancellation()?.consume()
-                    // Once erasing has started the release changes nothing.
-                    if (currentEnabled) release()
+                    try {
+                        start()
+                        waitForUpOrCancellation()?.consume()
+                    } finally {
+                        // Also when the gesture is cancelled because the view goes (a rotation, a theme change):
+                        // the press must not outlive the finger that made it. Once erasing has started the release
+                        // changes nothing.
+                        release()
+                    }
                 }
             }
             .padding(horizontal = 24.dp, vertical = 16.dp),

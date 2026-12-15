@@ -59,7 +59,12 @@ interface TabComponent {
         class SettingsChild(val component: SettingsPanelComponent) : MainChild()
     }
 
+    sealed interface Output {
+        /** Settings > Emergency wipe: the root opens C11 over the tabs. */
+        data object EmergencyWipe : Output
+    }
+
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext): TabComponent
+        operator fun invoke(componentContext: ComponentContext, onOutput: (Output) -> Unit): TabComponent
     }
 }

@@ -1,0 +1,5 @@
+<resources>
+    <!-- The static app shortcut (res/xml/shortcuts.xml): opens C11 Emergency wipe. -->
+    <string name="shortcut_wipe_short">Экстренное удаление</string>
+    <string name="shortcut_wipe_long">Экстренное удаление</string>
+</resources>

@@ -22,6 +22,7 @@ internal class DefaultSettingsPanelComponent(
     private val settings: SettingsComponent.Factory,
     private val privacy: PrivacyComponent.Factory,
     private val about: AboutComponent.Factory,
+    private val onOutput: (SettingsPanelComponent.Output) -> Unit,
 ) : SettingsPanelComponent, ComponentContext by componentContext {
 
     /** A subpage is the details configuration. */
@@ -45,6 +46,7 @@ internal class DefaultSettingsPanelComponent(
     private fun onSettingsOutput(output: SettingsComponent.Output) {
         when (output) {
             is SettingsComponent.Output.OpenPage -> navigation.activateDetails(output.page)
+            SettingsComponent.Output.EmergencyWipe -> onOutput(SettingsPanelComponent.Output.EmergencyWipe)
         }
     }
 
@@ -67,6 +69,8 @@ internal class DefaultSettingsPanelComponentFactory(
     private val privacy: PrivacyComponent.Factory,
     private val about: AboutComponent.Factory,
 ) : SettingsPanelComponent.Factory {
-    override fun invoke(componentContext: ComponentContext): SettingsPanelComponent =
-        DefaultSettingsPanelComponent(componentContext, settings, privacy, about)
+    override fun invoke(
+        componentContext: ComponentContext,
+        onOutput: (SettingsPanelComponent.Output) -> Unit,
+    ): SettingsPanelComponent = DefaultSettingsPanelComponent(componentContext, settings, privacy, about, onOutput)
 }

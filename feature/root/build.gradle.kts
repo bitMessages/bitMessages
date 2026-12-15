@@ -7,6 +7,7 @@ kotlin {
         commonMain.dependencies {
             api(projects.feature.onboarding)
             api(projects.feature.tab.main)
+            api(projects.feature.wipe)
         }
     }
 }

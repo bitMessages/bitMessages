@@ -46,6 +46,16 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
         startedActivities.value--
     }
 
+    /**
+     * Emergency wipe, step 1: the service stops and no longer follows the mesh (its radio is switched off and the
+     * process restarts next). A start still on its way stops itself in [onStartCommand].
+     */
+    fun stopForWipe() {
+        observing?.cancel()
+        observing = Job().apply { cancel() }
+        controller.update(meshRunning = false, inForeground = false, permitted = false)
+    }
+
     /** [goForeground] always comes first, the decision to stop after it (see the stop of the controller). */
     fun onStartCommand(started: MeshService, startId: Int, goForeground: () -> Unit) {
         val shown = controller.attempt(goForeground)

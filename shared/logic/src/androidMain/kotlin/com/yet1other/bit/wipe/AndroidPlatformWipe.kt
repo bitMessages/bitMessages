@@ -1,0 +1,45 @@
+package com.yet1other.bit.wipe
+
+import android.app.NotificationManager
+import android.content.Context
+import android.content.pm.ShortcutManager
+import com.yet1other.bit.database.driver.deleteAndroidDatabase
+import com.yet1other.bit.domain.audio.VoiceDrafts
+import java.io.File
+import java.io.IOException
+
+internal class AndroidPlatformWipe(
+    private val context: Context,
+    private val stopMeshService: () -> Unit,
+) : PlatformWipe {
+
+    override fun stopService() = stopMeshService()
+
+    override fun deleteDatabase() = deleteAndroidDatabase(context)
+
+    override fun deleteFiles() {
+        val folders = androidWipeFolders(context.filesDir, context.noBackupFilesDir, context.cacheDir, context.codeCacheDir)
+        val left = folders.count { !emptyOrGone(it) }
+        if (left > 0) throw IOException("$left folders not emptied")
+    }
+
+    override fun clearSystemTraces() {
+        context.getSystemService(NotificationManager::class.java)?.cancelAll()
+        context.getSystemService(ShortcutManager::class.java)?.removeAllDynamicShortcuts()
+    }
+}
+
+/**
+ * Architecture §6.6, step 4: the folders the wipe empties. Under filesDir what later milestones keep (media, partial,
+ * avatar); under noBackupFilesDir the voice drafts (ADR-040), but not the folder itself, which holds the wipe marker;
+ * and the caches.
+ */
+internal fun androidWipeFolders(files: File, noBackup: File, cache: File, codeCache: File): List<File> =
+    listOf("media", "partial", "avatar").map { File(files, it) } + File(noBackup, VoiceDrafts.FOLDER) + cache + codeCache
+
+/** Removes what is inside [folder] (the folder itself may stay); true when nothing is left in it. */
+internal fun emptyOrGone(folder: File): Boolean {
+    if (!folder.exists()) return true
+    folder.listFiles()?.forEach { it.deleteRecursively() }
+    return folder.listFiles().isNullOrEmpty()
+}

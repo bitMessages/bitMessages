@@ -23,13 +23,14 @@ class SettingsPanelComponentTest {
     private var settingsOutput: ((SettingsComponent.Output) -> Unit)? = null
     private var aboutBack: (() -> Unit)? = null
     private var privacyOutput: ((PrivacyComponent.Output) -> Unit)? = null
+    private val panelOutputs = mutableListOf<SettingsPanelComponent.Output>()
 
     private fun panel(): SettingsPanelComponent =
         DefaultSettingsPanelComponentFactory(
             settings = { _, onOutput -> settingsOutput = onOutput; PreviewSettingsComponent() },
             privacy = { _, onOutput -> privacyOutput = onOutput; PreviewPrivacyComponent() },
             about = { _, onBack -> aboutBack = onBack; PreviewAboutComponent() },
-        )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, backHandler = back))
+        )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, backHandler = back)) { panelOutputs += it }
 
     @Test
     fun aboutOpensAsTheDetailsAndClosesWithBack() {
@@ -58,6 +59,15 @@ class SettingsPanelComponentTest {
         assertEquals(SettingsComponent.Page.Privacy, details.page)
 
         privacyOutput!!(PrivacyComponent.Output.Back)
+        assertNull(panel.panels.value.details)
+    }
+
+    @Test
+    fun emergencyWipeGoesToTheParentAndOpensNoSubpage() {
+        val panel = panel()
+        settingsOutput!!(SettingsComponent.Output.EmergencyWipe)
+
+        assertEquals(listOf<SettingsPanelComponent.Output>(SettingsPanelComponent.Output.EmergencyWipe), panelOutputs)
         assertNull(panel.panels.value.details)
     }
 }

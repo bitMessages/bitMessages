@@ -14,6 +14,8 @@ import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.settings.AppVersion
+import com.yet1other.bit.domain.wipe.WipeService
+import com.yet1other.bit.domain.wipe.WipeState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filter
 import com.yet1other.bit.transport.radio.BleRadio
@@ -81,6 +83,13 @@ internal interface TestAppGraph : AppGraph {
 
     @Provides
     fun version(): AppVersion = AppVersion("test")
+
+    @Provides
+    fun wipe(): WipeService = object : WipeService {
+        override val state = MutableStateFlow<WipeState>(WipeState.Idle)
+        override fun holdStarted() = Unit
+        override fun holdReleased() = Unit
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

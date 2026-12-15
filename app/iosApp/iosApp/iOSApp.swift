@@ -17,12 +17,27 @@ struct iOSApp: App {
 final class AppDelegate: NSObject, UIApplicationDelegate {
     let app = IosApp()
 
+    /// SwiftUI puts its own object in UIApplication.delegate, so the scene delegate finds the app here.
+    fileprivate static var current: AppDelegate?
+
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        AppDelegate.current = self
         app.start()
         return true
+    }
+
+    /// Adds a scene delegate so the home screen quick action reaches the app.
+    func application(
+        _ application: UIApplication,
+        configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+        configuration.delegateClass = SceneDelegate.self
+        return configuration
     }
 
     func application(_ application: UIApplication, shouldSaveSecureApplicationState coder: NSCoder) -> Bool {
@@ -32,6 +47,29 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 
     func application(_ application: UIApplication, shouldRestoreSecureApplicationState coder: NSCoder) -> Bool {
         app.restoreState(coder: coder)
+        return true
+    }
+}
+
+/// Opens the emergency wipe screen (C11) from the home screen quick action, on a cold start and while running.
+final class SceneDelegate: NSObject, UIWindowSceneDelegate {
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        if let item = connectionOptions.shortcutItem {
+            _ = SceneDelegate.handle(item)
+        }
+    }
+
+    func windowScene(
+        _ windowScene: UIWindowScene,
+        performActionFor shortcutItem: UIApplicationShortcutItem,
+        completionHandler: @escaping (Bool) -> Void
+    ) {
+        completionHandler(SceneDelegate.handle(shortcutItem))
+    }
+
+    private static func handle(_ item: UIApplicationShortcutItem) -> Bool {
+        guard item.type.hasSuffix(".wipe"), let app = AppDelegate.current?.app else { return false }
+        app.openWipe()
         return true
     }
 }

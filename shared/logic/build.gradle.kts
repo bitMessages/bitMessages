@@ -40,6 +40,7 @@ kotlin {
             implementation(projects.core.transport)
             implementation(projects.core.mesh)
             implementation(projects.core.vault)
+            implementation(projects.core.wipe)
         }
         // The voice-note recorder and player (core:audio). Android release builds keep them: the graph is built once
         // for both build types, and the release manifest has no RECORD_AUDIO, so the microphone reads as denied.

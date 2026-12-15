@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.stack.Children
+import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.materialPredictiveBackAnimatable
 import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.predictiveBackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
@@ -21,15 +22,26 @@ import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.waiting_blocked
 import com.yet1other.bit.ui.screens.onboarding.OnboardingContent
 import com.yet1other.bit.ui.screens.tab.main.MainTabContent
+import com.yet1other.bit.ui.screens.wipe.WipeContent
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
     val childStack by component.stack.subscribeAsState()
+    val wipeSlot by component.wipeSlot.subscribeAsState()
 
+    Box(modifier.fillMaxSize()) {
+        Stack(component, childStack)
+        // C11 covers whatever the stack shows; its back callback runs before the stack's.
+        wipeSlot.child?.instance?.let { WipeContent(it) }
+    }
+}
+
+@Composable
+private fun Stack(component: RootComponent, childStack: ChildStack<*, RootComponent.Child>) {
     Children(
         stack = childStack,
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         animation = predictiveBackAnimation(
             backHandler = component.backHandler,
             selector = { backEvent, _, _ ->

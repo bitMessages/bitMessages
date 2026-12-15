@@ -32,7 +32,12 @@ interface SettingsPanelComponent : BackHandlerOwner {
         class About(val component: AboutComponent) : Details(SettingsComponent.Page.About)
     }
 
+    sealed interface Output {
+        /** From the list's Emergency wipe row: the root opens C11. */
+        data object EmergencyWipe : Output
+    }
+
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext): SettingsPanelComponent
+        operator fun invoke(componentContext: ComponentContext, onOutput: (Output) -> Unit): SettingsPanelComponent
     }
 }

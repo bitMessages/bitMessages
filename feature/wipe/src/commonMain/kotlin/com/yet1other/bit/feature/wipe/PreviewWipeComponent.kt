@@ -23,6 +23,7 @@ class PreviewWipeComponent(
         WipeComponent.Model(
             state = if (state == State.Holding) HOLDING else resting,
             holdMillis = HOLD_MILLIS,
+            canLeave = state != State.Error,
         ),
     )
     override val model: Value<WipeComponent.Model> = current
@@ -32,7 +33,7 @@ class PreviewWipeComponent(
     override fun onHoldReleased() = moveTo(resting)
 
     override fun onCloseClicked() {
-        if (current.value.state != WipeComponent.State.Erasing) onOutput(Output.Close)
+        if (current.value.state != WipeComponent.State.Erasing && current.value.canLeave) onOutput(Output.Close)
     }
 
     private fun moveTo(state: WipeComponent.State) {

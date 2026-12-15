@@ -1,5 +1,6 @@
 package com.yet1other.bit.audio
 
+import com.yet1other.bit.domain.audio.VoiceDrafts
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
@@ -15,7 +16,7 @@ internal class NativeDraftFolder : DraftFolder {
 
     private val folder: String by lazy {
         val support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String
-        "$support/$FOLDER"
+        "$support/${VoiceDrafts.FOLDER}"
     }
 
     override fun path(name: String): String {
@@ -37,9 +38,5 @@ internal class NativeDraftFolder : DraftFolder {
         files.contentsOfDirectoryAtPath(folder, error = null)?.forEach { name ->
             files.removeItemAtPath("$folder/$name", error = null)
         }
-    }
-
-    private companion object {
-        const val FOLDER = "voice-drafts"
     }
 }
