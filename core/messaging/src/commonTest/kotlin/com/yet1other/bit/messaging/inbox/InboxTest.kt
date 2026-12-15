@@ -329,7 +329,8 @@ class InboxTest {
         assertEquals(0, f.owed(), "done after the two resends")
         assertEquals(3, f.session.sentAcks.size, "no third resend")
         deliver(f) // the sender's copy after its end-to-end timeout, same id
-        assertEquals(listOf(message), f.session.sentAcks.last(), "the duplicate gets a fresh DELIVERY_ACK")
+        assertEquals(4, f.session.sentAcks.size, "the duplicate gets a fresh DELIVERY_ACK")
+        assertEquals(listOf(message), f.session.sentAcks.last())
         assertEquals(1L to 1L, f.inbox.counters.value.let { it.messagesReceived to it.duplicateMessagesReceived }, "stored once")
     }
 
