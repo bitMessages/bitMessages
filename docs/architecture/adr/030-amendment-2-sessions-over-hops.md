@@ -46,6 +46,10 @@ Status: **Decided** by the developer (2026-12-13 and 2026-12-15, M3 step 3.5). S
    with a fresh DELIVERY_ACK, also when the owed record is gone, and stores nothing twice. READ is already cumulative
    (`readUpTo`, 05 §5.5), so the next READ or any `readUpTo` covers the ones that were lost. There is no wire change and
    no migration.
+   **A READ given up** (the developer, 2026-12-15) is not lost. It stays owed without timers and goes once more at the
+   next new session with that peer, never on a path change. Limits: at most one owed "read up to X" per peer, the
+   newest, which replaces an older one; it is dropped after 7 days; the emergency wipe erases it. So a last message
+   that was read does reach Read in the end, without steady traffic.
 
 Limit: a neighbor that floods can delay the sessions of honest phones reached through it (its link's share), and messages 1
 in the name of one distant peer, faster than 1 per 5 s, keep that peer's new handshakes out while they go on. Neither
