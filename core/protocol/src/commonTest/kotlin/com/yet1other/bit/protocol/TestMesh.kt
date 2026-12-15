@@ -221,6 +221,9 @@ internal class SessionPair(
     val responderMesh = if (aFirst) mb else ma
 }
 
+/** Zero bytes: SessionManager keeps every repeat and retry time exact. Test code only (review 3.5 finding 13). */
+internal val NO_JITTER = RandomBytes { ByteArray(it) }
+
 /** A message each way opens. */
 internal suspend fun TestScope.assertWorks(p: SessionPair, text: String) {
     val atB = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) { p.b.received.first() }
@@ -254,7 +257,7 @@ internal fun TestScope.sessionPair(
     /** The peer directory of each side; the fake one ([FakeMesh.reachability]) unless a test gives the production one. */
     directory: (FakeMesh) -> PeerDirectory = { it.directory },
     /** The random bytes of each manager; exact times unless a test spreads them. */
-    random: (FakeMesh) -> RandomBytes = { SessionManager.NO_JITTER },
+    random: (FakeMesh) -> RandomBytes = { NO_JITTER },
     before: (FakeMesh, FakeMesh) -> Unit = { _, _ -> },
 ): SessionPair {
     val clock = MonotonicClock { testScheduler.currentTime }
