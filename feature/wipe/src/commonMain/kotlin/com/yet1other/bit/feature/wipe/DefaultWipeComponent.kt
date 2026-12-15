@@ -5,6 +5,7 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.lifecycle.doOnDestroy
+import com.arkivanov.essenty.lifecycle.doOnPause
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
@@ -31,13 +32,21 @@ internal class DefaultWipeComponent(
         coroutineScope().launch { service.state.collect(::onState) }
         // Back is Close; while erasing it is taken and ignored, so it cannot reach the screen underneath.
         backHandler.register(BackCallback(priority = BackCallback.PRIORITY_MAX) { onCloseClicked() })
-        // A hold in progress ends with the screen (closed by the system back, a configuration the app drops...).
-        lifecycle.doOnDestroy { if (service.state.value is WipeState.Holding) service.holdReleased() }
+        // A hold in progress ends with the screen (closed by the system back...) and when the app leaves the foreground.
+        // Android keeps this component across a rotation or a theme change, so it is not destroyed then, but the
+        // Activity pauses: the view that saw the press is gone and the new one would never send the release
+        // (review of PR 13, finding 4).
+        lifecycle.doOnPause { releaseHold() }
+        lifecycle.doOnDestroy { releaseHold() }
     }
 
     override fun onHoldStarted() = service.holdStarted()
 
     override fun onHoldReleased() = service.holdReleased()
+
+    private fun releaseHold() {
+        if (service.state.value is WipeState.Holding) service.holdReleased()
+    }
 
     override fun onCloseClicked() {
         if (mutableModel.value.state == WipeComponent.State.Erasing) return

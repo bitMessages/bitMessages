@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.wipe
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
+import com.arkivanov.essenty.lifecycle.pause
 import com.arkivanov.essenty.lifecycle.resume
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
@@ -79,6 +80,20 @@ class WipeComponentTest {
         service.state.value = WipeState.Erasing(WipeStep.Files)
         wipe.onCloseClicked()
         assertEquals(1, outputs.size)
+    }
+
+    @Test
+    fun a_hold_ends_when_the_activity_pauses_for_a_rotation() {
+        component()
+        service.state.value = WipeState.Holding(0.3f)
+        // A configuration change keeps the component (retainedComponent) and pauses it; it is not destroyed.
+        lifecycle.pause()
+        assertEquals(listOf("release"), service.calls)
+        assertEquals(WipeState.Idle, service.state.value)
+
+        // Back in the foreground nothing restarts the hold: the new view has to see a new press.
+        lifecycle.resume()
+        assertEquals(listOf("release"), service.calls)
     }
 
     @Test
