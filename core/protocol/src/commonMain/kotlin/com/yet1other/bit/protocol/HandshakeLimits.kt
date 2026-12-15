@@ -85,9 +85,8 @@ internal class AnswerCap {
 
 /**
  * Sends a directed packet on one given link only: an answer to a handshake request goes back the way the request
- * came, never on every link. The mesh does not offer that yet; [SessionManager]'s default sends only when [via] is the
- * link to the recipient itself and drops the answer otherwise. With `MeshRouter.sendDirected(..., via)` (radio, M3
- * phase 3) it becomes that call.
+ * came, never on every link. [SessionManager]'s default is `MeshRouter.sendDirected(..., via)`, which answers NoRoute
+ * when [via] is no longer Ready; tests put a fake mesh here.
  */
 fun interface LinkSender {
     fun send(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId): MeshSendResult

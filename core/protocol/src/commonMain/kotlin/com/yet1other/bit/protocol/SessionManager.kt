@@ -61,9 +61,7 @@ class SessionManager(
     /** Only who is reachable is read here. */
     directory: PeerDirectory = LinkPeerDirectory(mesh.neighborLinks, scope) { 0L },
     /** Answers to handshake requests, on the link the request came in on. */
-    private val linkSender: LinkSender = LinkSender { to, type, payload, padded, via ->
-        if (mesh.neighborLinks.value[to] == via) mesh.sendDirected(to, type, payload, padded) else MeshSendResult.NoRoute
-    },
+    private val linkSender: LinkSender = LinkSender { to, type, payload, padded, via -> mesh.sendDirected(to, type, payload, padded, via) },
 ) : SessionLayer {
 
     private val self = PeerId.of(identity.peerId)
