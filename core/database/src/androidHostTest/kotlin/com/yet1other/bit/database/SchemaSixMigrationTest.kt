@@ -108,8 +108,10 @@ class SchemaSixMigrationTest {
         assertEquals("Alex", live.entries().first().single().sender_name)
         assertEquals(3, chats.chatSummaries().first().size)
 
+        // Schema 7 only adds the assistant table (SchemaSevenMigrationTest); with it this file is a fresh install.
+        schema.migrate(old, 6, 7)
         val fresh = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { schema.create(it) }
-        assertEquals(6, schema.version)
+        assertEquals(7, schema.version)
         assertEquals(fresh.names("table"), old.names("table"))
         assertEquals(fresh.names("index"), old.names("index"))
         for (table in fresh.names("table")) assertEquals(fresh.columns(table), old.columns(table), table)

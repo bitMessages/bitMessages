@@ -1,6 +1,8 @@
 package com.yet1other.bit.database.di
 
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.assistant.AssistantDao
+import com.yet1other.bit.database.assistant.DefaultAssistantDao
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.chat.DefaultChatDao
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
@@ -37,6 +39,9 @@ abstract class DatabaseBindings {
 
     @Binds
     internal abstract val DefaultLiveDao.bindLiveDao: LiveDao
+
+    @Binds
+    internal abstract val DefaultAssistantDao.bindAssistantDao: AssistantDao
 
     companion object {
         /**
