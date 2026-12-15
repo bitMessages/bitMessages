@@ -365,6 +365,12 @@ class SessionManager(
     /** Our message 3 of [keys] was never confirmed: they stay to open for [LATE_KEYS_MS], in place of older ones. */
     private fun makeLate(session: PeerSession, keys: Unconfirmed) {
         dropLate(session)
+        // One slot per peer, and [MAX_LATE_KEYS] in all: the oldest go first (review 3.5 finding 11).
+        val others = sessions.values.filter { it.late != null }
+        if (others.size >= MAX_LATE_KEYS) others.minBy { it.lateUntilMs }.let { oldest ->
+            timers.cancel(SessionTimer.LateKeys(oldest.peer, oldest.generation))
+            dropLate(oldest)
+        }
         session.late = keys
         session.lateUntilMs = clock.nowMs() + LATE_KEYS_MS
         timers.start(SessionTimer.LateKeys(session.peer, session.generation), session.lateUntilMs)
@@ -828,6 +834,9 @@ class SessionManager(
 
         /** How long keys whose message 3 was never confirmed may still open (review 3.5 finding 10). */
         const val LATE_KEYS_MS = 60_000L
+
+        /** Late keys of all peers together; one slot per peer besides (review 3.5 finding 11). */
+        const val MAX_LATE_KEYS = 64
         const val REKEY_MESSAGES = 1L shl 20
         const val REKEY_AFTER_MS = 24 * 60 * 60_000L
 
