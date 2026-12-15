@@ -110,9 +110,10 @@ class HandshakeFloodTest {
             if (second == 10) assertTrue(handshakeWith(p.mb, d, hops = 0, ingress = LinkId(4)))
             advanceTimeBy(1_000)
         }
-        val flood = p.mb.sentTo.drop(before).filter { (to, packet, _) -> to.value >= stranger(0).value && isHandshake(2, packet.type, packet.payload) }
+        val names = (0 until 20).flatMap { second -> (0 until 50).map { stranger(1_000 * second + it) } }.toSet()
+        val flood = p.mb.sentTo.drop(before).filter { (to, packet, _) -> to in names && isHandshake(2, packet.type, packet.payload) }
         assertTrue(flood.size <= AnswerCap.LINK_SHARE + 20 * AnswerCap.LINK_PER_SECOND, "${flood.size}")
-        assertTrue(flood.all { it.third == LinkId(6) }, "only on the link the requests came in on")
+        assertTrue(flood.all { it.third == LinkId(6) }, "only on the link the requests came in on: ${flood.map { it.third }.toSet()}")
         assertTrue(p.b.sessionCount <= flood.size + 3, "no entry for a request that was refused: ${p.b.sessionCount}")
         assertTrue(dId in p.b.established.value)
     }
