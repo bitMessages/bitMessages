@@ -22,3 +22,9 @@ recorded and played by both with platform APIs (PR 11).
 ## Consequences
 - No codec of our own to build or audit now; a later codec costs a capability bit and a new id, not a format break.
 - About 120 KB per 60 s note over Bluetooth, sent only over a direct link (ADR-023).
+
+## Module rule (2026-12-15, the lead)
+The audio interfaces (recorder, player, joiner, microphone access, drafts), `VoiceFormat` and `VoiceCodec` live in
+`core:domain` (`domain/audio`); `core:audio` holds only the platform implementations and their bindings, like
+`core:data`. Features depend on `core:domain` alone. A release build binds no-op implementations, so the iOS release
+links no recorder while the microphone is off (ADR-017). The emergency wipe erases the voice-drafts folders.
