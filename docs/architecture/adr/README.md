@@ -38,12 +38,13 @@ developer's other agents (Claude Duet) propose ADRs from 050 up, so two branches
 | [027](027-m1-raw-mode.md) | The M1 slice without Noise (raw mode) | Decided (M1), removed in M2 |
 | [028](028-hop-ack.md) | Hop ack: "Sent" means the next phone has it | Decided (implemented in M2) |
 | [029](029-identity-in-handshake.md) | The signing key travels in the Noise handshake | Decided (M2) |
-| [030](030-transport-nonces-multi-hop.md) | Noise transport over multi-hop paths: explicit nonce, sliding replay window; what a relay sees | Decided 2026-12-13; [amendment](030-amendment-message-3-confirmation.md) on message 3 Decided 2026-12-08 |
+| [030](030-transport-nonces-multi-hop.md) | Noise transport over multi-hop paths: explicit nonce, sliding replay window; what a relay sees | Decided 2026-12-13; [amendment](030-amendment-message-3-confirmation.md) on message 3 Decided 2026-12-08; [amendment 2](030-amendment-2-sessions-over-hops.md) on sessions over hops and handshake bounds Decided 2026-12-15 |
 | [031](031-link-liveness.md) | Link liveness: a reopened link is Ready only on the neighbor's next other frame; LINK_HELLO does not count as life | Decided 2026-12-09 (M2: B1 + B2; C measured first) |
 | [032](032-packet-signature-label.md) | A fixed label `bitmessage/pkt/1` on every packet signature; every identity-key signature has its own label | Decided 2026-12-11 (M3) |
 | [033](033-announce-rules.md) | Announce rules: required fields, persisted sequence, pinned keys decided by the protocol side, schedule, unknown signers held | Decided 2026-12-11 (M3) |
 | [035](035-chat-extensions.md) | Replies, reactions, delete for everyone, typing and read receipts in private chats; capabilities in the handshake (034 is reserved for Wi-Fi Aware) | Decided 2026-12-11 (PR #5) |
 | [036](036-hop-ack-liveness.md) | Link liveness while a hop ack is outstanding: closed after 10 s without an inbound frame | Decided 2026-12-13 (M3), not device-verified |
 | [037](037-stale-duplicate.md) | Duplicate links: a neighbor that comes back after a Duplicate close wins | Decided 2026-12-13 (M3), not device-verified |
+| [038](038-relay-directed-packets.md) | Relay of directed packets: custody, bounded resends, limits per neighbor and sender, a relay's ack is not delivery | Accepted 2026-12-15 (M3), simulated only |
 | [039](039-wipe-interim.md) | Emergency wipe with a radio fence and an identity overwrite until a runtime stop and a vault wipe exist | Accepted 2026-12-15 (M9) as interim, not device-verified |
 | [040](040-voice-note-format.md) | Voice notes: AAC-LC .m4a at 16 kbit/s, with a codec field for later codecs | Decided 2026-12-15, not device-verified |

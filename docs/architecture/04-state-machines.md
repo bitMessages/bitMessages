@@ -89,14 +89,15 @@ During a rekey the old session stays in use until the new one is Established
 ([ADR-030 amendment](adr/030-amendment-message-3-confirmation.md)).
 
 Sessions live in memory only. A restart starts at `None`. Nothing is lost: messages wait in the Outbox.
-M2 (one hop): a session starts when a link to the peer reaches Ready, and the loss of the last link
-resets it to None; a change to another link keeps an Established session and restarts a handshake in progress ([ADR-029](adr/029-identity-in-handshake.md)). Messages 2 and 3 prove the `PeerId`
+A session ends only when the peer has no path: no Ready link, nothing shown by the peer directory, and no message from
+it opened for 3 min ([ADR-030 amendment 2](adr/030-amendment-2-sessions-over-hops.md)). Over hops a handshake starts on a
+send; message 1 goes again after 3, 6 and 12 s, spread by up to 25 %. A change to another link keeps an Established session and restarts a handshake in progress ([ADR-029](adr/029-identity-in-handshake.md)). Messages 2 and 3 prove the `PeerId`
 (signing key + bind signature); a mismatch is dropped and counted.
 
 | Session state | UI |
 |---|---|
 | None, Initiating, Unconfirmed, Responding | message stays "Sending" (path exists) or "Queued" (no path) |
-| Established | the peer is reachable ("Nearby" in M2); the lock icon is not a session state, it shows the chat kind (13-ui-coverage) |
+| Established | the peer is reachable; "Nearby" only with a Ready link to it; the lock icon is not a session state, it shows the chat kind (13-ui-coverage) |
 | Failed (3 times in a row) | message stays "Queued"; counter `handshake_failures`; no new UI state |
 
 ## 4.3 Message delivery status (`DeliveryEngine`, one per outgoing message)
