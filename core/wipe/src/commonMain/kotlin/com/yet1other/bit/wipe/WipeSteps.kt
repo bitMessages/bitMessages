@@ -1,0 +1,37 @@
+package com.yet1other.bit.wipe
+
+/**
+ * What each step of architecture §6.6 erases, given by the app. A step that did not finish throws; the wipe then
+ * stops there and the marker stays, so the next try (a new hold, or the next launch) runs every step again. Each step
+ * must therefore be safe to repeat: erasing what is already gone succeeds.
+ */
+interface WipeSteps {
+    /** Step 1: no new packets and no new writes (advertising, scanning, links, the foreground service). */
+    suspend fun stopRuntime()
+
+    /** Step 2: the identity keys and every other secret. */
+    suspend fun eraseKeys()
+
+    /** Step 3: `app.db`, `-wal`, `-shm` and `-journal`. */
+    suspend fun eraseDatabase()
+
+    /** Step 4: media, partial transfers, avatars and caches. */
+    suspend fun eraseFiles()
+
+    /** Step 5: notifications; on Android, dynamic shortcuts. */
+    suspend fun clearSystemTraces()
+}
+
+/**
+ * The wipe marker of §6.6, step 0: written and synced to disk before anything is erased, removed only after the last
+ * step. While it exists, the app resumes the wipe at launch before it opens the vault or the database.
+ */
+interface WipeMarker {
+    fun exists(): Boolean
+
+    /** Creates the marker and syncs it to disk (fsync). Throws if it could not. */
+    fun write()
+
+    /** Removes it; a missing marker is not an error. Throws if it could not. */
+    fun delete()
+}

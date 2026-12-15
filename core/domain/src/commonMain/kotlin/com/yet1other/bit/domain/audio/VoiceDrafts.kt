@@ -12,4 +12,13 @@ interface VoiceDrafts {
 
     /** Deletes every draft in the folder. */
     fun clean()
+
+    companion object {
+        /**
+         * The drafts folder's name, inside noBackupFilesDir on Android and Application Support on Apple platforms. One
+         * name for core:audio, which writes the drafts, and for the emergency wipe, which empties the folder, so a
+         * rename on one side cannot make the wipe miss them.
+         */
+        const val FOLDER = "voice-drafts"
+    }
 }

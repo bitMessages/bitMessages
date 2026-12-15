@@ -1,6 +1,8 @@
 package com.yet1other.bit
 
 import android.app.Application
+import android.content.ComponentName
+import android.content.Intent
 import com.yet1other.bit.di.AppGraph
 
 /** Owns the app graph for the process; activities take the root factory from it. */
@@ -12,9 +14,20 @@ class BitMessageApplication : Application() {
      * [AppStart.DatabaseNewer] the activity shows only the newer-database screen and never reads [graph],
      * [bluetooth], [meshService] or [debugLinks].
      */
-    val start: AppStart by lazy { startAndroidApp(this) { bluetooth } }
+    val start: AppStart by lazy {
+        startAndroidApp(this, bluetooth = { bluetooth }, stopMeshService = meshService::stopForWipe, restartApp = ::restart)
+    }
 
     val graph: AppGraph by lazy { (start as AppStart.Ready).graph }
     internal val meshService = MeshServiceHost(this)
     val debugLinks: (String) -> Unit by lazy { BuildMode.debugLinks(graph) }
+
+    /**
+     * After an emergency wipe: a new process on C1. The old one holds the wiped identity in memory and a mesh runtime
+     * that has no stop yet, so it ends here; MeshService is START_NOT_STICKY and already stopped.
+     */
+    private fun restart() {
+        startActivity(Intent.makeRestartActivityTask(ComponentName(this, MainActivity::class.java)))
+        Runtime.getRuntime().exit(0)
+    }
 }

@@ -16,6 +16,11 @@ import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.tab.outbox.PreviewOutboxComponent
+import com.yet1other.bit.domain.wipe.WipeService
+import com.yet1other.bit.domain.wipe.WipeState
+import com.yet1other.bit.domain.wipe.WipeStep
+import com.yet1other.bit.feature.wipe.PreviewWipeComponent
+import com.yet1other.bit.feature.wipe.WipeComponent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +33,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RootComponentTest {
@@ -59,14 +66,25 @@ class RootComponentTest {
     }
 
     private var tabsCreated = 0
+    private var tabOutput: ((TabComponent.Output) -> Unit)? = null
+    private var wipeOutput: ((WipeComponent.Output) -> Unit)? = null
+
+    private val wipeState = MutableStateFlow<WipeState>(WipeState.Idle)
+    private val wipe = object : WipeService {
+        override val state = wipeState
+        override fun holdStarted() = Unit
+        override fun holdReleased() = Unit
+    }
 
     private fun root() = DefaultRootComponentFactory(
         factories = RootFactories(
             onboarding = { PreviewOnboardingComponent() },
-            tab = { tabsCreated++; FakeTabComponent() },
+            tab = { _, onOutput -> tabsCreated++; tabOutput = onOutput; FakeTabComponent() },
+            wipe = { _, onOutput -> wipeOutput = onOutput; PreviewWipeComponent() },
         ),
         identity = identity,
         settings = settings,
+        wipe = wipe,
     )(DefaultComponentContext(LifecycleRegistry()))
 
     @BeforeTest
@@ -74,6 +92,37 @@ class RootComponentTest {
 
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun emergencyWipeFromSettingsOpensC11OverTheTabsAndCloseDismissesIt() {
+        val root = root()
+        identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr")))
+        assertNull(root.wipeSlot.value.child)
+
+        tabOutput!!(TabComponent.Output.EmergencyWipe)
+        assertNotNull(root.wipeSlot.value.child)
+        assertIs<RootComponent.Child.Tab>(root.stack.value.active.instance)
+
+        wipeOutput!!(WipeComponent.Output.Close)
+        assertNull(root.wipeSlot.value.child)
+    }
+
+    @Test
+    fun theShortcutOpensC11AndAWipeClosesIt() {
+        val root = root()
+        root.openWipe()
+        root.openWipe()
+        assertNotNull(root.wipeSlot.value.child)
+
+        wipeOutput!!(WipeComponent.Output.Wiped)
+        assertNull(root.wipeSlot.value.child)
+    }
+
+    @Test
+    fun aWipeTheLastLaunchCouldNotFinishOpensC11AtStart() {
+        wipeState.value = WipeState.Failed(WipeStep.Database)
+        assertNotNull(root().wipeSlot.value.child)
+    }
 
     @Test
     fun onboardingUntilTheIdentityIsReadyThenTheTabs() {

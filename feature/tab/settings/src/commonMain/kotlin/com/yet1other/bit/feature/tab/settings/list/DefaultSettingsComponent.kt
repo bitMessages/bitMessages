@@ -94,7 +94,7 @@ internal class DefaultSettingsComponent(
 
     override fun onAboutClicked() = onOutput(Output.OpenPage(Page.About))
 
-    override fun onEmergencyWipeClicked() = Unit
+    override fun onEmergencyWipeClicked() = onOutput(Output.EmergencyWipe)
 
     override fun onDialogDismissed() = dialogNavigation.dismiss()
 

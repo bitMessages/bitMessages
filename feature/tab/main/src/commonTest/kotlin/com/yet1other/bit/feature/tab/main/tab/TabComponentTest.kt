@@ -27,6 +27,8 @@ class TabComponentTest {
     private val modes = mutableMapOf<String, ChildPanelsMode>()
     private val openedChats = mutableListOf<ChatId>()
     private var peopleOutput: ((PeoplePanelComponent.Output) -> Unit)? = null
+    private var settingsOutput: ((SettingsPanelComponent.Output) -> Unit)? = null
+    private val tabOutputs = mutableListOf<TabComponent.Output>()
     private val chatsSearch = FakeSearchComponent(SearchComponent.Origin.Chats) {}
     private val peopleSearch = FakeSearchComponent(SearchComponent.Origin.People) {}
 
@@ -40,9 +42,18 @@ class TabComponentTest {
                     FakePeople(peopleSearch) { modes["people"] = it }
                 },
                 outbox = { PreviewOutboxComponent() },
-                settings = { FakeSettings { modes["settings"] = it } },
+                settings = { _, onOutput -> settingsOutput = onOutput; FakeSettings { modes["settings"] = it } },
             ),
-        )(DefaultComponentContext(lifecycle, backHandler = back))
+        )(DefaultComponentContext(lifecycle, backHandler = back)) { tabOutputs += it }
+    }
+
+    @Test
+    fun emergencyWipeFromSettingsGoesToTheRoot() {
+        val tabs = tabs()
+        tabs.openSettings()
+        settingsOutput!!(SettingsPanelComponent.Output.EmergencyWipe)
+
+        assertEquals(listOf<TabComponent.Output>(TabComponent.Output.EmergencyWipe), tabOutputs)
     }
 
     @Test

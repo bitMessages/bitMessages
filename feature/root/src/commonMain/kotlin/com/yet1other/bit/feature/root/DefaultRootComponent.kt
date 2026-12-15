@@ -1,6 +1,11 @@
 package com.yet1other.bit.feature.root
 
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.router.slot.ChildSlot
+import com.arkivanov.decompose.router.slot.SlotNavigation
+import com.arkivanov.decompose.router.slot.activate
+import com.arkivanov.decompose.router.slot.childSlot
+import com.arkivanov.decompose.router.slot.dismiss
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.router.stack.StackNavigation
 import com.arkivanov.decompose.router.stack.childStack
@@ -13,8 +18,11 @@ import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.wipe.WipeService
+import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
+import com.yet1other.bit.feature.wipe.WipeComponent
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -24,6 +32,7 @@ internal class DefaultRootComponent(
     private val factories: RootFactories,
     identity: IdentityRepository,
     settings: SettingsRepository,
+    wipe: WipeService,
 ) : RootComponent, ComponentContext by componentContext {
 
     private val navigation = StackNavigation<Config>()
@@ -37,6 +46,28 @@ internal class DefaultRootComponent(
     )
 
     override val theme: Value<ThemeMode> = mutableTheme
+
+    private val wipeNavigation = SlotNavigation<WipeConfig>()
+
+    override val wipeSlot: Value<ChildSlot<*, WipeComponent>> = childSlot(
+        source = wipeNavigation,
+        serializer = WipeConfig.serializer(),
+        key = "wipe",
+        // A wipe the last launch could not finish: C11's error frame, to hold again (architecture §3.7).
+        initialConfiguration = { if (wipe.state.value is WipeState.Failed) WipeConfig else null },
+        handleBackButton = false,
+    ) { _, context -> factories.wipe(context, ::onWipeOutput) }
+
+    override fun openWipe() {
+        if (wipeSlot.value.child == null) wipeNavigation.activate(WipeConfig)
+    }
+
+    private fun onWipeOutput(output: WipeComponent.Output) {
+        when (output) {
+            // Wiped: the identity is gone, so the stack is already on its way to C1 (Android restarts first).
+            WipeComponent.Output.Close, WipeComponent.Output.Wiped -> wipeNavigation.dismiss()
+        }
+    }
 
     override fun onBackClicked() = navigation.pop()
 
@@ -61,8 +92,17 @@ internal class DefaultRootComponent(
         when (config) {
             is Config.Waiting -> RootComponent.Child.Waiting(config.blocked)
             Config.Onboarding -> RootComponent.Child.Onboarding(factories.onboarding(context))
-            Config.Tab -> RootComponent.Child.Tab(factories.tab(context))
+            Config.Tab -> RootComponent.Child.Tab(factories.tab(context, ::onTabOutput))
         }
+
+    private fun onTabOutput(output: TabComponent.Output) {
+        when (output) {
+            TabComponent.Output.EmergencyWipe -> openWipe()
+        }
+    }
+
+    @Serializable
+    private data object WipeConfig
 
     @Serializable
     private sealed interface Config {
@@ -82,6 +122,7 @@ internal class DefaultRootComponent(
 internal class RootFactories(
     val onboarding: OnboardingComponent.Factory,
     val tab: TabComponent.Factory,
+    val wipe: WipeComponent.Factory,
 )
 
 @Inject
@@ -89,7 +130,8 @@ internal class DefaultRootComponentFactory(
     private val factories: RootFactories,
     private val identity: IdentityRepository,
     private val settings: SettingsRepository,
+    private val wipe: WipeService,
 ) : RootComponent.Factory {
     override fun invoke(componentContext: ComponentContext): RootComponent =
-        DefaultRootComponent(componentContext, factories, identity, settings)
+        DefaultRootComponent(componentContext, factories, identity, settings, wipe)
 }

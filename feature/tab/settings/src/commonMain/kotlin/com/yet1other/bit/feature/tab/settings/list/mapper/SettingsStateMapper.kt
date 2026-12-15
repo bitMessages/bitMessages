@@ -22,7 +22,7 @@ internal fun SettingsStore.State.toModel(about: AboutInfo) = SettingsComponent.M
         SettingsComponent.Row.Appearance(theme),
         SettingsComponent.Row.About(about.version),
     ),
-    canEmergencyWipe = false,
+    canEmergencyWipe = true,
 )
 
 internal fun SettingsStore.State.toQrModel() = MyQrCodeComponent.Model(

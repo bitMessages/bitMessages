@@ -22,6 +22,7 @@ import kotlinx.serialization.Serializable
 internal class DefaultTabComponent(
     componentContext: ComponentContext,
     private val factories: TabFactories,
+    private val onOutput: (TabComponent.Output) -> Unit,
 ) : TabComponent, ComponentContext by componentContext {
 
     private val navigation = StackNavigation<Config>()
@@ -48,8 +49,14 @@ internal class DefaultTabComponent(
             Config.Chats -> MainChild.ChatsChild(factories.chats(context))
             Config.People -> MainChild.PeopleChild(factories.people(context, ::onPeopleOutput))
             Config.Outbox -> MainChild.OutboxChild(factories.outbox(context))
-            Config.Settings -> MainChild.SettingsChild(factories.settings(context))
+            Config.Settings -> MainChild.SettingsChild(factories.settings(context, ::onSettingsOutput))
         }.also { it.setPanelsMode(panelsMode) }
+
+    private fun onSettingsOutput(output: SettingsPanelComponent.Output) {
+        when (output) {
+            SettingsPanelComponent.Output.EmergencyWipe -> onOutput(TabComponent.Output.EmergencyWipe)
+        }
+    }
 
     private fun onPeopleOutput(output: PeoplePanelComponent.Output) {
         when (output) {
@@ -130,6 +137,6 @@ internal class TabFactories(
 internal class DefaultTabComponentFactory(
     private val factories: TabFactories,
 ) : TabComponent.Factory {
-    override fun invoke(componentContext: ComponentContext): TabComponent =
-        DefaultTabComponent(componentContext, factories)
+    override fun invoke(componentContext: ComponentContext, onOutput: (TabComponent.Output) -> Unit): TabComponent =
+        DefaultTabComponent(componentContext, factories, onOutput)
 }

@@ -6,7 +6,7 @@
     <string name="wipe_title">Стереть всё?</string>
     <string name="wipe_body">Все чаты и ваша личность будут стёрты. Это действие нельзя отменить.</string>
     <string name="wipe_failed_title">Удаление не завершено</string>
-    <string name="wipe_failed_body">Часть данных ещё осталась на этом телефоне. Удерживайте кнопку снова, чтобы стереть их.</string>
+    <string name="wipe_failed_body">Часть данных ещё осталась на этом телефоне. Удерживайте кнопку снова, чтобы повторить. Если не получается, освободите место или удалите приложение.</string>
     <string name="wipe_hold">Удерживайте, чтобы стереть</string>
     <!-- The hold button as read. 1: seconds to hold. -->
     <plurals name="wipe_hold_description">

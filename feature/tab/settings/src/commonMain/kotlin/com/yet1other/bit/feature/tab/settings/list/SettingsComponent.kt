@@ -122,6 +122,9 @@ interface SettingsComponent {
 
     sealed interface Output {
         data class OpenPage(val page: Page) : Output
+
+        /** Emergency wipe: the root opens C11 over everything (M9). */
+        data object EmergencyWipe : Output
     }
 
     fun interface Factory {
