@@ -1,11 +1,16 @@
 package com.yet1other.bit.data.chat
 
+import com.yet1other.bit.common.state.RandomBytes
+import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
 import com.yet1other.bit.database.ChatById
 import com.yet1other.bit.database.MessagesOfChat
 import com.yet1other.bit.database.ReactionsOfChat
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
+import com.yet1other.bit.database.saved.SavedDao
+import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.settings.AboutInfo
@@ -47,6 +52,12 @@ class ChatRepositoryPrivacyTest {
         ),
         messaging = messaging,
         settings = settings,
+        saved = DefaultSavedMessagesRepository(
+            saved = stub<SavedDao>("isSavedChat" to false),
+            settings = stub<SettingDao>(),
+            wall = WallClock { 0 },
+            random = RandomBytes { ByteArray(it) },
+        ),
     )
 
     @Test
