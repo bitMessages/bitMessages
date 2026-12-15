@@ -1,5 +1,9 @@
 package com.yet1other.bit.messaging.sim
 
+import com.yet1other.bit.transport.LinkId
+
+import com.yet1other.bit.mesh.wire.PacketType
+
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
@@ -185,6 +189,8 @@ class SimNode(
             return wrapRouter(
                 object : MeshRouter by router {
                     override val received = router.received.map { tamper(it) }
+                    override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId?) =
+                        router.sendDirected(to, type, payload, padded, via)
                 },
             )
         }
