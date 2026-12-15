@@ -3,7 +3,9 @@
 Status: **Draft** (2026-12-13, M3 step 3.5) · makes "Handshakes over several hops" of ADR-030 precise · no wire change
 
 1. **Message 1** goes out again 3, 6 and 12 s after the first time, the same bytes. It stops at message 2, at the 20 s
-   deadline, or when the attempt is replaced.
+   deadline, or when the attempt is replaced. Every repeat and retry time (message 1, message 3, the retry after a
+   failure, the 5 s fallback) is spread by up to 25 % each way from `RandomBytes`, so that phones that start together
+   do not resend in step.
 2. **A repeated message 1** gets the stored message 2, the same bytes, at most once per 2 s: a replay costs no
    cryptography and at most 10 packets. A repeat that comes after its handshake completed is ignored for 20 s.
 3. **Who may cost us work** (Ruslan's amendment of 2026-12-13 in ADR-030). Everything a stranger can make us send (a
