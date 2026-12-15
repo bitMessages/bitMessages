@@ -84,8 +84,8 @@ class HandshakeFloodTest {
             if (second == 30) assertTrue(handshakeWith(p.mb, d, hops = 0, ingress = LinkId(4)), "the reserve for direct neighbours")
         }
         val answers = p.mb.answersTo { it != p.ma.self && it != dId }
-        val most = AnswerCap.CAP - AnswerCap.RESERVE + 60 * AnswerCap.PER_SECOND
-        assertTrue(answers in most - 20..most, "relayed requests get the cap without its reserve: $answers")
+        // The cap without its reserve: 16 - 8 at once, then 8 per s for 60 s, less what D and A took.
+        assertTrue(answers in 468..488, "relayed requests get the cap without its reserve: $answers")
         assertTrue(dId in p.b.established.value)
         assertWorks(p, "after")
     }
@@ -106,13 +106,13 @@ class HandshakeFloodTest {
             repeat(50) { p.mb.inject(relayed(stranger(1_000 * second + it), madeUpMessage1(), LinkId(6), hops = 0)) }
             assertWorks(p, "text $second")
             val ahead = p.mb.sentTo.drop(start).indexOfFirst { it.first == p.ma.self }
-            assertTrue(ahead <= AnswerCap.LINK_SHARE, "$ahead answers went before the text")
+            assertTrue(ahead <= 4, "$ahead answers went before the text")
             if (second == 10) assertTrue(handshakeWith(p.mb, d, hops = 0, ingress = LinkId(4)))
             advanceTimeBy(1_000)
         }
         val names = (0 until 20).flatMap { second -> (0 until 50).map { stranger(1_000 * second + it) } }.toSet()
         val flood = p.mb.sentTo.drop(before).filter { (to, packet, _) -> to in names && isHandshake(2, packet.type, packet.payload) }
-        assertTrue(flood.size <= AnswerCap.LINK_SHARE + 20 * AnswerCap.LINK_PER_SECOND, "${flood.size}")
+        assertTrue(flood.size <= 4 + 20 * 2, "${flood.size}")
         assertTrue(flood.all { it.third == LinkId(6) }, "only on the link the requests came in on: ${flood.map { it.third }.toSet()}")
         assertTrue(p.b.sessionCount <= flood.size + 3, "no entry for a request that was refused: ${p.b.sessionCount}")
         assertTrue(dId in p.b.established.value)
