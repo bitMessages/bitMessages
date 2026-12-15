@@ -48,8 +48,11 @@ Status: **Decided** by the developer (2026-12-13 and 2026-12-15, M3 step 3.5). S
    no migration.
    **A READ given up** (the developer, 2026-12-15) is not lost. It stays owed without timers and goes once more at the
    next new session with that peer, never on a path change. Limits: at most one owed "read up to X" per peer, the
-   newest, which replaces an older one; it is dropped after 7 days; the emergency wipe erases it. So a last message
-   that was read does reach Read in the end, without steady traffic.
+   newest, which replaces an older one; it is dropped 7 days after the `received_at` of the message it names (or when
+   that message is gone), which survives a restart; the emergency wipe erases it. So a last message that was read does
+   reach Read in the end, without steady traffic. Known limit: the "given up" state is held in memory, so after a
+   restart the mark goes once more at the first session with its two resends, at most three sends per restart. Keeping
+   that state would need a schema change, and is not worth one.
 
 Limit: a neighbor that floods can delay the sessions of honest phones reached through it (its link's share), and messages 1
 in the name of one distant peer, faster than 1 per 5 s, keep that peer's new handshakes out while they go on. Neither
