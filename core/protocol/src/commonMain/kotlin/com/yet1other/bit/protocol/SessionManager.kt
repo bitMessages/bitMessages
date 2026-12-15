@@ -86,11 +86,11 @@ class SessionManager(
 
     /** The directory says there is no path at all (and there is no link). */
     private var outOfRange = emptySet<PeerId>()
-    private val totals = HandshakeRoute.entries.associateWith { HandshakeLimits.total() }
+    private val totals = HandshakeRoute.entries.associateWith { HandshakeLimits.readsInTotal() }
     private val answers = AnswerCap()
 
     /** For relayed packets, by the link they came in on. */
-    private val linkLimits = HashMap<Pair<LinkId, HandshakeRoute>, HandshakeLimits>()
+    private val linkLimits = HashMap<Pair<LinkId, HandshakeRoute>, RateLimit>()
     private val timers = Timers<SessionTimer>(scope, clock) { commands.trySend(Command.TimerFired(it)) }
     private val receivedFlow = MutableSharedFlow<InboundPayload>(extraBufferCapacity = 256)
     private val peersFlow = MutableSharedFlow<EstablishedPeer>(extraBufferCapacity = 64)
@@ -443,7 +443,7 @@ class SessionManager(
             }
             STAGE_2 -> {
                 val handshake = session.initiating?.handshake?.copy() ?: return countBad()
-                if (!allowed(session, from.relayedOn) { it.reads }) return
+                if (!allowed(session, from.relayedOn)) return
                 val read = handshake.readMessage(message) as? HandshakeStep.Read ?: return countBad()
                 val remote = handshake.remoteStaticKey ?: return failHandshake(session)
                 val proven = prove(packet.sender, remote, read) ?: return countFailure(identity = true)
@@ -467,17 +467,17 @@ class SessionManager(
      * Takes one piece of work from the limits of the claimed sender, of the link and of everyone on that route.
      * [relayedOn]: the link of a relayed packet; null = it came over the sender's own link.
      */
-    private fun allowed(session: PeerSession, relayedOn: LinkId?, limit: (HandshakeLimits) -> RateLimit): Boolean {
+    private fun allowed(session: PeerSession, relayedOn: LinkId?): Boolean {
         val route = when {
             relayedOn == null -> HandshakeRoute.Direct
             session.transport != null || known(session.peer) -> HandshakeRoute.Known
             else -> HandshakeRoute.Stranger
         }
         val limits = listOfNotNull(
-            if (relayedOn == null) session.directLimits else session.relayedReads.getOrPut(relayedOn) { HandshakeLimits.ofSender() },
-            relayedOn?.let { linkLimits.getOrPut(it to route) { HandshakeLimits.ofLink() } },
+            if (relayedOn == null) session.directLimits.reads else session.relayedReads.getOrPut(relayedOn) { HandshakeLimits.ofSender() }.reads,
+            relayedOn?.let { linkLimits.getOrPut(it to route) { HandshakeLimits.readsOfLink() } },
             totals.getValue(route),
-        ).map(limit)
+        )
         val now = clock.nowMs()
         if (!limits.all { it.allows(now) }) {
             countLimited()
@@ -553,7 +553,7 @@ class SessionManager(
         val repeated = clock.nowMs() < session.message3UntilMs && session.message3.contentEquals(message)
         if (!repeated && session.responding.isEmpty()) return countBad()
         if (repeated) return if (mayAnswer(session, from, ofSender = false)) confirm(session, from.link) else Unit
-        if (!allowed(session, from.relayedOn) { it.reads }) return
+        if (!allowed(session, from.relayedOn)) return
         for ((index, response) in session.responding.withIndex()) {
             if (response.untilMs <= clock.nowMs()) continue
             val read = response.handshake.copy().readMessage(message) as? HandshakeStep.Read ?: continue

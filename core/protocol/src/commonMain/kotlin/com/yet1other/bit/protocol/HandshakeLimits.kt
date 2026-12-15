@@ -36,17 +36,18 @@ internal enum class HandshakeRoute {
 }
 
 /**
- * The handshake work of one claimed sender, one link, or everyone on a route. [answers]: per sender only, an extra to
- * [AnswerCap], which is the bound. [reads]: messages 2 and 3 that cost cryptography.
+ * The handshake work of one claimed sender. [answers]: an extra to [AnswerCap], which is the bound. [reads]: messages 2
+ * and 3 that cost cryptography; links and routes have only reads limits ([readsOfLink], [readsInTotal]).
  */
 internal class HandshakeLimits private constructor(val answers: RateLimit, val reads: RateLimit) {
     companion object {
         fun ofSender() = HandshakeLimits(RateLimit(burst = 4, everyMs = 5_000), RateLimit(burst = 8, everyMs = 500))
 
         /** Relayed reads that came in over one link: a neighbor can make up any number of senders. */
-        fun ofLink() = HandshakeLimits(RateLimit(burst = 4, everyMs = 2_000), RateLimit(burst = 16, everyMs = 250))
+        fun readsOfLink() = RateLimit(burst = 16, everyMs = 250)
 
-        fun total() = HandshakeLimits(RateLimit(burst = 16, everyMs = 1_000), RateLimit(burst = 32, everyMs = 125))
+        /** The reads of everyone on one route. */
+        fun readsInTotal() = RateLimit(burst = 32, everyMs = 125)
     }
 }
 
