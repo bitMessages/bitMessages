@@ -8,6 +8,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.PredictiveBackGestureOverlay
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.arkivanov.essenty.lifecycle.ApplicationLifecycle
+import com.yet1other.bit.assistant.NoAppleModel
 import com.yet1other.bit.transport.ble.appleBleRadio
 import com.yet1other.bit.ui.App
 import com.yet1other.bit.ui.DatabaseNewerApp
@@ -17,10 +18,18 @@ import platform.UIKit.UIViewController
 /**
  * The iOS entry point, owned by the Swift `AppDelegate` (`IosApp()`). Only the UIKit parts live here
  * (ApplicationLifecycle, ComposeUIViewController); the graph, root and state live in `AppRoot` (nativeMain).
+ * [assistant] is the app's bridge to Apple Foundation Models (`IosApp(assistant: AppleAssistantBridge())`).
  */
-class IosApp {
+class IosApp(assistant: AssistantBridge?) {
+    constructor() : this(null)
+
     // The radio and Bluetooth access are made only if the database can be opened (package A).
-    private val appRoot = AppRoot(ApplicationLifecycle(), radio = { appleBleRadio() }, bluetooth = { IosBluetoothAccess() })
+    private val appRoot = AppRoot(
+        ApplicationLifecycle(),
+        radio = { appleBleRadio() },
+        bluetooth = { IosBluetoothAccess() },
+        assistant = assistant?.let(::AssistantBridgeAdapter) ?: NoAppleModel,
+    )
 
     /** `application(_:didFinishLaunchingWithOptions:)` */
     fun start() = appRoot.start()

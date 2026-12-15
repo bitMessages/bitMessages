@@ -8,6 +8,8 @@ import com.arkivanov.essenty.lifecycle.Lifecycle
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
+import com.yet1other.bit.assistant.AppleModelBridge
+import com.yet1other.bit.assistant.NoAppleModel
 import com.yet1other.bit.database.driver.nativeDatabaseDriverFactory
 import com.yet1other.bit.database.driver.nativeDatabaseVersionCheck
 import com.yet1other.bit.di.AppGraph
@@ -35,6 +37,8 @@ import platform.Foundation.NSCoder
  * app's [lifecycle] (iOS: `ApplicationLifecycle()`), how to make its [radio] and [bluetooth], calls [start] at launch,
  * forwards the system's state restoration to [saveState] / [restoreState] and renders [component] once the UI is
  * created. The UI drives [backDispatcher] with its back gesture; Apple platforms have no system back of their own.
+ * [assistant] is the app's Swift bridge to Apple Foundation Models (ADR-050); without one the assistant shows as not
+ * on this phone.
  *
  * An unfinished emergency wipe is finished first (architecture §7.5), then the database check runs (package A). When
  * the file was saved by a newer build, [databaseNewer] is true: no graph, radio or Bluetooth access is made, [start],
@@ -46,7 +50,12 @@ import platform.Foundation.NSCoder
  * process ends, cut off from the radio and from every database file, the new `app.db` included: a call they make
  * ends with a cancellation (review of PR 13, finding 1). Interim until `MeshRuntime.stop()` exists.
  */
-class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private val bluetooth: () -> BluetoothAccess) {
+class AppRoot(
+    private val lifecycle: Lifecycle,
+    radio: () -> BleRadio,
+    private val bluetooth: () -> BluetoothAccess,
+    private val assistant: AppleModelBridge = NoAppleModel,
+) {
 
     private val secrets: SecretStore = nativeSecretStore()
     private val radios = RadioSwitch(radio, CoroutineScope(SupervisorJob() + Dispatchers.Default))
@@ -109,6 +118,7 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
         database = databases.current(nativeDatabaseDriverFactory()),
         secrets = secrets,
         wipe = wipe,
+        assistant = assistant,
     )
 
     /** A root with a lifecycle of its own that follows the app's, so a wipe can destroy it alone. */

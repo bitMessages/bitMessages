@@ -1,5 +1,6 @@
 package com.yet1other.bit.di
 
+import com.yet1other.bit.assistant.AppleModelBridge
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.domain.audio.VoiceDrafts
 import com.yet1other.bit.domain.device.BluetoothAccess
@@ -35,6 +36,7 @@ internal interface NativeAppGraph : AppGraph {
             @Provides database: DatabaseDriverFactory,
             @Provides secrets: SecretStore,
             @Provides wipe: WipeService,
+            @Provides assistant: AppleModelBridge,
         ): NativeAppGraph
     }
 }
@@ -42,7 +44,8 @@ internal interface NativeAppGraph : AppGraph {
 /**
  * [radio] and [bluetooth] are platform parts (CoreBluetooth on iOS). [radio], [database], [secrets] and [wipe] come
  * from [AppRoot]: after an emergency wipe it builds a new graph over the same store, a new radio generation and a new
- * database gate.
+ * database gate. [assistant] is the app's Swift bridge to Apple Foundation Models (ADR-050), the same one for every
+ * graph.
  */
 internal fun createNativeAppGraph(
     radio: BleRadio,
@@ -50,6 +53,7 @@ internal fun createNativeAppGraph(
     database: DatabaseDriverFactory,
     secrets: SecretStore,
     wipe: WipeService,
+    assistant: AppleModelBridge,
 ): AppGraph =
-    createGraphFactory<NativeAppGraph.Factory>().create(radio, bluetooth, database, secrets, wipe)
+    createGraphFactory<NativeAppGraph.Factory>().create(radio, bluetooth, database, secrets, wipe, assistant)
         .also { it.voiceDrafts.clean() }

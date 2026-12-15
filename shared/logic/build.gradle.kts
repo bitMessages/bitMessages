@@ -41,6 +41,8 @@ kotlin {
             implementation(projects.core.mesh)
             implementation(projects.core.vault)
             implementation(projects.core.wipe)
+            // The assistant on the built-in model (ADR-050); its engine is a platform part.
+            implementation(projects.core.assistant)
         }
         // The voice-note recorder and player (core:audio). Android release builds keep them: the graph is built once
         // for both build types, and the release manifest has no RECORD_AUDIO, so the microphone reads as denied.
@@ -48,6 +50,8 @@ kotlin {
             implementation(projects.core.audio)
         }
         nativeMain {
+            // AppRoot takes the app's Swift bridge to Apple Foundation Models (AppleModelBridge).
+            dependencies { api(projects.core.assistant) }
             kotlin.srcDir(if (debugTools) "src/nativeDebugTools/kotlin" else "src/nativeRelease/kotlin")
             // Apple builds without the debug tools link no recorder (nativeRelease binds do-nothing parts) until
             // the microphone is turned on with its Info.plist text (ADR-017, ADR-040).
