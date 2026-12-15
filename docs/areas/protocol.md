@@ -158,6 +158,15 @@
   sealed again at a new session. `Delivery.links` holds every link of an attempt; only the last drop requeues.
   Delivery's reachable set = Established sessions + the directory's reachable peers. After the last link drops, an
   entry waits for `DeliveryEvent.RouteChanged` (links left or a new one), with no timer.
+- 3.6 retry times: `ackTimeoutMs(r) = min(30 s + 10 s * r, 120 s)`, `retryMs(attempts, r) = min(base + 10 s * r, 5 min)`
+  with base 5, 5, 15, 60 s, then 5 min; r = relays the directory shows (ViaHops), 0 when not named. Hop-ack timeout
+  stays per hop. The Inbox's owed-ack resend stays at 30 s.
+- Out of range is no path for delivery even while the session layer keeps the session (heard within 3 min): the
+  partition sim showed resends every 20 s and doubts every 60 s for 3 min before this.
+- In the sims a phone that is central on its links does not take a second central (no link budgets before 3.7):
+  place a joining relay next to peripherals.
+- A given-up READ: `chat.read_owed` stays 1, `Inbox.givenUpReads` (memory) holds it out of every send but one READ per
+  new session, 7 days from the first give-up (wall clock). Not kept across a restart: the clock starts again there.
 - Gradle's file watcher can miss an edit made right before the build: a mutant then runs as "UP-TO-DATE" and seems to
   survive. Check that `compileAndroidMain` ran (`--console=plain`) before trusting a surviving mutant.
 - A sim peer reached only over relays must have been heard first (in range, then `setInRange(false)`): an unknown
