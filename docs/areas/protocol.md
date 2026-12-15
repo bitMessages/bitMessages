@@ -139,6 +139,17 @@
 - Limit tests need numbers written out; a count computed from the constants moves with a mutant. Run the mutants
   against the whole module (script in the 3.5 report).
 - `PeerId` order is unsigned: `PeerId(Long.MIN_VALUE)` is high, `PeerId(1)` is low.
+- Late keys (review 3.5 second pass): open for `LATE_KEYS_MS` = 60 s from when they became late, set once and never
+  moved by traffic; one set per peer, `MAX_LATE_KEYS` = 64 in all, the oldest dropped first. Dropped keys are zeroed
+  with `TransportCipher.destroy()`. `MeshRuntime.stop()` zeroing every session key is ADR-039 work (finding 12).
+- `SessionManager` has no default `RandomBytes`: a default of zeros made production lose the jitter while every test
+  passed. The zero source (`NO_JITTER`) lives in protocol test code; the sims pass their seeded bytes.
+- Over relays the peer's own hop ack of our DELIVERY_ACK or READ never comes back (R acks with epoch 0, the next hop's
+  ack stays at R). So the owed rows stay until a new session; an entry without the session's hop ack goes again after
+  `ACK_TIMEOUT_MS`, at most `Inbox.UNCONFIRMED_RESENDS` = 2 times. A relay that loses packets in a sim: wrap R's
+  `LinkManager.send` for `TrafficClass.Relay` (forwards do not use `sendAwaitingHopAck`).
+- A sim peer reached only over relays must have been heard first (in range, then `setInRange(false)`): an unknown
+  peer is OutOfRange and `send()` starts no handshake.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps
