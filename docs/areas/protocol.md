@@ -165,8 +165,12 @@
   partition sim showed resends every 20 s and doubts every 60 s for 3 min before this.
 - In the sims a phone that is central on its links does not take a second central (no link budgets before 3.7):
   place a joining relay next to peripherals.
-- A given-up READ: `chat.read_owed` stays 1, `Inbox.givenUpReads` (memory) holds it out of every send but one READ per
-  new session, 7 days from the first give-up (wall clock). Not kept across a restart: the clock starts again there.
+- A given-up READ: `chat.read_owed` stays 1, `Inbox.givenUpReads` (memory, the marker only) holds it out of every send
+  but one READ per new session. The 7 days count from the `received_at` of the message `read_up_to` names
+  (`MessageDao.receivedAt`, wall clock), for every owed mark: owed while now - received_at < 7 d; older, a gone row
+  or a null time clears `read_owed`. Known limits: a restart loses the marker, so the mark goes at the first session
+  with its normal two resends (the 7 days still hold); a chat read more than 7 days after its last message arrived
+  owes no READ at all.
 - Gradle's file watcher can miss an edit made right before the build: a mutant then runs as "UP-TO-DATE" and seems to
   survive. Check that `compileAndroidMain` ran (`--console=plain`) before trusting a surviving mutant.
 - A sim peer reached only over relays must have been heard first (in range, then `setInRange(false)`): an unknown

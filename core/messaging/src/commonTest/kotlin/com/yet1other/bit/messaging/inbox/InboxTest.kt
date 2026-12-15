@@ -382,22 +382,64 @@ class InboxTest {
         assertEquals(listOf(newer), f.session.sentReads.drop(before), "one READ, the newest mark only")
     }
 
+    /** Virtual time at which the wall clock reads [message]'s `received_at` + [minutes]. */
+    private suspend fun Fixture.receivedPlus(minutes: Long): Long =
+        assertNotNull(daos.messages.receivedAt(peer.toBytes(), message.toBytes())) - 1_800_000_000_000L + minutes * 60_000L
+
     @Test
-    fun aGivenUpReadIsDroppedAfterExactly7Days() = runTest {
-        // ADR-030 amendment 2, item 8, limit 3: kept at 6 d 23 h 59 m, gone at 7 d 0 h 1 m after the give-up.
+    fun aGivenUpReadIsOwedFor7DaysFromItsMessagesReceivedAt() = runTest {
+        // ADR-030 amendment 2, item 8, limit 3 (Ruslan): kept at 6 d 23 h 59 m, gone at 7 d 0 h 1 m after received_at.
         val f = received()
-        val givenUpAt = givenUpRead(f)
-        advanceTimeBy(givenUpAt + (6 * 24 * 60 + 23 * 60 + 59) * 60_000L - testScheduler.currentTime)
+        givenUpRead(f)
+        advanceTimeBy(f.receivedPlus(6 * 24 * 60 + 23 * 60 + 59) - testScheduler.currentTime)
         f.session.epoch = 2
         f.inbox.sessionEstablished(peer, epoch = 2)
         runCurrent()
         assertEquals(4, f.session.sentReads.size, "kept at 6 d 23 h 59 m")
-        advanceTimeBy(givenUpAt + (7 * 24 * 60 + 1) * 60_000L - testScheduler.currentTime)
+        advanceTimeBy(f.receivedPlus(7 * 24 * 60 + 1) - testScheduler.currentTime)
         f.session.epoch = 3
         f.inbox.sessionEstablished(peer, epoch = 3)
         runCurrent()
         assertEquals(4, f.session.sentReads.size, "gone at 7 d 0 h 1 m")
         assertNull(f.daos.messages.owedReadMark(peer.toBytes()), "no longer owed")
+    }
+
+    @Test
+    fun theLimitHoldsAcrossARestart() = runTest {
+        // A new Inbox over the same database knows nothing of the give-up; the mark's message time still decides.
+        for ((minutes, sent) in listOf(6L * 24 * 60 + 23 * 60 + 59 to 1, 7L * 24 * 60 + 1 to 0)) {
+            val f = received()
+            givenUpRead(f)
+            advanceTimeBy(f.receivedPlus(minutes) - testScheduler.currentTime)
+            val restarted = FakeSession { f.ready }.apply {
+                capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
+                epoch = 2
+            }
+            val inbox = Inbox(
+                CoroutineScope(backgroundScope.coroutineContext + f.dispatcher),
+                restarted,
+                f.daos.chats,
+                f.daos.messages,
+                WallClock { 1_800_000_000_000L + testScheduler.currentTime },
+                readyLinks = { f.ready },
+            ) {}
+            runCurrent()
+            inbox.sessionEstablished(peer, epoch = 2)
+            runCurrent()
+            assertEquals(sent, restarted.sentReads.size, "after $minutes min")
+        }
+    }
+
+    @Test
+    fun aMarkWhoseMessageIsGoneIsNoLongerOwed() = runTest {
+        val f = received()
+        givenUpRead(f)
+        f.driver.execute(null, "DELETE FROM message", 0)
+        f.session.epoch = 2
+        f.inbox.sessionEstablished(peer, epoch = 2)
+        runCurrent()
+        assertEquals(3, f.session.sentReads.size)
+        assertNull(f.daos.messages.owedReadMark(peer.toBytes()), "counts as expired")
     }
 
     @Test
