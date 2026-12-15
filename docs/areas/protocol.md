@@ -152,6 +152,12 @@
   `acksGivenUp`); the sender's next copy recovers it. `MessageDao.insertIncoming` writes the `pending_ack` row again for
   a duplicate, so a mutant that only skips the in-memory ack survives; the sim needs no duplicate while the row is
   there (drop A's copies at R too), and the killing mutant drops the duplicate's row and ack together.
+- An owed ack's resend carries only its own ids and read mark, with its own count; an id that a newer entry carries
+  (a duplicate brought the row back) is left to that entry, also at a give-up (item 8 review, points 1 and 2).
+- 3.6 decisions: `Sent.direct` (the peer's own link) decides whether an epoch-0 hop ack counts; a relayed Sent is
+  sealed again at a new session. `Delivery.links` holds every link of an attempt; only the last drop requeues.
+  Delivery's reachable set = Established sessions + the directory's reachable peers. After the last link drops, an
+  entry waits for `DeliveryEvent.RouteChanged` (links left or a new one), with no timer.
 - Gradle's file watcher can miss an edit made right before the build: a mutant then runs as "UP-TO-DATE" and seems to
   survive. Check that `compileAndroidMain` ran (`--console=plain`) before trusting a surviving mutant.
 - A sim peer reached only over relays must have been heard first (in range, then `setInRange(false)`): an unknown
