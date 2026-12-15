@@ -17,6 +17,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlinx.coroutines.test.TestScope
+import com.yet1other.bit.mesh.ReceivedPacket
+import kotlin.test.assertNotNull
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -304,6 +307,46 @@ class SessionConfirmationTest {
         assertEquals("late", heard.await().inner.decodeToString(), "the kept keys open it")
         assertEquals(1, p.initiator.established.value.size)
         assertWorks(p, "after")
+    }
+
+    /**
+     * The responder takes message 3; its confirmation (captured) and later every handshake packet are lost, so the
+     * initiator times out at 20 s and keeps the keys to open, from then on for [SessionManager.LATE_KEYS_MS].
+     */
+    private fun TestScope.lateKeys(): Pair<SessionPair, ReceivedPacket> {
+        var handshakes = true
+        var confirmation: ReceivedPacket? = null
+        lateinit var responderMesh: FakeMesh
+        val p = sessionPair { ma, mb ->
+            listOf(ma, mb).forEach { m ->
+                m.drop = { type, payload ->
+                    if (type == PacketType.NoiseTransport && m === responderMesh && confirmation == null) {
+                        confirmation = m.sent.last()
+                    }
+                    type == PacketType.NoiseTransport || (!handshakes && type == PacketType.NoiseHandshake)
+                }
+            }
+            responderMesh = if (ma.self < mb.self) mb else ma
+        }
+        runCurrent()
+        handshakes = false
+        assertEquals(1, p.responder.established.value.size)
+        return p to assertNotNull(confirmation)
+    }
+
+    @Test
+    fun keysWhoseMessage3WasNeverConfirmedOpenFor60SecondsAfterTheTimeoutAndNoLonger() = runTest {
+        // Review 3.5 finding 10: the timeout is at 20 s, so the late keys open until 80 s and never after.
+        for ((at, opens) in listOf(79_999L to true, 80_001L to false)) {
+            val start = testScheduler.currentTime
+            val (p, confirmation) = lateKeys()
+            advanceTimeBy(start + at - testScheduler.currentTime)
+            val failures = p.initiator.counters.value.openFailures
+            p.initiatorMesh.inject(confirmation)
+            runCurrent()
+            assertEquals(if (opens) 1 else 0, p.initiator.established.value.size, "at $at ms")
+            assertEquals(failures + if (opens) 0 else 1, p.initiator.counters.value.openFailures, "at $at ms")
+        }
     }
 
     @Test
