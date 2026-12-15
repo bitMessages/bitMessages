@@ -13,7 +13,7 @@ import com.yet1other.bit.transport.PeerId
  *
  *  - Queued: no path (no Established session with the peer), waits for reachability or the retry timer.
  *  - Sending: a path exists; being written, waiting for a slot in the window, or written and waiting for the
- *    hop ack ([Delivery.link] set). A link drop or 5 s without a hop ack sends it back to Queued at once.
+ *    hop ack ([Delivery.link] set). The drop of its last link or 5 s without a hop ack sends it back to Queued at once.
  *  - Sent: the next phone has it (hop ack); waits for DELIVERY_ACK, 30 s, then back to Queued, and goes again after
  *    a backoff ([Delivery.ackTimeouts]). A link drop does not move it.
  *  - Delivered: acked end to end; terminal here, the entry leaves the state (the database keeps the row).
@@ -33,6 +33,8 @@ data class Delivery(
     val attempts: Int = 0,
     /** The written attempt: the link it went out on and its packets still without a hop ack. */
     val link: LinkId? = null,
+    /** Every link that took the attempt ([link] among them): toward relays it goes on each (3.6, `Sent.links`). */
+    val links: Set<LinkId> = emptySet(),
     val unacked: Set<Long> = emptySet(),
     /** Packets of the attempt still in our link queue; the hop-ack timer starts when this is empty. */
     val unwritten: Set<Long> = emptySet(),
@@ -382,6 +384,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
                         transmitting = false,
                         attempts = entry.attempts + 1,
                         link = result.link,
+                        links = result.links.toSet() + result.link,
                         unacked = result.packetIds.toSet(),
                         unwritten = result.packetIds.toSet(),
                         epoch = result.epoch,
@@ -421,7 +424,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
                 effects += DeliveryEffect.CancelTimer(DeliveryTimer.HopAckTimeout(entry.id))
                 effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Sent)
                 effects += DeliveryEffect.StartTimer(DeliveryTimer.AckTimeout(entry.id), DeliveryLimits.ACK_TIMEOUT_MS)
-                next.put(entry.copy(status = DeliveryStatus.Sent, link = null, unacked = emptySet(), unwritten = emptySet(), hopTimeouts = 0))
+                next.put(entry.copy(status = DeliveryStatus.Sent, link = null, links = emptySet(), unacked = emptySet(), unwritten = emptySet(), hopTimeouts = 0))
             } else {
                 next.put(entry.copy(unacked = left))
             }
@@ -445,9 +448,15 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
 
     private fun linkDropped(state: DeliveryState, event: DeliveryEvent.LinkDropped, effects: MutableList<DeliveryEffect>): DeliveryState {
         val ended = state.copy(linkAcks = state.linkAcks.ended(event.link))
-        val dropped = state.entries.values.filter { it.written && it.link == event.link }
-        if (dropped.isEmpty()) return ended
-        var next = ended.copy(requeuedOnLinkDrop = state.requeuedOnLinkDrop + dropped.size)
+        val on = state.entries.values.filter { it.written && event.link in it.links }
+        // An attempt that other links still carry waits for their hop acks: one of those neighbors may have it.
+        var next = on.filter { it.links.size > 1 }.fold(ended) { s, entry ->
+            val left = entry.links - event.link
+            s.put(entry.copy(links = left, link = entry.link?.takeIf { it in left } ?: left.first()))
+        }
+        val dropped = on.filter { it.links.size == 1 }
+        if (dropped.isEmpty()) return next
+        next = next.copy(requeuedOnLinkDrop = state.requeuedOnLinkDrop + dropped.size)
         // Queued only: the next transmit waits for the reachability that follows the drop (a session on
         // another link, or the peer back), so it never goes into a session that is about to close.
         for (entry in dropped) {
@@ -537,7 +546,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
         effects += DeliveryEffect.CancelTimer(DeliveryTimer.HopAckTimeout(entry.id))
         if (entry.status == DeliveryStatus.Sent) effects += DeliveryEffect.CancelTimer(DeliveryTimer.AckTimeout(entry.id))
         effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Queued)
-        return state.put(entry.copy(status = DeliveryStatus.Queued, link = null, unacked = emptySet(), unwritten = emptySet()))
+        return state.put(entry.copy(status = DeliveryStatus.Queued, link = null, links = emptySet(), unacked = emptySet(), unwritten = emptySet()))
     }
 
     /**

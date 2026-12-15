@@ -198,6 +198,28 @@ class DeliveryReducerTest {
     }
 
     @Test
+    fun anAttemptOverSeveralLinksGoesBackToQueuedOnlyWhenTheLastOneDrops() {
+        // 3.6: toward relays an attempt goes on every Ready link; one of those neighbors may still have it.
+        val r = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(1), sam))
+        r.on(DeliveryEvent.Transmitted(id(1), SessionSendResult.Sent(listOf(7), linkA, 3, links = listOf(linkA, linkB), direct = false)), DeliveryEvent.Written(7))
+        r.take()
+        r.on(DeliveryEvent.LinkDropped(linkA))
+        assertEquals(DeliveryStatus.Sending, r.status(id(1)), "linkB still carries it")
+        assertEquals(setOf(linkB), r.state.entries.getValue(id(1)).links)
+        assertTrue(r.take().none { it is DeliveryEffect.Persist }, "nothing written")
+        assertEquals(0, r.state.requeuedOnLinkDrop)
+        r.on(DeliveryEvent.LinkDropped(linkB))
+        assertEquals(1, r.state.requeuedOnLinkDrop, "the last one")
+        assertTrue(DeliveryEffect.Persist(id(1), DeliveryStatus.Queued) in r.take())
+
+        // The hop ack from either link ends it.
+        val s = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(2), sam))
+        s.on(DeliveryEvent.Transmitted(id(2), SessionSendResult.Sent(listOf(8), linkA, 3, links = listOf(linkA, linkB), direct = false)), DeliveryEvent.Written(8))
+        s.on(DeliveryEvent.LinkDropped(linkA), DeliveryEvent.HopAcked(listOf(8), epoch = 0, link = linkB))
+        assertEquals(DeliveryStatus.Sent, s.status(id(2)))
+    }
+
+    @Test
     fun theTimerStartsWhenTheLastPacketLeavesTheQueue() {
         val r = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(1), sam))
         r.on(DeliveryEvent.Transmitted(id(1), sent(1, 2, 3))).take()
