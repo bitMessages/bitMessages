@@ -14,12 +14,17 @@ import com.yet1other.bit.feature.chat.sheet.info.DefaultMessageInfoComponentFact
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.DefaultReactionsComponentFactory
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
+import com.yet1other.bit.feature.chat.voice.DefaultVoiceRecorderComponentFactory
+import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds
 import dev.zacsweers.metro.ContributesTo
 
-/** The children without a Default (attach, forward, recorder) have no binding yet. */
+/**
+ * The children without a Default (attach, forward) have no binding yet. The voice recorder is bound, but the chat does
+ * not open it while the mic is disabled (ADR-017).
+ */
 @ContributesTo(AppScope::class)
 @BindingContainer
 abstract class ChatBindings {
@@ -43,4 +48,7 @@ abstract class ChatBindings {
 
     @Binds
     internal abstract val DefaultDeleteMessagesComponentFactory.bindDeleteMessagesComponentFactory: DeleteMessagesComponent.Factory
+
+    @Binds
+    internal abstract val DefaultVoiceRecorderComponentFactory.bindVoiceRecorderComponentFactory: VoiceRecorderComponent.Factory
 }

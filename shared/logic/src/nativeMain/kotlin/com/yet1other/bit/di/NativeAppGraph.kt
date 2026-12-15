@@ -1,6 +1,7 @@
 package com.yet1other.bit.di
 
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
+import com.yet1other.bit.domain.audio.VoiceDrafts
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.domain.wipe.WipeService
@@ -15,6 +16,12 @@ import platform.Foundation.NSBundle
 /** The graph of the Apple apps (iOS now, macOS when its target is added). */
 @DependencyGraph(AppScope::class)
 internal interface NativeAppGraph : AppGraph {
+
+    /**
+     * Cleaned once when the graph is made: a draft still there at launch was left by a kill or a crash
+     * mid-recording (ADR-040), so it goes before anything can record.
+     */
+    val voiceDrafts: VoiceDrafts
 
     @Provides
     fun appVersion(): AppVersion =
@@ -43,4 +50,6 @@ internal fun createNativeAppGraph(
     database: DatabaseDriverFactory,
     secrets: SecretStore,
     wipe: WipeService,
-): AppGraph = createGraphFactory<NativeAppGraph.Factory>().create(radio, bluetooth, database, secrets, wipe)
+): AppGraph =
+    createGraphFactory<NativeAppGraph.Factory>().create(radio, bluetooth, database, secrets, wipe)
+        .also { it.voiceDrafts.clean() }
