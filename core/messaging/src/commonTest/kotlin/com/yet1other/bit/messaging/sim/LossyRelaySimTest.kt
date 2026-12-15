@@ -124,16 +124,21 @@ class LossyRelaySimTest {
         }
         a.send(a.chatWith(b), "one")
         awaitUntil("delivered through R", maxMs = 120_000) { a.sentStatus()["one"] == "DELIVERED" }
-        // Over R the DELIVERY_ACK of "one" is given up after its resends too: let that end first.
-        awaitUntil("B's ack of one is done", maxMs = 120_000) { b.runtime.diagnostics().inbox.acksGivenUp == 1L }
-        val resent = b.runtime.diagnostics().inbox.acksResentUnconfirmed
+        // Over R the DELIVERY_ACK of "one" is given up after its resends too: let that end first, so that what
+        // follows counts only the READ (item 8 review, point 5: deltas, not totals).
+        awaitUntil("B's ack of one is done", maxMs = 120_000) { b.owedAcks(a) == 0 }
+        advanceTimeBy(1_000)
+        val before = b.runtime.diagnostics().inbox
 
         lose = true
         b.markRead(b.chatWith(a))
         awaitUntil("B gave its READ up after two resends", maxMs = 150_000) {
-            b.runtime.diagnostics().inbox.acksGivenUp == 2L && b.owedRead(a) == null
+            b.runtime.diagnostics().inbox.acksGivenUp > before.acksGivenUp && b.owedRead(a) == null
         }
-        assertEquals(resent + 2, b.runtime.diagnostics().inbox.acksResentUnconfirmed)
+        val after = b.runtime.diagnostics().inbox
+        assertEquals(3L, after.readsSent - before.readsSent, "the READ and its two resends")
+        assertEquals(1L, after.acksGivenUp - before.acksGivenUp, "given up once")
+        assertEquals(2L, after.acksResentUnconfirmed - before.acksResentUnconfirmed, "after its two resends")
         assertEquals("DELIVERED", a.sentStatus()["one"], "the READ was lost")
         lose = false
 
