@@ -15,6 +15,7 @@ import com.yet1other.bit.crypto.X25519
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshSendResult
 import com.yet1other.bit.mesh.PeerDirectory
+import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.ReceivedPacket
 import com.yet1other.bit.mesh.isReachable
 import com.yet1other.bit.mesh.wire.PacketType
@@ -59,7 +60,7 @@ class SessionManager(
     /** The user wrote to this peer: strangers never take its place. Any thread. */
     private val known: (PeerId) -> Boolean = { false },
     /** Only who is reachable is read here. */
-    directory: PeerDirectory = LinkPeerDirectory(mesh.neighborLinks, scope) { 0L },
+    directory: PeerDirectory = LinkPeerDirectory(mesh.neighborLinks, scope),
     /** Answers to handshake requests, on the link the request came in on. */
     private val linkSender: LinkSender = LinkSender { to, type, payload, padded, via -> mesh.sendDirected(to, type, payload, padded, via) },
 ) : SessionLayer {
@@ -76,6 +77,9 @@ class SessionManager(
 
     /** Everyone with a Ready link or a path over hops, from the last report. */
     private var reachable = emptySet<PeerId>()
+
+    /** The directory says there is no path at all (and there is no link). */
+    private var outOfRange = emptySet<PeerId>()
     private val totals = HandshakeRoute.entries.associateWith { HandshakeLimits.total() }
     private val answers = AnswerCap()
 
@@ -108,7 +112,11 @@ class SessionManager(
         scope.launch {
             // A Ready link counts even while the directory does not show it yet.
             combine(mesh.neighborLinks, directory.reachability) { links, all ->
-                Command.Reach(links, links.keys + all.filterValues { it.isReachable }.keys)
+                Command.Reach(
+                    links,
+                    links.keys + all.filterValues { it.isReachable }.keys,
+                    all.filterValues { it is Reachability.OutOfRange }.keys - links.keys,
+                )
             }.collect { commands.send(it) }
         }
     }
@@ -127,9 +135,6 @@ class SessionManager(
         /** The Ready link to the peer; null = over hops only, or not reported yet. */
         var link: LinkId? = null
 
-        /** The directory named the peer: then it also says when the peer is gone. */
-        var reported = false
-
         /** Something waits for a session that has no link to start it. */
         var wanted = false
         var retryAtMs = 0L
@@ -137,7 +142,13 @@ class SessionManager(
         /** When a packet of the peer last opened. */
         var heardAtMs = 0L
 
-        /** Our message 3 was never confirmed, so the peer may hold other keys than ours: a handshake goes beside. */
+        /** When the last link went; cleared when one is back. */
+        var linkLostAtMs: Long? = null
+
+        /**
+         * The peer may hold other keys than ours: it was silent from the loss of its last link until a link came back
+         * (it may have restarted), or our message 3 was never confirmed. A handshake goes beside the session.
+         */
         var uncertain = false
 
         /** The keys of our handshake whose message 3 was never confirmed: the peer may use them. Only to open. */
@@ -200,7 +211,7 @@ class SessionManager(
 
     private sealed interface Command {
         class Packet(val packet: ReceivedPacket) : Command
-        class Reach(val links: Map<PeerId, LinkId>, val reachable: Set<PeerId>) : Command
+        class Reach(val links: Map<PeerId, LinkId>, val reachable: Set<PeerId>, val outOfRange: Set<PeerId>) : Command
         class Doubt(val peer: PeerId) : Command
         class Send(val to: PeerId, val inner: ByteArray, val reply: CompletableDeferred<SessionSendResult>) : Command
         class TimerFired(val timer: SessionTimer) : Command
@@ -220,7 +231,7 @@ class SessionManager(
 
     private fun handle(command: Command) {
         when (command) {
-            is Command.Reach -> reach(command.links, command.reachable)
+            is Command.Reach -> reach(command.links, command.reachable, command.outOfRange)
             is Command.Doubt -> sessions[command.peer]?.let(::checkSession)
             is Command.Packet -> when (command.packet.type) {
                 PacketType.NoiseHandshake -> handshakePacket(command.packet)
@@ -233,8 +244,9 @@ class SessionManager(
 
     // --- who can be reached ------------------------------------------------------------------------------
 
-    private fun reach(links: Map<PeerId, LinkId>, reachable: Set<PeerId>) {
+    private fun reach(links: Map<PeerId, LinkId>, reachable: Set<PeerId>, outOfRange: Set<PeerId>) {
         this.reachable = reachable
+        this.outOfRange = outOfRange
         linkLimits.keys.retainAll { (link, _) -> link in links.values }
         answers.retain(links.values)
         for ((peer, link) in links) {
@@ -248,37 +260,76 @@ class SessionManager(
                 // not know it.
                 session.ownHandshake -> initiate(session)
                 before != null -> Unit
-                // First contact, or back after a loss, which removed the session (ADR-029). A message 1 of the peer can
-                // be here before this report of the link, so nothing is reset now.
-                self < peer -> initiateIfNeeded(session)
-                else -> timers.start(SessionTimer.Fallback(peer, session.generation), clock.nowMs() + fallbackMs)
+                // First contact, or back after a loss. A message 1 of the peer can be here before this report of the
+                // link, so nothing is reset now. A peer that sent nothing that opened since its link went may have
+                // restarted and lost the session we keep.
+                else -> {
+                    session.uncertain = session.transport != null && session.linkLostAtMs?.let { session.heardAtMs <= it } == true
+                    session.linkLostAtMs = null
+                    startOnLink(session)
+                }
             }
         }
         for (session in sessions.values.toList()) {
-            if (session.peer !in links) session.link = null
-            if (session.peer in reachable) session.reported = true else if (session.reported) remove(session)
+            if (session.peer !in links) {
+                // ADR-029: the loss of the last link ends a handshake that has no session yet; a session stays.
+                if (session.link != null && session.transport == null) {
+                    remove(session)
+                    continue
+                }
+                if (session.link != null) session.linkLostAtMs = clock.nowMs()
+                session.link = null
+            }
+            when {
+                session.transport == null || session.peer in reachable -> Unit
+                heardLately(session) -> keepWhileHeard(session)
+                else -> remove(session)
+            }
         }
         publishEstablished()
+    }
+
+    /** A Ready link to the peer: the lower `PeerId` starts at once, the other after [fallbackMs] (ADR-029). */
+    private fun startOnLink(session: PeerSession) {
+        if (self < session.peer) {
+            initiateIfNeeded(session)
+        } else {
+            timers.start(SessionTimer.Fallback(session.peer, session.generation), clock.nowMs() + fallbackMs)
+        }
     }
 
     /** [SessionLayer.doubt]. A peer with a link of its own starts a handshake itself when it restarts (ADR-029). */
     private fun checkSession(session: PeerSession) {
         val now = clock.nowMs()
-        if (session.transport == null || session.link != null || session.ownHandshake || session.peer !in reachable) return
+        if (session.transport == null || session.link != null || session.ownHandshake || !mayReach(session)) return
         if (now - session.heardAtMs < HEARD_LATELY_MS) return
         if (session.doubtedAtMs?.let { now - it < DOUBT_SPACING_MS } == true) return
         session.doubtedAtMs = now
         initiate(session)
     }
 
-    /**
-     * The peer made a session but the directory still does not show it as reachable, so it would never say that the
-     * peer is gone. Traffic does not help: every phone that takes part announces itself within this time.
-     */
+    /** [UNREPORTED_MS] after the last authenticated packet of a peer that neither a link nor the directory shows. */
     private fun unreported(session: PeerSession) {
-        if (session.reported) return
+        if (session.peer in reachable) return
+        if (heardLately(session)) return keepWhileHeard(session)
         remove(session)
         publishEstablished()
+    }
+
+    /**
+     * An authenticated packet of the peer (one that opened in its session, or the handshake that made it) came within
+     * [UNREPORTED_MS]: until the mesh has its directory (M3 step 3.4) the peer counts as reachable over relays, also
+     * when the directory says out of range. A claimed sender alone never counts.
+     */
+    private fun heardLately(session: PeerSession): Boolean =
+        session.transport != null && clock.nowMs() - session.heardAtMs < UNREPORTED_MS
+
+    /** Worth a handshake: a link, the directory shows the peer, it was heard lately, or the directory does not know it. */
+    private fun mayReach(session: PeerSession): Boolean = session.peer !in outOfRange || heardLately(session)
+
+    /** Ends the session [UNREPORTED_MS] after its last authenticated packet unless the directory shows the peer again. */
+    private fun keepWhileHeard(session: PeerSession) {
+        timers.start(SessionTimer.Unreported(session.peer, session.generation), session.heardAtMs + UNREPORTED_MS)
     }
 
     private fun remove(session: PeerSession) {
@@ -292,7 +343,7 @@ class SessionManager(
         timers.cancel(SessionTimer.Unreported(peer, generation))
     }
 
-    private fun newSession(peer: PeerId) = PeerSession(peer, ++lastGeneration).also { it.reported = peer in reachable }
+    private fun newSession(peer: PeerId) = PeerSession(peer, ++lastGeneration)
 
     /** False = no place for another stranger: every one there has a session or a handshake that waits. */
     private fun makeRoom(): Boolean {
@@ -307,13 +358,13 @@ class SessionManager(
     // --- handshake ---------------------------------------------------------------------------------------
 
     private fun initiateIfNeeded(session: PeerSession) {
-        if (session.peer in reachable && !session.ownHandshake && (handshakeNeeded(session) || session.uncertain)) initiate(session)
+        if (mayReach(session) && !session.ownHandshake && (handshakeNeeded(session) || session.uncertain)) initiate(session)
     }
 
     /** Over hops nothing starts by itself: a handshake costs three packets on every hop. */
     private fun send(command: Command.Send): SessionSendResult {
         val result = seal(command.to, command.inner)
-        if (result == SessionSendResult.NoSession && command.to in reachable) {
+        if (result == SessionSendResult.NoSession && command.to !in outOfRange) {
             val session = sessions.getOrPut(command.to) { newSession(command.to) }
             session.wanted = true
             // With a link, its own rules start the handshake.
@@ -549,9 +600,7 @@ class SessionManager(
         session.establishedAtMs = clock.nowMs()
         session.heardAtMs = clock.nowMs()
         session.wanted = false
-        if (!session.reported) {
-            timers.start(SessionTimer.Unreported(session.peer, session.generation), clock.nowMs() + UNREPORTED_MS)
-        }
+        if (session.peer !in reachable) keepWhileHeard(session)
         countersFlow.update { it.copy(handshakesCompleted = it.handshakesCompleted + 1) }
         capabilitiesFlow.update { all ->
             (if (all.size < MAX_CAPABILITIES) all else all.filterKeys(sessions::containsKey)) + (peer.peer to peer.capabilities)

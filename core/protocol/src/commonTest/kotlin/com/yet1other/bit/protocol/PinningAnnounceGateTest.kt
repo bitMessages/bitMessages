@@ -3,6 +3,7 @@ package com.yet1other.bit.protocol
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -57,7 +58,8 @@ class PinningAnnounceGateTest {
 
         p.ma.links.value = emptyMap()
         runCurrent()
-        assertFalse(gate.hasSession(p.mb.self), "the last link is gone")
+        advanceTimeBy(SessionManager.UNREPORTED_MS + 1)
+        assertFalse(gate.hasSession(p.mb.self), "the last link is gone and nothing came for 3 min")
     }
 
     @Test
@@ -86,6 +88,7 @@ class PinningAnnounceGateTest {
         assertTrue(gate.accept(PeerId(1), key(99), key(99)), "the oldest pins went")
         p.ma.links.value = emptyMap()
         runCurrent()
+        advanceTimeBy(SessionManager.UNREPORTED_MS + 1)
         assertEquals(null, p.a.establishedPeer(b.peer))
         assertFalse(gate.accept(b.peer, b.noiseKey, key(99)), "the pin of the session peer outlived the flood")
     }

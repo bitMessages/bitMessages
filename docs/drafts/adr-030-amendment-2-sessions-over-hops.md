@@ -17,12 +17,19 @@ Status: **Draft** (2026-12-13, M3 step 3.5) · makes "Handshakes over several ho
 4. **Entries.** At most 256 peers that are strangers: no link, not written to by the user. A new one takes the
    place of the oldest without a session or a pending handshake; if there is none, it is refused. Messages 2, 3 and
    transport packets never make an entry.
-5. **When a session ends.** When the peer directory says that the peer is out of range, not when its last link goes.
-   A session with a peer that the directory does not show as reachable (never heard of, or heard and gone) ends 3
-   minutes after it was made, whatever traffic it carries: a phone that takes part announces itself within that time.
-   A session is never "nearby": that comes only from a Ready link to the peer.
-6. **When a handshake starts.** With a Ready link: as before (the lower `PeerId` at once, the other after 5 s). With a
-   path over hops only: when there is something to send, at once from either side; the yield rule of §4.2 decides.
+5. **When a session ends** (Ruslan, 2026-12-15). Out of range means no path at all, never just "no link". Until the mesh
+   has its directory (M3 step 3.4) a peer counts as reachable over relays for 3 minutes after its last authenticated
+   packet: one that opened in its session, or the handshake that made it. A claimed sender alone never counts. So a
+   session ends when neither a Ready link nor the directory shows the peer and nothing of it opened for 3 minutes. The
+   loss of the last link ends a handshake that has no session yet (ADR-029), not a session. The one-hop directory names
+   only peers with a Ready link: it cannot tell "no path" from a path over relays. A session is never "nearby": that
+   comes only from a Ready link to the peer.
+6. **When a handshake starts.** With a Ready link: as before (the lower `PeerId` at once, the other after 5 s). A link
+   that comes back after the peer sent nothing that opened since its last link went: a handshake beside the session (the
+   peer may have restarted). Over hops only: when there is something to send, at once from either side, to any peer
+   the directory does not call out of range (or heard within the 3 minutes); the yield rule of §4.2 decides.
+   Keys whose message 3 was never confirmed stay, to open only, after a timeout or a newer attempt; a packet that opens
+   under them makes them the session, and a new handshake follows to make sure.
 7. **A peer that lost our session without our knowledge** (it restarted behind relays, or lost us while we still heard
    it) cannot tell us: an unreadable packet changes nothing. So a missed DELIVERY_ACK from a peer without a link of its
    own starts a handshake beside the session, at most once per minute. The session stays in use until it completes.

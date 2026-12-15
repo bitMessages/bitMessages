@@ -250,6 +250,8 @@ internal fun TestScope.sessionPair(
     capabilitiesB: PeerCapabilities = PeerCapabilities.SUPPORTED,
     linked: Boolean = true,
     knownB: (PeerId) -> Boolean = { false },
+    /** The peer directory of each side; the fake one ([FakeMesh.reachability]) unless a test gives the production one. */
+    directory: (FakeMesh) -> PeerDirectory = { it.directory },
     before: (FakeMesh, FakeMesh) -> Unit = { _, _ -> },
 ): SessionPair {
     val clock = MonotonicClock { testScheduler.currentTime }
@@ -261,13 +263,13 @@ internal fun TestScope.sessionPair(
     mb.other = ma
     for (mesh in listOf(ma, mb)) mesh.onNonceReuse = { launch { fail("a key and nonce sealed twice") } }
     before(ma, mb)
-    val sa = SessionManager(a, ma, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA, directory = ma.directory, linkSender = LinkSender(ma::sendVia))
+    val sa = SessionManager(a, ma, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA, directory = directory(ma), linkSender = LinkSender(ma::sendVia))
     var runB: Job? = null
     val newB = {
         runB?.cancel()
         val job = Job(backgroundScope.coroutineContext[Job]).also { runB = it }
         val scope = CoroutineScope(backgroundScope.coroutineContext + job)
-        SessionManager(b, mb, scope, clock, { X25519.generate() }, fallbackMs, capabilitiesB, knownB, mb.directory, LinkSender(mb::sendVia))
+        SessionManager(b, mb, scope, clock, { X25519.generate() }, fallbackMs, capabilitiesB, knownB, directory(mb), LinkSender(mb::sendVia))
             .also { scope.clearSharedCipherAfterFailedOpens(it) }
     }
     val sb = newB()

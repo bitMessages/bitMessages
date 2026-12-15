@@ -126,7 +126,7 @@ class DefaultMessaging(
     private val ownerDispatcher: () -> CoroutineDispatcher = { Dispatchers.Default.limitedParallelism(1) },
     /** Who can be reached. From the links alone until the mesh has its directory (M3 step 3.4). */
     private val directories: (MeshRouter, CoroutineScope) -> PeerDirectory = { mesh, owner ->
-        LinkPeerDirectory(mesh.neighborLinks, owner, wall::nowEpochMs)
+        LinkPeerDirectory(mesh.neighborLinks, owner)
     },
 ) : Messaging, MeshRuntime {
 
