@@ -35,14 +35,14 @@ private fun ChatMessage.toItem(chat: ChatSummary) = OutboxComponent.Item(
 )
 
 /**
- * On its way: Sending. On the next phone: waiting for the recipient's. Otherwise out of range, or in range and waiting
- * for the next try (backoff, no hop ack).
+ * On its way: Sending. On the next phone: waiting for the recipient's. Queued with no path (the peer is not nearby,
+ * so no Established session over a Ready link): out of range. Queued while nearby: in range, not sent yet.
  */
 private fun reasonFor(status: DeliveryStatus?, nearby: Boolean): Reason = when {
     status == DeliveryStatus.Sending -> Reason.Sending
     status == DeliveryStatus.Sent -> Reason.WaitingForRecipient
     !nearby -> Reason.PeerOutOfRange(since = null)
-    else -> Reason.NextTry
+    else -> Reason.InRangeNotSent
 }
 
 /** The identity colour from the peer code, as in Chats and the chat header. */

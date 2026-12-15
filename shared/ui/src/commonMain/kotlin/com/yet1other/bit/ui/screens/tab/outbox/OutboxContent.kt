@@ -76,7 +76,7 @@ import com.yet1other.bit.resources.outbox_partly_delivered
 import com.yet1other.bit.resources.outbox_photo
 import com.yet1other.bit.resources.outbox_photo_label
 import com.yet1other.bit.resources.outbox_reason_delivered
-import com.yet1other.bit.resources.outbox_reason_next_try
+import com.yet1other.bit.resources.outbox_reason_in_range_not_sent
 import com.yet1other.bit.resources.outbox_reason_no_peers
 import com.yet1other.bit.resources.outbox_reason_not_delivered
 import com.yet1other.bit.resources.outbox_reason_out_of_range
@@ -373,7 +373,7 @@ private fun Reason.text(name: String): String = when (this) {
             ?: stringResource(Res.string.outbox_reason_out_of_range_now)
     Reason.Sending -> stringResource(Res.string.outbox_reason_sending)
     Reason.WaitingForRecipient -> stringResource(Res.string.outbox_reason_waiting_recipient)
-    Reason.NextTry -> stringResource(Res.string.outbox_reason_next_try)
+    Reason.InRangeNotSent -> stringResource(Res.string.outbox_reason_in_range_not_sent)
     is Reason.NoPeersNearby -> stringResource(Res.string.outbox_reason_no_peers, since)
     Reason.WaitsUntilNearby -> stringResource(Res.string.outbox_reason_photo, name)
     is Reason.DeliveredTo -> stringResource(Res.string.outbox_reason_delivered, delivered, members)
@@ -384,13 +384,14 @@ private fun Reason.text(name: String): String = when (this) {
 
 /**
  * link_off out of range, radar while nobody is near, group for members, the Sending status icon on the way, the Sent
- * one while the recipient's phone has not confirmed it, schedule before the next try; a failed card shows error instead.
+ * one while the recipient's phone has not confirmed it, schedule while it waits in range; a failed card shows error
+ * instead.
  */
 private fun Reason.icon(): DrawableResource = when (this) {
     is Reason.PeerOutOfRange -> Res.drawable.ic_link_off
     Reason.Sending -> Res.drawable.ic_status_sending
     Reason.WaitingForRecipient -> Res.drawable.ic_status_sent
-    Reason.NextTry -> Res.drawable.ic_schedule
+    Reason.InRangeNotSent -> Res.drawable.ic_schedule
     is Reason.NoPeersNearby, Reason.WaitsUntilNearby -> Res.drawable.ic_radar
     is Reason.DeliveredTo, is Reason.WaitingForMembers -> Res.drawable.ic_group
     Reason.TimeLimitEnded, is Reason.NotDeliveredTo -> Res.drawable.ic_error

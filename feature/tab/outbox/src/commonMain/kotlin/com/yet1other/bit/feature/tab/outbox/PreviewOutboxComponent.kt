@@ -134,7 +134,7 @@ class PreviewOutboxComponent(state: State = State.Normal) : OutboxComponent {
                     ),
                     item(
                         "02", SAM, "91C0", 1, Preview.Text("Reply when you are back in range"),
-                        Reason.NextTry, timeLeft = null,
+                        Reason.InRangeNotSent, timeLeft = null,
                     ),
                     item(
                         "03", MARIAM, "C7E1", 7, Preview.Text("See you at the north gate at 18:00"),

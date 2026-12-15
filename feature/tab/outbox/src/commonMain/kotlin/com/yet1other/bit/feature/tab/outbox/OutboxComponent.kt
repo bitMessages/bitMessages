@@ -72,8 +72,12 @@ interface OutboxComponent {
          */
         data object WaitingForRecipient : Reason
 
-        /** "Waiting for the next try": the peer is in range, the last try got no answer. */
-        data object NextTry : Reason
+        /**
+         * "Peer in range, not sent yet": Queued while the peer is nearby (an Established session over a Ready link).
+         * It was just queued, waits out a backoff, or got no hop ack; it promises no next try. With no path at all the
+         * peer is not nearby, and the reason is [PeerOutOfRange].
+         */
+        data object InRangeNotSent : Reason
 
         /** "No peers nearby since 14:40". */
         data class NoPeersNearby(val since: String) : Reason

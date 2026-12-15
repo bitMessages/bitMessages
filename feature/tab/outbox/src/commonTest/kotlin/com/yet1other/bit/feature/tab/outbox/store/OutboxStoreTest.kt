@@ -140,7 +140,7 @@ class OutboxStoreTest {
         assertNull(a.timeLeft)
         assertNull(a.progress)
         assertFalse(a.failed)
-        assertEquals(Reason.NextTry, b.reason)
+        assertEquals(Reason.InRangeNotSent, b.reason)
         assertEquals(Reason.Sending, c.reason)
         assertEquals(Reason.WaitingForRecipient, d.reason)
     }
@@ -152,7 +152,7 @@ class OutboxStoreTest {
         assertEquals(Reason.PeerOutOfRange(since = null), model().items.single().reason)
 
         chats.value = listOf(chat(1, "3F2A", nearby = true))
-        assertEquals(Reason.NextTry, model().items.single().reason)
+        assertEquals(Reason.InRangeNotSent, model().items.single().reason)
 
         messagesOf(ChatId(1)).value = listOf(own("a", DeliveryStatus.Sending, 1))
         assertEquals(Reason.Sending, model().items.single().reason)
@@ -163,7 +163,7 @@ class OutboxStoreTest {
 
         // …and without a delivery ack in 30 s it is Queued again (§4.3): the same card, still there.
         messagesOf(ChatId(1)).value = listOf(own("a", DeliveryStatus.Queued, 1))
-        assertEquals(Reason.NextTry, model().items.single().reason)
+        assertEquals(Reason.InRangeNotSent, model().items.single().reason)
 
         // Only the recipient's confirmation ends it.
         messagesOf(ChatId(1)).value = listOf(own("a", DeliveryStatus.Delivered, 1))
