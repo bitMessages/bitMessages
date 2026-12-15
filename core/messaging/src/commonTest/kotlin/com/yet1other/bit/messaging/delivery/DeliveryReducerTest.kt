@@ -222,6 +222,21 @@ class DeliveryReducerTest {
     }
 
     @Test
+    fun retryTimesGrowWithTheRelaysOnTheRouteUpToTheirCaps() {
+        // 3.6: end-to-end timeout 30 s + 10 s per relay, at most 120 s; backoff + 10 s per relay, at most 5 min.
+        assertEquals(listOf(30_000L, 40_000L, 100_000L, 120_000L, 120_000L), listOf(0, 1, 7, 9, 50).map(DeliveryLimits::ackTimeoutMs))
+        assertEquals(listOf(5_000L, 15_000L, 75_000L, 130_000L, 300_000L), listOf(0, 1, 7).map { DeliveryLimits.retryMs(1, it) } + DeliveryLimits.retryMs(3, 7) + DeliveryLimits.retryMs(3, 30))
+        assertEquals(300_000L, DeliveryLimits.retryMs(4, 7))
+
+        val r = run().on(DeliveryEvent.Reachable(setOf(sam), relays = mapOf(sam to 7)), DeliveryEvent.Enqueued(id(1), sam))
+        r.on(DeliveryEvent.Transmitted(id(1), SessionSendResult.Sent(listOf(7), linkA, 3, direct = false)), DeliveryEvent.Written(7)).take()
+        r.on(DeliveryEvent.HopAcked(listOf(7), epoch = 0))
+        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.AckTimeout(id(1)), 100_000) in r.take(), "7 relays")
+        r.on(DeliveryEvent.Timer(DeliveryTimer.AckTimeout(id(1))))
+        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.Retry(id(1)), 75_000) in r.take(), "first backoff, 7 relays")
+    }
+
+    @Test
     fun theTimerStartsWhenTheLastPacketLeavesTheQueue() {
         val r = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(1), sam))
         r.on(DeliveryEvent.Transmitted(id(1), sent(1, 2, 3))).take()

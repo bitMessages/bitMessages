@@ -67,6 +67,8 @@ data class DeliveryState(
     /** Insertion order = enqueue order, so the window sends the oldest first. */
     val entries: Map<MessageId, Delivery> = emptyMap(),
     val reachable: Set<PeerId> = emptySet(),
+    /** Relays on the route to each peer, as the directory shows it; a peer not in it counts as 0. */
+    val relays: Map<PeerId, Int> = emptyMap(),
     val unexpectedEvents: Long = 0,
     val requeuedOnLinkDrop: Long = 0,
     val hopAckTimeouts: Long = 0,
@@ -237,7 +239,8 @@ sealed interface DeliveryEvent {
 
     /** The message and its Outbox entry are committed. */
     data class Enqueued(val id: MessageId, val to: PeerId) : DeliveryEvent
-    data class Reachable(val peers: Set<PeerId>) : DeliveryEvent
+    /** [relays]: relays on the route to each of [peers] that the directory shows over hops (the retry times grow). */
+    data class Reachable(val peers: Set<PeerId>, val relays: Map<PeerId, Int> = emptyMap()) : DeliveryEvent
     data class Transmitted(val id: MessageId, val result: SessionSendResult) : DeliveryEvent
 
     /**
@@ -316,13 +319,22 @@ object DeliveryLimits {
     const val ACK_TIMEOUT_MS = 30_000L
     const val BACKPRESSURE_RETRY_MS = 1_000L
 
-    /** Architecture §8.2: 5 s, 15 s, 60 s, then 5 min. */
-    fun retryMs(attempts: Int): Long = when (attempts) {
-        0, 1 -> 5_000L
-        2 -> 15_000L
-        3 -> 60_000L
-        else -> 300_000L
-    }
+    /** Per relay on the route, added to the end-to-end timeout and to the backoff (3.6). */
+    const val PER_RELAY_MS = 10_000L
+
+    /** The end-to-end timeout with [relays] on the route: 30 s + 10 s per relay, at most 120 s. */
+    const val MAX_ACK_TIMEOUT_MS = 120_000L
+    fun ackTimeoutMs(relays: Int): Long = (ACK_TIMEOUT_MS + PER_RELAY_MS * relays.coerceAtLeast(0)).coerceAtMost(MAX_ACK_TIMEOUT_MS)
+
+    /** Architecture §8.2: 5 s, 15 s, 60 s, then 5 min; plus 10 s per relay on the route (3.6), the 5 min cap kept. */
+    fun retryMs(attempts: Int, relays: Int = 0): Long = (
+        when (attempts) {
+            0, 1 -> 5_000L
+            2 -> 15_000L
+            3 -> 60_000L
+            else -> 300_000L
+        } + PER_RELAY_MS * relays.coerceAtLeast(0)
+    ).coerceAtMost(300_000L)
 }
 
 class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
@@ -377,7 +389,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
 
     private fun reachable(state: DeliveryState, event: DeliveryEvent.Reachable, effects: MutableList<DeliveryEffect>): DeliveryState {
         val changed = (state.reachable - event.peers) + (event.peers - state.reachable)
-        val next = state.copy(reachable = event.peers)
+        val next = state.copy(reachable = event.peers, relays = event.relays)
         return changed.fold(next) { s, peer -> settle(s, peer, effects, releaseHeld = true) }
     }
 
@@ -407,7 +419,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
             }
             SessionSendResult.NoRoute, SessionSendResult.NoSession -> {
                 effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Queued)
-                effects += DeliveryEffect.StartTimer(DeliveryTimer.Retry(entry.id), DeliveryLimits.retryMs(entry.attempts))
+                effects += DeliveryEffect.StartTimer(DeliveryTimer.Retry(entry.id), DeliveryLimits.retryMs(entry.attempts, state.relaysTo(entry.to)))
                 state.put(entry.copy(status = DeliveryStatus.Queued, transmitting = false, held = true))
             }
         }
@@ -432,7 +444,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
             next = if (left.isEmpty()) {
                 effects += DeliveryEffect.CancelTimer(DeliveryTimer.HopAckTimeout(entry.id))
                 effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Sent)
-                effects += DeliveryEffect.StartTimer(DeliveryTimer.AckTimeout(entry.id), DeliveryLimits.ACK_TIMEOUT_MS)
+                effects += DeliveryEffect.StartTimer(DeliveryTimer.AckTimeout(entry.id), DeliveryLimits.ackTimeoutMs(state.relaysTo(entry.to)))
                 next.put(entry.copy(status = DeliveryStatus.Sent, link = null, links = emptySet(), unacked = emptySet(), unwritten = emptySet(), hopTimeouts = 0))
             } else {
                 next.put(entry.copy(unacked = left))
@@ -546,7 +558,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
                 if (entry.to !in state.reachable) return state.put(queued)
                 effects += DeliveryEffect.Doubt(entry.to)
                 val timeouts = entry.ackTimeouts + 1
-                effects += DeliveryEffect.StartTimer(DeliveryTimer.Retry(entry.id), DeliveryLimits.retryMs(timeouts))
+                effects += DeliveryEffect.StartTimer(DeliveryTimer.Retry(entry.id), DeliveryLimits.retryMs(timeouts, state.relaysTo(entry.to)))
                 settle(state.put(queued.copy(held = true, ackTimeouts = timeouts, overdue = true)), entry.to, effects)
             }
             is DeliveryTimer.Retry -> {
@@ -619,6 +631,8 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
     }
 
     private fun DeliveryState.put(entry: Delivery) = copy(entries = entries + (entry.id to entry))
+
+    private fun DeliveryState.relaysTo(peer: PeerId): Int = relays[peer] ?: 0
 
     private fun DeliveryState.peers(): Set<PeerId> = entries.values.map { it.to }.toSet()
 }

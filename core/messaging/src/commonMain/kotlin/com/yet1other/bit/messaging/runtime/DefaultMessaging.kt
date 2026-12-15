@@ -20,6 +20,7 @@ import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshRouterFactory
 import com.yet1other.bit.mesh.PeerDirectory
+import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.isReachable
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
@@ -324,10 +325,11 @@ class DefaultMessaging(
         // as long as it is heard.
         scope.launch {
             combine(session.established, directory.reachability) { established, all ->
-                established + all.filterValues { it.isReachable }.keys
-            }.collect { now ->
+                val relays = all.mapNotNull { (peer, how) -> (how as? Reachability.ViaHops)?.let { peer to it.relays } }.toMap()
+                (established + all.filterValues { it.isReachable }.keys) to relays
+            }.collect { (now, relays) ->
                 reachable.value = now
-                delivery.offer(DeliveryEvent.Reachable(now))
+                delivery.offer(DeliveryEvent.Reachable(now, relays))
             }
         }
         // A session alone does not prove that the peer is near: it can be made over relays.
