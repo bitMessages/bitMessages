@@ -242,6 +242,7 @@ class DeliveryReducerTest {
             assertEquals(
                 listOf(
                     DeliveryEffect.Persist(id(1), DeliveryStatus.Queued),
+                    DeliveryEffect.Doubt(sam), // the session layer decides whether a handshake goes beside the session
                     DeliveryEffect.StartTimer(DeliveryTimer.Retry(id(1)), wait),
                 ),
                 r.take(),
@@ -343,7 +344,7 @@ class DeliveryReducerTest {
                         later += now + 100 to DeliveryEvent.HopAcked(listOf(sent))
                         if (effect.id == text && ++textSends == 2) later += now + 1_000 to DeliveryEvent.Acked(listOf(text), sam)
                     }
-                    is DeliveryEffect.Persist -> Unit
+                    is DeliveryEffect.Persist, is DeliveryEffect.Doubt -> Unit
                 }
             }
         }
