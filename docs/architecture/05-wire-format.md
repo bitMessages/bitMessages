@@ -108,7 +108,7 @@ Inner payloads (first byte of the Noise plaintext; all TLV):
 | 0x09 | DELETE | eventId(16), targets (16 B each, 1..32) |
 | 0x0A | TYPING | state(1); direct link only, never stored or retried |
 | 0x10-0x12 | VERIFY_REQUEST, VERIFY_CONFIRM, VERIFY_REJECT | oneTimeValue(16) |
-| 0x20-0x25 | FILE_OFFER, FILE_ACCEPT, FILE_DECLINE, FILE_RESUME, FILE_COMPLETE, FILE_CANCEL | fileId, size, sha256, blurhash, fileKey, chunkSize, bitmap |
+| 0x20-0x25 | FILE_OFFER, FILE_ACCEPT, FILE_DECLINE, FILE_RESUME, FILE_COMPLETE, FILE_CANCEL | fileId, size, sha256, blurhash, fileKey, chunkSize, bitmap; FILE_OFFER of media kind `audio` also codec(1): 1 = AAC-LC in MPEG-4, others reserved ([ADR-040](adr/040-voice-note-format.md)) |
 | 0x30-0x33 | GROUP_INVITE, GROUP_KEY_UPDATE, SYNC_INVENTORY, SYNC_DATA | signed roster, epoch key, ids, ciphertexts |
 
 ## 5.6 Fragmentation
