@@ -2,6 +2,7 @@ package com.yet1other.bit.protocol
 
 import com.yet1other.bit.common.Log
 import com.yet1other.bit.common.state.MonotonicClock
+import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.Timers
 import com.yet1other.bit.crypto.HandshakeResult
 import com.yet1other.bit.crypto.HandshakeStep
@@ -63,6 +64,11 @@ class SessionManager(
     directory: PeerDirectory = LinkPeerDirectory(mesh.neighborLinks, scope),
     /** Answers to handshake requests, on the link the request came in on. */
     private val linkSender: LinkSender = LinkSender { to, type, payload, padded, via -> mesh.sendDirected(to, type, payload, padded, via) },
+    /**
+     * Spreads the repeats and retries by up to 25 % each way, so that phones that start together do not resend in step
+     * (review 3.5 finding 5). [NO_JITTER] = the exact times, for tests; [DefaultSessionLayerFactory] passes the CSPRNG.
+     */
+    private val random: RandomBytes = NO_JITTER,
 ) : SessionLayer {
 
     private val self = PeerId.of(identity.peerId)
@@ -294,7 +300,7 @@ class SessionManager(
         if (self < session.peer) {
             initiateIfNeeded(session)
         } else {
-            timers.start(SessionTimer.Fallback(session.peer, session.generation), clock.nowMs() + fallbackMs)
+            timers.start(SessionTimer.Fallback(session.peer, session.generation), clock.nowMs() + spread(fallbackMs))
         }
     }
 
@@ -373,6 +379,13 @@ class SessionManager(
         return result
     }
 
+    /** [ms] ± 25 %, uniform; the exact value for [NO_JITTER]. */
+    private fun spread(ms: Long): Long {
+        val bytes = random.next(2)
+        val offset = (bytes[0].toInt() shl 8) or (bytes[1].toInt() and 0xFF) // -32 768..32 767
+        return ms + ms * offset / (4 * 32_768)
+    }
+
     private fun handshakeNeeded(session: PeerSession): Boolean =
         session.transport?.let { rekeyDue(session, it) } ?: true
 
@@ -395,7 +408,7 @@ class SessionManager(
     private fun scheduleMessage1(session: PeerSession) {
         val initiating = session.initiating ?: return
         val afterMs = MESSAGE_1_REPEATS_MS.getOrNull(initiating.repeats) ?: return
-        timers.start(SessionTimer.Message1(session.peer, session.generation), initiating.startedAtMs + afterMs)
+        timers.start(SessionTimer.Message1(session.peer, session.generation), initiating.startedAtMs + spread(afterMs))
     }
 
     private fun repeatMessage1(session: PeerSession) {
@@ -526,7 +539,7 @@ class SessionManager(
     private fun sendMessage3(session: PeerSession) {
         val unconfirmed = session.unconfirmed ?: return
         sendHandshake(session.peer, STAGE_3, unconfirmed.message3)
-        timers.start(SessionTimer.Message3(session.peer, session.generation), clock.nowMs() + (MESSAGE_3_MS shl unconfirmed.sent++))
+        timers.start(SessionTimer.Message3(session.peer, session.generation), clock.nowMs() + spread(MESSAGE_3_MS shl unconfirmed.sent++))
     }
 
     private fun readMessage3(session: PeerSession, message: ByteArray, from: From) {
@@ -621,7 +634,7 @@ class SessionManager(
         session.failures++
         countFailure(identity = false)
         if (handshakeNeeded(session) || session.uncertain) {
-            session.retryAtMs = clock.nowMs() + retryMs(session.failures)
+            session.retryAtMs = clock.nowMs() + spread(retryMs(session.failures))
             timers.start(SessionTimer.Retry(session.peer, session.generation), session.retryAtMs)
         }
     }
@@ -744,6 +757,9 @@ class SessionManager(
 
         /** §4.2 */
         const val HANDSHAKE_TIMEOUT_MS = 20_000L
+
+        /** Zero bytes: [spread] keeps every time exact. */
+        val NO_JITTER = RandomBytes { ByteArray(it) }
         const val FALLBACK_MS = 5_000L
 
         /** ADR-030: message 1 again this long after the first time. */

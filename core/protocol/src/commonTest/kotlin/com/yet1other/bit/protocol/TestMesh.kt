@@ -3,6 +3,7 @@
 package com.yet1other.bit.protocol
 
 import com.yet1other.bit.common.state.MonotonicClock
+import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.crypto.ChaChaPoly
 import com.yet1other.bit.crypto.Ed25519
 import com.yet1other.bit.crypto.IdentityProof
@@ -252,6 +253,8 @@ internal fun TestScope.sessionPair(
     knownB: (PeerId) -> Boolean = { false },
     /** The peer directory of each side; the fake one ([FakeMesh.reachability]) unless a test gives the production one. */
     directory: (FakeMesh) -> PeerDirectory = { it.directory },
+    /** The random bytes of each manager; exact times unless a test spreads them. */
+    random: (FakeMesh) -> RandomBytes = { SessionManager.NO_JITTER },
     before: (FakeMesh, FakeMesh) -> Unit = { _, _ -> },
 ): SessionPair {
     val clock = MonotonicClock { testScheduler.currentTime }
@@ -263,13 +266,13 @@ internal fun TestScope.sessionPair(
     mb.other = ma
     for (mesh in listOf(ma, mb)) mesh.onNonceReuse = { launch { fail("a key and nonce sealed twice") } }
     before(ma, mb)
-    val sa = SessionManager(a, ma, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA, directory = directory(ma), linkSender = LinkSender(ma::sendVia))
+    val sa = SessionManager(a, ma, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA, directory = directory(ma), linkSender = LinkSender(ma::sendVia), random = random(ma))
     var runB: Job? = null
     val newB = {
         runB?.cancel()
         val job = Job(backgroundScope.coroutineContext[Job]).also { runB = it }
         val scope = CoroutineScope(backgroundScope.coroutineContext + job)
-        SessionManager(b, mb, scope, clock, { X25519.generate() }, fallbackMs, capabilitiesB, knownB, directory(mb), LinkSender(mb::sendVia))
+        SessionManager(b, mb, scope, clock, { X25519.generate() }, fallbackMs, capabilitiesB, knownB, directory(mb), LinkSender(mb::sendVia), random(mb))
             .also { scope.clearSharedCipherAfterFailedOpens(it) }
     }
     val sb = newB()
