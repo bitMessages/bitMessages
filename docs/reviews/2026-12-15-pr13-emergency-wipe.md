@@ -106,3 +106,34 @@ SQLDelight 2.4.1 native driver and SQLiter 1.3.3 were read from the Gradle cache
 - **app-engineer (data/database):** a graph-level stop for the iOS reset that `AppRoot.reset()` calls before
   `newGraph()`. It stops `DefaultIdentityRepository` and `DefaultLiveRepository` (cancels their scopes), then closes
   the `SqlDriver`, or fences it so that no new pool connection can open (finding 1).
+
+## Re-review of the fixes (2026-12-15, lead, head 9389ae2)
+Read from the diff: commits 6bc0bfb, fbcc1ff, e950276, 01d31fc and 6b167c8. CI is green on Android and iOS, and the
+iOS job runs `NativeDatabaseGateTest`. No local run.
+
+**Verdict: merge, once Ruslan confirms the Failed-screen behaviour (point 5). Findings 6-9 stay open as follow-ups
+before the combined device run.**
+
+1. **Finding 1, fixed.** `DatabaseGate` wraps every driver of a graph. After `seal()` no statement, query or transaction
+   reaches the inner driver, so its pool never opens a connection. `wrap()` also refuses new drivers. The order in
+   `pass()` (count, then check) and in `awaitIdle()` (seal, then wait for the count) is sound. Sealing instead of closing
+   is right: closing under an open transaction would crash. Such a transaction can still commit, but only to the
+   unlinked files its connection already holds, never to a new `app.db`. The native test is the review's case.
+   Residual (minor): old code that catches the `CancellationException` and retries in a loop would spin until the
+   process ends on iOS. Nothing found doing that, but `MeshRuntime.stop()` removes the case.
+2. **Findings 2 and 3, fixed with a stated gap.** The inbox is cancelled, events are filtered by the fence, and a
+   racing connect, scan or advert undoes itself. One segment of a racing write, and a CoreBluetooth central's later
+   events, can still reach the new generation as events for an unknown link. That is acceptable until
+   `MeshRuntime.stop()` (ADR-039).
+3. **Finding 4, fixed.** A lifecycle pause releases the hold, the button releases in `finally`, on focus loss and on
+   leaving the composition, and the test covers pause and resume.
+4. **Lead-owned files:** no new ones beyond the first round.
+5. **Finding 5, product decision for Ruslan.** Once a step fails, C11 cannot be left by Close, Cancel or back. The only
+   way out is a hold that finishes, and the wipe is retried at every launch. It is safe: nothing can be onboarded over
+   a marker, and nothing is erased without a hold. The cost: on a phone where a step keeps failing (a full disk, say),
+   the app shows only C11 until the wipe succeeds or the app is uninstalled. It also has to be decided whether
+   "Wipe did not finish" should say that.
+
+Open, not requested in this round: finding 6 (saved state after a resume, `F_FULLFSYNC` and folder fsync for the
+marker, the unchecked `mkdirs()`, the exported shortcut intent, `handle(intent)` after a rotation), and the
+voice-drafts folders for whichever of PR 11 and PR 13 merges second.
