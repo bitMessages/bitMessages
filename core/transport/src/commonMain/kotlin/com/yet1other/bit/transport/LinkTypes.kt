@@ -22,7 +22,11 @@ enum class Channel(val code: Int) {
     }
 }
 
-enum class TrafficClass { Control, Directed, Broadcast, Relay, Bulk }
+/**
+ * [Directed]: ours, to the neighbor on that link. [Flooded]: ours, for a peer the neighbor relays to; its own queue,
+ * so it never delays [Directed]. [Relay]: other phones' packets, last.
+ */
+enum class TrafficClass { Control, Directed, Broadcast, Flooded, Relay, Bulk }
 
 sealed interface SendResult {
     data object Queued : SendResult

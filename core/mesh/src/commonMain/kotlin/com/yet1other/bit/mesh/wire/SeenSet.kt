@@ -19,6 +19,11 @@ class SeenSet(
 
     val size: Int get() = seenAt.size
 
+    fun contains(sender: PeerId, packetId: PacketId, nowMs: Long): Boolean {
+        expire(nowMs)
+        return seenAt.containsKey(Key(sender.value, packetId.value))
+    }
+
     /** Records the pair; returns false if it was already seen (a duplicate to drop). */
     fun firstSeen(sender: PeerId, packetId: PacketId, nowMs: Long): Boolean {
         expire(nowMs)

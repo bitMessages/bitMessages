@@ -1,0 +1,281 @@
+package com.yet1other.bit.mesh
+
+import com.yet1other.bit.common.state.MonotonicClock
+import com.yet1other.bit.mesh.wire.MeshPacket
+import com.yet1other.bit.mesh.wire.PacketCodec
+import com.yet1other.bit.mesh.wire.PacketId
+import com.yet1other.bit.mesh.wire.PacketType
+import com.yet1other.bit.mesh.wire.SeenSet
+import com.yet1other.bit.transport.Channel
+import com.yet1other.bit.transport.HopAck
+import com.yet1other.bit.transport.LinkId
+import com.yet1other.bit.transport.LinkInfo
+import com.yet1other.bit.transport.LinkManager
+import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.transport.SendResult
+import com.yet1other.bit.transport.TrafficClass
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * What this phone spends on other phones' packets (tune). None of these times depends on how often phones scan:
+ * they run on links that are Ready. A route that comes back only after a scan gap is left to the end-to-end retry.
+ */
+data class RelayLimits(
+    /** New packets one neighbor may hand us to relay, whoever sent them: about what one GATT link carries. */
+    val perNeighbor: Rate = Rate(perSecond = 20, burst = 120),
+    /**
+     * The same per sender and neighbor. Per neighbor, because the sender of a directed packet is not authenticated: a
+     * neighbor that writes another phone's `PeerId` must not use up that phone's share on its own link.
+     */
+    val perSender: Rate = Rate(perSecond = 8, burst = 64),
+    /**
+     * Our own packets for peers that are not neighbors, which go on every link: handshakes (answers to a forged
+     * message 1 included) and the rest apart, so the one cannot use up the other. Together below [perSender], so the
+     * next relay takes them. A fragmented packet is taken whole.
+     */
+    val ownHandshakes: Rate = Rate(perSecond = 2, burst = 16),
+    val ownOther: Rate = Rate(perSecond = 6, burst = 48),
+    /** Sender shares remembered; past it the least recently used one starts full again. */
+    val maxSenders: Int = 512,
+    /** Forwards that wait for a hop ack; past it a packet is forwarded once, with no resend. */
+    val maxPending: Int = 256,
+    /** The same for the packets of one neighbor, so that eight of them always find a place. */
+    val maxPendingPerNeighbor: Int = 32,
+    /** A forward without a hop ack goes out again this long after its write, as our own packets do (ADR-028). */
+    val ackTimeoutMs: Long = 5_000,
+    val resends: Int = 2,
+) {
+    data class Rate(val perSecond: Int, val burst: Int)
+}
+
+/**
+ * Where a directed packet goes (ADR-020 B): only to the recipient if it is a Ready neighbor, otherwise to every Ready
+ * link; never to [except], the link it came from.
+ */
+internal fun route(ready: Collection<LinkInfo>, to: PeerId, except: (LinkInfo) -> Boolean = { false }): List<LinkInfo> {
+    val direct = ready.filter { it.neighborHint == to }
+    return if (direct.isEmpty()) ready.filterNot(except) else direct.filterNot(except).take(1)
+}
+
+/**
+ * Forwards directed packets of other phones (ADR-020 B). Only the `ttl` byte changes. Runs on the router's serial
+ * coroutine context, like the rest of its state.
+ *
+ * **Custody.** We hop-ack a packet (epoch 0) once at least one link queue took it, and every later copy of it. A
+ * packet that we refuse is neither acked nor remembered, so a resend or a copy on a shorter path gets another chance.
+ * A forward that no neighbor acks is sent again at most [RelayLimits.resends] times, on the route of that moment, but
+ * never on a link where a copy still waits to be written or had less than [RelayLimits.ackTimeoutMs] for its ack. The
+ * first ack from any neighbor ends it. The packet keeps its id, so a copy that did arrive is only a duplicate.
+ */
+internal class Relay(
+    private val self: PeerId,
+    private val links: LinkManager,
+    private val scope: CoroutineScope,
+    private val clock: MonotonicClock,
+    private val limits: RelayLimits,
+    private val count: (MeshCounters.() -> MeshCounters) -> Unit,
+    private val ackCustody: (LinkId, PacketId) -> Unit,
+) {
+    /** Apart from the seen-set of packets for us: strangers' traffic cannot push our entries out. */
+    private val seen = SeenSet()
+
+    /** By the neighbor's LINK_HELLO name, not by link: a reconnect goes on with the share it left. */
+    private val neighborShares = HashMap<PeerId?, TokenBucket>()
+    private val senderShares = LinkedHashMap<Pair<PeerId?, PeerId>, TokenBucket>() // least recently used first
+
+    /** By packet id; a list, because two senders can use one id (a forgery). In the order they came. */
+    private val pending = HashMap<Long, MutableList<Forward>>()
+
+    /** For tests: how many neighbor shares, sender shares and waiting forwards are kept. */
+    internal val sizes: Triple<Int, Int, Int> get() = Triple(neighborShares.size, senderShares.size, pending.values.sumOf { it.size })
+
+    private class Forward(val packet: MeshPacket, val frame: ByteArray, val ingress: LinkId, val from: PeerId?) {
+        var sentOn: Set<LinkId> = emptySet()
+
+        /** The copies on the way: when each link's write ended, or null while the copy waits in the link queue. */
+        val copies = MutableStateFlow<Map<LinkId, Long?>>(emptyMap())
+        var watch: Job? = null
+    }
+
+    fun onPacket(packet: MeshPacket, bytes: ByteArray, ingress: LinkId) {
+        val now = clock.nowMs()
+        if (packet.type == PacketType.FileChunk) return count { copy(relayFileDrops = relayFileDrops + 1) }
+        if (packet.sender == self || seen.contains(packet.sender, packet.packetId, now)) {
+            ackCustody(ingress, packet.packetId)
+            return count { copy(relayDuplicateDrops = relayDuplicateDrops + 1) }
+        }
+        if (packet.hops >= packet.initialTtl) return count { copy(relayTtlDrops = relayTtlDrops + 1) }
+        val frame = bytes.copyOf()
+        frame[PacketCodec.TTL_OFFSET] = ((packet.initialTtl shl 4) or (packet.hops + 1)).toByte()
+        val forward = Forward(packet, frame, ingress, links.links.value[ingress]?.neighborHint)
+        val targets = targets(forward)
+        if (packet.hops + 1 == packet.initialTtl && targets.none { it.neighborHint == packet.recipient }) {
+            // Our neighbors could only drop it.
+            return count { copy(relayTtlDrops = relayTtlDrops + 1) }
+        }
+        if (targets.isEmpty()) return count { copy(relayNoRouteDrops = relayNoRouteDrops + 1) }
+        // The sender first: a sender over its share does not use up the neighbor's, which others come through too.
+        if (!senderShare(forward.from, packet.sender, now).take(now)) {
+            return count { copy(relaySenderLimitDrops = relaySenderLimitDrops + 1) }
+        }
+        if (!neighborShares.getOrPut(forward.from) { TokenBucket(limits.perNeighbor, now) }.take(now)) {
+            return count { copy(relayNeighborLimitDrops = relayNeighborLimitDrops + 1) }
+        }
+        if (!send(forward, targets)) return count { copy(relayQueueDrops = relayQueueDrops + 1) }
+        seen.firstSeen(packet.sender, packet.packetId, now)
+        ackCustody(ingress, packet.packetId)
+        count { copy(relayedPackets = relayedPackets + 1) }
+        if (awaitsAck(packet, targets) && hasPendingRoom(forward.from)) {
+            pending.getOrPut(packet.packetId.value) { mutableListOf() } += forward
+            forward.watch = scope.launch { watch(forward) }
+        }
+    }
+
+    private fun hasPendingRoom(from: PeerId?): Boolean {
+        val all = pending.values.flatten()
+        return all.size < limits.maxPending && all.count { it.from == from } < limits.maxPendingPerNeighbor
+    }
+
+    private fun over(forward: Forward) {
+        val id = forward.packet.packetId.value
+        val sameId = pending[id] ?: return
+        sameId.remove(forward)
+        if (sameId.isEmpty()) pending.remove(id)
+    }
+
+    /** An ack names no sender: with two packets of one id on that link, each ack ends one, the older first. */
+    fun onHopAck(ack: HopAck) {
+        for (id in ack.packetIds) {
+            val forward = pending[id]?.firstOrNull { ack.link in it.sentOn } ?: continue
+            over(forward)
+            forward.watch?.cancel()
+        }
+    }
+
+    /** Forgets the shares of neighbors that are gone, once they are full again: a new one would be the same. */
+    fun onLinks(ready: Collection<LinkInfo>) {
+        val now = clock.nowMs()
+        val here = ready.map { it.neighborHint }.toSet()
+        neighborShares.entries.retainAll { it.key in here || !it.value.isFull(now) }
+        senderShares.entries.retainAll { it.key.first in here || !it.value.isFull(now) }
+    }
+
+    /** The neighbor it came from is excluded by name too: it may have another link, or a new one by a resend. */
+    private fun targets(forward: Forward): List<LinkInfo> =
+        route(links.links.value.values, forward.packet.recipient!!) { it.id == forward.ingress || it.neighborHint == forward.from }
+
+    /** True if at least one link queue took it. */
+    private fun send(forward: Forward, targets: List<LinkInfo>): Boolean {
+        // Listed before the send: the write can end at once.
+        val taken = targets.filter { link ->
+            forward.copies.update { it + (link.id to null) }
+            val result = links.send(link.id, Channel.Mesh, forward.frame, TrafficClass.Relay) {
+                forward.copies.update { it + (link.id to clock.nowMs()) }
+            }
+            if (result != SendResult.Queued) forward.copies.update { it - link.id }
+            result == SendResult.Queued
+        }
+        if (taken.isEmpty()) return false
+        forward.sentOn += taken.map { it.id }
+        count { copy(relayedFrames = relayedFrames + taken.size) }
+        return true
+    }
+
+    /** The recipient acks only what its session opens, so never a handshake; a relay acks every packet it takes. */
+    private fun awaitsAck(packet: MeshPacket, targets: List<LinkInfo>): Boolean =
+        packet.type == PacketType.NoiseTransport || packet.type == PacketType.Fragment ||
+            targets.none { it.neighborHint == packet.recipient }
+
+    private suspend fun watch(forward: Forward) {
+        repeat(limits.resends) {
+            awaitAckTime(forward)
+            val now = clock.nowMs()
+            // What is left are copies whose ack may still come; the others are over.
+            forward.copies.update { it.filterValues { writtenAt -> writtenAt == null || now - writtenAt < limits.ackTimeoutMs } }
+            val targets = targets(forward).filter { it.id !in forward.copies.value }
+            if (targets.isNotEmpty() && send(forward, targets)) {
+                count { copy(relayResends = relayResends + 1) }
+                if (!awaitsAck(forward.packet, targets)) {
+                    over(forward)
+                    return
+                }
+            }
+        }
+        awaitAckTime(forward)
+        over(forward)
+        count { copy(relayUnacked = relayUnacked + 1) }
+    }
+
+    /**
+     * Until the oldest written copy had its time for an ack. While every copy still waits in a link queue there is
+     * nothing to count; once all their links are gone, the count starts then.
+     */
+    private suspend fun awaitAckTime(forward: Forward) {
+        val from = combine(forward.copies, links.links) { copies, ready ->
+            copies.values.filterNotNull().minOrNull() ?: clock.nowMs().takeIf { copies.keys.none { it in ready } }
+        }.filterNotNull().first()
+        delay(from + limits.ackTimeoutMs - clock.nowMs())
+    }
+
+    private fun senderShare(neighbor: PeerId?, sender: PeerId, now: Long): TokenBucket {
+        val key = neighbor to sender
+        val share = senderShares.remove(key) ?: TokenBucket(limits.perSender, now)
+        if (senderShares.size >= limits.maxSenders) senderShares.remove(senderShares.keys.first())
+        senderShares[key] = share
+        return share
+    }
+
+    private class TokenBucket(private val rate: RelayLimits.Rate, private var at: Long) {
+        private var tokens = rate.burst.toDouble()
+
+        private fun refill(now: Long) {
+            tokens = minOf(rate.burst.toDouble(), tokens + (now - at) * rate.perSecond / 1_000.0)
+            at = now
+        }
+
+        fun isFull(now: Long): Boolean {
+            refill(now)
+            return tokens >= rate.burst
+        }
+
+        fun take(now: Long): Boolean {
+            refill(now)
+            if (tokens < 1) return false
+            tokens -= 1
+            return true
+        }
+    }
+
+    companion object {
+        /** LINK_ACK epoch of a relay (ADR-028): it has the packet, nobody opened it. */
+        const val CUSTODY_EPOCH = 0
+    }
+}
+
+/**
+ * Our own share for packets to peers that are not neighbors (see [RelayLimits.ownOther]). [take] may run on any thread:
+ * the router's send runs on the caller's coroutine.
+ */
+internal class OwnShare(private val rate: RelayLimits.Rate, now: Long) {
+    private class State(val tokens: Double, val at: Long)
+
+    private val state = MutableStateFlow(State(rate.burst.toDouble(), now))
+
+    /** [n] tokens at once; a packet larger than the burst goes when the share is full, and the share goes below 0. */
+    fun take(n: Int, now: Long): Boolean {
+        while (true) {
+            val old = state.value
+            val tokens = minOf(rate.burst.toDouble(), old.tokens + (now - old.at).coerceAtLeast(0) * rate.perSecond / 1_000.0)
+            if (tokens < minOf(n, rate.burst)) return false
+            if (state.compareAndSet(old, State(tokens - n, maxOf(now, old.at)))) return true
+        }
+    }
+}

@@ -48,6 +48,10 @@ import kotlin.concurrent.Volatile
 data class LinkLimits(
     val controlQueue: Int = 16,
     val meshQueue: Int = 64,
+    /** Mesh frames of other phones that we relay ([TrafficClass.Relay]); at most 64 KiB, since a packet is at most 1 KiB. */
+    val relayQueue: Int = 64,
+    /** Our own packets for peers that are not the neighbor ([TrafficClass.Flooded]). */
+    val floodedQueue: Int = 64,
     val keepAliveAfterMs: Long = 20_000,
     val silentAfterMs: Long = 45_000,
     /** The silence window while a written frame waits for its hop ack, from the end of that write (§8.1). */
@@ -68,6 +72,12 @@ class DefaultLinkManager(
     private val clock: MonotonicClock,
     private val random: RandomBytes,
     private val limits: LinkLimits = LinkLimits(),
+    /**
+     * How many links we open as central. The app keeps the default, one, until the duplicate-close fix and its phone
+     * test (m3-phase3-plan, decision 2). `peripheral` is not enforced: after a lost hang-up the radio may still count
+     * a dead session (iOS tells a peripheral nothing), so refusing at the limit would lock the neighbor out for 45 s.
+     */
+    budget: LinkBudget = LinkBudget(),
 ) : LinkManager {
 
     private val timers = Timers<LinkTimer>(scope, clock) { offer(LinkEvent.Timer(it, clock.nowMs())) }
@@ -92,7 +102,7 @@ class DefaultLinkManager(
 
     private val owner = ActorStateOwner(
         scope = scope,
-        initial = LinkManagerState(self = self),
+        initial = LinkManagerState(self = self, budget = budget),
         reducer = linkUpRecorder.recording(LinkReducer()),
         onDrop = { Log.w(TAG, "inbox full, dropped ${it::class.simpleName}") },
         interpret = ::interpret,
@@ -132,15 +142,15 @@ class DefaultLinkManager(
     }
 
     override fun send(link: LinkId, channel: Channel, frame: ByteArray, cls: TrafficClass, onWritten: (() -> Unit)?): SendResult =
-        enqueue(link, channel, Outgoing(frame, onWritten))
+        enqueue(link, channel, Outgoing(frame, onWritten), cls = cls)
 
     override fun sendAwaitingHopAck(link: LinkId, frame: ByteArray, packetId: Long, onWritten: (() -> Unit)?): SendResult =
         enqueue(link, Channel.Mesh, Outgoing(frame, onWritten, packetId))
 
-    private fun enqueue(link: LinkId, channel: Channel, frame: Outgoing): SendResult {
+    private fun enqueue(link: LinkId, channel: Channel, frame: Outgoing, cls: TrafficClass = TrafficClass.Directed): SendResult {
         val writer = writers.value[link] ?: return SendResult.LinkGone
         if (state.value.links[link]?.phase != LinkPhase.Ready) return SendResult.LinkGone
-        return writer.enqueue(channel, frame)
+        return writer.enqueue(channel, frame, cls)
     }
 
     override fun sendHopAck(link: LinkId, packetIds: List<Long>, epoch: Int) {
@@ -251,11 +261,15 @@ class DefaultLinkManager(
 
     /**
      * One link's outbound side: bounded queues, one write outstanding, keepalive when idle. Control (hop acks
-     * included) always goes before Mesh, so an ack waits behind at most the one frame being written.
+     * included) always goes before Mesh, so an ack waits behind at most the one frame being written. Relayed frames
+     * have their own queue and go last: other phones' traffic never fills our queue and delays our frames by at most
+     * the one frame being written.
      */
     private inner class LinkWriter(val id: LinkId, val ref: RadioDeviceRef, val maxSegment: Int) {
         private val control = KChannel<Outgoing>(limits.controlQueue)
         private val mesh = KChannel<Outgoing>(limits.meshQueue)
+        private val flooded = KChannel<Outgoing>(limits.floodedQueue)
+        private val relayed = KChannel<Outgoing>(limits.relayQueue)
         private var closing = false
         private var closeReason: CloseReason? = null
         private var seq = 0
@@ -271,9 +285,14 @@ class DefaultLinkManager(
 
         fun enqueue(channel: Channel, frame: ByteArray): SendResult = enqueue(channel, Outgoing(frame))
 
-        fun enqueue(channel: Channel, frame: Outgoing): SendResult {
+        fun enqueue(channel: Channel, frame: Outgoing, cls: TrafficClass = TrafficClass.Directed): SendResult {
             if (closing) return SendResult.LinkGone
-            val queue = if (channel == Channel.Control) control else mesh
+            val queue = when {
+                channel == Channel.Control -> control
+                cls == TrafficClass.Relay -> relayed
+                cls == TrafficClass.Flooded -> flooded
+                else -> mesh
+            }
             return if (queue.trySend(frame).isSuccess) SendResult.Queued else SendResult.QueueFull
         }
 
@@ -341,16 +360,20 @@ class DefaultLinkManager(
             offer(LinkEvent.Drained(id))
         }
 
-        /** Control first, then Mesh; a keepalive after [LinkLimits.keepAliveAfterMs] idle; null once closed and empty. */
+        /** Control first, then our Mesh frames to the neighbor, then ours for others, then relayed ones (not drained on a close); a keepalive after [LinkLimits.keepAliveAfterMs] idle; null once closed and empty. */
         private suspend fun nextFrame(): Pair<Channel, Outgoing>? {
             control.tryReceive().getOrNull()?.let { return Channel.Control to it }
             mesh.tryReceive().getOrNull()?.let { return Channel.Mesh to it }
             if (closing) return null
+            flooded.tryReceive().getOrNull()?.let { return Channel.Mesh to it }
+            relayed.tryReceive().getOrNull()?.let { return Channel.Mesh to it }
             val waitMs = limits.keepAliveAfterMs
             return withTimeoutOrNull(waitMs) {
                 select<Pair<Channel, Outgoing>?> {
                     control.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Control to it } }
                     mesh.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to it } }
+                    flooded.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to it } }
+                    relayed.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to it } }
                 }
             } ?: if (closing) drainRest() else Channel.Control to Outgoing(ControlFrame.encode(ControlFrame.KeepAlive))
         }
