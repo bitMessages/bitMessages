@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ShortcutManager
 import com.yet1other.bit.database.driver.deleteAndroidDatabase
+import com.yet1other.bit.domain.audio.VoiceDrafts
 import java.io.File
 import java.io.IOException
 
@@ -34,10 +35,7 @@ internal class AndroidPlatformWipe(
  * and the caches.
  */
 internal fun androidWipeFolders(files: File, noBackup: File, cache: File, codeCache: File): List<File> =
-    listOf("media", "partial", "avatar").map { File(files, it) } + File(noBackup, VOICE_DRAFTS) + cache + codeCache
-
-/** The same folder as `AndroidDraftFolder` in core:audio. */
-private const val VOICE_DRAFTS = "voice-drafts"
+    listOf("media", "partial", "avatar").map { File(files, it) } + File(noBackup, VoiceDrafts.FOLDER) + cache + codeCache
 
 /** Removes what is inside [folder] (the folder itself may stay); true when nothing is left in it. */
 internal fun emptyOrGone(folder: File): Boolean {

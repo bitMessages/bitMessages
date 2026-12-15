@@ -1,5 +1,6 @@
 package com.yet1other.bit.wipe
 
+import com.yet1other.bit.domain.audio.VoiceDrafts
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -12,7 +13,7 @@ class NativeWipeFoldersTest {
     fun the_voice_drafts_are_in_the_wipe_and_application_support_itself_is_not() {
         val folders = NativePlatformWipe.wipeFolders(support = "/s", caches = "/c", temporary = "/t")
 
-        assertTrue("/s/voice-drafts" in folders)
+        assertTrue("/s/${VoiceDrafts.FOLDER}" in folders)
         assertFalse("/s" in folders)
         assertEquals(listOf("/s/media", "/s/partial", "/s/avatar", "/s/voice-drafts", "/c", "/t"), folders)
     }

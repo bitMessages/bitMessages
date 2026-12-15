@@ -1,6 +1,7 @@
 package com.yet1other.bit.wipe
 
 import com.yet1other.bit.database.driver.deleteNativeDatabase
+import com.yet1other.bit.domain.audio.VoiceDrafts
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSCachesDirectory
@@ -44,11 +45,11 @@ internal class NativePlatformWipe : PlatformWipe {
     companion object {
         /**
          * Architecture §6.6, step 4: what the app keeps under Application Support (media, partial and avatar from later
-         * milestones; voice-drafts, the same folder as `NativeDraftFolder` in core:audio, ADR-040), the caches and the
+         * milestones; [VoiceDrafts.FOLDER], the folder core:audio writes the drafts to, ADR-040), the caches and the
          * temporary folder. Not Application Support itself: it holds the database's folder and the wipe marker.
          */
         internal fun wipeFolders(support: String, caches: String, temporary: String): List<String> =
-            listOf("media", "partial", "avatar", "voice-drafts").map { "$support/$it" } + caches + temporary
+            listOf("media", "partial", "avatar", VoiceDrafts.FOLDER).map { "$support/$it" } + caches + temporary
 
         fun directory(kind: ULong): String =
             NSSearchPathForDirectoriesInDomains(kind, NSUserDomainMask, true).first() as String
