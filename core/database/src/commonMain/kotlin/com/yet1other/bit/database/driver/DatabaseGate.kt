@@ -1,0 +1,103 @@
+package com.yet1other.bit.database.driver
+
+import app.cash.sqldelight.Query
+import app.cash.sqldelight.Transacter
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlCursor
+import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.SqlPreparedStatement
+import kotlinx.coroutines.delay
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.coroutines.cancellation.CancellationException
+
+/**
+ * Lets the emergency wipe cut one app graph off its database (review of PR 13, finding 1). A driver can open a new
+ * connection on first use of a pool (SQLDelight's native driver, Android's WAL readers) at the database's path, so
+ * after the files are deleted it could create a new `app.db` with the old graph's data in it.
+ *
+ * [wrap] puts every driver the graph creates behind this gate. After [seal] no statement or transaction starts: it
+ * fails with a [CancellationException], so the old coroutines end quietly instead of crashing the app, and no
+ * connection is borrowed or opened. [awaitIdle] returns once the statements that had passed the gate before the seal
+ * have finished, so the files can be deleted with nothing left that could reopen them. The driver is not closed: a
+ * transaction that was open at the seal still holds its connection, and closing it under that transaction would crash.
+ * Its connections point at the deleted files and go with the process.
+ */
+@OptIn(ExperimentalAtomicApi::class)
+class DatabaseGate {
+
+    private val sealed = AtomicBoolean(false)
+    private val inFlight = AtomicInt(0)
+
+    val isSealed: Boolean get() = sealed.load()
+
+    /** [factory]'s drivers behind this gate. A driver asked for after the seal is refused. */
+    fun wrap(factory: DatabaseDriverFactory): DatabaseDriverFactory = DatabaseDriverFactory { key ->
+        if (isSealed) return@DatabaseDriverFactory DriverResult.Failed(sealedError())
+        when (val result = factory.create(key)) {
+            is DriverResult.Ok -> DriverResult.Ok(GatedDriver(result.driver))
+            else -> result
+        }
+    }
+
+    /** No statement starts from now on. Safe to repeat. */
+    fun seal() {
+        sealed.store(true)
+    }
+
+    /** After [seal]: waits until no statement that passed the gate before it is still running. */
+    suspend fun awaitIdle() {
+        check(isSealed) { "awaitIdle before seal" }
+        while (inFlight.load() > 0) delay(IDLE_POLL_MILLIS)
+    }
+
+    private inline fun <T> pass(block: () -> T): T {
+        // Count first, then check: a statement either sees the seal or is counted when awaitIdle looks.
+        inFlight.addAndFetch(1)
+        try {
+            if (isSealed) throw sealedError()
+            return block()
+        } finally {
+            inFlight.addAndFetch(-1)
+        }
+    }
+
+    private inner class GatedDriver(private val delegate: SqlDriver) : SqlDriver {
+
+        override fun <R> executeQuery(
+            identifier: Int?,
+            sql: String,
+            mapper: (SqlCursor) -> QueryResult<R>,
+            parameters: Int,
+            binders: (SqlPreparedStatement.() -> Unit)?,
+        ): QueryResult<R> = pass { delegate.executeQuery(identifier, sql, mapper, parameters, binders) }
+
+        override fun execute(
+            identifier: Int?,
+            sql: String,
+            parameters: Int,
+            binders: (SqlPreparedStatement.() -> Unit)?,
+        ): QueryResult<Long> = pass { delegate.execute(identifier, sql, parameters, binders) }
+
+        override fun newTransaction(): QueryResult<Transacter.Transaction> = pass { delegate.newTransaction() }
+
+        override fun currentTransaction(): Transacter.Transaction? = delegate.currentTransaction()
+
+        override fun addListener(vararg queryKeys: String, listener: Query.Listener) =
+            delegate.addListener(*queryKeys, listener = listener)
+
+        override fun removeListener(vararg queryKeys: String, listener: Query.Listener) =
+            delegate.removeListener(*queryKeys, listener = listener)
+
+        override fun notifyListeners(vararg queryKeys: String) = delegate.notifyListeners(*queryKeys)
+
+        override fun close() = delegate.close()
+    }
+
+    private companion object {
+        const val IDLE_POLL_MILLIS = 5L
+
+        fun sealedError() = CancellationException("database sealed by the emergency wipe")
+    }
+}
