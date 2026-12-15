@@ -19,8 +19,11 @@ internal class NativePlatformWipe : PlatformWipe {
     override fun deleteDatabase() = deleteNativeDatabase()
 
     override fun deleteFiles() {
-        val support = directory(NSApplicationSupportDirectory)
-        val folders = APP_FOLDERS.map { "$support/$it" } + directory(NSCachesDirectory) + NSTemporaryDirectory().trimEnd('/')
+        val folders = wipeFolders(
+            support = directory(NSApplicationSupportDirectory),
+            caches = directory(NSCachesDirectory),
+            temporary = NSTemporaryDirectory().trimEnd('/'),
+        )
         val left = folders.count { !emptyOrGone(it) }
         check(left == 0) { "$left folders not emptied" }
     }
@@ -39,8 +42,13 @@ internal class NativePlatformWipe : PlatformWipe {
     }
 
     companion object {
-        /** Architecture §6.6, step 4: what the app keeps under Application Support (made by later milestones). */
-        private val APP_FOLDERS = listOf("media", "partial", "avatar")
+        /**
+         * Architecture §6.6, step 4: what the app keeps under Application Support (media, partial and avatar from later
+         * milestones; voice-drafts, the same folder as `NativeDraftFolder` in core:audio, ADR-040), the caches and the
+         * temporary folder. Not Application Support itself: it holds the database's folder and the wipe marker.
+         */
+        internal fun wipeFolders(support: String, caches: String, temporary: String): List<String> =
+            listOf("media", "partial", "avatar", "voice-drafts").map { "$support/$it" } + caches + temporary
 
         fun directory(kind: ULong): String =
             NSSearchPathForDirectoriesInDomains(kind, NSUserDomainMask, true).first() as String

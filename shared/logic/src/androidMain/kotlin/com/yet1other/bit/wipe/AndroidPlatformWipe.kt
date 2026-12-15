@@ -17,8 +17,8 @@ internal class AndroidPlatformWipe(
     override fun deleteDatabase() = deleteAndroidDatabase(context)
 
     override fun deleteFiles() {
-        val left = (APP_FOLDERS.map { File(context.filesDir, it) } + context.cacheDir + context.codeCacheDir)
-            .count { !emptyOrGone(it) }
+        val folders = androidWipeFolders(context.filesDir, context.noBackupFilesDir, context.cacheDir, context.codeCacheDir)
+        val left = folders.count { !emptyOrGone(it) }
         if (left > 0) throw IOException("$left folders not emptied")
     }
 
@@ -26,12 +26,18 @@ internal class AndroidPlatformWipe(
         context.getSystemService(NotificationManager::class.java)?.cancelAll()
         context.getSystemService(ShortcutManager::class.java)?.removeAllDynamicShortcuts()
     }
-
-    private companion object {
-        /** Architecture §6.6, step 4: what the app keeps under filesDir (made by later milestones). */
-        val APP_FOLDERS = listOf("media", "partial", "avatar")
-    }
 }
+
+/**
+ * Architecture §6.6, step 4: the folders the wipe empties. Under filesDir what later milestones keep (media, partial,
+ * avatar); under noBackupFilesDir the voice drafts (ADR-040), but not the folder itself, which holds the wipe marker;
+ * and the caches.
+ */
+internal fun androidWipeFolders(files: File, noBackup: File, cache: File, codeCache: File): List<File> =
+    listOf("media", "partial", "avatar").map { File(files, it) } + File(noBackup, VOICE_DRAFTS) + cache + codeCache
+
+/** The same folder as `AndroidDraftFolder` in core:audio. */
+private const val VOICE_DRAFTS = "voice-drafts"
 
 /** Removes what is inside [folder] (the folder itself may stay); true when nothing is left in it. */
 internal fun emptyOrGone(folder: File): Boolean {
