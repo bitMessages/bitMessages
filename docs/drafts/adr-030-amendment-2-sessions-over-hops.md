@@ -15,7 +15,7 @@ Status: **Draft** (2026-12-13, M3 step 3.5) · makes "Handshakes over several ho
    honest relay's own handshake, and relayed requests leave 8 of the cap to direct neighbors ("direct" = hops 0 and the `PeerId` of the link's
    hello). The answer goes only to the link the request came in on; if that link is gone, it is dropped. A claimed
    sender also has its own limit for new messages 1 (4 at once, then 1 per 5 s), as an extra only. Messages 2 and 3
-   that cost cryptography: 8 at once, then 2 per s per sender; 16, then 4 per s per link; 32, then 8 per s per route.
+   that cost cryptography: 8 at once, then 2 per s per sender (relayed: per sender and ingress link, so junk in a name on one link does not hold back its packets on another); 16, then 4 per s per link; 32, then 8 per s per route.
    Over the limit = dropped and counted (`handshakesLimited`).
 4. **Entries.** At most 256 peers that are strangers: no link, not written to by the user. A new one takes the
    place of the oldest without a session or a pending handshake; if there is none, it is refused. Messages 2, 3 and
