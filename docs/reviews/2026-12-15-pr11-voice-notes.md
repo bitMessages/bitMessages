@@ -62,3 +62,26 @@ Judged against its own merge base `3567a5b` (17 commits behind main). The merge 
 - Storage: app-private and excluded from backup on both platforms; names come from `RandomBytes`.
 - Component tree unchanged. The recorder is bound in `ChatBindings`, but `DefaultChatComponent` does not open it, and
   the composer stays `Voice.NotAvailable`.
+
+## Re-review of the fixes (2026-12-15, lead, head cb3d28f)
+Ruslan confirmed AAC-LC `.m4a`, and the hold is lifted. Read from the diff: ccd569f, f8296b4, 348efa4 and cb3d28f. CI is
+green on Android and iOS. No local run.
+
+**Verdict: merge after one rebase step.** PR 13 merges first, so this PR adds the voice-drafts folders
+(`noBackupFilesDir/voice-drafts`, `Application Support/voice-drafts`) to the wipe's file list, with a line in
+`WipeStepsTest`, when it is brought up to main.
+
+1. **Finding 1, fixed.** `VoiceCodec` in `core:domain` with stable ids (1 = AAC-LC in MPEG-4). `of()` reads 0 and an
+   unknown id as null, `VoiceFormat.CODEC` points to it, and a test pins id 1 and the unknown case.
+2. **Finding 2, fixed.** The interfaces moved to `core:domain/audio` (ADR-040's module rule), and `feature:chat` no
+   longer depends on `core:audio`.
+3. **Finding 3, fixed.** Apple builds without the debug tools take `src/nativeRelease`, which binds do-nothing parts and
+   links no `core:audio`. The release-framework scan now also fails on `AVAudioRecorder` and `requestRecordPermission`.
+   Minor: the switch is the debug-tools property, so an iOS debug build without that property also has no recorder.
+   Fine while the microphone is off.
+4. **Finding 4, half fixed.** Drafts a kill left behind are cleaned when the graph is made, on both platforms; the wipe
+   part is the rebase step above. Minor: that cleanup is file I/O on the main thread at launch, which is acceptable for
+   one small folder.
+5. **Minors of the first round** (Android file metadata, `bundleRelease` without the microphone check, the iOS audio
+   session left active, an orphan file after a cancelled iOS join): not addressed. They are fine to do with M7, when
+   notes are sent, but the metadata point must be done before the first note leaves a phone.
