@@ -37,9 +37,13 @@ class OutboxStoreTest {
     private val chats = MutableStateFlow(emptyList<ChatSummary>())
     private val messages = mutableMapOf<ChatId, MutableStateFlow<List<ChatMessage>>>()
     private var messageSubscriptions = 0
+    private var chatSubscriptions = 0
 
     private val repository = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = chats
+        override fun chats(): Flow<List<ChatSummary>> {
+            chatSubscriptions++
+            return chats
+        }
         override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
         override fun messages(id: ChatId): Flow<List<ChatMessage>> {
             messageSubscriptions++
@@ -191,6 +195,16 @@ class OutboxStoreTest {
 
         chats.value = listOf(chat(1, "3F2A"))
         assertTrue(model().items.isEmpty())
+    }
+
+    @Test
+    fun theChatsAreFollowedOnce() {
+        chats.value = listOf(chat(1, "3F2A"), chat(2, "91C0"))
+        messagesOf(ChatId(1)).value = listOf(own("a", DeliveryStatus.Queued, 1))
+
+        assertEquals(listOf("a"), model().items.map { it.key.value })
+        assertEquals(1, chatSubscriptions)
+        assertEquals(2, messageSubscriptions)
     }
 
     @Test

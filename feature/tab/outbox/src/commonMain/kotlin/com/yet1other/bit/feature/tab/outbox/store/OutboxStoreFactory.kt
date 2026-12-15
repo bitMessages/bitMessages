@@ -8,14 +8,17 @@ import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.chat.ChatSummary
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
 
 @Inject
@@ -38,19 +41,22 @@ internal class OutboxStoreFactory(
         override fun executeAction(action: OutboxStore.Action) {
             when (action) {
                 OutboxStore.Action.Observe -> {
-                    scope.launch { chats.chats().collect { dispatch(OutboxStore.Msg.ChatsLoaded(it)) } }
-                    scope.launch { waiting().collect { dispatch(OutboxStore.Msg.WaitingLoaded(it)) } }
+                    // One subscription to the chats for both: each is a query plus the reach and settings flows.
+                    val summaries = chats.chats().shareIn(scope, SharingStarted.WhileSubscribed(), replay = 1)
+                    scope.launch { summaries.collect { dispatch(OutboxStore.Msg.ChatsLoaded(it)) } }
+                    scope.launch { waiting(summaries).collect { dispatch(OutboxStore.Msg.WaitingLoaded(it)) } }
                 }
             }
         }
 
         /**
          * Follows each chat's messages, and starts again only when the set of chats changes (not on every new last
-         * message). Reads whole chats: `OutboxRepository.items` replaces this with one query on the outbox table.
+         * message). Interim (review 2026-12-15-pr12, finding 3): it reads each chat's whole history, again on every write
+         * to a message or a reaction in any chat. `OutboxRepository.items`, one query on the outbox table, replaces it.
          */
         @OptIn(ExperimentalCoroutinesApi::class)
-        private fun waiting(): Flow<Map<ChatId, List<ChatMessage>>> =
-            chats.chats()
+        private fun waiting(summaries: Flow<List<ChatSummary>>): Flow<Map<ChatId, List<ChatMessage>>> =
+            summaries
                 .map { list -> list.map { it.id } }
                 .distinctUntilChanged()
                 .flatMapLatest { ids ->
