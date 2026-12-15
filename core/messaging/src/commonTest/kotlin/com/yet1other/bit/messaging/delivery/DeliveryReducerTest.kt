@@ -107,18 +107,20 @@ class DeliveryReducerTest {
         r.on(DeliveryEvent.LinkDropped(linkA))
 
         assertEquals(DeliveryStatus.Sent, r.status(id(1)), "the next phone has it")
-        assertEquals(DeliveryStatus.Queued, r.status(id(2)), "requeued at once; it waits for reachability or 1 s")
+        assertEquals(DeliveryStatus.Queued, r.status(id(2)), "requeued at once; it waits for a route")
         assertEquals(DeliveryStatus.Sending, r.status(id(3)), "another link")
         assertEquals(linkB, r.state.entries.getValue(id(3)).link)
         val effects = r.take()
         assertTrue(DeliveryEffect.Persist(id(2), DeliveryStatus.Queued) in effects)
         assertTrue(effects.none { it is DeliveryEffect.Transmit }, "not into a session that is about to close")
-        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.Retry(id(2)), 1_000) in effects)
+        assertTrue(effects.none { it is DeliveryEffect.StartTimer }, "no retry timer (3.6): a wake-up")
         assertTrue(DeliveryEffect.CancelTimer(DeliveryTimer.HopAckTimeout(id(2))) in effects)
         assertEquals(1, r.state.requeuedOnLinkDrop)
 
-        r.on(DeliveryEvent.Timer(DeliveryTimer.Retry(id(2))))
-        assertTrue(DeliveryEffect.Transmit(id(2), sam) in r.take(), "the peer is still reachable: sent after 1 s")
+        r.on(DeliveryEvent.RouteChanged)
+        assertTrue(DeliveryEffect.Transmit(id(2), sam) in r.take(), "the peer is still reachable: sent on the wake-up")
+        r.on(DeliveryEvent.RouteChanged)
+        assertTrue(r.take().none { it is DeliveryEffect.Transmit }, "once")
     }
 
     @Test

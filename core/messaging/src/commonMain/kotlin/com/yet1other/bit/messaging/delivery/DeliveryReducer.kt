@@ -28,6 +28,8 @@ data class Delivery(
     val transmitting: Boolean = false,
     /** It just failed: wait for the retry timer (or a reachability change) before the next transmit. */
     val held: Boolean = false,
+    /** Held since its last link dropped, with no timer: [DeliveryEvent.RouteChanged] or a reachability change wakes it. */
+    val waitsForRoute: Boolean = false,
     /** An event the peer's session does not take ([DeliveryEvent.Parked]): it waits for the peer's next session. */
     val parked: Boolean = false,
     val attempts: Int = 0,
@@ -261,6 +263,12 @@ sealed interface DeliveryEvent {
     data class LinkDropped(val link: LinkId) : DeliveryEvent
 
     /**
+     * The Ready links changed and some are left, or a new one came: an attempt whose last link dropped may have a route
+     * now (3.6; it replaces the 1 s retry). Sent after the [LinkDropped] events of the same change.
+     */
+    data object RouteChanged : DeliveryEvent
+
+    /**
      * A new Noise session with [peer] is Established ([epoch]). Written attempts sealed in another session may
      * never open there: they go back to Queued and are sealed again with the new keys (the receiver dedups by
      * message id). Sent messages stay Sent if their hop ack came after the recipient opened them; those that only a
@@ -330,6 +338,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
             is DeliveryEvent.HopAcked -> hopAcked(state, event, effects)
             is DeliveryEvent.Written -> written(state, event, effects)
             is DeliveryEvent.LinkDropped -> linkDropped(state, event, effects)
+            DeliveryEvent.RouteChanged -> routeChanged(state, effects)
             is DeliveryEvent.SessionEstablished -> sessionEstablished(state, event, effects)
             is DeliveryEvent.Acked -> acked(state, event, effects)
             is DeliveryEvent.Cancelled -> cancelled(state, event, effects)
@@ -457,14 +466,20 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
         val dropped = on.filter { it.links.size == 1 }
         if (dropped.isEmpty()) return next
         next = next.copy(requeuedOnLinkDrop = state.requeuedOnLinkDrop + dropped.size)
-        // Queued only: the next transmit waits for the reachability that follows the drop (a session on
-        // another link, or the peer back), so it never goes into a session that is about to close.
+        // Queued only: the next transmit waits for the route that follows the drop (RouteChanged: other links, a new
+        // one; or a reachability change), so it never goes into a session that is about to close, and no timer spins.
         for (entry in dropped) {
             next = requeue(next, entry, effects)
-            effects += DeliveryEffect.StartTimer(DeliveryTimer.Retry(entry.id), DeliveryLimits.BACKPRESSURE_RETRY_MS)
-            next = next.put(next.entries.getValue(entry.id).copy(held = true))
+            next = next.put(next.entries.getValue(entry.id).copy(held = true, waitsForRoute = true))
         }
         return next
+    }
+
+    private fun routeChanged(state: DeliveryState, effects: MutableList<DeliveryEffect>): DeliveryState {
+        val woken = state.entries.values.filter { it.waitsForRoute }
+        if (woken.isEmpty()) return state
+        val next = woken.fold(state) { s, entry -> s.put(entry.copy(held = false, waitsForRoute = false)) }
+        return woken.map { it.to }.toSet().fold(next) { s, peer -> settle(s, peer, effects) }
     }
 
     private fun sessionEstablished(state: DeliveryState, event: DeliveryEvent.SessionEstablished, effects: MutableList<DeliveryEffect>): DeliveryState {
@@ -591,7 +606,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
                 effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Sending)
                 updated = updated.copy(status = DeliveryStatus.Sending)
             }
-            updated = updated.copy(held = false)
+            updated = updated.copy(held = false, waitsForRoute = false)
             if (window < DeliveryLimits.WINDOW && (!entry.overdue || overdue < DeliveryLimits.OVERDUE_WINDOW)) {
                 effects += DeliveryEffect.Transmit(entry.id, entry.to)
                 updated = updated.copy(transmitting = true)

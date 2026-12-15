@@ -355,6 +355,8 @@ class DefaultMessaging(
                 // duplicate link): the acks it carried go out again now, not after the sender's 30 s timeout. On
                 // every emission, so a link that came and went between two samples is caught too.
                 inbox.linksChanged()
+                // The wake-up of attempts whose last link went (3.6): links are left, or a new one came.
+                if (now != before && now.isNotEmpty()) delivery.offer(DeliveryEvent.RouteChanged)
                 repeat((now - before).size) { timeline.record(Timeline.Phase.LinkUp) }
                 before = now
             }
