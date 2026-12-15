@@ -42,3 +42,10 @@ comes with a purge at the first launch after an install: a fresh-install flag ke
 container, which an uninstall removes). When the flag is missing, every Keychain item of the app is deleted before the
 vault is read, and then the flag is written. Android needs no purge, because an uninstall removes its Keystore aliases. No
 app text may promise that deleting the app erases everything. M9 also waits for this purge.
+
+## Amendment (2026-12-15, the lead): session keys in memory after the iOS reset
+On iOS, the old graph's `SessionManager` still holds its transport keys, and any keys kept for an unconfirmed message 3
+(review 3.5, finding 12), until the process ends. The keys are never zeroed. Nothing can use them, because the radio
+fence drops all traffic and the keys never reach a store, but they stay readable in the process memory.
+`MeshRuntime.stop()` must therefore also zero and drop every session key. Until it does, this is a known gap of the
+interim. Android ends its process, so the gap is iOS only.
