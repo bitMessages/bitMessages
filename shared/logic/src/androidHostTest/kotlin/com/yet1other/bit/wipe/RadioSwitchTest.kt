@@ -48,6 +48,39 @@ class RadioSwitchTest {
     }
 
     @Test
+    fun events_buffered_before_the_fence_never_reach_the_old_runtime() = runTest {
+        val switch = RadioSwitch({ radio }, backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        val generation = switch.current()
+        generation.startScan()
+        // Received from the platform but not yet taken by the runtime, which is busy (or not collecting yet).
+        radio.emit(RadioEvent.SegmentReceived(session, byteArrayOf(1)))
+        radio.emit(RadioEvent.SegmentReceived(session, byteArrayOf(2)))
+
+        switch.fence()
+
+        val seen = mutableListOf<RadioEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { generation.events.collect { seen += it } }
+        assertTrue(seen.isEmpty())
+    }
+
+    @Test
+    fun a_link_or_a_scan_that_a_racing_command_started_is_closed_after_the_fence() = runTest {
+        val switch = RadioSwitch({ radio }, backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        val generation = switch.current()
+        // The fence runs on another thread while the command is inside the platform call.
+        radio.during = { switch.fence() }
+
+        generation.connect(remote)
+        assertEquals("disconnect a", radio.calls.last())
+
+        radio.calls.clear()
+        val next = switch.next()
+        radio.during = { switch.fence() }
+        next.startScan()
+        assertEquals("stopScan", radio.calls.last())
+    }
+
+    @Test
     fun the_next_generation_gets_the_events_and_the_commands() = runTest {
         val switch = RadioSwitch({ radio }, backgroundScope + UnconfinedTestDispatcher(testScheduler))
         val old = switch.current()
@@ -81,6 +114,9 @@ class RadioSwitchTest {
 /** One collector, like Blue Falcon's radio. */
 private class RecordingRadio : BleRadio {
     val calls = mutableListOf<String>()
+
+    /** Runs inside the next start or connect, then is cleared: a fence that races the command. */
+    var during: () -> Unit = {}
     private val channel = Channel<RadioEvent>(Channel.UNLIMITED)
 
     fun emit(event: RadioEvent) {
@@ -88,14 +124,20 @@ private class RecordingRadio : BleRadio {
     }
 
     override val events = channel.consumeAsFlow()
-    override fun startScan() { calls += "startScan" }
+    override fun startScan() { race(); calls += "startScan" }
     override fun stopScan() { calls += "stopScan" }
-    override fun startAdvertising() { calls += "startAdvertising" }
+    override fun startAdvertising() { race(); calls += "startAdvertising" }
     override fun stopAdvertising() { calls += "stopAdvertising" }
-    override fun connect(ref: RadioDeviceRef.Remote) { calls += "connect ${ref.id}" }
+    override fun connect(ref: RadioDeviceRef.Remote) { race(); calls += "connect ${ref.id}" }
     override fun disconnect(ref: RadioDeviceRef) { calls += "disconnect ${ref.id}" }
     override suspend fun write(ref: RadioDeviceRef, segment: ByteArray): WriteResult {
         calls += "write"
         return WriteResult.Sent
+    }
+
+    private fun race() {
+        val fence = during
+        during = {}
+        fence()
     }
 }

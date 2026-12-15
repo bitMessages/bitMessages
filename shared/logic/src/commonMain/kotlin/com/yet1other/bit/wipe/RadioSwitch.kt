@@ -9,7 +9,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -55,48 +57,64 @@ internal class RadioSwitch(create: () -> BleRadio, private val scope: CoroutineS
 
         override val events: Flow<RadioEvent> = flow {
             platform.value
-            emitAll(inbox.receiveAsFlow())
+            // An event the old runtime had already taken from the inbox when the fence came is not handed over either.
+            emitAll(inbox.receiveAsFlow().filter { !fenced })
         }
 
         fun deliver(event: RadioEvent) {
             if (fenced) return
-            when (event) {
-                is RadioEvent.CentralConnected -> links.update { it + event.ref }
-                is RadioEvent.PeripheralReady -> links.update { it + event.ref }
-                is RadioEvent.Disconnected -> links.update { it - event.ref }
-                else -> Unit
+            val opened = when (event) {
+                is RadioEvent.CentralConnected -> event.ref
+                is RadioEvent.PeripheralReady -> event.ref
+                else -> null
             }
+            when {
+                opened != null -> links.update { it + opened }
+                event is RadioEvent.Disconnected -> links.update { it - event.ref }
+            }
+            // A link that opened while the fence ran, after it had disconnected the ones it knew: closed here.
+            if (opened != null && fenced) runCatching { platform.value.disconnect(opened) }
             inbox.trySend(event)
         }
 
         fun fence() {
             if (fenced) return
             fenced = true
-            inbox.close()
+            // cancel, not close: the events already buffered for the old runtime are dropped, not handed over.
+            inbox.cancel()
             if (!platform.isInitialized()) return
             val radio = platform.value
             runCatching { radio.stopScan() }
             runCatching { radio.stopAdvertising() }
-            links.value.forEach { runCatching { radio.disconnect(it) } }
-            links.value = emptySet()
+            links.getAndUpdate { emptySet() }.forEach { runCatching { radio.disconnect(it) } }
         }
 
-        private inline fun command(block: BleRadio.() -> Unit) {
-            if (!fenced) platform.value.block()
+        /**
+         * Runs [act] unless the generation is fenced, then [undo] if the fence came while [act] ran (another thread
+         * can fence between the check and the act): a scan, an advert or a link that a racing command started does
+         * not outlive the fence (review of PR 13, finding 2).
+         */
+        private inline fun command(act: BleRadio.() -> Unit, undo: BleRadio.() -> Unit = {}) {
+            if (fenced) return
+            val radio = platform.value
+            radio.act()
+            if (fenced) runCatching { radio.undo() }
         }
 
-        override fun startScan() = command { startScan() }
-        override fun stopScan() = command { stopScan() }
-        override fun startAdvertising() = command { startAdvertising() }
-        override fun stopAdvertising() = command { stopAdvertising() }
+        override fun startScan() = command(act = { startScan() }, undo = { stopScan() })
+        override fun stopScan() = command(act = { stopScan() })
+        override fun startAdvertising() = command(act = { startAdvertising() }, undo = { stopAdvertising() })
+        override fun stopAdvertising() = command(act = { stopAdvertising() })
 
-        override fun connect(ref: RadioDeviceRef.Remote) = command {
-            links.update { it + ref }
-            connect(ref)
+        override fun connect(ref: RadioDeviceRef.Remote) {
+            // Tracked before the act, so a fence that runs during it disconnects the link too.
+            if (!fenced) links.update { it + ref }
+            command(act = { connect(ref) }, undo = { disconnect(ref) })
         }
 
-        override fun disconnect(ref: RadioDeviceRef) = command { disconnect(ref) }
+        override fun disconnect(ref: RadioDeviceRef) = command(act = { disconnect(ref) })
 
+        /** A write that passed the check just before a fence sends at most one segment, on a link the fence closes. */
         override suspend fun write(ref: RadioDeviceRef, segment: ByteArray): WriteResult =
             if (fenced) WriteResult.Disconnected else platform.value.write(ref, segment)
     }
