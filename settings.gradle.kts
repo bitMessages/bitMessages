@@ -53,6 +53,8 @@ include(":core:transport")
 include(":core:mesh")
 include(":core:vault")
 include(":core:audio")
+// The assistant on the phone's built-in model (ADR-050): Gemini Nano on Android, Apple Intelligence on iOS.
+include(":core:assistant")
 include(":core:messaging")
 include(":core:testing")
 include(":core:crypto")

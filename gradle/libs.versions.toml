@@ -36,6 +36,8 @@ cryptography = "0.6.0"
 qrose = "1.3.1"
 # Backdrop blur for the floating bars (Android 12+ and iOS; a translucent tint below Android 12).
 haze = "2.2.0"
+# Gemini Nano on Android through AICore (ADR-050): the model is the system's; this library only talks to it.
+mlkit-genai-prompt = "1.0.0"
 
 [libraries]
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
@@ -85,6 +87,7 @@ sqldelight-coroutines-extensions = { module = "app.cash.sqldelight:coroutines-ex
 sqldelight-async-extensions = { module = "app.cash.sqldelight:async-extensions", version.ref = "sqldelight" }
 
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
+mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version.ref = "mlkit-genai-prompt" }
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
 ksafe = { module = "eu.anifantakis:ksafe", version.ref = "ksafe" }
 qrose = { module = "io.github.alexzhirkevich:qrose", version.ref = "qrose" }
