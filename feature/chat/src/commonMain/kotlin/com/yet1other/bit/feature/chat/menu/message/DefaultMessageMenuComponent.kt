@@ -53,6 +53,7 @@ internal class DefaultMessageMenuComponent(
         internal fun actionsOf(bubble: MessageMenuComponent.Bubble, saved: Boolean = false): List<MessageAction> = listOfNotNull(
             MessageAction.Reply.takeUnless { saved },
             MessageAction.Copy.takeIf { bubble.body is ChatComponent.Body.Text },
+            MessageAction.Forward.takeIf { bubble.body is ChatComponent.Body.Text },
             MessageAction.Info.takeUnless { saved },
             MessageAction.Select,
             MessageAction.Delete,

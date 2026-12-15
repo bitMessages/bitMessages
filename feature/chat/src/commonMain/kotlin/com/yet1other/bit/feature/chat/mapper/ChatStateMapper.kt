@@ -174,7 +174,7 @@ private fun selectionOf(messages: List<ChatMessage>, selection: Set<MessageKey>)
     val selected = messages.filter { it.key in selection }
     return Selection(
         count = selected.size,
-        actions = listOf(SelectionAction.Copy, SelectionAction.Delete),
+        actions = listOf(SelectionAction.Copy, SelectionAction.Forward, SelectionAction.Delete),
         copyText = selected.joinToString("\n") { it.text },
     )
 }

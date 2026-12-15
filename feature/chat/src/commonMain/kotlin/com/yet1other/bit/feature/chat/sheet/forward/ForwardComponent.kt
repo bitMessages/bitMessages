@@ -10,8 +10,10 @@ import com.yet1other.bit.feature.chat.ChatComponent
  * Forward to (Chat.dc.html "forward", "forward-photo"): what is forwarded, a search field, then people and groups
  * with a checkbox each, and "Send to 1 chat".
  *
- * Beyond the code (M4 Forward; groups are M6, photos M7). No Default yet: forwarding text could be built today
- * from `ChatRepository.chats()` and `sendText`, but the lead keeps it Preview only until M4.
+ * Text to private chats and Saved messages works ([DefaultForwardComponent], handoff task 5); groups are M6, photos
+ * M7. Saved messages is always the first target. A forwarded message is a new message of yours: it carries no reply,
+ * reactions, original time or author, and the recipient cannot see that it was forwarded. Only a copy in Saved
+ * messages keeps its author's label.
  */
 interface ForwardComponent {
     val model: Value<Model>
@@ -34,11 +36,14 @@ interface ForwardComponent {
         /** "Send to 1 chat". */
         val checked: Int,
         val canSend: Boolean,
+        /** How many messages go: "3 messages" above the quote when more than one. */
+        val count: Int = 1,
     )
 
     data class Target(
         val chat: ChatId,
         val kind: TargetKind,
+        /** Empty for [TargetKind.Saved]: the UI writes "Saved messages". */
         val name: String,
         /** "N", "CB". */
         val initials: String,
@@ -49,10 +54,18 @@ interface ForwardComponent {
         val checked: Boolean,
     )
 
-    enum class TargetKind { Person, Group }
+    enum class TargetKind {
+        /** Saved messages, on this phone only. */
+        Saved,
+        Person,
+        Group,
+    }
 
     /** The line under the name, with its icon. */
     sealed interface TargetReach {
+        /** smartphone "Only on this phone" (Saved messages). */
+        data object OnThisPhone : TargetReach
+
         /** radar "Nearby". */
         data object Nearby : TargetReach
 
@@ -72,8 +85,11 @@ interface ForwardComponent {
     sealed interface Output {
         data object Dismissed : Output
 
-        /** Forwarded to [chats]; the parent shows "Forwarded to Nino". */
-        data class Sent(val chats: List<ChatId>) : Output
+        /**
+         * Forwarded to [chats]; the parent shows "Forwarded to 2 chats", or "Saved to Saved messages" when
+         * [toSavedOnly]. The sending goes on after the sheet closes.
+         */
+        data class Sent(val chats: List<ChatId>, val toSavedOnly: Boolean = false) : Output
     }
 
     fun interface Factory {

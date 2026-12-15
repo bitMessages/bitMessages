@@ -1,0 +1,195 @@
+package com.yet1other.bit.feature.chat.sheet.forward
+
+import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
+import com.arkivanov.essenty.lifecycle.resume
+import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.domain.chat.ChatHeader
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.saved.SavedItem
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
+import com.yet1other.bit.domain.saved.SavedSummary
+import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Output
+import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetKind
+import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetReach
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ForwardComponentTest {
+
+    private val at = Instant.parse("2026-12-15T20:00:00Z")
+    private val source = ChatId(1)
+    private val savedId = ChatId(9)
+    private val nino = ChatId(11)
+    private val levan = ChatId(13)
+    private val gone = ChatId(12)
+
+    private val messages = MutableStateFlow(
+        listOf(
+            ChatMessage(MessageKey("a"), "Are you at the gate?", mine = false, status = null, at = at),
+            ChatMessage(MessageKey("b"), "On my way", mine = true, status = null, at = at),
+            ChatMessage(MessageKey("c"), "Battery at 40%", mine = false, status = null, at = at),
+        ),
+    )
+    private val summaries = MutableStateFlow(
+        listOf(
+            ChatSummary(gone, "Mariam", nearby = true, lastMessage = null, lastActivity = at),
+            ChatSummary(nino, "Nino", nearby = true, lastMessage = null, lastActivity = at),
+            ChatSummary(levan, "Levan", nearby = false, lastMessage = null, lastActivity = at),
+        ),
+    )
+    private val sent = mutableListOf<Pair<ChatId, String>>()
+    private val savedItems = mutableListOf<List<SavedItem>>()
+
+    private val chats = object : ChatRepository {
+        override fun chats(): Flow<List<ChatSummary>> = summaries
+        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, "3F2A", nearby = true))
+        override fun messages(id: ChatId): Flow<List<ChatMessage>> = messages
+        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
+            sent += chat to text
+            return if (chat == gone) SendResult.NoSuchChat else SendResult.Committed
+        }
+        override suspend fun setReactions(key: MessageKey, emoji: List<String>) = true
+        override suspend fun markRead(chat: ChatId) = Unit
+        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+        override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean) = true
+    }
+    private val saved = object : SavedMessagesRepository {
+        override suspend fun chat(): ChatId = savedId
+        override val summary: Flow<SavedSummary> = MutableStateFlow(SavedSummary(savedId, lastText = null, lastActivity = at))
+        override suspend fun save(items: List<SavedItem>): Boolean {
+            savedItems += items
+            return true
+        }
+        override val eraseOnWipe: Flow<Boolean> = MutableStateFlow(true)
+        override suspend fun setEraseOnWipe(erase: Boolean) = Unit
+    }
+    private val lifecycle = LifecycleRegistry()
+    private val outputs = mutableListOf<Output>()
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() {
+        lifecycle.destroy()
+        Dispatchers.resetMain()
+    }
+
+    private fun forward(keys: List<String>, from: ChatId = source): ForwardComponent {
+        lifecycle.resume()
+        val sender = ForwardSender(chats, saved, AppDispatchers(default = Dispatchers.Unconfined))
+        return DefaultForwardComponentFactory(chats, saved, sender)(
+            DefaultComponentContext(lifecycle), from, keys.map(::MessageKey),
+        ) { outputs += it }
+    }
+
+    @Test
+    fun savedMessagesComesFirstAndStaysWhateverTheSearch() {
+        val forward = forward(listOf("a"))
+
+        val targets = forward.model.value.targets
+        assertEquals(listOf(savedId, gone, nino, levan), targets.map { it.chat })
+        assertEquals(TargetKind.Saved, targets.first().kind)
+        assertEquals(TargetReach.OnThisPhone, targets.first().reach)
+        assertEquals(TargetReach.WaitsInOutbox, targets.last().reach, "out of range waits in the Outbox")
+
+        forward.onQueryChanged("lev")
+        assertEquals(listOf(savedId, levan), forward.model.value.targets.map { it.chat })
+    }
+
+    @Test
+    fun forwardingFromSavedMessagesDoesNotOfferItAgain() {
+        val forward = forward(listOf("a"), from = savedId)
+
+        assertFalse(forward.model.value.targets.any { it.chat == savedId })
+    }
+
+    @Test
+    fun severalMessagesGoInListOrderToEachChat() {
+        val forward = forward(listOf("c", "a"))
+        assertEquals(2, forward.model.value.count)
+        assertEquals(ChatComponent.Body.Text("Are you at the gate?"), forward.model.value.body)
+
+        forward.onTargetClicked(levan)
+        forward.onTargetClicked(nino)
+        forward.onTargetClicked(savedId)
+        forward.onSendClicked()
+
+        assertEquals(
+            listOf(nino to "Are you at the gate?", nino to "Battery at 40%", levan to "Are you at the gate?", levan to "Battery at 40%"),
+            sent,
+        )
+        assertEquals(listOf(listOf(SavedItem("Are you at the gate?", "3F2A"), SavedItem("Battery at 40%", "3F2A"))), savedItems)
+        assertEquals(listOf<Output>(Output.Sent(listOf(savedId, nino, levan), toSavedOnly = false)), outputs)
+    }
+
+    @Test
+    fun aDoubleTapSendsOnce() {
+        val forward = forward(listOf("b"))
+        forward.onTargetClicked(nino)
+
+        forward.onSendClicked()
+        forward.onSendClicked()
+
+        assertEquals(listOf(nino to "On my way"), sent)
+        assertEquals(1, outputs.size)
+        assertFalse(forward.model.value.canSend)
+    }
+
+    @Test
+    fun aMessageDeletedWhileTheSheetIsOpenIsSkipped() {
+        val forward = forward(listOf("a", "b"))
+        forward.onTargetClicked(nino)
+
+        messages.value = messages.value.filterNot { it.key == MessageKey("a") }
+        forward.onSendClicked()
+
+        assertEquals(listOf(nino to "On my way"), sent)
+    }
+
+    @Test
+    fun aChatThatIsGoneDoesNotStopTheOthers() {
+        val forward = forward(listOf("a"))
+        forward.onTargetClicked(gone)
+        forward.onTargetClicked(nino)
+
+        forward.onSendClicked()
+
+        assertEquals(listOf(gone to "Are you at the gate?", nino to "Are you at the gate?"), sent)
+        assertEquals(listOf<Output>(Output.Sent(listOf(gone, nino))), outputs)
+    }
+
+    @Test
+    fun sendingGoesOnAfterTheSheetCloses() {
+        val forward = forward(listOf("a"))
+        forward.onTargetClicked(savedId)
+
+        forward.onSendClicked()
+        lifecycle.destroy()
+
+        assertEquals(1, savedItems.size)
+        assertEquals(listOf<Output>(Output.Sent(listOf(savedId), toSavedOnly = true)), outputs)
+        assertTrue(sent.isEmpty())
+    }
+}

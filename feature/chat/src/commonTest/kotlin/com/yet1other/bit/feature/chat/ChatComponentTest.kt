@@ -10,6 +10,7 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
@@ -23,6 +24,9 @@ import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.identity.MyIdentity
+import com.yet1other.bit.domain.saved.SavedItem
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
+import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.chat.dialog.delete.DefaultDeleteMessagesComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
@@ -31,6 +35,8 @@ import com.yet1other.bit.feature.chat.menu.message.DefaultMessageMenuComponentFa
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.DefaultEmojiPickerComponentFactory
 import com.yet1other.bit.feature.chat.sheet.emoji.store.EmojiPickerStoreFactory
+import com.yet1other.bit.feature.chat.sheet.forward.DefaultForwardComponentFactory
+import com.yet1other.bit.feature.chat.sheet.forward.ForwardSender
 import com.yet1other.bit.feature.chat.sheet.info.DefaultMessageInfoComponentFactory
 import com.yet1other.bit.feature.chat.sheet.info.store.MessageInfoStoreFactory
 import com.yet1other.bit.feature.chat.sheet.reactions.DefaultReactionsComponentFactory
@@ -102,6 +108,18 @@ class ChatComponentTest {
         override suspend fun finish(nickname: String) = true
         override suspend fun rename(nickname: String) = true
     }
+    private val saved = object : SavedMessagesRepository {
+        override suspend fun chat(): ChatId = ChatId(9)
+        override val summary: Flow<SavedSummary> = MutableStateFlow(SavedSummary(ChatId(9), lastText = null, lastActivity = at))
+        override suspend fun save(items: List<SavedItem>): Boolean {
+            savedItems += items
+            return true
+        }
+        override val eraseOnWipe: Flow<Boolean> = MutableStateFlow(true)
+        override suspend fun setEraseOnWipe(erase: Boolean) = Unit
+    }
+    private val savedItems = mutableListOf<SavedItem>()
+
     /** The chat is Saved messages; a test sets it before [chat]. */
     private var savedChat = false
 
@@ -143,6 +161,7 @@ class ChatComponentTest {
             emojiPicker = DefaultEmojiPickerComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             reactions = DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, identity)),
             deleteMessages = DefaultDeleteMessagesComponentFactory(),
+            forward = DefaultForwardComponentFactory(repository, saved, ForwardSender(repository, saved, AppDispatchers(default = Dispatchers.Unconfined))),
         )(context, ChatId(1)) { outputs += it }
     }
 
@@ -162,6 +181,7 @@ class ChatComponentTest {
             listOf(
                 MessageMenuComponent.MessageAction.Reply,
                 MessageMenuComponent.MessageAction.Copy,
+                MessageMenuComponent.MessageAction.Forward,
                 MessageMenuComponent.MessageAction.Info,
                 MessageMenuComponent.MessageAction.Select,
                 MessageMenuComponent.MessageAction.Delete,
@@ -316,6 +336,45 @@ class ChatComponentTest {
 
         assertNull(chat.menuSlot.value.child)
         assertEquals(2, chat.model.value.selection?.count)
+    }
+
+    @Test
+    fun forwardFromTheMenuOpensTheSheetAndSavingEndsWithASnackbar() {
+        val chat = chat()
+        val notices = mutableListOf<ChatComponent.Notice>()
+        chat.notices.onEach { notices += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
+        chat.onMessageClicked(MessageKey("a"))
+
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Forward)
+        val forward = assertIs<ChatComponent.Sheet.Forward>(chat.sheetSlot.value.child?.instance).component
+        assertEquals(ChatComponent.Body.Text("Are you at the gate?"), forward.model.value.body)
+        forward.onTargetClicked(ChatId(9))
+        forward.onSendClicked()
+
+        assertNull(chat.sheetSlot.value.child, "the sheet closes on Send")
+        assertEquals(listOf(SavedItem("Are you at the gate?", from = "3F2A")), savedItems, "the peer's message keeps its author")
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.Forwarded(1, toSavedOnly = true)), notices)
+    }
+
+    @Test
+    fun forwardFromTheSelectionSendsInListOrderAndEndsSelection() {
+        val chat = chat()
+        chat.onMessageLongPressed(MessageKey("b"))
+        chat.onMessageClicked(MessageKey("a"))
+        assertEquals(
+            listOf(ChatComponent.SelectionAction.Copy, ChatComponent.SelectionAction.Forward, ChatComponent.SelectionAction.Delete),
+            chat.model.value.selection?.actions,
+        )
+
+        chat.onSelectionActionClicked(ChatComponent.SelectionAction.Forward)
+        val forward = assertIs<ChatComponent.Sheet.Forward>(chat.sheetSlot.value.child?.instance).component
+        assertEquals(2, forward.model.value.count)
+        forward.onTargetClicked(ChatId(9))
+        forward.onSendClicked()
+
+        assertEquals(listOf("Are you at the gate?", "On my way"), savedItems.map { it.text })
+        assertEquals(listOf("3F2A", null), savedItems.map { it.from }, "your own message has no author label")
+        assertNull(chat.model.value.selection)
     }
 
     @Test
@@ -604,6 +663,7 @@ class ChatComponentTest {
         assertEquals(
             listOf(
                 MessageMenuComponent.MessageAction.Copy,
+                MessageMenuComponent.MessageAction.Forward,
                 MessageMenuComponent.MessageAction.Select,
                 MessageMenuComponent.MessageAction.Delete,
             ),

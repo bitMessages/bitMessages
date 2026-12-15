@@ -33,7 +33,8 @@ import kotlinx.coroutines.flow.Flow
  * - M5: verified, favorite, blocked (Unblock in place of the composer), Block in the chat menu.
  * - M7: files, albums and transfers, the attachment sheet ([Sheet.Attach]), avatar photos (ADR-016).
  * - M10: fast transfer ([Transport.FastTransfer], "Needs fast transfer").
- * - Not in the milestones (design only): Forward ([Sheet.Forward]), Mute, Clear history on this phone, the
+ * - Not in the milestones (design only): Forward of photos, files and to groups ([Sheet.Forward] sends texts to private
+ *   chats and Saved messages), Mute, Clear history on this phone, the
  *   "2 new messages" divider, and Pass 5 reactions (any emoji, several per person: [Sheet.EmojiPicker],
  *   [Sheet.Reactions]).
  * - After the beta (ADR-017): voice messages and the recorder ([recorderSlot]); today the mic shows disabled
@@ -403,7 +404,7 @@ interface ChatComponent {
 
     data class Selection(
         val count: Int,
-        /** The selection bar's actions; Default: Copy and Delete. Forward is not in the milestones. */
+        /** The selection bar's actions; Default: Copy, Forward (texts only) and Delete. */
         val actions: List<SelectionAction>,
         /** The selected texts in list order, one per line: what Copy puts on the clipboard. */
         val copyText: String,
@@ -443,6 +444,9 @@ interface ChatComponent {
          * ([com.yet1other.bit.domain.chat.MessageReactions.MAX_PER_PERSON]). Removing one of yours always works.
          */
         data class ReactionLimit(val max: Int) : Notice
+
+        /** "Forwarded to 2 chats", or "Saved to Saved messages" when [toSavedOnly]. */
+        data class Forwarded(val chats: Int, val toSavedOnly: Boolean) : Notice
     }
 
     sealed interface Output {

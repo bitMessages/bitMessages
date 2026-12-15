@@ -131,6 +131,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getPluralString
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -354,6 +355,11 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
             if (showing?.isActive == true) return@collect
             val message = when (notice) {
                 is Notice.ReactionLimit -> getPluralString(Res.plurals.chat_reaction_limit, notice.max, notice.max)
+                is Notice.Forwarded -> if (notice.toSavedOnly) {
+                    getString(Res.string.saved_forwarded_snackbar)
+                } else {
+                    getPluralString(Res.plurals.forward_done, notice.chats, notice.chats)
+                }
             }
             showing = launch { hostState.showSnackbar(message, duration = SnackbarDuration.Short) }
         }
