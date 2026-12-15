@@ -52,10 +52,15 @@ import com.yet1other.bit.resources.ic_group
 import com.yet1other.bit.resources.ic_link_off
 import com.yet1other.bit.resources.ic_outbox
 import com.yet1other.bit.resources.ic_radar
+import com.yet1other.bit.resources.ic_schedule
+import com.yet1other.bit.resources.ic_status_sending
+import com.yet1other.bit.resources.ic_status_sent
 import com.yet1other.bit.resources.outbox_cancel
 import com.yet1other.bit.resources.outbox_cancel_label
 import com.yet1other.bit.resources.outbox_card_group_label
+import com.yet1other.bit.resources.outbox_card_group_label_no_time
 import com.yet1other.bit.resources.outbox_card_label
+import com.yet1other.bit.resources.outbox_card_label_no_time
 import com.yet1other.bit.resources.outbox_delete
 import com.yet1other.bit.resources.outbox_delete_label
 import com.yet1other.bit.resources.outbox_failed
@@ -71,12 +76,16 @@ import com.yet1other.bit.resources.outbox_partly_delivered
 import com.yet1other.bit.resources.outbox_photo
 import com.yet1other.bit.resources.outbox_photo_label
 import com.yet1other.bit.resources.outbox_reason_delivered
+import com.yet1other.bit.resources.outbox_reason_in_range_not_sent
 import com.yet1other.bit.resources.outbox_reason_no_peers
 import com.yet1other.bit.resources.outbox_reason_not_delivered
 import com.yet1other.bit.resources.outbox_reason_out_of_range
+import com.yet1other.bit.resources.outbox_reason_out_of_range_now
 import com.yet1other.bit.resources.outbox_reason_photo
+import com.yet1other.bit.resources.outbox_reason_sending
 import com.yet1other.bit.resources.outbox_reason_time_limit
 import com.yet1other.bit.resources.outbox_reason_waiting_members
+import com.yet1other.bit.resources.outbox_reason_waiting_recipient
 import com.yet1other.bit.resources.outbox_retry
 import com.yet1other.bit.resources.outbox_retry_label
 import com.yet1other.bit.resources.outbox_send_again
@@ -104,7 +113,8 @@ import org.jetbrains.compose.resources.stringResource
  * C9 Outbox: the summary ("2 waiting · 1 failed" or "Nothing waiting") with one line under it, then an outlined
  * card per message that waits, oldest first: who it goes to, the text or "Photo · 800 KB", why it waits (with the
  * group's progress), the time left, and Cancel / Retry now, or Delete / Send again once it failed. Each card is
- * one stop for screen readers, then its two buttons.
+ * one stop for screen readers, then its two buttons. Until the domain has them, a card leaves out the time left
+ * ([OutboxComponent.Item.timeLeft] null) and the buttons ([OutboxComponent.Model.actions] false).
  */
 @Composable
 fun OutboxContent(component: OutboxComponent, modifier: Modifier = Modifier) {
@@ -133,6 +143,7 @@ fun OutboxContent(component: OutboxComponent, modifier: Modifier = Modifier) {
                 items(model.items, key = { it.key.value }, contentType = { "card" }) { item ->
                     OutboxCard(
                         item = item,
+                        actions = model.actions,
                         onCancel = { component.onCancelClicked(item.key) },
                         onRetry = { component.onRetryClicked(item.key) },
                         modifier = rowAnimation(),
@@ -183,6 +194,7 @@ private fun Summary(model: OutboxComponent.Model) {
 @Composable
 private fun OutboxCard(
     item: OutboxComponent.Item,
+    actions: Boolean,
     onCancel: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -190,14 +202,24 @@ private fun OutboxCard(
     val colors = MaterialTheme.colorScheme
     val reason = item.reason
     val progress = item.progress
+    val timeLeft = item.timeLeft
     val reasonText = reason.text(item.name)
-    val label = stringResource(
-        if (item.group) Res.string.outbox_card_group_label else Res.string.outbox_card_label,
-        item.name,
-        item.preview.label(),
-        reasonText.trimEnd('.'),
-        item.timeLeft.label(),
-    )
+    val label = if (timeLeft != null) {
+        stringResource(
+            if (item.group) Res.string.outbox_card_group_label else Res.string.outbox_card_label,
+            item.name,
+            item.preview.label(),
+            reasonText.trimEnd('.'),
+            timeLeft.label(),
+        )
+    } else {
+        stringResource(
+            if (item.group) Res.string.outbox_card_group_label_no_time else Res.string.outbox_card_label_no_time,
+            item.name,
+            item.preview.label(),
+            reasonText.trimEnd('.'),
+        )
+    }
     OutlinedCard(modifier = modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
         Column(
             modifier = Modifier.padding(AppTokens.Spacing.space200),
@@ -241,14 +263,18 @@ private fun OutboxCard(
                     if (progress != null) {
                         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                     }
-                    InfoLine(
-                        icon = if (item.failed) Res.drawable.ic_error else Res.drawable.ic_outbox,
-                        text = item.timeLeft.text(),
-                        color = colors.onSurfaceVariant,
-                    )
+                    if (timeLeft != null) {
+                        InfoLine(
+                            icon = if (item.failed) Res.drawable.ic_error else Res.drawable.ic_outbox,
+                            text = timeLeft.text(),
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
                 }
             }
-            CardButtons(item = item, onCancel = onCancel, onRetry = onRetry)
+            if (actions) {
+                CardButtons(item = item, onCancel = onCancel, onRetry = onRetry)
+            }
         }
     }
 }
@@ -342,7 +368,12 @@ private fun sizeText(bytes: Long): String {
 /** "Peer out of range since 13:05", "Delivered to 3 of 7", "Failed: the Outbox time limit ended"… */
 @Composable
 private fun Reason.text(name: String): String = when (this) {
-    is Reason.PeerOutOfRange -> stringResource(Res.string.outbox_reason_out_of_range, since)
+    is Reason.PeerOutOfRange ->
+        since?.let { stringResource(Res.string.outbox_reason_out_of_range, it) }
+            ?: stringResource(Res.string.outbox_reason_out_of_range_now)
+    Reason.Sending -> stringResource(Res.string.outbox_reason_sending)
+    Reason.WaitingForRecipient -> stringResource(Res.string.outbox_reason_waiting_recipient)
+    Reason.InRangeNotSent -> stringResource(Res.string.outbox_reason_in_range_not_sent)
     is Reason.NoPeersNearby -> stringResource(Res.string.outbox_reason_no_peers, since)
     Reason.WaitsUntilNearby -> stringResource(Res.string.outbox_reason_photo, name)
     is Reason.DeliveredTo -> stringResource(Res.string.outbox_reason_delivered, delivered, members)
@@ -351,9 +382,16 @@ private fun Reason.text(name: String): String = when (this) {
     is Reason.NotDeliveredTo -> pluralStringResource(Res.plurals.outbox_reason_not_delivered, members, members)
 }
 
-/** link_off out of range, radar while nobody is near, group for members; a failed card shows error instead. */
+/**
+ * link_off out of range, radar while nobody is near, group for members, the Sending status icon on the way, the Sent
+ * one while the recipient's phone has not confirmed it, schedule while it waits in range; a failed card shows error
+ * instead.
+ */
 private fun Reason.icon(): DrawableResource = when (this) {
     is Reason.PeerOutOfRange -> Res.drawable.ic_link_off
+    Reason.Sending -> Res.drawable.ic_status_sending
+    Reason.WaitingForRecipient -> Res.drawable.ic_status_sent
+    Reason.InRangeNotSent -> Res.drawable.ic_schedule
     is Reason.NoPeersNearby, Reason.WaitsUntilNearby -> Res.drawable.ic_radar
     is Reason.DeliveredTo, is Reason.WaitingForMembers -> Res.drawable.ic_group
     Reason.TimeLimitEnded, is Reason.NotDeliveredTo -> Res.drawable.ic_error
@@ -415,4 +453,16 @@ private fun OutboxErrorPreview() {
 @Composable
 private fun OutboxErrorDarkPreview() {
     AppTheme(darkTheme = true) { OutboxContent(PreviewOutboxComponent(PreviewOutboxComponent.State.Error)) }
+}
+
+@Preview
+@Composable
+private fun OutboxTodayPreview() {
+    AppTheme(darkTheme = false) { OutboxContent(PreviewOutboxComponent(PreviewOutboxComponent.State.Today)) }
+}
+
+@Preview
+@Composable
+private fun OutboxTodayDarkPreview() {
+    AppTheme(darkTheme = true) { OutboxContent(PreviewOutboxComponent(PreviewOutboxComponent.State.Today)) }
 }

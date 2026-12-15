@@ -25,6 +25,10 @@
     <string name="outbox_size_mb">%1$d,%2$d МБ</string>
 
     <string name="outbox_reason_out_of_range">Собеседник вне зоны с %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Собеседник вне зоны</string>
+    <string name="outbox_reason_sending">Отправляется</string>
+    <string name="outbox_reason_waiting_recipient">Ждёт телефона получателя</string>
+    <string name="outbox_reason_in_range_not_sent">Собеседник рядом, ещё не отправлено</string>
     <string name="outbox_reason_no_peers">Рядом никого нет с %1$s</string>
     <string name="outbox_reason_photo">Фото уйдёт, когда %1$s будет рядом.</string>
     <string name="outbox_reason_delivered">Доставлено %1$d из %2$d</string>
@@ -75,4 +79,6 @@
 
     <string name="outbox_card_label">Сообщение для %1$s: %2$s. %3$s. %4$s</string>
     <string name="outbox_card_group_label">Сообщение группе %1$s: %2$s. %3$s. %4$s</string>
+    <string name="outbox_card_label_no_time">Сообщение для %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label_no_time">Сообщение группе %1$s: %2$s. %3$s</string>
 </resources>
