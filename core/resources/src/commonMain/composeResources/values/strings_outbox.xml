@@ -28,6 +28,7 @@
     <!-- Until the app records when the peer left, and while a message is on its way or waits to be tried again. -->
     <string name="outbox_reason_out_of_range_now">Peer out of range</string>
     <string name="outbox_reason_sending">Sending now</string>
+    <string name="outbox_reason_waiting_recipient">Waiting for the recipient’s phone</string>
     <string name="outbox_reason_next_try">Waiting for the next try</string>
     <string name="outbox_reason_no_peers">No peers nearby since %1$s</string>
     <string name="outbox_reason_photo">This photo goes when %1$s is nearby.</string>

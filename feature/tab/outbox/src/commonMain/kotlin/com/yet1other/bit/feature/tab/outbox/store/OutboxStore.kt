@@ -7,7 +7,7 @@ import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
 
 /**
- * Own messages that have not reached the next phone (Queued or Sending, architecture §4.3), read from the chats until
+ * Own messages the recipient has not confirmed yet (Queued, Sending or Sent, architecture §4.3), read from the chats until
  * the domain has `OutboxRepository.items` (02-interfaces): the private chats for name and reach, and each chat's
  * messages for the ones that wait.
  */
@@ -30,8 +30,9 @@ internal interface OutboxStore : Store<Nothing, OutboxStore.State, Nothing> {
 }
 
 /**
- * Yours and not yet on the next phone. Sending is included so a card does not leave and come back on every try
- * (Queued → Sending → Queued); Sent, Delivered and Read have left this phone.
+ * Yours and not confirmed by the recipient. Only Delivered or Read ends the wait: a hop ack (Sent) never finishes an
+ * Outbox entry (ADR-028), and Sent goes back to Queued after 30 s without a delivery ack (§4.3). Keeping Sending and
+ * Sent means a card does not leave and come back on every try.
  */
 internal fun ChatMessage.waitsInOutbox(): Boolean =
-    mine && (status == DeliveryStatus.Queued || status == DeliveryStatus.Sending)
+    mine && (status == DeliveryStatus.Queued || status == DeliveryStatus.Sending || status == DeliveryStatus.Sent)

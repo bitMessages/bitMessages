@@ -97,7 +97,7 @@ class OutboxStoreTest {
     }
 
     @Test
-    fun onlyOwnQueuedAndSendingMessagesWaitOldestFirstAcrossChats() {
+    fun ownMessagesWaitUntilDeliveredOldestFirstAcrossChats() {
         chats.value = listOf(chat(1, "3F2A"), chat(2, "91C0"))
         messagesOf(ChatId(1)).value = listOf(
             own("a1", DeliveryStatus.Sent, 1),
@@ -113,9 +113,9 @@ class OutboxStoreTest {
 
         val model = model()
 
-        assertEquals(listOf("b1", "a2", "b3"), model.items.map { it.key.value })
-        assertEquals(listOf(ChatId(2), ChatId(1), ChatId(2)), model.items.map { it.chat })
-        assertEquals(3, model.waiting)
+        assertEquals(listOf("a1", "b1", "a2", "b3"), model.items.map { it.key.value })
+        assertEquals(listOf(ChatId(1), ChatId(2), ChatId(1), ChatId(2)), model.items.map { it.chat })
+        assertEquals(4, model.waiting)
         assertEquals(0, model.failed)
     }
 
@@ -123,9 +123,13 @@ class OutboxStoreTest {
     fun aCardShowsThePeerTheTextAndWhyItWaitsWithoutTimeLeft() {
         chats.value = listOf(chat(1, "3F2A", nearby = false), chat(2, "91C0", nearby = true))
         messagesOf(ChatId(1)).value = listOf(own("a", DeliveryStatus.Queued, 1, text = "Did you get the map?"))
-        messagesOf(ChatId(2)).value = listOf(own("b", DeliveryStatus.Queued, 2), own("c", DeliveryStatus.Sending, 3))
+        messagesOf(ChatId(2)).value = listOf(
+            own("b", DeliveryStatus.Queued, 2),
+            own("c", DeliveryStatus.Sending, 3),
+            own("d", DeliveryStatus.Sent, 4),
+        )
 
-        val (a, b, c) = model().items
+        val (a, b, c, d) = model().items
 
         assertEquals("3F2A", a.name)
         assertEquals("3", a.initials)
@@ -138,6 +142,7 @@ class OutboxStoreTest {
         assertFalse(a.failed)
         assertEquals(Reason.NextTry, b.reason)
         assertEquals(Reason.Sending, c.reason)
+        assertEquals(Reason.WaitingForRecipient, d.reason)
     }
 
     @Test
@@ -152,8 +157,27 @@ class OutboxStoreTest {
         messagesOf(ChatId(1)).value = listOf(own("a", DeliveryStatus.Sending, 1))
         assertEquals(Reason.Sending, model().items.single().reason)
 
+        // A hop ack does not end the wait (ADR-028)…
         messagesOf(ChatId(1)).value = listOf(own("a", DeliveryStatus.Sent, 1))
+        assertEquals(Reason.WaitingForRecipient, model().items.single().reason)
+
+        // …and without a delivery ack in 30 s it is Queued again (§4.3): the same card, still there.
+        messagesOf(ChatId(1)).value = listOf(own("a", DeliveryStatus.Queued, 1))
+        assertEquals(Reason.NextTry, model().items.single().reason)
+
+        // Only the recipient's confirmation ends it.
+        messagesOf(ChatId(1)).value = listOf(own("a", DeliveryStatus.Delivered, 1))
         assertTrue(model().items.isEmpty())
+    }
+
+    @Test
+    fun readAlsoEndsTheWait() {
+        chats.value = listOf(chat(1, "3F2A", nearby = true))
+        messagesOf(ChatId(1)).value = listOf(own("a", DeliveryStatus.Sent, 1))
+        assertEquals(1, model().waiting)
+
+        messagesOf(ChatId(1)).value = listOf(own("a", DeliveryStatus.Read, 1))
+        assertEquals(0, model().waiting)
     }
 
     @Test

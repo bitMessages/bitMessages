@@ -66,6 +66,12 @@ interface OutboxComponent {
         /** "Sending now": on its way to the next phone, which has not acknowledged it yet. */
         data object Sending : Reason
 
+        /**
+         * "Waiting for the recipient's phone": the next phone has it (Sent, a hop ack), but the recipient has not
+         * confirmed storing it. A relay's ack never ends the wait (ADR-028); only Delivered or Read does.
+         */
+        data object WaitingForRecipient : Reason
+
         /** "Waiting for the next try": the peer is in range, the last try got no answer. */
         data object NextTry : Reason
 

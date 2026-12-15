@@ -34,9 +34,13 @@ private fun ChatMessage.toItem(chat: ChatSummary) = OutboxComponent.Item(
     failed = false,
 )
 
-/** On its way: Sending. Otherwise out of range, or in range and waiting for the next try (backoff, no hop ack). */
+/**
+ * On its way: Sending. On the next phone: waiting for the recipient's. Otherwise out of range, or in range and waiting
+ * for the next try (backoff, no hop ack).
+ */
 private fun reasonFor(status: DeliveryStatus?, nearby: Boolean): Reason = when {
     status == DeliveryStatus.Sending -> Reason.Sending
+    status == DeliveryStatus.Sent -> Reason.WaitingForRecipient
     !nearby -> Reason.PeerOutOfRange(since = null)
     else -> Reason.NextTry
 }

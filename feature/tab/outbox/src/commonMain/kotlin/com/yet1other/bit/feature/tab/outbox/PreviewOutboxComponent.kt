@@ -140,6 +140,10 @@ class PreviewOutboxComponent(state: State = State.Normal) : OutboxComponent {
                         "03", MARIAM, "C7E1", 7, Preview.Text("See you at the north gate at 18:00"),
                         Reason.Sending, timeLeft = null,
                     ),
+                    item(
+                        "04", CAMP_B, "5D08", 5, Preview.Text("Fire moved to 19:30"),
+                        Reason.WaitingForRecipient, timeLeft = null,
+                    ),
                 )
             }
     }
