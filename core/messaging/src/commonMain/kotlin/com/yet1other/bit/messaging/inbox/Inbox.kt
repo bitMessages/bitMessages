@@ -142,11 +142,17 @@ class Inbox(
         }
     }
 
-    /** Hop acks: a DELIVERY_ACK the sender opened is done, its `pending_ack` rows go. */
-    fun onHopAck(packetIds: List<Long>) {
+    /**
+     * Hop acks: a DELIVERY_ACK the sender opened is done, its `pending_ack` rows go. Only an ack with the [epoch] of the
+     * session that sealed it says so: a relay's custody ack (epoch 0) only means that the relay has the packet, which it
+     * may still lose (ADR-028 amendment), so the packet stays owed and goes again with the next session or link change.
+     */
+    fun onHopAck(packetIds: List<Long>, epoch: Int) {
         scope.launch {
             for (id in packetIds) {
-                val ack = acksInFlight.remove(id) ?: continue
+                val ack = acksInFlight[id] ?: continue
+                if (epoch == 0 || epoch != ack.epoch) continue
+                acksInFlight.remove(id)
                 if (ack.ids.isNotEmpty()) messages.deletePendingAcks(ack.peer.toBytes(), ack.ids.map { it.toBytes() })
                 ack.read?.let { read ->
                     messages.readMarkSent(ack.peer.toBytes(), read.toBytes())

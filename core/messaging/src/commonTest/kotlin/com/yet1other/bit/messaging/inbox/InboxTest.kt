@@ -32,6 +32,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertNotNull
 import kotlinx.coroutines.flow.first
 
 /**
@@ -135,7 +137,7 @@ class InboxTest {
         assertEquals(1, f.resent)
         assertEquals(1, f.owed(), "ADR-028: the row stays until a DELIVERY_ACK carrying it is hop-acked")
 
-        f.inbox.onHopAck(listOf(2))
+        f.inbox.onHopAck(listOf(2), epoch = 1)
         runCurrent()
         assertEquals(0, f.owed())
     }
@@ -159,7 +161,7 @@ class InboxTest {
     @Test
     fun anAckHopAckedBeforeTheLinkWentIsNotSentAgain() = runTest {
         val f = received()
-        f.inbox.onHopAck(listOf(1))
+        f.inbox.onHopAck(listOf(1), epoch = 1)
         runCurrent()
         assertEquals(0, f.owed())
 
@@ -175,7 +177,7 @@ class InboxTest {
     @Test
     fun aReadSealedInAReplacedSessionGoesAgainInTheNewOne() = runTest {
         val f = received()
-        f.inbox.onHopAck(listOf(1)) // only the read mark is owed from here on
+        f.inbox.onHopAck(listOf(1), epoch = 1) // only the read mark is owed from here on
         runCurrent()
         f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
         f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
@@ -194,7 +196,7 @@ class InboxTest {
         runCurrent()
         assertEquals(listOf(message, message), f.session.sentReads)
 
-        f.inbox.onHopAck(listOf(3))
+        f.inbox.onHopAck(listOf(3), epoch = 2)
         runCurrent()
         f.inbox.sessionEstablished(peer, epoch = 3)
         runCurrent()
@@ -218,9 +220,40 @@ class InboxTest {
     }
 
     @Test
+    fun aRelaysEpoch0HopAckNeverClearsADeliveryAckOrReadMarkWeOwe() = runTest {
+        // Review 3.5 finding 7, ADR-028 amendment: the relay has the packet, the sender may still never get it.
+        val f = received()
+        f.inbox.onHopAck(listOf(1), epoch = 0)
+        runCurrent()
+        assertEquals(1, f.owed(), "the DELIVERY_ACK is still owed")
+        f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
+        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.inbox.readMarked(peer)
+        advanceTimeBy(500)
+        runCurrent()
+        assertEquals(listOf(message), f.session.sentReads)
+        f.inbox.onHopAck(listOf(2), epoch = 0)
+        runCurrent()
+        assertNotNull(f.daos.messages.owedReadMark(peer.toBytes()), "the read mark is still owed")
+
+        // Still on the way in this session's terms: a new session sends both again.
+        f.session.epoch = 2
+        f.inbox.sessionEstablished(peer, epoch = 2)
+        runCurrent()
+        assertEquals(2, f.session.sentAcks.size, "the DELIVERY_ACK again, with the read mark in it (packet 3)")
+        f.inbox.onHopAck(listOf(1), epoch = 1)
+        runCurrent()
+        assertEquals(1, f.owed(), "an ack of another session's packet number settles nothing either")
+        f.inbox.onHopAck(listOf(3), epoch = 2)
+        runCurrent()
+        assertEquals(0, f.owed(), "the peer's own ack in the session that sealed it")
+        assertNull(f.daos.messages.owedReadMark(peer.toBytes()))
+    }
+
+    @Test
     fun aHopAckForAnUnknownPacketDeletesNothing() = runTest {
         val f = received()
-        f.inbox.onHopAck(listOf(99))
+        f.inbox.onHopAck(listOf(99), epoch = 1)
         runCurrent()
         assertEquals(1, f.owed())
     }
@@ -228,7 +261,7 @@ class InboxTest {
     @Test
     fun aLinkThatWentWhileTheAckWaitedForTheSessionOwnerIsCaught() = runTest {
         val f = received()
-        f.inbox.onHopAck(listOf(1))
+        f.inbox.onHopAck(listOf(1), epoch = 1)
         runCurrent()
         // A duplicate of the message: acked again, and the send waits for the session owner.
         val gate = CompletableDeferred<Unit>()

@@ -325,7 +325,7 @@ class DefaultMessaging(
         scope.launch {
             mesh.hopAcks.collect {
                 delivery.offer(DeliveryEvent.HopAcked(it.packetIds, it.epoch, it.link, clock.nowMs()))
-                inbox.onHopAck(it.packetIds)
+                inbox.onHopAck(it.packetIds, it.epoch)
             }
         }
         // The write and hop-ack times are read here, when each flow is collected: a few ms after the event. The two
