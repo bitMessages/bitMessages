@@ -304,7 +304,33 @@ class InboxTest {
         runCurrent()
         assertEquals(3, f.session.sentReads.size, "no third resend")
         assertEquals(2, f.inbox.counters.value.acksResentUnconfirmed)
-        assertNotNull(f.daos.messages.owedReadMark(peer.toBytes()), "still owed, for the next session")
+        assertNull(f.daos.messages.owedReadMark(peer.toBytes()), "done after the two resends (ADR-030 amendment 2, item 8)")
+        assertEquals(1, f.inbox.counters.value.acksGivenUp)
+        f.inbox.sessionEstablished(peer, epoch = 2)
+        runCurrent()
+        assertEquals(3, f.session.sentReads.size, "a new session does not bring it back")
+    }
+
+    @Test
+    fun anOwedDeliveryAckIsDoneAfterItsTwoResendsAndADuplicateIsStillAcked() = runTest {
+        // ADR-030 amendment 2, item 8: the row goes; the sender's next copy of the message gets a fresh ack.
+        val f = received()
+        f.inbox.onHopAck(listOf(1), epoch = 0)
+        advanceTimeBy(30_000)
+        runCurrent()
+        f.inbox.onHopAck(listOf(2), epoch = 0)
+        advanceTimeBy(30_000)
+        runCurrent()
+        f.inbox.onHopAck(listOf(3), epoch = 0)
+        assertEquals(3, f.session.sentAcks.size)
+        assertEquals(1, f.owed(), "still owed during the last 30 s")
+        advanceTimeBy(30_000)
+        runCurrent()
+        assertEquals(0, f.owed(), "done after the two resends")
+        assertEquals(3, f.session.sentAcks.size, "no third resend")
+        deliver(f) // the sender's copy after its end-to-end timeout, same id
+        assertEquals(listOf(message), f.session.sentAcks.last(), "the duplicate gets a fresh DELIVERY_ACK")
+        assertEquals(1L to 1L, f.inbox.counters.value.let { it.messagesReceived to it.duplicateMessagesReceived }, "stored once")
     }
 
     @Test

@@ -41,6 +41,8 @@ data class InboxCounters(
     val acksResentOnLinkDrop: Long = 0,
     /** Acks and READs sent again because no hop ack of the session came within the end-to-end timeout. */
     val acksResentUnconfirmed: Long = 0,
+    /** Acks and READs counted as done after those resends (ADR-030 amendment 2, item 8); the sender recovers. */
+    val acksGivenUp: Long = 0,
     /**
      * DELIVERY_ACK packets the session layer refused, by reason; not retried before M3. NoRoute and NoSession
      * follow every ordinary loss of the last link to a peer; Backpressure (a full link queue) does not.
@@ -164,12 +166,17 @@ class Inbox(
                 val ack = acksInFlight[id] ?: continue
                 if (epoch == 0 || epoch != ack.epoch) continue
                 acksInFlight.remove(id)
-                if (ack.ids.isNotEmpty()) messages.deletePendingAcks(ack.peer.toBytes(), ack.ids.map { it.toBytes() })
-                ack.read?.let { read ->
-                    messages.readMarkSent(ack.peer.toBytes(), read.toBytes())
-                    if (readsInFlight[ack.peer] == read) readsInFlight.remove(ack.peer)
-                }
+                settle(ack)
             }
+        }
+    }
+
+    /** Its `pending_ack` rows and read mark are no longer owed. */
+    private suspend fun settle(ack: AckInFlight) {
+        if (ack.ids.isNotEmpty()) messages.deletePendingAcks(ack.peer.toBytes(), ack.ids.map { it.toBytes() })
+        ack.read?.let { read ->
+            messages.readMarkSent(ack.peer.toBytes(), read.toBytes())
+            if (readsInFlight[ack.peer] == read) readsInFlight.remove(ack.peer)
         }
     }
 
@@ -414,8 +421,9 @@ class Inbox(
                     // Only a relay's custody ack (epoch 0) came, or none: the relay may have lost it. A DELIVERY_ACK
                     // comes again with the sender's next copy, a READ never would: both go again on the sender's
                     // end-to-end timeout (review 3.5 finding 14). Over relays the peer's own hop ack never reaches
-                    // us, so this stops after [UNCONFIRMED_RESENDS]; then the entry is only no longer on the way,
-                    // and the next ack, link change or session takes what is still owed.
+                    // us, so after [UNCONFIRMED_RESENDS] it counts as done and its rows and read mark go (ADR-030
+                    // amendment 2, item 8): the sender's next copy of the message gets a fresh DELIVERY_ACK, and
+                    // the next READ or `readUpTo` covers this one.
                     delay(DeliveryLimits.ACK_TIMEOUT_MS - GONE_LINK_CHECK_MS)
                     val stale = acksInFlight.filterKeys { it in result.packetIds }
                     if (stale.isNotEmpty()) {
@@ -423,6 +431,9 @@ class Inbox(
                         if (resends < UNCONFIRMED_RESENDS) {
                             mutableCounters.update { it.copy(acksResentUnconfirmed = it.acksResentUnconfirmed + 1) }
                             sendOwed(peer, resends + 1)
+                        } else {
+                            stale.values.forEach { settle(it) }
+                            mutableCounters.update { it.copy(acksGivenUp = it.acksGivenUp + 1) }
                         }
                     }
                 }
