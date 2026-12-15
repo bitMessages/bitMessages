@@ -267,16 +267,14 @@ class SessionManager(
         initiate(session)
     }
 
-    /** The directory never named the peer of this session, so it cannot say that it is gone. */
+    /**
+     * The peer made a session but the directory still does not show it as reachable, so it would never say that the
+     * peer is gone. Traffic does not help: every phone that takes part announces itself within this time.
+     */
     private fun unreported(session: PeerSession) {
         if (session.reported) return
-        val untilMs = session.heardAtMs + UNREPORTED_MS
-        if (clock.nowMs() < untilMs) {
-            timers.start(SessionTimer.Unreported(session.peer, session.generation), untilMs)
-        } else {
-            remove(session)
-            publishEstablished()
-        }
+        remove(session)
+        publishEstablished()
     }
 
     private fun remove(session: PeerSession) {
@@ -290,7 +288,7 @@ class SessionManager(
         timers.cancel(SessionTimer.Unreported(peer, generation))
     }
 
-    private fun newSession(peer: PeerId) = PeerSession(peer, ++lastGeneration)
+    private fun newSession(peer: PeerId) = PeerSession(peer, ++lastGeneration).also { it.reported = peer in reachable }
 
     /** False = no place for another stranger: every one there has a session or a handshake that waits. */
     private fun makeRoom(): Boolean {
@@ -699,7 +697,7 @@ class SessionManager(
          */
         const val MAX_STRANGERS = 256
 
-        /** A session whose peer the directory never named ends this long after its last packet: three slow announces. */
+        /** A session with a peer that the directory does not show as reachable ends after this: three slow announces. */
         const val UNREPORTED_MS = 3 * PowerProfile.SLOWEST_ANNOUNCE_INTERVAL_MS
 
         /** A peer heard this lately has our session (the end-to-end ack timeout is as long). */

@@ -242,20 +242,32 @@ class SessionOverHopsTest {
     }
 
     @Test
-    fun aSessionWithAPeerTheDirectoryNeverNamedEndsAfter3QuietMinutes() = runTest {
+    fun aSessionWithAPeerTheDirectoryDoesNotShowEndsAfter3MinutesAlsoWithTraffic() = runTest {
+        for (said in listOf(null, gone)) { // never heard of, or heard once and gone
+            val p = sessionPair(linked = false)
+            p.mb.reachability.value = if (said == null) emptyMap() else mapOf(p.ma.self to said)
+            runCurrent()
+            p.a.send(p.mb.self, byteArrayOf(1))
+            runCurrent()
+            assertEquals(setOf(p.ma.self), p.b.established.value)
+            repeat(17) {
+                advanceTimeBy(10_000)
+                assertWorks(p, "traffic")
+            }
+            advanceTimeBy(10_001)
+            assertEquals(emptySet(), p.b.established.value)
+        }
+    }
+
+    @Test
+    fun aPeerThatLeavesRightAfterItsFirstPacketLosesItsSessionAtOnce() = runTest {
         val p = sessionPair(linked = false)
-        p.mb.reachability.value = emptyMap() // B does not hear A's announces, only its packets
+        p.a.send(p.mb.self, byteArrayOf(1)) // both made their entry after the last report of the directory
         runCurrent()
-        val silent = p.ma.self
-        p.a.send(p.mb.self, byteArrayOf(1))
+        assertEquals(1, p.b.established.value.size)
+        p.report(gone)
         runCurrent()
-        assertEquals(setOf(silent), p.b.established.value)
-        advanceTimeBy(120_000)
-        assertWorks(p, "still there")
-        advanceTimeBy(SessionManager.UNREPORTED_MS - 1)
-        assertEquals(setOf(silent), p.b.established.value)
-        advanceTimeBy(2)
-        assertEquals(emptySet(), p.b.established.value)
+        assertEquals(emptySet(), p.a.established.value + p.b.established.value)
     }
 
     @Test
