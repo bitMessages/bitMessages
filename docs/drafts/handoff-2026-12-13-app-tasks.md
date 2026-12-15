@@ -21,6 +21,7 @@ do 3 and 4, so start the later one after the earlier one is merged.
   `core/testing`. Two open branches change them. If a task seems to need it, stop and write the request in the PR.
 - `core/domain`, `gradle/`, `build-logic`, `settings.gradle.kts`, `AGENTS.md` and `docs/architecture` belong to the lead.
   The additions to `core/domain` named in a task below are approved. Anything else there goes in the PR as a request.
+- A new ADR is a draft in the PR description with a number from 050 up; the lead keeps the numbers below 050.
 - Only task 2 may add a migration without asking. Never edit `1.sqm` to `5.sqm`.
 - No phones and no installs. Features are tested together on the devices later. Say "implemented, not
   device-verified" in the PR.

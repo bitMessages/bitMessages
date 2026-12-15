@@ -4,6 +4,9 @@ Status values: **Accepted** (fixed decision of this phase, recorded with its alt
 (the developer decides; options, trade-offs and a recommendation are given), **Decided** (the developer
 answered during the architecture work).
 
+Numbers: the lead and the engineer agents of this repository use numbers below 050. Pull requests from the
+developer's other agents (Claude Duet) propose ADRs from 050 up, so two branches never take the same number.
+
 | ADR | Title | Status |
 |---|---|---|
 | [001](001-module-boundaries.md) | Module boundaries: transport, mesh, crypto, protocol, messaging, media, storage, UI | Accepted |
@@ -42,3 +45,5 @@ answered during the architecture work).
 | [035](035-chat-extensions.md) | Replies, reactions, delete for everyone, typing and read receipts in private chats; capabilities in the handshake (034 is reserved for Wi-Fi Aware) | Decided 2026-12-11 (PR #5) |
 | [036](036-hop-ack-liveness.md) | Link liveness while a hop ack is outstanding: closed after 10 s without an inbound frame | Decided 2026-12-13 (M3), not device-verified |
 | [037](037-stale-duplicate.md) | Duplicate links: a neighbor that comes back after a Duplicate close wins | Decided 2026-12-13 (M3), not device-verified |
+| [039](039-wipe-interim.md) | Emergency wipe with a radio fence and an identity overwrite until a runtime stop and a vault wipe exist | Accepted 2026-12-15 (M9) as interim, not device-verified |
+| [040](040-voice-note-format.md) | Voice notes: AAC-LC .m4a at 16 kbit/s, with a codec field for later codecs | Decided 2026-12-15, not device-verified |

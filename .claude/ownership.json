@@ -1,7 +1,7 @@
 {
   "_comment": "Write areas of the team agents. A path that ends with / is a prefix; other paths are fnmatch patterns. The main session (the lead and Ruslan) is not limited. Subagents that are not in this file cannot write in the repo.",
   "app-engineer": [
-    "feature/", "shared/", "app/", "core/resources/", "core/data/", "core/database/",
+    "feature/", "shared/", "app/", "core/resources/", "core/data/", "core/database/", "core/wipe/", "core/audio/",
     "docs/areas/app.md", "docs/drafts/"
   ],
   "radio-engineer": [

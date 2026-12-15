@@ -20,7 +20,7 @@ that file does them; doing them here too would cause conflicts in the same files
 - `core/transport`, `core/mesh`, `core/protocol`, `core/messaging`, `core/crypto`, `core/vault`, `core/testing`,
   `core/debugtools`: phase 3 changes them.
 - `gradle/libs.versions.toml` (so no new dependencies), `build-logic`, `docs/drafts`, `docs/architecture`, `AGENTS.md`,
-  `CLAUDE.md`, `.claude`. Write ADR or doc text in the PR description; the lead adds it.
+  `CLAUDE.md`, `.claude`. Write ADR or doc text in the PR description; the lead adds it. A new ADR takes a number from 050 up (the lead keeps the numbers below 050).
 - The Chats list: `feature/tab/chats`, `shared/ui/.../screens/tab/chats`, `shared/ui/.../screens/tab/main`, until tasks
   1, 2 and 6 of the handoff are merged.
 - `.sq` and `.sqm` files. Schema 7 is reserved for the handoff's task 2. No package here needs a schema change.
