@@ -11,7 +11,8 @@ import com.arkivanov.decompose.value.Value
  *
  * Four frames: ready ("Erase everything?", "This erases all chats and your identity. You cannot undo this."),
  * holding (the "Hold to erase" button fills over 3 s, progress bar; releasing early erases nothing), error ("Wipe
- * did not finish", "Some data is still on this phone. Hold the button again to erase it."), and after the wipe the
+ * did not finish", "Some data is still on this phone. Hold the button again to retry. If it keeps failing,
+ * free up storage or delete the app."), and after the wipe the
  * C1 welcome with no sign of a wipe (the root shows onboarding once the identity is gone). Icon delete_forever in
  * every state; one strong haptic when the wipe starts; reduce motion drops the corner morph, keeps the bar. Known
  * limitation: holding is hard with tremor or Switch Access (the developer decides the alternative).
