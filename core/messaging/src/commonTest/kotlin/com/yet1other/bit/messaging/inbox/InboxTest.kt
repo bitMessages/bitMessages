@@ -344,14 +344,40 @@ class InboxTest {
         deliver(f) // the sender's copy: packet 3 at 40.5 s
         assertEquals(1, f.owed(), "the duplicate leaves exactly one row")
         assertEquals(3, f.session.sentAcks.size)
-        advanceTimeBy(89_400) // 130 s: packets 4 (60.2 s), 5 (70.5 s), 6 (100.5 s); the first chain gave up at 90.2 s
-        assertEquals(1, f.owed(), "the first give-up left the row to the duplicate's ack")
-        assertEquals(6, f.session.sentAcks.size)
+        // 130 s: the first chain stops at 60.2 s (the duplicate's ack carries X, point 1); resends at 70.5 and 100.5 s.
+        advanceTimeBy(89_400)
+        assertEquals(1, f.owed(), "the first chain left the row to the duplicate's ack")
+        assertEquals(5, f.session.sentAcks.size)
         advanceTimeBy(1_000) // the duplicate's chain gives up at 130.5 s
         assertEquals(0, f.owed())
-        assertEquals(4, f.inbox.counters.value.acksResentUnconfirmed, "packets 2, 4, 5 and 6")
+        assertEquals(3, f.inbox.counters.value.acksResentUnconfirmed, "packets 2, 4 and 5")
         advanceTimeBy(300_000)
-        assertEquals(6, f.session.sentAcks.size, "nothing more")
+        assertEquals(5, f.session.sentAcks.size, "nothing more")
+    }
+
+    @Test
+    fun eachAckCountsItsOwnResendsNotThoseOfRowsAddedLater() = runTest {
+        // Item 8 review, point 1: X's ack goes at 0.2 s, Y comes at 50 s. X's resends carry only X, and X's give-up
+        // at 90.2 s leaves Y, whose own chain (50.2, 80.2, 110.2 s) gives up at 140.2 s.
+        val f = received()
+        advanceTimeBy(49_700) // 50 s
+        val y = MessageId(1, 3)
+        f.session.inbound.emit(
+            InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = InnerPayload.encode(InnerPayload.PrivateMessage(y, senderSeq = 2, sentAtMs = 1_800_000_000_000L, text = "y"))),
+        )
+        advanceTimeBy(41_000) // 91 s
+        runCurrent()
+        assertEquals(listOf(message), f.session.sentAcks.filter { message in it }.distinct().single(), "X never rode with Y")
+        assertEquals(3, f.session.sentAcks.count { message in it }, "X: once and two resends")
+        assertEquals(2, f.session.sentAcks.count { y in it }, "Y: its ack and its first resend so far")
+        assertEquals(1, f.owed(), "Y's row stays")
+        advanceTimeBy(48_000) // 139 s
+        runCurrent()
+        assertEquals(3, f.session.sentAcks.count { y in it })
+        assertEquals(1, f.owed())
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertEquals(0, f.owed(), "Y's own chain gave up")
     }
 
     @Test

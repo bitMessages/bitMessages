@@ -226,6 +226,23 @@ class Inbox(
         lost.values.map { it.peer }.distinct().forEach { sendOwed(it) }
     }
 
+    /**
+     * Sends again what [ack] carried and is still owed, with its own count (item 8 review, point 1): rows added later
+     * have their own entries. Ids or a read mark that another entry carries are left to it. False when nothing went.
+     */
+    private suspend fun resend(ack: AckInFlight, resends: Int): Boolean {
+        val pending = messages.pendingAcks(ack.peer.toBytes()).map(MessageId::of).toSet()
+        val carried = acksInFlight.values.flatMap { it.ids }.toSet()
+        val ids = ack.ids.filter { it in pending && it !in carried }
+        val read = ack.read?.let { mark -> owedRead(ack.peer)?.takeIf { it == mark } }
+        when {
+            ids.isNotEmpty() -> sendAck(ack.peer, ids, read, resends)
+            read != null -> send(ack.peer, InnerPayload.encode(InnerPayload.Read(read)), emptyList(), read, resends)
+            else -> return false
+        }
+        return true
+    }
+
     /** Sends what [peer] is owed; false when nothing was. */
     private suspend fun sendOwed(peer: PeerId, resends: Int = 0): Boolean {
         val ids = messages.pendingAcks(peer.toBytes()).map(MessageId::of)
@@ -436,8 +453,10 @@ class Inbox(
                     if (stale.isNotEmpty()) {
                         forget(stale)
                         if (resends < UNCONFIRMED_RESENDS) {
-                            if (sendOwed(peer, resends + 1)) {
-                                mutableCounters.update { it.copy(acksResentUnconfirmed = it.acksResentUnconfirmed + 1) }
+                            stale.values.distinct().forEach { ack ->
+                                if (resend(ack, resends + 1)) {
+                                    mutableCounters.update { it.copy(acksResentUnconfirmed = it.acksResentUnconfirmed + 1) }
+                                }
                             }
                         } else {
                             stale.values.distinct().forEach { settle(it, keep = acksInFlight.values) }
