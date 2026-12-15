@@ -60,6 +60,8 @@ import com.yet1other.bit.resources.ic_group
 import com.yet1other.bit.resources.ic_notifications_off
 import com.yet1other.bit.resources.ic_outbox
 import com.yet1other.bit.resources.ic_radar
+import com.yet1other.bit.resources.saved_only_here
+import com.yet1other.bit.resources.saved_title
 import com.yet1other.bit.resources.ic_status_sending
 import com.yet1other.bit.resources.reach_nearby
 import com.yet1other.bit.resources.reach_not_nearby
@@ -71,6 +73,7 @@ import com.yet1other.bit.resources.you_prefix
 import com.yet1other.bit.ui.common.AvatarBadge
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.SavedAvatar
 import com.yet1other.bit.ui.common.isLargeText
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.tab.main.dateText
@@ -245,18 +248,22 @@ private fun ChatRowBody(
         horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val radar = painterResource(Res.drawable.ic_radar)
-        IdentityAvatar(
-            initial = row.initials,
-            colorIndex = row.colorIndex,
-            size = AvatarSize.Medium,
-            selected = checked,
-            badge = if (row.reach != ChatsComponent.Reach.OutOfRange && !checked) {
-                { AvatarBadge(icon = radar, ringColor = background) }
-            } else {
-                null
-            },
-        )
+        if (row.saved) {
+            SavedAvatar(size = AvatarSize.Medium)
+        } else {
+            val radar = painterResource(Res.drawable.ic_radar)
+            IdentityAvatar(
+                initial = row.initials,
+                colorIndex = row.colorIndex,
+                size = AvatarSize.Medium,
+                selected = checked,
+                badge = if (row.reach.isOnMesh() && !checked) {
+                    { AvatarBadge(icon = radar, ringColor = background) }
+                } else {
+                    null
+                },
+            )
+        }
         Column(
             modifier = Modifier.weight(1f).clearAndSetSemantics { },
             verticalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space25),
@@ -274,7 +281,7 @@ private fun NameLine(row: ChatsComponent.Row) {
     val unread = row.unread > 0
     val name: @Composable (Modifier) -> Unit = { modifier ->
         Text(
-            text = row.name,
+            text = row.displayName(),
             style = if (unread) type.titleMediumEmphasized else type.titleMedium,
             color = colors.onSurface,
             maxLines = if (isLargeText) 2 else 1,
@@ -421,13 +428,22 @@ internal fun ChatsComponent.Reach.text(): String = when (this) {
     ChatsComponent.Reach.Nearby -> stringResource(Res.string.reach_nearby)
     is ChatsComponent.Reach.ViaHops -> pluralStringResource(Res.plurals.home_row_hops, hops, hops)
     ChatsComponent.Reach.OutOfRange -> stringResource(Res.string.reach_not_nearby)
+    ChatsComponent.Reach.OnThisPhone -> stringResource(Res.string.saved_only_here)
 }
+
+/** The radar badge: the peer is reachable over the mesh. Saved messages never is. */
+private fun ChatsComponent.Reach.isOnMesh(): Boolean =
+    this != ChatsComponent.Reach.OutOfRange && this != ChatsComponent.Reach.OnThisPhone
+
+/** Saved messages has no peer name: the row shows the localized "Saved messages". */
+@Composable
+internal fun ChatsComponent.Row.displayName(): String = if (saved) stringResource(Res.string.saved_title) else name
 
 /** "Sam K., group, muted. Nearby. You: text, delivered. 14:20. 2 unread". */
 @Composable
 private fun chatRowLabel(row: ChatsComponent.Row, showUnread: Boolean): String {
     val name = buildList {
-        add(row.name)
+        add(row.displayName())
         if (row.group) add(stringResource(Res.string.home_row_group))
         if (row.muted) add(stringResource(Res.string.home_row_muted))
     }.joinToString(", ")

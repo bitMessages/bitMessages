@@ -140,6 +140,7 @@ import com.yet1other.bit.resources.home_no_results_body
 import com.yet1other.bit.resources.home_no_results_title
 import com.yet1other.bit.resources.home_section_count
 import com.yet1other.bit.resources.home_section_groups
+import com.yet1other.bit.resources.saved_section
 import com.yet1other.bit.resources.home_section_pinned
 import com.yet1other.bit.resources.home_section_private
 import com.yet1other.bit.resources.home_section_recent
@@ -420,6 +421,15 @@ private fun HomeList(
                 LiveAreaRow(live, onClick = component::onLiveAreaClicked)
             }
         }
+        model.sections.forEach { section ->
+            item(key = "s-${section.kind.name}", contentType = "header") {
+                HomeSectionHeader(section, onToggle = { component.onSectionClicked(section.kind) })
+            }
+            items(section.rows, key = { "r-${it.id.value}" }, contentType = { "row" }) { row ->
+                HomeRow(row, model, selected, component, rowAnimation())
+            }
+        }
+        // After the sections: Saved messages (On this phone) stays on top even with no private chat yet.
         model.empty?.let { empty ->
             item(key = "empty", contentType = "empty") {
                 Box(
@@ -428,14 +438,6 @@ private fun HomeList(
                 ) {
                     HomeEmpty(empty, model, component)
                 }
-            }
-        }
-        model.sections.forEach { section ->
-            item(key = "s-${section.kind.name}", contentType = "header") {
-                HomeSectionHeader(section, onToggle = { component.onSectionClicked(section.kind) })
-            }
-            items(section.rows, key = { "r-${it.id.value}" }, contentType = { "row" }) { row ->
-                HomeRow(row, model, selected, component, rowAnimation())
             }
         }
         model.archived?.let { count ->
@@ -736,6 +738,7 @@ private fun HomeSectionHeader(section: ChatsComponent.Section, onToggle: () -> U
 
 private val SectionKind.title: StringResource
     get() = when (this) {
+        SectionKind.OnThisPhone -> Res.string.saved_section
         SectionKind.Pinned -> Res.string.home_section_pinned
         SectionKind.Private -> Res.string.home_section_private
         SectionKind.LocalGroups -> Res.string.home_section_groups
@@ -752,7 +755,8 @@ private fun HomeRow(
 ) {
     val selecting = model.selection != null
     val checked = model.selection?.ids?.contains(row.id) == true
-    val canSelect = !selecting && model.actions.isNotEmpty()
+    // Saved messages is never selected, pinned or archived (C16).
+    val canSelect = !selecting && model.actions.isNotEmpty() && !row.saved
     val pinLabel = ChatAction.Pin.label(pinned = row.pinned, muted = row.muted)
     val archiveLabel = ChatAction.Archive.label(pinned = row.pinned, muted = row.muted)
     val actionLabels = ChatAction.entries.filter { it in model.actions }
@@ -773,17 +777,17 @@ private fun HomeRow(
         selectionMode = selecting,
         checked = checked,
         highlighted = row.id == selected,
-        swipeRight = if (ChatAction.Pin in model.actions) {
+        swipeRight = if (ChatAction.Pin in model.actions && !row.saved) {
             SwipeAction(Res.drawable.ic_push_pin, pinLabel) { component.onChatAction(row.id, ChatAction.Pin) }
         } else {
             null
         },
-        swipeLeft = if (ChatAction.Archive in model.actions) {
+        swipeLeft = if (ChatAction.Archive in model.actions && !row.saved) {
             SwipeAction(Res.drawable.ic_archive, archiveLabel) { component.onChatAction(row.id, ChatAction.Archive) }
         } else {
             null
         },
-        customActions = if (selecting) {
+        customActions = if (selecting || row.saved) {
             emptyList()
         } else {
             actionLabels.map { (action, label) ->

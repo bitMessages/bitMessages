@@ -71,7 +71,10 @@ interface ChatsComponent {
         val network: NetworkChip,
         /** The Live area row; null until the Live area reports its count. */
         val liveArea: LiveArea?,
-        /** In this order: Pinned, Private, Local groups, Recent / Out of range. Empty sections are left out. */
+        /**
+         * In this order: On this phone (Saved messages, C16), Pinned, Private, Local groups, Recent / Out of range.
+         * Empty sections are left out.
+         */
         val sections: List<Section>,
         /** The Archived row at the bottom with its count; null when nothing is archived. */
         val archived: Int?,
@@ -103,7 +106,7 @@ interface ChatsComponent {
     /** "Live area · 12 in this area · Public". */
     data class LiveArea(val inArea: Int)
 
-    enum class SectionKind { Pinned, Private, LocalGroups, Recent }
+    enum class SectionKind { OnThisPhone, Pinned, Private, LocalGroups, Recent }
 
     data class Section(
         val kind: SectionKind,
@@ -131,6 +134,8 @@ interface ChatsComponent {
         /** Null when the chat has no message yet. */
         val preview: Preview?,
         val time: Time,
+        /** Saved messages (C16): the bookmark avatar and its own name; never selected, pinned or archived. */
+        val saved: Boolean = false,
     )
 
     /** Read in the row's label; the avatar has the radar badge for [Nearby] and [ViaHops]. */
@@ -138,6 +143,9 @@ interface ChatsComponent {
         data object Nearby : Reach
         data class ViaHops(val hops: Int) : Reach
         data object OutOfRange : Reach
+
+        /** Saved messages: smartphone "Only on this phone". */
+        data object OnThisPhone : Reach
     }
 
     sealed interface Preview {

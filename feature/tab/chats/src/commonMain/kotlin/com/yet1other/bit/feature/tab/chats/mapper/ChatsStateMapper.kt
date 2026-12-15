@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.tab.chats.mapper
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Empty
@@ -17,24 +18,26 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * Private chats in one "Private" section and the Live area row (M3); no pin, mute, archive or groups. [now] places the row
- * times (clock today, weekday this week, else the date).
+ * Saved messages in "On this phone" (C16), private chats in one "Private" section and the Live area row (M3); no pin,
+ * mute, archive or groups. [now] places the row times (clock today, weekday this week, else the date). The empty state
+ * is about private chats: Saved messages is always there.
  */
 internal fun ChatsStore.State.toModel(zone: TimeZone, now: Instant): ChatsComponent.Model {
     val rows = chats.filter { it.matches(query) }.map { it.toRow(zone, now) }
+    val savedRow = saved?.takeIf { it.matches(query) }?.toRow(zone, now)
     return ChatsComponent.Model(
         query = query,
         network = ChatsComponent.NetworkChip(bluetooth = permission.toBluetooth(), inArea = inArea()),
         liveArea = liveInArea?.let(ChatsComponent::LiveArea),
-        sections = if (rows.isEmpty()) {
-            emptyList()
-        } else {
-            listOf(Section(SectionKind.Private, rows, count = rows.size, collapsible = false, expanded = true))
-        },
+        sections = listOfNotNull(
+            savedRow?.let { Section(SectionKind.OnThisPhone, listOf(it), count = 1, collapsible = false, expanded = true) },
+            rows.takeIf { it.isNotEmpty() }
+                ?.let { Section(SectionKind.Private, it, count = it.size, collapsible = false, expanded = true) },
+        ),
         archived = null,
         empty = when {
-            chats.isEmpty() -> Empty.NoChats
-            rows.isEmpty() -> Empty.NoResults
+            chats.isEmpty() && query.isBlank() -> Empty.NoChats
+            rows.isEmpty() && savedRow == null -> if (chats.isEmpty()) Empty.NoChats else Empty.NoResults
             else -> null
         },
         selection = null,
@@ -80,6 +83,27 @@ private fun ChatSummary.matches(query: String): Boolean {
     return peerCode.contains(needle, ignoreCase = true) ||
         lastMessage?.text?.contains(needle, ignoreCase = true) == true
 }
+
+/** The note text only: the row's name is the UI's ("Saved messages"), so a search for it finds nothing here. */
+private fun SavedSummary.matches(query: String): Boolean {
+    val needle = query.trim()
+    return needle.isEmpty() || lastText?.contains(needle, ignoreCase = true) == true
+}
+
+private fun SavedSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Row(
+    id = id,
+    name = "",
+    initials = "",
+    colorIndex = null,
+    group = false,
+    reach = ChatsComponent.Reach.OnThisPhone,
+    pinned = false,
+    muted = false,
+    unread = 0,
+    preview = lastText?.let { ChatsComponent.Preview.Message(text = it, mine = true, sender = null, status = null) },
+    time = lastActivity.toTime(zone, now),
+    saved = true,
+)
 
 private fun ChatSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Row(
     id = id,

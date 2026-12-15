@@ -219,6 +219,7 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
         val CAMP_B = ChatId(5)
         val HIKE_CREW = ChatId(6)
         val MARKET_SQUARE = ChatId(7)
+        val SAVED = ChatId(8)
 
         fun Row.matches(needle: String): Boolean =
             name.contains(needle, ignoreCase = true) ||
@@ -281,13 +282,22 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
                 row(HIKE_CREW, "Hike crew", "HC", 1, near, Time.Today("12:40"),
                     message("We start at 07:00", mine = true, status = Status.Delivered), group = true),
             )
+            val saved = section(
+                SectionKind.OnThisPhone,
+                listOf(
+                    Row(SAVED, "", "", null, false, Reach.OnThisPhone, false, false, 0,
+                        message("Gate code for the north camp", mine = true), Time.Today("09:12"), saved = true),
+                ),
+            )
             val recent = listOf(
                 row(MARKET_SQUARE, "Market square", "MS", 7, Reach.OutOfRange, Time.ThisWeek(DayOfWeek.SATURDAY),
                     message("Closing in 10 minutes", sender = "Giorgi"), group = true),
             )
             return when (state) {
-                State.Empty, State.Archived -> emptyList()
+                State.Empty -> listOf(saved)
+                State.Archived -> emptyList()
                 State.NoPeers, State.Error -> listOf(
+                    saved,
                     section(SectionKind.Pinned, listOf(pinned)),
                     section(SectionKind.Private, direct),
                     section(SectionKind.Recent, groups + recent, collapsible = true, expanded = true),
@@ -302,12 +312,14 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
                     section(SectionKind.Recent, recent, collapsible = true, expanded = false),
                 )
                 State.Deleted -> listOf(
+                    saved,
                     section(SectionKind.Pinned, listOf(pinned)),
                     section(SectionKind.Private, direct.filterNot { it.id == SAM }),
                     section(SectionKind.LocalGroups, groups.filterNot { it.id == CAMP_B }),
                     section(SectionKind.Recent, recent, collapsible = true, expanded = false),
                 )
                 else -> listOf(
+                    saved,
                     section(SectionKind.Pinned, listOf(pinned)),
                     section(SectionKind.Private, direct),
                     section(SectionKind.LocalGroups, groups),

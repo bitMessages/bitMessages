@@ -33,6 +33,7 @@ import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.IdentityColors
 import com.yet1other.bit.resources.LocalDarkTheme
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.ic_bookmark
 import com.yet1other.bit.resources.ic_check
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
 import org.jetbrains.compose.resources.painterResource
@@ -99,6 +100,26 @@ internal fun IdentityAvatar(
             }
         }
         badge?.invoke(this)
+    }
+}
+
+/**
+ * Saved messages (C16): the bookmark on the primary container, in place of an identity avatar. Decorative for screen
+ * readers, as [IdentityAvatar].
+ */
+@Composable
+internal fun SavedAvatar(size: Dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer)
+            .clearAndSetSemantics { },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(Res.drawable.ic_bookmark),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size(if (size >= AvatarSize.ExtraLarge) 40.dp else size * 0.55f),
+        )
     }
 }
 
