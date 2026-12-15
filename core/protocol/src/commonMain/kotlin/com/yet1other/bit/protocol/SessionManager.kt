@@ -586,7 +586,7 @@ class SessionManager(
         val sealed = cipher.seal(plaintext)
         val sent = if (via == null) mesh.sendDirected(to, PacketType.NoiseTransport, sealed, padded) else linkSender.send(to, PacketType.NoiseTransport, sealed, padded, via)
         return when (val result = sent) {
-            is MeshSendResult.Sent -> SessionSendResult.Sent(result.packetIds.map { it.value }, result.link, session.epoch)
+            is MeshSendResult.Sent -> SessionSendResult.Sent(result.packetIds.map { it.value }, result.link, session.epoch, links = result.links)
             MeshSendResult.NoRoute -> SessionSendResult.NoRoute
             MeshSendResult.Backpressure -> SessionSendResult.Backpressure
         }
