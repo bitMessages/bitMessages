@@ -1,0 +1,41 @@
+-- Saved messages (C16, ADR draft 050): one chat row of kind SAVED with no peer. Nothing here is ever sent: every query
+-- that reaches the mesh reads kind PRIVATE only. Its rows are notes and copies: sender NULL, sender_seq 0 (the own
+-- sequence of private messages, nextOwnSeq, does not move), status SAVED, and sender_name the author's label of a
+-- forwarded copy (null for your own text). No new column: the schema stays 6.
+
+insertSavedChat:
+INSERT INTO chat(kind, peer_id, unread, last_activity)
+SELECT 'SAVED', NULL, 0, ? WHERE NOT EXISTS (SELECT 1 FROM chat WHERE kind = 'SAVED');
+
+savedChatId:
+SELECT chat_id FROM chat WHERE kind = 'SAVED';
+
+touchSavedChat:
+UPDATE chat SET last_activity = max(last_activity, ?) WHERE kind = 'SAVED';
+
+-- The Chats row: the chat and its newest row.
+savedSummary:
+SELECT c.chat_id, c.last_activity, m.body AS last_body, m.sort_key AS last_at
+FROM chat c
+LEFT JOIN message m ON m.message_id = (
+    SELECT message_id FROM message WHERE chat_id = c.chat_id ORDER BY sort_key DESC, message_id DESC LIMIT 1
+)
+WHERE c.kind = 'SAVED';
+
+-- Oldest first; a burst in one millisecond keeps its order (insertSaved takes a sort key past the newest).
+savedMessages:
+SELECT m.message_id, m.body, m.sort_key, m.sender_name
+FROM message m JOIN chat c ON c.chat_id = m.chat_id
+WHERE c.kind = 'SAVED'
+ORDER BY m.sort_key, m.message_id;
+
+newestSavedSortKey:
+SELECT MAX(m.sort_key) AS max_key FROM message m JOIN chat c ON c.chat_id = m.chat_id WHERE c.kind = 'SAVED';
+
+insertSaved:
+INSERT OR IGNORE INTO message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, kind, body,
+                              status, delivered_at, hops, reply_to, sender_name)
+SELECT ?, chat_id, NULL, 0, ?, NULL, ?, 'TEXT', ?, 'SAVED', NULL, NULL, NULL, ? FROM chat WHERE kind = 'SAVED';
+
+deleteSaved:
+DELETE FROM message WHERE message_id = ? AND chat_id IN (SELECT chat_id FROM chat WHERE kind = 'SAVED');
