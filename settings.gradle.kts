@@ -72,6 +72,8 @@ include(":feature:onboarding")
 include(":feature:profile")
 include(":feature:groupchat")
 include(":feature:live")
+// The assistant's chat on the built-in model (ADR-050).
+include(":feature:assistant")
 include(":feature:media")
 include(":feature:wipe")
 include(":feature:pairing")
