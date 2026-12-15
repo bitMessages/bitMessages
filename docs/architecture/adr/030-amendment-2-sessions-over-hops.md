@@ -1,6 +1,6 @@
-# ADR-030 amendment 2 (draft): sessions over hops, bounds on handshake work
+# ADR-030 amendment 2: sessions over hops, bounds on handshake work
 
-Status: **Draft** (2026-12-13, M3 step 3.5) · makes "Handshakes over several hops" of ADR-030 precise · no wire change
+Status: **Decided** by the developer (2026-12-13 and 2026-12-15, M3 step 3.5). Simulated only, not device-verified · makes "Handshakes over several hops" of ADR-030 precise · no wire change
 
 1. **Message 1** goes out again 3, 6 and 12 s after the first time, the same bytes. It stops at message 2, at the 20 s
    deadline, or when the attempt is replaced. Every repeat and retry time (message 1, message 3, the retry after a

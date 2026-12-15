@@ -1,6 +1,6 @@
-# ADR-038 (draft): relay of directed packets: custody, resends and limits
+# ADR-038: Relay of directed packets: custody, resends and limits
 
-Status: **Proposed** 2026-12-13, simulated only, not device-verified. Details ADR-020 (option B) and ADR-028 (custody ack). No frame changes.
+Status: **Accepted** 2026-12-15 (M3 steps 3.2 and 3.5, merged together). Simulated only, not device-verified. Details ADR-020 (option B) and ADR-028 (custody ack). No frame changes.
 
 ## Context
 ADR-020 decides the routes and ADR-028 says that a relay acks on custody. Open were: what a relay does when its own
