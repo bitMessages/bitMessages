@@ -171,10 +171,14 @@ class Inbox(
         }
     }
 
-    /** Its `pending_ack` rows and read mark are no longer owed. */
-    private suspend fun settle(ack: AckInFlight) {
-        if (ack.ids.isNotEmpty()) messages.deletePendingAcks(ack.peer.toBytes(), ack.ids.map { it.toBytes() })
-        ack.read?.let { read ->
+    /**
+     * Its `pending_ack` rows and read mark are no longer owed. [keep]: what another entry in [acksInFlight] still
+     * carries; a give-up leaves it to that entry (a duplicate brought the row back while this one was on the way).
+     */
+    private suspend fun settle(ack: AckInFlight, keep: Collection<AckInFlight> = emptyList()) {
+        val ids = ack.ids - keep.flatMap { it.ids }.toSet()
+        if (ids.isNotEmpty()) messages.deletePendingAcks(ack.peer.toBytes(), ids.map { it.toBytes() })
+        ack.read?.takeIf { read -> keep.none { it.read == read } }?.let { read ->
             messages.readMarkSent(ack.peer.toBytes(), read.toBytes())
             if (readsInFlight[ack.peer] == read) readsInFlight.remove(ack.peer)
         }
@@ -222,11 +226,13 @@ class Inbox(
         lost.values.map { it.peer }.distinct().forEach { sendOwed(it) }
     }
 
-    private suspend fun sendOwed(peer: PeerId, resends: Int = 0) {
+    /** Sends what [peer] is owed; false when nothing was. */
+    private suspend fun sendOwed(peer: PeerId, resends: Int = 0): Boolean {
         val ids = messages.pendingAcks(peer.toBytes()).map(MessageId::of)
         if (ids.isEmpty()) return sendOwedRead(peer, resends)
         val read = owedRead(peer)
         ids.chunked(InnerPayload.MAX_ACK_IDS).forEachIndexed { i, chunk -> sendAck(peer, chunk, read.takeIf { i == 0 }, resends) }
+        return true
     }
 
     /** The read mark owed to [peer], if it has READ and the mark is not already on the way. */
@@ -236,9 +242,10 @@ class Inbox(
         return mark.takeIf { readsInFlight[peer] != it }
     }
 
-    private suspend fun sendOwedRead(peer: PeerId, resends: Int = 0) {
-        val mark = owedRead(peer) ?: return
+    private suspend fun sendOwedRead(peer: PeerId, resends: Int = 0): Boolean {
+        val mark = owedRead(peer) ?: return false
         send(peer, InnerPayload.encode(InnerPayload.Read(mark)), emptyList(), mark, resends)
+        return true
     }
 
     private suspend fun receive(payload: InboundPayload) {
@@ -429,10 +436,11 @@ class Inbox(
                     if (stale.isNotEmpty()) {
                         forget(stale)
                         if (resends < UNCONFIRMED_RESENDS) {
-                            mutableCounters.update { it.copy(acksResentUnconfirmed = it.acksResentUnconfirmed + 1) }
-                            sendOwed(peer, resends + 1)
+                            if (sendOwed(peer, resends + 1)) {
+                                mutableCounters.update { it.copy(acksResentUnconfirmed = it.acksResentUnconfirmed + 1) }
+                            }
                         } else {
-                            stale.values.forEach { settle(it) }
+                            stale.values.distinct().forEach { settle(it, keep = acksInFlight.values) }
                             mutableCounters.update { it.copy(acksGivenUp = it.acksGivenUp + 1) }
                         }
                     }

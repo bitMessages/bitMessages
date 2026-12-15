@@ -335,6 +335,42 @@ class InboxTest {
     }
 
     @Test
+    fun aDuplicateThatBroughtTheRowBackKeepsItThroughItsOwnTwoResends() = runTest {
+        // Item 8 review, point 2: the first ack gives up at 90 s while the duplicate's own ack (sent at 40.5 s) is
+        // still on the way; the row goes only when that one gives up, after its own two resends. Only custody acks
+        // (epoch 0) come, and they settle nothing, so none are injected.
+        val f = received() // packet 1 at 0.2 s
+        advanceTimeBy(40_000) // packet 2 (resend 1) at 30.2 s
+        deliver(f) // the sender's copy: packet 3 at 40.5 s
+        assertEquals(1, f.owed(), "the duplicate leaves exactly one row")
+        assertEquals(3, f.session.sentAcks.size)
+        advanceTimeBy(89_400) // 130 s: packets 4 (60.2 s), 5 (70.5 s), 6 (100.5 s); the first chain gave up at 90.2 s
+        assertEquals(1, f.owed(), "the first give-up left the row to the duplicate's ack")
+        assertEquals(6, f.session.sentAcks.size)
+        advanceTimeBy(1_000) // the duplicate's chain gives up at 130.5 s
+        assertEquals(0, f.owed())
+        assertEquals(4, f.inbox.counters.value.acksResentUnconfirmed, "packets 2, 4, 5 and 6")
+        advanceTimeBy(300_000)
+        assertEquals(6, f.session.sentAcks.size, "nothing more")
+    }
+
+    @Test
+    fun aResendWithNothingLeftToSendIsNotCounted() = runTest {
+        // Item 8 review, point 2: the duplicate's ack was hop-acked by the peer, so the first one's timeout finds
+        // nothing owed.
+        val f = received() // packet 1
+        advanceTimeBy(10_000)
+        deliver(f) // packet 2
+        f.inbox.onHopAck(listOf(2), epoch = 1)
+        runCurrent()
+        assertEquals(0, f.owed())
+        advanceTimeBy(30_000)
+        runCurrent()
+        assertEquals(2, f.session.sentAcks.size)
+        assertEquals(0, f.inbox.counters.value.acksResentUnconfirmed)
+    }
+
+    @Test
     fun aHopAckForAnUnknownPacketDeletesNothing() = runTest {
         val f = received()
         f.inbox.onHopAck(listOf(99), epoch = 1)
