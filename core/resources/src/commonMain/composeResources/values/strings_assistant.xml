@@ -1,0 +1,149 @@
+<resources>
+    <!-- The assistant (ADR-050; design C14 Assistant-states, C15 -settings, C18 -controls, C19 -tools) in shared/ui
+         screens/assistant and its row on Home. -->
+
+    <string name="assistant_name">Assistant</string>
+    <string name="assistant_model_apple">Apple Intelligence</string>
+    <string name="assistant_model_gemini">Gemini Nano</string>
+    <!-- No model on this phone: what the subtitle names instead. -->
+    <string name="assistant_model_none">Built-in model</string>
+    <!-- 1: the model's name. -->
+    <string name="assistant_on_this_phone">%1$s · on this phone</string>
+
+    <!-- Home row -->
+    <string name="assistant_row_preparing">Getting ready on this phone</string>
+    <string name="assistant_row_unavailable">Not available on this phone</string>
+    <!-- The row as read. 1: assistant_on_this_phone, assistant_row_preparing or assistant_row_unavailable. -->
+    <string name="assistant_row_description">Assistant, %1$s</string>
+
+    <!-- Top bar -->
+    <string name="assistant_back">Back to chats</string>
+    <string name="assistant_choose_model">Choose model</string>
+    <string name="assistant_menu">More options</string>
+    <!-- The title pill as read. 1: assistant_on_this_phone. -->
+    <string name="assistant_pill_description">Assistant. %1$s</string>
+
+    <!-- Chat -->
+    <string name="assistant_notice">Runs only on this phone. Answers can be wrong.</string>
+    <string name="assistant_empty_title">Ask anything</string>
+    <string name="assistant_empty_body">Questions and answers stay on this phone. Nothing is sent.</string>
+    <!-- Above each answer. 1: the model's name. -->
+    <string name="assistant_ai_label">AI · %1$s</string>
+    <!-- Above an answer made by a tool. 1: the model's name, 2: assistant_tool_done_*. -->
+    <string name="assistant_ai_tool_label">AI · %1$s · %2$s</string>
+    <string name="assistant_writing">Writing on this phone…</string>
+    <string name="assistant_stopped">Stopped</string>
+    <string name="assistant_new_chat_line">New chat. The assistant does not read what is above.</string>
+    <string name="assistant_try_again">Try again</string>
+    <string name="assistant_reply_actions">Do more with this message</string>
+    <!-- 1: the question, 2: its time. -->
+    <string name="assistant_question_description">You: %1$s, %2$s</string>
+    <!-- 1: assistant_ai_label or assistant_ai_tool_label, 2: the answer, 3: its time. -->
+    <string name="assistant_reply_description">%1$s: %2$s, %3$s</string>
+
+    <!-- Composer -->
+    <string name="assistant_placeholder">Question for the assistant</string>
+    <string name="assistant_send">Send to the assistant</string>
+    <string name="assistant_stop">Stop the answer</string>
+    <!-- The style chip as read. 1: assistant_style_*. -->
+    <string name="assistant_style_description">Answer style: %1$s. Change answer settings</string>
+
+    <!-- Why an answer failed -->
+    <string name="assistant_error_busy">The model is busy with another app. Try again in a moment.</string>
+    <string name="assistant_error_quota">The phone paused the model for a while to save battery. Try again later.</string>
+    <string name="assistant_error_background">Stopped when the app went to the background. The built-in model answers only while the app is open.</string>
+    <string name="assistant_error_too_long">Too long for the model. Start a new chat or ask a shorter question.</string>
+    <string name="assistant_error_unavailable">The model is not ready on this phone.</string>
+    <string name="assistant_error_other">Something went wrong. Try again.</string>
+
+    <!-- States of the built-in model. 1 where present: the model's name. -->
+    <string name="assistant_checking">Checking the built-in model…</string>
+    <string name="assistant_preparing_title">Getting the model ready</string>
+    <string name="assistant_preparing_body">Your phone\'s system is getting %1$s ready. BitMessage itself downloads nothing.</string>
+    <string name="assistant_prepare_title">The model is not ready yet</string>
+    <string name="assistant_prepare_body">Your phone\'s system can get %1$s ready. BitMessage itself downloads nothing.</string>
+    <string name="assistant_prepare_action">Get it ready</string>
+    <string name="assistant_prepare_later_body">Your phone\'s system gets %1$s ready by itself. Come back a little later.</string>
+    <string name="assistant_unavailable_title">No built-in model on this phone</string>
+    <string name="assistant_unavailable_body">The assistant needs Apple Intelligence (iOS 26 on a phone that supports it) or Gemini Nano (Android phones that support it). The rest of BitMessage works as usual.</string>
+    <string name="assistant_turned_off_title">Apple Intelligence is off</string>
+    <string name="assistant_turned_off_body">Turn on Apple Intelligence in the phone\'s Settings, then come back.</string>
+    <string name="assistant_update_title">The system needs an update</string>
+    <string name="assistant_update_body">Update Android System Intelligence (AICore) on this phone, then come back.</string>
+    <string name="assistant_space_title">Not enough free space</string>
+    <string name="assistant_space_body">Free some space so the phone\'s system can get the model ready.</string>
+    <string name="assistant_unknown_title">The assistant can\'t start</string>
+    <string name="assistant_unknown_body">The built-in model did not answer. Try again later.</string>
+    <string name="assistant_off_title">The assistant is off</string>
+    <string name="assistant_off_body">Turn it on in Settings.</string>
+    <string name="assistant_check_again">Check again</string>
+
+    <!-- Answer style -->
+    <string name="assistant_style_precise">Precise</string>
+    <string name="assistant_style_balanced">Balanced</string>
+    <string name="assistant_style_creative">Creative</string>
+
+    <!-- Model sheet -->
+    <string name="assistant_models_title">Model</string>
+    <string name="assistant_models_body">All run only on this phone. Switching keeps this chat.</string>
+    <string name="assistant_models_built_in">Built into this phone</string>
+    <string name="assistant_models_download">Download to this phone</string>
+    <string name="assistant_models_ready">Ready</string>
+    <string name="assistant_models_preparing">Getting ready</string>
+    <string name="assistant_models_unavailable">Not on this phone</string>
+    <string name="assistant_models_checking">Checking…</string>
+    <string name="assistant_models_selected">Selected</string>
+    <string name="assistant_models_not_yet">Not available yet</string>
+    <string name="assistant_models_later_body">Models you download come in a later version of BitMessage.</string>
+
+    <!-- Answer settings sheet -->
+    <string name="assistant_settings_title">Answer settings</string>
+    <!-- 1: the model's name. -->
+    <string name="assistant_settings_body">For %1$s. New answers use them.</string>
+    <string name="assistant_settings_style">Style</string>
+    <string name="assistant_settings_length">Answer length</string>
+    <string name="assistant_length_short">Short</string>
+    <string name="assistant_length_medium">Medium</string>
+    <string name="assistant_length_long">Long</string>
+    <string name="assistant_settings_advanced">Advanced</string>
+    <string name="assistant_settings_temperature">Temperature</string>
+    <string name="assistant_settings_temperature_body">Lower is steadier, higher is more varied.</string>
+    <string name="assistant_settings_top_k">Top-k</string>
+    <string name="assistant_settings_top_k_body">Fewer words to pick from makes answers more focused.</string>
+    <string name="assistant_settings_default">Model default</string>
+    <string name="assistant_settings_greedy">Always pick the likeliest words</string>
+    <string name="assistant_settings_greedy_body">The same question gets the same answer.</string>
+    <string name="assistant_settings_no_thinking">This model has no thinking mode.</string>
+    <string name="assistant_settings_reset">Reset</string>
+    <string name="assistant_settings_done">Done</string>
+
+    <!-- Tools sheet -->
+    <string name="assistant_tool_summarise">Summarise</string>
+    <string name="assistant_tool_make_shorter">Make shorter</string>
+    <!-- 1: the phone's language. -->
+    <string name="assistant_tool_translate">Translate to %1$s</string>
+    <string name="assistant_tool_check_spelling">Check spelling and grammar</string>
+    <string name="assistant_tool_rewrite">Rewrite</string>
+    <string name="assistant_tool_friendlier">Friendlier</string>
+    <string name="assistant_tool_more_formal">More formal</string>
+    <string name="assistant_tool_simpler">Simpler</string>
+    <string name="assistant_tool_copy">Copy</string>
+    <!-- 1: the model's name. -->
+    <string name="assistant_tools_footer">Runs on this phone with %1$s. Nothing is sent.</string>
+    <!-- What a tool's answer is labelled with. -->
+    <string name="assistant_tool_done_summarise">Summary</string>
+    <string name="assistant_tool_done_make_shorter">Shorter</string>
+    <string name="assistant_tool_done_translate">Translation</string>
+    <string name="assistant_tool_done_check_spelling">Spelling checked</string>
+    <string name="assistant_tool_done_friendlier">Friendlier</string>
+    <string name="assistant_tool_done_more_formal">More formal</string>
+    <string name="assistant_tool_done_simpler">Simpler</string>
+
+    <!-- Menu and Clear -->
+    <string name="assistant_menu_settings">Answer settings</string>
+    <string name="assistant_menu_new_chat">New chat</string>
+    <string name="assistant_menu_clear">Clear this chat</string>
+    <string name="assistant_clear_title">Clear this chat?</string>
+    <string name="assistant_clear_body">All questions and answers here are deleted from this phone.</string>
+    <string name="assistant_clear_confirm">Clear</string>
+</resources>

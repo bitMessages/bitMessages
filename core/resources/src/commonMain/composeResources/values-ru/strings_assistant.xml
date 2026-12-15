@@ -1,0 +1,122 @@
+<resources>
+    <string name="assistant_name">Ассистент</string>
+    <string name="assistant_model_apple">Apple Intelligence</string>
+    <string name="assistant_model_gemini">Gemini Nano</string>
+    <string name="assistant_model_none">Встроенная модель</string>
+    <string name="assistant_on_this_phone">%1$s · на этом телефоне</string>
+
+    <string name="assistant_row_preparing">Готовится на этом телефоне</string>
+    <string name="assistant_row_unavailable">Недоступен на этом телефоне</string>
+    <string name="assistant_row_description">Ассистент, %1$s</string>
+
+    <string name="assistant_back">Назад к чатам</string>
+    <string name="assistant_choose_model">Выбрать модель</string>
+    <string name="assistant_menu">Ещё</string>
+    <string name="assistant_pill_description">Ассистент. %1$s</string>
+
+    <string name="assistant_notice">Работает только на этом телефоне. Ответы могут быть неверными.</string>
+    <string name="assistant_empty_title">Спросите что угодно</string>
+    <string name="assistant_empty_body">Вопросы и ответы остаются на этом телефоне. Ничего не отправляется.</string>
+    <string name="assistant_ai_label">ИИ · %1$s</string>
+    <string name="assistant_ai_tool_label">ИИ · %1$s · %2$s</string>
+    <string name="assistant_writing">Пишет на этом телефоне…</string>
+    <string name="assistant_stopped">Остановлено</string>
+    <string name="assistant_new_chat_line">Новый чат. Ассистент не читает то, что выше.</string>
+    <string name="assistant_try_again">Попробовать ещё раз</string>
+    <string name="assistant_reply_actions">Что ещё сделать с сообщением</string>
+    <string name="assistant_question_description">Вы: %1$s, %2$s</string>
+    <string name="assistant_reply_description">%1$s: %2$s, %3$s</string>
+
+    <string name="assistant_placeholder">Вопрос ассистенту</string>
+    <string name="assistant_send">Отправить ассистенту</string>
+    <string name="assistant_stop">Остановить ответ</string>
+    <string name="assistant_style_description">Стиль ответа: %1$s. Изменить настройки ответа</string>
+
+    <string name="assistant_error_busy">Модель занята другим приложением. Попробуйте чуть позже.</string>
+    <string name="assistant_error_quota">Телефон ненадолго приостановил модель, чтобы сберечь батарею. Попробуйте позже.</string>
+    <string name="assistant_error_background">Остановлено, когда приложение ушло в фон. Встроенная модель отвечает, только пока приложение открыто.</string>
+    <string name="assistant_error_too_long">Слишком длинно для модели. Начните новый чат или задайте вопрос короче.</string>
+    <string name="assistant_error_unavailable">Модель на этом телефоне не готова.</string>
+    <string name="assistant_error_other">Что-то пошло не так. Попробуйте ещё раз.</string>
+
+    <string name="assistant_checking">Проверяем встроенную модель…</string>
+    <string name="assistant_preparing_title">Модель готовится</string>
+    <string name="assistant_preparing_body">Система телефона готовит %1$s. Сам BitMessage ничего не скачивает.</string>
+    <string name="assistant_prepare_title">Модель ещё не готова</string>
+    <string name="assistant_prepare_body">Система телефона может подготовить %1$s. Сам BitMessage ничего не скачивает.</string>
+    <string name="assistant_prepare_action">Подготовить</string>
+    <string name="assistant_prepare_later_body">Система телефона сама готовит %1$s. Загляните чуть позже.</string>
+    <string name="assistant_unavailable_title">На этом телефоне нет встроенной модели</string>
+    <string name="assistant_unavailable_body">Ассистенту нужен Apple Intelligence (iOS 26 на телефоне, который его поддерживает) или Gemini Nano (Android-телефоны, которые его поддерживают). Остальной BitMessage работает как обычно.</string>
+    <string name="assistant_turned_off_title">Apple Intelligence выключен</string>
+    <string name="assistant_turned_off_body">Включите Apple Intelligence в Настройках телефона и вернитесь.</string>
+    <string name="assistant_update_title">Нужно обновить систему</string>
+    <string name="assistant_update_body">Обновите Android System Intelligence (AICore) на этом телефоне и вернитесь.</string>
+    <string name="assistant_space_title">Мало свободного места</string>
+    <string name="assistant_space_body">Освободите место, чтобы система телефона могла подготовить модель.</string>
+    <string name="assistant_unknown_title">Ассистент не запускается</string>
+    <string name="assistant_unknown_body">Встроенная модель не ответила. Попробуйте позже.</string>
+    <string name="assistant_off_title">Ассистент выключен</string>
+    <string name="assistant_off_body">Включите его в Настройках.</string>
+    <string name="assistant_check_again">Проверить ещё раз</string>
+
+    <string name="assistant_style_precise">Точный</string>
+    <string name="assistant_style_balanced">Сбалансированный</string>
+    <string name="assistant_style_creative">Творческий</string>
+
+    <string name="assistant_models_title">Модель</string>
+    <string name="assistant_models_body">Все работают только на этом телефоне. При смене чат сохраняется.</string>
+    <string name="assistant_models_built_in">Встроена в этот телефон</string>
+    <string name="assistant_models_download">Скачать на этот телефон</string>
+    <string name="assistant_models_ready">Готова</string>
+    <string name="assistant_models_preparing">Готовится</string>
+    <string name="assistant_models_unavailable">Нет на этом телефоне</string>
+    <string name="assistant_models_checking">Проверяем…</string>
+    <string name="assistant_models_selected">Выбрана</string>
+    <string name="assistant_models_not_yet">Пока недоступно</string>
+    <string name="assistant_models_later_body">Скачиваемые модели появятся в одной из следующих версий BitMessage.</string>
+
+    <string name="assistant_settings_title">Настройки ответа</string>
+    <string name="assistant_settings_body">Для %1$s. Применяются к новым ответам.</string>
+    <string name="assistant_settings_style">Стиль</string>
+    <string name="assistant_settings_length">Длина ответа</string>
+    <string name="assistant_length_short">Короткий</string>
+    <string name="assistant_length_medium">Средний</string>
+    <string name="assistant_length_long">Длинный</string>
+    <string name="assistant_settings_advanced">Дополнительно</string>
+    <string name="assistant_settings_temperature">Температура</string>
+    <string name="assistant_settings_temperature_body">Ниже — ровнее, выше — разнообразнее.</string>
+    <string name="assistant_settings_top_k">Top-k</string>
+    <string name="assistant_settings_top_k_body">Чем меньше слов на выбор, тем сосредоточеннее ответ.</string>
+    <string name="assistant_settings_default">По умолчанию модели</string>
+    <string name="assistant_settings_greedy">Всегда выбирать самые вероятные слова</string>
+    <string name="assistant_settings_greedy_body">На один и тот же вопрос будет один и тот же ответ.</string>
+    <string name="assistant_settings_no_thinking">У этой модели нет режима размышлений.</string>
+    <string name="assistant_settings_reset">Сбросить</string>
+    <string name="assistant_settings_done">Готово</string>
+
+    <string name="assistant_tool_summarise">Кратко пересказать</string>
+    <string name="assistant_tool_make_shorter">Сделать короче</string>
+    <string name="assistant_tool_translate">Перевести на %1$s</string>
+    <string name="assistant_tool_check_spelling">Проверить орфографию и грамматику</string>
+    <string name="assistant_tool_rewrite">Переписать</string>
+    <string name="assistant_tool_friendlier">Дружелюбнее</string>
+    <string name="assistant_tool_more_formal">Официальнее</string>
+    <string name="assistant_tool_simpler">Проще</string>
+    <string name="assistant_tool_copy">Копировать</string>
+    <string name="assistant_tools_footer">Работает на этом телефоне с %1$s. Ничего не отправляется.</string>
+    <string name="assistant_tool_done_summarise">Пересказ</string>
+    <string name="assistant_tool_done_make_shorter">Короче</string>
+    <string name="assistant_tool_done_translate">Перевод</string>
+    <string name="assistant_tool_done_check_spelling">Орфография проверена</string>
+    <string name="assistant_tool_done_friendlier">Дружелюбнее</string>
+    <string name="assistant_tool_done_more_formal">Официальнее</string>
+    <string name="assistant_tool_done_simpler">Проще</string>
+
+    <string name="assistant_menu_settings">Настройки ответа</string>
+    <string name="assistant_menu_new_chat">Новый чат</string>
+    <string name="assistant_menu_clear">Очистить этот чат</string>
+    <string name="assistant_clear_title">Очистить этот чат?</string>
+    <string name="assistant_clear_body">Все вопросы и ответы здесь будут удалены с этого телефона.</string>
+    <string name="assistant_clear_confirm">Очистить</string>
+</resources>
