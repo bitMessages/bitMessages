@@ -251,6 +251,63 @@ class InboxTest {
     }
 
     @Test
+    fun aReadOnlyARelayAckedGoesAgainOnTheEndToEndTimeout() = runTest {
+        // Review 3.5 finding 14: no copy of a message brings a READ back, so without this it stays "on the way".
+        val f = received()
+        f.inbox.onHopAck(listOf(1), epoch = 1)
+        runCurrent()
+        assertEquals(0, f.owed())
+        f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
+        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.inbox.readMarked(peer)
+        advanceTimeBy(500)
+        runCurrent()
+        assertEquals(listOf(message), f.session.sentReads)
+        f.inbox.onHopAck(listOf(2), epoch = 0) // a relay took it, and lost it
+        advanceTimeBy(29_000)
+        runCurrent()
+        assertEquals(1, f.session.sentReads.size, "not before 30 s after it went")
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(listOf(message, message), f.session.sentReads, "again at 30 s")
+        assertEquals(1, f.inbox.counters.value.acksResentUnconfirmed)
+        f.inbox.onHopAck(listOf(3), epoch = 1)
+        runCurrent()
+        assertNull(f.daos.messages.owedReadMark(peer.toBytes()), "the peer's own ack settles it")
+        advanceTimeBy(120_000)
+        runCurrent()
+        assertEquals(2, f.session.sentReads.size, "and nothing goes again")
+    }
+
+    @Test
+    fun overRelaysOnlyTwoUnconfirmedResendsGo() = runTest {
+        // Review 3.5 finding 14: only custody acks ever come (the peer's own hop ack stays at the relay), so the
+        // resends stop at UNCONFIRMED_RESENDS = 2, 30 s apart.
+        val f = received()
+        f.inbox.onHopAck(listOf(1), epoch = 1)
+        f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
+        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.inbox.readMarked(peer)
+        advanceTimeBy(500)
+        runCurrent()
+        f.inbox.onHopAck(listOf(2), epoch = 0)
+        runCurrent()
+        advanceTimeBy(30_000)
+        runCurrent()
+        f.inbox.onHopAck(listOf(3), epoch = 0)
+        assertEquals(2, f.session.sentReads.size)
+        advanceTimeBy(30_000)
+        runCurrent()
+        f.inbox.onHopAck(listOf(4), epoch = 0)
+        assertEquals(3, f.session.sentReads.size)
+        advanceTimeBy(300_000)
+        runCurrent()
+        assertEquals(3, f.session.sentReads.size, "no third resend")
+        assertEquals(2, f.inbox.counters.value.acksResentUnconfirmed)
+        assertNotNull(f.daos.messages.owedReadMark(peer.toBytes()), "still owed, for the next session")
+    }
+
+    @Test
     fun aHopAckForAnUnknownPacketDeletesNothing() = runTest {
         val f = received()
         f.inbox.onHopAck(listOf(99), epoch = 1)
