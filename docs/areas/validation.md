@@ -160,6 +160,21 @@
 - `packetsOut` includes hop acks: airtime = packetsOut - hopAcksSent, and no handshake inside the window.
 - Put a validation worktree outside shared scratch names: two were removed by other agents' cleanups.
 
+## Combined run: M9 emergency wipe (PR 13, not merged yet)
+Run on the iPhone 16 Pro and the Pixel 6a after PR 13 is merged with its fixes. Every row: build commit hash.
+Distance only where the radio matters (the mesh checks). Time = end of the hold to C1.
+- W1 Wipe finishes in under 3 s from the end of the hold to C1. Record: time, build hash.
+- W2 Kill the app during Erasing: the next launch resumes the wipe and ends at C1. Record: build hash, time from relaunch to C1.
+- W3 C1 shows no trace: identity, chats, contacts, media, notifications, voice drafts, old theme. Record: build hash, what was checked.
+- W4 Android: long press on the icon shows "Emergency wipe" / "Экстренное удаление", the Russian label is not cut off, the shortcut opens C11 cold and warm. Record: build hash, both labels, cold/warm.
+- W5 iOS: the quick action opens C11 cold and warm, Russian title on a Russian device. Record: build hash, cold/warm, title.
+- W6 Android: the mesh service notification is gone after the wipe. Record: build hash, time after the wipe.
+- W7 iOS: after the in-app reset, onboarding and the mesh work without restarting the app; send one text after onboarding, the chat list holds only it. Record: build hash, distance, chat list content.
+- W8 (review) Rotate the phone during the hold, let go at 2 s: no wipe. Record: build hash, result.
+- W9 (review) Close from the Failed screen, relaunch: the app must not erase a new identity without a hold. Expected behaviour depends on the fix; record what happens, build hash.
+- W10 (review) iOS: launch with Bluetooth not granted, wipe, onboard, grant Bluetooth: the old runtime must not write to the new database. Record: build hash, database check after the grant.
+- M9 is not done after these checks alone: ADR-039 needs M11 (SQLCipher) and destroying the platform key before M9 counts as done.
+
 ## Open items
 - 2026-12-08 (V1, superseded): matrix at `6c6fee7`; K3 failed (36 s).
 - 2026-12-08 (V2): matrix at `9fc76c1`; D6 failed (105 s, Pixel peripheral, cancelConnection had no effect).
