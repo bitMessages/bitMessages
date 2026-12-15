@@ -137,3 +137,13 @@ before the combined device run.**
 Open, not requested in this round: finding 6 (saved state after a resume, `F_FULLFSYNC` and folder fsync for the
 marker, the unchecked `mkdirs()`, the exported shortcut intent, `handle(intent)` after a rotation), and the
 voice-drafts folders for whichever of PR 11 and PR 13 merges second.
+
+## Ruslan's decision (2026-12-15)
+Point 5 is accepted: C11 cannot be left after a failed step. PR 13 may be merged once this text is in:
+- `wipe_failed_title`: "Wipe did not finish" / "Удаление не завершено" (unchanged).
+- `wipe_failed_body` (en): "Some data is still on this phone. Hold the button again to retry. If it keeps failing,
+  free up storage or delete the app."
+- `wipe_failed_body` (ru): "Часть данных ещё осталась на этом телефоне. Удерживайте кнопку снова, чтобы повторить.
+  Если не получается, освободите место или удалите приложение."
+No text may say or suggest that deleting the app erases everything: on iOS, Keychain items survive an uninstall (see
+the ADR-039 amendment of the same day). Findings 6-9 are done before the combined device run.
