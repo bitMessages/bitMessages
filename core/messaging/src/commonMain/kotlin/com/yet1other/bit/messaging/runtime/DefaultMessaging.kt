@@ -20,6 +20,7 @@ import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshRouterFactory
 import com.yet1other.bit.mesh.PeerDirectory
+import com.yet1other.bit.mesh.isReachable
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.MessageId
@@ -315,6 +316,16 @@ class DefaultMessaging(
                 // A peer that comes back is told a typing start again at once.
                 typingLock.withLock { (before - now).forEach(typingSent::remove) }
                 before = now
+            }
+        }
+        // Delivery's "reachable" comes from the directory (3.6): a peer it shows over relays has a path before its
+        // session, and the transmit starts the handshake (ADR-030 amendment 2). An Established session counts too:
+        // until the mesh has its directory (3.4) a peer over relays is not named, and the session layer keeps it for
+        // as long as it is heard.
+        scope.launch {
+            combine(session.established, directory.reachability) { established, all ->
+                established + all.filterValues { it.isReachable }.keys
+            }.collect { now ->
                 reachable.value = now
                 delivery.offer(DeliveryEvent.Reachable(now))
             }
