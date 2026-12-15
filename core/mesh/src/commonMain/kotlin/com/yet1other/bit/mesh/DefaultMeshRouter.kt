@@ -155,8 +155,12 @@ class DefaultMeshRouter(
     private fun inRange(peer: PeerId): Boolean =
         links.links.value.values.any { it.neighborHint == peer } || gate?.hasSession(peer) == true
 
-    override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean): MeshSendResult {
-        val targets = route(links.links.value.values, to)
+    override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean): MeshSendResult =
+        sendDirected(to, type, payload, padded, via = null)
+
+    override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId?): MeshSendResult {
+        val ready = links.links.value
+        val targets = if (via == null) route(ready.values, to) else listOfNotNull(ready[via])
         if (targets.isEmpty()) return MeshSendResult.NoRoute
         val packets = if (Fragments.fitsOnePacket(payload.size, directed = true)) {
             listOf(packet(to, type, payload, padded))

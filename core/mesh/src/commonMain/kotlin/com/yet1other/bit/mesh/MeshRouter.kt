@@ -58,6 +58,17 @@ interface MeshRouter {
     fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean = false): MeshSendResult
 
     /**
+     * [sendDirected] on [via] only, when it is not null: every fragment too, also when [to] is not that link's neighbor
+     * (then as a packet for the neighbor to relay: no 10 s hop-ack watch, ADR-036, and our share for peers that are not
+     * neighbors). NoRoute when [via] is not Ready; never another link. For the answer to a handshake, on the link the
+     * request came in on.
+     *
+     * The default, for test doubles of other modules, ignores [via]; [DefaultMeshRouter] implements it.
+     */
+    fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean = false, via: LinkId?): MeshSendResult =
+        sendDirected(to, type, payload, padded)
+
+    /**
      * Signs [payload] with the router's [PacketSigner] and queues it once on every Ready link, initial TTL 7
      * (architecture §5.5, §5.7). Never suspends. No hop ack, no retry: a broadcast is fire and forget (ADR-011:
      * never in the Outbox). Throws [IllegalStateException] on a router made without a signer (a wiring error).
