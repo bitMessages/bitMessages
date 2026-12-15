@@ -65,7 +65,9 @@ class ChatComponentTest {
     private val at = Instant.parse("2026-11-27T14:03:00Z")
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
-        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, "3F2A", nearby = true))
+        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(
+            if (savedChat) ChatHeader(id, "", nearby = false, saved = true) else ChatHeader(id, "3F2A", nearby = true),
+        )
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = MutableStateFlow(
             listOf(
                 ChatMessage(MessageKey("a"), "Are you at the gate?", mine = false, status = null, at = at),
@@ -100,6 +102,9 @@ class ChatComponentTest {
         override suspend fun finish(nickname: String) = true
         override suspend fun rename(nickname: String) = true
     }
+    /** The chat is Saved messages; a test sets it before [chat]. */
+    private var savedChat = false
+
     /** Your reactions on "b"; a test sets it before [chat]. */
     private var mineOnB = listOf("👍")
     private val reacted = mutableListOf<Pair<MessageKey, List<String>>>()
@@ -572,5 +577,45 @@ class ChatComponentTest {
     private companion object {
         /** Eight of yours on "b": not the peer's 🔥, not 🙏 from the quick row, not 🚀. */
         val FULL = listOf("👍", "❤️", "😂", "😮", "😢", "🎉", "👀", "💯")
+    }
+
+    @Test
+    fun savedMessagesHasNoProfileReactionsOrReplyAndDeletesOnThisPhoneOnly() {
+        savedChat = true
+        val chat = chat()
+
+        val model = chat.model.value
+        assertTrue(model.saved)
+        assertTrue(model.composer.note, "Note to yourself")
+        assertFalse(model.canReply)
+        assertEquals(ChatComponent.SystemEvent.OnlyOnThisPhone, (model.items.first() as ChatComponent.Item.System).event)
+        val messages = model.items.filterIsInstance<ChatComponent.Item.Message>()
+        assertTrue(messages.all { it.mine && it.status == null && it.reactions == null }, "a note has no status or reactions")
+
+        chat.onTitleClicked()
+        assertEquals(emptyList(), outputs, "Saved messages has no profile")
+        chat.onMoreClicked()
+        val chatMenu = assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
+        assertEquals(listOf(ChatMenuComponent.ChatMenuItem.Search), chatMenu.model.value.items)
+        chatMenu.onDismissed()
+
+        chat.onMessageClicked(MessageKey("b"))
+        val menu = chat.messageMenu().model.value
+        assertEquals(
+            listOf(
+                MessageMenuComponent.MessageAction.Copy,
+                MessageMenuComponent.MessageAction.Select,
+                MessageMenuComponent.MessageAction.Delete,
+            ),
+            menu.actions,
+        )
+        assertEquals(emptyList(), menu.reactions)
+        assertFalse(menu.moreReactions)
+
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Delete)
+        val dialog = chat.deleteDialog()
+        assertFalse(dialog.model.value.forEveryoneOffered, "nothing in Saved messages was ever sent")
+        dialog.onDeleteClicked()
+        assertEquals(listOf(listOf(MessageKey("b")) to false), deleted)
     }
 }

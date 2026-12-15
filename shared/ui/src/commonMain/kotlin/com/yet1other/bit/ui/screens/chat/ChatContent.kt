@@ -1,5 +1,8 @@
 package com.yet1other.bit.ui.screens.chat
 
+import com.yet1other.bit.resources.saved_empty_body
+import com.yet1other.bit.resources.saved_title
+import com.yet1other.bit.resources.ic_bookmark
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
@@ -217,6 +220,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                 reach = model.reach,
                                 typing = model.typing,
                                 transport = model.transport,
+                                saved = model.saved,
                                 showBack = showBack,
                                 onBackClick = component::onBackClicked,
                                 onTitleClick = component::onTitleClicked,
@@ -269,6 +273,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                 ChatEmpty(
                     peerName = peerName,
                     nearby = model.reach == Reach.Nearby,
+                    saved = model.saved,
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
                 )
             } else {
@@ -367,14 +372,19 @@ private class CoordinatesHolder {
 
 /** "No messages yet" with the lock: messages are end-to-end encrypted, and "Sam is nearby now." while nearby. */
 @Composable
-private fun ChatEmpty(peerName: String, nearby: Boolean, modifier: Modifier = Modifier) {
+private fun ChatEmpty(peerName: String, nearby: Boolean, saved: Boolean, modifier: Modifier = Modifier) {
     val encrypted = stringResource(Res.string.chat_empty_body, peerName)
-    val body = if (nearby) encrypted + " " + stringResource(Res.string.chat_empty_nearby, peerName) else encrypted
+    val body = when {
+        // Saved messages (C16): what it is for, and that nothing here is sent.
+        saved -> stringResource(Res.string.saved_empty_body)
+        nearby -> encrypted + " " + stringResource(Res.string.chat_empty_nearby, peerName)
+        else -> encrypted
+    }
     // Scrolls when large text makes it taller than the space between the bars; centred otherwise.
     Column(modifier, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         EmptyState(
-            title = stringResource(Res.string.chat_empty),
-            icon = painterResource(Res.drawable.ic_lock),
+            title = stringResource(if (saved) Res.string.saved_title else Res.string.chat_empty),
+            icon = painterResource(if (saved) Res.drawable.ic_bookmark else Res.drawable.ic_lock),
             body = body,
             modifier = Modifier.fillMaxWidth(),
         )

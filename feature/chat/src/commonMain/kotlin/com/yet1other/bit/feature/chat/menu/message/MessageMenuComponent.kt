@@ -82,6 +82,8 @@ interface MessageMenuComponent {
             bubble: Bubble,
             /** Your reactions on the message (the pressed quick choices). */
             mine: Set<String>,
+            /** Saved messages (C16): no reaction row, Reply or Info; the message stays on this phone. */
+            saved: Boolean,
             onOutput: (Output) -> Unit,
         ): MessageMenuComponent
     }

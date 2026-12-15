@@ -136,6 +136,13 @@ interface ChatComponent {
     fun onSearchClosed()
 
     data class Model(
+        /**
+         * Saved messages (C16, ADR draft 050): notes and forwarded copies on this phone only. The header reads
+         * "Saved messages · Only on this phone" with no reach, typing, transport or profile; messages have no
+         * status, reactions or reply; the composer says "Note to yourself"; the list opens with "Only on this phone.
+         * Nothing here is sent."
+         */
+        val saved: Boolean = false,
         val peer: Peer,
         val reach: Reach,
         /** The peer is typing now: "typing…" takes the reach text's place in the header. */
@@ -233,6 +240,8 @@ interface ChatComponent {
             val highlighted: Boolean = false,
             /** "Sam is reachable now." and Send again under a failed message (M4). */
             val sendAgain: Boolean = false,
+            /** Saved messages: "Forwarded from Sam" above a copy of the peer's message; null for your own. */
+            val forwardedFrom: String? = null,
         ) : Item {
             override val id: String get() = key.value
         }
@@ -247,6 +256,9 @@ interface ChatComponent {
 
         /** block "You blocked Sam at 14:30". */
         Blocked,
+
+        /** smartphone "Only on this phone. Nothing here is sent." at the top of Saved messages. */
+        OnlyOnThisPhone,
     }
 
     sealed interface Body {
@@ -370,6 +382,8 @@ interface ChatComponent {
         val voice: Voice,
         /** You blocked the peer: "You blocked Sam" and Unblock replace the composer (M5). */
         val blocked: Boolean,
+        /** Saved messages: the placeholder is "Note to yourself". */
+        val note: Boolean = false,
     )
 
     /**

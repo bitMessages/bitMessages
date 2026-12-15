@@ -131,14 +131,17 @@ internal class DefaultChatComponent(
 
     private fun selecting(): Boolean = store.state.selection.isNotEmpty()
 
+    /** Saved messages (C16): no profile, reply, reactions or Delete for everyone. */
+    private fun saved(): Boolean = store.state.header?.saved == true
+
     private fun menu(config: MenuConfig, context: ComponentContext): Menu =
         when (config) {
             is MenuConfig.Message -> {
                 val key = MessageKey(config.key)
                 val bubble = MessageMenuComponent.Bubble(ChatComponent.Body.Text(config.text), config.time, config.mine)
-                Menu.Message(messageMenu(context, bubble, config.reactions.toSet()) { onMessageMenuOutput(key, it) })
+                Menu.Message(messageMenu(context, bubble, config.reactions.toSet(), config.saved) { onMessageMenuOutput(key, it) })
             }
-            MenuConfig.Chat -> Menu.Chat(chatMenu(context, ::onChatMenuOutput))
+            is MenuConfig.Chat -> Menu.Chat(chatMenu(context, config.saved, ::onChatMenuOutput))
         }
 
     private fun sheet(config: SheetConfig, context: ComponentContext): Sheet =
@@ -196,7 +199,9 @@ internal class DefaultChatComponent(
     private fun openDelete(keys: Collection<MessageKey>) {
         val messages = store.state.messages.filter { it.key in keys }
         if (messages.isEmpty()) return
-        dialogNavigation.activate(DialogConfig.Delete(messages.map { it.key.value }, allMine = messages.all { it.mine }))
+        // Saved messages were never sent: there is nobody to delete them for.
+        val forEveryone = !saved() && messages.all { it.mine }
+        dialogNavigation.activate(DialogConfig.Delete(messages.map { it.key.value }, allMine = forEveryone))
     }
 
     private fun onMessageMenuOutput(key: MessageKey, output: MessageMenuComponent.Output) {
@@ -239,9 +244,11 @@ internal class DefaultChatComponent(
 
     override fun onBackClicked() = onOutput(Output.Back)
 
-    override fun onTitleClicked() = onOutput(Output.OpenProfile(chat))
+    override fun onTitleClicked() {
+        if (!saved()) onOutput(Output.OpenProfile(chat))
+    }
 
-    override fun onMoreClicked() = menuNavigation.activate(MenuConfig.Chat)
+    override fun onMoreClicked() = menuNavigation.activate(MenuConfig.Chat(saved()))
 
     override fun onMessageClicked(key: MessageKey) {
         if (selecting()) {
@@ -256,6 +263,7 @@ internal class DefaultChatComponent(
                 time = clockOf(message.at, zone),
                 mine = message.mine,
                 reactions = message.reactions.mine,
+                saved = saved(),
             ),
         )
     }
@@ -264,7 +272,7 @@ internal class DefaultChatComponent(
     override fun onMessageLongPressed(key: MessageKey) = store.accept(ChatStore.Intent.ToggleSelection(key))
 
     override fun onMessageSwiped(key: MessageKey) {
-        if (!selecting()) store.accept(ChatStore.Intent.StartReply(key))
+        if (!selecting() && !saved()) store.accept(ChatStore.Intent.StartReply(key))
     }
 
     /** [key] is the reply; its quote names the original. */
@@ -273,10 +281,12 @@ internal class DefaultChatComponent(
         store.accept(ChatStore.Intent.ShowOriginal(original))
     }
 
-    override fun onReactionClicked(key: MessageKey, emoji: String) = store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
+    override fun onReactionClicked(key: MessageKey, emoji: String) {
+        if (!saved()) store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
+    }
 
     override fun onMoreReactionsClicked(key: MessageKey) {
-        if (!selecting()) sheetNavigation.activate(SheetConfig.Reactions(key.value))
+        if (!selecting() && !saved()) sheetNavigation.activate(SheetConfig.Reactions(key.value))
     }
 
     override fun onSendAgainClicked(key: MessageKey) = Unit
@@ -323,10 +333,11 @@ internal class DefaultChatComponent(
             val mine: Boolean,
             /** Your reactions when the menu opened. */
             val reactions: List<String> = emptyList(),
+            val saved: Boolean = false,
         ) : MenuConfig
 
         @Serializable
-        data object Chat : MenuConfig
+        data class Chat(val saved: Boolean = false) : MenuConfig
     }
 
     @Serializable

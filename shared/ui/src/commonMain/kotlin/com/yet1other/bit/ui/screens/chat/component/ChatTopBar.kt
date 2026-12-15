@@ -1,5 +1,9 @@
 package com.yet1other.bit.ui.screens.chat.component
 
+import com.yet1other.bit.resources.saved_title
+import com.yet1other.bit.resources.saved_only_here
+import com.yet1other.bit.resources.ic_smartphone
+import com.yet1other.bit.ui.common.SavedAvatar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,7 +51,8 @@ import org.jetbrains.compose.resources.stringResource
  * At large text the status line shrinks to the reach icon; at the largest the transport drops. Screen readers
  * hear the pill as one button: "Sam K., verified, favorite. Nearby. Fast transfer. End-to-end encrypted."
  * [moreMenu] is drawn in the Box that holds More, so a DropdownMenu there (ChatMenu) opens under the button.
- * While the peer is [typing], "typing…" stands in place of the reach text.
+ * While the peer is [typing], "typing…" stands in place of the reach text. In Saved messages ([saved], C16) the pill
+ * is the bookmark avatar, "Saved messages" and "Only on this phone", and it opens nothing.
  */
 @Composable
 internal fun ChatTopBar(
@@ -61,8 +66,9 @@ internal fun ChatTopBar(
     modifier: Modifier = Modifier,
     moreMenu: @Composable () -> Unit = {},
     typing: Boolean = false,
+    saved: Boolean = false,
 ) {
-    val name = peerNameText(peer.name)
+    val name = if (saved) stringResource(Res.string.saved_title) else peerNameText(peer.name)
     // The peer typing takes the reach text's place; the reach icon stays.
     val reachLine = if (typing) stringResource(Res.string.chat_typing) else reachText(reach)
     val transportLine = transport?.let { transportText(it) }
@@ -73,7 +79,8 @@ internal fun ChatTopBar(
         if (peer.favorite) stringResource(Res.string.chat_header_favorite) else null,
     ).joinToString(", ")
     val muted = if (peer.muted) stringResource(Res.string.chat_header_muted) else null
-    val label = spokenLine(nameLine, muted, reachLine, transportLine, encrypted)
+    val onlyHere = stringResource(Res.string.saved_only_here)
+    val label = if (saved) spokenLine(name, onlyHere) else spokenLine(nameLine, muted, reachLine, transportLine, encrypted)
     val hugeText = isHugeText
     FloatingTopBar(
         modifier = modifier,
@@ -98,7 +105,23 @@ internal fun ChatTopBar(
                 moreMenu()
             }
         },
-        title = {
+        title = title@{
+            if (saved) {
+                FloatingTitlePill(
+                    title = name,
+                    contentDescription = label,
+                    avatar = { SavedAvatar(AvatarSize.Small) },
+                    status = {
+                        FloatingTitlePillDefaults.StatusIcon(
+                            painterResource(Res.drawable.ic_smartphone),
+                            Modifier.align(Alignment.CenterVertically),
+                        )
+                        FloatingTitlePillDefaults.StatusText(onlyHere)
+                    },
+                    compactStatus = { FloatingTitlePillDefaults.StatusIcon(painterResource(Res.drawable.ic_smartphone)) },
+                )
+                return@title
+            }
             FloatingTitlePill(
                 title = name,
                 onClick = onTitleClick,

@@ -18,6 +18,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.ReactionChip
 import com.yet1other.bit.feature.chat.ChatComponent.Reactions
 import com.yet1other.bit.feature.chat.ChatComponent.Selection
 import com.yet1other.bit.feature.chat.ChatComponent.SelectionAction
+import com.yet1other.bit.feature.chat.ChatComponent.SystemEvent
 import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.feature.chat.PeerName
@@ -33,6 +34,7 @@ import kotlin.time.Instant
  * Queued to Delivered, and the draft. [now] names the days (Today, Yesterday, a date).
  */
 internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
+    if (header?.saved == true) return savedModel(zone, now)
     val code = header?.peerCode.orEmpty()
     val nearby = header?.nearby == true
     return Model(
@@ -67,6 +69,39 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
     )
 }
 
+/**
+ * Saved messages (C16): no peer, reach, typing, reply or reactions; your notes and forwarded copies without a status,
+ * the peer's copies labelled "Forwarded from …". The system line opens the list once there is a message.
+ */
+private fun ChatStore.State.savedModel(zone: TimeZone, now: Instant): Model {
+    val items = itemsOf(messages, selection, search?.current ?: original, zone, now.toLocalDateTime(zone).date, saved = true)
+    return Model(
+        saved = true,
+        peer = Peer(name = PeerName(nickname = null, code = ""), initial = "", colorIndex = null, verified = false,
+            favorite = false, muted = false),
+        reach = Reach.OutOfRange(lastSeen = null),
+        transport = null,
+        noPeers = false,
+        canReply = false,
+        items = if (items.isEmpty()) items else listOf(Item.System(SAVED_LINE_ID, SystemEvent.OnlyOnThisPhone, null)) + items,
+        composer = Composer(
+            text = text,
+            canSend = !committing && MessageText.normalize(text) != null,
+            counter = counterOf(text),
+            reply = null,
+            toOutbox = false,
+            canAttach = false,
+            voice = Voice.NotAvailable,
+            blocked = false,
+            note = true,
+        ),
+        selection = selectionOf(messages, selection),
+        search = search?.let { searchOf(messages, it) },
+    )
+}
+
+private const val SAVED_LINE_ID = "saved:only-here"
+
 /** "1 of 3" counts from the newest match, as Telegram does; up goes to older matches. */
 private fun searchOf(messages: List<ChatMessage>, search: ChatStore.Search): ChatComponent.Search {
     val matches = searchMatches(messages, search.query)
@@ -86,6 +121,7 @@ private fun itemsOf(
     match: MessageKey?,
     zone: TimeZone,
     today: LocalDate,
+    saved: Boolean = false,
 ): List<Item> {
     val items = ArrayList<Item>(messages.size + 4)
     var day: LocalDate? = null
@@ -96,6 +132,19 @@ private fun itemsOf(
             items += Item.Day(dayLabelOf(at.date, today))
         }
         val next = messages.getOrNull(index + 1)
+        if (saved) {
+            items += Item.Message(
+                key = message.key,
+                mine = true,
+                body = Body.Text(message.text),
+                time = clockOf(at),
+                status = null,
+                selected = message.key in selection,
+                highlighted = message.key == match,
+                forwardedFrom = message.forwardedFrom,
+            )
+            continue
+        }
         items += Item.Message(
             key = message.key,
             mine = message.mine,
