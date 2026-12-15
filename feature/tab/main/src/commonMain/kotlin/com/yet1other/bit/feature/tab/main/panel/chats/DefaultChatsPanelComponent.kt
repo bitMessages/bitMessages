@@ -11,6 +11,7 @@ import com.arkivanov.decompose.router.panels.setMode
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.instancekeeper.getOrCreate
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.feature.assistant.AssistantComponent
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.live.LiveComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
@@ -29,6 +30,7 @@ internal class DefaultChatsPanelComponent(
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
     private val live: LiveComponent.Factory,
+    private val assistant: AssistantComponent.Factory,
     search: SearchComponent.Factory,
 ) : ChatsPanelComponent, ComponentContext by componentContext {
 
@@ -56,6 +58,7 @@ internal class DefaultChatsPanelComponent(
                         Details.Chat(id, chat(context, id, ::onChatOutput))
                     }
                     DetailsConfig.Live -> Details.Live(live(context, ::onLiveOutput))
+                    DetailsConfig.Assistant -> Details.Assistant(assistant(context, ::onAssistantOutput))
                 }
             },
             extraFactory = { config, context ->
@@ -68,6 +71,7 @@ internal class DefaultChatsPanelComponent(
         when (output) {
             is ChatsComponent.Output.OpenChat -> openChat(output.id)
             ChatsComponent.Output.OpenLiveArea -> openLiveArea()
+            ChatsComponent.Output.OpenAssistant -> openAssistant()
         }
     }
 
@@ -101,6 +105,12 @@ internal class DefaultChatsPanelComponent(
         }
     }
 
+    private fun onAssistantOutput(output: AssistantComponent.Output) {
+        when (output) {
+            AssistantComponent.Output.Back -> onBackClicked()
+        }
+    }
+
     private fun onProfileOutput(output: ProfileComponent.Output) {
         when (output) {
             ProfileComponent.Output.Back -> navigate { it.copy(extra = null) }
@@ -118,6 +128,8 @@ internal class DefaultChatsPanelComponent(
 
     override fun openLiveArea() = navigate { it.copy(details = DetailsConfig.Live, extra = null) }
 
+    override fun openAssistant() = navigate { it.copy(details = DetailsConfig.Assistant, extra = null) }
+
     override fun openProfile(chat: ChatId) = navigate { it.copy(extra = ProfileConfig(chat.value)) }
 
     private fun navigate(
@@ -133,6 +145,9 @@ internal class DefaultChatsPanelComponent(
 
         @Serializable
         data object Live : DetailsConfig
+
+        @Serializable
+        data object Assistant : DetailsConfig
     }
 
     @Serializable
@@ -145,8 +160,9 @@ internal class DefaultChatsPanelComponentFactory(
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
     private val live: LiveComponent.Factory,
+    private val assistant: AssistantComponent.Factory,
     private val search: SearchComponent.Factory,
 ) : ChatsPanelComponent.Factory {
     override fun invoke(componentContext: ComponentContext): ChatsPanelComponent =
-        DefaultChatsPanelComponent(componentContext, chats, chat, profile, live, search)
+        DefaultChatsPanelComponent(componentContext, chats, chat, profile, live, assistant, search)
 }

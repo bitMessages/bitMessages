@@ -6,6 +6,7 @@ import com.arkivanov.decompose.router.panels.ChildPanelsMode
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.feature.assistant.AssistantComponent
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.live.LiveComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
@@ -35,6 +36,9 @@ interface ChatsPanelComponent : BackHandlerOwner {
     /** Shows the Live area over the list (its row on Home); closes any profile. */
     fun openLiveArea()
 
+    /** Shows the assistant's chat over the list (its row on Home); closes any profile. */
+    fun openAssistant()
+
     /** Shows the peer's profile over the open chat. */
     fun openProfile(chat: ChatId)
 
@@ -45,6 +49,9 @@ interface ChatsPanelComponent : BackHandlerOwner {
 
         /** The Live area, opened from its row on Home. */
         class Live(val component: LiveComponent) : Details
+
+        /** The assistant's chat (ADR-050), opened from its row on Home. */
+        class Assistant(val component: AssistantComponent) : Details
     }
 
     /** The open profile of the peer in [chat]. */

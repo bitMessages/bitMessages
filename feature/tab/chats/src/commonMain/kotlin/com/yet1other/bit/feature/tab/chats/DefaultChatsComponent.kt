@@ -91,6 +91,8 @@ internal class DefaultChatsComponent(
 
     override fun onLiveAreaClicked() = onOutput(Output.OpenLiveArea)
 
+    override fun onAssistantClicked() = onOutput(Output.OpenAssistant)
+
     override fun onArchivedClicked() = Unit
 
     override fun onFabActionClicked(action: FabAction) = Unit

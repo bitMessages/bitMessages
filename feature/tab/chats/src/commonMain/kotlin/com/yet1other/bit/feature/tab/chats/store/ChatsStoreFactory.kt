@@ -5,11 +5,13 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.domain.assistant.AssistantRepository
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.live.LiveRepository
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 @Inject
@@ -18,15 +20,17 @@ internal class ChatsStoreFactory(
     private val chats: ChatRepository,
     private val bluetooth: BluetoothAccess,
     private val live: LiveRepository,
+    private val assistant: AssistantRepository,
 ) {
     fun create(): ChatsStore =
         object : ChatsStore, Store<ChatsStore.Intent, ChatsStore.State, Nothing> by storeFactory.create(
             name = "ChatsStore",
-            initialState = ChatsStore.State(permission = bluetooth.permission.value),
+            initialState = ChatsStore.State(permission = bluetooth.permission.value, assistantModel = assistant.model),
             bootstrapper = SimpleBootstrapper(
                 ChatsStore.Action.ObserveChats,
                 ChatsStore.Action.ObservePermission,
                 ChatsStore.Action.ObserveLiveArea,
+                ChatsStore.Action.ObserveAssistant,
             ),
             executorFactory = ::ExecutorImpl,
             reducer = ReducerImpl,
@@ -45,6 +49,13 @@ internal class ChatsStoreFactory(
 
                 ChatsStore.Action.ObserveLiveArea ->
                     scope.launch { live.area.collect { dispatch(ChatsStore.Msg.LiveAreaChanged(it.inArea)) } }
+
+                ChatsStore.Action.ObserveAssistant -> {
+                    scope.launch {
+                        combine(assistant.enabled, assistant.state, ChatsStore.Msg::AssistantChanged).collect(::dispatch)
+                    }
+                    scope.launch { assistant.refresh() }
+                }
             }
         }
 
@@ -76,6 +87,7 @@ internal class ChatsStoreFactory(
                 is ChatsStore.Msg.SectionToggled ->
                     copy(collapsed = if (msg.kind in collapsed) collapsed - msg.kind else collapsed + msg.kind)
                 is ChatsStore.Msg.LiveAreaChanged -> copy(liveInArea = msg.inArea)
+                is ChatsStore.Msg.AssistantChanged -> copy(assistantOn = msg.on, assistantState = msg.state)
             }
     }
 }

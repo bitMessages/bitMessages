@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.tab.chats
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.domain.assistant.BuiltInModel
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
@@ -54,6 +55,9 @@ interface ChatsComponent {
 
     fun onLiveAreaClicked()
 
+    /** The assistant's row: its chat (ADR-050). */
+    fun onAssistantClicked()
+
     fun onArchivedClicked()
 
     fun onFabActionClicked(action: FabAction)
@@ -84,6 +88,8 @@ interface ChatsComponent {
         /** The FAB menu items; no FAB when empty. */
         val fab: List<FabAction>,
         val snackbar: Snackbar?,
+        /** The assistant's row under the Live area row; null when it is turned off or while searching. */
+        val assistant: AssistantRow? = null,
     )
 
     /** The chip in the search bar: radar and the area count, or bluetooth_disabled in the error colour. */
@@ -102,6 +108,14 @@ interface ChatsComponent {
 
     /** "Live area · 12 in this area · Public". */
     data class LiveArea(val inArea: Int)
+
+    /**
+     * "Assistant" with "{model} · on this phone", or "Not on this phone" when the phone has no built-in model, or
+     * "Getting ready" while the system prepares it. Saved Messages joins it in an "On this phone" section later.
+     */
+    data class AssistantRow(val model: BuiltInModel?, val status: AssistantStatus)
+
+    enum class AssistantStatus { Ready, Preparing, Unavailable }
 
     enum class SectionKind { Pinned, Private, LocalGroups, Recent }
 
@@ -199,6 +213,8 @@ interface ChatsComponent {
 
         /** The Live area row, or "Open live area" on the empty list. */
         data object OpenLiveArea : Output
+
+        data object OpenAssistant : Output
     }
 
     fun interface Factory {

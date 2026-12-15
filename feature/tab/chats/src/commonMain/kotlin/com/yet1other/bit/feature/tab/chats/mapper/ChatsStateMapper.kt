@@ -1,5 +1,6 @@
 package com.yet1other.bit.feature.tab.chats.mapper
 
+import com.yet1other.bit.domain.assistant.ModelState
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.device.BluetoothPermission
@@ -26,6 +27,7 @@ internal fun ChatsStore.State.toModel(zone: TimeZone, now: Instant): ChatsCompon
         query = query,
         network = ChatsComponent.NetworkChip(bluetooth = permission.toBluetooth(), inArea = inArea()),
         liveArea = liveInArea?.let(ChatsComponent::LiveArea),
+        assistant = assistantRow(),
         sections = if (rows.isEmpty()) {
             emptyList()
         } else {
@@ -121,4 +123,15 @@ private fun Instant.toTime(zone: TimeZone, now: Instant): Time {
         days < 7 -> Time.ThisWeek(at.date.dayOfWeek)
         else -> Time.Earlier(at.date)
     }
+}
+
+/** Shown while it is turned on, not while searching; a phone without the model still shows it, as unavailable. */
+private fun ChatsStore.State.assistantRow(): ChatsComponent.AssistantRow? {
+    if (!assistantOn || query.isNotBlank()) return null
+    val status = when (assistantState) {
+        ModelState.Ready -> ChatsComponent.AssistantStatus.Ready
+        ModelState.Checking, is ModelState.Preparing -> ChatsComponent.AssistantStatus.Preparing
+        is ModelState.Unavailable -> ChatsComponent.AssistantStatus.Unavailable
+    }
+    return ChatsComponent.AssistantRow(assistantModel, status)
 }

@@ -136,6 +136,8 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
 
     override fun onLiveAreaClicked() = Unit
 
+    override fun onAssistantClicked() = Unit
+
     override fun onArchivedClicked() {
         mutablePageSlot.value = archivePage()
     }

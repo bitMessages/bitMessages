@@ -91,6 +91,13 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent.Model
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.SectionKind
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
+import com.yet1other.bit.resources.assistant_name
+import com.yet1other.bit.resources.assistant_on_this_phone
+import com.yet1other.bit.resources.assistant_row_description
+import com.yet1other.bit.resources.assistant_row_preparing
+import com.yet1other.bit.resources.assistant_row_unavailable
+import com.yet1other.bit.ui.screens.assistant.component.AssistantAvatar
+import com.yet1other.bit.ui.screens.assistant.modelName
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
@@ -420,6 +427,11 @@ private fun HomeList(
                 LiveAreaRow(live, onClick = component::onLiveAreaClicked)
             }
         }
+        model.assistant?.let { assistant ->
+            item(key = "assistant", contentType = "assistant") {
+                AssistantRow(assistant, onClick = component::onAssistantClicked)
+            }
+        }
         model.empty?.let { empty ->
             item(key = "empty", contentType = "empty") {
                 Box(
@@ -672,6 +684,48 @@ private fun LiveAreaRow(live: ChatsComponent.LiveArea, onClick: () -> Unit) {
             )
             Text(
                 text = pluralStringResource(Res.plurals.home_live_area_sub, live.inArea, live.inArea),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
+        }
+        Icon(
+            painter = painterResource(Res.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = colors.onSurfaceVariant,
+            modifier = Modifier.size(AppTokens.Size.icon),
+        )
+    }
+}
+
+/** "Assistant · Gemini Nano · on this phone": the chat with the phone's built-in model (ADR-050). */
+@Composable
+private fun AssistantRow(row: ChatsComponent.AssistantRow, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val subtitle = when (row.status) {
+        ChatsComponent.AssistantStatus.Ready -> stringResource(Res.string.assistant_on_this_phone, modelName(row.model))
+        ChatsComponent.AssistantStatus.Preparing -> stringResource(Res.string.assistant_row_preparing)
+        ChatsComponent.AssistantStatus.Unavailable -> stringResource(Res.string.assistant_row_unavailable)
+    }
+    val label = stringResource(Res.string.assistant_row_description, subtitle)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = label }
+            .heightIn(min = AppTokens.Spacing.space800)
+            .padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space100),
+        horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space200),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AssistantAvatar(size = AvatarSize.Medium)
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(Res.string.assistant_name),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
+            )
+            Text(
+                text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
             )

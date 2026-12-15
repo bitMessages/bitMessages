@@ -2,6 +2,18 @@ package com.yet1other.bit.feature.tab.chats.store
 
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.yet1other.bit.domain.assistant.Answer
+import com.yet1other.bit.domain.assistant.AnswerControls
+import com.yet1other.bit.domain.assistant.AnswerSettings
+import com.yet1other.bit.domain.assistant.AssistantMessage
+import com.yet1other.bit.domain.assistant.AssistantMessageId
+import com.yet1other.bit.domain.assistant.AssistantRepository
+import com.yet1other.bit.domain.assistant.BuiltInModel
+import com.yet1other.bit.domain.assistant.ChatTool
+import com.yet1other.bit.domain.assistant.ModelState
+import com.yet1other.bit.domain.assistant.ReadScope
+import com.yet1other.bit.domain.assistant.ReplyTool
+import com.yet1other.bit.domain.assistant.UnavailableReason
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
@@ -75,6 +87,29 @@ class ChatsStoreTest {
         override suspend fun send(text: String, replyTo: MessageKey?) = LiveSendResult.OutOfArea
     }
 
+    private val assistantOn = MutableStateFlow(true)
+    private val assistantState = MutableStateFlow<ModelState>(ModelState.Ready)
+    private val assistant = object : AssistantRepository {
+        override val model = BuiltInModel.GeminiNano
+        override val controls = AnswerControls(temperature = true, topK = true, greedy = false)
+        override val phoneLanguage = "English"
+        override val state: Flow<ModelState> = assistantState
+        override suspend fun refresh() = Unit
+        override suspend fun prepare() = Unit
+        override val enabled: Flow<Boolean> = assistantOn
+        override suspend fun setEnabled(on: Boolean) = Unit
+        override val settings: Flow<AnswerSettings> = emptyFlow()
+        override suspend fun setSettings(settings: AnswerSettings) = Unit
+        override val readScope: Flow<ReadScope> = emptyFlow()
+        override suspend fun setReadScope(scope: ReadScope) = Unit
+        override fun messages(): Flow<List<AssistantMessage>> = emptyFlow()
+        override fun ask(text: String): Flow<Answer> = emptyFlow()
+        override fun runTool(tool: ReplyTool, on: AssistantMessageId): Flow<Answer> = emptyFlow()
+        override fun runChatTool(tool: ChatTool, text: String, context: List<String>): Flow<Answer> = emptyFlow()
+        override suspend fun newChat() = Unit
+        override suspend fun clear() = Unit
+    }
+
     private val now = Instant.parse("2026-11-27T18:00:00Z") // a Friday
     private lateinit var store: ChatsStore
 
@@ -82,7 +117,7 @@ class ChatsStoreTest {
     fun setUp() {
         isAssertOnMainThreadEnabled = false
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        store = ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live).create()
+        store = ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, assistant).create()
     }
 
     @AfterTest
@@ -244,5 +279,24 @@ class ChatsStoreTest {
         liveArea.value = LiveArea(0)
 
         assertEquals(ChatsComponent.LiveArea(0), model().liveArea, "out of the area the row stays: the history is readable")
+    }
+
+    @Test
+    fun theAssistantRowShowsWhileTurnedOnAndNotWhileSearching() {
+        assertEquals(ChatsComponent.AssistantRow(BuiltInModel.GeminiNano, ChatsComponent.AssistantStatus.Ready), model().assistant)
+
+        store.accept(ChatsStore.Intent.Search("sam"))
+        assertNull(model().assistant)
+
+        store.accept(ChatsStore.Intent.Search(""))
+        assistantOn.value = false
+        assertNull(model().assistant)
+    }
+
+    @Test
+    fun aPhoneWithoutTheModelShowsTheAssistantAsUnavailable() {
+        assistantState.value = ModelState.Unavailable(UnavailableReason.NotOnThisPhone)
+
+        assertEquals(ChatsComponent.AssistantStatus.Unavailable, model().assistant?.status)
     }
 }

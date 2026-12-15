@@ -8,6 +8,8 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent
+import com.yet1other.bit.feature.assistant.AssistantComponent
+import com.yet1other.bit.feature.assistant.PreviewAssistantComponent
 import com.yet1other.bit.feature.live.LiveComponent
 import com.yet1other.bit.feature.live.PreviewLiveComponent
 import com.yet1other.bit.feature.profile.PreviewProfileComponent
@@ -31,6 +33,7 @@ class ChatsPanelComponentTest {
     private var chatOutput: ((ChatComponent.Output) -> Unit)? = null
     private var profileOutput: ((ProfileComponent.Output) -> Unit)? = null
     private var liveOutput: ((LiveComponent.Output) -> Unit)? = null
+    private var assistantOutput: ((AssistantComponent.Output) -> Unit)? = null
     private val searches = FakeSearchComponent.Factory()
 
     private fun panel(): ChatsPanelComponent =
@@ -39,12 +42,15 @@ class ChatsPanelComponentTest {
             chat = { _, _, onOutput -> chatOutput = onOutput; PreviewChatComponent() },
             profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
             live = { _, onOutput -> liveOutput = onOutput; PreviewLiveComponent() },
+            assistant = { _, onOutput -> assistantOutput = onOutput; PreviewAssistantComponent() },
             search = searches,
         )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, backHandler = back))
 
     private fun ChatsPanelComponent.chat() = (panels.value.details?.instance as? ChatsPanelComponent.Details.Chat)?.id
 
     private fun ChatsPanelComponent.live() = panels.value.details?.instance is ChatsPanelComponent.Details.Live
+
+    private fun ChatsPanelComponent.assistant() = panels.value.details?.instance is ChatsPanelComponent.Details.Assistant
 
     private fun ChatsPanelComponent.profile() = panels.value.extra?.instance?.chat
 
@@ -157,6 +163,20 @@ class ChatsPanelComponentTest {
         assertNull(panel.panels.value.extra)
 
         liveOutput!!(LiveComponent.Output.Back)
+        assertNull(panel.panels.value.details)
+    }
+
+    @Test
+    fun theAssistantRowOpensTheAssistantAndItsBackClosesIt() {
+        val panel = panel()
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5)))
+        panel.openProfile(ChatId(5))
+
+        chatsOutput!!(ChatsComponent.Output.OpenAssistant)
+        assertTrue(panel.assistant(), "the assistant takes the chat's place")
+        assertNull(panel.panels.value.extra)
+
+        assistantOutput!!(AssistantComponent.Output.Back)
         assertNull(panel.panels.value.details)
     }
 

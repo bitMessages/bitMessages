@@ -12,6 +12,7 @@ kotlin {
             api(projects.feature.chat)
             api(projects.feature.profile)
             api(projects.feature.live)
+            api(projects.feature.assistant)
         }
     }
 }

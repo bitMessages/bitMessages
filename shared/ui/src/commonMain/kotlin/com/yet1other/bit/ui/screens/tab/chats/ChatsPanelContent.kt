@@ -14,6 +14,7 @@ import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chats_no_selection
 import com.yet1other.bit.ui.screens.chat.ChatContent
+import com.yet1other.bit.ui.screens.assistant.AssistantContent
 import com.yet1other.bit.ui.screens.live.LiveContent
 import com.yet1other.bit.ui.screens.profile.ProfileContent
 import com.yet1other.bit.ui.screens.tab.main.PanelPlaceholder
@@ -45,6 +46,7 @@ fun ChatsPanelContent(
             when (val details = it.instance) {
                 is ChatsPanelComponent.Details.Chat -> ChatContent(component = details.component, showBack = !twoPanes)
                 is ChatsPanelComponent.Details.Live -> LiveContent(component = details.component, showBack = !twoPanes)
+                is ChatsPanelComponent.Details.Assistant -> AssistantContent(component = details.component, showBack = !twoPanes)
             }
         },
         extraChild = { ProfileContent(component = it.instance.component, modifier = Modifier) },
