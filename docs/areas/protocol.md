@@ -64,16 +64,22 @@
   Malformed. The skipped text is never stored or logged, only counted. Rule for new payloads: never answer "I do not
   know this value" with Malformed, it makes an older build block a newer one's event.
 
-- 2026-12-15 (M3 3.5): sessions follow `PeerDirectory.reachability` (today `LinkPeerDirectory`: Nearby with a Ready
-  link, OutOfRange without), not the last link. Over hops a handshake starts only on a send (or `doubt` after a missed
-  DELIVERY_ACK, at most once per minute, never for a peer with a link). Message 1 again at 3, 6, 12 s; a repeat gets
-  the stored message 2 (2 s apart). Draft: `docs/drafts/adr-030-amendment-2-sessions-over-hops.md`.
-- 2026-12-15: handshake answers (ADR-030 amendment, Ruslan): `AnswerCap` 16, then 8/s for the phone; 4, then 2/s per
-  ingress link; relayed requests leave 8 to direct neighbours; checked before Noise work and before an entry. Answers
-  go only on the ingress link through `LinkSender`; until `MeshRouter.sendDirected(..., via)` exists, an answer to a
-  relayed request is dropped. At most 256 strangers in `sessions`; idle ones make room, established ones never.
-- 2026-12-15: `Messaging.nearby` = established and a Ready link to the peer. A session the directory does not show ends
-  3 min after it was made, whatever its traffic (review 3.2, finding 3).
+- 2026-12-15 (M3 3.5, review fixes, Ruslan): out of range = no path at all. Until 3.4 a peer counts as reachable over
+  relays for 3 min after its last authenticated packet (one that opened, or the handshake that made it); a claimed
+  sender never counts. A session ends when neither a link nor the directory shows the peer and nothing opened for
+  3 min. `LinkPeerDirectory` names only peers with a Ready link. `send()` may start a handshake over hops to any peer
+  the directory does not call out of range. The loss of the last link still ends a handshake without a session.
+- 2026-12-15: `doubt` comes from the delivery reducer (`DeliveryEffect.Doubt`) on a hop-ack or DELIVERY_ACK timeout;
+  `SessionManager` keeps its bounds (60 s, not heard within 30 s, no link).
+- 2026-12-15: handshake answers (ADR-030 amendment, Ruslan): `AnswerCap` 16, then 8/s for the phone; each ingress link
+  has two shares, 4 then 2/s each, one for the requests it relays and one for its neighbour's own; relayed requests
+  leave 8 to direct neighbours. Answers go only on the ingress link (`MeshRouter.sendDirected(..., via)`). The
+  per-sender relayed reads limit is kept per ingress link. At most 256 strangers in `sessions`.
+- 2026-12-15: message 1 and message 3 repeats, the retry and the fallback are spread by 25 % each way from the app's
+  `RandomBytes` (`SessionManager.NO_JITTER` in tests keeps exact times).
+- 2026-12-15: `Inbox.onHopAck(ids, epoch)` settles owed DELIVERY_ACKs and read marks only on the epoch of the session
+  that sealed them; a relay's epoch-0 ack settles nothing (ADR-028 amendment).
+- 2026-12-15: `Messaging.nearby` = established and a Ready link to the peer.
 
 ## Pitfalls
 - A READ has no timer and no sender to repeat it: whatever is sealed in a session the peer gave up must go again when the
@@ -127,6 +133,12 @@
 - A confirmation must not take from the claimed sender's own limit: messages 1 made up in a peer's name would hold
   back the real peer's session.
 - Never `git checkout` a file inside a long background command: it ran after later edits and reverted them.
+- An initiator must never drop keys whose message 3 went out (timeout, or a new attempt on a link change): the
+  responder may already use them. They stay to open (`late`), and a packet that opens under them makes them the
+  session without ending a newer attempt. Found by the confirmation fuzz once sessions outlived a lost link.
+- Limit tests need numbers written out; a count computed from the constants moves with a mutant. Run the mutants
+  against the whole module (script in the 3.5 report).
+- `PeerId` order is unsigned: `PeerId(Long.MIN_VALUE)` is high, `PeerId(1)` is low.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps
