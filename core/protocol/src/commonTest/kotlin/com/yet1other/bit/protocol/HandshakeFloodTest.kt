@@ -119,6 +119,26 @@ class HandshakeFloodTest {
     }
 
     @Test
+    fun aStrangerFarAwayCannotUseUpTheOwnHandshakeOfTheRelayItComesThrough() = runTest {
+        // Review 3.5 finding 4: honest relay R (the lower PeerId, so it starts) forwards messages 1 under fresh names
+        // at 4/s from a stranger 3 hops away, on link 6. R's own message 1 on link 6, during the flood, is answered.
+        val p = sessionPair()
+        runCurrent()
+        val r = neighbourThatStarts(p.mb.self)
+        val rId = PeerId.of(r.peerId)
+        p.mb.links.value = mapOf(p.ma.self to LinkId(1), rId to LinkId(6))
+        runCurrent()
+        repeat(10) { second ->
+            repeat(4) { p.mb.inject(relayed(stranger(10 * second + it), madeUpMessage1(), LinkId(6), hops = 3)) }
+            runCurrent()
+            if (second == 5) assertTrue(handshakeWith(p.mb, r, hops = 0, ingress = LinkId(6)), "R's own message 1 is answered")
+            advanceTimeBy(1_000)
+        }
+        assertTrue(rId in p.b.established.value)
+        assertEquals(4 + 9 * 2, p.mb.answersTo { it.value >= stranger(0).value && it != rId }, "the forwarded ones keep their share")
+    }
+
+    @Test
     fun anAnswerWhoseLinkIsGoneIsDropped() = runTest {
         val p = sessionPair()
         runCurrent()

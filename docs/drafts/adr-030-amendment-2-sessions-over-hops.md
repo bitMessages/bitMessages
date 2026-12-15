@@ -8,8 +8,9 @@ Status: **Draft** (2026-12-13, M3 step 3.5) · makes "Handshakes over several ho
    cryptography and at most 10 packets. A repeat that comes after its handshake completed is ignored for 20 s.
 3. **Who may cost us work** (Ruslan's amendment of 2026-12-13 in ADR-030). Everything a stranger can make us send (a
    message 2, the stored one again, a session confirmation) is under one cap for the phone: 16 at once, then 8 per s.
-   It is checked before any Noise work and before an entry is made. Each ingress link has a share (4 at once, then 2 per
-   s), and relayed requests leave 8 of the cap to direct neighbors ("direct" = hops 0 and the `PeerId` of the link's
+   It is checked before any Noise work and before an entry is made. Each ingress link has two shares (4 at once, then 2 per
+   s, each): one for the requests it relays and one for its neighbor's own, so a stranger far away cannot use up an
+   honest relay's own handshake, and relayed requests leave 8 of the cap to direct neighbors ("direct" = hops 0 and the `PeerId` of the link's
    hello). The answer goes only to the link the request came in on; if that link is gone, it is dropped. A claimed
    sender also has its own limit for new messages 1 (4 at once, then 1 per 5 s), as an extra only. Messages 2 and 3
    that cost cryptography: 8 at once, then 2 per s per sender; 16, then 4 per s per link; 32, then 8 per s per route.
