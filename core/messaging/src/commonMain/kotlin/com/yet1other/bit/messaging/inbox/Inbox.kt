@@ -11,6 +11,7 @@ import com.yet1other.bit.database.message.PeerReactions
 import com.yet1other.bit.database.message.PeerReactionsResult
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
+import com.yet1other.bit.messaging.delivery.DeliveryLimits
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.protocol.InboundPayload
 import com.yet1other.bit.protocol.PeerCapabilities
@@ -38,6 +39,8 @@ data class InboxCounters(
     val malformedPayloads: Long = 0,
     /** Times the owed acks went out again because a link that carried one without a hop ack was gone. */
     val acksResentOnLinkDrop: Long = 0,
+    /** Acks and READs sent again because no hop ack of the session came within the end-to-end timeout. */
+    val acksResentUnconfirmed: Long = 0,
     /**
      * DELIVERY_ACK packets the session layer refused, by reason; not retried before M3. NoRoute and NoSession
      * follow every ordinary loss of the last link to a peer; Backpressure (a full link queue) does not.
@@ -97,7 +100,15 @@ class Inbox(
     private val owed = Channel<Pair<PeerId, MessageId>>(Channel.UNLIMITED)
 
     /** A DELIVERY_ACK or READ on the way: the ack ids and the read mark it carries (either may be empty). */
-    private class AckInFlight(val peer: PeerId, val ids: List<MessageId>, val read: MessageId?, val link: LinkId, val epoch: Int)
+    private class AckInFlight(
+        val peer: PeerId,
+        val ids: List<MessageId>,
+        val read: MessageId?,
+        val link: LinkId,
+        val epoch: Int,
+        /** Times it went again because no hop ack of the session came ([UNCONFIRMED_RESENDS]). */
+        val resends: Int,
+    )
 
     /**
      * DELIVERY_ACK packets on the way, by packet id, each on a link that was Ready when it was recorded. Confined
@@ -142,11 +153,17 @@ class Inbox(
         }
     }
 
-    /** Hop acks: a DELIVERY_ACK the sender opened is done, its `pending_ack` rows go. */
-    fun onHopAck(packetIds: List<Long>) {
+    /**
+     * Hop acks: a DELIVERY_ACK the sender opened is done, its `pending_ack` rows go. Only an ack with the [epoch] of the
+     * session that sealed it says so: a relay's custody ack (epoch 0) only means that the relay has the packet, which it
+     * may still lose (ADR-028 amendment), so the packet stays owed and goes again with the next session or link change.
+     */
+    fun onHopAck(packetIds: List<Long>, epoch: Int) {
         scope.launch {
             for (id in packetIds) {
-                val ack = acksInFlight.remove(id) ?: continue
+                val ack = acksInFlight[id] ?: continue
+                if (epoch == 0 || epoch != ack.epoch) continue
+                acksInFlight.remove(id)
                 if (ack.ids.isNotEmpty()) messages.deletePendingAcks(ack.peer.toBytes(), ack.ids.map { it.toBytes() })
                 ack.read?.let { read ->
                     messages.readMarkSent(ack.peer.toBytes(), read.toBytes())
@@ -198,11 +215,11 @@ class Inbox(
         lost.values.map { it.peer }.distinct().forEach { sendOwed(it) }
     }
 
-    private suspend fun sendOwed(peer: PeerId) {
+    private suspend fun sendOwed(peer: PeerId, resends: Int = 0) {
         val ids = messages.pendingAcks(peer.toBytes()).map(MessageId::of)
-        if (ids.isEmpty()) return sendOwedRead(peer)
+        if (ids.isEmpty()) return sendOwedRead(peer, resends)
         val read = owedRead(peer)
-        ids.chunked(InnerPayload.MAX_ACK_IDS).forEachIndexed { i, chunk -> sendAck(peer, chunk, read.takeIf { i == 0 }) }
+        ids.chunked(InnerPayload.MAX_ACK_IDS).forEachIndexed { i, chunk -> sendAck(peer, chunk, read.takeIf { i == 0 }, resends) }
     }
 
     /** The read mark owed to [peer], if it has READ and the mark is not already on the way. */
@@ -212,9 +229,9 @@ class Inbox(
         return mark.takeIf { readsInFlight[peer] != it }
     }
 
-    private suspend fun sendOwedRead(peer: PeerId) {
+    private suspend fun sendOwedRead(peer: PeerId, resends: Int = 0) {
         val mark = owedRead(peer) ?: return
-        send(peer, InnerPayload.encode(InnerPayload.Read(mark)), emptyList(), mark)
+        send(peer, InnerPayload.encode(InnerPayload.Read(mark)), emptyList(), mark, resends)
     }
 
     private suspend fun receive(payload: InboundPayload) {
@@ -361,11 +378,11 @@ class Inbox(
         }
     }
 
-    private suspend fun sendAck(peer: PeerId, ids: List<MessageId>, read: MessageId?) =
-        send(peer, InnerPayload.encode(InnerPayload.DeliveryAck(ids, read)), ids, read)
+    private suspend fun sendAck(peer: PeerId, ids: List<MessageId>, read: MessageId?, resends: Int = 0) =
+        send(peer, InnerPayload.encode(InnerPayload.DeliveryAck(ids, read)), ids, read, resends)
 
     /** Sends a DELIVERY_ACK (ack [ids], maybe a [read] mark) or a READ (no ids) and tracks it until its hop ack. */
-    private suspend fun send(peer: PeerId, payload: ByteArray, ids: List<MessageId>, read: MessageId?) {
+    private suspend fun send(peer: PeerId, payload: ByteArray, ids: List<MessageId>, read: MessageId?, resends: Int) {
         val result = session.send(peer, payload)
         if (result is SessionSendResult.Sent) {
             mutableCounters.update {
@@ -389,11 +406,25 @@ class Inbox(
                 // changes after it. `links` is conflated, though: a set equal to the one the collector saw last
                 // (the link came and went) emits nothing. So the entry is checked again after
                 // [GONE_LINK_CHECK_MS] in any case; that also bounds acksInFlight.
-                result.packetIds.forEach { acksInFlight[it] = AckInFlight(peer, ids, read, result.link, result.epoch) }
+                result.packetIds.forEach { acksInFlight[it] = AckInFlight(peer, ids, read, result.link, result.epoch, resends) }
                 if (read != null) readsInFlight[peer] = read
                 scope.launch {
                     delay(GONE_LINK_CHECK_MS)
                     if (result.packetIds.any { it in acksInFlight }) resendFromGoneLinks()
+                    // Only a relay's custody ack (epoch 0) came, or none: the relay may have lost it. A DELIVERY_ACK
+                    // comes again with the sender's next copy, a READ never would: both go again on the sender's
+                    // end-to-end timeout (review 3.5 finding 14). Over relays the peer's own hop ack never reaches
+                    // us, so this stops after [UNCONFIRMED_RESENDS]; then the entry is only no longer on the way,
+                    // and the next ack, link change or session takes what is still owed.
+                    delay(DeliveryLimits.ACK_TIMEOUT_MS - GONE_LINK_CHECK_MS)
+                    val stale = acksInFlight.filterKeys { it in result.packetIds }
+                    if (stale.isNotEmpty()) {
+                        forget(stale)
+                        if (resends < UNCONFIRMED_RESENDS) {
+                            mutableCounters.update { it.copy(acksResentUnconfirmed = it.acksResentUnconfirmed + 1) }
+                            sendOwed(peer, resends + 1)
+                        }
+                    }
                 }
             }
         } else {
@@ -433,5 +464,8 @@ class Inbox(
 
         /** The hop-ack timeout of a message (ADR-028): a missed link loss delays an ack by at most this. */
         private const val GONE_LINK_CHECK_MS = 5_000L
+
+        /** Resends of an ack or READ without a hop ack of the session, [DeliveryLimits.ACK_TIMEOUT_MS] apart. */
+        const val UNCONFIRMED_RESENDS = 2
     }
 }

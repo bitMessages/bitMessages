@@ -31,7 +31,14 @@ class FakeLinks(self: PeerId) : LinkManager {
     override val links = MutableStateFlow<Map<LinkId, LinkInfo>>(emptyMap())
     private val inboundFlow = MutableSharedFlow<InboundFrame>()
     override val inbound: Flow<InboundFrame> = inboundFlow
-    override val hopAcks: Flow<HopAck> = emptyFlow()
+    private val hopAckFlow = MutableSharedFlow<HopAck>()
+    override val hopAcks: Flow<HopAck> = hopAckFlow
+
+    /** The neighbor on [link] hop-acks [packetIds]. */
+    suspend fun hopAck(link: LinkId, vararg packetIds: Long, epoch: Int = 0) = hopAckFlow.emit(HopAck(link, packetIds.toList(), epoch))
+
+    /** Hop acks the router sent: (link, packet id, epoch). */
+    val hopAcksSent = mutableListOf<Triple<LinkId, Long, Int>>()
     override val linkUps: Flow<LinkUpEvent> = emptyFlow()
 
     val sent = mutableListOf<Sent>()
@@ -59,6 +66,16 @@ class FakeLinks(self: PeerId) : LinkManager {
     /** Links whose queue answers QueueFull. */
     var full: Set<LinkId> = emptySet()
 
+    /** Links that queue frames but write none until [write]. */
+    var stuck: Set<LinkId> = emptySet()
+    private val unwritten = mutableListOf<() -> Unit>()
+
+    /** The stuck writes end now. */
+    fun write() {
+        stuck = emptySet()
+        unwritten.toList().also { unwritten.clear() }.forEach { it() }
+    }
+
     /** Called for every frame queued: lets two fakes form a pair of phones. */
     var onSent: (Sent) -> Unit = {}
 
@@ -78,12 +95,15 @@ class FakeLinks(self: PeerId) : LinkManager {
         if (link in full) return SendResult.QueueFull
         val record = Sent(link, channel, frame, cls)
         sent += record
-        onWritten?.invoke()
+        if (link !in stuck) onWritten?.invoke() else if (onWritten != null) unwritten += onWritten
         onSent(record)
         return SendResult.Queued
     }
 
-    override fun sendHopAck(link: LinkId, packetIds: List<Long>, epoch: Int) = Unit
+    override fun sendHopAck(link: LinkId, packetIds: List<Long>, epoch: Int) {
+        packetIds.forEach { hopAcksSent += Triple(link, it, epoch) }
+    }
+
     override fun start() = Unit
     override fun stop() = Unit
     override fun disconnectAll() = Unit

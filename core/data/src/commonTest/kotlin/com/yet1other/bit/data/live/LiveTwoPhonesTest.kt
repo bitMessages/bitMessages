@@ -78,7 +78,7 @@ class LiveTwoPhonesTest {
                     scope: CoroutineScope,
                 ): MeshRouter = DefaultMeshRouter(signer.self, links, scope, clock, wall, random, signer, verifier, gate)
             },
-            sessions = SessionLayerFactory { own, mesh, scope -> SessionManager(own, mesh, scope, clock) },
+            sessions = SessionLayerFactory { own, mesh, scope -> SessionManager(own, mesh, scope, clock, random = random) },
             clock = clock,
             wall = wall,
             random = random,

@@ -1,5 +1,7 @@
 package com.yet1other.bit.messaging.sim
 
+import com.yet1other.bit.transport.LinkId
+
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.messaging.inbox.Inbox
@@ -331,11 +333,16 @@ class ChatExtensionsSimTest {
         val a = SimNode("A", air, this, 110 * 31 + 1, wrapRouter = { router ->
             object : MeshRouter by router {
                 override val neighbors: StateFlow<Set<PeerId>> = MutableStateFlow(emptySet())
+                override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId?) =
+                    router.sendDirected(to, type, payload, padded, via)
             }
         }).also { it.start() }
         val b = SimNode("B", air, this, 110 * 31 + 2).also { it.start() }
-        awaitUntil("a session", maxMs = 60_000) { a.runtime.nearby.value.isNotEmpty() && b.runtime.nearby.value.isNotEmpty() }
+        awaitUntil("a session", maxMs = 60_000) {
+            listOf(a, b).all { it.runtime.diagnostics().sessions.handshakesCompleted > 0 } && b.runtime.nearby.value.isNotEmpty()
+        }
         advanceTimeBy(5_000)
+        assertEquals(emptySet(), a.runtime.nearby.value, "a session alone is not nearby: only a Ready link to the peer is")
 
         val before = a.runtime.diagnostics().mesh.packetsOut
         a.typing(a.chatWith(b), true)

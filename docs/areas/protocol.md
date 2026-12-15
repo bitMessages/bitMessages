@@ -64,6 +64,23 @@
   Malformed. The skipped text is never stored or logged, only counted. Rule for new payloads: never answer "I do not
   know this value" with Malformed, it makes an older build block a newer one's event.
 
+- 2026-12-15 (M3 3.5, review fixes, Ruslan): out of range = no path at all. Until 3.4 a peer counts as reachable over
+  relays for 3 min after its last authenticated packet (one that opened, or the handshake that made it); a claimed
+  sender never counts. A session ends when neither a link nor the directory shows the peer and nothing opened for
+  3 min. `LinkPeerDirectory` names only peers with a Ready link. `send()` may start a handshake over hops to any peer
+  the directory does not call out of range. The loss of the last link still ends a handshake without a session.
+- 2026-12-15: `doubt` comes from the delivery reducer (`DeliveryEffect.Doubt`) on a hop-ack or DELIVERY_ACK timeout;
+  `SessionManager` keeps its bounds (60 s, not heard within 30 s, no link).
+- 2026-12-15: handshake answers (ADR-030 amendment, Ruslan): `AnswerCap` 16, then 8/s for the phone; each ingress link
+  has two shares, 4 then 2/s each, one for the requests it relays and one for its neighbour's own; relayed requests
+  leave 8 to direct neighbours. Answers go only on the ingress link (`MeshRouter.sendDirected(..., via)`). The
+  per-sender relayed reads limit is kept per ingress link. At most 256 strangers in `sessions`.
+- 2026-12-15: message 1 and message 3 repeats, the retry and the fallback are spread by 25 % each way from the app's
+  `RandomBytes` (`SessionManager.NO_JITTER` in tests keeps exact times).
+- 2026-12-15: `Inbox.onHopAck(ids, epoch)` settles owed DELIVERY_ACKs and read marks only on the epoch of the session
+  that sealed them; a relay's epoch-0 ack settles nothing (ADR-028 amendment).
+- 2026-12-15: `Messaging.nearby` = established and a Ready link to the peer.
+
 ## Pitfalls
 - A READ has no timer and no sender to repeat it: whatever is sealed in a session the peer gave up must go again when the
   new session is established (`Inbox.sessionEstablished` drops the in-flight entries of other epochs). One phone can
@@ -111,8 +128,30 @@
   with `object : LinkManager by real`. The wrapper is made again on every `start()`, so a test can also check that
   a restart talks to the new link manager (`DebugToolsTest`).
 
+- A test that restarts a `SessionManager` needs the shared-cipher workaround on the new one too
+  (`clearSharedCipherAfterFailedOpens`); without it a run dies on "cannot reuse nonce" and the test hangs in wall time.
+- A confirmation must not take from the claimed sender's own limit: messages 1 made up in a peer's name would hold
+  back the real peer's session.
+- Never `git checkout` a file inside a long background command: it ran after later edits and reverted them.
+- An initiator must never drop keys whose message 3 went out (timeout, or a new attempt on a link change): the
+  responder may already use them. They stay to open (`late`), and a packet that opens under them makes them the
+  session without ending a newer attempt. Found by the confirmation fuzz once sessions outlived a lost link.
+- Limit tests need numbers written out; a count computed from the constants moves with a mutant. Run the mutants
+  against the whole module (script in the 3.5 report).
+- `PeerId` order is unsigned: `PeerId(Long.MIN_VALUE)` is high, `PeerId(1)` is low.
+- Late keys (review 3.5 second pass): open for `LATE_KEYS_MS` = 60 s from when they became late, set once and never
+  moved by traffic; one set per peer, `MAX_LATE_KEYS` = 64 in all, the oldest dropped first. Dropped keys are zeroed
+  with `TransportCipher.destroy()`. `MeshRuntime.stop()` zeroing every session key is ADR-039 work (finding 12).
+- `SessionManager` has no default `RandomBytes`: a default of zeros made production lose the jitter while every test
+  passed. The zero source (`NO_JITTER`) lives in protocol test code; the sims pass their seeded bytes.
+- Over relays the peer's own hop ack of our DELIVERY_ACK or READ never comes back (R acks with epoch 0, the next hop's
+  ack stays at R). So the owed rows stay until a new session; an entry without the session's hop ack goes again after
+  `ACK_TIMEOUT_MS`, at most `Inbox.UNCONFIRMED_RESENDS` = 2 times. A relay that loses packets in a sim: wrap R's
+  `LinkManager.send` for `TrafficClass.Relay` (forwards do not use `sendAwaitingHopAck`).
+- A sim peer reached only over relays must have been heard first (in range, then `setInRange(false)`): an unknown
+  peer is OutOfRange and `send()` starts no handshake.
+
 ## Open items
-- `SessionManager.sessions` gets an entry for every sender that a handshake packet names. Bound it in M3.
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps
   it, and messages wait up to 5 s for the fallback (simulation, also before this task). Reproduced with fixed keys:
   `TwoNodeSimTest.aDuplicateLinkClosedBeforeItsReplacementIsReadyKeepsTheSession` (seed 11, `@Ignore`d; about 18 of

@@ -3,6 +3,7 @@
 package com.yet1other.bit.protocol
 
 import com.yet1other.bit.common.state.MonotonicClock
+import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.crypto.ChaChaPoly
 import com.yet1other.bit.crypto.Ed25519
 import com.yet1other.bit.crypto.IdentityProof
@@ -13,6 +14,8 @@ import com.yet1other.bit.mesh.BroadcastResult
 import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshSendResult
+import com.yet1other.bit.mesh.PeerDirectory
+import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.ReceivedBroadcast
 import com.yet1other.bit.mesh.ReceivedPacket
 import com.yet1other.bit.mesh.wire.Announce
@@ -27,6 +30,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -38,6 +42,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -54,6 +59,21 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
 
     /** Every packet this side sent, in order. */
     val sent = mutableListOf<ReceivedPacket>()
+
+    /** The same for every recipient, also one that is not [other]: those packets go nowhere. */
+    val sentTo = mutableListOf<Triple<PeerId, ReceivedPacket, LinkId?>>()
+
+    /** The relay a packet for a peer without a link goes to; null = no route. */
+    var relay: LinkId? = LinkId(99)
+
+    /** What the peer directory says. A Ready link counts as Nearby without an entry here. */
+    val reachability = MutableStateFlow<Map<PeerId, Reachability>>(emptyMap())
+
+    val directory = object : PeerDirectory {
+        override val reachability get() = this@FakeMesh.reachability
+    }
+
+    fun heardOf(peer: PeerId, how: Reachability = Reachability.ViaHops(2)) = reachability.update { it + (peer to how) }
 
     /** True = the packet is lost on the way. */
     var drop: (PacketType, ByteArray) -> Boolean = { _, _ -> false }
@@ -110,9 +130,28 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
 
     override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean): MeshSendResult {
         checkNonce(type, payload)
-        val link = links.value[to] ?: return MeshSendResult.NoRoute
+        val link = links.value[to] ?: relay ?: return MeshSendResult.NoRoute
+        return deliver(to, type, payload, link, via = null)
+    }
+
+    override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId?): MeshSendResult =
+        if (via == null) sendDirected(to, type, payload, padded) else sendVia(to, type, payload, padded, via)
+
+    /** [MeshRouter.sendDirected] on one link: [via] must be one of ours, a neighbor's or the relay. */
+    fun sendVia(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId): MeshSendResult {
+        checkNonce(type, payload)
+        if (via !in links.value.values && via != relay) return MeshSendResult.NoRoute
+        return deliver(to, type, payload, via, via)
+    }
+
+    private fun deliver(to: PeerId, type: PacketType, payload: ByteArray, link: LinkId, via: LinkId?): MeshSendResult {
         val id = PacketId(nextId++)
-        val packet = ReceivedPacket(type, self, id, 0, link, payload, 0)
+        // As the other side sees it: over its own link to us, or from its relay.
+        val direct = links.value[to] == link && ::other.isInitialized && self in other.links.value
+        val ingress = if (direct) other.links.value.getValue(self) else if (::other.isInitialized) other.relay ?: LinkId(99) else link
+        val packet = ReceivedPacket(type, self, id, if (direct) 0 else 2, ingress, payload, 0)
+        sentTo += Triple(to, packet, via)
+        if (to != other.self) return MeshSendResult.Sent(listOf(id), link)
         sent += packet
         when {
             drop(type, payload) -> Unit
@@ -161,15 +200,29 @@ internal fun provenPayload(signing: KeyPair, handshakeHash: ByteArray): ByteArra
 
 internal fun ByteArray.flip(at: Int): ByteArray = copyOf().also { it[at] = (it[at].toInt() xor 1).toByte() }
 
-internal class SessionPair(val a: SessionManager, val b: SessionManager, val ma: FakeMesh, val mb: FakeMesh) {
+internal class SessionPair(
+    val a: SessionManager,
+    var b: SessionManager,
+    val ma: FakeMesh,
+    val mb: FakeMesh,
+    private val newB: () -> SessionManager,
+) {
+    /** B's app starts again: the same keys, no session. Nobody is told. */
+    fun restartB() {
+        b = newB()
+    }
+
     private val aFirst = ma.self < mb.self
 
     /** The lower PeerId starts the first handshake. */
-    val initiator = if (aFirst) a else b
-    val responder = if (aFirst) b else a
+    val initiator get() = if (aFirst) a else b
+    val responder get() = if (aFirst) b else a
     val initiatorMesh = if (aFirst) ma else mb
     val responderMesh = if (aFirst) mb else ma
 }
+
+/** Zero bytes: SessionManager keeps every repeat and retry time exact. Test code only (review 3.5 finding 13). */
+internal val NO_JITTER = RandomBytes { ByteArray(it) }
 
 /** A message each way opens. */
 internal suspend fun TestScope.assertWorks(p: SessionPair, text: String) {
@@ -183,11 +236,28 @@ internal suspend fun TestScope.assertWorks(p: SessionPair, text: String) {
     assertEquals("$text b", atA.await().inner.decodeToString())
 }
 
-/** Two session managers whose link becomes Ready on both at the same moment. */
+/**
+ * BouncyCastle refuses to seal with the key and nonce that its shared cipher tried to open last. Here both sides share
+ * one; a phone never opens with its own send key. So each failed open (a counter) is followed by another one. That also
+ * hides real reuse from BouncyCastle; FakeMesh.checkNonce finds it. Every manager needs it, also one made by a restart.
+ */
+private fun CoroutineScope.clearSharedCipherAfterFailedOpens(session: SessionManager) {
+    launch(Dispatchers.Unconfined) {
+        session.counters.collect { ChaChaPoly.open(ByteArray(32), ByteArray(12), ByteArray(0), ByteArray(32)) }
+    }
+}
+
+/** Two session managers whose link becomes Ready on both at the same moment, or who hear of each other over hops. */
 internal fun TestScope.sessionPair(
     fallbackMs: Long = SessionManager.FALLBACK_MS,
     capabilitiesA: PeerCapabilities = PeerCapabilities.SUPPORTED,
     capabilitiesB: PeerCapabilities = PeerCapabilities.SUPPORTED,
+    linked: Boolean = true,
+    knownB: (PeerId) -> Boolean = { false },
+    /** The peer directory of each side; the fake one ([FakeMesh.reachability]) unless a test gives the production one. */
+    directory: (FakeMesh) -> PeerDirectory = { it.directory },
+    /** The random bytes of each manager; exact times unless a test spreads them. */
+    random: (FakeMesh) -> RandomBytes = { NO_JITTER },
     before: (FakeMesh, FakeMesh) -> Unit = { _, _ -> },
 ): SessionPair {
     val clock = MonotonicClock { testScheduler.currentTime }
@@ -199,18 +269,25 @@ internal fun TestScope.sessionPair(
     mb.other = ma
     for (mesh in listOf(ma, mb)) mesh.onNonceReuse = { launch { fail("a key and nonce sealed twice") } }
     before(ma, mb)
-    val sa = SessionManager(a, ma, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA)
-    val sb = SessionManager(b, mb, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesB)
-    // BouncyCastle refuses to seal with the key and nonce that its shared cipher tried to open last. Here both sides
-    // share one; a phone never opens with its own send key. So each failed open (a counter) is followed by another one.
-    // That also hides real reuse from BouncyCastle; FakeMesh.checkNonce finds it.
-    for (session in listOf(sa, sb)) {
-        backgroundScope.launch(Dispatchers.Unconfined) {
-            session.counters.collect { ChaChaPoly.open(ByteArray(32), ByteArray(12), ByteArray(0), ByteArray(32)) }
-        }
+    val sa = SessionManager(a, ma, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA, directory = directory(ma), linkSender = LinkSender(ma::sendVia), random = random(ma))
+    var runB: Job? = null
+    val newB = {
+        runB?.cancel()
+        val job = Job(backgroundScope.coroutineContext[Job]).also { runB = it }
+        val scope = CoroutineScope(backgroundScope.coroutineContext + job)
+        SessionManager(b, mb, scope, clock, { X25519.generate() }, fallbackMs, capabilitiesB, knownB, directory(mb), LinkSender(mb::sendVia), random(mb))
+            .also { scope.clearSharedCipherAfterFailedOpens(it) }
     }
+    val sb = newB()
+    backgroundScope.clearSharedCipherAfterFailedOpens(sa)
     runCurrent()
-    ma.links.value = mapOf(mb.self to LinkId(1))
-    mb.links.value = mapOf(ma.self to LinkId(1))
-    return SessionPair(sa, sb, ma, mb)
+    if (linked) {
+        ma.links.value = mapOf(mb.self to LinkId(1))
+        mb.links.value = mapOf(ma.self to LinkId(1))
+    } else {
+        ma.heardOf(mb.self)
+        mb.heardOf(ma.self)
+        runCurrent()
+    }
+    return SessionPair(sa, sb, ma, mb, newB)
 }

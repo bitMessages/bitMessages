@@ -119,7 +119,8 @@ class TwoNodeSimTest {
         val dropAt = testScheduler.currentTime
         p.air.dropLinks("A", "B")
         awaitUntil("link back after the drop", maxMs = 60_000) {
-            p.a.runtime.diagnostics().timeline.any { it.atMs > dropAt && it.phase == Timeline.Phase.SessionUp }
+            // The session outlives a short drop (it is heard over the link again), so the link coming back is the mark.
+            p.a.runtime.diagnostics().timeline.any { it.atMs > dropAt && it.phase == Timeline.Phase.LinkUp }
         }
         advanceTimeBy(5_000)
         runCurrent()
@@ -160,7 +161,8 @@ class TwoNodeSimTest {
                 assertTrue(readyTimes.any { it <= up.atMs }, "${node.name}: LinkReady before LinkUp@${up.atMs}")
             }
             val phases = entries.map { it.phase }.toSet()
-            listOf(Timeline.Phase.LinkUp, Timeline.Phase.LinkDown, Timeline.Phase.SessionUp, Timeline.Phase.SessionDown)
+            // A short drop keeps the session (review 3.5 finding 1), so no SessionDown here.
+            listOf(Timeline.Phase.LinkUp, Timeline.Phase.LinkDown, Timeline.Phase.SessionUp)
                 .forEach { assertTrue(it in phases, "${node.name}: the existing phase $it is still recorded") }
         }
         // The central side of a reconnect after the drop shows the steps from the connect on.

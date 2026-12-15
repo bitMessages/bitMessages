@@ -1,6 +1,7 @@
 package com.yet1other.bit.protocol
 
 import com.yet1other.bit.mesh.MeshRouter
+import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
@@ -19,6 +20,13 @@ interface SessionLayer {
 
     /** Opened inner payloads, after the replay window. */
     val received: Flow<InboundPayload>
+
+    /**
+     * [peer] did not answer end to end what was sent in its session: it may have restarted behind relays, and then it
+     * cannot open anything and cannot say so (ADR-030 amendment 2). Starts a handshake beside the session, unless the
+     * peer has a link of its own or something of it opened lately. Never suspends; the session stays in use meanwhile.
+     */
+    fun doubt(peer: PeerId) = Unit
 
     /** Peers with an Established session: M2 reachability ("Nearby") and the lock icon. */
     val established: StateFlow<Set<PeerId>>
@@ -61,10 +69,16 @@ class EstablishedPeer(
 
 sealed interface SessionSendResult {
     /**
-     * Queued on [link]; the attempt is hop-acked when all [packetIds] are, by acks of the same [epoch] (the session
+     * Queued on [link] (and [links]); the attempt is hop-acked when all [packetIds] are, by acks of the same [epoch] (the session
      * it was sealed in, ADR-028).
      */
-    data class Sent(val packetIds: List<Long>, val link: LinkId, val epoch: Int = 0) : SessionSendResult
+    data class Sent(
+        val packetIds: List<Long>,
+        val link: LinkId,
+        val epoch: Int = 0,
+        /** Every link that took the whole attempt, [link] first; more than one only toward relays. */
+        val links: List<LinkId> = listOf(link),
+    ) : SessionSendResult
 
     /** No Established session with the peer (yet). */
     data object NoSession : SessionSendResult
@@ -81,9 +95,23 @@ data class SessionCounters(
     val identityBindFailures: Long = 0,
     val replays: Long = 0,
     val openFailures: Long = 0,
+    /** Handshake packets dropped because their claimed sender, or all senders, cost too much work or memory. */
+    val handshakesLimited: Long = 0,
 )
 
 /** Builds the session layer of one runtime run, for the identity the vault returned. */
 fun interface SessionLayerFactory {
     fun create(identity: IdentityKeys, mesh: MeshRouter, scope: CoroutineScope): SessionLayer
+
+    /**
+     * [directory]: who can be reached, so when a session ends. [known]: the user wrote to this peer (any thread), so
+     * strangers never take its place. A factory without this one has sessions with neighbors only.
+     */
+    fun create(
+        identity: IdentityKeys,
+        mesh: MeshRouter,
+        scope: CoroutineScope,
+        directory: PeerDirectory,
+        known: (PeerId) -> Boolean,
+    ): SessionLayer = create(identity, mesh, scope)
 }

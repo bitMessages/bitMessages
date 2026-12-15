@@ -2,6 +2,7 @@ package com.yet1other.bit.protocol
 
 import com.yet1other.bit.common.Log
 import com.yet1other.bit.common.state.MonotonicClock
+import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.Timers
 import com.yet1other.bit.crypto.HandshakeResult
 import com.yet1other.bit.crypto.HandshakeStep
@@ -14,10 +15,14 @@ import com.yet1other.bit.crypto.TransportCipher
 import com.yet1other.bit.crypto.X25519
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshSendResult
+import com.yet1other.bit.mesh.PeerDirectory
+import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.ReceivedPacket
+import com.yet1other.bit.mesh.isReachable
 import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.transport.PowerProfile
 import com.yet1other.bit.vault.IdentityKeys
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +33,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -36,8 +42,9 @@ import kotlinx.coroutines.launch
  * a packet, a neighbor change, a timer, a send — runs on the coroutine that drains [commands], so the
  * handshake objects and ciphers are never shared. Sessions live in memory only.
  *
- * M2 (one hop): a session starts when a link to the peer is Ready and ends when the last one is gone. The lower
- * `PeerId` initiates; the higher one initiates too after [FALLBACK_MS]. Messages 2 and 3 prove the sender's
+ * A session ends when the peer directory says the peer is out of range, not with its last link: links and routes may
+ * change under it. With a Ready link to the peer the lower `PeerId` initiates, and the higher one too after
+ * [FALLBACK_MS]. Over hops only, a session starts when there is something to send (ADR-030 amendment 2). Messages 2 and 3 prove the sender's
  * `PeerId` (signing key + bind signature, ADR-029). The initiator repeats message 3 until a transport packet of
  * the responder opens with the new keys (ADR-030). A packet that does not open changes nothing.
  */
@@ -51,11 +58,40 @@ class SessionManager(
     private val fallbackMs: Long = FALLBACK_MS,
     /** Sent in handshake messages 2 and 3. */
     private val ownCapabilities: PeerCapabilities = PeerCapabilities.SUPPORTED,
+    /** The user wrote to this peer: strangers never take its place. Any thread. */
+    private val known: (PeerId) -> Boolean = { false },
+    /** Only who is reachable is read here. */
+    directory: PeerDirectory = LinkPeerDirectory(mesh.neighborLinks, scope),
+    /** Answers to handshake requests, on the link the request came in on. */
+    private val linkSender: LinkSender = LinkSender { to, type, payload, padded, via -> mesh.sendDirected(to, type, payload, padded, via) },
+    /**
+     * Spreads the repeats and retries by up to 25 % each way, so that phones that start together do not resend in step
+     * (review 3.5 finding 5). No default: [DefaultSessionLayerFactory] passes the app's CSPRNG; tests that need exact
+     * times pass zero bytes from test code (review 3.5 finding 13).
+     */
+    private val random: RandomBytes,
 ) : SessionLayer {
 
     private val self = PeerId.of(identity.peerId)
     private val commands = Channel<Command>(COMMAND_QUEUE)
-    private val sessions = HashMap<PeerId, PeerSession>()
+
+    /** Oldest first. Bounded: peers with a link, peers the user wrote to, and [MAX_STRANGERS] others. */
+    /** Entries now, for tests. */
+    internal val sessionCount: Int get() = sessions.size
+
+    private val sessions = LinkedHashMap<PeerId, PeerSession>()
+    private var lastGeneration = 0
+
+    /** Everyone with a Ready link or a path over hops, from the last report. */
+    private var reachable = emptySet<PeerId>()
+
+    /** The directory says there is no path at all (and there is no link). */
+    private var outOfRange = emptySet<PeerId>()
+    private val totals = HandshakeRoute.entries.associateWith { HandshakeLimits.readsInTotal() }
+    private val answers = AnswerCap()
+
+    /** For relayed packets, by the link they came in on. */
+    private val linkLimits = HashMap<Pair<LinkId, HandshakeRoute>, RateLimit>()
     private val timers = Timers<SessionTimer>(scope, clock) { commands.trySend(Command.TimerFired(it)) }
     private val receivedFlow = MutableSharedFlow<InboundPayload>(extraBufferCapacity = 256)
     private val peersFlow = MutableSharedFlow<EstablishedPeer>(extraBufferCapacity = 64)
@@ -80,7 +116,16 @@ class SessionManager(
                 }
             }
         }
-        scope.launch { mesh.neighborLinks.collect { commands.send(Command.Neighbors(it)) } }
+        scope.launch {
+            // A Ready link counts even while the directory does not show it yet.
+            combine(mesh.neighborLinks, directory.reachability) { links, all ->
+                Command.Reach(
+                    links,
+                    links.keys + all.filterValues { it.isReachable }.keys,
+                    all.filterValues { it is Reachability.OutOfRange }.keys - links.keys,
+                )
+            }.collect { commands.send(it) }
+        }
     }
 
     override suspend fun send(to: PeerId, inner: ByteArray): SessionSendResult {
@@ -89,13 +134,49 @@ class SessionManager(
         return reply.await()
     }
 
-    private class PeerSession(val peer: PeerId) {
-        /** The Ready link this session belongs to (M2: one hop). */
+    override fun doubt(peer: PeerId) {
+        commands.trySend(Command.Doubt(peer))
+    }
+
+    private class PeerSession(val peer: PeerId, val generation: Int) {
+        /** The Ready link to the peer; null = over hops only, or not reported yet. */
         var link: LinkId? = null
-        var generation = 0
+
+        /** Something waits for a session that has no link to start it. */
+        var wanted = false
+        var retryAtMs = 0L
+
+        /** When a packet of the peer last opened. */
+        var heardAtMs = 0L
+
+        /** When the last link went; cleared when one is back. */
+        var linkLostAtMs: Long? = null
+
+        /**
+         * The peer may hold other keys than ours: it was silent from the loss of its last link until a link came back
+         * (it may have restarted), or our message 3 was never confirmed. A handshake goes beside the session.
+         */
+        var uncertain = false
+
+        /** The keys of our handshake whose message 3 was never confirmed: the peer may use them. Only to open. */
+        var late: Unconfirmed? = null
+
+        /** Set once when [late] is set; never moved by a packet (review 3.5 finding 10). */
+        var lateUntilMs = 0L
+        var doubtedAtMs: Long? = null
+
+        /** A flood of relayed packets in the peer's name does not shut out the peer on its own link. */
+        val directLimits = HandshakeLimits.ofSender()
+        val relayedLimits = HandshakeLimits.ofSender()
+
+        /**
+         * The reads of relayed packets in the peer's name, per ingress link (review 3.5 finding 6): junk in its name on
+         * one link does not use up what its real packets on another link need. Only Ready links.
+         */
+        val relayedReads = HashMap<LinkId, HandshakeLimits>()
 
         /** The handshake we started, while it waits for message 2. */
-        var initiating: NoiseXxHandshake? = null
+        var initiating: Initiating? = null
 
         /** The handshake we started, after message 3 went out. */
         var unconfirmed: Unconfirmed? = null
@@ -119,7 +200,14 @@ class SessionManager(
         var message3: ByteArray? = null
         var message3UntilMs = 0L
 
+        /** The message 1 of that handshake: a repeat that was slower than message 3 needs no answer. */
+        var message1: ByteArray? = null
+
         val ownHandshake: Boolean get() = initiating != null || unconfirmed != null
+    }
+
+    private class Initiating(val handshake: NoiseXxHandshake, val message1: ByteArray, val startedAtMs: Long) {
+        var repeats = 0
     }
 
     /** The responder may not have these keys yet: they open packets, they never seal (ADR-030). */
@@ -127,11 +215,20 @@ class SessionManager(
         var sent = 0
     }
 
-    private class Response(val handshake: NoiseXxHandshake, val message1: ByteArray, val untilMs: Long)
+    /** [message2] is kept to answer a repeated message 1 without any new cryptography (ADR-030). */
+    private class Response(
+        val handshake: NoiseXxHandshake,
+        val message1: ByteArray,
+        val message2: ByteArray,
+        val direct: Boolean,
+        val untilMs: Long,
+        var answeredAtMs: Long,
+    )
 
     private sealed interface Command {
         class Packet(val packet: ReceivedPacket) : Command
-        class Neighbors(val links: Map<PeerId, LinkId>) : Command
+        class Reach(val links: Map<PeerId, LinkId>, val reachable: Set<PeerId>, val outOfRange: Set<PeerId>) : Command
+        class Doubt(val peer: PeerId) : Command
         class Send(val to: PeerId, val inner: ByteArray, val reply: CompletableDeferred<SessionSendResult>) : Command
         class TimerFired(val timer: SessionTimer) : Command
     }
@@ -141,71 +238,186 @@ class SessionManager(
         val generation: Int
 
         data class HandshakeTimeout(override val peer: PeerId, override val generation: Int) : SessionTimer
+        data class Message1(override val peer: PeerId, override val generation: Int) : SessionTimer
         data class Message3(override val peer: PeerId, override val generation: Int) : SessionTimer
         data class Retry(override val peer: PeerId, override val generation: Int) : SessionTimer
         data class Fallback(override val peer: PeerId, override val generation: Int) : SessionTimer
+        data class Unreported(override val peer: PeerId, override val generation: Int) : SessionTimer
+        data class LateKeys(override val peer: PeerId, override val generation: Int) : SessionTimer
     }
 
     private fun handle(command: Command) {
         when (command) {
-            is Command.Neighbors -> neighbors(command.links)
+            is Command.Reach -> reach(command.links, command.reachable, command.outOfRange)
+            is Command.Doubt -> sessions[command.peer]?.let(::checkSession)
             is Command.Packet -> when (command.packet.type) {
                 PacketType.NoiseHandshake -> handshakePacket(command.packet)
                 else -> transportPacket(command.packet)
             }
-            is Command.Send -> command.reply.complete(seal(command.to, command.inner))
+            is Command.Send -> command.reply.complete(send(command))
             is Command.TimerFired -> timer(command.timer)
         }
     }
 
-    // --- links -------------------------------------------------------------------------------------------
+    // --- who can be reached ------------------------------------------------------------------------------
 
-    private fun neighbors(links: Map<PeerId, LinkId>) {
+    private fun reach(links: Map<PeerId, LinkId>, reachable: Set<PeerId>, outOfRange: Set<PeerId>) {
+        this.reachable = reachable
+        this.outOfRange = outOfRange
+        linkLimits.keys.retainAll { (link, _) -> link in links.values }
+        answers.retain(links.values)
         for ((peer, link) in links) {
-            val session = sessions.getOrPut(peer) { PeerSession(peer) }
+            val session = sessions.getOrPut(peer) { newSession(peer) }
             if (session.link == link) continue
-            if (session.link != null) {
-                // Still connected, on another link: a duplicate link was closed, or the peer restarted and the loss of
-                // the old link is not known here. Keep the session, but a handshake in progress starts again: a peer
-                // that restarted does not know it.
-                session.link = link
-                if (session.ownHandshake) initiate(session)
-                continue
-            }
-            // First contact, or back after a drop, which reset the session (ADR-029). A message 1 of the peer can be
-            // here before this report of the link, so nothing is reset now.
+            val before = session.link
             session.link = link
-            if (self < peer) {
-                initiateIfNeeded(session)
-            } else {
-                timers.start(SessionTimer.Fallback(peer, session.generation), clock.nowMs() + fallbackMs)
+            when {
+                // Another link, or the first one to a peer reached over hops: the peer may have restarted with no loss
+                // known here. Keep the session, but a handshake in progress starts again: a peer that restarted does
+                // not know it.
+                session.ownHandshake -> initiate(session)
+                before != null -> Unit
+                // First contact, or back after a loss. A message 1 of the peer can be here before this report of the
+                // link, so nothing is reset now. A peer that sent nothing that opened since its link went may have
+                // restarted and lost the session we keep.
+                else -> {
+                    session.uncertain = session.transport != null && session.linkLostAtMs?.let { session.heardAtMs <= it } == true
+                    session.linkLostAtMs = null
+                    startOnLink(session)
+                }
             }
         }
-        for (session in sessions.values) {
-            if (session.link != null && session.peer !in links) {
-                reset(session)
+        for (session in sessions.values.toList()) {
+            session.relayedReads.keys.retainAll(links.values.toSet())
+            if (session.peer !in links) {
+                // ADR-029: the loss of the last link ends a handshake that has no session yet; a session stays.
+                if (session.link != null && session.transport == null) {
+                    remove(session)
+                    continue
+                }
+                if (session.link != null) session.linkLostAtMs = clock.nowMs()
                 session.link = null
+            }
+            when {
+                session.transport == null || session.peer in reachable -> Unit
+                heardLately(session) -> keepWhileHeard(session)
+                else -> remove(session)
             }
         }
         publishEstablished()
     }
 
-    private fun reset(session: PeerSession) {
-        session.generation++
-        session.initiating = null
-        session.unconfirmed = null
-        session.responding.clear()
-        session.message3 = null
-        session.transport = null
-        session.proven = null
-        session.previous = null
-        session.failures = 0
+    /** A Ready link to the peer: the lower `PeerId` starts at once, the other after [fallbackMs] (ADR-029). */
+    private fun startOnLink(session: PeerSession) {
+        if (self < session.peer) {
+            initiateIfNeeded(session)
+        } else {
+            timers.start(SessionTimer.Fallback(session.peer, session.generation), clock.nowMs() + spread(fallbackMs))
+        }
+    }
+
+    /** [SessionLayer.doubt]. A peer with a link of its own starts a handshake itself when it restarts (ADR-029). */
+    private fun checkSession(session: PeerSession) {
+        val now = clock.nowMs()
+        if (session.transport == null || session.link != null || session.ownHandshake || !mayReach(session)) return
+        if (now - session.heardAtMs < HEARD_LATELY_MS) return
+        if (session.doubtedAtMs?.let { now - it < DOUBT_SPACING_MS } == true) return
+        session.doubtedAtMs = now
+        initiate(session)
+    }
+
+    /** [UNREPORTED_MS] after the last authenticated packet of a peer that neither a link nor the directory shows. */
+    private fun unreported(session: PeerSession) {
+        if (session.peer in reachable) return
+        if (heardLately(session)) return keepWhileHeard(session)
+        remove(session)
+        publishEstablished()
+    }
+
+    /**
+     * An authenticated packet of the peer (one that opened in its session, or the handshake that made it) came within
+     * [UNREPORTED_MS]: until the mesh has its directory (M3 step 3.4) the peer counts as reachable over relays, also
+     * when the directory says out of range. A claimed sender alone never counts.
+     */
+    private fun heardLately(session: PeerSession): Boolean =
+        session.transport != null && clock.nowMs() - session.heardAtMs < UNREPORTED_MS
+
+    /** Worth a handshake: a link, the directory shows the peer, it was heard lately, or the directory does not know it. */
+    private fun mayReach(session: PeerSession): Boolean = session.peer !in outOfRange || heardLately(session)
+
+    /** Ends the session [UNREPORTED_MS] after its last authenticated packet unless the directory shows the peer again. */
+    private fun keepWhileHeard(session: PeerSession) {
+        timers.start(SessionTimer.Unreported(session.peer, session.generation), session.heardAtMs + UNREPORTED_MS)
+    }
+
+    private fun remove(session: PeerSession) {
+        sessions.remove(session.peer)
+        val (peer, generation) = session.peer to session.generation
+        timers.cancel(SessionTimer.HandshakeTimeout(peer, generation))
+        timers.cancel(SessionTimer.Message1(peer, generation))
+        timers.cancel(SessionTimer.Message3(peer, generation))
+        timers.cancel(SessionTimer.Retry(peer, generation))
+        timers.cancel(SessionTimer.Fallback(peer, generation))
+        timers.cancel(SessionTimer.Unreported(peer, generation))
+        timers.cancel(SessionTimer.LateKeys(peer, generation))
+        dropLate(session)
+    }
+
+    /** Our message 3 of [keys] was never confirmed: they stay to open for [LATE_KEYS_MS], in place of older ones. */
+    private fun makeLate(session: PeerSession, keys: Unconfirmed) {
+        dropLate(session)
+        // One slot per peer, and [MAX_LATE_KEYS] in all: the oldest go first (review 3.5 finding 11).
+        val others = sessions.values.filter { it.late != null }
+        if (others.size >= MAX_LATE_KEYS) others.minBy { it.lateUntilMs }.let { oldest ->
+            timers.cancel(SessionTimer.LateKeys(oldest.peer, oldest.generation))
+            dropLate(oldest)
+        }
+        session.late = keys
+        session.lateUntilMs = clock.nowMs() + LATE_KEYS_MS
+        timers.start(SessionTimer.LateKeys(session.peer, session.generation), session.lateUntilMs)
+    }
+
+    /** Late keys whose time is over, or that a newer session made useless: zeroed. */
+    private fun dropLate(session: PeerSession) {
+        session.late?.cipher?.destroy()
+        session.late = null
+    }
+
+    private fun newSession(peer: PeerId) = PeerSession(peer, ++lastGeneration)
+
+    /** False = no place for another stranger: every one there has a session or a handshake that waits. */
+    private fun makeRoom(): Boolean {
+        val strangers = sessions.values.filter { it.link == null && !it.ownHandshake && !known(it.peer) }
+        if (strangers.size < MAX_STRANGERS) return true
+        val now = clock.nowMs()
+        val idle = strangers.firstOrNull { it.transport == null && it.responding.none { r -> r.untilMs > now } } ?: return false
+        remove(idle)
+        return true
     }
 
     // --- handshake ---------------------------------------------------------------------------------------
 
     private fun initiateIfNeeded(session: PeerSession) {
-        if (session.link != null && !session.ownHandshake && handshakeNeeded(session)) initiate(session)
+        if (mayReach(session) && !session.ownHandshake && (handshakeNeeded(session) || session.uncertain)) initiate(session)
+    }
+
+    /** Over hops nothing starts by itself: a handshake costs three packets on every hop. */
+    private fun send(command: Command.Send): SessionSendResult {
+        val result = seal(command.to, command.inner)
+        if (result == SessionSendResult.NoSession && command.to !in outOfRange) {
+            val session = sessions.getOrPut(command.to) { newSession(command.to) }
+            session.wanted = true
+            // With a link, its own rules start the handshake.
+            if (session.link == null && clock.nowMs() >= session.retryAtMs) initiateIfNeeded(session)
+        }
+        return result
+    }
+
+    /** [ms] ± 25 %, uniform; exactly [ms] for zero bytes. */
+    private fun spread(ms: Long): Long {
+        val bytes = random.next(2)
+        val offset = (bytes[0].toInt() shl 8) or (bytes[1].toInt() and 0xFF) // -32 768..32 767
+        return ms + ms * offset / (4 * 32_768)
     }
 
     private fun handshakeNeeded(session: PeerSession): Boolean =
@@ -215,26 +427,50 @@ class SessionManager(
         val handshake = NoiseXxHandshake(NoiseRole.Initiator, identity.noiseStatic, PROLOGUE)
         val step = handshake.writeMessage(ephemerals()) { ByteArray(0) }
         if (step !is HandshakeStep.Write) return failHandshake(session)
-        session.initiating = handshake
+        session.initiating = Initiating(handshake, step.message, clock.nowMs())
+        session.uncertain = false
+        // A message 3 that went out may have been taken: those keys stay, to open.
+        session.unconfirmed?.let { makeLate(session, it) }
         session.unconfirmed = null
         countersFlow.update { it.copy(handshakesStarted = it.handshakesStarted + 1) }
         sendHandshake(session.peer, STAGE_1, step.message)
+        scheduleMessage1(session)
         timers.start(SessionTimer.HandshakeTimeout(session.peer, session.generation), clock.nowMs() + HANDSHAKE_TIMEOUT_MS)
+    }
+
+    /** The same bytes again 3, 6 and 12 s after the first, while message 2 has not come (ADR-030). */
+    private fun scheduleMessage1(session: PeerSession) {
+        val initiating = session.initiating ?: return
+        val afterMs = MESSAGE_1_REPEATS_MS.getOrNull(initiating.repeats) ?: return
+        timers.start(SessionTimer.Message1(session.peer, session.generation), initiating.startedAtMs + spread(afterMs))
+    }
+
+    private fun repeatMessage1(session: PeerSession) {
+        val initiating = session.initiating ?: return
+        initiating.repeats++
+        sendHandshake(session.peer, STAGE_1, initiating.message1)
+        scheduleMessage1(session)
     }
 
     private fun handshakePacket(packet: ReceivedPacket) {
         val bytes = packet.payload
         if (bytes.isEmpty()) return countBad()
-        val session = sessions.getOrPut(packet.sender) { PeerSession(packet.sender) }
+        val ownLink = packet.hops == 0 && mesh.neighborLinks.value[packet.sender] == packet.ingress
+        val relayedOn = packet.ingress.takeUnless { ownLink }
+        val from = From(packet.ingress, ownLink)
+        // Only a message 1 can make an entry, and only within the limits ([respond]).
+        val session = sessions[packet.sender]
+            ?: if (bytes[0].toInt() == STAGE_1) newSession(packet.sender) else return countBad()
         val message = bytes.copyOfRange(1, bytes.size)
         when (bytes[0].toInt()) {
             STAGE_1 -> {
                 // Both initiated: the lower PeerId (mine) stays initiator, they yield (§4.2).
                 if (session.ownHandshake && self < packet.sender) return
-                respond(session, message)
+                respond(session, message, from)
             }
             STAGE_2 -> {
-                val handshake = session.initiating?.copy() ?: return countBad()
+                val handshake = session.initiating?.handshake?.copy() ?: return countBad()
+                if (!allowed(session, from.relayedOn)) return
                 val read = handshake.readMessage(message) as? HandshakeStep.Read ?: return countBad()
                 val remote = handshake.remoteStaticKey ?: return failHandshake(session)
                 val proven = prove(packet.sender, remote, read) ?: return countFailure(identity = true)
@@ -245,35 +481,106 @@ class SessionManager(
                 // an answer knows that the lower one has no handshake in progress.
                 session.responding.clear()
                 session.initiating = null
+                timers.cancel(SessionTimer.Message1(session.peer, session.generation))
                 session.unconfirmed = Unconfirmed(TransportCipher(result.keys), proven.inSession(result), written.message)
                 sendMessage3(session)
             }
-            STAGE_3 -> readMessage3(session, message)
+            STAGE_3 -> readMessage3(session, message, from)
             else -> countBad()
         }
     }
 
-    private fun respond(session: PeerSession, message1: ByteArray) {
-        session.responding.removeAll { it.untilMs <= clock.nowMs() }
-        if (session.responding.any { it.message1.contentEquals(message1) }) return
+    /**
+     * Takes one piece of work from the limits of the claimed sender, of the link and of everyone on that route.
+     * [relayedOn]: the link of a relayed packet; null = it came over the sender's own link.
+     */
+    private fun allowed(session: PeerSession, relayedOn: LinkId?): Boolean {
+        val route = when {
+            relayedOn == null -> HandshakeRoute.Direct
+            session.transport != null || known(session.peer) -> HandshakeRoute.Known
+            else -> HandshakeRoute.Stranger
+        }
+        val limits = listOfNotNull(
+            if (relayedOn == null) session.directLimits.reads else session.relayedReads.getOrPut(relayedOn) { HandshakeLimits.ofSender() }.reads,
+            relayedOn?.let { linkLimits.getOrPut(it to route) { HandshakeLimits.readsOfLink() } },
+            totals.getValue(route),
+        )
+        val now = clock.nowMs()
+        if (!limits.all { it.allows(now) }) {
+            countLimited()
+            return false
+        }
+        limits.forEach { it.take(now) }
+        return true
+    }
+
+    /** Where a handshake request came in, and whether from the neighbor of that link itself. */
+    private class From(val link: LinkId, val direct: Boolean) {
+        val relayedOn: LinkId? get() = link.takeUnless { direct }
+    }
+
+    /**
+     * [AnswerCap], and for a new message 1 or its repeat also the claimed sender's own limit (an extra: the name can
+     * change every time). A confirmation needs no limit of the sender: messages 1 in its name must not hold it back.
+     */
+    private fun mayAnswer(session: PeerSession, from: From, ofSender: Boolean = true): Boolean {
+        val now = clock.nowMs()
+        val own = (if (from.direct) session.directLimits else session.relayedLimits).answers.takeIf { ofSender }
+        if (own?.allows(now) == false || !answers.take(from.link, from.direct, now)) {
+            countLimited()
+            return false
+        }
+        own?.take(now)
+        return true
+    }
+
+    private fun countLimited() {
+        countersFlow.update { it.copy(handshakesLimited = it.handshakesLimited + 1) }
+    }
+
+    private fun respond(session: PeerSession, message1: ByteArray, from: From) {
+        val direct = from.direct
+        val now = clock.nowMs()
+        session.responding.removeAll { it.untilMs <= now }
+        if (now < session.message3UntilMs && session.message1.contentEquals(message1)) return
+        session.responding.firstOrNull { it.message1.contentEquals(message1) }?.let { pending ->
+            // Our message 2 was lost, or someone replays message 1.
+            if (now - pending.answeredAtMs < MESSAGE_2_SPACING_MS || !mayAnswer(session, from)) return
+            pending.answeredAtMs = now
+            return sendHandshake(session.peer, STAGE_2, pending.message2, from.link)
+        }
+        // The cap comes before any Noise work and before an entry is made.
+        if (!mayAnswer(session, from)) return
         val handshake = NoiseXxHandshake(NoiseRole.Responder, identity.noiseStatic, PROLOGUE)
         if (handshake.readMessage(message1) !is HandshakeStep.Read) return countBad()
+        if (session.responding.size == MAX_RESPONDING) {
+            // A relayed message 1 never pushes out one that came over the peer's own link.
+            val oldest = session.responding.firstOrNull { !it.direct } ?: session.responding.first()
+            if (oldest.direct && !direct) return countLimited()
+            session.responding.remove(oldest)
+        }
         val written = handshake.writeMessage(ephemerals()) { h -> myPayload(h) }
         if (written !is HandshakeStep.Write) return countBad()
-        if (session.responding.size == MAX_RESPONDING) session.responding.removeFirst()
-        session.responding.addLast(Response(handshake, message1, clock.nowMs() + HANDSHAKE_TIMEOUT_MS))
-        sendHandshake(session.peer, STAGE_2, written.message)
+        if (session.peer !in sessions) {
+            if (!direct && !known(session.peer) && !makeRoom()) return countLimited()
+            sessions[session.peer] = session
+        }
+        session.responding.addLast(Response(handshake, message1, written.message, direct, now + HANDSHAKE_TIMEOUT_MS, now))
+        sendHandshake(session.peer, STAGE_2, written.message, from.link)
     }
 
     /** The same bytes every time: again 1, 3, 7 and 15 s after the first, until the session is confirmed (ADR-030). */
     private fun sendMessage3(session: PeerSession) {
         val unconfirmed = session.unconfirmed ?: return
         sendHandshake(session.peer, STAGE_3, unconfirmed.message3)
-        timers.start(SessionTimer.Message3(session.peer, session.generation), clock.nowMs() + (MESSAGE_3_MS shl unconfirmed.sent++))
+        timers.start(SessionTimer.Message3(session.peer, session.generation), clock.nowMs() + spread(MESSAGE_3_MS shl unconfirmed.sent++))
     }
 
-    private fun readMessage3(session: PeerSession, message: ByteArray) {
-        if (clock.nowMs() < session.message3UntilMs && session.message3.contentEquals(message)) return confirm(session)
+    private fun readMessage3(session: PeerSession, message: ByteArray, from: From) {
+        val repeated = clock.nowMs() < session.message3UntilMs && session.message3.contentEquals(message)
+        if (!repeated && session.responding.isEmpty()) return countBad()
+        if (repeated) return if (mayAnswer(session, from, ofSender = false)) confirm(session, from.link) else Unit
+        if (!allowed(session, from.relayedOn)) return
         for ((index, response) in session.responding.withIndex()) {
             if (response.untilMs <= clock.nowMs()) continue
             val read = response.handshake.copy().readMessage(message) as? HandshakeStep.Read ?: continue
@@ -288,15 +595,16 @@ class SessionManager(
             establish(session, TransportCipher(result.keys), proven.inSession(result))
             session.responding.addAll(newer)
             session.message3 = message
+            session.message1 = response.message1
             session.message3UntilMs = clock.nowMs() + HANDSHAKE_TIMEOUT_MS
-            return confirm(session)
+            return if (mayAnswer(session, from, ofSender = false)) confirm(session, from.link) else Unit
         }
         countBad()
     }
 
     /** An empty inner payload in the new session tells the initiator that message 3 arrived (ADR-030). */
-    private fun confirm(session: PeerSession) {
-        seal(session.peer, ByteArray(0))
+    private fun confirm(session: PeerSession, via: LinkId) {
+        seal(session.peer, ByteArray(0), via)
     }
 
     private fun myPayload(handshakeHash: ByteArray): ByteArray = HandshakePayload(
@@ -312,9 +620,27 @@ class SessionManager(
     private fun EstablishedPeer.inSession(result: HandshakeResult) =
         EstablishedPeer(peer, fingerprint, noiseKey, signingKey, epochOf(result.handshakeHash), capabilities)
 
-    private fun establish(session: PeerSession, cipher: TransportCipher, peer: EstablishedPeer) {
-        timers.cancel(SessionTimer.HandshakeTimeout(session.peer, session.generation))
-        timers.cancel(SessionTimer.Fallback(session.peer, session.generation))
+    /** [late]: keys of an earlier handshake of ours that just opened; a newer handshake in progress goes on. */
+    private fun establish(session: PeerSession, cipher: TransportCipher, peer: EstablishedPeer, late: Boolean = false) {
+        if (late) {
+            session.late = null
+            timers.cancel(SessionTimer.LateKeys(session.peer, session.generation))
+        } else {
+            dropLate(session)
+        }
+        if (!late) {
+            timers.cancel(SessionTimer.HandshakeTimeout(session.peer, session.generation))
+            timers.cancel(SessionTimer.Message1(session.peer, session.generation))
+            timers.cancel(SessionTimer.Fallback(session.peer, session.generation))
+            session.initiating = null
+            session.unconfirmed = null
+            session.responding.clear()
+            session.message3 = null
+            session.message1 = null
+            session.uncertain = false
+            session.failures = 0
+            session.retryAtMs = 0
+        }
         session.transport?.let {
             session.previous = it
             session.previousEpoch = session.epoch
@@ -323,14 +649,14 @@ class SessionManager(
         session.transport = cipher
         session.proven = peer
         session.epoch = peer.epoch
-        session.initiating = null
-        session.unconfirmed = null
-        session.responding.clear()
-        session.message3 = null
         session.establishedAtMs = clock.nowMs()
-        session.failures = 0
+        session.heardAtMs = clock.nowMs()
+        session.wanted = false
+        if (session.peer !in reachable) keepWhileHeard(session)
         countersFlow.update { it.copy(handshakesCompleted = it.handshakesCompleted + 1) }
-        capabilitiesFlow.update { it + (peer.peer to peer.capabilities) }
+        capabilitiesFlow.update { all ->
+            (if (all.size < MAX_CAPABILITIES) all else all.filterKeys(sessions::containsKey)) + (peer.peer to peer.capabilities)
+        }
         peersFlow.tryEmit(peer)
         publishEstablished()
     }
@@ -338,12 +664,17 @@ class SessionManager(
     /** The handshake we started failed. */
     private fun failHandshake(session: PeerSession) {
         timers.cancel(SessionTimer.HandshakeTimeout(session.peer, session.generation))
+        timers.cancel(SessionTimer.Message1(session.peer, session.generation))
         session.initiating = null
+        // The peer may have taken our message 3 and use these keys: keep them to open, and make sure with a new one.
+        session.unconfirmed?.let { makeLate(session, it) }
         session.unconfirmed = null
+        if (session.late != null) session.uncertain = true
         session.failures++
         countFailure(identity = false)
-        if (session.link != null && handshakeNeeded(session)) {
-            timers.start(SessionTimer.Retry(session.peer, session.generation), clock.nowMs() + retryMs(session.failures))
+        if (handshakeNeeded(session) || session.uncertain) {
+            session.retryAtMs = clock.nowMs() + spread(retryMs(session.failures))
+            timers.start(SessionTimer.Retry(session.peer, session.generation), session.retryAtMs)
         }
     }
 
@@ -357,20 +688,23 @@ class SessionManager(
         if (identity) Log.w(TAG, "handshake failed: identity not proven")
     }
 
-    private fun sendHandshake(to: PeerId, stage: Int, message: ByteArray) {
-        mesh.sendDirected(to, PacketType.NoiseHandshake, byteArrayOf(stage.toByte()) + message)
+    /** [via]: an answer, only on the link its request came in on; it is dropped if that link is gone. */
+    private fun sendHandshake(to: PeerId, stage: Int, message: ByteArray, via: LinkId? = null) {
+        val bytes = byteArrayOf(stage.toByte()) + message
+        if (via == null) mesh.sendDirected(to, PacketType.NoiseHandshake, bytes) else linkSender.send(to, PacketType.NoiseHandshake, bytes, false, via)
     }
 
     // --- transport ---------------------------------------------------------------------------------------
 
-    private fun seal(to: PeerId, inner: ByteArray): SessionSendResult {
+    private fun seal(to: PeerId, inner: ByteArray, via: LinkId? = null): SessionSendResult {
         val session = sessions[to]
         val cipher = session?.transport ?: return SessionSendResult.NoSession
         if (!session.ownHandshake && rekeyDue(session, cipher)) initiate(session)
         val (plaintext, padded) = TransportPadding.pad(inner)
         val sealed = cipher.seal(plaintext)
-        return when (val result = mesh.sendDirected(to, PacketType.NoiseTransport, sealed, padded)) {
-            is MeshSendResult.Sent -> SessionSendResult.Sent(result.packetIds.map { it.value }, result.link, session.epoch)
+        val sent = if (via == null) mesh.sendDirected(to, PacketType.NoiseTransport, sealed, padded) else linkSender.send(to, PacketType.NoiseTransport, sealed, padded, via)
+        return when (val result = sent) {
+            is MeshSendResult.Sent -> SessionSendResult.Sent(result.packetIds.map { it.value }, result.link, session.epoch, links = result.links)
             MeshSendResult.NoRoute -> SessionSendResult.NoRoute
             MeshSendResult.Backpressure -> SessionSendResult.Backpressure
         }
@@ -382,6 +716,7 @@ class SessionManager(
     private fun transportPacket(packet: ReceivedPacket) {
         val session = sessions[packet.sender] ?: return countBad()
         val (epoch, plaintext) = open(session, packet.payload) ?: return
+        session.heardAtMs = clock.nowMs()
         val inner = TransportPadding.unpad(plaintext) ?: return countBad()
         // ADR-028: the hop ack goes only now that the packet opened, with the epoch of the session that opened it.
         mesh.ackOpened(packet, epoch)
@@ -392,9 +727,11 @@ class SessionManager(
     /** (epoch of the session that opened it, plaintext), or null. */
     private fun open(session: PeerSession, payload: ByteArray): Pair<Int, ByteArray>? {
         val unconfirmed = session.unconfirmed
+        val late = session.late?.takeIf { clock.nowMs() < session.lateUntilMs }
         val ciphers = listOfNotNull(
             session.transport?.let { it to session.epoch },
             unconfirmed?.let { it.cipher to it.peer.epoch },
+            late?.let { it.cipher to it.peer.epoch },
             session.previous?.takeIf { clock.nowMs() < session.previousUntilMs }?.let { it to session.previousEpoch },
         )
         var replay = false
@@ -402,6 +739,7 @@ class SessionManager(
             when (val result = cipher.open(payload)) {
                 is OpenResult.Ok -> {
                     if (unconfirmed != null && cipher === unconfirmed.cipher) establish(session, cipher, unconfirmed.peer)
+                    if (late != null && cipher === late.cipher) establish(session, cipher, late.peer, late = true)
                     return epoch to result.plaintext
                 }
                 // The nonce is checked before the tag, so this can be a new packet of another session.
@@ -419,8 +757,12 @@ class SessionManager(
         val session = sessions[timer.peer]?.takeIf { it.generation == timer.generation } ?: return
         when (timer) {
             is SessionTimer.HandshakeTimeout -> if (session.ownHandshake) failHandshake(session)
+            is SessionTimer.Message1 -> repeatMessage1(session)
             is SessionTimer.Message3 -> sendMessage3(session)
-            is SessionTimer.Retry, is SessionTimer.Fallback -> initiateIfNeeded(session)
+            is SessionTimer.Retry -> if (session.link != null || session.wanted) initiateIfNeeded(session)
+            is SessionTimer.Fallback -> initiateIfNeeded(session)
+            is SessionTimer.Unreported -> unreported(session)
+            is SessionTimer.LateKeys -> dropLate(session)
         }
     }
 
@@ -457,12 +799,42 @@ class SessionManager(
         const val HANDSHAKE_TIMEOUT_MS = 20_000L
         const val FALLBACK_MS = 5_000L
 
+        /** ADR-030: message 1 again this long after the first time. */
+        val MESSAGE_1_REPEATS_MS = listOf(3_000L, 6_000L, 12_000L)
+
+        /** A repeated message 1 is answered at most this often: the peer repeats after 3 s, a replay may come faster. */
+        const val MESSAGE_2_SPACING_MS = 2_000L
+
         /** ADR-030: the wait before the first repeat of message 3; each next one is twice as long. */
         const val MESSAGE_3_MS = 1_000L
 
         /** Handshakes of one peer that may wait for message 3 at the same time. */
         const val MAX_RESPONDING = 4
+
+        /**
+         * Peers without a link that the user never wrote to, with a session or a handshake that waits. When full, only
+         * idle ones make room: a stranger never takes a session from another one.
+         */
+        const val MAX_STRANGERS = 256
+
+        /** A session with a peer that the directory does not show as reachable ends after this: three slow announces. */
+        const val UNREPORTED_MS = 3 * PowerProfile.SLOWEST_ANNOUNCE_INTERVAL_MS
+
+        /** A peer heard this lately has our session (the end-to-end ack timeout is as long). */
+        const val HEARD_LATELY_MS = 30_000L
+
+        /** The next handshake beside a session in doubt. */
+        const val DOUBT_SPACING_MS = 60_000L
+
+        /** Above this, the capabilities of peers without a session are forgotten; the next handshake brings them back. */
+        private const val MAX_CAPABILITIES = 1_024
         const val PREVIOUS_KEYS_MS = 60_000L
+
+        /** How long keys whose message 3 was never confirmed may still open (review 3.5 finding 10). */
+        const val LATE_KEYS_MS = 60_000L
+
+        /** Late keys of all peers together; one slot per peer besides (review 3.5 finding 11). */
+        const val MAX_LATE_KEYS = 64
         const val REKEY_MESSAGES = 1L shl 20
         const val REKEY_AFTER_MS = 24 * 60 * 60_000L
 

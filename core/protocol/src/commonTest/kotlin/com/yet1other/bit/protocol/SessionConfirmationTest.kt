@@ -17,6 +17,13 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
 import kotlin.test.Test
+import com.yet1other.bit.mesh.wire.PacketId
+import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.vault.IdentityKeys
+import com.yet1other.bit.crypto.TransportCipher
+import kotlinx.coroutines.test.TestScope
+import com.yet1other.bit.mesh.ReceivedPacket
+import kotlin.test.assertNotNull
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -283,6 +290,132 @@ class SessionConfirmationTest {
         advanceTimeBy(100)
         p.initiatorMesh.delayMs = { 0 }
         assertWorks(p, "after")
+    }
+
+    @Test
+    fun keysWhoseMessage3WasNeverConfirmedStillOpenAfterTheHandshakeTimedOut() = runTest {
+        // The responder took message 3, but every confirmation and repeat answer is lost until the initiator gives up.
+        var lose = true
+        val p = sessionPair { ma, mb ->
+            listOf(ma, mb).forEach { m -> m.drop = { type, _ -> lose && type == PacketType.NoiseTransport } }
+        }
+        runCurrent()
+        assertEquals(1, p.responder.established.value.size, "the responder has the session")
+        advanceTimeBy(SessionManager.HANDSHAKE_TIMEOUT_MS + 1)
+        runCurrent()
+        assertEquals(emptySet(), p.initiator.established.value, "timed out unconfirmed")
+        lose = false
+        val heard = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) { p.initiator.received.first() }
+        p.responder.send(p.initiatorMesh.self, "late".encodeToByteArray())
+        runCurrent()
+        assertEquals("late", heard.await().inner.decodeToString(), "the kept keys open it")
+        assertEquals(1, p.initiator.established.value.size)
+        assertWorks(p, "after")
+    }
+
+    /**
+     * The responder takes message 3; its confirmation (captured) and later every handshake packet are lost, so the
+     * initiator times out at 20 s and keeps the keys to open, from then on for [SessionManager.LATE_KEYS_MS].
+     */
+    private fun TestScope.lateKeys(): Pair<SessionPair, ReceivedPacket> {
+        var handshakes = true
+        var confirmation: ReceivedPacket? = null
+        lateinit var responderMesh: FakeMesh
+        val p = sessionPair { ma, mb ->
+            listOf(ma, mb).forEach { m ->
+                m.drop = { type, payload ->
+                    if (type == PacketType.NoiseTransport && m === responderMesh && confirmation == null) {
+                        confirmation = m.sent.last()
+                    }
+                    type == PacketType.NoiseTransport || (!handshakes && type == PacketType.NoiseHandshake)
+                }
+            }
+            responderMesh = if (ma.self < mb.self) mb else ma
+        }
+        runCurrent()
+        handshakes = false
+        assertEquals(1, p.responder.established.value.size)
+        return p to assertNotNull(confirmation)
+    }
+
+    @Test
+    fun keysWhoseMessage3WasNeverConfirmedOpenFor60SecondsAfterTheTimeoutAndNoLonger() = runTest {
+        // Review 3.5 finding 10: the timeout is at 20 s, so the late keys open until 80 s and never after.
+        for ((at, opens) in listOf(79_999L to true, 80_001L to false)) {
+            val start = testScheduler.currentTime
+            val (p, confirmation) = lateKeys()
+            advanceTimeBy(start + at - testScheduler.currentTime)
+            val failures = p.initiator.counters.value.openFailures
+            p.initiatorMesh.inject(confirmation)
+            runCurrent()
+            assertEquals(if (opens) 1 else 0, p.initiator.established.value.size, "at $at ms")
+            assertEquals(failures + if (opens) 0 else 1, p.initiator.counters.value.openFailures, "at $at ms")
+        }
+    }
+
+    @Test
+    fun aSecondUnconfirmedAttemptTakesTheSlotOfTheFirstKeys() = runTest {
+        // Review 3.5 finding 11, one slot per peer: the retry at 25 s also gets no confirmation and times out at 45 s.
+        var handshakes = true
+        var confirmation: ReceivedPacket? = null
+        lateinit var responderMesh: FakeMesh
+        val p = sessionPair { ma, mb ->
+            listOf(ma, mb).forEach { m ->
+                m.drop = { type, _ ->
+                    if (type == PacketType.NoiseTransport && m === responderMesh && confirmation == null) confirmation = m.sent.last()
+                    type == PacketType.NoiseTransport || (!handshakes && type == PacketType.NoiseHandshake)
+                }
+            }
+            responderMesh = if (ma.self < mb.self) mb else ma
+        }
+        runCurrent()
+        assertEquals(1, p.initiator.counters.value.handshakesStarted)
+        advanceTimeBy(46_000)
+        runCurrent()
+        assertEquals(2, p.initiator.counters.value.handshakesStarted, "the retry at 25 s")
+        assertEquals(2, p.responder.counters.value.handshakesCompleted, "the responder took both messages 3")
+        handshakes = false
+        val failures = p.initiator.counters.value.openFailures
+        p.initiatorMesh.inject(assertNotNull(confirmation))
+        runCurrent()
+        assertEquals(emptySet(), p.initiator.established.value, "the first keys are gone")
+        assertEquals(failures + 1, p.initiator.counters.value.openFailures)
+    }
+
+    @Test
+    fun atMost64PeersKeepLateKeysAndTheOldestGoFirst() = runTest {
+        // Review 3.5 finding 11, the total: A starts handshakes with 65 peers over relays, 250 ms apart. Each peer
+        // takes message 3 and its confirmation never comes, so A times out on each of them, also 250 ms apart.
+        val p = sessionPair()
+        runCurrent()
+        val peers = List(65) { IdentityKeys(X25519.generate(), Ed25519.generate()) }
+        val confirmations = peers.map { keys ->
+            val peer = PeerId.of(keys.peerId)
+            p.a.send(peer, byteArrayOf(1))
+            runCurrent()
+            val m1 = p.ma.sentTo.last { it.first == peer }.second.payload
+            val handshake = NoiseXxHandshake(NoiseRole.Responder, keys.noiseStatic, SessionManager.PROLOGUE)
+            assertIs<HandshakeStep.Read>(handshake.readMessage(m1.copyOfRange(1, m1.size)))
+            val m2 = assertIs<HandshakeStep.Write>(handshake.writeMessage(X25519.generate()) { h -> provenPayload(keys.signing, h) })
+            p.ma.inject(ReceivedPacket(PacketType.NoiseHandshake, peer, PacketId(-3_000_000 - peers.indexOf(keys).toLong()), 2, LinkId(99), byteArrayOf(2) + m2.message, 0))
+            runCurrent()
+            val m3 = p.ma.sentTo.last { it.first == peer && isHandshake(3, it.second.type, it.second.payload) }.second.payload
+            val read = assertIs<HandshakeStep.Read>(handshake.readMessage(m3.copyOfRange(1, m3.size)))
+            val cipher = TransportCipher(assertNotNull(read.result).keys)
+            advanceTimeBy(250)
+            ReceivedPacket(PacketType.NoiseTransport, peer, PacketId(-4_000_000 - peers.indexOf(keys).toLong()), 2, LinkId(99), cipher.seal(TransportPadding.pad(ByteArray(0)).first), 0)
+        }
+        advanceTimeBy(SessionManager.HANDSHAKE_TIMEOUT_MS)
+        runCurrent()
+        assertEquals(setOf(p.mb.self), p.a.established.value, "65 timed out")
+        val failures = p.a.counters.value.openFailures
+        p.ma.inject(confirmations[0])
+        runCurrent()
+        assertEquals(failures + 1, p.a.counters.value.openFailures, "the oldest late keys made room")
+        p.ma.inject(confirmations[1])
+        p.ma.inject(confirmations[64])
+        runCurrent()
+        assertEquals(3, p.a.established.value.size, "the other 64 still open")
     }
 
     @Test
