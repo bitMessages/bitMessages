@@ -276,6 +276,12 @@ sealed interface DeliveryEffect {
     data class Persist(val id: MessageId, val status: DeliveryStatus, val packetId: Long? = null) : DeliveryEffect
     data class StartTimer(val timer: DeliveryTimer, val delayMs: Long) : DeliveryEffect
     data class CancelTimer(val timer: DeliveryTimer) : DeliveryEffect
+
+    /**
+     * No hop ack or no DELIVERY_ACK in time: the peer may have lost our session without a way to tell us (it restarted behind relays).
+     * [com.yet1other.bit.protocol.SessionLayer.doubt] decides whether a handshake goes beside the session.
+     */
+    data class Doubt(val to: PeerId) : DeliveryEffect
 }
 
 object DeliveryLimits {
@@ -488,6 +494,9 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
                     hopAckTimeouts = state.hopAckTimeouts + 1,
                     linkAcks = entry.link?.let(state.linkAcks::timedOut) ?: state.linkAcks,
                 )
+                // Over hops the last hop ack comes only from the peer once the packet opened (ADR-028): it may have lost
+                // our session.
+                effects += DeliveryEffect.Doubt(entry.to)
                 var next = requeue(counted, entry, effects)
                 next = next.put(next.entries.getValue(entry.id).copy(hopTimeouts = entry.hopTimeouts + 1))
                 settle(next, entry.to, effects)
@@ -499,6 +508,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
                 effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Queued)
                 val queued = entry.copy(status = DeliveryStatus.Queued)
                 if (entry.to !in state.reachable) return state.put(queued)
+                effects += DeliveryEffect.Doubt(entry.to)
                 val timeouts = entry.ackTimeouts + 1
                 effects += DeliveryEffect.StartTimer(DeliveryTimer.Retry(entry.id), DeliveryLimits.retryMs(timeouts))
                 settle(state.put(queued.copy(held = true, ackTimeouts = timeouts, overdue = true)), entry.to, effects)

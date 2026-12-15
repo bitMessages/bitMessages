@@ -59,6 +59,7 @@ class DeliveryEngine(
             is DeliveryEffect.Persist -> persists.trySend(effect)
             is DeliveryEffect.StartTimer -> timers.start(effect.timer, clock.nowMs() + effect.delayMs)
             is DeliveryEffect.CancelTimer -> timers.cancel(effect.timer)
+            is DeliveryEffect.Doubt -> session.doubt(effect.to)
         }
     }
 
