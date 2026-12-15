@@ -133,6 +133,9 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
         return deliver(to, type, payload, link, via = null)
     }
 
+    override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId?): MeshSendResult =
+        if (via == null) sendDirected(to, type, payload, padded) else sendVia(to, type, payload, padded, via)
+
     /** [MeshRouter.sendDirected] on one link: [via] must be one of ours, a neighbor's or the relay. */
     fun sendVia(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId): MeshSendResult {
         checkNonce(type, payload)
