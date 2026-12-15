@@ -64,6 +64,17 @@
   Malformed. The skipped text is never stored or logged, only counted. Rule for new payloads: never answer "I do not
   know this value" with Malformed, it makes an older build block a newer one's event.
 
+- 2026-12-15 (M3 3.5): sessions follow `PeerDirectory.reachability` (today `LinkPeerDirectory`: Nearby with a Ready
+  link, OutOfRange without), not the last link. Over hops a handshake starts only on a send (or `doubt` after a missed
+  DELIVERY_ACK, at most once per minute, never for a peer with a link). Message 1 again at 3, 6, 12 s; a repeat gets
+  the stored message 2 (2 s apart). Draft: `docs/drafts/adr-030-amendment-2-sessions-over-hops.md`.
+- 2026-12-15: handshake answers (ADR-030 amendment, Ruslan): `AnswerCap` 16, then 8/s for the phone; 4, then 2/s per
+  ingress link; relayed requests leave 8 to direct neighbours; checked before Noise work and before an entry. Answers
+  go only on the ingress link through `LinkSender`; until `MeshRouter.sendDirected(..., via)` exists, an answer to a
+  relayed request is dropped. At most 256 strangers in `sessions`; idle ones make room, established ones never.
+- 2026-12-15: `Messaging.nearby` = established and a Ready link to the peer. A session the directory does not show ends
+  3 min after it was made, whatever its traffic (review 3.2, finding 3).
+
 ## Pitfalls
 - A READ has no timer and no sender to repeat it: whatever is sealed in a session the peer gave up must go again when the
   new session is established (`Inbox.sessionEstablished` drops the in-flight entries of other epochs). One phone can
@@ -111,8 +122,13 @@
   with `object : LinkManager by real`. The wrapper is made again on every `start()`, so a test can also check that
   a restart talks to the new link manager (`DebugToolsTest`).
 
+- A test that restarts a `SessionManager` needs the shared-cipher workaround on the new one too
+  (`clearSharedCipherAfterFailedOpens`); without it a run dies on "cannot reuse nonce" and the test hangs in wall time.
+- A confirmation must not take from the claimed sender's own limit: messages 1 made up in a peer's name would hold
+  back the real peer's session.
+- Never `git checkout` a file inside a long background command: it ran after later edits and reverted them.
+
 ## Open items
-- `SessionManager.sessions` gets an entry for every sender that a handshake packet names. Bound it in M3.
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps
   it, and messages wait up to 5 s for the fallback (simulation, also before this task). Reproduced with fixed keys:
   `TwoNodeSimTest.aDuplicateLinkClosedBeforeItsReplacementIsReadyKeepsTheSession` (seed 11, `@Ignore`d; about 18 of
