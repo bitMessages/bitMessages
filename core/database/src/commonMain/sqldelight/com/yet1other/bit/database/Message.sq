@@ -39,6 +39,10 @@ VALUES (?, ?, ?, ?, ?, ?, ?, 'TEXT', ?, 'RECEIVED', NULL, ?, ?);
 countById:
 SELECT count(*) FROM message WHERE message_id = ?;
 
+-- When an incoming message arrived. No row for an own message: its sender is NULL, which never equals.
+receivedAtOf:
+SELECT received_at FROM message WHERE message_id = :messageId AND sender = :sender;
+
 nextOwnSeq:
 SELECT CAST(COALESCE(MAX(sender_seq), 0) + 1 AS INTEGER) FROM message WHERE sender IS NULL;
 
