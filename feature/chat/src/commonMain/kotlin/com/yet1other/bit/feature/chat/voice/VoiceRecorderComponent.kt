@@ -35,6 +35,9 @@ interface VoiceRecorderComponent {
     /** play_arrow / pause in review. */
     fun onPlayClicked()
 
+    /** A tap or drag on the review waveform: plays on from [position], the share 0..1 (paused stays paused). */
+    fun onSeek(position: Float)
+
     /** The mic in review: records more onto the end. */
     fun onRecordMoreClicked()
 
@@ -72,11 +75,26 @@ interface VoiceRecorderComponent {
     }
 
     sealed interface Output {
-        /** The parent adds the voice message ([com.yet1other.bit.feature.chat.ChatComponent.Body.Voice]). */
-        data class Sent(val duration: String, val levels: List<Float>) : Output
+        /**
+         * The parent adds the voice message ([com.yet1other.bit.feature.chat.ChatComponent.Body.Voice]). [file] is the
+         * one finished recording in app-private storage; from here the parent owns it and deletes it when it is done
+         * (M7 turns it into a file offer). Never logged.
+         */
+        data class Sent(val duration: String, val levels: List<Float>, val file: String) : Output
 
         /** Cancelled or deleted; the composer comes back. */
         data object Cancelled : Output
+
+        /** Nothing was recorded; the composer comes back and shows [reason] (a snackbar, as for the reaction limit). */
+        data class Unavailable(val reason: Reason) : Output
+    }
+
+    enum class Reason {
+        /** The microphone permission was refused: the snackbar says where to allow it. */
+        MicrophoneDenied,
+
+        /** The recorder did not start or did not finish a playable file. */
+        RecordingFailed,
     }
 
     fun interface Factory {

@@ -3,6 +3,7 @@ package com.yet1other.bit.di
 import android.content.Context
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.database.driver.androidDatabaseDriverFactory
+import com.yet1other.bit.domain.audio.VoiceDrafts
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.transport.ble.androidBleRadio
@@ -17,6 +18,12 @@ import dev.zacsweers.metro.createGraphFactory
 
 @DependencyGraph(AppScope::class)
 internal interface AndroidAppGraph : AppGraph {
+
+    /**
+     * Cleaned once when the graph is made: a draft still there at launch was left by a kill or a crash
+     * mid-recording (ADR-040), so it goes before anything can record.
+     */
+    val voiceDrafts: VoiceDrafts
 
     @Provides
     fun databaseDriverFactory(context: Context): DatabaseDriverFactory = androidDatabaseDriverFactory(context)
@@ -42,3 +49,4 @@ internal interface AndroidAppGraph : AppGraph {
 /** [bluetooth] is the app's permission controller (it needs an Activity to ask). */
 fun createAndroidAppGraph(context: Context, bluetooth: BluetoothAccess): AppGraph =
     createGraphFactory<AndroidAppGraph.Factory>().create(context.applicationContext, bluetooth)
+        .also { it.voiceDrafts.clean() }

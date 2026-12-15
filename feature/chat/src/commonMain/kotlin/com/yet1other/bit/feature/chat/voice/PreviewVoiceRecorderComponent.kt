@@ -49,6 +49,11 @@ class PreviewVoiceRecorderComponent(
         }
     }
 
+    override fun onSeek(position: Float) {
+        val now = current.value
+        if (now.phase == Phase.Review) current.value = now.copy(position = position.coerceIn(0f, 1f))
+    }
+
     override fun onRecordMoreClicked() {
         if (current.value.phase == Phase.Review) current.value = modelOf(Phase.Locked)
     }
@@ -59,7 +64,7 @@ class PreviewVoiceRecorderComponent(
 
     private fun send() {
         val now = current.value
-        onOutput(Output.Sent(now.elapsed, now.levels))
+        onOutput(Output.Sent(now.elapsed, now.levels, file = "preview.m4a"))
     }
 
     private companion object {
