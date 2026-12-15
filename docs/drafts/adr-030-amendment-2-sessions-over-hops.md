@@ -6,11 +6,14 @@ Status: **Draft** (2026-12-13, M3 step 3.5) · makes "Handshakes over several ho
    deadline, or when the attempt is replaced.
 2. **A repeated message 1** gets the stored message 2, the same bytes, at most once per 2 s: a replay costs no
    cryptography and at most 10 packets. A repeat that comes after its handshake completed is ignored for 20 s.
-3. **Who may cost us work.** The sender field is not authenticated. New messages 1: 4 at once, then 1 per 5 s for each
-   claimed sender; 16 at once, then 1 per s in total. Messages 2 and 3 that fit a pending handshake: 8 at once, then
-   2 per s per sender; 32 at once, then 8 per s in total. The total exists three times, so that one group cannot use up
-   another's: packets that came straight over the sender's own link, relayed packets in the name of a peer with a
-   session or that the user wrote to, and relayed packets of everyone else. Over the limit = dropped, with a counter.
+3. **Who may cost us work** (Ruslan's amendment of 2026-12-13 in ADR-030). Everything a stranger can make us send (a
+   message 2, the stored one again, a session confirmation) is under one cap for the phone: 16 at once, then 8 per s.
+   It is checked before any Noise work and before an entry is made. Each ingress link has a share (4 at once, then 2 per
+   s), and relayed requests leave 8 of the cap to direct neighbors ("direct" = hops 0 and the `PeerId` of the link's
+   hello). The answer goes only to the link the request came in on; if that link is gone, it is dropped. A claimed
+   sender also has its own limit for new messages 1 (4 at once, then 1 per 5 s), as an extra only. Messages 2 and 3
+   that cost cryptography: 8 at once, then 2 per s per sender; 16, then 4 per s per link; 32, then 8 per s per route.
+   Over the limit = dropped and counted (`handshakesLimited`).
 4. **Entries.** At most 256 peers that are strangers: no link, not written to by the user. A new one takes the
    place of the oldest without a session or a pending handshake; if there is none, it is refused. Messages 2, 3 and
    transport packets never make an entry.
@@ -22,5 +25,9 @@ Status: **Draft** (2026-12-13, M3 step 3.5) · makes "Handshakes over several ho
    it) cannot tell us: an unreadable packet changes nothing. So a missed DELIVERY_ACK from a peer without a link of its
    own starts a handshake beside the session, at most once per minute. The session stays in use until it completes.
 
-Limit: someone who sends messages 1 in the name of one distant peer, faster than 1 per 5 s, can keep that peer's new
-handshakes out while they go on. They cannot touch an established session or a peer with a direct link.
+Limit: a neighbor that floods can delay the sessions of honest phones reached through it (its link's share), and messages 1
+in the name of one distant peer, faster than 1 per 5 s, keep that peer's new handshakes out while they go on. Neither
+touches an established session or a direct neighbor on another link.
+
+Until the mesh can send on one given link (`MeshRouter.sendDirected(..., via)`, radio), an answer to a relayed request
+is dropped; answers to direct neighbors go as before. `SessionManager`'s default `LinkSender` is the one place to change.

@@ -73,7 +73,7 @@ class HandshakeRepeatTest {
     }
 
     @Test
-    fun aReplayedMessage1IsAnsweredAtMostOncePer2Seconds() = runTest {
+    fun aReplayedMessage1GetsFewAnswers() = runTest {
         val p = pairLosing(stage = 2)
         runCurrent()
         val copy = p.initiatorMesh.handshakes(1).first().payload
@@ -83,7 +83,7 @@ class HandshakeRepeatTest {
             advanceTimeBy(49)
             runCurrent()
         }
-        assertEquals(10, p.responderMesh.handshakes(2).size)
+        assertEquals(7, p.responderMesh.handshakes(2).size, "4 at once, then 1 per 5 s, never closer than 2 s")
         assertEquals(1, p.responderMesh.handshakes(2).map { it.payload.toHexString() }.toSet().size, "never a new handshake")
     }
 
