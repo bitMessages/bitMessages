@@ -29,6 +29,7 @@ kotlin {
             api(projects.feature.profile)
             api(projects.feature.groupchat)
             api(projects.feature.live)
+            api(projects.feature.assistant)
             api(projects.feature.media)
             api(projects.feature.wipe)
             api(projects.feature.pairing)
