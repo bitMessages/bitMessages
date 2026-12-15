@@ -332,6 +332,18 @@ class InboxTest {
         assertEquals(4, f.session.sentAcks.size, "the duplicate gets a fresh DELIVERY_ACK")
         assertEquals(listOf(message), f.session.sentAcks.last())
         assertEquals(1L to 1L, f.inbox.counters.value.let { it.messagesReceived to it.duplicateMessagesReceived }, "stored once")
+        // Item 8 review, point 4: bounded. The duplicate brought back exactly one row, which goes after its own two resends.
+        assertEquals(1, f.owed(), "one row again")
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(6, f.session.sentAcks.size, "its two resends")
+        assertEquals(1, f.owed())
+        advanceTimeBy(30_000)
+        runCurrent()
+        assertEquals(0, f.owed(), "done again")
+        advanceTimeBy(300_000)
+        runCurrent()
+        assertEquals(6, f.session.sentAcks.size, "and nothing more")
     }
 
     @Test
