@@ -244,6 +244,8 @@ data class MeshCounters(
     /** The same: the neighbor, or the sender behind that neighbor, is over its [RelayLimits] share. */
     val relayNeighborLimitDrops: Long = 0,
     val relaySenderLimitDrops: Long = 0,
+    /** Our own packets for peers that are not neighbors refused as Backpressure: over our share ([RelayLimits.ownOther]). */
+    val ownFloodLimitDrops: Long = 0,
 )
 
 /**

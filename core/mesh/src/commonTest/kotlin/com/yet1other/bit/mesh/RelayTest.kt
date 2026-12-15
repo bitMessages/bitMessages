@@ -338,7 +338,7 @@ class RelayTest {
         assertEquals(listOf(fromAlice, toBob, toCarol), sent.links)
         assertEquals(sent.links.first(), sent.link)
         assertEquals(sent.links, sentOn())
-        assertTrue(links.sent.all { it.cls == TrafficClass.Directed })
+        assertTrue(links.sent.all { it.cls == TrafficClass.Flooded }, "never ahead of ours for the neighbor")
         assertEquals(sent.packetIds.map { it.value }, written)
         assertEquals(emptyList(), links.awaitedAcks, "a relay with no other link does not ack, and its link is fine")
     }
@@ -361,6 +361,26 @@ class RelayTest {
         listOf(fromAlice, toBob, toCarol).forEach { links.gone(it) }
         assertEquals(MeshSendResult.NoRoute, router.sendDirected(far, PacketType.NoiseTransport, ByteArray(100)))
         assertFalse(links.links.value.containsKey(LinkId(1)))
+    }
+
+    @Test
+    fun ourPacketsForOtherPeersAreBoundedHandshakesApartAndNeighborsAreNot() = test {
+        val router = router()
+        repeat(40) { router.sendDirected(PeerId(500L + it), PacketType.NoiseHandshake, ByteArray(100)) }
+        assertEquals(16 * 3, links.sent.size, "16 answers, one per link")
+        assertEquals(24, router.counters.value.ownFloodLimitDrops)
+        assertIs<MeshSendResult.Sent>(router.sendDirected(far, PacketType.NoiseTransport, ByteArray(100)), "texts have their own share")
+        repeat(100) { assertIs<MeshSendResult.Sent>(router.sendDirected(bob, PacketType.NoiseTransport, ByteArray(100))) }
+        assertEquals(MeshSendResult.Backpressure, router.sendDirected(PeerId(777), PacketType.NoiseHandshake, ByteArray(100)))
+        advanceTimeBy(500)
+        assertIs<MeshSendResult.Sent>(router.sendDirected(PeerId(777), PacketType.NoiseHandshake, ByteArray(100)), "2/s again")
+    }
+
+    @Test
+    fun aFragmentedPacketForAFarPeerTakesItsShareWhole() = test {
+        val router = router()
+        repeat(9) { assertIs<MeshSendResult.Sent>(router.sendDirected(far, PacketType.NoiseTransport, ByteArray(4_096))) }
+        assertEquals(MeshSendResult.Backpressure, router.sendDirected(far, PacketType.NoiseTransport, ByteArray(4_096)))
     }
 
     private companion object {
