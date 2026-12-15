@@ -224,16 +224,36 @@ class DeliveryReducerTest {
     @Test
     fun retryTimesGrowWithTheRelaysOnTheRouteUpToTheirCaps() {
         // 3.6: end-to-end timeout 30 s + 10 s per relay, at most 120 s; backoff + 10 s per relay, at most 5 min.
-        assertEquals(listOf(30_000L, 40_000L, 100_000L, 120_000L, 120_000L), listOf(0, 1, 7, 9, 50).map(DeliveryLimits::ackTimeoutMs))
-        assertEquals(listOf(5_000L, 15_000L, 75_000L, 130_000L, 300_000L), listOf(0, 1, 7).map { DeliveryLimits.retryMs(1, it) } + DeliveryLimits.retryMs(3, 7) + DeliveryLimits.retryMs(3, 30))
-        assertEquals(300_000L, DeliveryLimits.retryMs(4, 7))
+        assertEquals(listOf(30_000L, 40_000L, 90_000L), listOf(0, 1, 6).map(DeliveryLimits::ackTimeoutMs))
+        assertEquals(listOf(5_000L, 15_000L, 65_000L, 120_000L), listOf(0, 1, 6).map { DeliveryLimits.retryMs(1, it) } + DeliveryLimits.retryMs(3, 6))
+        assertEquals(300_000L, DeliveryLimits.retryMs(4, 6))
 
-        val r = run().on(DeliveryEvent.Reachable(setOf(sam), relays = mapOf(sam to 7)), DeliveryEvent.Enqueued(id(1), sam))
+        val r = run().on(DeliveryEvent.Reachable(setOf(sam), relays = mapOf(sam to 6)), DeliveryEvent.Enqueued(id(1), sam))
         r.on(DeliveryEvent.Transmitted(id(1), SessionSendResult.Sent(listOf(7), linkA, 3, direct = false)), DeliveryEvent.Written(7)).take()
         r.on(DeliveryEvent.HopAcked(listOf(7), epoch = 0))
-        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.AckTimeout(id(1)), 100_000) in r.take(), "7 relays")
+        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.AckTimeout(id(1)), 90_000) in r.take(), "6 relays")
         r.on(DeliveryEvent.Timer(DeliveryTimer.AckTimeout(id(1))))
-        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.Retry(id(1)), 75_000) in r.take(), "first backoff, 7 relays")
+        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.Retry(id(1)), 65_000) in r.take(), "first backoff, 6 relays")
+    }
+
+    @Test
+    fun aForgedRelayCountGivesTheSameTimesAsTheLongestRoute() {
+        // Review 3.6 finding 5: a route has at most MAX_TTL - 1 = 6 relays; a count of 30 is forged.
+        assertEquals(6, DeliveryLimits.MAX_RELAYS)
+        for (forged in listOf(7, 30, 1_000, Int.MAX_VALUE)) {
+            assertEquals(DeliveryLimits.ackTimeoutMs(6), DeliveryLimits.ackTimeoutMs(forged), "ack timeout, $forged")
+            for (attempts in 0..4) assertEquals(DeliveryLimits.retryMs(attempts, 6), DeliveryLimits.retryMs(attempts, forged), "retry $attempts, $forged")
+        }
+        assertEquals(DeliveryLimits.ackTimeoutMs(0), DeliveryLimits.ackTimeoutMs(-30))
+        assertEquals(DeliveryLimits.retryMs(1, 0), DeliveryLimits.retryMs(1, Int.MIN_VALUE))
+
+        // Through the reducer: the timers of a peer announced at 30 relays are those of 6.
+        val r = run().on(DeliveryEvent.Reachable(setOf(sam), relays = mapOf(sam to 30)), DeliveryEvent.Enqueued(id(1), sam))
+        r.on(DeliveryEvent.Transmitted(id(1), SessionSendResult.Sent(listOf(7), linkA, 3, direct = false)), DeliveryEvent.Written(7)).take()
+        r.on(DeliveryEvent.HopAcked(listOf(7), epoch = 0))
+        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.AckTimeout(id(1)), 90_000) in r.take(), "ack timeout of 6 relays")
+        r.on(DeliveryEvent.Timer(DeliveryTimer.AckTimeout(id(1))))
+        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.Retry(id(1)), 65_000) in r.take(), "backoff of 6 relays")
     }
 
     @Test

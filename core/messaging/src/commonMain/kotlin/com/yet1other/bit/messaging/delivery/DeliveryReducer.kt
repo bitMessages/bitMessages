@@ -2,6 +2,7 @@ package com.yet1other.bit.messaging.delivery
 
 import com.yet1other.bit.common.state.Next
 import com.yet1other.bit.common.state.Reducer
+import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.protocol.SessionSendResult
 import com.yet1other.bit.transport.LinkId
@@ -330,9 +331,16 @@ object DeliveryLimits {
     /** Per relay on the route, added to the end-to-end timeout and to the backoff (3.6). */
     const val PER_RELAY_MS = 10_000L
 
-    /** The end-to-end timeout with [relays] on the route: 30 s + 10 s per relay, at most 120 s. */
+    /**
+     * The most relays a route can have: a packet lives [MeshPacket.MAX_TTL] hops. The count comes from
+     * the directory, which learns it from announces other phones send, so a forged count is capped here.
+     */
+    const val MAX_RELAYS = MeshPacket.MAX_TTL - 1
+    private fun relayMs(relays: Int): Long = PER_RELAY_MS * relays.coerceIn(0, MAX_RELAYS)
+
+    /** The end-to-end timeout with [relays] on the route: 30 s + 10 s per relay (at most [MAX_RELAYS]), at most 120 s. */
     const val MAX_ACK_TIMEOUT_MS = 120_000L
-    fun ackTimeoutMs(relays: Int): Long = (ACK_TIMEOUT_MS + PER_RELAY_MS * relays.coerceAtLeast(0)).coerceAtMost(MAX_ACK_TIMEOUT_MS)
+    fun ackTimeoutMs(relays: Int): Long = (ACK_TIMEOUT_MS + relayMs(relays)).coerceAtMost(MAX_ACK_TIMEOUT_MS)
 
     /** Architecture §8.2: 5 s, 15 s, 60 s, then 5 min; plus 10 s per relay on the route (3.6), the 5 min cap kept. */
     fun retryMs(attempts: Int, relays: Int = 0): Long = (
@@ -341,7 +349,7 @@ object DeliveryLimits {
             2 -> 15_000L
             3 -> 60_000L
             else -> 300_000L
-        } + PER_RELAY_MS * relays.coerceAtLeast(0)
+        } + relayMs(relays)
     ).coerceAtMost(300_000L)
 }
 
