@@ -2,36 +2,24 @@ package com.yet1other.bit.protocol
 
 import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.mesh.Reachability
-import com.yet1other.bit.mesh.isReachable
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.runningFold
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * The peer directory of one hop, until the mesh has the real one (M3 step 3.4): Nearby with a Ready link, out of range
- * without. It keeps the last [MAX_GONE] peers that left.
+ * The peer directory of one hop, until the mesh has the real one (M3 step 3.4): Nearby with a Ready link. A peer whose
+ * link went is not named at all: one hop cannot tell "no path" (out of range, Ruslan 2026-12-15) from a path over
+ * relays, so [SessionManager] goes by the authenticated packets of the peer instead.
  */
 class LinkPeerDirectory(
     neighborLinks: StateFlow<Map<PeerId, LinkId>>,
     scope: CoroutineScope,
-    nowEpochMs: () -> Long,
 ) : PeerDirectory {
     override val reachability: StateFlow<Map<PeerId, Reachability>> =
-        neighborLinks.runningFold(emptyMap<PeerId, Reachability>()) { before, links ->
-            val gone = LinkedHashMap<PeerId, Reachability>()
-            before.forEach { (peer, was) -> if (!was.isReachable && peer !in links) gone[peer] = was }
-            before.forEach { (peer, was) ->
-                if (was.isReachable && peer !in links) gone[peer] = Reachability.OutOfRange(nowEpochMs())
-            }
-            gone.keys.take((gone.size - MAX_GONE).coerceAtLeast(0)).forEach(gone::remove)
-            gone + links.mapValues { Reachability.Nearby }
-        }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
-
-    companion object {
-        const val MAX_GONE = 256
-    }
+        neighborLinks.map { links -> links.mapValues { Reachability.Nearby } }
+            .stateIn(scope, SharingStarted.Eagerly, emptyMap())
 }

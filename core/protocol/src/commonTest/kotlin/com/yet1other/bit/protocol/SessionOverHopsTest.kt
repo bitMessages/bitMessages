@@ -1,5 +1,6 @@
 package com.yet1other.bit.protocol
 
+import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.transport.LinkId
@@ -57,14 +58,17 @@ class SessionOverHopsTest {
     }
 
     @Test
-    fun outOfRangeEndsTheSessionAndTheWayBackMakesANewOne() = runTest {
+    fun outOfRangeAndSilentFor3MinutesEndsTheSessionAndTheWayBackMakesANewOne() = runTest {
         for (linked in listOf(true, false)) {
             val p = sessionPair()
             p.report(Reachability.Nearby)
             runCurrent()
+            assertWorks(p, "before")
             p.unlink()
             p.report(gone)
             runCurrent()
+            assertEquals(setOf(p.mb.self), p.a.established.value, "just heard: still reachable over relays")
+            advanceTimeBy(180_001)
             assertEquals(emptySet(), p.a.established.value + p.b.established.value)
             assertEquals(SessionSendResult.NoSession, p.a.send(p.mb.self, byteArrayOf(1)))
             assertEquals(1, p.started(), "nothing goes to a peer out of range")
@@ -75,6 +79,79 @@ class SessionOverHopsTest {
             runCurrent()
             assertWorks(p, "back, linked $linked")
         }
+    }
+
+    /** The relay: a neighbour of both, on link 99 ([FakeMesh.relay]). */
+    private val relay = PeerId(9_999)
+
+    private fun TestScope.linkDirectory(mesh: FakeMesh): PeerDirectory = LinkPeerDirectory(mesh.links, backgroundScope)
+
+    private fun SessionPair.messages1ToEachOther() =
+        listOf(ma, mb).sumOf { m -> m.sentTo.count { (to, packet, _) -> to == m.other.self && isHandshake(1, packet.type, packet.payload) } }
+
+    private fun SessionPair.completed() = a.counters.value.handshakesCompleted + b.counters.value.handshakesCompleted
+
+    @Test
+    fun aSessionOverOneRelayHopStaysUpPast3Minutes() = runTest {
+        // Review 3.5 (a): A and B never get a link to each other; the directory never names the other.
+        val p = sessionPair(linked = false, directory = { linkDirectory(it) })
+        listOf(p.ma, p.mb).forEach { it.links.value = mapOf(relay to LinkId(99)) }
+        runCurrent()
+        p.a.send(p.mb.self, "hello".encodeToByteArray())
+        runCurrent()
+        assertEquals(setOf(p.mb.self), p.a.established.value)
+        assertEquals(setOf(p.ma.self), p.b.established.value)
+        val openFailures = p.b.counters.value.openFailures
+        repeat(30) {
+            advanceTimeBy(10_000)
+            assertWorks(p, "t=${(it + 1) * 10} s")
+        }
+        assertEquals(setOf(p.mb.self), p.a.established.value, "t = 300 s")
+        assertEquals(setOf(p.ma.self), p.b.established.value, "t = 300 s")
+        assertEquals(1, p.messages1ToEachOther(), "one handshake (the relay itself gets its own, unanswered)")
+        assertEquals(openFailures, p.b.counters.value.openFailures)
+    }
+
+    @Test
+    fun aSessionStaysUpPast3MinutesAfterTheDirectLinkIsLost() = runTest {
+        // Review 3.5 (b): the production directory no longer names the peer once the direct link goes.
+        val p = sessionPair(directory = { linkDirectory(it) })
+        listOf(p.ma, p.mb).forEach { it.links.value = mapOf(it.other.self to LinkId(1), relay to LinkId(99)) }
+        runCurrent()
+        assertWorks(p, "direct")
+        listOf(p.ma, p.mb).forEach { it.links.value = mapOf(relay to LinkId(99)) }
+        runCurrent()
+        assertWorks(p, "right after")
+        val openFailures = p.b.counters.value.openFailures
+        repeat(24) {
+            advanceTimeBy(10_000)
+            assertWorks(p, "t=${(it + 1) * 10} s")
+            if (it == 18 || it == 23) assertEquals(setOf(p.mb.self, p.ma.self), p.a.established.value + p.b.established.value)
+        }
+        assertEquals(1, p.messages1ToEachOther(), "one handshake")
+        assertEquals(openFailures, p.b.counters.value.openFailures)
+    }
+
+    @Test
+    fun aSessionEndsWhenNothingAuthenticatedCameFor3Minutes() = runTest {
+        // Ruslan (c): only packets that open count. Packets in the peer's name that do not open keep nothing.
+        val p = sessionPair(directory = { linkDirectory(it) })
+        listOf(p.ma, p.mb).forEach { it.links.value = mapOf(it.other.self to LinkId(1), relay to LinkId(99)) }
+        runCurrent()
+        assertWorks(p, "direct")
+        listOf(p.ma, p.mb).forEach { it.links.value = mapOf(relay to LinkId(99)) }
+        runCurrent()
+        assertWorks(p, "the last one that opens")
+        repeat(17) {
+            advanceTimeBy(10_000)
+            p.ma.injectFromOther(PacketType.NoiseTransport, ByteArray(256), hops = 2, ingress = LinkId(99))
+            p.mb.injectFromOther(PacketType.NoiseTransport, ByteArray(256), hops = 2, ingress = LinkId(99))
+            runCurrent()
+        }
+        advanceTimeBy(9_999)
+        assertEquals(setOf(p.mb.self, p.ma.self), p.a.established.value + p.b.established.value, "179.999 s")
+        advanceTimeBy(2)
+        assertEquals(emptySet(), p.a.established.value + p.b.established.value)
     }
 
     @Test
@@ -242,54 +319,49 @@ class SessionOverHopsTest {
     }
 
     @Test
-    fun aSessionWithAPeerTheDirectoryDoesNotShowEndsAfter3MinutesAlsoWithTraffic() = runTest {
-        for (said in listOf(null, gone)) { // never heard of, or heard once and gone
+    fun aSessionThatTheDirectoryDoesNotShowLastsWhileItsPacketsOpenAnd3MinutesMore() = runTest {
+        // Ruslan 2026-12-15: until 3.4 a peer counts as reachable over relays for 3 minutes after its last packet that
+        // opened, also when the directory never heard of it or says out of range.
+        for (said in listOf(null, gone)) {
             val p = sessionPair(linked = false)
             p.mb.reachability.value = if (said == null) emptyMap() else mapOf(p.ma.self to said)
             runCurrent()
             p.a.send(p.mb.self, byteArrayOf(1))
             runCurrent()
             assertEquals(setOf(p.ma.self), p.b.established.value)
-            repeat(17) {
+            repeat(30) {
                 advanceTimeBy(10_000)
-                assertWorks(p, "traffic")
+                assertWorks(p, "traffic, $said")
             }
-            advanceTimeBy(10_001)
-            assertEquals(emptySet(), p.b.established.value)
+            advanceTimeBy(179_999)
+            assertEquals(setOf(p.ma.self), p.b.established.value, "$said: 179.999 s after the last packet")
+            advanceTimeBy(2)
+            assertEquals(emptySet(), p.b.established.value, "$said")
         }
     }
 
     @Test
-    fun aPeerThatLeavesRightAfterItsFirstPacketLosesItsSessionAtOnce() = runTest {
+    fun aPeerThatLeavesRightAfterItsFirstPacketKeepsItsSession3Minutes() = runTest {
         val p = sessionPair(linked = false)
         p.a.send(p.mb.self, byteArrayOf(1)) // both made their entry after the last report of the directory
         runCurrent()
         assertEquals(1, p.b.established.value.size)
         p.report(gone)
         runCurrent()
+        assertEquals(2, (p.a.established.value + p.b.established.value).size, "the handshake was heard just now")
+        advanceTimeBy(SessionManager.UNREPORTED_MS + 1)
         assertEquals(emptySet(), p.a.established.value + p.b.established.value)
     }
 
     @Test
-    fun theLinkDirectoryHasNearbyForALinkAndOutOfRangeAfterIt() = runTest {
+    fun theLinkDirectoryHasNearbyForALinkAndNothingAfterIt() = runTest {
         val links = MutableStateFlow(mapOf(PeerId(1) to LinkId(1)))
-        val directory = LinkPeerDirectory(links, backgroundScope) { 1_000 + testScheduler.currentTime }
+        val directory = LinkPeerDirectory(links, backgroundScope)
         runCurrent()
         assertEquals(mapOf<PeerId, Reachability>(PeerId(1) to Reachability.Nearby), directory.reachability.value)
-        advanceTimeBy(500)
         links.value = mapOf(PeerId(2) to LinkId(2))
         runCurrent()
-        advanceTimeBy(500)
-        links.value = mapOf(PeerId(2) to LinkId(3))
-        runCurrent()
-        assertEquals(mapOf(PeerId(1) to Reachability.OutOfRange(1_500), PeerId(2) to Reachability.Nearby), directory.reachability.value)
-
-        for (n in 3L..600L) {
-            links.value = mapOf(PeerId(n) to LinkId(n))
-            runCurrent()
-        }
-        assertEquals(LinkPeerDirectory.MAX_GONE + 1, directory.reachability.value.size)
-        assertEquals(Reachability.Nearby, directory.reachability.value[PeerId(600)])
+        assertEquals(mapOf<PeerId, Reachability>(PeerId(2) to Reachability.Nearby), directory.reachability.value, "no path is not known from one hop")
     }
 
     private companion object {
