@@ -162,3 +162,9 @@ Android and iOS. No local run.
 2. **The Failed text** is Ruslan's wording, in English and Russian. No text promises that deleting the app erases
    everything.
 3. **The merge** keeps both `projects.core.wipe` and `projects.core.audio`, and the settings include both modules.
+
+## Re-check of 07c69fe (2026-12-15, lead)
+**Ready to merge.** `VoiceDrafts.FOLDER` in `core:domain` is now the only "voice-drafts" literal in the tree. The audio module
+(Android and Apple) and the wipe (Android and Apple) use it, and both wipe tests refer to it. `core:domain` is linked into
+the iOS release, which does not link `core:audio`, so the wipe keeps the name there too. CI is green on Android and
+iOS. Findings 6-8 remain required before the combined device run.
