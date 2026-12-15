@@ -47,7 +47,15 @@ data class Delivery(
     val overdue: Boolean = false,
     /** The session the written attempt was sealed in; only hop acks of this epoch count (ADR-028). */
     val epoch: Int = 0,
+    /** The attempt went over the recipient's own link, not to relays. */
+    val direct: Boolean = true,
 ) {
+    /**
+     * The recipient acks only what it opened, in the session of the attempt; a relay acks on custody, with epoch 0, and
+     * that counts only for an attempt that went to relays (ADR-028 amendment 2026-12-13). It may show Sent, never more.
+     */
+    fun takesHopAck(epoch: Int): Boolean = epoch == this.epoch || (!direct && epoch == 0)
+
     val written: Boolean get() = status == DeliveryStatus.Sending && link != null
 }
 
@@ -236,7 +244,7 @@ sealed interface DeliveryEvent {
     data class Parked(val id: MessageId) : DeliveryEvent
 
     /**
-     * LINK_ACK: the next hop opened these packets in the session [epoch] (ADR-028). [link] and [atMs] (monotonic)
+     * LINK_ACK: the next hop opened these packets in the session [epoch], or a relay took them (0) (ADR-028). [link] and [atMs] (monotonic)
      * feed the counters of ADR-031 item 3 only, whatever the packets.
      */
     data class HopAcked(val packetIds: List<Long>, val epoch: Int = 0, val link: LinkId? = null, val atMs: Long? = null) : DeliveryEvent
@@ -253,7 +261,8 @@ sealed interface DeliveryEvent {
     /**
      * A new Noise session with [peer] is Established ([epoch]). Written attempts sealed in another session may
      * never open there: they go back to Queued and are sealed again with the new keys (the receiver dedups by
-     * message id). Sent messages stay Sent: their hop ack came after the recipient opened them.
+     * message id). Sent messages stay Sent if their hop ack came after the recipient opened them; those that only a
+     * relay took go again too.
      */
     data class SessionEstablished(val peer: PeerId, val epoch: Int = 0) : DeliveryEvent
     data class Acked(val ids: List<MessageId>, val from: PeerId) : DeliveryEvent
@@ -376,6 +385,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
                         unacked = result.packetIds.toSet(),
                         unwritten = result.packetIds.toSet(),
                         epoch = result.epoch,
+                        direct = result.direct,
                     ),
                 )
             }
@@ -405,7 +415,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
         var next = event.link?.let { state.copy(linkAcks = state.linkAcks.hopAcked(it)) } ?: state
         if (event.atMs != null) next = next.copy(hopAckLatency = next.hopAckLatency.hopAcked(event.packetIds, event.atMs))
         for (entry in state.entries.values) {
-            if (!entry.written || entry.epoch != event.epoch || entry.unacked.none { it in acked }) continue
+            if (!entry.written || !entry.takesHopAck(event.epoch) || entry.unacked.none { it in acked }) continue
             val left = entry.unacked - acked
             next = if (left.isEmpty()) {
                 effects += DeliveryEffect.CancelTimer(DeliveryTimer.HopAckTimeout(entry.id))
@@ -451,7 +461,8 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
     private fun sessionEstablished(state: DeliveryState, event: DeliveryEvent.SessionEstablished, effects: MutableList<DeliveryEffect>): DeliveryState {
         var next = state
         for (entry in state.entries.values) {
-            if (entry.to == event.peer && entry.written && entry.epoch != event.epoch) next = requeue(next, entry, effects)
+            val unopened = entry.written || (entry.status == DeliveryStatus.Sent && !entry.direct)
+            if (entry.to == event.peer && unopened && entry.epoch != event.epoch) next = requeue(next, entry, effects)
             // The new handshake may announce the feature: parked events go with the other entries from here on.
             if (entry.to == event.peer && entry.parked) next = next.put(entry.copy(parked = false))
         }
@@ -492,7 +503,8 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
                 val entry = state.entries[timer.id]?.takeIf { it.written } ?: return state
                 val counted = state.copy(
                     hopAckTimeouts = state.hopAckTimeouts + 1,
-                    linkAcks = entry.link?.let(state.linkAcks::timedOut) ?: state.linkAcks,
+                    // A healthy relay may refuse a packet (its limits): that says nothing about the link.
+                    linkAcks = entry.link?.takeIf { entry.direct }?.let(state.linkAcks::timedOut) ?: state.linkAcks,
                 )
                 // Over hops the last hop ack comes only from the peer once the packet opened (ADR-028): it may have lost
                 // our session.
@@ -520,9 +532,10 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
         }
     }
 
-    /** A written attempt without its hop ack goes back to Queued (ADR-028). */
+    /** An attempt the recipient may never open goes back to Queued (ADR-028). */
     private fun requeue(state: DeliveryState, entry: Delivery, effects: MutableList<DeliveryEffect>): DeliveryState {
         effects += DeliveryEffect.CancelTimer(DeliveryTimer.HopAckTimeout(entry.id))
+        if (entry.status == DeliveryStatus.Sent) effects += DeliveryEffect.CancelTimer(DeliveryTimer.AckTimeout(entry.id))
         effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Queued)
         return state.put(entry.copy(status = DeliveryStatus.Queued, link = null, unacked = emptySet(), unwritten = emptySet()))
     }

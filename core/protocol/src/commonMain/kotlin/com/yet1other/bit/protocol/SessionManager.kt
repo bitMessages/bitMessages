@@ -702,9 +702,14 @@ class SessionManager(
         if (!session.ownHandshake && rekeyDue(session, cipher)) initiate(session)
         val (plaintext, padded) = TransportPadding.pad(inner)
         val sealed = cipher.seal(plaintext)
+        val neighbors = mesh.neighborLinks.value
         val sent = if (via == null) mesh.sendDirected(to, PacketType.NoiseTransport, sealed, padded) else linkSender.send(to, PacketType.NoiseTransport, sealed, padded, via)
         return when (val result = sent) {
-            is MeshSendResult.Sent -> SessionSendResult.Sent(result.packetIds.map { it.value }, result.link, session.epoch, links = result.links)
+            is MeshSendResult.Sent -> {
+                // The link can be a second one to the same neighbor, which the map does not show; but not another peer's.
+                val direct = to in neighbors && neighbors.none { (peer, link) -> peer != to && link in result.links }
+                SessionSendResult.Sent(result.packetIds.map { it.value }, result.link, session.epoch, links = result.links, direct = direct)
+            }
             MeshSendResult.NoRoute -> SessionSendResult.NoRoute
             MeshSendResult.Backpressure -> SessionSendResult.Backpressure
         }

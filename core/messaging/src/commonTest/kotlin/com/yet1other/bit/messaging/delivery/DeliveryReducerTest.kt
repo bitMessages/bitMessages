@@ -173,6 +173,31 @@ class DeliveryReducerTest {
     }
 
     @Test
+    fun aRelaysCustodyAckCountsOnlyForAnAttemptOverRelaysAndShowsSentNotDelivered() {
+        // ADR-028 amendment 2026-12-13.
+        val direct = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(1), sam))
+        direct.on(DeliveryEvent.Transmitted(id(1), sent(7, epoch = 3)), DeliveryEvent.Written(7)).take()
+        direct.on(DeliveryEvent.HopAcked(listOf(7), epoch = 0))
+        assertEquals(DeliveryStatus.Sending, direct.status(id(1)), "sent to the recipient's own link: epoch 0 is no ack")
+
+        val relayed = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(1), sam))
+        relayed.on(DeliveryEvent.Transmitted(id(1), SessionSendResult.Sent(listOf(7), linkA, 3, direct = false)), DeliveryEvent.Written(7)).take()
+        relayed.on(DeliveryEvent.HopAcked(listOf(7), epoch = 0))
+        assertEquals(DeliveryStatus.Sent, relayed.status(id(1)), "a relay has it")
+        assertEquals(DeliveryEffect.StartTimer(DeliveryTimer.AckTimeout(id(1)), 30_000), relayed.take().last(), "the end-to-end timeout runs on")
+        assertTrue(DeliveryEffect.Persist(id(1), DeliveryStatus.Delivered) !in relayed.effects)
+
+        // The recipient never opened it: a new session seals it again; a Sent that the recipient opened stays.
+        val opened = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(2), sam))
+        opened.on(DeliveryEvent.Transmitted(id(2), sent(8, epoch = 3)), DeliveryEvent.HopAcked(listOf(8), epoch = 3)).take()
+        relayed.on(DeliveryEvent.SessionEstablished(sam, epoch = 4))
+        assertTrue(DeliveryEffect.CancelTimer(DeliveryTimer.AckTimeout(id(1))) in relayed.take())
+        assertEquals(DeliveryStatus.Sending, relayed.status(id(1)), "transmitted again")
+        opened.on(DeliveryEvent.SessionEstablished(sam, epoch = 4))
+        assertEquals(DeliveryStatus.Sent, opened.status(id(2)))
+    }
+
+    @Test
     fun theTimerStartsWhenTheLastPacketLeavesTheQueue() {
         val r = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(1), sam))
         r.on(DeliveryEvent.Transmitted(id(1), sent(1, 2, 3))).take()
