@@ -36,6 +36,13 @@ data class RelayLimits(
      * neighbor that writes another phone's `PeerId` must not use up that phone's share on its own link.
      */
     val perSender: Rate = Rate(perSecond = 8, burst = 64),
+    /**
+     * Our own packets for peers that are not neighbors, which go on every link: handshakes (answers to a forged
+     * message 1 included) and the rest apart, so the one cannot use up the other. Together below [perSender], so the
+     * next relay takes them. A fragmented packet is taken whole.
+     */
+    val ownHandshakes: Rate = Rate(perSecond = 2, burst = 16),
+    val ownOther: Rate = Rate(perSecond = 6, burst = 48),
     /** Sender shares remembered; past it the least recently used one starts full again. */
     val maxSenders: Int = 512,
     /** Forwards that wait for a hop ack; past it a packet is forwarded once, with no resend. */
@@ -250,5 +257,25 @@ internal class Relay(
     companion object {
         /** LINK_ACK epoch of a relay (ADR-028): it has the packet, nobody opened it. */
         const val CUSTODY_EPOCH = 0
+    }
+}
+
+/**
+ * Our own share for packets to peers that are not neighbors (see [RelayLimits.ownOther]). [take] may run on any thread:
+ * the router's send runs on the caller's coroutine.
+ */
+internal class OwnShare(private val rate: RelayLimits.Rate, now: Long) {
+    private class State(val tokens: Double, val at: Long)
+
+    private val state = MutableStateFlow(State(rate.burst.toDouble(), now))
+
+    /** [n] tokens at once; a packet larger than the burst goes when the share is full, and the share goes below 0. */
+    fun take(n: Int, now: Long): Boolean {
+        while (true) {
+            val old = state.value
+            val tokens = minOf(rate.burst.toDouble(), old.tokens + (now - old.at).coerceAtLeast(0) * rate.perSecond / 1_000.0)
+            if (tokens < minOf(n, rate.burst)) return false
+            if (state.compareAndSet(old, State(tokens - n, maxOf(now, old.at)))) return true
+        }
     }
 }

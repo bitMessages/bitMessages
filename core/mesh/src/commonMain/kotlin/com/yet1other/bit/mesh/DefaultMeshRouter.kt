@@ -109,6 +109,8 @@ class DefaultMeshRouter(
     /** Packets for us that the session layer opened, with their epoch: a duplicate is acked the same way. */
     private val openedEpochs = LinkedHashMap<Long, Int>()
     private val scope = scope
+    private val ownHandshakes = OwnShare(relayLimits.ownHandshakes, clock.nowMs())
+    private val ownOther = OwnShare(relayLimits.ownOther, clock.nowMs())
     private val relay = Relay(
         self, links, scope, clock, relayLimits,
         count = { change -> mutableCounters.update(change) },
@@ -161,6 +163,14 @@ class DefaultMeshRouter(
         } else {
             Fragments.split(newId(), type, payload).map { packet(to, PacketType.Fragment, it.encode()) }
         }
+        val direct = targets.first().neighborHint == to
+        if (!direct) {
+            val share = if (type == PacketType.NoiseHandshake) ownHandshakes else ownOther
+            if (!share.take(packets.size, clock.nowMs())) {
+                count { copy(ownFloodLimitDrops = ownFloodLimitDrops + 1) }
+                return MeshSendResult.Backpressure
+            }
+        }
         // Encoded once for all links. `written` names a packet once, at its first write.
         val frames = packets.map { packet ->
             var reported = false
@@ -171,8 +181,7 @@ class DefaultMeshRouter(
                 }
             }
         }
-        val direct = targets.first().neighborHint == to
-        val results = targets.map { it.id to queueAll(it.id, frames, awaitAck = direct && type != PacketType.NoiseHandshake) }
+        val results = targets.map { it.id to queueAll(it.id, frames, direct, awaitAck = direct && type != PacketType.NoiseHandshake) }
         val sentOn = results.filter { it.second == SendResult.Queued }.map { it.first }
         return when {
             sentOn.isNotEmpty() -> MeshSendResult.Sent(packets.map { it.packetId }, sentOn.first(), sentOn)
@@ -186,15 +195,16 @@ class DefaultMeshRouter(
     /**
      * Queues every one of [frames] on [link], or stops at the first that it refuses. With [awaitAck] the link is
      * watched for the hop ack of the last one (§8.1): fragments get theirs only once the last one arrived and the
-     * whole packet opened (ADR-028). Not for a handshake, which gets none, and not toward a relay: a healthy one with
+     * whole packet opened (ADR-028). Not [direct]: our packet for another peer, in the link's
+     * [TrafficClass.Flooded] queue, so it never delays one for the neighbor. Not for a handshake, which gets none, and not toward a relay: a healthy one with
      * nowhere to send the packet does not ack it.
      */
-    private fun queueAll(link: LinkId, frames: List<OwnFrame>, awaitAck: Boolean): SendResult {
+    private fun queueAll(link: LinkId, frames: List<OwnFrame>, direct: Boolean, awaitAck: Boolean): SendResult {
         for (frame in frames) {
             val result = if (awaitAck && frame === frames.last()) {
                 links.sendAwaitingHopAck(link, frame.bytes, frame.id, frame.onWritten)
             } else {
-                links.send(link, Channel.Mesh, frame.bytes, TrafficClass.Directed, frame.onWritten)
+                links.send(link, Channel.Mesh, frame.bytes, if (direct) TrafficClass.Directed else TrafficClass.Flooded, frame.onWritten)
             }
             if (result != SendResult.Queued) return result
             count { copy(packetsOut = packetsOut + 1) }
