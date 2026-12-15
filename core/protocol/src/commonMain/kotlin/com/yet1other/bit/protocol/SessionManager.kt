@@ -165,6 +165,12 @@ class SessionManager(
         val directLimits = HandshakeLimits.ofSender()
         val relayedLimits = HandshakeLimits.ofSender()
 
+        /**
+         * The reads of relayed packets in the peer's name, per ingress link (review 3.5 finding 6): junk in its name on
+         * one link does not use up what its real packets on another link need. Only Ready links.
+         */
+        val relayedReads = HashMap<LinkId, HandshakeLimits>()
+
         /** The handshake we started, while it waits for message 2. */
         var initiating: Initiating? = null
 
@@ -277,6 +283,7 @@ class SessionManager(
             }
         }
         for (session in sessions.values.toList()) {
+            session.relayedReads.keys.retainAll(links.values.toSet())
             if (session.peer !in links) {
                 // ADR-029: the loss of the last link ends a handshake that has no session yet; a session stays.
                 if (session.link != null && session.transport == null) {
@@ -467,7 +474,7 @@ class SessionManager(
             else -> HandshakeRoute.Stranger
         }
         val limits = listOfNotNull(
-            if (relayedOn == null) session.directLimits else session.relayedLimits,
+            if (relayedOn == null) session.directLimits else session.relayedReads.getOrPut(relayedOn) { HandshakeLimits.ofSender() },
             relayedOn?.let { linkLimits.getOrPut(it to route) { HandshakeLimits.ofLink() } },
             totals.getValue(route),
         ).map(limit)

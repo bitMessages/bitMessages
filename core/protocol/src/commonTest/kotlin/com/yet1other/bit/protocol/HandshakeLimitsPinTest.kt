@@ -12,6 +12,8 @@ import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -178,5 +180,33 @@ class HandshakeLimitsPinTest {
         // Link 50's relayed share: 4 at once (message 2 and the first confirmation took 2), then one every 500 ms: at
         // 0.5, 1 and 1.5 s of the 2 s.
         assertEquals(1 + 2 + 3, confirmations())
+    }
+
+    @Test
+    fun junkMessages2InAPeersNameOnOneLinkDoNotHoldBackItsRealOnesOnAnother() = runTest {
+        // Review 3.5 finding 6: A starts a handshake with P (B here) over relays; its answers come in on link 99. Someone
+        // on link 1 sends made-up messages 2 in P's name every 50 ms; link 1's own limit lets 4/s through, and each
+        // takes P's read the moment it is free again. P's answers come 30 ms after A's message 1 and its repeats.
+        val p = sessionPair(linked = false)
+        p.ma.links.value = mapOf(PeerId(Long.MAX_VALUE) to LinkId(1), PeerId(Long.MAX_VALUE - 1) to LinkId(99))
+        p.mb.links.value = mapOf(PeerId(Long.MAX_VALUE - 1) to LinkId(99))
+        p.mb.delayMs = { 30 }
+        runCurrent()
+        p.a.send(p.mb.self, byteArrayOf(1))
+        runCurrent()
+        // The junk starts with A's message 1, before P's answer, and goes on through the whole handshake.
+        repeat(8) { p.ma.inject(packet(p.mb.self, byteArrayOf(2) + Random.nextBytes(96), LinkId(1), hops = 2)) }
+        runCurrent()
+        val junk = backgroundScope.launch {
+            while (true) {
+                p.ma.inject(packet(p.mb.self, byteArrayOf(2) + Random.nextBytes(96), LinkId(1), hops = 2))
+                delay(50)
+            }
+        }
+        advanceTimeBy(20_000)
+        runCurrent()
+        junk.cancel()
+        assertEquals(setOf(p.mb.self), p.a.established.value, "the real message 2 on link 99 was read")
+        assertEquals(0, p.a.counters.value.handshakeFailures)
     }
 }
