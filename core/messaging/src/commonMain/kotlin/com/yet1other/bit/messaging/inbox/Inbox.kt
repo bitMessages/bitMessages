@@ -121,6 +121,15 @@ class Inbox(
     /** The read mark on the way to each peer (in some entry of [acksInFlight]): not sent again meanwhile. */
     private val readsInFlight = HashMap<PeerId, MessageId>()
 
+    /**
+     * READs given up after their resends (ADR-030 amendment 2, item 8): at most one per peer, the newest. They stay owed
+     * in the database (`chat.read_owed`) with no timer and go once more at each new session with the peer, never on a
+     * path change or with an ack; dropped [GIVEN_UP_READ_KEPT_MS] after the first give-up. In memory: a restart is a new
+     * session anyway, and the wipe ends the runtime with them.
+     */
+    private class GivenUpRead(val mark: MessageId, val sinceMs: Long)
+    private val givenUpReads = HashMap<PeerId, GivenUpRead>()
+
     /** Peers seen with READ in their capabilities, so a mark owed to one goes as soon as it has the bit. */
     private var readPeers = emptySet<PeerId>()
     private val mutableCounters = MutableStateFlow(InboxCounters())
@@ -175,13 +184,36 @@ class Inbox(
      * Its `pending_ack` rows and read mark are no longer owed. [keep]: what another entry in [acksInFlight] still
      * carries; a give-up leaves it to that entry (a duplicate brought the row back while this one was on the way).
      */
-    private suspend fun settle(ack: AckInFlight, keep: Collection<AckInFlight> = emptyList()) {
+    private suspend fun settle(ack: AckInFlight, keep: Collection<AckInFlight> = emptyList(), givenUp: Boolean = false) {
         val ids = ack.ids - keep.flatMap { it.ids }.toSet()
         if (ids.isNotEmpty()) messages.deletePendingAcks(ack.peer.toBytes(), ids.map { it.toBytes() })
         ack.read?.takeIf { read -> keep.none { it.read == read } }?.let { read ->
-            messages.readMarkSent(ack.peer.toBytes(), read.toBytes())
             if (readsInFlight[ack.peer] == read) readsInFlight.remove(ack.peer)
+            if (givenUp) {
+                // The newest replaces an older one; the same mark keeps its first give-up time.
+                val before = givenUpReads[ack.peer]
+                givenUpReads[ack.peer] = GivenUpRead(read, before?.takeIf { it.mark == read }?.sinceMs ?: wall.nowEpochMs())
+            } else {
+                messages.readMarkSent(ack.peer.toBytes(), read.toBytes())
+                if (givenUpReads[ack.peer]?.mark == read) givenUpReads.remove(ack.peer)
+            }
         }
+    }
+
+    /** The given-up READ of [peer] still owed and not older than [GIVEN_UP_READ_KEPT_MS]; an older one is dropped. */
+    private suspend fun givenUpRead(peer: PeerId): MessageId? {
+        val given = givenUpReads[peer] ?: return null
+        val owedNow = messages.owedReadMark(peer.toBytes())?.let(MessageId::of)
+        if (owedNow != given.mark) {
+            givenUpReads.remove(peer) // settled, or a newer mark is owed: that one goes the normal way
+            return null
+        }
+        if (wall.nowEpochMs() - given.sinceMs > GIVEN_UP_READ_KEPT_MS) {
+            givenUpReads.remove(peer)
+            messages.readMarkSent(peer.toBytes(), given.mark.toBytes())
+            return null
+        }
+        return given.mark
     }
 
     /** The peer has a path again: send every ack it is still owed (they survive restarts in the database). */
@@ -198,6 +230,10 @@ class Inbox(
         scope.launch {
             forget(acksInFlight.filterValues { it.peer == peer && it.epoch != epoch })
             sendOwed(peer)
+            // A given-up READ goes once in each new session, with no resend: its give-up comes 30 s later.
+            givenUpRead(peer)?.takeIf { readsInFlight[peer] != it && session.capabilities.value[peer]?.has(PeerCapabilities.READ) == true }?.let { mark ->
+                send(peer, InnerPayload.encode(InnerPayload.Read(mark)), emptyList(), mark, UNCONFIRMED_RESENDS)
+            }
         }
     }
 
@@ -255,7 +291,9 @@ class Inbox(
     /** The read mark owed to [peer], if it has READ and the mark is not already on the way. */
     private suspend fun owedRead(peer: PeerId): MessageId? {
         if (session.capabilities.value[peer]?.has(PeerCapabilities.READ) != true) return null
+        val givenUp = givenUpRead(peer) // first: one older than 7 days is no longer owed after this
         val mark = messages.owedReadMark(peer.toBytes())?.let(MessageId::of) ?: return null
+        if (givenUp == mark) return null // only at a new session
         return mark.takeIf { readsInFlight[peer] != it }
     }
 
@@ -459,7 +497,7 @@ class Inbox(
                                 }
                             }
                         } else {
-                            stale.values.distinct().forEach { settle(it, keep = acksInFlight.values) }
+                            stale.values.distinct().forEach { settle(it, keep = acksInFlight.values, givenUp = true) }
                             mutableCounters.update { it.copy(acksGivenUp = it.acksGivenUp + 1) }
                         }
                     }
@@ -505,5 +543,8 @@ class Inbox(
 
         /** Resends of an ack or READ without a hop ack of the session, [DeliveryLimits.ACK_TIMEOUT_MS] apart. */
         const val UNCONFIRMED_RESENDS = 2
+
+        /** A given-up READ is dropped this long after its first give-up: 7 days (ADR-030 amendment 2, item 8). */
+        const val GIVEN_UP_READ_KEPT_MS = 7 * 24 * 60 * 60_000L
     }
 }

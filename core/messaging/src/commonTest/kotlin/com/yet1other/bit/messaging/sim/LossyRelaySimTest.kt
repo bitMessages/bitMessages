@@ -133,7 +133,7 @@ class LossyRelaySimTest {
         lose = true
         b.markRead(b.chatWith(a))
         awaitUntil("B gave its READ up after two resends", maxMs = 150_000) {
-            b.runtime.diagnostics().inbox.acksGivenUp > before.acksGivenUp && b.owedRead(a) == null
+            b.runtime.diagnostics().inbox.acksGivenUp > before.acksGivenUp
         }
         val after = b.runtime.diagnostics().inbox
         assertEquals(3L, after.readsSent - before.readsSent, "the READ and its two resends")

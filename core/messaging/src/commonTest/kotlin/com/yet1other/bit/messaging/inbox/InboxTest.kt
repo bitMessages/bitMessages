@@ -54,6 +54,8 @@ class InboxTest {
         val inbound = MutableSharedFlow<InboundPayload>()
         val sentAcks = mutableListOf<List<MessageId>>()
         val sentReads = mutableListOf<MessageId>()
+        /** The read mark each DELIVERY_ACK carried, in [sentAcks] order. */
+        val sentAckReads = mutableListOf<MessageId?>()
         var epoch = 1
         var link = LinkId(1)
         var refuse: SessionSendResult? = null
@@ -73,6 +75,7 @@ class InboxTest {
             }
             val ack = payload as InnerPayload.DeliveryAck
             sentAcks += ack.messageIds
+            sentAckReads += ack.readUpTo
             return SessionSendResult.Sent(listOf(nextPacket++), on, sealedIn)
         }
 
@@ -87,8 +90,9 @@ class InboxTest {
 
     private class Fixture(test: TestScope) {
         val dispatcher = StandardTestDispatcher(test.testScheduler)
+        val driver = (inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver
         val daos = DatabaseDaos.create(
-            AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver),
+            AppDatabase(driver),
             AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
         )
         /** `LinkManager.links.value.keys`. */
@@ -304,11 +308,109 @@ class InboxTest {
         runCurrent()
         assertEquals(3, f.session.sentReads.size, "no third resend")
         assertEquals(2, f.inbox.counters.value.acksResentUnconfirmed)
-        assertNull(f.daos.messages.owedReadMark(peer.toBytes()), "done after the two resends (ADR-030 amendment 2, item 8)")
         assertEquals(1, f.inbox.counters.value.acksGivenUp)
+        assertNotNull(f.daos.messages.owedReadMark(peer.toBytes()), "given up, still owed for the next session (item 8)")
+    }
+
+    /** A READ of [message] given up after its resends (only custody acks); returns the time of the give-up. */
+    private suspend fun TestScope.givenUpRead(f: Fixture): Long {
+        f.inbox.onHopAck(listOf(1), epoch = 1) // the DELIVERY_ACK is settled
+        f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
+        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.inbox.readMarked(peer)
+        var waited = 0
+        while (f.inbox.counters.value.acksGivenUp == 0L) {
+            advanceTimeBy(100)
+            runCurrent()
+            check(++waited < 2_000)
+        }
+        assertEquals(3, f.session.sentReads.size)
+        return testScheduler.currentTime
+    }
+
+    @Test
+    fun aGivenUpReadGoesOnceInEachNewSessionAndNeverOnAPathChange() = runTest {
+        // ADR-030 amendment 2, item 8, limit 2.
+        val f = received()
+        givenUpRead(f)
+        f.inbox.linksChanged()
+        f.inbox.peerReachable(peer)
+        advanceTimeBy(600_000)
+        runCurrent()
+        assertEquals(3, f.session.sentReads.size, "no timer, no path change")
+        f.session.epoch = 2
         f.inbox.sessionEstablished(peer, epoch = 2)
         runCurrent()
-        assertEquals(3, f.session.sentReads.size, "a new session does not bring it back")
+        assertEquals(4, f.session.sentReads.size, "the first new session")
+        f.inbox.linksChanged()
+        f.inbox.peerReachable(peer)
+        deliver(f) // the peer's message again: its DELIVERY_ACK does not carry the given-up mark
+        assertEquals(null, f.session.sentAckReads.last(), "not with an ack")
+        advanceTimeBy(600_000)
+        runCurrent()
+        assertEquals(4, f.session.sentReads.size, "nothing in between, not even a resend")
+        f.session.epoch = 3
+        f.inbox.sessionEstablished(peer, epoch = 3)
+        runCurrent()
+        assertEquals(5, f.session.sentReads.size, "the second new session")
+        assertEquals(listOf(message), f.session.sentReads.distinct())
+    }
+
+    @Test
+    fun onlyTheNewestGivenUpReadOfAPeerIsKept() = runTest {
+        // ADR-030 amendment 2, item 8, limit 1: a newer mark replaces the older one.
+        val f = received()
+        givenUpRead(f)
+        val newer = MessageId(1, 9)
+        f.session.inbound.emit(
+            InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = InnerPayload.encode(InnerPayload.PrivateMessage(newer, senderSeq = 2, sentAtMs = 1_800_000_000_001L, text = "two"))),
+        )
+        advanceTimeBy(300)
+        runCurrent()
+        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.inbox.readMarked(peer)
+        var waited = 0
+        while (f.inbox.counters.value.acksGivenUp < 2L) { // its READ and its two resends, given up too
+            advanceTimeBy(100)
+            runCurrent()
+            check(++waited < 2_000)
+        }
+        val before = f.session.sentReads.size
+        f.session.epoch = 2
+        f.inbox.sessionEstablished(peer, epoch = 2)
+        runCurrent()
+        assertEquals(listOf(newer), f.session.sentReads.drop(before), "one READ, the newest mark only")
+    }
+
+    @Test
+    fun aGivenUpReadIsDroppedAfterExactly7Days() = runTest {
+        // ADR-030 amendment 2, item 8, limit 3: kept at 6 d 23 h 59 m, gone at 7 d 0 h 1 m after the give-up.
+        val f = received()
+        val givenUpAt = givenUpRead(f)
+        advanceTimeBy(givenUpAt + (6 * 24 * 60 + 23 * 60 + 59) * 60_000L - testScheduler.currentTime)
+        f.session.epoch = 2
+        f.inbox.sessionEstablished(peer, epoch = 2)
+        runCurrent()
+        assertEquals(4, f.session.sentReads.size, "kept at 6 d 23 h 59 m")
+        advanceTimeBy(givenUpAt + (7 * 24 * 60 + 1) * 60_000L - testScheduler.currentTime)
+        f.session.epoch = 3
+        f.inbox.sessionEstablished(peer, epoch = 3)
+        runCurrent()
+        assertEquals(4, f.session.sentReads.size, "gone at 7 d 0 h 1 m")
+        assertNull(f.daos.messages.owedReadMark(peer.toBytes()), "no longer owed")
+    }
+
+    @Test
+    fun theWipesDatabaseDeleteErasesAGivenUpRead() = runTest {
+        // ADR-030 amendment 2, item 8, limit 4: it lives in chat.read_up_to / read_owed (and an in-memory note that
+        // ends with the runtime). The wipe deletes the chats; the next session finds nothing to send.
+        val f = received()
+        givenUpRead(f)
+        f.driver.execute(null, "DELETE FROM chat", 0)
+        f.session.epoch = 2
+        f.inbox.sessionEstablished(peer, epoch = 2)
+        runCurrent()
+        assertEquals(3, f.session.sentReads.size)
     }
 
     @Test
