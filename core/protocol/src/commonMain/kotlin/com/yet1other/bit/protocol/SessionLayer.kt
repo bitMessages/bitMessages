@@ -69,10 +69,16 @@ class EstablishedPeer(
 
 sealed interface SessionSendResult {
     /**
-     * Queued on [link]; the attempt is hop-acked when all [packetIds] are, by acks of the same [epoch] (the session
+     * Queued on [link] (and [links]); the attempt is hop-acked when all [packetIds] are, by acks of the same [epoch] (the session
      * it was sealed in, ADR-028).
      */
-    data class Sent(val packetIds: List<Long>, val link: LinkId, val epoch: Int = 0) : SessionSendResult
+    data class Sent(
+        val packetIds: List<Long>,
+        val link: LinkId,
+        val epoch: Int = 0,
+        /** Every link that took the whole attempt, [link] first; more than one only toward relays. */
+        val links: List<LinkId> = listOf(link),
+    ) : SessionSendResult
 
     /** No Established session with the peer (yet). */
     data object NoSession : SessionSendResult
