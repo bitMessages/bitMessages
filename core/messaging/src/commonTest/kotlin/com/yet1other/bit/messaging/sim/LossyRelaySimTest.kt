@@ -54,4 +54,50 @@ class LossyRelaySimTest {
         runCurrent()
         assertTrue(b.runtime.diagnostics().inbox.acksResentUnconfirmed <= 2 * 2, "bounded: at most 2 per ack or READ")
     }
+
+    @Test
+    fun aDeliveryAckLostWithBothResendsEndsAtDeliveredWithTheSendersNextCopy() = runTest(timeout = 5.minutes) {
+        // ADR-030 amendment 2, item 8: R acks B's DELIVERY_ACK (epoch 0) and loses it, and both of B's resends too. B
+        // then counts it as done and its row goes. A's copy after its end-to-end timeout, same id, gets a fresh ack.
+        // A's copies are lost too while B gives up: a duplicate that came while the row was still there would start
+        // a new ack of its own, and the test would no longer show the answer to one that comes after.
+        val air = SimAir(backgroundScope, 13) { testScheduler.currentTime }
+        lateinit var a: SimNode
+        var lose = false
+        var loseToB = false
+        var lost = 0
+        a = SimNode("A", air, this, 13L * 31 + 1).also { it.start() }
+        val r = SimNode("R", air, this, 13L * 31 + 3, wrapLinks = { real ->
+            object : LinkManager by real {
+                // What R forwards toward A, and toward B once B has the message.
+                override fun send(link: LinkId, channel: Channel, frame: ByteArray, cls: TrafficClass, onWritten: (() -> Unit)?): SendResult {
+                    val toA = real.links.value[link]?.neighborHint == a.self
+                    return if (cls == TrafficClass.Relay && (lose && toA || loseToB && !toA)) SendResult.Queued.also { if (toA) lost++ }
+                    else real.send(link, channel, frame, cls, onWritten)
+                }
+            }
+        }).also { it.start() }
+        val b = SimNode("B", air, this, 13L * 31 + 2).also { it.start() }
+        awaitUntil("A and B have a session", maxMs = 60_000) { b.self in a.runtime.nearby.value && a.self in b.runtime.nearby.value }
+        air.setInRange("A", "B", false)
+        awaitUntil("A and B only through R", maxMs = 60_000) {
+            b.self !in a.runtime.nearby.value && r.self in a.runtime.nearby.value && r.self in b.runtime.nearby.value
+        }
+
+        lose = true
+        a.send(a.chatWith(b), "hi")
+        awaitUntil("B has it", maxMs = 30_000) { b.received() == listOf("hi") }
+        loseToB = true
+        awaitUntil("B gave its ack up after two resends", maxMs = 150_000) {
+            b.runtime.diagnostics().inbox.acksGivenUp >= 1 && b.owedAcks(a) == 0
+        }
+        assertEquals(3, lost, "the ack and both resends, lost")
+        assertEquals(0L, b.runtime.diagnostics().inbox.duplicateMessagesReceived, "no copy of A came meanwhile")
+        assertTrue(a.sentStatus()["hi"] != "DELIVERED", "A never got an ack")
+        lose = false
+        loseToB = false
+        awaitUntil("A's next copy ends at Delivered", maxMs = 330_000) { a.sentStatus()["hi"] == "DELIVERED" }
+        assertEquals(listOf("hi"), b.received(), "stored once")
+        assertTrue(b.runtime.diagnostics().inbox.duplicateMessagesReceived >= 1, "it came as a duplicate")
+    }
 }
