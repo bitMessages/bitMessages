@@ -38,6 +38,15 @@ Status: **Decided** by the developer (2026-12-13 and 2026-12-15, M3 step 3.5). S
    it) cannot tell us: an unreadable packet changes nothing. So a missed DELIVERY_ACK from a peer without a link of its
    own starts a handshake beside the session, at most once per minute. The session stays in use until it completes.
 
+8. **What we owe over relays** (the developer, 2026-12-15). The peer's own hop ack of a DELIVERY_ACK or READ we sent
+   over relays never reaches us: the relay acks with epoch 0 and keeps the next hop's ack. So an owed DELIVERY_ACK or READ
+   **counts as done after its two resends** (30 s apart, `Inbox.UNCONFIRMED_RESENDS`), and its `pending_ack` row or read
+   mark is removed. Required condition: **recovery comes from the sender's side.** A message still at Sent goes back to
+   Queued after its 30 s end-to-end timeout and is sent again with the same `messageId`. The receiver answers a duplicate
+   with a fresh DELIVERY_ACK, also when the owed record is gone, and stores nothing twice. READ is already cumulative
+   (`readUpTo`, 05 §5.5), so the next READ or any `readUpTo` covers the ones that were lost. There is no wire change and
+   no migration.
+
 Limit: a neighbor that floods can delay the sessions of honest phones reached through it (its link's share), and messages 1
 in the name of one distant peer, faster than 1 per 5 s, keep that peer's new handshakes out while they go on. Neither
 touches an established session or a direct neighbor on another link.
