@@ -35,3 +35,10 @@ call the wipe secure.
 The iOS reset must not let the old graph reach the new database: if the old SQLDelight driver can open a new
 connection on its own (a pool) at the same path, it would write old data into the new `app.db`. This check blocks the
 merge of PR 13.
+
+## Amendment (2026-12-15, the developer): Keychain items survive an uninstall on iOS
+Deleting the app on iOS leaves its Keychain items, so the identity key survives a reinstall. `KeyVault.wipeAll()` therefore
+comes with a purge at the first launch after an install: a fresh-install flag kept outside the Keychain (in the app's
+container, which an uninstall removes). When the flag is missing, every Keychain item of the app is deleted before the
+vault is read, and then the flag is written. Android needs no purge, because an uninstall removes its Keystore aliases. No
+app text may promise that deleting the app erases everything. M9 also waits for this purge.
