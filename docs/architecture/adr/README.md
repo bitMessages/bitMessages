@@ -48,3 +48,4 @@ developer's other agents (Claude Duet) propose ADRs from 050 up, so two branches
 | [038](038-relay-directed-packets.md) | Relay of directed packets: custody, bounded resends, limits per neighbor and sender, a relay's ack is not delivery | Accepted 2026-12-15 (M3), simulated only |
 | [039](039-wipe-interim.md) | Emergency wipe with a radio fence and an identity overwrite until a runtime stop and a vault wipe exist | Accepted 2026-12-15 (M9) as interim, not device-verified |
 | [040](040-voice-note-format.md) | Voice notes: AAC-LC .m4a at 16 kbit/s, with a codec field for later codecs | Decided 2026-12-15, not device-verified |
+| [050](050-built-in-assistant.md) | The assistant on the phone's built-in model: Gemini Nano (ML Kit) and Apple Intelligence, no download | Proposed 2026-12-15, not device-verified |
