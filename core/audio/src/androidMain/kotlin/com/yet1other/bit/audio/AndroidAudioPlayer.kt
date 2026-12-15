@@ -6,6 +6,7 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
+import com.yet1other.bit.domain.audio.AudioPlayer
 
 /** MediaPlayer for one file. Losing audio focus (a call, another app) pauses it where it is. */
 internal class AndroidAudioPlayer(context: Context) : AudioPlayer {

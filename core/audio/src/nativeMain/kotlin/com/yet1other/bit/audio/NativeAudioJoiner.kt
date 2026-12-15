@@ -1,5 +1,6 @@
 package com.yet1other.bit.audio
 
+import com.yet1other.bit.domain.audio.AudioJoiner
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.AVFoundation.*

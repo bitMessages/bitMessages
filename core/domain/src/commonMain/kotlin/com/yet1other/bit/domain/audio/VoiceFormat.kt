@@ -1,4 +1,4 @@
-package com.yet1other.bit.audio
+package com.yet1other.bit.domain.audio
 
 /**
  * One voice-note format on both phones, so each plays the other's files (the voice ADR draft in the package C PR):

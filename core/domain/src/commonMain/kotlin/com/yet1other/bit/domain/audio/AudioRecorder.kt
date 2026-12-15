@@ -1,4 +1,4 @@
-package com.yet1other.bit.audio
+package com.yet1other.bit.domain.audio
 
 import kotlinx.coroutines.flow.Flow
 

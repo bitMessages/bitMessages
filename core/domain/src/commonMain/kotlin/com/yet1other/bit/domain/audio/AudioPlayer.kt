@@ -1,4 +1,4 @@
-package com.yet1other.bit.audio
+package com.yet1other.bit.domain.audio
 
 /** The platform player for one file at a time. Main thread only; the caller polls [positionMs] and [isPlaying]. */
 interface AudioPlayer {

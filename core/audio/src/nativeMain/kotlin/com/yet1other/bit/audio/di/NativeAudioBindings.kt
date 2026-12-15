@@ -1,15 +1,15 @@
 package com.yet1other.bit.audio.di
 
-import com.yet1other.bit.audio.AudioJoiner
-import com.yet1other.bit.audio.AudioPlayer
-import com.yet1other.bit.audio.AudioRecorder
 import com.yet1other.bit.audio.DraftFolder
-import com.yet1other.bit.audio.MicrophoneAccess
 import com.yet1other.bit.audio.NativeAudioJoiner
 import com.yet1other.bit.audio.NativeAudioPlayer
 import com.yet1other.bit.audio.NativeAudioRecorder
 import com.yet1other.bit.audio.NativeDraftFolder
 import com.yet1other.bit.audio.NativeMicrophoneAccess
+import com.yet1other.bit.domain.audio.AudioJoiner
+import com.yet1other.bit.domain.audio.AudioPlayer
+import com.yet1other.bit.domain.audio.AudioRecorder
+import com.yet1other.bit.domain.audio.MicrophoneAccess
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo

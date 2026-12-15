@@ -3,6 +3,8 @@ package com.yet1other.bit.audio
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaMuxer
+import com.yet1other.bit.domain.audio.AudioJoiner
+import com.yet1other.bit.domain.audio.VoiceFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File

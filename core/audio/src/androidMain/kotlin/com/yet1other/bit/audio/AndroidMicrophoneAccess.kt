@@ -3,6 +3,8 @@ package com.yet1other.bit.audio
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import com.yet1other.bit.domain.audio.MicrophoneAccess
+import com.yet1other.bit.domain.audio.MicrophonePermission
 
 /**
  * RECORD_AUDIO. While the app does not declare it (ADR-017), the answer is always [MicrophonePermission.Denied] and

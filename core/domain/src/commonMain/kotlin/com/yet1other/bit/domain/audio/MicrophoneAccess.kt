@@ -1,4 +1,4 @@
-package com.yet1other.bit.audio
+package com.yet1other.bit.domain.audio
 
 /**
  * The microphone permission, asked only on the first hold of the mic. While the mic is disabled (ADR-017) neither

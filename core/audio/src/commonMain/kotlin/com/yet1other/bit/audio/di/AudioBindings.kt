@@ -1,8 +1,9 @@
 package com.yet1other.bit.audio.di
 
+import com.yet1other.bit.audio.DefaultVoiceDrafts
 import com.yet1other.bit.audio.DraftFolder
-import com.yet1other.bit.audio.VoiceDrafts
 import com.yet1other.bit.common.state.RandomBytes
+import com.yet1other.bit.domain.audio.VoiceDrafts
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
@@ -16,8 +17,8 @@ import dev.zacsweers.metro.SingleIn
 @ContributesTo(AppScope::class)
 @BindingContainer
 object AudioBindings {
-    /** One per app: its first use deletes what a crash left. */
+    /** One per app. */
     @SingleIn(AppScope::class)
     @Provides
-    fun provideVoiceDrafts(folder: DraftFolder, random: RandomBytes): VoiceDrafts = VoiceDrafts(folder, random)
+    fun provideVoiceDrafts(folder: DraftFolder, random: RandomBytes): VoiceDrafts = DefaultVoiceDrafts(folder, random)
 }

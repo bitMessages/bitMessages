@@ -5,14 +5,12 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.lifecycle.stop
-import com.yet1other.bit.audio.AudioJoiner
-import com.yet1other.bit.audio.AudioPlayer
-import com.yet1other.bit.audio.AudioRecorder
-import com.yet1other.bit.audio.DraftFolder
-import com.yet1other.bit.audio.MicrophoneAccess
-import com.yet1other.bit.audio.MicrophonePermission
-import com.yet1other.bit.audio.VoiceDrafts
-import com.yet1other.bit.common.state.RandomBytes
+import com.yet1other.bit.domain.audio.AudioJoiner
+import com.yet1other.bit.domain.audio.AudioPlayer
+import com.yet1other.bit.domain.audio.AudioRecorder
+import com.yet1other.bit.domain.audio.MicrophoneAccess
+import com.yet1other.bit.domain.audio.MicrophonePermission
+import com.yet1other.bit.domain.audio.VoiceDrafts
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent.Output
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent.Phase
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent.Reason
@@ -41,8 +39,7 @@ class VoiceRecorderComponentTest {
     private val player = FakePlayer { scheduler.currentTime }
     private val joiner = FakeJoiner(folder)
     private val microphone = FakeMicrophone()
-    private var counter = 0
-    private val drafts = VoiceDrafts(folder, RandomBytes { size -> ByteArray(size) { (counter++).toByte() } })
+    private val drafts = FakeDrafts(folder)
     private val outputs = mutableListOf<Output>()
     private val lifecycles = mutableListOf<LifecycleRegistry>()
 
@@ -389,24 +386,21 @@ class VoiceRecorderComponentTest {
         assertTrue(outputs.isEmpty())
     }
 
-    @Test
-    fun files_left_by_a_crash_go_at_the_first_recording() {
-        folder.files += "left-by-crash.m4a"
-        recorder()
-        assertFalse("left-by-crash.m4a" in folder.files)
-        assertEquals(1, folder.files.size)
+    /** The draft files the fakes write: a path exists once it is in [files]. */
+    private class FakeFolder {
+        val files = mutableSetOf<String>()
     }
 
-    private class FakeFolder : DraftFolder {
-        val files = mutableSetOf<String>()
+    private class FakeDrafts(private val folder: FakeFolder) : VoiceDrafts {
+        private var next = 0
 
-        override fun path(name: String): String = name
+        override fun newPath(): String = "draft-${next++}.m4a"
 
         override fun delete(path: String) {
-            files -= path
+            folder.files -= path
         }
 
-        override fun deleteAll() = files.clear()
+        override fun clean() = folder.files.clear()
     }
 
     private class FakeRecorder(private val folder: FakeFolder) : AudioRecorder {

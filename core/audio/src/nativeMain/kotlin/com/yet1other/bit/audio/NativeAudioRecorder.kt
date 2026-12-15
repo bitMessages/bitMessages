@@ -1,5 +1,7 @@
 package com.yet1other.bit.audio
 
+import com.yet1other.bit.domain.audio.AudioRecorder
+import com.yet1other.bit.domain.audio.VoiceFormat
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow

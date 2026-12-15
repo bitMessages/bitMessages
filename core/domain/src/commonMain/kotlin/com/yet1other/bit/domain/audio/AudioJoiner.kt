@@ -1,4 +1,4 @@
-package com.yet1other.bit.audio
+package com.yet1other.bit.domain.audio
 
 /**
  * Record more: neither MediaRecorder nor AVAudioRecorder can append to a finished file, so each run is a part of
