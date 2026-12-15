@@ -100,4 +100,46 @@ class LossyRelaySimTest {
         assertEquals(listOf("hi"), b.received(), "stored once")
         assertTrue(b.runtime.diagnostics().inbox.duplicateMessagesReceived >= 1, "it came as a duplicate")
     }
+
+    @Test
+    fun aReadGivenUpAfterBothResendsIsCoveredByTheNextRead() = runTest(timeout = 5.minutes) {
+        // ADR-030 amendment 2, item 8: B's READ and both resends are lost at R, and B counts it as done. READ is
+        // cumulative (readUpTo): the next one, for a later message, makes the first message READ on A too.
+        val air = SimAir(backgroundScope, 17) { testScheduler.currentTime }
+        lateinit var a: SimNode
+        var lose = false
+        a = SimNode("A", air, this, 17L * 31 + 1).also { it.start() }
+        val r = SimNode("R", air, this, 17L * 31 + 3, wrapLinks = { real ->
+            object : LinkManager by real {
+                override fun send(link: LinkId, channel: Channel, frame: ByteArray, cls: TrafficClass, onWritten: (() -> Unit)?): SendResult =
+                    if (lose && cls == TrafficClass.Relay && real.links.value[link]?.neighborHint == a.self) SendResult.Queued
+                    else real.send(link, channel, frame, cls, onWritten)
+            }
+        }).also { it.start() }
+        val b = SimNode("B", air, this, 17L * 31 + 2).also { it.start() }
+        awaitUntil("A and B have a session", maxMs = 60_000) { b.self in a.runtime.nearby.value && a.self in b.runtime.nearby.value }
+        air.setInRange("A", "B", false)
+        awaitUntil("A and B only through R", maxMs = 60_000) {
+            b.self !in a.runtime.nearby.value && r.self in a.runtime.nearby.value && r.self in b.runtime.nearby.value
+        }
+        a.send(a.chatWith(b), "one")
+        awaitUntil("delivered through R", maxMs = 120_000) { a.sentStatus()["one"] == "DELIVERED" }
+        // Over R the DELIVERY_ACK of "one" is given up after its resends too: let that end first.
+        awaitUntil("B's ack of one is done", maxMs = 120_000) { b.runtime.diagnostics().inbox.acksGivenUp == 1L }
+        val resent = b.runtime.diagnostics().inbox.acksResentUnconfirmed
+
+        lose = true
+        b.markRead(b.chatWith(a))
+        awaitUntil("B gave its READ up after two resends", maxMs = 150_000) {
+            b.runtime.diagnostics().inbox.acksGivenUp == 2L && b.owedRead(a) == null
+        }
+        assertEquals(resent + 2, b.runtime.diagnostics().inbox.acksResentUnconfirmed)
+        assertEquals("DELIVERED", a.sentStatus()["one"], "the READ was lost")
+        lose = false
+
+        a.send(a.chatWith(b), "two")
+        awaitUntil("B has the second", maxMs = 60_000) { b.received() == listOf("one", "two") }
+        b.markRead(b.chatWith(a))
+        awaitUntil("both READ on A", maxMs = 60_000) { a.sentStatus() == mapOf("one" to "READ", "two" to "READ") }
+    }
 }
