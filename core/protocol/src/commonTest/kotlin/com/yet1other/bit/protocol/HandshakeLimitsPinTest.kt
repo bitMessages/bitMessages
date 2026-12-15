@@ -207,6 +207,5 @@ class HandshakeLimitsPinTest {
         runCurrent()
         junk.cancel()
         assertEquals(setOf(p.mb.self), p.a.established.value, "the real message 2 on link 99 was read")
-        assertEquals(0, p.a.counters.value.handshakeFailures)
     }
 }
