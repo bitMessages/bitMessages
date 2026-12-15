@@ -136,6 +136,12 @@ class SessionManager(
 
         /** When a packet of the peer last opened. */
         var heardAtMs = 0L
+
+        /** Our message 3 was never confirmed, so the peer may hold other keys than ours: a handshake goes beside. */
+        var uncertain = false
+
+        /** The keys of our handshake whose message 3 was never confirmed: the peer may use them. Only to open. */
+        var late: Unconfirmed? = null
         var doubtedAtMs: Long? = null
 
         /** A flood of relayed packets in the peer's name does not shut out the peer on its own link. */
@@ -301,7 +307,7 @@ class SessionManager(
     // --- handshake ---------------------------------------------------------------------------------------
 
     private fun initiateIfNeeded(session: PeerSession) {
-        if (session.peer in reachable && !session.ownHandshake && handshakeNeeded(session)) initiate(session)
+        if (session.peer in reachable && !session.ownHandshake && (handshakeNeeded(session) || session.uncertain)) initiate(session)
     }
 
     /** Over hops nothing starts by itself: a handshake costs three packets on every hop. */
@@ -324,6 +330,9 @@ class SessionManager(
         val step = handshake.writeMessage(ephemerals()) { ByteArray(0) }
         if (step !is HandshakeStep.Write) return failHandshake(session)
         session.initiating = Initiating(handshake, step.message, clock.nowMs())
+        session.uncertain = false
+        // A message 3 that went out may have been taken: those keys stay, to open.
+        session.unconfirmed?.let { session.late = it }
         session.unconfirmed = null
         countersFlow.update { it.copy(handshakesStarted = it.handshakesStarted + 1) }
         sendHandshake(session.peer, STAGE_1, step.message)
@@ -513,10 +522,22 @@ class SessionManager(
     private fun EstablishedPeer.inSession(result: HandshakeResult) =
         EstablishedPeer(peer, fingerprint, noiseKey, signingKey, epochOf(result.handshakeHash), capabilities)
 
-    private fun establish(session: PeerSession, cipher: TransportCipher, peer: EstablishedPeer) {
-        timers.cancel(SessionTimer.HandshakeTimeout(session.peer, session.generation))
-        timers.cancel(SessionTimer.Message1(session.peer, session.generation))
-        timers.cancel(SessionTimer.Fallback(session.peer, session.generation))
+    /** [late]: keys of an earlier handshake of ours that just opened; a newer handshake in progress goes on. */
+    private fun establish(session: PeerSession, cipher: TransportCipher, peer: EstablishedPeer, late: Boolean = false) {
+        session.late = null
+        if (!late) {
+            timers.cancel(SessionTimer.HandshakeTimeout(session.peer, session.generation))
+            timers.cancel(SessionTimer.Message1(session.peer, session.generation))
+            timers.cancel(SessionTimer.Fallback(session.peer, session.generation))
+            session.initiating = null
+            session.unconfirmed = null
+            session.responding.clear()
+            session.message3 = null
+            session.message1 = null
+            session.uncertain = false
+            session.failures = 0
+            session.retryAtMs = 0
+        }
         session.transport?.let {
             session.previous = it
             session.previousEpoch = session.epoch
@@ -525,15 +546,8 @@ class SessionManager(
         session.transport = cipher
         session.proven = peer
         session.epoch = peer.epoch
-        session.initiating = null
-        session.unconfirmed = null
-        session.responding.clear()
-        session.message3 = null
-        session.message1 = null
         session.establishedAtMs = clock.nowMs()
         session.heardAtMs = clock.nowMs()
-        session.failures = 0
-        session.retryAtMs = 0
         session.wanted = false
         if (!session.reported) {
             timers.start(SessionTimer.Unreported(session.peer, session.generation), clock.nowMs() + UNREPORTED_MS)
@@ -551,10 +565,13 @@ class SessionManager(
         timers.cancel(SessionTimer.HandshakeTimeout(session.peer, session.generation))
         timers.cancel(SessionTimer.Message1(session.peer, session.generation))
         session.initiating = null
+        // The peer may have taken our message 3 and use these keys: keep them to open, and make sure with a new one.
+        session.unconfirmed?.let { session.late = it }
         session.unconfirmed = null
+        if (session.late != null) session.uncertain = true
         session.failures++
         countFailure(identity = false)
-        if (handshakeNeeded(session)) {
+        if (handshakeNeeded(session) || session.uncertain) {
             session.retryAtMs = clock.nowMs() + retryMs(session.failures)
             timers.start(SessionTimer.Retry(session.peer, session.generation), session.retryAtMs)
         }
@@ -609,9 +626,11 @@ class SessionManager(
     /** (epoch of the session that opened it, plaintext), or null. */
     private fun open(session: PeerSession, payload: ByteArray): Pair<Int, ByteArray>? {
         val unconfirmed = session.unconfirmed
+        val late = session.late
         val ciphers = listOfNotNull(
             session.transport?.let { it to session.epoch },
             unconfirmed?.let { it.cipher to it.peer.epoch },
+            late?.let { it.cipher to it.peer.epoch },
             session.previous?.takeIf { clock.nowMs() < session.previousUntilMs }?.let { it to session.previousEpoch },
         )
         var replay = false
@@ -619,6 +638,7 @@ class SessionManager(
             when (val result = cipher.open(payload)) {
                 is OpenResult.Ok -> {
                     if (unconfirmed != null && cipher === unconfirmed.cipher) establish(session, cipher, unconfirmed.peer)
+                    if (late != null && cipher === late.cipher) establish(session, cipher, late.peer, late = true)
                     return epoch to result.plaintext
                 }
                 // The nonce is checked before the tag, so this can be a new packet of another session.

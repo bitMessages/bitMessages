@@ -286,6 +286,27 @@ class SessionConfirmationTest {
     }
 
     @Test
+    fun keysWhoseMessage3WasNeverConfirmedStillOpenAfterTheHandshakeTimedOut() = runTest {
+        // The responder took message 3, but every confirmation and repeat answer is lost until the initiator gives up.
+        var lose = true
+        val p = sessionPair { ma, mb ->
+            listOf(ma, mb).forEach { m -> m.drop = { type, _ -> lose && type == PacketType.NoiseTransport } }
+        }
+        runCurrent()
+        assertEquals(1, p.responder.established.value.size, "the responder has the session")
+        advanceTimeBy(SessionManager.HANDSHAKE_TIMEOUT_MS + 1)
+        runCurrent()
+        assertEquals(emptySet(), p.initiator.established.value, "timed out unconfirmed")
+        lose = false
+        val heard = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) { p.initiator.received.first() }
+        p.responder.send(p.initiatorMesh.self, "late".encodeToByteArray())
+        runCurrent()
+        assertEquals("late", heard.await().inner.decodeToString(), "the kept keys open it")
+        assertEquals(1, p.initiator.established.value.size)
+        assertWorks(p, "after")
+    }
+
+    @Test
     fun aLostLinkDropsTheUnconfirmedSession() = runTest {
         val p = sessionPair { ma, mb -> ma.drop = message3; mb.drop = message3 }
         runCurrent()
