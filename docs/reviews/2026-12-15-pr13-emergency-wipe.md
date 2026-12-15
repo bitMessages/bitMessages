@@ -1,0 +1,108 @@
+# Review: PR 13, M9 emergency wipe (full pass)
+
+Base `63c1290`, branch `pr13`. Checked against §6.6, §7.3-7.5 and ADR-039 with its 2026-12-15 amendment (branch
+`docs/adr-039-040-wipe-voice`). The interim choices themselves (radio fence, identity overwrite) are not argued here.
+SQLDelight 2.4.1 native driver and SQLiter 1.3.3 were read from the Gradle cache.
+
+**Verdict: do not merge.** Finding 1 is the blocker the ADR-039 amendment names.
+
+## Findings
+
+1. **Blocker. `shared/logic/src/nativeMain/.../AppRoot.kt:110-122`, `NativeAppGraph.kt:42`: the old driver can open
+   the new `app.db`.** `NativeSqliteDriver` makes both its pools lazily: `Pool(1)` for transactions and
+   `Pool(maxReaderConnections = 1)` for reads. `Pool.borrowEntry` creates a connection on first use. SQLiter's
+   `createConnection()` opens the same path with `CREATE_IF_NECESSARY` and runs the migration only when its counter is 0
+   (`NativeDatabaseManager.kt:87`). So after the reset, the first borrow of a pool the old graph had not used yet
+   opens whatever file is at the path now. Nothing closes or fences the old driver. Old code that can still run: the
+   old `DefaultIdentityRepository` keeps its own scope, its `Ready` state and the old keys in memory. Its
+   `combine(state, bluetooth.permission)` still calls `live.start()` and `runtime.start()` on the old graph. The old
+   `DefaultMessaging` scope also keeps its timers.
+   Failure case: launch with an identity and Bluetooth not granted, so the runtime does not start and no write happens.
+   Wipe, then onboard in the new graph. Grant Bluetooth. If the old `IosBluetoothAccess` sees the change, the old
+   runtime starts, and its first write opens a writer connection on the new `app.db`. Its reads may come from the old
+   inode or the new file. The old runtime then writes into the new database. Even without that chain, any old write
+   whose pool was still empty lands in the new file.
+   Test (nativeTest): open driver A at a path and run one query only. Unlink the files, then open driver B at the path
+   and create the schema. Run an insert through A and assert that B sees no row. Today B sees the row.
+   Fix: stop the old graph before `newGraph()`. That needs `MeshRuntime.stop()`, a stop for `DefaultIdentityRepository`
+   / `LiveRecording`, and the old driver closed, or wrapped in a generation fence that throws before it borrows. Close
+   it after the stop, so that no old coroutine crashes the app.
+2. **Major. `shared/logic/.../wipe/RadioSwitch.kt:72-76`: events already buffered are still delivered after the
+   fence.** `inbox` is `Channel.UNLIMITED` and `fence()` calls `inbox.close()`. A closed channel still hands out what it
+   holds. Failure case: a `DataReceived` is queued while the owner dispatcher is busy. The fence runs, and the old
+   runtime still processes the packet afterwards: a database write, a delivery ack attempt. Use `inbox.cancel()`. Test:
+   deliver an event, fence, then collect; expect nothing.
+3. **Major. `RadioSwitch.kt:61-70, 84-101`: check-then-act against the fence.** `command`, `write` and `deliver` read
+   `fenced` on the runtime and Default threads, and `fence()` runs on main. Failure case: `connect(ref)` passes the
+   check. Then `fence()` empties `links` and disconnects, and only then does `platform.connect(ref)` run. The new link is
+   up, its `CentralConnected` is dropped, and nobody disconnects it. On iOS, after `next()`, that old link's events go
+   to the new generation's runtime. The same race lets one `write` or `startAdvertising` through after the fence. A
+   CoreBluetooth peripheral also cannot disconnect a central (`disconnect` of a `CentralConnected` ref). Fix: a lock
+   around check and act, or fence in the platform radio. Also tag events with the generation that saw the link open.
+   Test: a fake radio that blocks inside `connect`, fence meanwhile, then assert a disconnect follows.
+4. **Major. `shared/ui/.../wipe/WipeContent.kt:304-312` with `DefaultWipeComponent.kt:35`: a hold survives an Android
+   configuration change.** `retainedComponent` keeps the component, so `doOnDestroy` does not run. The composition is
+   disposed and the gesture coroutine is cancelled inside `waitForUpOrCancellation()`, so `release()` is never called.
+   Failure case: the user presses, the phone rotates (or the dark theme or window size changes) at 1 s, and the user
+   lets go at 2 s. The new view never saw the press, so it sends no release, and the wipe starts at 3 s. A key hold that
+   loses focus before KeyUp does the same. Fix: release in a `finally` in the gesture, or on `onDispose` of the button.
+   Also release on `doOnStop` / `doOnPause` in the component. Test: start the hold, recreate the UI (or stop the
+   lifecycle), advance 3 s, and assert the state is not Erasing.
+5. **Major. `DefaultWipeComponent.kt:42-46`, `DefaultRootComponent.kt:57,68`: Close from Failed keeps the marker, so
+   the next launch erases new data without a hold.** Failure case: a resume at launch fails at Files or SystemTraces.
+   By then the keys and the database are gone, so the user sees C11 Failed, taps Close and onboards. They create a new
+   identity and chat. At the next launch `resumeIfMarked()` erases all of it with no hold and no notice. Pick one:
+   allow no Close while the marker exists; retry the failed steps when C11 is dismissed; or block onboarding while
+   `WipeState.Failed`. Test: a failed resume, then Close, then `IdentityRepository.finish()` must be refused. Or assert
+   that the slot cannot be dismissed.
+6. **Minor. Saved state after a resumed wipe.** Android restores the activity's saved state after a kill during
+   Erasing: the stack config, chat ids and panel configs from before the wipe. The wipe slot also comes back (key
+   "wipe", `WipeConfig` serializable). iOS restores from `NSCoder` the same way. Nothing secret is in it, but these are
+   traces of the old app on the first frames of C1. When `resumeIfMarked()` returns true, drop the restored state:
+   `StateKeeperDispatcher(null)` on iOS, and on Android a flag that the root ignores the saved stack. The recents
+   snapshot stays until the first frame; note it for the device checklist.
+7. **Minor. `core/wipe/.../FileWipeMarker.native.kt:36`, `FileWipeMarker.android.kt:19`: how durable the marker is.**
+   `fsync` on the file does not sync the new directory entry, and on APFS it does not flush the drive cache
+   (`F_FULLFSYNC`). A kill is covered either way. A power loss or forced reboot right after the hold can lose the
+   marker while the keys step has already run on another file. Add `fcntl(fd, F_FULLFSYNC)` on Apple and fsync the
+   parent folder on both platforms. `mkdirs()` on Android is unchecked.
+8. **Minor. Entry points (`MainActivity.kt:38,58,64`; `iOSApp.swift`).** `MainActivity` is exported (LAUNCHER), so any
+   app can send `com.yet1other.bit.action.EMERGENCY_WIPE` and open C11 over the user's screen. It cannot start a wipe
+   (the hold is still needed), but C11 can be used as a nuisance or a lure. `handle(intent)` in `onCreate` also runs
+   again after a rotation and reopens a C11 the user had closed: check `savedInstanceState == null`. On iOS the quick
+   action only opens C11, and `openUrl` goes to the debug links only, which have no wipe command. A cold start works:
+   `willConnectTo` runs after `didFinishLaunching` and resume has run in `AppRoot.init`. A deep link cannot open C11.
+9. **Minor (cross-PR). `NativePlatformWipe.kt:43`, `AndroidPlatformWipe.kt:20`: the folder list.** PR 11 adds
+   `noBackupFilesDir/voice-drafts` and `Application Support/voice-drafts`. Neither is in the wipe's list, so whichever
+   PR merges second must add them. The voice drafts are deleted only at the first recording of a process, so a draft
+   left by a crash survives the wipe today.
+10. **Minor. Ownership.** `core/domain/.../wipe/WipeService.kt` and `settings.gradle.kts` are lead-only. `core/wipe/` is
+    in no area of `.claude/ownership.json`, so no agent can maintain it. The lead should assign it.
+
+## Checked, no finding
+- §6.6 order: Marker (written and synced) runs before StopRuntime. A failed step returns before any later step and
+  leaves the marker. Every step can run twice: unlink treats ENOENT as success, the overwrite repeats, the fence is
+  idempotent, and a missing folder counts as done.
+- §7.5: resume runs before the database and the vault open. On iOS that is `AppRoot`'s `graph` initializer, after
+  `secrets`, `radios` and `wipe`, and before `nativeDatabaseVersionCheck`. On Android it is `startAndroidApp`, before
+  `androidDatabaseVersionCheck`, and every graph access goes through `start`.
+- The hold: `holdStarted` / `holdReleased` and the ticks all run in `MainScope`, so a release cannot interleave between
+  the last tick and `erase()`. Once Erasing has started, a release is ignored. A closed screen (the component
+  destroyed) releases the hold.
+- Shared secret store from the old graph: the only write is `createIdentity`, reached only from onboarding. The old
+  onboarding is destroyed with its root. No notifier exists on iOS.
+- Component tree: the C11 slot is owned by the root, `handleBackButton = false`, and the component's own
+  `PRIORITY_MAX` callback swallows back while Erasing. The Settings → panel → tab → root outputs follow AGENTS.md.
+- Logging: only `step.name` and the exception class. The exception messages (errno, counts) are not logged.
+- Wording: no app text calls the wipe secure ("Erase all chats and your identity. You cannot undo this.").
+
+## Requests to other owners
+- **protocol-engineer (vault):** `suspend fun KeyVault.wipeAll(): KeyVaultResult<Unit>`. It removes every
+  `SecretStore` entry and the platform key behind it (the Android Keystore alias, the iOS keychain item), and is
+  idempotent. For that, `SecretStore` needs `suspend fun clear()`. It replaces `AppWipeSteps.eraseKeys`.
+- **protocol-engineer (messaging):** `suspend fun MeshRuntime.stop()`. It cancels the runtime scope and every child
+  (links, sessions, delivery, announces), stops scan and advertising, and closes links. It returns only when no further
+  database write or radio command can come. It is idempotent, and `start()` after `stop()` does nothing.
+- **app-engineer (data/database):** a graph-level stop for the iOS reset that `AppRoot.reset()` calls before
+  `newGraph()`. It stops `DefaultIdentityRepository` and `DefaultLiveRepository` (cancels their scopes), then closes
+  the `SqlDriver`, or fences it so that no new pool connection can open (finding 1).
