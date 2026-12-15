@@ -16,18 +16,18 @@ composeMultiplatform = "1.13.0"
 material3 = "1.13.0"
 material3Adaptive = "1.3.0"
 
-metro = "1.6.0"
+metro = "1.6.1"
 
 kotlinx-coroutines = "1.11.0"
 kotlinxDatetime = "0.8.0"
 kotlinxSerializationJson = "1.13.0"
 
-decompose = "3.6.2"
+decompose = "3.7.0"
 essenty = "2.7.1"
 mvi = "4.4.0"
 
 sqldelight = "2.4.1"
-kermit = "2.2.0"
+kermit = "2.2.1"
 blueFalcon = "3.8.2"
 
 kotlinx-io = "0.9.3"
