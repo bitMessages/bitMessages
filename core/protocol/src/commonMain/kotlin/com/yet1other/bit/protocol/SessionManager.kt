@@ -159,6 +159,9 @@ class SessionManager(
 
         /** The keys of our handshake whose message 3 was never confirmed: the peer may use them. Only to open. */
         var late: Unconfirmed? = null
+
+        /** Set once when [late] is set; never moved by a packet (review 3.5 finding 10). */
+        var lateUntilMs = 0L
         var doubtedAtMs: Long? = null
 
         /** A flood of relayed packets in the peer's name does not shut out the peer on its own link. */
@@ -239,6 +242,7 @@ class SessionManager(
         data class Retry(override val peer: PeerId, override val generation: Int) : SessionTimer
         data class Fallback(override val peer: PeerId, override val generation: Int) : SessionTimer
         data class Unreported(override val peer: PeerId, override val generation: Int) : SessionTimer
+        data class LateKeys(override val peer: PeerId, override val generation: Int) : SessionTimer
     }
 
     private fun handle(command: Command) {
@@ -354,6 +358,22 @@ class SessionManager(
         timers.cancel(SessionTimer.Retry(peer, generation))
         timers.cancel(SessionTimer.Fallback(peer, generation))
         timers.cancel(SessionTimer.Unreported(peer, generation))
+        timers.cancel(SessionTimer.LateKeys(peer, generation))
+        dropLate(session)
+    }
+
+    /** Our message 3 of [keys] was never confirmed: they stay to open for [LATE_KEYS_MS], in place of older ones. */
+    private fun makeLate(session: PeerSession, keys: Unconfirmed) {
+        dropLate(session)
+        session.late = keys
+        session.lateUntilMs = clock.nowMs() + LATE_KEYS_MS
+        timers.start(SessionTimer.LateKeys(session.peer, session.generation), session.lateUntilMs)
+    }
+
+    /** Late keys whose time is over, or that a newer session made useless: zeroed. */
+    private fun dropLate(session: PeerSession) {
+        session.late?.cipher?.destroy()
+        session.late = null
     }
 
     private fun newSession(peer: PeerId) = PeerSession(peer, ++lastGeneration)
@@ -403,7 +423,7 @@ class SessionManager(
         session.initiating = Initiating(handshake, step.message, clock.nowMs())
         session.uncertain = false
         // A message 3 that went out may have been taken: those keys stay, to open.
-        session.unconfirmed?.let { session.late = it }
+        session.unconfirmed?.let { makeLate(session, it) }
         session.unconfirmed = null
         countersFlow.update { it.copy(handshakesStarted = it.handshakesStarted + 1) }
         sendHandshake(session.peer, STAGE_1, step.message)
@@ -595,7 +615,12 @@ class SessionManager(
 
     /** [late]: keys of an earlier handshake of ours that just opened; a newer handshake in progress goes on. */
     private fun establish(session: PeerSession, cipher: TransportCipher, peer: EstablishedPeer, late: Boolean = false) {
-        session.late = null
+        if (late) {
+            session.late = null
+            timers.cancel(SessionTimer.LateKeys(session.peer, session.generation))
+        } else {
+            dropLate(session)
+        }
         if (!late) {
             timers.cancel(SessionTimer.HandshakeTimeout(session.peer, session.generation))
             timers.cancel(SessionTimer.Message1(session.peer, session.generation))
@@ -635,7 +660,7 @@ class SessionManager(
         timers.cancel(SessionTimer.Message1(session.peer, session.generation))
         session.initiating = null
         // The peer may have taken our message 3 and use these keys: keep them to open, and make sure with a new one.
-        session.unconfirmed?.let { session.late = it }
+        session.unconfirmed?.let { makeLate(session, it) }
         session.unconfirmed = null
         if (session.late != null) session.uncertain = true
         session.failures++
@@ -695,7 +720,7 @@ class SessionManager(
     /** (epoch of the session that opened it, plaintext), or null. */
     private fun open(session: PeerSession, payload: ByteArray): Pair<Int, ByteArray>? {
         val unconfirmed = session.unconfirmed
-        val late = session.late
+        val late = session.late?.takeIf { clock.nowMs() < session.lateUntilMs }
         val ciphers = listOfNotNull(
             session.transport?.let { it to session.epoch },
             unconfirmed?.let { it.cipher to it.peer.epoch },
@@ -730,6 +755,7 @@ class SessionManager(
             is SessionTimer.Retry -> if (session.link != null || session.wanted) initiateIfNeeded(session)
             is SessionTimer.Fallback -> initiateIfNeeded(session)
             is SessionTimer.Unreported -> unreported(session)
+            is SessionTimer.LateKeys -> dropLate(session)
         }
     }
 
@@ -799,6 +825,9 @@ class SessionManager(
         /** Above this, the capabilities of peers without a session are forgotten; the next handshake brings them back. */
         private const val MAX_CAPABILITIES = 1_024
         const val PREVIOUS_KEYS_MS = 60_000L
+
+        /** How long keys whose message 3 was never confirmed may still open (review 3.5 finding 10). */
+        const val LATE_KEYS_MS = 60_000L
         const val REKEY_MESSAGES = 1L shl 20
         const val REKEY_AFTER_MS = 24 * 60 * 60_000L
 

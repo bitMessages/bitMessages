@@ -31,8 +31,9 @@ Status: **Draft** (2026-12-13, M3 step 3.5) · makes "Handshakes over several ho
    that comes back after the peer sent nothing that opened since its last link went: a handshake beside the session (the
    peer may have restarted). Over hops only: when there is something to send, at once from either side, to any peer
    the directory does not call out of range (or heard within the 3 minutes); the yield rule of §4.2 decides.
-   Keys whose message 3 was never confirmed stay, to open only, after a timeout or a newer attempt; a packet that opens
-   under them makes them the session, and a new handshake follows to make sure.
+   Keys whose message 3 was never confirmed stay, to open only, after a timeout or a newer attempt, for 60 s from
+   then (set once, never moved by a packet), then they are zeroed; a packet that opens under them within that time
+   makes them the session, and a new handshake follows to make sure.
 7. **A peer that lost our session without our knowledge** (it restarted behind relays, or lost us while we still heard
    it) cannot tell us: an unreadable packet changes nothing. So a missed DELIVERY_ACK from a peer without a link of its
    own starts a handshake beside the session, at most once per minute. The session stays in use until it completes.
