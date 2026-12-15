@@ -4,6 +4,9 @@ Status values: **Accepted** (fixed decision of this phase, recorded with its alt
 (the developer decides; options, trade-offs and a recommendation are given), **Decided** (the developer
 answered during the architecture work).
 
+Numbers: the lead and the engineer agents of this repository use numbers below 050. Pull requests from the
+developer's other agents (Claude Duet) propose ADRs from 050 up, so two branches never take the same number.
+
 | ADR | Title | Status |
 |---|---|---|
 | [001](001-module-boundaries.md) | Module boundaries: transport, mesh, crypto, protocol, messaging, media, storage, UI | Accepted |
