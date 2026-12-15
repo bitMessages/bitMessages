@@ -99,8 +99,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C11 emergency wipe (Wipe.dc.html, Wipe-states): Close ("Close without erasing"), the delete_forever circle (the
- * error icon after a failed wipe), "Erase everything?" or "Wipe did not finish" and the body, then the 96 dp
+ * C11 emergency wipe (Wipe.dc.html, Wipe-states): Close ("Close without erasing"; not shown after a failed wipe,
+ * like Cancel, since only a new hold can end that screen), the delete_forever circle (the error icon after a failed
+ * wipe), "Erase everything?" or "Wipe did not finish" and the body, then the 96 dp
  * "Hold to erase" button in the error colour with the hold progress above it while it runs, and Cancel. The hold
  * is timed by the component: pressing calls [WipeComponent.onHoldStarted], lifting the finger (or leaving the
  * button) [WipeComponent.onHoldReleased]. One strong haptic when erasing starts; the corner morph is dropped
@@ -126,12 +127,15 @@ fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
         Column(Modifier.fillMaxSize()) {
             FloatingTopBar(
                 navigationIcon = {
-                    CircleIconButton(
-                        painter = painterResource(Res.drawable.ic_close),
-                        contentDescription = stringResource(Res.string.wipe_close),
-                        onClick = component::onCloseClicked,
-                        enabled = !erasing,
-                    )
+                    // After a failed step there is no way out but a new hold (WipeComponent.Model.canLeave).
+                    if (model.canLeave) {
+                        CircleIconButton(
+                            painter = painterResource(Res.drawable.ic_close),
+                            contentDescription = stringResource(Res.string.wipe_close),
+                            onClick = component::onCloseClicked,
+                            enabled = !erasing,
+                        )
+                    }
                 },
             )
             WipeMessage(
@@ -164,8 +168,10 @@ fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
                     onHoldStarted = component::onHoldStarted,
                     onHoldReleased = component::onHoldReleased,
                 )
-                TextButton(onClick = component::onCloseClicked, enabled = !erasing) {
-                    Text(stringResource(Res.string.common_cancel))
+                if (model.canLeave) {
+                    TextButton(onClick = component::onCloseClicked, enabled = !erasing) {
+                        Text(stringResource(Res.string.common_cancel))
+                    }
                 }
             }
         }

@@ -16,6 +16,11 @@ import kotlinx.coroutines.launch
  * C11 over [WipeService], which times the hold and runs the erase; this screen only reports press and release. Once
  * the erase has started the screen stays at [WipeComponent.State.Erasing] until the app restarts (Android) or the new
  * app state replaces it (iOS), so it never falls back to "Erase everything?" after a wipe.
+ *
+ * At [WipeComponent.State.Failed] the screen cannot be closed either, by Close, Cancel or back: the wipe marker is
+ * still there, so the next launch would finish the wipe with no hold and erase whatever was made in between, such as a
+ * new identity onboarded after a Close (review of PR 13, finding 5). The way out is to hold again; a wipe that keeps
+ * failing is retried at every launch.
  */
 internal class DefaultWipeComponent(
     componentContext: ComponentContext,
@@ -26,11 +31,14 @@ internal class DefaultWipeComponent(
     private val mutableModel = MutableValue(WipeComponent.Model(state(service.state.value), WipeService.HOLD_MILLIS))
     private var erased = false
 
+    /** A step has failed and the marker is left: true from the first Failed on, also while a new hold runs. */
+    private var unfinished = false
+
     override val model: Value<WipeComponent.Model> = mutableModel
 
     init {
         coroutineScope().launch { service.state.collect(::onState) }
-        // Back is Close; while erasing it is taken and ignored, so it cannot reach the screen underneath.
+        // Back is Close; while erasing or failed it is taken and ignored, so it cannot reach the screen underneath.
         backHandler.register(BackCallback(priority = BackCallback.PRIORITY_MAX) { onCloseClicked() })
         // A hold in progress ends with the screen (closed by the system back...) and when the app leaves the foreground.
         // Android keeps this component across a rotation or a theme change, so it is not destroyed then, but the
@@ -49,12 +57,13 @@ internal class DefaultWipeComponent(
     }
 
     override fun onCloseClicked() {
-        if (mutableModel.value.state == WipeComponent.State.Erasing) return
+        if (mutableModel.value.state == WipeComponent.State.Erasing || unfinished) return
         if (service.state.value is WipeState.Holding) service.holdReleased()
         onOutput(WipeComponent.Output.Close)
     }
 
     private fun onState(state: WipeState) {
+        if (state is WipeState.Failed) unfinished = true
         val wasErasing = mutableModel.value.state == WipeComponent.State.Erasing
         if (wasErasing && (state == WipeState.Idle || state == WipeState.Done)) {
             if (!erased) {
@@ -63,7 +72,7 @@ internal class DefaultWipeComponent(
             }
             return
         }
-        mutableModel.value = mutableModel.value.copy(state = state(state))
+        mutableModel.value = mutableModel.value.copy(state = state(state), canLeave = !unfinished)
     }
 
     private fun state(state: WipeState): WipeComponent.State = when (state) {

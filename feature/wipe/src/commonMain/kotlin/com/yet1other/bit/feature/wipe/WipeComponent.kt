@@ -6,7 +6,8 @@ import com.arkivanov.decompose.value.Value
 /**
  * C11 emergency wipe confirmation (design: Wipe, Wipe-states, Wipe-entry, Flow-wipe). Entry: Settings > Emergency
  * wipe, the Android static app shortcut and the iOS Home Screen quick action ("Emergency wipe"), which open this
- * screen directly; there is no wipe without the hold. Close (top bar) and Cancel leave without erasing.
+ * screen directly; there is no wipe without the hold. Close (top bar) and Cancel leave without erasing, except after
+ * a failed step: the wipe marker is left then, so the screen stays until a new hold finishes the wipe.
  *
  * Four frames: ready ("Erase everything?", "This erases all chats and your identity. You cannot undo this."),
  * holding (the "Hold to erase" button fills over 3 s, progress bar; releasing early erases nothing), error ("Wipe
@@ -27,13 +28,18 @@ interface WipeComponent {
     /** Released before the wipe started: nothing is erased. */
     fun onHoldReleased()
 
-    /** Close (top bar), Cancel or back: leaves without erasing. Ignored while [State.Erasing]. */
+    /** Close (top bar), Cancel or back: leaves without erasing. Ignored while [State.Erasing] or not [Model.canLeave]. */
     fun onCloseClicked()
 
     data class Model(
         val state: State,
         /** The hold time (3 s, approved); the screen-reader progress says "Erasing in 2 seconds". */
         val holdMillis: Long,
+        /**
+         * False once a step has failed (also during a new hold from there): Close and Cancel are not shown and back is
+         * ignored, because the next launch would finish the wipe with no hold over whatever was made after leaving.
+         */
+        val canLeave: Boolean = true,
     )
 
     sealed interface State {
@@ -46,7 +52,7 @@ interface WipeComponent {
         /** The hold completed and the data is being erased (under 3 s; not drawn: full bar, button disabled). */
         data object Erasing : State
 
-        /** "Wipe did not finish": hold again to finish (the next launch also resumes from the marker). */
+        /** "Wipe did not finish": hold again to finish (the next launch also resumes from the marker). No way out. */
         data object Failed : State
     }
 

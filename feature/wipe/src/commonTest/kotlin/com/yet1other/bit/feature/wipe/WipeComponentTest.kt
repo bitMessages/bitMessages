@@ -70,6 +70,33 @@ class WipeComponentTest {
     }
 
     @Test
+    fun after_a_failed_step_the_screen_cannot_be_left_only_held_again() {
+        // A resume at launch that failed opens the screen at Failed; the marker is still there.
+        service.state.value = WipeState.Failed(WipeStep.Files)
+        val wipe = component()
+        assertEquals(false, wipe.model.value.canLeave)
+
+        wipe.onCloseClicked()
+        assertEquals(emptyList(), outputs)
+
+        // A new hold from there: still no way out, and a Close does not end the hold either.
+        wipe.onHoldStarted()
+        service.state.value = WipeState.Holding(0.5f)
+        assertEquals(false, wipe.model.value.canLeave)
+        wipe.onCloseClicked()
+        assertEquals(emptyList(), outputs)
+        assertEquals(listOf("start"), service.calls)
+
+        // Released early: back at the error frame. Once a hold finishes the wipe, the screen reports Wiped.
+        wipe.onHoldReleased()
+        service.state.value = WipeState.Failed(WipeStep.Files)
+        assertEquals(WipeComponent.State.Failed, wipe.model.value.state)
+        service.state.value = WipeState.Erasing(WipeStep.Files)
+        service.state.value = WipeState.Idle
+        assertEquals(listOf<WipeComponent.Output>(WipeComponent.Output.Wiped), outputs)
+    }
+
+    @Test
     fun close_releases_a_hold_and_is_ignored_while_erasing() {
         val wipe = component()
         service.state.value = WipeState.Holding(0.2f)
