@@ -18,7 +18,9 @@ Status: **Draft** (2026-12-13, M3 step 3.5) · makes "Handshakes over several ho
    place of the oldest without a session or a pending handshake; if there is none, it is refused. Messages 2, 3 and
    transport packets never make an entry.
 5. **When a session ends.** When the peer directory says that the peer is out of range, not when its last link goes.
-   A session with a peer that the directory never reported ends after 3 minutes without a packet that opens.
+   A session with a peer that the directory does not show as reachable (never heard of, or heard and gone) ends 3
+   minutes after it was made, whatever traffic it carries: a phone that takes part announces itself within that time.
+   A session is never "nearby": that comes only from a Ready link to the peer.
 6. **When a handshake starts.** With a Ready link: as before (the lower `PeerId` at once, the other after 5 s). With a
    path over hops only: when there is something to send, at once from either side; the yield rule of §4.2 decides.
 7. **A peer that lost our session without our knowledge** (it restarted behind relays, or lost us while we still heard

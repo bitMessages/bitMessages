@@ -142,6 +142,9 @@ class DefaultMessaging(
 
     private val mutableMode = MutableStateFlow(RuntimeMode.Stopped)
     private val mutableNearby = MutableStateFlow<Set<PeerId>>(emptySet())
+
+    /** Peers with a session, near or over hops: a message to one of them goes out now. */
+    private val reachable = MutableStateFlow<Set<PeerId>>(emptySet())
     private val timeline = Timeline(clock)
     private val known = KnownPeers(chats)
     private val liveFeed = LiveFeed()
@@ -312,10 +315,12 @@ class DefaultMessaging(
                 // A peer that comes back is told a typing start again at once.
                 typingLock.withLock { (before - now).forEach(typingSent::remove) }
                 before = now
-                mutableNearby.value = now
+                reachable.value = now
                 delivery.offer(DeliveryEvent.Reachable(now))
             }
         }
+        // A session alone does not prove that the peer is near: it can be made over relays.
+        scope.launch { combine(session.established, mesh.neighbors) { all, near -> all intersect near }.collect { mutableNearby.value = it } }
         scope.launch { combine(inbox.typing, mutableNearby) { typing, near -> typing intersect near }.collect { mutableTyping.value = it } }
         scope.launch {
             mesh.hopAcks.collect {
@@ -358,7 +363,7 @@ class DefaultMessaging(
         val id = MessageId.of(random.next(MessageId.SIZE))
         val now = wall.nowEpochMs()
         val running = stack
-        val path = running != null && peer in mutableNearby.value
+        val path = running != null && peer in reachable.value
         messages.insertOutgoing(
             NewOutgoing(
                 messageId = id.toBytes(),

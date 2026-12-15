@@ -334,8 +334,11 @@ class ChatExtensionsSimTest {
             }
         }).also { it.start() }
         val b = SimNode("B", air, this, 110 * 31 + 2).also { it.start() }
-        awaitUntil("a session", maxMs = 60_000) { a.runtime.nearby.value.isNotEmpty() && b.runtime.nearby.value.isNotEmpty() }
+        awaitUntil("a session", maxMs = 60_000) {
+            listOf(a, b).all { it.runtime.diagnostics().sessions.handshakesCompleted > 0 } && b.runtime.nearby.value.isNotEmpty()
+        }
         advanceTimeBy(5_000)
+        assertEquals(emptySet(), a.runtime.nearby.value, "a session alone is not nearby: only a Ready link to the peer is")
 
         val before = a.runtime.diagnostics().mesh.packetsOut
         a.typing(a.chatWith(b), true)
