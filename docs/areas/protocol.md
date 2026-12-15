@@ -148,6 +148,12 @@
   ack stays at R). So the owed rows stay until a new session; an entry without the session's hop ack goes again after
   `ACK_TIMEOUT_MS`, at most `Inbox.UNCONFIRMED_RESENDS` = 2 times. A relay that loses packets in a sim: wrap R's
   `LinkManager.send` for `TrafficClass.Relay` (forwards do not use `sendAwaitingHopAck`).
+- ADR-030 amendment 2 item 8: after the 2 resends an owed DELIVERY_ACK or READ is done (`settle`, counter
+  `acksGivenUp`); the sender's next copy recovers it. `MessageDao.insertIncoming` writes the `pending_ack` row again for
+  a duplicate, so a mutant that only skips the in-memory ack survives; the sim needs no duplicate while the row is
+  there (drop A's copies at R too), and the killing mutant drops the duplicate's row and ack together.
+- Gradle's file watcher can miss an edit made right before the build: a mutant then runs as "UP-TO-DATE" and seems to
+  survive. Check that `compileAndroidMain` ran (`--console=plain`) before trusting a surviving mutant.
 - A sim peer reached only over relays must have been heard first (in range, then `setInRange(false)`): an unknown
   peer is OutOfRange and `send()` starts no handshake.
 
