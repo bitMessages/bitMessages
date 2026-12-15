@@ -383,6 +383,39 @@ class RelayTest {
         assertEquals(MeshSendResult.Backpressure, router.sendDirected(far, PacketType.NoiseTransport, ByteArray(4_096)))
     }
 
+    // --- via: the answer goes back on the link the request came in on ----------------------------------------
+
+    @Test
+    fun viaALinkGoesOnlyThereAlsoForAPeerThatIsNotItsNeighbor() = test {
+        val router = router()
+        val toFar = assertIs<MeshSendResult.Sent>(router.sendDirected(far, PacketType.NoiseHandshake, ByteArray(100), via = toBob))
+        assertEquals(listOf(toBob), toFar.links)
+        assertEquals(TrafficClass.Flooded, links.sent.single().cls)
+        val toCarolViaBob = assertIs<MeshSendResult.Sent>(router.sendDirected(carol, PacketType.NoiseTransport, ByteArray(100), via = toBob))
+        assertEquals(listOf(toBob), toCarolViaBob.links, "not on carol's own link")
+        assertEquals(emptyList(), links.awaitedAcks, "a relayed route: no 10 s watch")
+        router.sendDirected(bob, PacketType.NoiseTransport, ByteArray(100), via = toBob)
+        assertEquals(1, links.awaitedAcks.size, "bob himself acks it")
+        assertEquals(listOf(toBob, toBob, toBob), sentOn())
+    }
+
+    @Test
+    fun viaAGoneLinkIsNoRouteWithNoOtherLink() = test {
+        val router = router()
+        links.gone(toBob)
+        assertEquals(MeshSendResult.NoRoute, router.sendDirected(bob, PacketType.NoiseHandshake, ByteArray(100), via = toBob))
+        assertEquals(MeshSendResult.NoRoute, router.sendDirected(far, PacketType.NoiseTransport, ByteArray(4_096), via = toBob))
+        assertEquals(emptyList(), links.sent)
+    }
+
+    @Test
+    fun viaALinkFragmentsGoThereToo() = test {
+        val router = router()
+        val sent = assertIs<MeshSendResult.Sent>(router.sendDirected(far, PacketType.NoiseTransport, ByteArray(4_096), via = toCarol))
+        assertTrue(sent.packetIds.size > 1)
+        assertEquals(List(sent.packetIds.size) { toCarol }, sentOn())
+    }
+
     private companion object {
         const val NOW = 1_800_000_000_000L
     }
