@@ -66,9 +66,10 @@ class SessionManager(
     private val linkSender: LinkSender = LinkSender { to, type, payload, padded, via -> mesh.sendDirected(to, type, payload, padded, via) },
     /**
      * Spreads the repeats and retries by up to 25 % each way, so that phones that start together do not resend in step
-     * (review 3.5 finding 5). [NO_JITTER] = the exact times, for tests; [DefaultSessionLayerFactory] passes the CSPRNG.
+     * (review 3.5 finding 5). No default: [DefaultSessionLayerFactory] passes the app's CSPRNG; tests that need exact
+     * times pass zero bytes from test code (review 3.5 finding 13).
      */
-    private val random: RandomBytes = NO_JITTER,
+    private val random: RandomBytes,
 ) : SessionLayer {
 
     private val self = PeerId.of(identity.peerId)
@@ -412,7 +413,7 @@ class SessionManager(
         return result
     }
 
-    /** [ms] ± 25 %, uniform; the exact value for [NO_JITTER]. */
+    /** [ms] ± 25 %, uniform; exactly [ms] for zero bytes. */
     private fun spread(ms: Long): Long {
         val bytes = random.next(2)
         val offset = (bytes[0].toInt() shl 8) or (bytes[1].toInt() and 0xFF) // -32 768..32 767
@@ -796,9 +797,6 @@ class SessionManager(
 
         /** §4.2 */
         const val HANDSHAKE_TIMEOUT_MS = 20_000L
-
-        /** Zero bytes: [spread] keeps every time exact. */
-        val NO_JITTER = RandomBytes { ByteArray(it) }
         const val FALLBACK_MS = 5_000L
 
         /** ADR-030: message 1 again this long after the first time. */

@@ -161,7 +161,7 @@ class SimNode(
             scope: CoroutineScope,
             directory: PeerDirectory,
             known: (PeerId) -> Boolean,
-        ) = SessionManager(identity, mesh, scope, clock, ownCapabilities = capabilities, known = known, directory = directory)
+        ) = SessionManager(identity, mesh, scope, clock, ownCapabilities = capabilities, known = known, directory = directory, random = bytes)
     }
 
     private inner class SimRouters : MeshRouterFactory {
