@@ -67,7 +67,8 @@ Judged against its own merge base `3567a5b` (17 commits behind main). The merge 
 Ruslan confirmed AAC-LC `.m4a`, and the hold is lifted. Read from the diff: ccd569f, f8296b4, 348efa4 and cb3d28f. CI is
 green on Android and iOS. No local run.
 
-**Verdict: merge after one rebase step.** PR 13 merges first, so this PR adds the voice-drafts folders
+**Verdict: merge after one rebase step.** (Corrected the same day: Ruslan merged PR 11 first, so PR 13 added the
+voice-drafts folders instead, in 32c942e.) Originally: PR 13 merges first, so this PR adds the voice-drafts folders
 (`noBackupFilesDir/voice-drafts`, `Application Support/voice-drafts`) to the wipe's file list, with a line in
 `WipeStepsTest`, when it is brought up to main.
 

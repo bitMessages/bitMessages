@@ -147,3 +147,18 @@ Point 5 is accepted: C11 cannot be left after a failed step. PR 13 may be merged
   Если не получается, освободите место или удалите приложение."
 No text may say or suggest that deleting the app erases everything: on iOS, Keychain items survive an uninstall (see
 the ADR-039 amendment of the same day). Findings 6-9 are done before the combined device run.
+
+## Second re-review (2026-12-15, lead, head 6d72661)
+Read from the diff: 32c942e (voice drafts) and 6d72661 (text), and the merge ad246f4 of main with PR 11. CI is green on
+Android and iOS. No local run.
+
+**Verdict: merge, with Ruslan's OK.** Findings 6-8 stay open, to be done before the combined device run.
+1. **Finding 9 (voice drafts), fixed.** Android empties `noBackupFilesDir/voice-drafts` but keeps the folder that holds
+   the marker. iOS empties `Application Support/voice-drafts`, never Application Support itself. Both have tests.
+   Minor: the folder name is written twice, in `core:audio` (`AndroidDraftFolder.FOLDER`, `NativeDraftFolder.FOLDER`)
+   and in `shared/logic`. A rename on one side would make the wipe miss the drafts with no failing test. Follow-up: one
+   constant in `core:domain` (`VoiceFormat.DRAFTS_FOLDER`) that both use, because the iOS release does not link
+   `core:audio`.
+2. **The Failed text** is Ruslan's wording, in English and Russian. No text promises that deleting the app erases
+   everything.
+3. **The merge** keeps both `projects.core.wipe` and `projects.core.audio`, and the settings include both modules.
