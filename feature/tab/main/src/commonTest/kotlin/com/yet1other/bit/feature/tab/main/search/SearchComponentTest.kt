@@ -128,6 +128,24 @@ class SearchComponentTest {
         assertTrue(search.model.value.active)
     }
 
+    /** PR #7 review, minor 7: letting go folds the bar on from where the finger was, not from full width. */
+    @Test
+    fun aFinishedBackGestureKeepsItsProgressUntilSearchOpensAgain() {
+        val search = search()
+        search.onOpen()
+
+        back.startPredictiveBack(BackEvent(progress = 0f))
+        back.progressPredictiveBack(BackEvent(progress = 0.6f))
+        assertTrue(back.back())
+
+        assertFalse(search.model.value.active)
+        assertEquals(0.6f, search.backProgress.value)
+
+        search.onOpen()
+        assertEquals(0f, search.backProgress.value)
+        assertTrue(search.model.value.active)
+    }
+
     @Test
     fun systemBackClosesAnOpenSearchAndDropsTheQuery() {
         val search = search()

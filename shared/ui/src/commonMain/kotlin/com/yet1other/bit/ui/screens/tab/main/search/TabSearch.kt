@@ -1,5 +1,6 @@
 package com.yet1other.bit.ui.screens.tab.main.search
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,7 +25,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +85,21 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
+ * [SearchComponent.backProgress] for drawing: it follows the finger at once, and a cancelled gesture (the value
+ * dropping to 0) springs back on fast spatial instead of jumping.
+ */
+@Composable
+internal fun SearchComponent.rememberBackProgress(): State<Float> {
+    val raw by backProgress.subscribeAsState()
+    val motion = rememberAppMotion()
+    val shown = remember { Animatable(raw) }
+    LaunchedEffect(raw) {
+        if (raw == 0f) shown.animateTo(0f, motion.fastSpatial()) else shown.snapTo(raw)
+    }
+    return shown.asState()
+}
+
+/**
  * True where the tabs have no floating bar (the rail, N4): Chats and People then keep a search circle in their own
  * top row, which widens into the field in place. Provided by the tabs.
  */
@@ -108,7 +127,7 @@ internal fun SearchList(
     modifier: Modifier = Modifier,
 ) {
     val model by component.model.subscribeAsState()
-    val backProgress by component.backProgress.subscribeAsState()
+    val backProgress by component.rememberBackProgress()
     val origin = component.origin
     Box(modifier.graphicsLayer { alpha = 1f - BackFade * backProgress }) {
         LazyColumn(
@@ -310,7 +329,7 @@ private fun ResultCount(model: SearchComponent.Model) {
 @Composable
 internal fun TopRowSearch(component: SearchComponent, modifier: Modifier = Modifier) {
     val model by component.model.subscribeAsState()
-    val backProgress by component.backProgress.subscribeAsState()
+    val backProgress by component.rememberBackProgress()
     val motion = rememberAppMotion()
     val placeholder = searchPlaceholder(component.origin)
     val open by animateFloatAsState(if (model.active) 1f else 0f, motion.defaultSpatial())

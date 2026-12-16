@@ -17,7 +17,11 @@ interface SearchComponent {
 
     val model: Value<Model>
 
-    /** Predictive back while open: 0 at rest, up to 1 while the gesture is held (the bar runs its open motion back). */
+    /**
+     * Predictive back while open: 0 at rest, up to 1 while the gesture is held (the bar runs its open motion back).
+     * A finished gesture leaves it where the finger let go while the bar folds; it is 0 again on [onOpen]. A
+     * cancelled one drops to 0, and the UI springs to it.
+     */
     val backProgress: Value<Float>
 
     /** The search button in the bar. */
