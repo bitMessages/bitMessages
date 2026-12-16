@@ -1,20 +1,16 @@
 package com.yet1other.bit
 
 import com.arkivanov.decompose.DefaultComponentContext
-import com.arkivanov.decompose.value.MutableValue
-import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.Lifecycle
-import com.arkivanov.essenty.lifecycle.LifecycleRegistry
-import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.yet1other.bit.database.driver.nativeDatabaseDriverFactory
 import com.yet1other.bit.database.driver.nativeDatabaseVersionCheck
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.di.createNativeAppGraph
 import com.yet1other.bit.domain.device.BluetoothAccess
-import com.yet1other.bit.feature.root.RootComponent
-import com.yet1other.bit.feature.wipe.WipeComponent
+import com.yet1other.bit.feature.root.launch.LaunchComponent
+import com.yet1other.bit.feature.root.launch.launchComponent
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.SecretStore
 import com.yet1other.bit.vault.nativeSecretStore
@@ -32,19 +28,19 @@ import kotlinx.coroutines.SupervisorJob
 import platform.Foundation.NSCoder
 
 /**
- * The graph, the root component and its saved state for an Apple app. The platform entry point passes the
+ * The graph, the top of the component tree and its saved state for an Apple app. The platform entry point passes the
  * app's [lifecycle] (iOS: `ApplicationLifecycle()`), how to make its [radio] and [bluetooth], calls [start] at launch,
- * forwards the system's state restoration to [saveState] / [restoreState] and renders [screen] once the UI is
+ * forwards the system's state restoration to [saveState] / [restoreState] and renders [launch] once the UI is
  * created. The UI drives [backDispatcher] with its back gesture; Apple platforms have no system back of their own.
  *
  * An unfinished emergency wipe is finished first (architecture §7.5), then the database check runs (package A). When
  * the wipe fails again, or the file was saved by a newer build, no graph, radio or Bluetooth access is made, [start],
- * [openUrl] and [openWipe] do nothing, and [screen] is only the one screen that says so. From the unfinished wipe a hold
- * that finishes it leads on as any wipe does.
+ * [openUrl] and [openWipe] do nothing, and [launch] shows only the one screen that says so. From the unfinished wipe a
+ * hold that finishes it leads on as any wipe does.
  *
  * After a wipe the app does not quit (Apple forbids it, and App Review rejects apps that do): the radio of the old
  * graph is switched off and its database sealed before the files go, a new graph is built over the same secret store,
- * and [screen] changes to a new root on C1. The old graph's mesh runtime and repositories stay in memory until the
+ * and [launch] shows a new root on C1. The old graph's mesh runtime and repositories stay in memory until the
  * process ends, cut off from the radio and from every database file, the new `app.db` included: a call they make
  * ends with a cancellation (review of PR 13, finding 1). Interim until `MeshRuntime.stop()` exists.
  */
@@ -67,14 +63,19 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
     private val graph: AppGraph? get() = (start as? AppStart.Ready)?.graph
     private var debugLinks: (String) -> Unit = graph?.let(BuildMode::debugLinks) ?: {}
     private var stateKeeper = StateKeeperDispatcher(savedState = null)
-    private var screenLifecycle: LifecycleRegistry? = null
 
     val backDispatcher: BackDispatcher = BackDispatcher()
 
-    /** What is on screen: one root per graph, a new one after an emergency wipe; or the one screen of a launch without. */
-    val screen: Value<AppScreen> get() = screens
-
-    private val screens: MutableValue<AppScreen> by lazy { MutableValue(newScreen()) }
+    /**
+     * The top of the component tree: it picks the screen for [start] and, after an emergency wipe, a new root. Made
+     * on first use, after any [restoreState].
+     */
+    val launch: LaunchComponent by lazy {
+        launchComponent(
+            DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper, backHandler = backDispatcher),
+            start.launch,
+        )
+    }
 
     /** Reads the identity; the mesh starts once it exists and Bluetooth is allowed (foreground only until M8). */
     fun start() {
@@ -85,9 +86,7 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
     fun openUrl(url: String) = debugLinks(url)
 
     /** The Home Screen quick action "Emergency wipe": C11 (architecture §7.4). Already there after a failed resume. */
-    fun openWipe() {
-        (screen.value as? AppScreen.Main)?.root?.openWipe()
-    }
+    fun openWipe() = launch.openWipe()
 
     fun saveState(coder: NSCoder) = save(coder, stateKeeper.save())
 
@@ -104,23 +103,6 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
         wipe = wipe,
     ).also { keep.attach(it.savedRestore) }
 
-    /** A screen whose component has a lifecycle of its own that follows the app's, so a wipe can destroy it alone. */
-    private fun newScreen(): AppScreen = when (val start = start) {
-        is AppStart.Ready -> AppScreen.Main(
-            start.graph.rootComponentFactory(
-                DefaultComponentContext(lifecycle = newLifecycle(), stateKeeper = stateKeeper, backHandler = backDispatcher),
-            ),
-        )
-        // Not on backDispatcher: C11 takes every back, and the next root's back must not meet it there.
-        is AppStart.WipeUnfinished -> AppScreen.WipeUnfinished(start.wipe(DefaultComponentContext(newLifecycle())) {})
-        AppStart.DatabaseNewer -> AppScreen.DatabaseNewer
-    }
-
-    private fun newLifecycle() = LifecycleRegistry().also {
-        lifecycle.subscribe(it)
-        screenLifecycle = it
-    }
-
     /**
      * After a finished wipe (main thread): a new graph over a new radio generation and a new database gate, and a new
      * root on C1. The old graph's radio was fenced and its database sealed in the wipe's first step.
@@ -131,23 +113,9 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
         val fresh = newGraph()
         start = AppStart.Ready(fresh)
         debugLinks = BuildMode.debugLinks(fresh)
-        stateKeeper = StateKeeperDispatcher(savedState = null)
-        val old = screenLifecycle
-        screens.value = newScreen()
-        old?.let {
-            lifecycle.unsubscribe(it)
-            it.destroy()
-        }
+        // The old root is destroyed with its saved state; the new one starts on C1.
+        launch.showApp(fresh.rootComponentFactory)
         fresh.identityRepository
     }
 }
 
-/** What an Apple app shows (see [AppStart]). */
-sealed interface AppScreen {
-    class Main(val root: RootComponent) : AppScreen
-
-    /** Only C11's failed state, until a hold finishes the wipe. */
-    class WipeUnfinished(val wipe: WipeComponent) : AppScreen
-
-    data object DatabaseNewer : AppScreen
-}
