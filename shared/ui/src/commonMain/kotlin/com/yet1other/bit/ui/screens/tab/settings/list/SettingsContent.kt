@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.tab.settings.list.PreviewSettingsComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
@@ -77,6 +78,8 @@ import com.yet1other.bit.resources.settings_edit_label
 import com.yet1other.bit.resources.settings_fingerprint_closed_label
 import com.yet1other.bit.resources.settings_fingerprint_open_label
 import com.yet1other.bit.resources.settings_history_short
+import com.yet1other.bit.resources.settings_live_short_clear
+import com.yet1other.bit.resources.settings_live_short_day
 import com.yet1other.bit.resources.settings_my_qr
 import com.yet1other.bit.resources.settings_network
 import com.yet1other.bit.resources.settings_network_summary_both
@@ -172,7 +175,7 @@ internal fun SettingsContent(
                             row = row,
                             index = index,
                             count = model.rows.size,
-                            selected = row is SettingsRow.About && selected == SettingsComponent.Page.About,
+                            selected = selected != null && row.page == selected,
                             component = component,
                         )
                     }
@@ -408,13 +411,7 @@ private fun SettingsRowItem(
             modifier = rowModifier,
             selected = selected,
             leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_forum)) },
-            supportingContent = {
-                val days = row.groupHistory.days
-                Text(
-                    pluralStringResource(Res.plurals.settings_history_short, days, days) + Separator +
-                        stringResource(Res.string.settings_outbox_short, row.outboxPeriod.hours),
-                )
-            },
+            supportingContent = { Text(chatsAndMediaSummary(row)) },
             trailingContent = chevron,
         )
 
@@ -496,6 +493,31 @@ private fun NetworkRow(
 }
 
 private const val Separator = " · "
+
+/** The subpage a row opens, so the row shows as selected while that page is open beside the list. */
+private val SettingsRow.page: SettingsComponent.Page?
+    get() = when (this) {
+        is SettingsRow.Privacy -> SettingsComponent.Page.Privacy
+        is SettingsRow.ChatsAndMedia -> SettingsComponent.Page.ChatsAndMedia
+        is SettingsRow.About -> SettingsComponent.Page.About
+        is SettingsRow.Notifications, is SettingsRow.Network, is SettingsRow.Appearance -> null
+    }
+
+/** "History 7 days · Outbox 72 h"; while neither exists, the Live area history alone. */
+@Composable
+private fun chatsAndMediaSummary(row: SettingsRow.ChatsAndMedia): String {
+    val parts = listOfNotNull(
+        row.groupHistory?.days?.let { pluralStringResource(Res.plurals.settings_history_short, it, it) },
+        row.outboxPeriod?.hours?.let { stringResource(Res.string.settings_outbox_short, it) },
+    )
+    if (parts.isNotEmpty()) return parts.joinToString(Separator)
+    return stringResource(
+        when (row.liveHistory) {
+            LiveHistory.ClearOnLeave -> Res.string.settings_live_short_clear
+            LiveHistory.OneDay -> Res.string.settings_live_short_day
+        },
+    )
+}
 
 /** "Read receipts on · 1 blocked · 2 verified"; a zero count is left out. */
 @Composable

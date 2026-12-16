@@ -7,6 +7,7 @@ import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.identity.MyIdentity
 import com.yet1other.bit.domain.settings.AboutInfo
+import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
@@ -51,6 +52,10 @@ class SettingsStoreTest {
         override val typingIndicator = MutableStateFlow(true)
         override suspend fun setTypingIndicator(on: Boolean) {
             typingIndicator.value = on
+        }
+        override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
+        override suspend fun setLiveHistory(history: LiveHistory) {
+            liveHistory.value = history
         }
         override val about = AboutInfo("1.0", 1)
     }
@@ -108,6 +113,11 @@ class SettingsStoreTest {
         assertEquals(
             listOf(
                 SettingsComponent.Row.Privacy(readReceipts = true, blocked = 0, verified = 0),
+                SettingsComponent.Row.ChatsAndMedia(
+                    groupHistory = null,
+                    outboxPeriod = null,
+                    liveHistory = LiveHistory.ClearOnLeave,
+                ),
                 SettingsComponent.Row.Appearance(ThemeMode.System),
                 SettingsComponent.Row.About("1.0"),
             ),
@@ -117,6 +127,15 @@ class SettingsStoreTest {
         assertEquals(
             SettingsComponent.Row.Privacy(readReceipts = false, blocked = 0, verified = 0),
             store.state.toModel(settings.about).rows.first(),
+        )
+        settings.liveHistory.value = LiveHistory.OneDay
+        assertEquals(
+            SettingsComponent.Row.ChatsAndMedia(
+                groupHistory = null,
+                outboxPeriod = null,
+                liveHistory = LiveHistory.OneDay,
+            ),
+            store.state.toModel(settings.about).rows[1],
         )
         assertEquals(true, model.canEmergencyWipe)
         assertEquals(false, model.canEditPhoto)

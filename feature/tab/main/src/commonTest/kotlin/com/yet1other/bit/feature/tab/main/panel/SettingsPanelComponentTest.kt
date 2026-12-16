@@ -9,6 +9,8 @@ import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
 import com.yet1other.bit.feature.tab.settings.page.about.PreviewAboutComponent
 import com.yet1other.bit.feature.tab.settings.list.PreviewSettingsComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
+import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
+import com.yet1other.bit.feature.tab.settings.page.chats.PreviewChatsAndMediaComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PreviewPrivacyComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 import kotlin.test.Test
@@ -23,12 +25,14 @@ class SettingsPanelComponentTest {
     private var settingsOutput: ((SettingsComponent.Output) -> Unit)? = null
     private var aboutBack: (() -> Unit)? = null
     private var privacyOutput: ((PrivacyComponent.Output) -> Unit)? = null
+    private var chatsAndMediaOutput: ((ChatsAndMediaComponent.Output) -> Unit)? = null
     private val panelOutputs = mutableListOf<SettingsPanelComponent.Output>()
 
     private fun panel(): SettingsPanelComponent =
         DefaultSettingsPanelComponentFactory(
             settings = { _, onOutput -> settingsOutput = onOutput; PreviewSettingsComponent() },
             privacy = { _, onOutput -> privacyOutput = onOutput; PreviewPrivacyComponent() },
+            chatsAndMedia = { _, onOutput -> chatsAndMediaOutput = onOutput; PreviewChatsAndMediaComponent() },
             about = { _, onBack -> aboutBack = onBack; PreviewAboutComponent() },
         )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, backHandler = back)) { panelOutputs += it }
 
@@ -59,6 +63,19 @@ class SettingsPanelComponentTest {
         assertEquals(SettingsComponent.Page.Privacy, details.page)
 
         privacyOutput!!(PrivacyComponent.Output.Back)
+        assertNull(panel.panels.value.details)
+    }
+
+    @Test
+    fun chatsAndMediaOpensAsTheDetailsAndItsBackClosesIt() {
+        val panel = panel()
+        settingsOutput!!(SettingsComponent.Output.OpenPage(SettingsComponent.Page.ChatsAndMedia))
+
+        val details = panel.panels.value.details?.instance
+        assertIs<SettingsPanelComponent.Details.ChatsAndMedia>(details)
+        assertEquals(SettingsComponent.Page.ChatsAndMedia, details.page)
+
+        chatsAndMediaOutput!!(ChatsAndMediaComponent.Output.Back)
         assertNull(panel.panels.value.details)
     }
 

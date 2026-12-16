@@ -7,9 +7,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent.AutoDownload
-import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent.LiveHistory
 import com.yet1other.bit.feature.tab.settings.page.chats.PreviewChatsAndMediaComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
@@ -49,8 +49,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * C10 Chats and media: History (Group history, Live area history) and Delivery (Outbox period, Auto-download media).
- * Each row shows its value and opens a choice dialog (no chevron). [showBack]: false when the page sits beside the
- * settings list.
+ * Each row shows its value and opens a choice dialog (no chevron); a row whose Model field is null is not shown, nor a
+ * section left empty. [showBack]: false when the page sits beside the settings list.
  */
 @Composable
 internal fun ChatsAndMediaContent(
@@ -66,21 +66,25 @@ internal fun ChatsAndMediaContent(
         onBack = if (showBack) component::onBackClicked else null,
         modifier = modifier,
     ) {
+        val groupHistory = model.groupHistory
+        val historyCount = if (groupHistory != null) 2 else 1
         GroupedListSection(header = stringResource(Res.string.settings_history_header)) {
+            if (groupHistory != null) {
+                GroupedListItem(
+                    index = 0,
+                    count = historyCount,
+                    onClick = component::onGroupHistoryClicked,
+                    modifier = rowModifier,
+                    leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_history)) },
+                    supportingContent = {
+                        val days = groupHistory.days
+                        Text(pluralStringResource(Res.plurals.settings_keep_days, days, days))
+                    },
+                ) { Text(stringResource(Res.string.settings_group_history)) }
+            }
             GroupedListItem(
-                index = 0,
-                count = 2,
-                onClick = component::onGroupHistoryClicked,
-                modifier = rowModifier,
-                leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_history)) },
-                supportingContent = {
-                    val days = model.groupHistory.days
-                    Text(pluralStringResource(Res.plurals.settings_keep_days, days, days))
-                },
-            ) { Text(stringResource(Res.string.settings_group_history)) }
-            GroupedListItem(
-                index = 1,
-                count = 2,
+                index = historyCount - 1,
+                count = historyCount,
                 onClick = component::onLiveHistoryClicked,
                 modifier = rowModifier,
                 leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_public)) },
@@ -88,33 +92,44 @@ internal fun ChatsAndMediaContent(
             ) { Text(stringResource(Res.string.settings_live_history)) }
         }
 
-        GroupedListSection(header = stringResource(Res.string.settings_delivery_header)) {
-            GroupedListItem(
-                index = 0,
-                count = 2,
-                onClick = component::onOutboxPeriodClicked,
-                modifier = rowModifier,
-                leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_outbox)) },
-                supportingContent = { Text(stringResource(Res.string.settings_outbox_summary, model.outboxPeriod.hours)) },
-            ) { Text(stringResource(Res.string.settings_outbox_period)) }
-            GroupedListItem(
-                index = 1,
-                count = 2,
-                onClick = component::onAutoDownloadClicked,
-                modifier = rowModifier,
-                leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_download)) },
-                supportingContent = {
-                    Text(
-                        stringResource(
-                            when (model.autoDownload) {
-                                AutoDownload.PhotosAndFiles -> Res.string.settings_auto_all_summary
-                                AutoDownload.PhotosOnly -> Res.string.settings_auto_photos_summary
-                                AutoDownload.Never -> Res.string.settings_auto_never
-                            },
-                        ),
-                    )
-                },
-            ) { Text(stringResource(Res.string.settings_auto_download)) }
+        val outboxPeriod = model.outboxPeriod
+        val autoDownload = model.autoDownload
+        val deliveryCount = listOfNotNull(outboxPeriod, autoDownload).size
+        if (deliveryCount > 0) {
+            GroupedListSection(header = stringResource(Res.string.settings_delivery_header)) {
+                if (outboxPeriod != null) {
+                    GroupedListItem(
+                        index = 0,
+                        count = deliveryCount,
+                        onClick = component::onOutboxPeriodClicked,
+                        modifier = rowModifier,
+                        leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_outbox)) },
+                        supportingContent = {
+                            Text(stringResource(Res.string.settings_outbox_summary, outboxPeriod.hours))
+                        },
+                    ) { Text(stringResource(Res.string.settings_outbox_period)) }
+                }
+                if (autoDownload != null) {
+                    GroupedListItem(
+                        index = deliveryCount - 1,
+                        count = deliveryCount,
+                        onClick = component::onAutoDownloadClicked,
+                        modifier = rowModifier,
+                        leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_download)) },
+                        supportingContent = {
+                            Text(
+                                stringResource(
+                                    when (autoDownload) {
+                                        AutoDownload.PhotosAndFiles -> Res.string.settings_auto_all_summary
+                                        AutoDownload.PhotosOnly -> Res.string.settings_auto_photos_summary
+                                        AutoDownload.Never -> Res.string.settings_auto_never
+                                    },
+                                ),
+                            )
+                        },
+                    ) { Text(stringResource(Res.string.settings_auto_download)) }
+                }
+            }
         }
     }
 
@@ -183,5 +198,14 @@ private fun ChatsAndMediaDarkPreview() {
 private fun ChatsAndMediaOutboxDialogPreview() {
     AppTheme(darkTheme = false) {
         ChatsAndMediaContent(PreviewChatsAndMediaComponent(dialog = PreviewChatsAndMediaComponent.DialogKind.OutboxPeriod))
+    }
+}
+
+/** What the app shows today: only the Live area history. */
+@Preview
+@Composable
+private fun ChatsAndMediaLiveOnlyPreview() {
+    AppTheme(darkTheme = false) {
+        ChatsAndMediaContent(PreviewChatsAndMediaComponent(model = PreviewChatsAndMediaComponent.LiveOnly))
     }
 }

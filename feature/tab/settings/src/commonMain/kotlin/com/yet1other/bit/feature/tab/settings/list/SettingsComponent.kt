@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.tab.settings.list
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.tab.settings.dialog.nickname.EditNicknameComponent
 import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent
@@ -16,9 +17,9 @@ import kotlinx.serialization.Serializable
  * phone" note, one group of rows ([Model.rows]) and Emergency wipe in a group of its own.
  *
  * A row is in [Model.rows] only when its page or dialog exists: the Default has Privacy and security (page: read
- * receipts and typing), Appearance (Theme dialog) and About (page). Notifications, Network and Chats and media have
- * contract and Preview pages (page/notifications, page/network, page/chats) and join with their milestones; Emergency wipe opens
- * C11 (feature:wipe, M9). [PreviewSettingsComponent] draws every row.
+ * receipts and typing), Chats and media (page: the Live area history), Appearance (Theme dialog) and About (page).
+ * Notifications and Network have contract and Preview pages (page/notifications, page/network) and join with their
+ * milestones; Emergency wipe opens C11 (feature:wipe, M9). [PreviewSettingsComponent] draws every row.
  *
  * Dialogs live in [dialogSlot], the photo sheet in [sheetSlot]. A subpage ([Page]) leaves through
  * [Output.OpenPage]; the parent shows it over the list on a phone and beside it on a wide window.
@@ -61,7 +62,7 @@ interface SettingsComponent {
 
     /** The settings subpages that have a Default. */
     @Serializable
-    enum class Page { Privacy, About }
+    enum class Page { Privacy, ChatsAndMedia, About }
 
     data class Model(
         val nickname: String,
@@ -97,10 +98,14 @@ interface SettingsComponent {
         /** "Bluetooth mesh and fast transfer on · 2 paired", or the warning "Bluetooth is off". */
         data class Network(val bluetoothOn: Boolean, val fastTransfer: Boolean, val paired: Int) : Row
 
-        /** "History 7 days · Outbox 72 h". */
+        /**
+         * "History 7 days · Outbox 72 h" once groups and the Outbox period exist; until then (null) the line names the
+         * Live area history, "Live area cleared when you leave".
+         */
         data class ChatsAndMedia(
-            val groupHistory: ChatsAndMediaComponent.GroupHistory,
-            val outboxPeriod: ChatsAndMediaComponent.OutboxPeriod,
+            val groupHistory: ChatsAndMediaComponent.GroupHistory?,
+            val outboxPeriod: ChatsAndMediaComponent.OutboxPeriod?,
+            val liveHistory: LiveHistory,
         ) : Row
 
         /** "Same as system". */

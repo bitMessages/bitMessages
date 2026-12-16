@@ -12,6 +12,7 @@ import com.yet1other.bit.domain.live.LiveAuthor
 import com.yet1other.bit.domain.live.LiveEntry
 import com.yet1other.bit.domain.live.LiveSendResult
 import com.yet1other.bit.domain.live.PeerKey
+import com.yet1other.bit.domain.settings.LiveHistory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first

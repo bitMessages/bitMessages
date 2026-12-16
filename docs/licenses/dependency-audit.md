@@ -31,6 +31,7 @@ Result: **no blocking (GPL-family) code, and nothing named "Bada" exists in the 
 | 12 | Build-only plugins: AGP `com.android.tools.build:gradle` 9.5.3, Kotlin Gradle plugin 2.5.0 (+ serialization and compose compiler plugins), `org.jetbrains.compose` 1.13.0, Metro `dev.zacsweers.metro` 1.6.0 (gradle-plugin + compiler), SQLDelight gradle plugin 2.4.1, foojay-resolver-convention 1.0.0, Gradle wrapper jar | | Apache-2.0 | **No (build only)** | Not distributed; compatible | |
 | 13 | Test-only: `kotlin-test`, `kotlin-test-annotations-common`, `kotlinx-coroutines-test` 1.11.0, Turbine 1.2.1 | | Apache-2.0 | **No (test only)** | Not distributed | |
 | 14 | Test-only: `kotlin-test-junit` 2.5.0 → `junit:junit` 4.13.2 (EPL-1.0) → `hamcrest-core` 1.3 (BSD-3, POM has none) | | EPL-1.0 / BSD-3 | **No (test only)** | Not distributed | EPL-1.0 is GPL-incompatible, but it is never linked into or shipped with the app, so it does not matter. |
+| 15 | Copied source: `shared/ui/src/commonMain/kotlin/com/yet1other/bit/ui/common/AppNavigationSuiteScaffold.kt`, adapted from `NavigationSuiteScaffold.kt` in `org.jetbrains.compose.material3:material3-adaptive-navigation-suite` 1.13.0 (on Android `androidx.compose.material3:material3-adaptive-navigation-suite` 1.5.0) | 1.13.0 | Apache-2.0 (Copyright 2023 The Android Open Source Project) | Yes | Compatible | Added after this audit (PR #7). The file keeps the Apache-2.0 header and states what changed, as Apache-2.0 §4(b) asks. Keep it in the app's open-source notices with the library itself. |
 
 ### The libraries you asked about
 
@@ -126,6 +127,7 @@ The only matches are false positives: the substring `2bada2db` in a commit hash 
 
 - `core/resources/src/commonMain/composeResources/drawable/*.xml`: 122 Material Symbols / Material Icons vectors, Apache-2.0, provenance noted per file.
 - `composeResources/values*/strings*.xml`: project text.
+- `shared/ui/.../ui/common/AppNavigationSuiteScaffold.kt`: source adapted from Compose Material 3's `NavigationSuiteScaffold.kt` (`material3-adaptive-navigation-suite` 1.13.0), Apache-2.0, original header kept with a note of the changes (see §1 #15).
 - Fonts: none vendored. There are no `.ttf`, `.otf` or `.woff` files and no `FontFamily(...)` from resources. The app uses system fonts.
 - Emoji: `EmojiCatalog.kt` on `origin/feat/chat-protocol-extensions` (see §1 #9). It holds Unicode code points and Unicode character names. No emoji image or font is bundled.
 - `app/androidApp/src/main/res`: the default launcher icon (placeholder, see §1 #1).
