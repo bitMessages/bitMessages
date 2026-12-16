@@ -73,12 +73,7 @@ internal class DefaultChatsPanelComponent(
 
     private fun onSearchOutput(output: SearchComponent.Output) {
         when (output) {
-            is SearchComponent.Output.OpenChat -> {
-                // One pane: search closes under the chat, so back from the chat lands on the list. Two panes: the
-                // chat opens beside the results, which stay.
-                if (panels.value.mode == ChildPanelsMode.SINGLE) search.onCloseClicked()
-                openChat(output.id)
-            }
+            is SearchComponent.Output.OpenChat -> openChat(output.id)
             is SearchComponent.Output.OpenPerson -> Unit
         }
     }
@@ -114,7 +109,15 @@ internal class DefaultChatsPanelComponent(
     override fun onBackClicked() =
         navigate { if (it.extra != null) it.copy(extra = null) else it.copy(details = null) }
 
-    override fun openChat(id: ChatId) = navigate { it.copy(details = DetailsConfig.Chat(id.value), extra = null) }
+    /**
+     * One pane: an open search closes under the chat, so it does not keep focus and the keyboard behind it, and back
+     * from the chat lands on the list. Two panes: the chat opens beside the results, which stay. Every way in takes
+     * this path: a search result, a row, another tab, later a notification.
+     */
+    override fun openChat(id: ChatId) {
+        if (panels.value.mode == ChildPanelsMode.SINGLE) search.onCloseClicked()
+        navigate { it.copy(details = DetailsConfig.Chat(id.value), extra = null) }
+    }
 
     override fun openLiveArea() = navigate { it.copy(details = DetailsConfig.Live, extra = null) }
 
