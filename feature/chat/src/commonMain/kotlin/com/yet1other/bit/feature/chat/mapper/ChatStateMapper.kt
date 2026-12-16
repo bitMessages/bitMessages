@@ -137,7 +137,7 @@ private fun itemsOf(
             items += Item.Message(
                 key = message.key,
                 mine = true,
-                body = Body.Text(message.text, bigEmoji = if (message.forwardedFrom == null) EmojiText.bigEmojiCount(message.text) else 0),
+                body = Body.Text(message.text, bigEmoji = if (message.forwardedFrom == null) EmojiText.bigEmoji(message.text) else emptyList()),
                 time = clockOf(at),
                 status = null,
                 selected = message.key in selection,
@@ -152,7 +152,7 @@ private fun itemsOf(
         items += Item.Message(
             key = message.key,
             mine = message.mine,
-            body = Body.Text(message.text, bigEmoji = if (quote == null) EmojiText.bigEmojiCount(message.text) else 0),
+            body = Body.Text(message.text, bigEmoji = if (quote == null) EmojiText.bigEmoji(message.text) else emptyList()),
             time = clockOf(at),
             status = if (message.mine) message.status?.toStatus() else null,
             // Under the last of a run of queued messages (Chat.dc.html "out-of-range", "no-peers").

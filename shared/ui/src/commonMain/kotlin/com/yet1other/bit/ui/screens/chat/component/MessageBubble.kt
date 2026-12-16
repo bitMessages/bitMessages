@@ -104,7 +104,7 @@ internal fun MessageBubble(
     val shape = BubbleDefaults.shape(mine, joined)
     when {
         body is Body.Album -> AlbumGrid(body, mine, time, status, shape, modifier)
-        body is Body.Text && body.bigEmoji > 0 && header == null -> BigEmoji(body, mine, time, status, modifier)
+        body is Body.Text && body.bigEmoji.isNotEmpty() && header == null -> BigEmoji(body, mine, time, status, modifier)
         else -> Column(
             modifier = modifier
                 .widthIn(max = if (body is Body.Voice) BubbleDefaults.VoiceWidth else BubbleDefaults.MaxWidth)

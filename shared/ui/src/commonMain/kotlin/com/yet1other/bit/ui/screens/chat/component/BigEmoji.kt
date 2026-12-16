@@ -35,7 +35,7 @@ import com.yet1other.bit.resources.AppTheme
  */
 @Composable
 internal fun BigEmoji(body: Body.Text, mine: Boolean, time: String, status: MessageStatus?, modifier: Modifier = Modifier) {
-    val size = bigEmojiSize(body.bigEmoji)
+    val size = bigEmojiSize(body.bigEmoji.size)
     Column(
         modifier = modifier.padding(vertical = 2.dp),
         horizontalAlignment = if (mine) Alignment.End else Alignment.Start,
@@ -51,7 +51,7 @@ internal fun BigEmoji(body: Body.Text, mine: Boolean, time: String, status: Mess
             )
         }
         val hidden = Modifier.clearAndSetSemantics { }
-        if (body.bigEmoji == 1) AnimatedEmoji(text, size, hidden, still) else Box(hidden) { still() }
+        if (body.bigEmoji.size == 1) AnimatedEmoji(text, size, hidden, still) else Box(hidden) { still() }
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
             BubbleTimeRow(
                 time = time,
@@ -85,9 +85,9 @@ private fun BigEmojiPreview() {
     AppTheme {
         Surface {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                BigEmoji(Body.Text("👍🏽", bigEmoji = 1), mine = true, time = "14:05", status = MessageStatus.Read)
-                BigEmoji(Body.Text("🔥🔥", bigEmoji = 2), mine = false, time = "14:06", status = null)
-                BigEmoji(Body.Text("🇬🇪😂🎉", bigEmoji = 3), mine = true, time = "14:07", status = MessageStatus.Sent)
+                BigEmoji(Body.Text("👍🏽", listOf("👍🏽")), mine = true, time = "14:05", status = MessageStatus.Read)
+                BigEmoji(Body.Text("🔥🔥", listOf("🔥", "🔥")), mine = false, time = "14:06", status = null)
+                BigEmoji(Body.Text("🇬🇪😂🎉", listOf("🇬🇪", "😂", "🎉")), mine = true, time = "14:07", status = MessageStatus.Sent)
             }
         }
     }

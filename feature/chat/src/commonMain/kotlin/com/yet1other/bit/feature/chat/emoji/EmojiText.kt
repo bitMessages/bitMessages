@@ -1,5 +1,7 @@
 package com.yet1other.bit.feature.chat.emoji
 
+import com.yet1other.bit.domain.chat.ReactionEmoji
+
 /**
  * Emoji in a message's text, counted the way a person sees them: one skin-toned hand, one family joined with ZWJ,
  * one flag or one keycap is one emoji (one grapheme cluster), whatever its length in UTF-16.
@@ -18,28 +20,33 @@ internal object EmojiText {
     const val MAX_BIG = 3
 
     /**
-     * How many emoji [text] holds when it holds nothing else (spaces and line breaks between them are allowed), or 0
-     * when it holds any other character or no emoji at all.
+     * The emoji of [text], one string each, when it is one to [MAX_BIG] emoji alone; empty for any other text. Spaces
+     * between them are dropped. A line break means no big emoji: a peer could otherwise make one row of any height.
+     *
+     * A peer chose this text, so each emoji must also pass [ReactionEmoji], as a reaction does: a sequence Unicode
+     * recommends, at most 35 bytes, with no hidden tag characters.
      */
-    fun emojiOnlyCount(text: String): Int {
+    fun bigEmoji(text: String): List<String> {
         val points = codePoints(text)
+        val emoji = ArrayList<String>(MAX_BIG)
         var i = 0
-        var count = 0
+        var chars = 0
         while (i < points.size) {
             if (isSpace(points[i])) {
                 i++
+                chars++
                 continue
             }
             val end = emojiEnd(points, i)
-            if (end == i) return 0
-            count++
-            i = end
+            if (end == i || emoji.size == MAX_BIG) return emptyList()
+            val from = chars
+            while (i < end) chars += charCount(points[i++])
+            val cluster = text.substring(from, chars)
+            if (!ReactionEmoji.isValid(cluster)) return emptyList()
+            emoji += cluster
         }
-        return count
+        return emoji
     }
-
-    /** 1 to [MAX_BIG] when [text] is that many emoji alone, else 0. */
-    fun bigEmojiCount(text: String): Int = emojiOnlyCount(text).takeIf { it in 1..MAX_BIG } ?: 0
 
     /**
      * [text] without its last character as a person sees it: a whole emoji (a family, a flag, a skin-toned hand), a
@@ -89,7 +96,7 @@ internal object EmojiText {
         val first = points[start]
         if (!isPictographic(first)) return start
         var i = start + 1
-        var presented = joined || first >= 0x1F000 || isBmpPresentation(first)
+        var presented = joined || first >= 0x10000 || isBmpPresentation(first)
         if (i < points.size && points[i] == VS16) {
             presented = true
             i++
@@ -136,7 +143,7 @@ internal object EmojiText {
     private const val VS16 = 0xFE0F
     private const val KEYCAP = 0x20E3
 
-    private fun isSpace(p: Int) = p == 0x20 || p == 0x0A || p == 0x0D || p == 0x09 || p == 0xA0
+    private fun isSpace(p: Int) = p == 0x20 || p == 0x09 || p == 0xA0
 
     private fun isRegional(p: Int) = p in 0x1F1E6..0x1F1FF
 
@@ -152,7 +159,7 @@ internal object EmojiText {
 
     /** Extended_Pictographic, as ranges; skin tones and regional indicators are handled on their own. */
     private fun isPictographic(p: Int): Boolean = when {
-        p >= 0x1F000 -> p <= 0x1FFFD && !isRegional(p) && !isSkinTone(p)
+        p >= 0x10000 -> p in 0x1F300..0x1FAFF && !isSkinTone(p) || isEnclosedEmoji(p)
         else -> p == 0x00A9 || p == 0x00AE || p == 0x203C || p == 0x2049 || p == 0x2122 || p == 0x2139 ||
             p in 0x2194..0x2199 || p in 0x21A9..0x21AA || p in 0x231A..0x231B || p == 0x2328 || p == 0x23CF ||
             p in 0x23E9..0x23F3 || p in 0x23F8..0x23FA || p == 0x24C2 || p in 0x25AA..0x25AB || p == 0x25B6 ||
@@ -160,6 +167,15 @@ internal object EmojiText {
             p in 0x2B05..0x2B07 || p in 0x2B1B..0x2B1C || p == 0x2B50 || p == 0x2B55 || p == 0x3030 ||
             p == 0x303D || p == 0x3297 || p == 0x3299
     }
+
+    /**
+     * The only emoji between U+1F000 and U+1F2FF. The rest of those blocks (mahjong and domino tiles, squared letters)
+     * is text, though [ReactionEmoji] lets some of it through.
+     */
+    private fun isEnclosedEmoji(p: Int): Boolean =
+        p == 0x1F004 || p == 0x1F0CF || p in 0x1F170..0x1F171 || p in 0x1F17E..0x1F17F || p == 0x1F18E ||
+            p in 0x1F191..0x1F19A || p in 0x1F201..0x1F202 || p == 0x1F21A || p == 0x1F22F ||
+            p in 0x1F232..0x1F23A || p in 0x1F250..0x1F251
 
     /** Basic-plane pictographs that show as emoji without VS16 (Emoji_Presentation=Yes). */
     private fun isBmpPresentation(p: Int): Boolean =

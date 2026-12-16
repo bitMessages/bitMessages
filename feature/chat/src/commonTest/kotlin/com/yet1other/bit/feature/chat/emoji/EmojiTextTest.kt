@@ -1,55 +1,57 @@
 package com.yet1other.bit.feature.chat.emoji
 
+import com.yet1other.bit.feature.chat.sheet.emoji.EmojiCatalog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class EmojiTextTest {
 
     @Test
-    fun countsSingleEmoji() {
-        assertEquals(1, EmojiText.emojiOnlyCount("😂"))
-        assertEquals(1, EmojiText.emojiOnlyCount("⭐"))
-        assertEquals(1, EmojiText.emojiOnlyCount("❤️"))
+    fun aSequenceIsOneEmoji() {
+        listOf("😂", "⭐", "❤️", "👍🏽", "👨‍👩‍👧‍👦", "🧑🏻‍💻", "🇬🇪", "🏴󠁧󠁢󠁥󠁮󠁧󠁿", "1️⃣", "❤️‍🔥").forEach {
+            assertEquals(listOf(it), EmojiText.bigEmoji(it))
+        }
     }
 
     @Test
-    fun countsSequencesAsOne() {
-        assertEquals(1, EmojiText.emojiOnlyCount("👍🏽"), "skin tone")
-        assertEquals(1, EmojiText.emojiOnlyCount("👨‍👩‍👧‍👦"), "ZWJ family")
-        assertEquals(1, EmojiText.emojiOnlyCount("🧑🏻‍💻"), "skin tone inside ZWJ")
-        assertEquals(1, EmojiText.emojiOnlyCount("🇬🇪"), "flag")
-        assertEquals(1, EmojiText.emojiOnlyCount("🏴󠁧󠁢󠁥󠁮󠁧󠁿"), "tag flag")
-        assertEquals(1, EmojiText.emojiOnlyCount("1️⃣"), "keycap")
-        assertEquals(1, EmojiText.emojiOnlyCount("❤️‍🔥"), "VS16 inside ZWJ")
+    fun upToThreeEmojiAreBigAndSpacesBetweenThemAreDropped() {
+        assertEquals(listOf("🔥", "🔥"), EmojiText.bigEmoji("🔥🔥"))
+        assertEquals(listOf("🇬🇪", "👍🏽", "😂"), EmojiText.bigEmoji(" 🇬🇪 👍🏽  😂 "))
+        assertEquals(emptyList(), EmojiText.bigEmoji("😂😂😂😂"))
     }
 
     @Test
-    fun countsSeveralAndAllowsSpaces() {
-        assertEquals(2, EmojiText.emojiOnlyCount("🔥🔥"))
-        assertEquals(3, EmojiText.emojiOnlyCount(" 🇬🇪 👍🏽\n😂 "))
-        assertEquals(4, EmojiText.emojiOnlyCount("😂😂😂😂"))
+    fun anyOtherCharacterMeansNoBigEmoji() {
+        assertNotBig("ok 👍", "", "   ", "1", "#", "hi")
+        // Text presentation by default, VS15 asks for text, a lone regional indicator.
+        assertNotBig("©", "☺", "☺\uFE0E", "🇬")
     }
 
     @Test
-    fun anyOtherCharacterMeansNotEmojiOnly() {
-        assertEquals(0, EmojiText.emojiOnlyCount("ok 👍"))
-        assertEquals(0, EmojiText.emojiOnlyCount(""))
-        assertEquals(0, EmojiText.emojiOnlyCount("   "))
-        assertEquals(0, EmojiText.emojiOnlyCount("1"))
-        assertEquals(0, EmojiText.emojiOnlyCount("#"))
-        assertEquals(0, EmojiText.emojiOnlyCount("©"), "text presentation by default")
-        assertEquals(0, EmojiText.emojiOnlyCount("☺"), "text presentation by default")
-        assertEquals(0, EmojiText.emojiOnlyCount("☺︎"), "VS15 asks for text")
-        assertEquals(0, EmojiText.emojiOnlyCount("🇬"), "a lone regional indicator")
-    }
+    fun aPeersLongJoinedSequenceIsNotOneBigEmoji() =
+        assertNotBig(List(580) { "👨" }.joinToString("\u200D"), "👨\u200D👨\u200D👨")
 
     @Test
-    fun bigCountStopsAtThree() {
-        assertEquals(1, EmojiText.bigEmojiCount("😂"))
-        assertEquals(3, EmojiText.bigEmojiCount("😂😂😂"))
-        assertEquals(0, EmojiText.bigEmojiCount("😂😂😂😂"))
-        assertEquals(0, EmojiText.bigEmojiCount("hi"))
+    fun lineBreaksBetweenEmojiMeanNoBigEmoji() =
+        assertNotBig("😂" + "\n".repeat(4_000) + "😂", "😂\n😂", "😂\r😂", "😂\u2028😂", "😂\n")
+
+    @Test
+    fun hiddenTagCharactersMeanNoBigEmoji() =
+        assertNotBig("😂" + "\uDB40\uDC41".repeat(500), "😂\uDB40\uDC41", "🏴\uDB40\uDC41\uDB40\uDC7F")
+
+    @Test
+    fun squaredLettersTilesAndUnassignedCodePointsAreNotEmoji() =
+        assertNotBig("🅷🅸", "🄰", "🀀", "\uD83E\uDF00", "\uD83F\uDC00", "\uD83F\uDFFD")
+
+    @Test
+    fun everyEmojiOfTheCatalogIsOneBigEmojiAndIsDeletedWhole() {
+        val all = EmojiCatalog.categories.values.flatten().map { it.emoji }
+        assertEquals(emptyList(), all.filter { EmojiText.bigEmoji(it) != listOf(it) })
+        assertEquals(emptyList(), all.filter { EmojiText.dropLast("a$it") != "a" })
     }
+
+    private fun assertNotBig(vararg texts: String) =
+        texts.forEach { assertEquals(emptyList(), EmojiText.bigEmoji(it), it.take(20)) }
 
     @Test
     fun dropLastRemovesWholeEmoji() {

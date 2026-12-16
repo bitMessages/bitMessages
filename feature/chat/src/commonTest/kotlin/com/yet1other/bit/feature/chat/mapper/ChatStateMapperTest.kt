@@ -246,7 +246,7 @@ class ChatStateMapperTest {
         val bodies = state(messages = messages).toModel(TimeZone.UTC, NOW).items
             .filterIsInstance<Item.Message>().map { it.body as Body.Text }
 
-        assertEquals(listOf(1, 3, 0, 0, 0), bodies.map { it.bigEmoji })
+        assertEquals(listOf(listOf("👍🏽"), listOf("🔥", "🔥", "🔥"), emptyList(), emptyList(), emptyList()), bodies.map { it.bigEmoji })
     }
 
     private fun state(
