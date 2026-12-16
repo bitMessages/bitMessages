@@ -64,7 +64,8 @@ internal class SavedKeep(
             } ?: false
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
+            // An Error too: notes too large for the memory must not keep the wipe from the keys.
             false
         }
         // The store runs writes in order and a cancelled one may still land: this clear is queued after it.

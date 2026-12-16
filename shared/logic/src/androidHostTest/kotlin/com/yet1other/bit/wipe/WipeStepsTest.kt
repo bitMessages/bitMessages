@@ -351,6 +351,20 @@ class WipeStepsTest {
     }
 
     @Test
+    fun notes_too_large_for_the_memory_do_not_stop_the_wipe() = runTest {
+        val before = graph()
+        before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null)))
+        before.savedMessages.setEraseOnWipe(false)
+        secrets.put(SavedKeep.ENTRY, OLD_COPY)
+        onRead = { throw OutOfMemoryError("test") }
+
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep).resumeIfMarked() })
+
+        assertFalse(database.exists())
+        assertNothingRestored()
+    }
+
+    @Test
     fun a_copy_that_fails_half_way_leaves_nothing() = runTest {
         val before = graph()
         before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null)))
