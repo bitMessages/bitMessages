@@ -10,6 +10,10 @@ import com.yet1other.bit.feature.tab.settings.list.DefaultSettingsComponentFacto
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.about.AboutComponent
 import com.yet1other.bit.feature.tab.settings.page.about.DefaultAboutComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponent
+import com.yet1other.bit.feature.tab.settings.page.appearance.DefaultAppearanceComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.backgrounds.ChatBackgroundsComponent
+import com.yet1other.bit.feature.tab.settings.page.backgrounds.DefaultChatBackgroundsComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
 import com.yet1other.bit.feature.tab.settings.page.chats.DefaultChatsAndMediaComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.licenses.DefaultLicensesComponentFactory
@@ -39,6 +43,13 @@ abstract class SettingsBindings {
     @Binds
     internal abstract val DefaultChatsAndMediaComponentFactory.bindChatsAndMediaComponentFactory:
         ChatsAndMediaComponent.Factory
+
+    @Binds
+    internal abstract val DefaultAppearanceComponentFactory.bindAppearanceComponentFactory: AppearanceComponent.Factory
+
+    @Binds
+    internal abstract val DefaultChatBackgroundsComponentFactory.bindChatBackgroundsComponentFactory:
+        ChatBackgroundsComponent.Factory
 
     @Binds
     internal abstract val DefaultEditNicknameComponentFactory.bindEditNicknameComponentFactory:
