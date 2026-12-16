@@ -48,6 +48,12 @@ interface ChatDao {
 
     /** Mutes or unmutes private chats. A muted chat stays archived when its peer writes. */
     suspend fun setMuted(chatIds: Collection<Long>, on: Boolean)
+
+    /**
+     * The user has the chat's newest messages on screen: no message is unread any more. Independent of read receipts,
+     * which only tell the peer (`MessageDao.markChatRead`). A new peer message counts in `MessageDao.insertIncoming`.
+     */
+    suspend fun clearUnread(chatId: Long)
 }
 
 @Inject
@@ -102,6 +108,11 @@ internal class DefaultChatDao(
     override suspend fun setMuted(chatIds: Collection<Long>, on: Boolean) {
         if (chatIds.isEmpty()) return
         withContext(dispatchers.io) { database.chatQueries.setMuted(on.toFlag(), chatIds) }
+    }
+
+    override suspend fun clearUnread(chatId: Long) = withContext(dispatchers.io) {
+        database.chatQueries.clearUnread(chatId)
+        Unit
     }
 }
 
