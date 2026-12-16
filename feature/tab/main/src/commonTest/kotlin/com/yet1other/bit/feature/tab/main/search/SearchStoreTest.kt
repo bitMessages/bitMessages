@@ -54,6 +54,9 @@ class SearchStoreTest {
         override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean) = true
         override suspend fun markRead(chat: ChatId) = Unit
         override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
     }
 
     private val savedNote = MutableStateFlow(SavedSummary(SAVED, lastText = "buy water", lastActivity = at))

@@ -24,6 +24,12 @@ data class ChatSummary(
     val nearby: Boolean,
     val lastMessage: LastMessage?,
     val lastActivity: Instant,
+    /** In the Pinned section. Never with [archived]. */
+    val pinned: Boolean = false,
+    /** On the Archived page, not in Chats; still found by search. */
+    val archived: Boolean = false,
+    /** Shows the muted icon and keeps an archived chat archived when the peer writes (notifications come in M8). */
+    val muted: Boolean = false,
 )
 
 data class LastMessage(
