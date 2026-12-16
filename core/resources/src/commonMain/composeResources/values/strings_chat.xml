@@ -142,6 +142,7 @@
     <string name="chat_emoji_panel">Emoji</string>
     <string name="chat_emoji_backspace">Delete last character</string>
     <string name="chat_emoji_insert">Insert</string>
+    <string name="chat_emoji_play">Play the %1$s animation</string>
     <string name="chat_composer_outbox">Message (goes to Outbox)</string>
     <string name="chat_composer_label">Message to %1$s</string>
     <string name="chat_send_message">Send message</string>

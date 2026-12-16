@@ -78,7 +78,8 @@ interface ChatComponent {
 
     /**
      * A tap on a bubble (or the screen reader's double tap): the message menu, as in Telegram for Android;
-     * toggles the message while [Model.selection] is on.
+     * toggles the message while [Model.selection] is on. A message of big emoji ([Body.Text.bigEmoji]) opens its menu
+     * on a long press instead, since a tap plays the emoji; the UI calls this for both.
      */
     fun onMessageClicked(key: MessageKey)
 

@@ -156,6 +156,7 @@
     <string name="chat_emoji_panel">Эмодзи</string>
     <string name="chat_emoji_backspace">Удалить последний символ</string>
     <string name="chat_emoji_insert">Вставить</string>
+    <string name="chat_emoji_play">Показать анимацию: %1$s</string>
     <string name="chat_composer_outbox">Сообщение (уйдёт в Исходящие)</string>
     <string name="chat_composer_label">Сообщение для %1$s</string>
     <string name="chat_send_message">Отправить сообщение</string>
