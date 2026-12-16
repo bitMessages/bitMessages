@@ -5,6 +5,7 @@ import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.chat.ChatComponent
+import kotlinx.coroutines.Deferred
 
 /**
  * Forward to (Chat.dc.html "forward", "forward-photo"): what is forwarded, a search field, then people and groups
@@ -86,10 +87,10 @@ interface ForwardComponent {
         data object Dismissed : Output
 
         /**
-         * Forwarded to [chats]; the parent shows "Forwarded to 2 chats", or "Saved to Saved messages" when
-         * [toSavedOnly]. The sending goes on after the sheet closes.
+         * Send was pressed: the sheet closes and the sending goes on without it. The parent says how it ended once
+         * [result] is there, and not before.
          */
-        data class Sent(val chats: List<ChatId>, val toSavedOnly: Boolean = false) : Output
+        data class Sent(val result: Deferred<ForwardResult>) : Output
     }
 
     fun interface Factory {

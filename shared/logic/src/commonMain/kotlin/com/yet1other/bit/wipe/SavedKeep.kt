@@ -1,80 +1,83 @@
 package com.yet1other.bit.wipe
 
-import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.data.saved.SavedRestore
 import com.yet1other.bit.domain.saved.SavedItem
-import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.vault.SecretStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.Volatile
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
- * C10 "Also erase Saved messages" switched off (ADR draft 052): an emergency wipe keeps Saved messages. Everything
- * else goes as before; the identity, the chats and the database are always erased.
+ * C10 "Also erase Saved messages" switched off (ADR-052): an emergency wipe keeps Saved messages. Everything else
+ * goes as before; the identity, the chats and the database are always erased.
  *
- * In the wipe's first step, before the database is sealed, [beforeSeal] copies the Saved messages of the attached
- * graph into one entry of the secret store, the store the wipe leaves standing apart from the identity entry. With the
- * switch on, that entry is emptied instead. The next graph [attach]ed (Android after its restart, iOS after its reset)
- * puts the copies back as new rows, switches the setting off again, then empties the entry.
+ * The wipe's first step runs [clear], then [copy]. [clear] empties the entry an earlier wipe may have left, and a
+ * wipe whose clear failed has failed. [copy] then fills it only when the user's choice was read and is "keep". The
+ * next graph [attach]ed after a finished wipe (Android after its restart, iOS after its reset) puts the copies back
+ * as new rows, switches the setting off again, then clears the entry.
  *
- * The wipe must never wait on this or fail because of it: [beforeSeal] gives up after [KEEP_MILLIS] and swallows
- * every error, and then whatever the entry held stays as it was. A wipe resumed at launch has no graph, so it keeps
- * what an earlier step copied. Nothing here is logged: these are the user's notes.
+ * Erase is the fallback: a choice that is missing or cannot be read, and a copy that fails or is slower than
+ * [KEEP_MILLIS], leave the entry empty. Nothing here is logged: these are the user's notes.
  *
  * Limits: the copies get the time of the restore, not their own; files and voice notes are not in Saved messages yet.
- * `KeyVault.wipeAll()` (ADR-005), when it comes, must leave [ENTRY] alone or this moves to its own store.
+ * The entry shares the identity's store until `KeyVault.wipeAll()` comes; then it moves to a store of its own, where
+ * [clear] also destroys the key (ADR-052).
+ *
+ * [wipePending]: the wipe marker exists. Nothing is put back while a wipe is unfinished.
  */
-internal class SavedKeep(private val secrets: SecretStore, private val scope: CoroutineScope) {
-
-    private class Source(val saved: SavedMessagesRepository, val chats: ChatRepository)
+internal class SavedKeep(
+    private val secrets: SecretStore,
+    private val scope: CoroutineScope,
+    private val wipePending: () -> Boolean,
+) {
 
     @Volatile
-    private var source: Source? = null
+    private var restoring: Job? = null
 
-    /** The graph built now: what the next wipe keeps, and where a copy kept by the last wipe goes back. */
-    fun attach(saved: SavedMessagesRepository, chats: ChatRepository) {
-        source = Source(saved, chats)
-        scope.launch { restore(saved) }
+    /** The graph built now: where a copy kept by the last wipe goes back. */
+    fun attach(saved: SavedRestore) {
+        // After a wipe that failed the entry may be what it could not clear, not what the user chose to keep.
+        if (!wipePending()) restoring = scope.launch { restore(saved) }
     }
 
-    /** Wipe step 1, after the radio fence and before the database seal. Never throws but a cancellation. */
-    suspend fun beforeSeal() {
-        // The graph that is wiped is cut off from the next database: it is never read again.
-        val now = source ?: return
-        source = null
-        try {
-            withTimeout(KEEP_MILLIS) {
-                if (now.saved.eraseOnWipe.first()) {
-                    secrets.put(ENTRY, "")
-                } else {
-                    val messages = now.chats.messages(now.saved.chat()).first()
-                    secrets.put(ENTRY, encode(messages.filter { it.text.isNotEmpty() }.map { SavedItem(it.text, it.forwardedFrom) }))
-                }
-            }
-        } catch (_: TimeoutCancellationException) {
-            // Too slow: the wipe goes on without it.
+    /** Empties the entry. Throws when it could not, so the wipe's step fails; no time limit. */
+    suspend fun clear() {
+        restoring?.cancel()
+        secrets.put(ENTRY, "")
+    }
+
+    /**
+     * After [clear]. [read] gives what the user chose to keep, null for nothing; it may block, and one that is too slow
+     * is left behind. Throws only when a copy that failed could not be cleared again.
+     */
+    suspend fun copy(read: suspend () -> List<SavedItem>?) {
+        val finished = try {
+            withTimeoutOrNull(KEEP_MILLIS) {
+                scope.async { read() }.await()?.let { secrets.put(ENTRY, encode(it)) }
+                true
+            } ?: false
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            // A failed copy never stops the wipe.
+        } catch (_: Throwable) {
+            // An Error too: notes too large for the memory must not keep the wipe from the keys.
+            false
         }
+        // The store runs writes in order and a cancelled one may still land: this clear is queued after it.
+        if (!finished) clear()
     }
 
-    private suspend fun restore(saved: SavedMessagesRepository) {
+    private suspend fun restore(saved: SavedRestore) {
         try {
             val kept = secrets.get(ENTRY)?.takeIf { it.isNotEmpty() } ?: return
-            val items = decode(kept)
-            // Saved first, the entry emptied last: a kill in between saves twice rather than loses the notes.
-            if (items != null) {
-                if (!saved.save(items)) return
-                saved.setEraseOnWipe(false)
-            }
+            // Stored first, the entry emptied last, so a kill in between loses nothing. The database remembers that it
+            // was done: when the entry stays, the next launch only empties it, whatever the user has changed since.
+            decode(kept)?.let { saved.restoreOnce(it) }
             secrets.put(ENTRY, "")
         } catch (e: CancellationException) {
             throw e

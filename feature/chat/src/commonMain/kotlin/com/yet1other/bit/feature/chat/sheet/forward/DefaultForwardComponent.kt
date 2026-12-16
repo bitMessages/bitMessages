@@ -83,8 +83,7 @@ internal class DefaultForwardComponent(
         // In the list's order: Saved messages, then the chats as Chats lists them.
         val order = now.targets().map { it.chat }
         val targets = now.checked.sortedBy { order.indexOf(it).let { i -> if (i < 0) Int.MAX_VALUE else i } }
-        sender.send(targets, now.saved?.id, items)
-        onOutput(Output.Sent(targets, toSavedOnly = targets.size == 1 && targets.single() == now.saved?.id))
+        onOutput(Output.Sent(sender.send(targets, now.saved?.id, items)))
     }
 
     override fun onDismissed() = onOutput(Output.Dismissed)

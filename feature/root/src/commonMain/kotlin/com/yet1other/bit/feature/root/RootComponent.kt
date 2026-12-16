@@ -13,8 +13,9 @@ import com.yet1other.bit.feature.wipe.WipeComponent
 /**
  * The app's root. It follows the identity: onboarding (C1) until the identity is Ready, then the tabs, which
  * own everything after onboarding (chats, settings and their subpages). C11 Emergency wipe opens in [wipeSlot] over
- * whatever the stack shows: from Settings, from the app shortcut / quick action ([openWipe]), and at launch when an
- * unfinished wipe could not be finished (architecture §3.7).
+ * whatever the stack shows: from Settings, from the app shortcut / quick action ([openWipe]), and when the
+ * root is made again in a process whose wipe has failed (architecture §3.7). A launch whose resumed wipe fails has no
+ * root: `LaunchComponent` shows C11 alone.
  */
 interface RootComponent : BackHandlerOwner {
     val stack: Value<ChildStack<*, Child>>

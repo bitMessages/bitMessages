@@ -5,6 +5,8 @@
         <item quantity="many">Переслано в %1$d чатов</item>
         <item quantity="other">Переслано в %1$d чата</item>
     </plurals>
+    <string name="forward_failed">Не удалось переслать</string>
+    <string name="forward_partly">Некоторые сообщения не пересланы</string>
     <plurals name="forward_count">
         <item quantity="one">%1$d сообщение</item>
         <item quantity="few">%1$d сообщения</item>

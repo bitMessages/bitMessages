@@ -19,6 +19,7 @@ import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Output
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetKind
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetReach
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +32,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -59,7 +61,11 @@ class ForwardComponentTest {
         ),
     )
     private val sent = mutableListOf<Pair<ChatId, String>>()
-    private val savedItems = mutableListOf<List<SavedItem>>()
+    private val savedItems = mutableListOf<SavedItem>()
+
+    /** Saving waits for this, or throws. */
+    private var hold: CompletableDeferred<Unit>? = null
+    private var broken = false
 
     private val chats = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = summaries
@@ -79,7 +85,9 @@ class ForwardComponentTest {
         override val summary: Flow<SavedSummary> = MutableStateFlow(SavedSummary(savedId, lastText = null, lastActivity = at))
         override suspend fun save(items: List<SavedItem>): Boolean {
             savedItems += items
-            return true
+            hold?.await()
+            if (broken) error("disk full")
+            return items.none { it.text.isBlank() }
         }
         override val eraseOnWipe: Flow<Boolean> = MutableStateFlow(true)
         override suspend fun setEraseOnWipe(erase: Boolean) = Unit
@@ -140,8 +148,8 @@ class ForwardComponentTest {
             listOf(nino to "Are you at the gate?", nino to "Battery at 40%", levan to "Are you at the gate?", levan to "Battery at 40%"),
             sent,
         )
-        assertEquals(listOf(listOf(SavedItem("Are you at the gate?", "3F2A"), SavedItem("Battery at 40%", "3F2A"))), savedItems)
-        assertEquals(listOf<Output>(Output.Sent(listOf(savedId, nino, levan), toSavedOnly = false)), outputs)
+        assertEquals(listOf(SavedItem("Are you at the gate?", "3F2A"), SavedItem("Battery at 40%", "3F2A")), savedItems)
+        assertEquals(ForwardResult(chats = 3, asked = 6, stored = 6, toSavedOnly = false), result())
     }
 
     @Test
@@ -177,7 +185,7 @@ class ForwardComponentTest {
         forward.onSendClicked()
 
         assertEquals(listOf(gone to "Are you at the gate?", nino to "Are you at the gate?"), sent)
-        assertEquals(listOf<Output>(Output.Sent(listOf(gone, nino))), outputs)
+        assertEquals(ForwardResult(chats = 2, asked = 2, stored = 1, toSavedOnly = false), result())
     }
 
     @Test
@@ -185,11 +193,43 @@ class ForwardComponentTest {
         val forward = forward(listOf("a"))
         forward.onTargetClicked(savedId)
 
+        hold = CompletableDeferred()
         forward.onSendClicked()
         lifecycle.destroy()
+        assertFalse(sentOutput().result.isCompleted, "no result before the text is stored")
+        hold?.complete(Unit)
 
         assertEquals(1, savedItems.size)
-        assertEquals(listOf<Output>(Output.Sent(listOf(savedId), toSavedOnly = true)), outputs)
+        assertEquals(ForwardResult(chats = 1, asked = 1, stored = 1, toSavedOnly = true), result())
         assertTrue(sent.isEmpty())
     }
+
+    @Test
+    fun aBlankTextIsCountedAndTheOthersAreSaved() {
+        messages.value = messages.value.map { if (it.key == MessageKey("b")) it.copy(text = "  ") else it }
+        val forward = forward(listOf("a", "b", "c"))
+        forward.onTargetClicked(savedId)
+
+        forward.onSendClicked()
+
+        assertEquals(ForwardResult(chats = 1, asked = 3, stored = 2, toSavedOnly = true), result())
+    }
+
+    @Test
+    fun aFailedSaveStopsNothingElseAndIsNotCounted() {
+        broken = true
+        val forward = forward(listOf("a", "c"))
+        forward.onTargetClicked(savedId)
+        forward.onTargetClicked(nino)
+
+        forward.onSendClicked()
+
+        assertEquals(2, sent.size)
+        assertEquals(2, savedItems.size)
+        assertEquals(ForwardResult(chats = 2, asked = 4, stored = 2, toSavedOnly = false), result())
+    }
+
+    private fun sentOutput(): Output.Sent = assertIs<Output.Sent>(outputs.single())
+
+    private fun result(): ForwardResult = sentOutput().result.getCompleted()
 }

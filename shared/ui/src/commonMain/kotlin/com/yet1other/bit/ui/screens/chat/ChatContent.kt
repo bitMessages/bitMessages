@@ -344,7 +344,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
 
 /**
  * Shows each of the component's notices once, as a short snackbar. A notice that comes while one is showing is
- * dropped, so repeated taps do not queue up several. The Material host announces it politely to screen readers and
+ * dropped, so repeated taps do not queue up several; only a failed Forward takes its place. The Material host announces it politely to screen readers and
  * keeps it longer while one is on.
  */
 @Composable
@@ -352,7 +352,10 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
     LaunchedEffect(component, hostState) {
         var showing: Job? = null
         component.notices.collect { notice ->
-            if (showing?.isActive == true) return@collect
+            if (showing?.isActive == true) {
+                if (notice !is Notice.ForwardFailed) return@collect
+                showing?.cancel()
+            }
             val message = when (notice) {
                 is Notice.ReactionLimit -> getPluralString(Res.plurals.chat_reaction_limit, notice.max, notice.max)
                 is Notice.Forwarded -> if (notice.toSavedOnly) {
@@ -360,6 +363,14 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                 } else {
                     getPluralString(Res.plurals.forward_done, notice.chats, notice.chats)
                 }
+                is Notice.ForwardFailed -> getString(
+                    when {
+                        notice.toSavedOnly && notice.some -> Res.string.saved_forward_partly
+                        notice.toSavedOnly -> Res.string.saved_forward_failed
+                        notice.some -> Res.string.forward_partly
+                        else -> Res.string.forward_failed
+                    },
+                )
             }
             showing = launch { hostState.showSnackbar(message, duration = SnackbarDuration.Short) }
         }

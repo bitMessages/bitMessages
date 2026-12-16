@@ -111,3 +111,15 @@ Run, in a temporary worktree at `996f7eba`, now removed:
 Only read: KSafe's source, both platforms' launch paths, `androidSavedToKeep`, the UI and the texts. No phone run.
 
 **merge** (finding 1 as the next task; 2-5 can follow)
+
+## Re-check of the fixes for findings 1-3 (2026-12-16, lead, 9593a996)
+Read from the diff: 65756b71, 2267b713, 9593a996. **Merge.**
+- **Finding 1, fixed.** Android and iOS share `launchApp`. A resumed wipe that fails gives `AppStart.WipeUnfinished`: only C11, no
+  graph, the database sealed and the radio fenced, through recreation and relaunch. With no graph there is no new `app.db`, so
+  the retry keeps the copy (ADR-052, rule 4).
+- **Finding 2, fixed.** The notes, the switch and a mark are written in one transaction, once per database. A choice the user has made
+  since is never changed. This is better than the fix suggested above, which would lose the notes when the user sets
+  the switch before a late restore.
+- **Finding 3, fixed.** Only a cancellation leaves `copy`; everything else ends in a clear.
+- **Open:** finding 4, and finding 5 with `MainActivity`, `AppRoot.reset()` and `IosApp`, which have no test. The combined run needs: a wipe
+  with the switch off, a wipe killed halfway, and a resumed wipe that fails at launch and is then finished by a hold.

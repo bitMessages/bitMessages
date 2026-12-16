@@ -73,7 +73,7 @@ flowchart TB
 
 | Event | Effect |
 |---|---|
-| App start | `WipeService.resumeIfMarked()` → migration marker check → open vault and DB → runtime mode |
+| App start | `WipeService.resumeIfMarked()` → migration marker check → open vault and DB → runtime mode. If the resumed wipe fails again: only C11 with its retry (`AppStart.WipeUnfinished`), no graph, DB sealed, radio fenced. If the DB is from a newer build: only the "Update" screen. `LaunchComponent` (`:feature:root`) picks the screen from `AppStart`; MainActivity and `AppRoot` only render it |
 | Foreground → background | power profile Background; fast transfers pause (state Paused); media preparation cancelled and restarted later |
 | Background → foreground | power profile Foreground; Outbox due check; reconnect pass |
 | Bluetooth off | links → Closed; runtime keeps DB; messages go to Queued; C2 "Bluetooth is off" |

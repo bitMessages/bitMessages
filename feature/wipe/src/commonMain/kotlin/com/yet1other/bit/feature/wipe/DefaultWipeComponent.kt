@@ -83,6 +83,9 @@ internal class DefaultWipeComponent(
     }
 }
 
+/** C11 without the app graph: a launch whose unfinished wipe failed again has none (`AppStart.WipeUnfinished`). */
+fun wipeComponentFactory(service: WipeService): WipeComponent.Factory = DefaultWipeComponentFactory(service)
+
 @Inject
 internal class DefaultWipeComponentFactory(private val service: WipeService) : WipeComponent.Factory {
     override fun invoke(componentContext: ComponentContext, onOutput: (WipeComponent.Output) -> Unit): WipeComponent =

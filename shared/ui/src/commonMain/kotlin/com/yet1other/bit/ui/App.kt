@@ -10,7 +10,7 @@ import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.ui.common.rememberReduceMotion
 import com.yet1other.bit.ui.screens.root.RootContent
 
-/** The UI entry point for every platform: Android's MainActivity and iOS's IosApp. */
+/** The app over its root, in the theme the user chose: what `LaunchContent` shows on a launch with a graph. */
 @Composable
 fun App(root: RootComponent) {
     val theme by root.theme.subscribeAsState()

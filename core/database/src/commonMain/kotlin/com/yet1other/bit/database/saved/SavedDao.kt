@@ -2,6 +2,7 @@ package com.yet1other.bit.database.saved
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
@@ -36,6 +37,13 @@ interface SavedDao {
     /** Makes the chat if needed and stores [rows] in order, in one transaction. A row whose id exists is skipped. */
     suspend fun insert(rows: List<NewSaved>)
 
+    /**
+     * Puts back what a wipe kept, once per database: [rows] as [insert], the choice to keep them
+     * ([EraseSavedOnWipe.OFF]) unless the user has chosen since, and the mark that it was done, in one transaction.
+     * Only makes the chat when the mark is there. The mark is a row of `setting`, so it goes with the database at the next wipe.
+     */
+    suspend fun restoreOnce(rows: List<NewSaved>, nowMs: Long)
+
     /** Deletes the rows of the SAVED chat among [messageIds]; ids of other chats are not touched. Returns how many. */
     suspend fun delete(messageIds: List<ByteArray>): Int
 }
@@ -64,21 +72,43 @@ internal class DefaultSavedDao(
     }
 
     override suspend fun insert(rows: List<NewSaved>) = withContext(dispatchers.io) {
-        if (rows.isEmpty()) return@withContext
+        database.transaction { store(rows) }
+    }
+
+    override suspend fun restoreOnce(rows: List<NewSaved>, nowMs: Long) = withContext(dispatchers.io) {
         database.transaction {
-            saved.insertSavedChat(rows.first().atMs)
-            var last = saved.newestSavedSortKey().awaitAsOne().max_key ?: Long.MIN_VALUE
-            for (row in rows) {
-                // Past the newest row: two notes saved in one millisecond keep the order they were saved in.
-                val sortKey = maxOf(row.atMs, last + 1)
-                saved.insertSaved(row.messageId, row.atMs, sortKey, row.body, row.from)
-                last = sortKey
+            // A write first: a transaction that starts with a read fails at its first write when another one is writing.
+            saved.insertSavedChat(nowMs)
+            val settings = database.settingQueries
+            if (settings.valueOf(RESTORED_KEY).awaitAsOneOrNull() != null) return@transaction
+            store(rows)
+            if (settings.valueOf(EraseSavedOnWipe.KEY).awaitAsOneOrNull() == null) {
+                settings.put(EraseSavedOnWipe.KEY, EraseSavedOnWipe.OFF)
             }
-            saved.touchSavedChat(rows.maxOf { it.atMs })
+            settings.put(RESTORED_KEY, RESTORED)
         }
+    }
+
+    /** Inside a transaction. */
+    private suspend fun store(rows: List<NewSaved>) {
+        if (rows.isEmpty()) return
+        saved.insertSavedChat(rows.first().atMs)
+        var last = saved.newestSavedSortKey().awaitAsOne().max_key ?: Long.MIN_VALUE
+        for (row in rows) {
+            // Past the newest row: two notes saved in one millisecond keep the order they were saved in.
+            val sortKey = maxOf(row.atMs, last + 1)
+            saved.insertSaved(row.messageId, row.atMs, sortKey, row.body, row.from)
+            last = sortKey
+        }
+        saved.touchSavedChat(rows.maxOf { it.atMs })
     }
 
     override suspend fun delete(messageIds: List<ByteArray>): Int = withContext(dispatchers.io) {
         database.transactionWithResult { messageIds.sumOf { saved.deleteSaved(it) }.toInt() }
+    }
+
+    private companion object {
+        const val RESTORED_KEY = "saved_restored"
+        const val RESTORED = "1"
     }
 }

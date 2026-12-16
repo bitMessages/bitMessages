@@ -86,6 +86,14 @@ class SavedMessagesRepositoryTest {
     }
 
     @Test
+    fun aTextThatCannotBeStoredDoesNotStopTheOthers() = runTest {
+        assertFalse(saved.save(listOf(SavedItem("one", from = null), SavedItem("  ", from = "3F2A"), SavedItem("two", from = null))))
+        assertFalse(saved.save(listOf(SavedItem(" ", from = null))))
+
+        assertEquals(listOf("one", "two"), chats.messages(saved.chat()).first().map { it.text })
+    }
+
+    @Test
     fun deletingASavedMessageStaysOnThisPhone() = runTest {
         saved.save(listOf(SavedItem("one", from = null)))
         val key = chats.messages(saved.chat()).first().single().key
@@ -131,6 +139,8 @@ private class FakeSavedDao : SavedDao {
             SavedMessages(row.messageId, row.body, row.atMs + this.rows.value.size + i, row.from)
         }
     }
+
+    override suspend fun restoreOnce(rows: List<NewSaved>, nowMs: Long) = insert(rows)
 
     override suspend fun delete(messageIds: List<ByteArray>): Int {
         val before = rows.value.size
