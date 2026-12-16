@@ -45,7 +45,7 @@ data class ChatHeader(
     /** The peer is typing to you now (told over a direct link only, so only while [nearby]). */
     val typing: Boolean = false,
     /**
-     * Saved messages (C16, ADR draft 052): notes on this phone only. No peer ([peerCode] empty, never [nearby]); its
+     * Saved messages (C16, ADR-052): notes on this phone only. No peer ([peerCode] empty, never [nearby]); its
      * messages are never sent and carry no status, reply or reactions.
      */
     val saved: Boolean = false,

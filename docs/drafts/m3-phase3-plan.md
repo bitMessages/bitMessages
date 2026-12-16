@@ -41,8 +41,9 @@ One logical change per commit; each step is reviewed once before its merge (prot
 | 3.8 App | app | network chip and sheet, "via N hops" in chats, People with its sections, the live area counts over hops | store and mapper tests, two-phone sim |
 | 3.9 Cost and limits | validation | 16-node sim: writes against flood, queue sizes, a phone that floods others | the exit criteria above |
 | 3.10 Battery profiles | radio + app | decision 3 | host tests; numbers from the combined run |
+| 3.11 Network controls | lead (contract), then radio + app | added 2026-12-16 after the design audit, needed before the beta: Settings > Network opens, with the mesh switch and the battery mode of 3.10; "Help relay messages" (C17), pause for 1 h or until turned on, also from the Android notification and a Quick Settings tile. Off and paused hold over a restart. With relaying off the phone still sends and receives its own messages | sim: a phone with relaying off forwards nothing and still delivers its own; mesh off sends nothing at all |
 
-**Order:** 3.1; then 3.2 and 3.5 at the same time; 3.3 and 3.6; 3.4; 3.7 and 3.8; 3.9; 3.10. 3.6 uses a fake
+**Order:** 3.1; then 3.2 and 3.5 at the same time; 3.3 and 3.6; 3.4; 3.7 and 3.8; 3.9; 3.10; 3.11. 3.6 uses a fake
 directory until 3.4 is merged. At most two engineers work at once.
 
 ## Risks
