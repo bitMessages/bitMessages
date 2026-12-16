@@ -1,0 +1,8 @@
+{
+  "uniqueId": "org.jetbrains.kotlinx:kotlinx-datetime",
+  "licenses": [
+    "Apache-2.0",
+    "bsd-3-threetenbp"
+  ],
+  "description": "Includes:\n• ThreeTen backport (BSD-3-Clause)\n  Copyright (c) 2007-present, Stephen Colebourne & Michael Nascimento Santos"
+}

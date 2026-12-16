@@ -1,0 +1,5 @@
+{
+  "hash": "notice-kotlinx-serialization",
+  "name": "NOTICE (kotlinx.serialization)",
+  "content": "   =========================================================================\n   ==  NOTICE file corresponding to the section 4 d of                    ==\n   ==  the Apache License, Version 2.0,                                   ==\n   ==  in this case for the kotlix.serialization library.                 ==\n   =========================================================================\n\n   kotlinx.serialization library.\n   Copyright 2017-2019 JetBrains s.r.o and respective authors and developers\n"
+}

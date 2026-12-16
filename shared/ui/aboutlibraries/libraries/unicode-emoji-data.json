@@ -1,0 +1,10 @@
+{
+  "uniqueId": "bitmessage:unicode-emoji-data",
+  "name": "Unicode emoji data (reaction emoji tables)",
+  "artifactVersion": "Unicode 15.1",
+  "website": "https://www.unicode.org/Public/emoji/",
+  "description": "ReactionEmojiData.kt is generated from emoji-sequences.txt and emoji-zwj-sequences.txt by scripts/unicode/reaction_emoji_data.py.",
+  "licenses": [
+    "unicode-v3"
+  ]
+}

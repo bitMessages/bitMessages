@@ -8,19 +8,20 @@ import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.feature.tab.settings.page.about.AboutComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
+import com.yet1other.bit.feature.tab.settings.page.licenses.LicensesComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 
 /**
- * The Settings tab: the settings list (C10) and the open subpage. In [ChildPanelsMode.SINGLE] the subpage
- * covers the list; in [ChildPanelsMode.DUAL] they are side by side. [backHandler] drives the back gesture
- * animation.
+ * The Settings tab: the settings list (C10), the open subpage and a page opened from that subpage in the extra
+ * panel (today the open-source licenses, from About). In [ChildPanelsMode.SINGLE] each covers the one before; in
+ * [ChildPanelsMode.DUAL] the list stays beside the newest page. [backHandler] drives the back gesture animation.
  */
 interface SettingsPanelComponent : BackHandlerOwner {
-    val panels: Value<ChildPanels<*, SettingsComponent, *, Details, Nothing, Nothing>>
+    val panels: Value<ChildPanels<*, SettingsComponent, *, Details, *, Extra>>
 
     fun setMode(mode: ChildPanelsMode)
 
-    /** Closes the open subpage. */
+    /** Closes the extra page if one is open, otherwise the subpage. */
     fun onBackClicked()
 
     /**
@@ -32,6 +33,11 @@ interface SettingsPanelComponent : BackHandlerOwner {
         class Privacy(val component: PrivacyComponent) : Details(SettingsComponent.Page.Privacy)
         class ChatsAndMedia(val component: ChatsAndMediaComponent) : Details(SettingsComponent.Page.ChatsAndMedia)
         class About(val component: AboutComponent) : Details(SettingsComponent.Page.About)
+    }
+
+    /** A page opened from a subpage. */
+    sealed interface Extra {
+        class Licenses(val component: LicensesComponent) : Extra
     }
 
     sealed interface Output {

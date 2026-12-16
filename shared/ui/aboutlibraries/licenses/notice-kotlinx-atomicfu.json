@@ -1,0 +1,5 @@
+{
+  "hash": "notice-kotlinx-atomicfu",
+  "name": "NOTICE (kotlinx.atomicfu)",
+  "content": "   =========================================================================\n   ==  NOTICE file corresponding to the section 4 d of                    ==\n   ==  the Apache License, Version 2.0,                                   ==\n   ==  in this case for the kotlix.atomicfu library.                      ==\n   =========================================================================\n\n   kotlinx.atoimcfu library.\n   Copyright 2017 JetBrains s.r.o and respective authors and developers\n"
+}

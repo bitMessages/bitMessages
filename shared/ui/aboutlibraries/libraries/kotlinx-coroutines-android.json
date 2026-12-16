@@ -1,0 +1,8 @@
+{
+  "uniqueId": "org.jetbrains.kotlinx:kotlinx-coroutines-android",
+  "licenses": [
+    "Apache-2.0",
+    "notice-kotlinx-coroutines"
+  ],
+  "description": "Copyright 2000-2020 JetBrains s.r.o. and Kotlin Programming Language contributors."
+}

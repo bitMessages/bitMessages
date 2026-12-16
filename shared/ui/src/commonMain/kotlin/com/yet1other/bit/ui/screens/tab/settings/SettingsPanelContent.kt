@@ -15,11 +15,13 @@ import com.yet1other.bit.ui.screens.tab.main.PanelPlaceholder
 import com.yet1other.bit.ui.screens.tab.settings.list.SettingsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.about.AboutContent
 import com.yet1other.bit.ui.screens.tab.settings.page.chats.ChatsAndMediaContent
+import com.yet1other.bit.ui.screens.tab.settings.page.licenses.LicensesContent
 import com.yet1other.bit.ui.screens.tab.settings.page.privacy.PrivacyContent
 
 /**
- * The Settings tab: the list and the open subpage, one over the other or side by side (the component's mode).
- * Side by side, the open page's row shows as selected and the page has no back button.
+ * The Settings tab: the list, the open subpage and a page opened from it (the licenses, from About), one over the
+ * other or side by side (the component's mode). Side by side, the open page's row shows as selected and the
+ * subpage has no back button; the licenses page always has one, back to About.
  */
 @Composable
 fun SettingsPanelContent(
@@ -45,11 +47,16 @@ fun SettingsPanelContent(
                 is SettingsPanelComponent.Details.About -> AboutContent(details.component, showBack = !twoPanes)
             }
         },
+        extraChild = {
+            when (val extra = it.instance) {
+                is SettingsPanelComponent.Extra.Licenses -> LicensesContent(extra.component)
+            }
+        },
         modifier = modifier,
         secondPanelPlaceholder = { PanelPlaceholder(text = null) },
         layout = remember { HorizontalChildPanelsLayout(dualWeights = 0.4f to 0.6f) },
         predictiveBackParams = { state ->
-            if (state.mode == ChildPanelsMode.SINGLE && state.details != null) {
+            if ((state.mode == ChildPanelsMode.SINGLE && state.details != null) || state.extra != null) {
                 PredictiveBackParams(
                     backHandler = component.backHandler,
                     onBack = component::onBackClicked,

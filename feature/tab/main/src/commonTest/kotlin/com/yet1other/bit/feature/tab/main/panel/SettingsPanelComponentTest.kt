@@ -6,11 +6,13 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.yet1other.bit.feature.tab.main.panel.settings.DefaultSettingsPanelComponentFactory
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
+import com.yet1other.bit.feature.tab.settings.page.about.AboutComponent
 import com.yet1other.bit.feature.tab.settings.page.about.PreviewAboutComponent
 import com.yet1other.bit.feature.tab.settings.list.PreviewSettingsComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
 import com.yet1other.bit.feature.tab.settings.page.chats.PreviewChatsAndMediaComponent
+import com.yet1other.bit.feature.tab.settings.page.licenses.PreviewLicensesComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PreviewPrivacyComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 import kotlin.test.Test
@@ -23,7 +25,8 @@ class SettingsPanelComponentTest {
 
     private val back = BackDispatcher()
     private var settingsOutput: ((SettingsComponent.Output) -> Unit)? = null
-    private var aboutBack: (() -> Unit)? = null
+    private var aboutOutput: ((AboutComponent.Output) -> Unit)? = null
+    private var licensesBack: (() -> Unit)? = null
     private var privacyOutput: ((PrivacyComponent.Output) -> Unit)? = null
     private var chatsAndMediaOutput: ((ChatsAndMediaComponent.Output) -> Unit)? = null
     private val panelOutputs = mutableListOf<SettingsPanelComponent.Output>()
@@ -33,7 +36,8 @@ class SettingsPanelComponentTest {
             settings = { _, onOutput -> settingsOutput = onOutput; PreviewSettingsComponent() },
             privacy = { _, onOutput -> privacyOutput = onOutput; PreviewPrivacyComponent() },
             chatsAndMedia = { _, onOutput -> chatsAndMediaOutput = onOutput; PreviewChatsAndMediaComponent() },
-            about = { _, onBack -> aboutBack = onBack; PreviewAboutComponent() },
+            about = { _, onOutput -> aboutOutput = onOutput; PreviewAboutComponent() },
+            licenses = { _, onBack -> licensesBack = onBack; PreviewLicensesComponent() },
         )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, backHandler = back)) { panelOutputs += it }
 
     @Test
@@ -45,12 +49,44 @@ class SettingsPanelComponentTest {
         assertIs<SettingsPanelComponent.Details.About>(details)
         assertEquals(SettingsComponent.Page.About, details.page)
 
-        aboutBack!!()
+        aboutOutput!!(AboutComponent.Output.Back)
         assertNull(panel.panels.value.details)
 
         settingsOutput!!(SettingsComponent.Output.OpenPage(SettingsComponent.Page.About))
         assertTrue(back.back())
         assertNull(panel.panels.value.details)
+    }
+
+    @Test
+    fun licensesOpenFromAboutInTheExtraPanelAndBackReturnsToAbout() {
+        val panel = panel()
+        settingsOutput!!(SettingsComponent.Output.OpenPage(SettingsComponent.Page.About))
+        aboutOutput!!(AboutComponent.Output.OpenLicenses)
+
+        assertIs<SettingsPanelComponent.Extra.Licenses>(panel.panels.value.extra?.instance)
+        assertIs<SettingsPanelComponent.Details.About>(panel.panels.value.details?.instance)
+
+        licensesBack!!()
+        assertNull(panel.panels.value.extra)
+        assertIs<SettingsPanelComponent.Details.About>(panel.panels.value.details?.instance)
+
+        aboutOutput!!(AboutComponent.Output.OpenLicenses)
+        assertTrue(back.back())
+        assertNull(panel.panels.value.extra)
+        assertTrue(back.back())
+        assertNull(panel.panels.value.details)
+    }
+
+    @Test
+    fun anotherSubpageClosesTheLicenses() {
+        val panel = panel()
+        settingsOutput!!(SettingsComponent.Output.OpenPage(SettingsComponent.Page.About))
+        aboutOutput!!(AboutComponent.Output.OpenLicenses)
+
+        settingsOutput!!(SettingsComponent.Output.OpenPage(SettingsComponent.Page.Privacy))
+
+        assertNull(panel.panels.value.extra)
+        assertIs<SettingsPanelComponent.Details.Privacy>(panel.panels.value.details?.instance)
     }
 
     @Test

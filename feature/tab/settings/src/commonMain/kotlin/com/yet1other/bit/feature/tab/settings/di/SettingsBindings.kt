@@ -12,6 +12,8 @@ import com.yet1other.bit.feature.tab.settings.page.about.AboutComponent
 import com.yet1other.bit.feature.tab.settings.page.about.DefaultAboutComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
 import com.yet1other.bit.feature.tab.settings.page.chats.DefaultChatsAndMediaComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.licenses.DefaultLicensesComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.licenses.LicensesComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.DefaultPrivacyComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 import dev.zacsweers.metro.AppScope
@@ -27,6 +29,9 @@ abstract class SettingsBindings {
 
     @Binds
     internal abstract val DefaultAboutComponentFactory.bindAboutComponentFactory: AboutComponent.Factory
+
+    @Binds
+    internal abstract val DefaultLicensesComponentFactory.bindLicensesComponentFactory: LicensesComponent.Factory
 
     @Binds
     internal abstract val DefaultPrivacyComponentFactory.bindPrivacyComponentFactory: PrivacyComponent.Factory
