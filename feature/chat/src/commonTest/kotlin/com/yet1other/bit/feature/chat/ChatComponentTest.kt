@@ -226,6 +226,36 @@ class ChatComponentTest {
     }
 
     @Test
+    fun backClosesTheMessageMenuBeforeThePanelUnderIt() {
+        val chat = chat()
+        chat.onEmojiPanelClicked()
+        chat.onMessageClicked(MessageKey("a"))
+
+        assertTrue(back.back())
+        assertNull(chat.menuSlot.value.child, "the menu is on top")
+        chat.emojiPanel()
+
+        assertTrue(back.back())
+        assertNull(chat.panelSlot.value.child)
+        assertFalse(back.back())
+    }
+
+    @Test
+    fun theMenuOrderHoldsAfterTheOpenPanelAndMenuAreRestored() {
+        val state = StateKeeperDispatcher()
+        val first = chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher()))
+        first.onEmojiPanelClicked()
+        first.onMessageClicked(MessageKey("a"))
+
+        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), back))
+        again.emojiPanel()
+        again.messageMenu()
+        assertTrue(back.back())
+        assertNull(again.menuSlot.value.child)
+        again.emojiPanel()
+    }
+
+    @Test
     fun aTapOpensTheMessageMenuWithWhatWorksToday() {
         val chat = chat()
 

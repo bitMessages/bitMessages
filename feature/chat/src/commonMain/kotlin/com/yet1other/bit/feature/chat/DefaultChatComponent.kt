@@ -83,6 +83,15 @@ internal class DefaultChatComponent(
 
     override val model: Value<ChatComponent.Model> = store.asValue().map { it.toModel(zone, now()) }
 
+    /** Created before the other slots: Back goes to the newest one first, and they all open over the section. */
+    override val panelSlot: Value<ChildSlot<*, Panel>> = childSlot(
+        source = panelNavigation,
+        serializer = PanelConfig.serializer(),
+        key = "PanelSlot",
+        handleBackButton = true,
+        childFactory = ::panel,
+    )
+
     override val menuSlot: Value<ChildSlot<*, Menu>> = childSlot(
         source = menuNavigation,
         serializer = MenuConfig.serializer(),
@@ -105,14 +114,6 @@ internal class DefaultChatComponent(
         key = "DialogSlot",
         handleBackButton = true,
         childFactory = ::dialog,
-    )
-
-    override val panelSlot: Value<ChildSlot<*, Panel>> = childSlot(
-        source = panelNavigation,
-        serializer = PanelConfig.serializer(),
-        key = "PanelSlot",
-        handleBackButton = true,
-        childFactory = ::panel,
     )
 
     private val scope = coroutineScope()
