@@ -4,9 +4,9 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 
 /**
- * C10 About subpage: Version, Protocol version, Open-source licenses and Source code. The licenses page and the
- * source address are not in the code yet (nothing generates the license list; the address is not configured), so
- * the Default leaves both out.
+ * C10 About subpage: Version, Protocol version, Open-source licenses and Source code. The licenses page is not in
+ * the code yet (nothing generates the license list), so the Default leaves it out; the Source code row opens the
+ * public repository.
  */
 interface AboutComponent {
     val model: Value<Model>

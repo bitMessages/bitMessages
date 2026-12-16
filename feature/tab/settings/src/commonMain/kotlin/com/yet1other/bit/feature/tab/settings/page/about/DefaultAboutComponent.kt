@@ -18,7 +18,7 @@ internal class DefaultAboutComponent(
             version = settings.about.version,
             protocolVersion = settings.about.protocolVersion,
             hasLicenses = false,
-            sourceCodeUrl = null,
+            sourceCodeUrl = SOURCE_CODE_URL,
         ),
     )
 
@@ -26,6 +26,9 @@ internal class DefaultAboutComponent(
 
     override fun onLicensesClicked() = Unit
 }
+
+/** The public repository, GPL-3.0. The UI opens it in the browser, so the app needs no network permission for it. */
+internal const val SOURCE_CODE_URL = "https://github.com/yet1other/bitMessage"
 
 @Inject
 internal class DefaultAboutComponentFactory(
