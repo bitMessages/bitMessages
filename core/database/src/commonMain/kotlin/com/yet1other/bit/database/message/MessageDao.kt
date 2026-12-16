@@ -161,6 +161,9 @@ interface MessageDao {
      */
     suspend fun insertIncoming(message: NewIncoming): Boolean
 
+    /** When [sender]'s incoming message [messageId] arrived; null when the row is gone, has no time, or is not from [sender]. */
+    suspend fun receivedAt(sender: ByteArray, messageId: ByteArray): Long?
+
     suspend fun outgoingForSend(messageId: ByteArray): OutgoingForSend?
 
     suspend fun openOutbox(): List<OpenEntries>
@@ -308,6 +311,10 @@ internal class DefaultMessageDao(
             database.chatQueries.touchChat(sortKey, message.chatId)
             true
         }
+    }
+
+    override suspend fun receivedAt(sender: ByteArray, messageId: ByteArray): Long? = withContext(dispatchers.io) {
+        messages.receivedAtOf(messageId, sender).awaitAsOneOrNull()?.received_at
     }
 
     override suspend fun outgoingForSend(messageId: ByteArray): OutgoingForSend? = withContext(dispatchers.io) {

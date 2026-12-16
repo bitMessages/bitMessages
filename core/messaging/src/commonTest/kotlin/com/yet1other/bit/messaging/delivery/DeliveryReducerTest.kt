@@ -107,18 +107,20 @@ class DeliveryReducerTest {
         r.on(DeliveryEvent.LinkDropped(linkA))
 
         assertEquals(DeliveryStatus.Sent, r.status(id(1)), "the next phone has it")
-        assertEquals(DeliveryStatus.Queued, r.status(id(2)), "requeued at once; it waits for reachability or 1 s")
+        assertEquals(DeliveryStatus.Queued, r.status(id(2)), "requeued at once; it waits for a route")
         assertEquals(DeliveryStatus.Sending, r.status(id(3)), "another link")
         assertEquals(linkB, r.state.entries.getValue(id(3)).link)
         val effects = r.take()
         assertTrue(DeliveryEffect.Persist(id(2), DeliveryStatus.Queued) in effects)
         assertTrue(effects.none { it is DeliveryEffect.Transmit }, "not into a session that is about to close")
-        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.Retry(id(2)), 1_000) in effects)
+        assertTrue(effects.none { it is DeliveryEffect.StartTimer }, "no retry timer (3.6): a wake-up")
         assertTrue(DeliveryEffect.CancelTimer(DeliveryTimer.HopAckTimeout(id(2))) in effects)
         assertEquals(1, r.state.requeuedOnLinkDrop)
 
-        r.on(DeliveryEvent.Timer(DeliveryTimer.Retry(id(2))))
-        assertTrue(DeliveryEffect.Transmit(id(2), sam) in r.take(), "the peer is still reachable: sent after 1 s")
+        r.on(DeliveryEvent.RouteChanged)
+        assertTrue(DeliveryEffect.Transmit(id(2), sam) in r.take(), "the peer is still reachable: sent on the wake-up")
+        r.on(DeliveryEvent.RouteChanged)
+        assertTrue(r.take().none { it is DeliveryEffect.Transmit }, "once")
     }
 
     @Test
@@ -170,6 +172,107 @@ class DeliveryReducerTest {
 
         r.on(DeliveryEvent.HopAcked(listOf(7), epoch = 3))
         assertEquals(DeliveryStatus.Sent, r.status(id(1)))
+    }
+
+    @Test
+    fun aRelaysCustodyAckCountsOnlyForAnAttemptOverRelaysAndShowsSentNotDelivered() {
+        // ADR-028 amendment 2026-12-13.
+        val direct = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(1), sam))
+        direct.on(DeliveryEvent.Transmitted(id(1), sent(7, epoch = 3)), DeliveryEvent.Written(7)).take()
+        direct.on(DeliveryEvent.HopAcked(listOf(7), epoch = 0))
+        assertEquals(DeliveryStatus.Sending, direct.status(id(1)), "sent to the recipient's own link: epoch 0 is no ack")
+
+        val relayed = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(1), sam))
+        relayed.on(DeliveryEvent.Transmitted(id(1), SessionSendResult.Sent(listOf(7), linkA, 3, direct = false)), DeliveryEvent.Written(7)).take()
+        relayed.on(DeliveryEvent.HopAcked(listOf(7), epoch = 0))
+        assertEquals(DeliveryStatus.Sent, relayed.status(id(1)), "a relay has it")
+        assertEquals(DeliveryEffect.StartTimer(DeliveryTimer.AckTimeout(id(1)), 30_000), relayed.take().last(), "the end-to-end timeout runs on")
+        assertTrue(DeliveryEffect.Persist(id(1), DeliveryStatus.Delivered) !in relayed.effects)
+
+        // The recipient never opened it: a new session seals it again; a Sent that the recipient opened stays.
+        val opened = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(2), sam))
+        opened.on(DeliveryEvent.Transmitted(id(2), sent(8, epoch = 3)), DeliveryEvent.HopAcked(listOf(8), epoch = 3)).take()
+        relayed.on(DeliveryEvent.SessionEstablished(sam, epoch = 4))
+        assertTrue(DeliveryEffect.CancelTimer(DeliveryTimer.AckTimeout(id(1))) in relayed.take())
+        assertEquals(DeliveryStatus.Sending, relayed.status(id(1)), "transmitted again")
+        opened.on(DeliveryEvent.SessionEstablished(sam, epoch = 4))
+        assertEquals(DeliveryStatus.Sent, opened.status(id(2)))
+    }
+
+    @Test
+    fun anAttemptOverSeveralLinksGoesBackToQueuedOnlyWhenTheLastOneDrops() {
+        // 3.6: toward relays an attempt goes on every Ready link; one of those neighbors may still have it.
+        val r = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(1), sam))
+        r.on(DeliveryEvent.Transmitted(id(1), SessionSendResult.Sent(listOf(7), linkA, 3, links = listOf(linkA, linkB), direct = false)), DeliveryEvent.Written(7))
+        r.take()
+        r.on(DeliveryEvent.LinkDropped(linkA))
+        assertEquals(DeliveryStatus.Sending, r.status(id(1)), "linkB still carries it")
+        assertEquals(setOf(linkB), r.state.entries.getValue(id(1)).links)
+        assertTrue(r.take().none { it is DeliveryEffect.Persist }, "nothing written")
+        assertEquals(0, r.state.requeuedOnLinkDrop)
+        r.on(DeliveryEvent.LinkDropped(linkB))
+        assertEquals(1, r.state.requeuedOnLinkDrop, "the last one")
+        assertTrue(DeliveryEffect.Persist(id(1), DeliveryStatus.Queued) in r.take())
+
+        // The hop ack from either link ends it.
+        val s = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(2), sam))
+        s.on(DeliveryEvent.Transmitted(id(2), SessionSendResult.Sent(listOf(8), linkA, 3, links = listOf(linkA, linkB), direct = false)), DeliveryEvent.Written(8))
+        s.on(DeliveryEvent.LinkDropped(linkA), DeliveryEvent.HopAcked(listOf(8), epoch = 0, link = linkB))
+        assertEquals(DeliveryStatus.Sent, s.status(id(2)))
+    }
+
+    @Test
+    fun retryTimesGrowWithTheRelaysOnTheRouteUpToTheirCaps() {
+        // 3.6: end-to-end timeout 30 s + 10 s per relay, at most 120 s; backoff + 10 s per relay, at most 5 min.
+        assertEquals(listOf(30_000L, 40_000L, 90_000L), listOf(0, 1, 6).map(DeliveryLimits::ackTimeoutMs))
+        assertEquals(listOf(5_000L, 15_000L, 65_000L, 120_000L), listOf(0, 1, 6).map { DeliveryLimits.retryMs(1, it) } + DeliveryLimits.retryMs(3, 6))
+        assertEquals(300_000L, DeliveryLimits.retryMs(4, 6))
+
+        val r = run().on(DeliveryEvent.Reachable(setOf(sam), relays = mapOf(sam to 6)), DeliveryEvent.Enqueued(id(1), sam))
+        r.on(DeliveryEvent.Transmitted(id(1), SessionSendResult.Sent(listOf(7), linkA, 3, direct = false)), DeliveryEvent.Written(7)).take()
+        r.on(DeliveryEvent.HopAcked(listOf(7), epoch = 0))
+        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.AckTimeout(id(1)), 90_000) in r.take(), "6 relays")
+        r.on(DeliveryEvent.Timer(DeliveryTimer.AckTimeout(id(1))))
+        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.Retry(id(1)), 65_000) in r.take(), "first backoff, 6 relays")
+    }
+
+    @Test
+    fun aForgedRelayCountGivesTheSameTimesAsTheLongestRoute() {
+        // Review 3.6 finding 5: a route has at most MAX_TTL - 1 = 6 relays; a count of 30 is forged.
+        assertEquals(6, DeliveryLimits.MAX_RELAYS)
+        for (forged in listOf(7, 30, 1_000, Int.MAX_VALUE)) {
+            assertEquals(DeliveryLimits.ackTimeoutMs(6), DeliveryLimits.ackTimeoutMs(forged), "ack timeout, $forged")
+            for (attempts in 0..4) assertEquals(DeliveryLimits.retryMs(attempts, 6), DeliveryLimits.retryMs(attempts, forged), "retry $attempts, $forged")
+        }
+        assertEquals(DeliveryLimits.ackTimeoutMs(0), DeliveryLimits.ackTimeoutMs(-30))
+        assertEquals(DeliveryLimits.retryMs(1, 0), DeliveryLimits.retryMs(1, Int.MIN_VALUE))
+
+        // Through the reducer: the timers of a peer announced at 30 relays are those of 6.
+        val r = run().on(DeliveryEvent.Reachable(setOf(sam), relays = mapOf(sam to 30)), DeliveryEvent.Enqueued(id(1), sam))
+        r.on(DeliveryEvent.Transmitted(id(1), SessionSendResult.Sent(listOf(7), linkA, 3, direct = false)), DeliveryEvent.Written(7)).take()
+        r.on(DeliveryEvent.HopAcked(listOf(7), epoch = 0))
+        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.AckTimeout(id(1)), 90_000) in r.take(), "ack timeout of 6 relays")
+        r.on(DeliveryEvent.Timer(DeliveryTimer.AckTimeout(id(1))))
+        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.Retry(id(1)), 65_000) in r.take(), "backoff of 6 relays")
+    }
+
+    @Test
+    fun aTransmitResultForALinkThatDroppedMeanwhileIsNotAnAttempt() {
+        // Review 3.6 finding 3: LinkDropped(L1) comes between the Transmit effect and its Transmitted result.
+        val r = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(1), sam))
+        assertTrue(DeliveryEffect.Transmit(id(1), sam) in r.take())
+        r.on(DeliveryEvent.LinkDropped(linkA), DeliveryEvent.RouteChanged, DeliveryEvent.Transmitted(id(1), sent(7)))
+        val effects = r.take()
+        assertTrue(r.state.entries.getValue(id(1)).link == null, "no attempt recorded on the dead link")
+        assertTrue(DeliveryEffect.Persist(id(1), DeliveryStatus.Queued) in effects || DeliveryEffect.Transmit(id(1), sam) in effects, "requeued: $effects")
+
+        // Over two links, one of them already gone: the attempt stays on the live one only.
+        val s = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(2), sam)).also { it.take() }
+        s.on(DeliveryEvent.LinkDropped(linkA), DeliveryEvent.Transmitted(id(2), SessionSendResult.Sent(listOf(8), linkA, 3, links = listOf(linkA, linkB), direct = false)))
+        assertEquals(setOf(linkB), s.state.entries.getValue(id(2)).links)
+        assertEquals(linkB, s.state.entries.getValue(id(2)).link)
+        s.on(DeliveryEvent.LinkDropped(linkB))
+        assertEquals(DeliveryStatus.Queued, s.status(id(2)), "its last live link dropped")
     }
 
     @Test

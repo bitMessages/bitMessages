@@ -2,6 +2,7 @@ package com.yet1other.bit.messaging.delivery
 
 import com.yet1other.bit.common.state.Next
 import com.yet1other.bit.common.state.Reducer
+import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.protocol.SessionSendResult
 import com.yet1other.bit.transport.LinkId
@@ -13,7 +14,7 @@ import com.yet1other.bit.transport.PeerId
  *
  *  - Queued: no path (no Established session with the peer), waits for reachability or the retry timer.
  *  - Sending: a path exists; being written, waiting for a slot in the window, or written and waiting for the
- *    hop ack ([Delivery.link] set). A link drop or 5 s without a hop ack sends it back to Queued at once.
+ *    hop ack ([Delivery.link] set). The drop of its last link or 5 s without a hop ack sends it back to Queued at once.
  *  - Sent: the next phone has it (hop ack); waits for DELIVERY_ACK, 30 s, then back to Queued, and goes again after
  *    a backoff ([Delivery.ackTimeouts]). A link drop does not move it.
  *  - Delivered: acked end to end; terminal here, the entry leaves the state (the database keeps the row).
@@ -28,11 +29,15 @@ data class Delivery(
     val transmitting: Boolean = false,
     /** It just failed: wait for the retry timer (or a reachability change) before the next transmit. */
     val held: Boolean = false,
+    /** Held since its last link dropped, with no timer: [DeliveryEvent.RouteChanged] or a reachability change wakes it. */
+    val waitsForRoute: Boolean = false,
     /** An event the peer's session does not take ([DeliveryEvent.Parked]): it waits for the peer's next session. */
     val parked: Boolean = false,
     val attempts: Int = 0,
     /** The written attempt: the link it went out on and its packets still without a hop ack. */
     val link: LinkId? = null,
+    /** Every link that took the attempt ([link] among them): toward relays it goes on each (3.6, `Sent.links`). */
+    val links: Set<LinkId> = emptySet(),
     val unacked: Set<Long> = emptySet(),
     /** Packets of the attempt still in our link queue; the hop-ack timer starts when this is empty. */
     val unwritten: Set<Long> = emptySet(),
@@ -47,7 +52,15 @@ data class Delivery(
     val overdue: Boolean = false,
     /** The session the written attempt was sealed in; only hop acks of this epoch count (ADR-028). */
     val epoch: Int = 0,
+    /** The attempt went over the recipient's own link, not to relays. */
+    val direct: Boolean = true,
 ) {
+    /**
+     * The recipient acks only what it opened, in the session of the attempt; a relay acks on custody, with epoch 0, and
+     * that counts only for an attempt that went to relays (ADR-028 amendment 2026-12-13). It may show Sent, never more.
+     */
+    fun takesHopAck(epoch: Int): Boolean = epoch == this.epoch || (!direct && epoch == 0)
+
     val written: Boolean get() = status == DeliveryStatus.Sending && link != null
 }
 
@@ -55,11 +68,18 @@ data class DeliveryState(
     /** Insertion order = enqueue order, so the window sends the oldest first. */
     val entries: Map<MessageId, Delivery> = emptyMap(),
     val reachable: Set<PeerId> = emptySet(),
+    /** Relays on the route to each peer, as the directory shows it; a peer not in it counts as 0. */
+    val relays: Map<PeerId, Int> = emptyMap(),
     val unexpectedEvents: Long = 0,
     val requeuedOnLinkDrop: Long = 0,
     val hopAckTimeouts: Long = 0,
     val linkAcks: LinkAckStats = LinkAckStats(),
     val hopAckLatency: HopAckLatency = HopAckLatency(),
+    /**
+     * Links that dropped lately ([DeliveryLimits.GONE_LINKS] kept; ids only grow). A transmit result can come after its
+     * link's [DeliveryEvent.LinkDropped] (review 3.6 finding 3): such a link is no part of the attempt.
+     */
+    val goneLinks: Set<LinkId> = emptySet(),
 )
 
 /**
@@ -225,7 +245,8 @@ sealed interface DeliveryEvent {
 
     /** The message and its Outbox entry are committed. */
     data class Enqueued(val id: MessageId, val to: PeerId) : DeliveryEvent
-    data class Reachable(val peers: Set<PeerId>) : DeliveryEvent
+    /** [relays]: relays on the route to each of [peers] that the directory shows over hops (the retry times grow). */
+    data class Reachable(val peers: Set<PeerId>, val relays: Map<PeerId, Int> = emptyMap()) : DeliveryEvent
     data class Transmitted(val id: MessageId, val result: SessionSendResult) : DeliveryEvent
 
     /**
@@ -236,7 +257,7 @@ sealed interface DeliveryEvent {
     data class Parked(val id: MessageId) : DeliveryEvent
 
     /**
-     * LINK_ACK: the next hop opened these packets in the session [epoch] (ADR-028). [link] and [atMs] (monotonic)
+     * LINK_ACK: the next hop opened these packets in the session [epoch], or a relay took them (0) (ADR-028). [link] and [atMs] (monotonic)
      * feed the counters of ADR-031 item 3 only, whatever the packets.
      */
     data class HopAcked(val packetIds: List<Long>, val epoch: Int = 0, val link: LinkId? = null, val atMs: Long? = null) : DeliveryEvent
@@ -251,9 +272,16 @@ sealed interface DeliveryEvent {
     data class LinkDropped(val link: LinkId) : DeliveryEvent
 
     /**
+     * The Ready links changed and some are left, or a new one came: an attempt whose last link dropped may have a route
+     * now (3.6; it replaces the 1 s retry). Sent after the [LinkDropped] events of the same change.
+     */
+    data object RouteChanged : DeliveryEvent
+
+    /**
      * A new Noise session with [peer] is Established ([epoch]). Written attempts sealed in another session may
      * never open there: they go back to Queued and are sealed again with the new keys (the receiver dedups by
-     * message id). Sent messages stay Sent: their hop ack came after the recipient opened them.
+     * message id). Sent messages stay Sent if their hop ack came after the recipient opened them; those that only a
+     * relay took go again too.
      */
     data class SessionEstablished(val peer: PeerId, val epoch: Int = 0) : DeliveryEvent
     data class Acked(val ids: List<MessageId>, val from: PeerId) : DeliveryEvent
@@ -297,13 +325,32 @@ object DeliveryLimits {
     const val ACK_TIMEOUT_MS = 30_000L
     const val BACKPRESSURE_RETRY_MS = 1_000L
 
-    /** Architecture §8.2: 5 s, 15 s, 60 s, then 5 min. */
-    fun retryMs(attempts: Int): Long = when (attempts) {
-        0, 1 -> 5_000L
-        2 -> 15_000L
-        3 -> 60_000L
-        else -> 300_000L
-    }
+    /** Dropped links remembered for transmit results that come late. */
+    const val GONE_LINKS = 64
+
+    /** Per relay on the route, added to the end-to-end timeout and to the backoff (3.6). */
+    const val PER_RELAY_MS = 10_000L
+
+    /**
+     * The most relays a route can have: a packet lives [MeshPacket.MAX_TTL] hops. The count comes from
+     * the directory, which learns it from announces other phones send, so a forged count is capped here.
+     */
+    const val MAX_RELAYS = MeshPacket.MAX_TTL - 1
+    private fun relayMs(relays: Int): Long = PER_RELAY_MS * relays.coerceIn(0, MAX_RELAYS)
+
+    /** The end-to-end timeout with [relays] on the route: 30 s + 10 s per relay (at most [MAX_RELAYS]), at most 120 s. */
+    const val MAX_ACK_TIMEOUT_MS = 120_000L
+    fun ackTimeoutMs(relays: Int): Long = (ACK_TIMEOUT_MS + relayMs(relays)).coerceAtMost(MAX_ACK_TIMEOUT_MS)
+
+    /** Architecture §8.2: 5 s, 15 s, 60 s, then 5 min; plus 10 s per relay on the route (3.6), the 5 min cap kept. */
+    fun retryMs(attempts: Int, relays: Int = 0): Long = (
+        when (attempts) {
+            0, 1 -> 5_000L
+            2 -> 15_000L
+            3 -> 60_000L
+            else -> 300_000L
+        } + relayMs(relays)
+    ).coerceAtMost(300_000L)
 }
 
 class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
@@ -319,6 +366,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
             is DeliveryEvent.HopAcked -> hopAcked(state, event, effects)
             is DeliveryEvent.Written -> written(state, event, effects)
             is DeliveryEvent.LinkDropped -> linkDropped(state, event, effects)
+            DeliveryEvent.RouteChanged -> routeChanged(state, effects)
             is DeliveryEvent.SessionEstablished -> sessionEstablished(state, event, effects)
             is DeliveryEvent.Acked -> acked(state, event, effects)
             is DeliveryEvent.Cancelled -> cancelled(state, event, effects)
@@ -357,7 +405,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
 
     private fun reachable(state: DeliveryState, event: DeliveryEvent.Reachable, effects: MutableList<DeliveryEffect>): DeliveryState {
         val changed = (state.reachable - event.peers) + (event.peers - state.reachable)
-        val next = state.copy(reachable = event.peers)
+        val next = state.copy(reachable = event.peers, relays = event.relays)
         return changed.fold(next) { s, peer -> settle(s, peer, effects, releaseHeld = true) }
     }
 
@@ -366,16 +414,25 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
         if (!entry.transmitting) return null
         val next = when (val result = event.result) {
             is SessionSendResult.Sent -> {
+                val live = (result.links.toSet() + result.link) - state.goneLinks
+                if (live.isEmpty()) {
+                    // Every link of the attempt dropped before this result came: nothing will be written or acked
+                    // there. Queued again, and settled below like any entry with a path (the mesh picks live links).
+                    effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Queued)
+                    return settle(state.put(entry.copy(status = DeliveryStatus.Queued, transmitting = false)), entry.to, effects)
+                }
                 // The hop-ack timer starts when the frames leave our queue (Written), not now.
                 effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Sending, result.packetIds.first())
                 state.put(
                     entry.copy(
                         transmitting = false,
                         attempts = entry.attempts + 1,
-                        link = result.link,
+                        link = result.link.takeIf { it in live } ?: live.first(),
+                        links = live,
                         unacked = result.packetIds.toSet(),
                         unwritten = result.packetIds.toSet(),
                         epoch = result.epoch,
+                        direct = result.direct,
                     ),
                 )
             }
@@ -385,7 +442,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
             }
             SessionSendResult.NoRoute, SessionSendResult.NoSession -> {
                 effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Queued)
-                effects += DeliveryEffect.StartTimer(DeliveryTimer.Retry(entry.id), DeliveryLimits.retryMs(entry.attempts))
+                effects += DeliveryEffect.StartTimer(DeliveryTimer.Retry(entry.id), DeliveryLimits.retryMs(entry.attempts, state.relaysTo(entry.to)))
                 state.put(entry.copy(status = DeliveryStatus.Queued, transmitting = false, held = true))
             }
         }
@@ -405,13 +462,13 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
         var next = event.link?.let { state.copy(linkAcks = state.linkAcks.hopAcked(it)) } ?: state
         if (event.atMs != null) next = next.copy(hopAckLatency = next.hopAckLatency.hopAcked(event.packetIds, event.atMs))
         for (entry in state.entries.values) {
-            if (!entry.written || entry.epoch != event.epoch || entry.unacked.none { it in acked }) continue
+            if (!entry.written || !entry.takesHopAck(event.epoch) || entry.unacked.none { it in acked }) continue
             val left = entry.unacked - acked
             next = if (left.isEmpty()) {
                 effects += DeliveryEffect.CancelTimer(DeliveryTimer.HopAckTimeout(entry.id))
                 effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Sent)
-                effects += DeliveryEffect.StartTimer(DeliveryTimer.AckTimeout(entry.id), DeliveryLimits.ACK_TIMEOUT_MS)
-                next.put(entry.copy(status = DeliveryStatus.Sent, link = null, unacked = emptySet(), unwritten = emptySet(), hopTimeouts = 0))
+                effects += DeliveryEffect.StartTimer(DeliveryTimer.AckTimeout(entry.id), DeliveryLimits.ackTimeoutMs(state.relaysTo(entry.to)))
+                next.put(entry.copy(status = DeliveryStatus.Sent, link = null, links = emptySet(), unacked = emptySet(), unwritten = emptySet(), hopTimeouts = 0))
             } else {
                 next.put(entry.copy(unacked = left))
             }
@@ -434,24 +491,40 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
     }
 
     private fun linkDropped(state: DeliveryState, event: DeliveryEvent.LinkDropped, effects: MutableList<DeliveryEffect>): DeliveryState {
-        val ended = state.copy(linkAcks = state.linkAcks.ended(event.link))
-        val dropped = state.entries.values.filter { it.written && it.link == event.link }
-        if (dropped.isEmpty()) return ended
-        var next = ended.copy(requeuedOnLinkDrop = state.requeuedOnLinkDrop + dropped.size)
-        // Queued only: the next transmit waits for the reachability that follows the drop (a session on
-        // another link, or the peer back), so it never goes into a session that is about to close.
+        val ended = state.copy(
+            linkAcks = state.linkAcks.ended(event.link),
+            goneLinks = (state.goneLinks + event.link).let { if (it.size > DeliveryLimits.GONE_LINKS) it.drop(it.size - DeliveryLimits.GONE_LINKS).toSet() else it },
+        )
+        val on = state.entries.values.filter { it.written && event.link in it.links }
+        // An attempt that other links still carry waits for their hop acks: one of those neighbors may have it.
+        var next = on.filter { it.links.size > 1 }.fold(ended) { s, entry ->
+            val left = entry.links - event.link
+            s.put(entry.copy(links = left, link = entry.link?.takeIf { it in left } ?: left.first()))
+        }
+        val dropped = on.filter { it.links.size == 1 }
+        if (dropped.isEmpty()) return next
+        next = next.copy(requeuedOnLinkDrop = state.requeuedOnLinkDrop + dropped.size)
+        // Queued only: the next transmit waits for the route that follows the drop (RouteChanged: other links, a new
+        // one; or a reachability change), so it never goes into a session that is about to close, and no timer spins.
         for (entry in dropped) {
             next = requeue(next, entry, effects)
-            effects += DeliveryEffect.StartTimer(DeliveryTimer.Retry(entry.id), DeliveryLimits.BACKPRESSURE_RETRY_MS)
-            next = next.put(next.entries.getValue(entry.id).copy(held = true))
+            next = next.put(next.entries.getValue(entry.id).copy(held = true, waitsForRoute = true))
         }
         return next
+    }
+
+    private fun routeChanged(state: DeliveryState, effects: MutableList<DeliveryEffect>): DeliveryState {
+        val woken = state.entries.values.filter { it.waitsForRoute }
+        if (woken.isEmpty()) return state
+        val next = woken.fold(state) { s, entry -> s.put(entry.copy(held = false, waitsForRoute = false)) }
+        return woken.map { it.to }.toSet().fold(next) { s, peer -> settle(s, peer, effects) }
     }
 
     private fun sessionEstablished(state: DeliveryState, event: DeliveryEvent.SessionEstablished, effects: MutableList<DeliveryEffect>): DeliveryState {
         var next = state
         for (entry in state.entries.values) {
-            if (entry.to == event.peer && entry.written && entry.epoch != event.epoch) next = requeue(next, entry, effects)
+            val unopened = entry.written || (entry.status == DeliveryStatus.Sent && !entry.direct)
+            if (entry.to == event.peer && unopened && entry.epoch != event.epoch) next = requeue(next, entry, effects)
             // The new handshake may announce the feature: parked events go with the other entries from here on.
             if (entry.to == event.peer && entry.parked) next = next.put(entry.copy(parked = false))
         }
@@ -492,7 +565,8 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
                 val entry = state.entries[timer.id]?.takeIf { it.written } ?: return state
                 val counted = state.copy(
                     hopAckTimeouts = state.hopAckTimeouts + 1,
-                    linkAcks = entry.link?.let(state.linkAcks::timedOut) ?: state.linkAcks,
+                    // A healthy relay may refuse a packet (its limits): that says nothing about the link.
+                    linkAcks = entry.link?.takeIf { entry.direct }?.let(state.linkAcks::timedOut) ?: state.linkAcks,
                 )
                 // Over hops the last hop ack comes only from the peer once the packet opened (ADR-028): it may have lost
                 // our session.
@@ -510,7 +584,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
                 if (entry.to !in state.reachable) return state.put(queued)
                 effects += DeliveryEffect.Doubt(entry.to)
                 val timeouts = entry.ackTimeouts + 1
-                effects += DeliveryEffect.StartTimer(DeliveryTimer.Retry(entry.id), DeliveryLimits.retryMs(timeouts))
+                effects += DeliveryEffect.StartTimer(DeliveryTimer.Retry(entry.id), DeliveryLimits.retryMs(timeouts, state.relaysTo(entry.to)))
                 settle(state.put(queued.copy(held = true, ackTimeouts = timeouts, overdue = true)), entry.to, effects)
             }
             is DeliveryTimer.Retry -> {
@@ -520,11 +594,12 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
         }
     }
 
-    /** A written attempt without its hop ack goes back to Queued (ADR-028). */
+    /** An attempt the recipient may never open goes back to Queued (ADR-028). */
     private fun requeue(state: DeliveryState, entry: Delivery, effects: MutableList<DeliveryEffect>): DeliveryState {
         effects += DeliveryEffect.CancelTimer(DeliveryTimer.HopAckTimeout(entry.id))
+        if (entry.status == DeliveryStatus.Sent) effects += DeliveryEffect.CancelTimer(DeliveryTimer.AckTimeout(entry.id))
         effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Queued)
-        return state.put(entry.copy(status = DeliveryStatus.Queued, link = null, unacked = emptySet(), unwritten = emptySet()))
+        return state.put(entry.copy(status = DeliveryStatus.Queued, link = null, links = emptySet(), unacked = emptySet(), unwritten = emptySet()))
     }
 
     /**
@@ -569,7 +644,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
                 effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Sending)
                 updated = updated.copy(status = DeliveryStatus.Sending)
             }
-            updated = updated.copy(held = false)
+            updated = updated.copy(held = false, waitsForRoute = false)
             if (window < DeliveryLimits.WINDOW && (!entry.overdue || overdue < DeliveryLimits.OVERDUE_WINDOW)) {
                 effects += DeliveryEffect.Transmit(entry.id, entry.to)
                 updated = updated.copy(transmitting = true)
@@ -582,6 +657,8 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
     }
 
     private fun DeliveryState.put(entry: Delivery) = copy(entries = entries + (entry.id to entry))
+
+    private fun DeliveryState.relaysTo(peer: PeerId): Int = relays[peer] ?: 0
 
     private fun DeliveryState.peers(): Set<PeerId> = entries.values.map { it.to }.toSet()
 }

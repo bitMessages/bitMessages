@@ -20,6 +20,8 @@ import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshRouterFactory
 import com.yet1other.bit.mesh.PeerDirectory
+import com.yet1other.bit.mesh.Reachability
+import com.yet1other.bit.mesh.isReachable
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.MessageId
@@ -315,8 +317,20 @@ class DefaultMessaging(
                 // A peer that comes back is told a typing start again at once.
                 typingLock.withLock { (before - now).forEach(typingSent::remove) }
                 before = now
+            }
+        }
+        // Delivery's "reachable" comes from the directory (3.6): a peer it shows over relays has a path before its
+        // session, and the transmit starts the handshake (ADR-030 amendment 2). An Established session counts too
+        // unless the directory says out of range: until the mesh has its directory (3.4) a peer over relays is not
+        // named, and the session layer keeps it for as long as it is heard.
+        scope.launch {
+            combine(session.established, directory.reachability) { established, all ->
+                val relays = all.mapNotNull { (peer, how) -> (how as? Reachability.ViaHops)?.let { peer to it.relays } }.toMap()
+                // Out of range is no path at all (Ruslan, 2026-12-15), also while the session layer keeps the session.
+                (established.filterTo(HashSet()) { all[it] !is Reachability.OutOfRange } + all.filterValues { it.isReachable }.keys) to relays
+            }.collect { (now, relays) ->
                 reachable.value = now
-                delivery.offer(DeliveryEvent.Reachable(now))
+                delivery.offer(DeliveryEvent.Reachable(now, relays))
             }
         }
         // A session alone does not prove that the peer is near: it can be made over relays.
@@ -344,6 +358,8 @@ class DefaultMessaging(
                 // duplicate link): the acks it carried go out again now, not after the sender's 30 s timeout. On
                 // every emission, so a link that came and went between two samples is caught too.
                 inbox.linksChanged()
+                // The wake-up of attempts whose last link went (3.6): links are left, or a new one came.
+                if (now != before && now.isNotEmpty()) delivery.offer(DeliveryEvent.RouteChanged)
                 repeat((now - before).size) { timeline.record(Timeline.Phase.LinkUp) }
                 before = now
             }
