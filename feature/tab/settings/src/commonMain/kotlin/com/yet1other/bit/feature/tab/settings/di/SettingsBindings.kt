@@ -4,8 +4,6 @@ import com.yet1other.bit.feature.tab.settings.dialog.nickname.DefaultEditNicknam
 import com.yet1other.bit.feature.tab.settings.dialog.nickname.EditNicknameComponent
 import com.yet1other.bit.feature.tab.settings.dialog.qr.DefaultMyQrCodeComponentFactory
 import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent
-import com.yet1other.bit.feature.tab.settings.dialog.theme.DefaultThemeComponentFactory
-import com.yet1other.bit.feature.tab.settings.dialog.theme.ThemeComponent
 import com.yet1other.bit.feature.tab.settings.list.DefaultSettingsComponentFactory
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.about.AboutComponent
@@ -54,9 +52,6 @@ abstract class SettingsBindings {
     @Binds
     internal abstract val DefaultEditNicknameComponentFactory.bindEditNicknameComponentFactory:
         EditNicknameComponent.Factory
-
-    @Binds
-    internal abstract val DefaultThemeComponentFactory.bindThemeComponentFactory: ThemeComponent.Factory
 
     @Binds
     internal abstract val DefaultMyQrCodeComponentFactory.bindMyQrCodeComponentFactory: MyQrCodeComponent.Factory
