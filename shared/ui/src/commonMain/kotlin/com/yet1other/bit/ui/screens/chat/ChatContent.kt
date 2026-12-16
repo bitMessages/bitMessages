@@ -17,14 +17,10 @@ import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -51,16 +47,15 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -108,10 +103,11 @@ import com.yet1other.bit.ui.common.FloatingBarDefaults
 import com.yet1other.bit.ui.common.LocalChatBackground
 import com.yet1other.bit.ui.common.frostedBar
 import com.yet1other.bit.ui.common.rememberAppMotion
+import com.yet1other.bit.ui.screens.chat.component.BelowComposer
+import com.yet1other.bit.ui.screens.chat.component.BelowComposerState
 import com.yet1other.bit.ui.screens.chat.component.BlockedComposer
 import com.yet1other.bit.ui.screens.chat.component.ChatComposer
 import com.yet1other.bit.ui.screens.chat.component.EmojiPanel
-import com.yet1other.bit.ui.screens.chat.component.EmojiPanelDefaultHeight
 import com.yet1other.bit.ui.screens.chat.component.ChatSearchBar
 import com.yet1other.bit.ui.screens.chat.component.ChatTopBar
 import com.yet1other.bit.ui.screens.chat.component.DaySeparator
@@ -163,7 +159,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val recorderSlot by component.recorderSlot.subscribeAsState()
     val panelSlot by component.panelSlot.subscribeAsState()
     val emojiPanel = panelSlot.child?.instance as? Panel.Emoji
-    val panelHeight = rememberKeyboardHeight()
+    val belowComposer = remember { BelowComposerState() }
 
     val motion = rememberAppMotion()
     val listState = rememberLazyListState()
@@ -280,24 +276,24 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                 onReplyCancel = component::onReplyCancelled,
                                 micModifier = Modifier.voiceHoldStart(holdState, component::onMicPressed),
                                 emojiOpen = emojiPanel != null,
-                                onEmojiClick = component::onEmojiPanelClicked,
-                                onFocused = component::onComposerFocused,
-                                onCursorChange = component::onCursorChanged,
-                                windowInsets = if (emojiPanel != null) {
-                                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
-                                } else {
-                                    FloatingBarDefaults.bottomWindowInsets
+                                // The section's room waits for the keyboard that replaces it.
+                                onEmojiClick = {
+                                    if (component.panelSlot.value.child != null) belowComposer.awaitKeyboard()
+                                    component.onEmojiPanelClicked()
                                 },
+                                onFocused = {
+                                    if (component.panelSlot.value.child != null) belowComposer.awaitKeyboard()
+                                    component.onComposerFocused()
+                                },
+                                onCursorChange = component::onCursorChanged,
+                                // BelowComposer takes the bottom insets.
+                                windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
                             )
-                            emojiPanel?.let { panel ->
-                                key(panel) {
-                                    EmojiPanel(
-                                        component = panel.component,
-                                        height = panelHeight,
-                                        windowInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-                                    )
-                                }
-                            }
+                            BelowComposer(
+                                state = belowComposer,
+                                motion = motion,
+                                panel = emojiPanel?.let { panel -> { key(panel) { EmojiPanel(panel.component) } } },
+                            )
                         }
                     }
                 }
@@ -346,7 +342,8 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                         motion = motion,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .padding(top = padding.calculateTopPadding() + 8.dp),
+                            .padding(BarPadding(padding, bottom = null))
+                            .padding(top = 8.dp),
                     )
                     ScrollToBottom(
                         listState = listState,
@@ -354,7 +351,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                         motion = motion,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(bottom = padding.calculateBottomPadding())
+                            .padding(BarPadding(padding, top = null))
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                             .padding(FloatingBarDefaults.BarPadding),
                     )
@@ -503,18 +500,13 @@ private fun MessageList(
         if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) scrollTo(index)
     }
 
-    val layoutDirection = LocalLayoutDirection.current
     val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
+    val listPadding = remember(barPadding, sides) { BarPadding(barPadding, top = 8.dp, bottom = 8.dp, sides = sides) }
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize(),
         reverseLayout = true,
-        contentPadding = PaddingValues(
-            start = sides.calculateStartPadding(layoutDirection),
-            end = sides.calculateEndPadding(layoutDirection),
-            top = barPadding.calculateTopPadding() + 8.dp,
-            bottom = barPadding.calculateBottomPadding() + 8.dp,
-        ),
+        contentPadding = listPadding,
     ) {
         itemsIndexed(
             items = reversed,
@@ -579,6 +571,27 @@ private fun MessageList(
             }
         }
     }
+}
+
+/**
+ * The room of the bars over the list ([bars], from the Scaffold) plus [top] and [bottom]; null leaves that bar out. It
+ * asks [bars] only while the caller is measured, so the composer riding on the keyboard lays the list out again
+ * without recomposing it.
+ */
+@Immutable
+private data class BarPadding(
+    private val bars: PaddingValues,
+    private val top: Dp? = 0.dp,
+    private val bottom: Dp? = 0.dp,
+    private val sides: PaddingValues = PaddingValues(0.dp),
+) : PaddingValues {
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = sides.calculateLeftPadding(layoutDirection)
+
+    override fun calculateTopPadding(): Dp = if (top == null) 0.dp else bars.calculateTopPadding() + top
+
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = sides.calculateRightPadding(layoutDirection)
+
+    override fun calculateBottomPadding(): Dp = if (bottom == null) 0.dp else bars.calculateBottomPadding() + bottom
 }
 
 /** How far a new message rises. */
@@ -937,17 +950,3 @@ private fun ChatRecorderLockedPreview() =
 @Composable
 private fun ChatRecorderReviewDarkPreview() =
     ChatPreview(PreviewChatComponent.State.Voice, PreviewChatComponent.Overlay.RecorderReview, dark = true)
-
-/**
- * The keyboard's tallest height seen on this screen without the navigation bar, so the emoji section takes its
- * place at the same size; [EmojiPanelDefaultHeight] until the keyboard has shown once.
- */
-@Composable
-private fun rememberKeyboardHeight(): Dp {
-    val density = LocalDensity.current
-    val ime = WindowInsets.ime.getBottom(density)
-    val navigation = WindowInsets.navigationBars.getBottom(density)
-    var tallest by rememberSaveable { mutableIntStateOf(0) }
-    if (ime - navigation > tallest) tallest = ime - navigation
-    return if (tallest > 0) with(density) { tallest.toDp() }.coerceIn(EmojiPanelDefaultHeight - 40.dp, 400.dp) else EmojiPanelDefaultHeight
-}

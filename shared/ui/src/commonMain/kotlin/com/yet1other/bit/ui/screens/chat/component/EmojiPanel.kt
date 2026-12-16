@@ -3,7 +3,14 @@ package com.yet1other.bit.ui.screens.chat.component
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -20,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
@@ -41,27 +47,22 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The composer's emoji section, in the keyboard's place under the composer: the category tabs with Backspace at the
- * end, then the reaction picker's grid. A tap types the emoji at the end of the text and the section stays open.
- * [height] follows the keyboard's last height, so the composer does not jump when one replaces the other.
- * [windowInsets]: the navigation bar, which the composer above no longer pads for.
+ * end, then the reaction picker's grid. A tap types the emoji at the cursor and the section stays open.
+ * It fills the room [BelowComposer] gives it, down to the screen's edge: the grid scrolls under the navigation bar, and
+ * its content ends above it, so the last row can be scrolled clear of it.
  */
 @Composable
-internal fun EmojiPanel(
-    component: EmojiPanelComponent,
-    height: Dp,
-    windowInsets: WindowInsets,
-    modifier: Modifier = Modifier,
-) {
+internal fun EmojiPanel(component: EmojiPanelComponent, modifier: Modifier = Modifier) {
     val model by component.model.subscribeAsState()
     val motion = rememberAppMotion()
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val title = stringResource(Res.string.chat_emoji_panel)
     Surface(
-        modifier = modifier.fillMaxWidth().semantics { paneTitle = title },
+        modifier = modifier.fillMaxSize().semantics { paneTitle = title },
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Column(Modifier.windowInsetsPadding(windowInsets).height(height)) {
+        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 CategoryTabs(
                     categories = model.categories,
@@ -90,19 +91,20 @@ internal fun EmojiPanel(
                 state = gridState,
                 onClick = component::onEmojiClicked,
                 insert = true,
+                contentPadding = WindowInsets.navigationBars.add(WindowInsets(bottom = 4.dp)).only(WindowInsetsSides.Bottom).asPaddingValues(),
                 modifier = Modifier.weight(1f),
             )
         }
     }
 }
 
-/** The default height before the keyboard has been seen on this screen. */
+/** The default height, without the navigation bar, before the keyboard has been seen on this screen. */
 internal val EmojiPanelDefaultHeight = 280.dp
 
 @Preview
 @Composable
 private fun EmojiPanelPreview() {
     AppTheme {
-        EmojiPanel(PreviewEmojiPanelComponent(), height = EmojiPanelDefaultHeight, windowInsets = WindowInsets(0, 0, 0, 0))
+        EmojiPanel(PreviewEmojiPanelComponent(), Modifier.height(EmojiPanelDefaultHeight))
     }
 }

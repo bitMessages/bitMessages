@@ -210,12 +210,13 @@ internal fun EmojiGrid(
     onClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     insert: Boolean = false,
+    contentPadding: PaddingValues = PaddingValues(bottom = 4.dp),
 ) {
     LazyVerticalGrid(
         columns = GridCells.FixedSize(AppTokens.Size.touchTarget),
         modifier = modifier.fillMaxWidth(),
         state = state,
-        contentPadding = PaddingValues(bottom = 4.dp),
+        contentPadding = contentPadding,
         horizontalArrangement = Arrangement.Center,
     ) {
         groups.forEachIndexed { groupIndex, group ->
