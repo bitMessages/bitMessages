@@ -49,3 +49,7 @@ On iOS, the old graph's `SessionManager` still holds its transport keys, and any
 fence drops all traffic and the keys never reach a store, but they stay readable in the process memory.
 `MeshRuntime.stop()` must therefore also zero and drop every session key. Until it does, this is a known gap of the
 interim. Android ends its process, so the gap is iOS only.
+
+## Amendment (2026-12-16, the lead): Saved messages that the user keeps
+With "Also erase Saved messages" off, a copy of them outlives the wipe. It may not be what keeps the platform key alive, so it
+moves to its own store and key; see [ADR-052](052-saved-messages.md). The key destruction above is unchanged.
