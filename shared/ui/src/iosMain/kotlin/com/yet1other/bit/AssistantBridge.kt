@@ -5,7 +5,7 @@ import com.yet1other.bit.assistant.AppleModelCallback
 import com.yet1other.bit.assistant.AppleModelTask
 
 /**
- * Apple Foundation Models for the assistant (ADR-050), written in Swift by the app (`AppleAssistantBridge.swift`)
+ * Apple Foundation Models for the assistant (ADR-051), written in Swift by the app (`AppleAssistantBridge.swift`)
  * and passed to [IosApp]. Swift sees these names as they are; `AppleModelBridge` in :core:assistant is what the graph
  * uses.
  *

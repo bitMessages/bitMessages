@@ -4,7 +4,7 @@ import SharedUI
 import FoundationModels
 #endif
 
-/// The assistant's built-in model on iOS: Apple Foundation Models (ADR-050). The model belongs to the system, so
+/// The assistant's built-in model on iOS: Apple Foundation Models (ADR-051). The model belongs to the system, so
 /// nothing is downloaded here. Built with an SDK that has no FoundationModels, or on iOS before 26, the assistant
 /// shows as not on this phone. The codes are the ones `AssistantBridge` in SharedUI documents.
 final class AppleAssistantBridge: NSObject, AssistantBridge {

@@ -44,7 +44,7 @@ internal interface NativeAppGraph : AppGraph {
 /**
  * [radio] and [bluetooth] are platform parts (CoreBluetooth on iOS). [radio], [database], [secrets] and [wipe] come
  * from [AppRoot]: after an emergency wipe it builds a new graph over the same store, a new radio generation and a new
- * database gate. [assistant] is the app's Swift bridge to Apple Foundation Models (ADR-050), the same one for every
+ * database gate. [assistant] is the app's Swift bridge to Apple Foundation Models (ADR-051), the same one for every
  * graph.
  */
 internal fun createNativeAppGraph(

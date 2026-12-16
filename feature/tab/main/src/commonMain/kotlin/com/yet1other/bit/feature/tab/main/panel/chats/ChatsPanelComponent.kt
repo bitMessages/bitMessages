@@ -50,7 +50,7 @@ interface ChatsPanelComponent : BackHandlerOwner {
         /** The Live area, opened from its row on Home. */
         class Live(val component: LiveComponent) : Details
 
-        /** The assistant's chat (ADR-050), opened from its row on Home. */
+        /** The assistant's chat (ADR-051), opened from its row on Home. */
         class Assistant(val component: AssistantComponent) : Details
     }
 

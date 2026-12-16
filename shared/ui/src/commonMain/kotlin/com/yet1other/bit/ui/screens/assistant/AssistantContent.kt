@@ -48,7 +48,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The assistant's chat (ADR-050; AiChat, Assistant-states): the floating top bar, "Runs only on this phone. Answers
+ * The assistant's chat (ADR-051; AiChat, Assistant-states): the floating top bar, "Runs only on this phone. Answers
  * can be wrong.", the model's state while it can't answer, questions and answers (newest at the bottom, the answer
  * being written last) and the composer, where Stop replaces Send. The sheets open over it.
  * [showBack]: false when the chat is shown next to the chat list.

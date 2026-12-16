@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 /**
- * Gemini Nano through the ML Kit GenAI Prompt API (AICore, ADR-050). The model belongs to the system: AICore keeps
+ * Gemini Nano through the ML Kit GenAI Prompt API (AICore, ADR-051). The model belongs to the system: AICore keeps
  * it, and [prepare] only asks AICore to fetch it when the phone has it as DOWNLOADABLE. The app downloads nothing
  * itself. Only text goes in; temperature and top-k are the controls the API offers (no greedy flag, no thinking).
  */

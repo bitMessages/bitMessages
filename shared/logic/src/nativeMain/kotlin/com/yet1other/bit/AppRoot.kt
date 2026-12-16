@@ -37,7 +37,7 @@ import platform.Foundation.NSCoder
  * app's [lifecycle] (iOS: `ApplicationLifecycle()`), how to make its [radio] and [bluetooth], calls [start] at launch,
  * forwards the system's state restoration to [saveState] / [restoreState] and renders [component] once the UI is
  * created. The UI drives [backDispatcher] with its back gesture; Apple platforms have no system back of their own.
- * [assistant] is the app's Swift bridge to Apple Foundation Models (ADR-050); without one the assistant shows as not
+ * [assistant] is the app's Swift bridge to Apple Foundation Models (ADR-051); without one the assistant shows as not
  * on this phone.
  *
  * An unfinished emergency wipe is finished first (architecture §7.5), then the database check runs (package A). When

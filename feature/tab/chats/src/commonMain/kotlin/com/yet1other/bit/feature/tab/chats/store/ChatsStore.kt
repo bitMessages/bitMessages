@@ -26,7 +26,7 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Nothi
         val collapsed: Set<SectionKind> = emptySet(),
         /** Phones in the Live area now; null until the Live area reports. */
         val liveInArea: Int? = null,
-        /** The assistant's built-in model, its state, and whether it is turned on (ADR-050). */
+        /** The assistant's built-in model, its state, and whether it is turned on (ADR-051). */
         val assistantModel: BuiltInModel? = null,
         val assistantState: ModelState = ModelState.Checking,
         val assistantOn: Boolean = false,

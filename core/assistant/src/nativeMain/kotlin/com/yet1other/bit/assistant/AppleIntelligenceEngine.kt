@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flow
 
 /**
- * Apple Intelligence through the app's Swift [bridge] (ADR-050). The system owns the model: when it is not ready
+ * Apple Intelligence through the app's Swift [bridge] (ADR-051). The system owns the model: when it is not ready
  * the app can only wait. Temperature and greedy sampling are the controls Apple offers here; no top-k.
  */
 internal class AppleIntelligenceEngine(private val bridge: AppleModelBridge) : AssistantEngine {

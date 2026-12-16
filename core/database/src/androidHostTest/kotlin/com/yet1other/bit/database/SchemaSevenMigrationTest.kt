@@ -15,7 +15,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** 6 -> 7 (ADR-050): the assistant table is added; every row of schema 6 stays as it was. */
+/** 6 -> 7 (ADR-051): the assistant table is added; every row of schema 6 stays as it was. */
 class SchemaSevenMigrationTest {
 
     private val file: File = Files.createTempFile("schema", ".db").toFile()

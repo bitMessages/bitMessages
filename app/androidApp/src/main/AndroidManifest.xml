@@ -19,7 +19,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- ADR-050: ML Kit's Prompt API (the assistant on Gemini Nano) brings Google's usage logging, which asks for the
+    <!-- ADR-051: ML Kit's Prompt API (the assistant on Gemini Nano) brings Google's usage logging, which asks for the
          network. BitMessage never goes online: both are removed, so that logging can't send anything. AICore, not
          the app, fetches the model. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />

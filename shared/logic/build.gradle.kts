@@ -42,7 +42,7 @@ kotlin {
             implementation(projects.core.mesh)
             implementation(projects.core.vault)
             implementation(projects.core.wipe)
-            // The assistant on the built-in model (ADR-050); its engine is a platform part.
+            // The assistant on the built-in model (ADR-051); its engine is a platform part.
             implementation(projects.core.assistant)
         }
         // The voice-note recorder and player (core:audio). Android release builds keep them: the graph is built once

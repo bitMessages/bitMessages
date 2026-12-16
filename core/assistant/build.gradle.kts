@@ -1,4 +1,4 @@
-// The assistant (ADR-050): the built-in model of the phone behind one engine interface, and AssistantRepository over
+// The assistant (ADR-051): the built-in model of the phone behind one engine interface, and AssistantRepository over
 // it and the assistant table. Android: Gemini Nano through the ML Kit Prompt API (AICore); Apple: Foundation Models
 // through a Swift bridge the app passes in (AssistantBridge in :sharedUI). Nothing here downloads a model.
 plugins {

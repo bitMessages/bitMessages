@@ -12,7 +12,7 @@ import com.yet1other.bit.domain.assistant.ReplyTool
 import com.yet1other.bit.domain.assistant.UnavailableReason
 
 /**
- * The assistant's chat (ADR-050; design AiChat, Assistant-states, -settings, -controls, -tools): a contact named
+ * The assistant's chat (ADR-051; design AiChat, Assistant-states, -settings, -controls, -tools): a contact named
  * "Assistant" with "{model} · on this phone" under it. Questions go to the phone's built-in model (Gemini Nano on
  * Android, Apple Intelligence on iOS) and never leave the phone. The answer appears as it is written ("Writing on
  * this phone…"); Stop replaces Send while it writes.

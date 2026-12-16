@@ -55,7 +55,7 @@ interface ChatsComponent {
 
     fun onLiveAreaClicked()
 
-    /** The assistant's row: its chat (ADR-050). */
+    /** The assistant's row: its chat (ADR-051). */
     fun onAssistantClicked()
 
     fun onArchivedClicked()

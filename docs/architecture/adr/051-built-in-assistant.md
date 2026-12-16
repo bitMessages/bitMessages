@@ -1,4 +1,4 @@
-# ADR-050: The assistant on the phone's built-in model
+# ADR-051: The assistant on the phone's built-in model
 
 Status: Proposed 2026-12-15 (PR from the developer's Claude Duet agent). Not device-verified. The developer decides.
 
@@ -49,6 +49,10 @@ Settings › Assistant, the onboarding step, "Ask the assistant" in chats with p
 - **ML Kit's manifest.** Besides the transport, the merged manifest gets `<queries>` for root-manager packages (Magisk,
   SuperSU and others), Play services' `GoogleApiActivity`, `MlKitInitProvider` and the transport's scheduler service.
   They are harmless without network permission but worth a look.
+- **Schema number.** `docs/drafts/handoff-2026-12-13-app-tasks.md` reserves schema 7 for task 2 (pin, archive,
+  mute), and only task 2 may add a migration without asking. This change takes 6 → 7 because task 2 has no branch
+  yet. If task 2 lands first, this migration becomes 7 → 8 (`7.sqm`) and its test moves with it.
+- **Number 051.** Saved messages (PR #18) drafts its ADR as 050, so this one takes 051.
 - **Xcode 27.** iOS 27 deprecates `LanguageModelSession.GenerationError` for new error types. The Swift bridge maps
   the iOS 26 cases; built with Xcode 27 new errors show as "Something went wrong" until the mapping is updated.
 

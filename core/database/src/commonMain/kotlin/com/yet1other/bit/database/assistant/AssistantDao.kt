@@ -22,7 +22,7 @@ data class AssistantRow(
     val createdAtMs: Long,
 )
 
-/** The `assistant_message` table: the assistant chat, only on this phone (ADR-050). */
+/** The `assistant_message` table: the assistant chat, only on this phone (ADR-051). */
 interface AssistantDao {
     /** Oldest first; emits again after every change. */
     fun messages(): Flow<List<AssistantRow>>

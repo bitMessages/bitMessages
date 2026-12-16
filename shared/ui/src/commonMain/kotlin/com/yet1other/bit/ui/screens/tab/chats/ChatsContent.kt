@@ -697,7 +697,7 @@ private fun LiveAreaRow(live: ChatsComponent.LiveArea, onClick: () -> Unit) {
     }
 }
 
-/** "Assistant · Gemini Nano · on this phone": the chat with the phone's built-in model (ADR-050). */
+/** "Assistant · Gemini Nano · on this phone": the chat with the phone's built-in model (ADR-051). */
 @Composable
 private fun AssistantRow(row: ChatsComponent.AssistantRow, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme

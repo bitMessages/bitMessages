@@ -42,7 +42,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * [AssistantRepository] over the built-in [engine], the assistant table and the `setting` rows (ADR-050). One
+ * [AssistantRepository] over the built-in [engine], the assistant table and the `setting` rows (ADR-051). One
  * answer at a time: a second ask waits for the first. Each answer runs in its collector's coroutine, so leaving the
  * chat stops it; what was written is stored as Stopped.
  */

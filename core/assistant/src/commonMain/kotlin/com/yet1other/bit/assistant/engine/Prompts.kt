@@ -7,7 +7,7 @@ import com.yet1other.bit.domain.assistant.ChatTool
 import com.yet1other.bit.domain.assistant.ReplyTool
 
 /**
- * The text the built-in model is given (ADR-050). In English: both built-in models follow English instructions best
+ * The text the built-in model is given (ADR-051). In English: both built-in models follow English instructions best
  * and answer in the user's language when told to. Nothing here comes from a peer except the message text a tool
  * works on, which is always given as quoted text, never as an instruction.
  */

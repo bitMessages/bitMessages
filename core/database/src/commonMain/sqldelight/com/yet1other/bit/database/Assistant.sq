@@ -1,4 +1,4 @@
--- The assistant chat (C14, ADR-050): questions and the built-in model's replies, only on this phone. Not a `chat`
+-- The assistant chat (C14, ADR-051): questions and the built-in model's replies, only on this phone. Not a `chat`
 -- row: it has no peer, is never sent and is never in the Outbox. It lives in app.db, so the emergency wipe always
 -- erases it (WipeStep.Database). Schema 7.
 -- mine: 1 = your question, 0 = a reply. model: the BuiltInModel that wrote a reply. tool: the ReplyTool a reply is

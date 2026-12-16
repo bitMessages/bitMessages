@@ -1,5 +1,5 @@
 <resources>
-    <!-- The assistant (ADR-050; design C14 Assistant-states, C15 -settings, C18 -controls, C19 -tools) in shared/ui
+    <!-- The assistant (ADR-051; design C14 Assistant-states, C15 -settings, C18 -controls, C19 -tools) in shared/ui
          screens/assistant and its row on Home. -->
 
     <string name="assistant_name">Assistant</string>

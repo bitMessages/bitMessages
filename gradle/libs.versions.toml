@@ -36,7 +36,7 @@ cryptography = "0.6.0"
 qrose = "1.3.1"
 # Backdrop blur for the floating bars (Android 12+ and iOS; a translucent tint below Android 12).
 haze = "2.2.0"
-# Gemini Nano on Android through AICore (ADR-050): the model is the system's; this library only talks to it.
+# Gemini Nano on Android through AICore (ADR-051): the model is the system's; this library only talks to it.
 mlkit-genai-prompt = "1.0.0"
 
 [libraries]

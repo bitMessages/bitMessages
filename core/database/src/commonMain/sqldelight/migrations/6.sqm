@@ -1,4 +1,4 @@
--- Schema 6 -> 7: the assistant chat (ADR-050). A new table only; no row of an older schema changes.
+-- Schema 6 -> 7: the assistant chat (ADR-051). A new table only; no row of an older schema changes.
 CREATE TABLE assistant_message (
     message_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     mine INTEGER NOT NULL,
