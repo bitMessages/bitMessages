@@ -3,6 +3,7 @@ package com.yet1other.bit
 import com.yet1other.bit.database.driver.DatabaseVersionCheck
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.wipe.WipeState
+import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
 import com.yet1other.bit.feature.wipe.wipeComponentFactory
 import com.yet1other.bit.wipe.DatabaseSwitch
@@ -29,6 +30,17 @@ sealed interface AppStart {
      */
     class WipeUnfinished(val wipe: WipeComponent.Factory) : AppStart
 }
+
+/**
+ * What the top of the component tree shows for this start. The platform makes [LaunchComponent] from it and renders
+ * it; the root component is made only inside the tree, and only when there is a graph.
+ */
+val AppStart.launch: LaunchComponent.Start
+    get() = when (this) {
+        is AppStart.Ready -> LaunchComponent.Start.Ready(graph.rootComponentFactory)
+        is AppStart.WipeUnfinished -> LaunchComponent.Start.WipeUnfinished(wipe)
+        AppStart.DatabaseNewer -> LaunchComponent.Start.DatabaseNewer
+    }
 
 /**
  * The launch on every platform (architecture §7.5): an unfinished wipe first, then the database [check], then the graph.
