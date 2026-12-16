@@ -18,13 +18,16 @@
  * org.jetbrains.compose.material3.adaptive:adaptive-navigation-suite 1.13.0). Kept: the scaffold layout
  * (rail beside the content, slid out when the state is Hidden) and the window inset consumption, which
  * are private there. Changed: the bottom bar is the app's FloatingTabBar, drawn over the content instead
- * of beside it, and the window maps to three navigation types (design N6).
+ * of beside it, the window maps to three navigation types (design N6), and under reduce motion the navigation
+ * hides and shows at once instead of on the spring.
  */
 
 package com.yet1other.bit.ui.common
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,6 +54,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.util.fastFirst
 import androidx.window.core.layout.WindowSizeClass
+import com.yet1other.bit.resources.LocalReduceMotion
 
 /** The navigation the window gets (design N6, "Type mapping"). */
 internal enum class AppNavigationType {
@@ -151,7 +155,7 @@ private fun AppNavigationSuiteScaffoldLayout(
     val animationProgress by
         animateFloatAsState(
             targetValue = if (state.currentValue == NavigationSuiteScaffoldValue.Hidden) 0f else 1f,
-            animationSpec = AnimationSpec,
+            animationSpec = navigationShowSpec(LocalReduceMotion.current),
         )
 
     Layout({
@@ -209,5 +213,9 @@ private const val SpringDefaultSpatialStiffness = 700.0f
 private const val NavigationLayoutIdTag = "navigation"
 private const val ContentLayoutIdTag = "content"
 private val NoWindowInsets = WindowInsets(0, 0, 0, 0)
-private val AnimationSpec: SpringSpec<Float> =
+private val ShowSpring: SpringSpec<Float> =
     spring(dampingRatio = SpringDefaultSpatialDamping, stiffness = SpringDefaultSpatialStiffness)
+
+/** How the rail or the floating bar hides and shows: Material's spring, or at once under reduce motion. */
+internal fun navigationShowSpec(reduceMotion: Boolean): AnimationSpec<Float> =
+    if (reduceMotion) snap() else ShowSpring
