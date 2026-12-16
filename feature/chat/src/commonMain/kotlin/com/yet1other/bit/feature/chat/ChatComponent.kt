@@ -274,7 +274,11 @@ interface ChatComponent {
     }
 
     sealed interface Body {
-        data class Text(val text: String) : Body
+        /**
+         * [bigEmoji]: 1 to 3 when the text is that many emoji alone and the message has no quote or "Forwarded
+         * from" line (Big-emoji.dc.html): drawn large without a bubble. 0 for any other text.
+         */
+        data class Text(val text: String, val bigEmoji: Int = 0) : Body
 
         /** A file, or one large photo as a file row (M7). [transfer]: while it moves; null when done. */
         data class File(
