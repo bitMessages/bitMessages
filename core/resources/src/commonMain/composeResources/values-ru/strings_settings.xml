@@ -174,11 +174,7 @@
     <string name="settings_source_code">Исходный код</string>
 
     <!-- Лицензии открытого ПО (сами тексты лицензий остаются на английском) -->
-    <string name="licenses_intro">BitMessage сделан на основе этих компонентов с открытым кодом. Нажмите на компонент, чтобы прочитать его лицензию.</string>
-    <string name="licenses_versions_vary">несколько версий</string>
-    <string name="licenses_modules">Модули</string>
-    <string name="licenses_includes">Включает</string>
-    <string name="licenses_notice">NOTICE</string>
+    <string name="licenses_intro">BitMessage сделан на основе этих библиотек с открытым кодом. Нажмите на библиотеку, чтобы прочитать её лицензию.</string>
     <string name="licenses_read_error">Не удалось прочитать список лицензий.</string>
 
     <!-- Edit nickname -->

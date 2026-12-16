@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.mikepenz.aboutlibraries.entity.Library
 import com.yet1other.bit.feature.tab.settings.page.licenses.LicensesComponent
 import com.yet1other.bit.feature.tab.settings.page.licenses.PreviewLicensesComponent
 import com.yet1other.bit.resources.AppTheme
@@ -42,19 +43,13 @@ import com.yet1other.bit.resources.ic_description
 import com.yet1other.bit.resources.ic_expand_less
 import com.yet1other.bit.resources.ic_expand_more
 import com.yet1other.bit.resources.ic_info
-import com.yet1other.bit.resources.licenses.HeadingKind
-import com.yet1other.bit.resources.licenses.LicenseComponent
-import com.yet1other.bit.resources.licenses.LicenseNotices
 import com.yet1other.bit.resources.licenses.LineStyle
 import com.yet1other.bit.resources.licenses.NoticeBlock
-import com.yet1other.bit.resources.licenses.loadLicenseNotices
+import com.yet1other.bit.resources.licenses.licenseTexts
+import com.yet1other.bit.resources.licenses.loadLibraries
 import com.yet1other.bit.resources.licenses.noticeBlocks
-import com.yet1other.bit.resources.licenses_includes
 import com.yet1other.bit.resources.licenses_intro
-import com.yet1other.bit.resources.licenses_modules
-import com.yet1other.bit.resources.licenses_notice
 import com.yet1other.bit.resources.licenses_read_error
-import com.yet1other.bit.resources.licenses_versions_vary
 import com.yet1other.bit.resources.settings_licenses
 import com.yet1other.bit.ui.common.GroupedListDefaults
 import com.yet1other.bit.ui.common.GroupedListItem
@@ -68,16 +63,16 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Open-source licenses: one row per component (name; version, license and platforms). A tap opens its full notice
- * in a panel under the row (copyright, NOTICE file, bundled third-party code, modules and the license texts, which
- * stay in English); one is open at a time. The notice is outside the row, so a tap on its text keeps it open and a
+ * Open-source licenses: one row per library (name; version and licenses), from the AboutLibraries export. A tap
+ * opens its full notice in a panel under the row (module, address, makers, bundled third-party code and the license
+ * and NOTICE texts, which stay in English); one is open at a time. The notice is outside the row, so a tap on its text keeps it open and a
  * screen reader reads it a paragraph at a time. The bundled notices are read and split off the main thread, and the
  * page is a lazy list, so a long license is laid out only as it scrolls into view. No network.
  */
 @Composable
 internal fun LicensesContent(component: LicensesComponent, modifier: Modifier = Modifier) {
     val page by produceState<Result<LicensePage>?>(initialValue = null) {
-        value = withContext(Dispatchers.Default) { runCatching { LicensePage(loadLicenseNotices()) } }
+        value = withContext(Dispatchers.Default) { runCatching { LicensePage(loadLibraries()) } }
     }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -97,10 +92,9 @@ internal fun LicensesContent(component: LicensesComponent, modifier: Modifier = 
     }
 }
 
-/** The notices with every component's blocks worked out ahead, so opening one does no work on the main thread. */
-private class LicensePage(notices: LicenseNotices) {
-    val components: List<LicenseComponent> = notices.components
-    val blocks: Map<String, List<NoticeBlock>> = components.associate { it.id to it.noticeBlocks(notices) }
+/** The libraries with every one's blocks worked out ahead, so opening one does no work on the main thread. */
+private class LicensePage(val libraries: List<Library>) {
+    val blocks: Map<String, List<NoticeBlock>> = libraries.associate { it.uniqueId to it.noticeBlocks() }
 }
 
 private fun LazyListScope.licenses(page: LicensePage, open: String?, onToggle: (String) -> Unit) {
@@ -112,20 +106,20 @@ private fun LazyListScope.licenses(page: LicensePage, open: String?, onToggle: (
         )
     }
     // The open notice is one more segment of the group, so the rows and the panel share its corners.
-    val count = page.components.size + if (open != null) 1 else 0
+    val count = page.libraries.size + if (open != null) 1 else 0
     var position = 0
-    page.components.forEach { entry ->
-        val expanded = open == entry.id
+    page.libraries.forEach { entry ->
+        val expanded = open == entry.uniqueId
         val rowPosition = position++
-        item(key = "row:${entry.id}", contentType = "row") {
-            LicenseRow(entry, expanded, rowPosition, count, onClick = { onToggle(entry.id) })
+        item(key = "row:${entry.uniqueId}", contentType = "row") {
+            LicenseRow(entry, expanded, rowPosition, count, onClick = { onToggle(entry.uniqueId) })
         }
         if (expanded) {
             val panelPosition = position++
-            val blocks = page.blocks.getValue(entry.id)
+            val blocks = page.blocks.getValue(entry.uniqueId)
             itemsIndexed(
                 items = blocks,
-                key = { index, _ -> "notice:${entry.id}:$index" },
+                key = { index, _ -> "notice:${entry.uniqueId}:$index" },
                 contentType = { _, block -> if (block is NoticeBlock.Heading) "heading" else "line" },
             ) { index, block ->
                 NoticeSegment(block, panelPosition, count, first = index == 0, last = index == blocks.lastIndex)
@@ -136,7 +130,7 @@ private fun LazyListScope.licenses(page: LicensePage, open: String?, onToggle: (
 }
 
 @Composable
-private fun LicenseRow(entry: LicenseComponent, expanded: Boolean, position: Int, count: Int, onClick: () -> Unit) {
+private fun LicenseRow(entry: Library, expanded: Boolean, position: Int, count: Int, onClick: () -> Unit) {
     val state = stringResource(if (expanded) Res.string.common_expanded else Res.string.common_collapsed)
     GroupedListItem(
         index = position,
@@ -159,11 +153,8 @@ private fun LicenseRow(entry: LicenseComponent, expanded: Boolean, position: Int
     ) { Text(entry.name) }
 }
 
-@Composable
-private fun summary(entry: LicenseComponent): String {
-    val version = entry.version ?: stringResource(Res.string.licenses_versions_vary)
-    return listOf(version, entry.license, entry.platforms.joinToString(", ")).joinToString(" · ")
-}
+private fun summary(entry: Library): String =
+    (listOfNotNull(entry.artifactVersion) + entry.licenseTexts.map { it.name }).joinToString(" · ")
 
 /**
  * One block of an open notice: a slice of the panel under its row (the panel's top corners on the first block, its
@@ -182,13 +173,7 @@ private fun NoticeSegment(block: NoticeBlock, position: Int, count: Int, first: 
     ) {
         when (block) {
             is NoticeBlock.Heading -> Text(
-                text = stringResource(
-                    when (block.kind) {
-                        HeadingKind.Notice -> Res.string.licenses_notice
-                        HeadingKind.Includes -> Res.string.licenses_includes
-                        HeadingKind.Modules -> Res.string.licenses_modules
-                    },
-                ),
+                text = block.text,
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
                 modifier = Modifier.padding(top = 4.dp).semantics { heading() },
             )
@@ -197,7 +182,6 @@ private fun NoticeSegment(block: NoticeBlock, position: Int, count: Int, first: 
                     text = block.text,
                     style = when (block.style) {
                         LineStyle.Plain -> textStyle
-                        LineStyle.Strong -> textStyle.copy(fontWeight = FontWeight.Medium)
                         LineStyle.License -> textStyle.copy(fontFamily = FontFamily.Monospace)
                     },
                 )

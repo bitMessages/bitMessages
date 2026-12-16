@@ -162,11 +162,7 @@
     <string name="settings_source_code">Source code</string>
 
     <!-- Open-source licenses (the license texts themselves stay in English) -->
-    <string name="licenses_intro">BitMessage is built with these open-source components. Tap one to read its license.</string>
-    <string name="licenses_versions_vary">several versions</string>
-    <string name="licenses_modules">Modules</string>
-    <string name="licenses_includes">Includes</string>
-    <string name="licenses_notice">NOTICE</string>
+    <string name="licenses_intro">BitMessage is built with these open-source libraries. Tap one to read its license.</string>
     <string name="licenses_read_error">The license list could not be read.</string>
 
     <!-- Edit nickname -->

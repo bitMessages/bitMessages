@@ -7,58 +7,59 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The bundled notices cover every library in gradle/libs.versions.toml that ships in an app. A new library
- * fails here until scripts/licenses/components.toml has an entry and generate.py has been run. (The script itself
- * checks the full resolved dependency graph, transitive libraries included.)
+ * The bundled library list covers every library in gradle/libs.versions.toml that ships in an app, and every library
+ * in it comes with a license text. A new library fails here until `./gradlew :sharedUI:exportLibraryDefinitions` has
+ * been run (the export itself fails on a license it has no text for, see shared/ui/build.gradle.kts).
  */
-class LicenseNoticesTest {
+class LibrariesTest {
 
-    private val notices = parseLicenseNotices(File(NOTICES_PATH).readText())
+    private val libraries = parseLibraries(File(LIBRARIES_PATH).readText()).libraries
 
     @Test
-    fun everyShippedCatalogLibraryHasANotice() {
+    fun everyShippedCatalogLibraryIsListed() {
         val catalog = catalogLibraries(File(CATALOG_PATH).readText())
         assertTrue(catalog.isNotEmpty(), "no [libraries] read from $CATALOG_PATH")
 
         val stale = NOT_SHIPPED - catalog.keys
         assertTrue(stale.isEmpty(), "NOT_SHIPPED lists aliases that are no longer in the catalog: $stale")
 
-        val missing = catalog
-            .filterKeys { it !in NOT_SHIPPED }
-            .filterValues { module -> notices.components.none { component -> component.covers(module) } }
+        val listed = libraries.map { it.uniqueId }.toSet()
+        val missing = catalog.filterKeys { it !in NOT_SHIPPED }.values.filter { it !in listed }
         if (missing.isNotEmpty()) {
             fail(
-                "No open-source notice for ${missing.values.sorted()}. Add an entry to " +
-                    "scripts/licenses/components.toml and run scripts/licenses/generate.py, or, if the " +
-                    "library never ships, add its alias to NOT_SHIPPED here.",
+                "${missing.sorted()} not in $LIBRARIES_FILE. Run ./gradlew :sharedUI:exportLibraryDefinitions, or, " +
+                    "if the library never ships, add its alias to NOT_SHIPPED here.",
             )
         }
     }
 
     @Test
-    fun everyTextAComponentNamesIsBundled() {
-        val named = notices.components.flatMap { component ->
-            component.texts + listOfNotNull(component.notice) +
-                component.parts.flatMap { it.texts + listOfNotNull(it.notice) }
-        }
-        val absent = named.filter { notices.texts[it].isNullOrBlank() }
-        assertEquals(emptyList(), absent)
-        notices.components.forEach { assertTrue(it.texts.isNotEmpty(), "${it.id} has no license text") }
+    fun everyLibraryHasALicenseText() {
+        assertEquals(emptyList(), libraries.filter { it.licenseTexts.isEmpty() }.map { it.uniqueId })
     }
 
-    private fun LicenseComponent.covers(module: String) = coordinates.any { glob(it).matches(module) }
+    @Test
+    fun noBundledBlockIsLongerThanFortyLinesAndNoLineIsLost() {
+        val blocks = libraries.flatMap { it.noticeBlocks() }.filterIsInstance<NoticeBlock.Line>()
 
-    private fun glob(pattern: String) =
-        Regex(pattern.split('*').joinToString(".*") { Regex.escape(it) })
+        assertTrue(blocks.none { it.style == LineStyle.License && it.text.lines().size > MAX_BLOCK_LINES })
+        val shown = blocks.flatMap { it.text.lines() }.map(String::trimEnd).toSet()
+        val missing = libraries.flatMap { it.licenseTexts }
+            .flatMap { it.licenseContent.orEmpty().lines() }
+            .map(String::trimEnd)
+            .filter { it.isNotBlank() && it !in shown }
+        assertEquals(emptyList(), missing.distinct())
+    }
 
     private companion object {
         /** The tests run in core/resources. */
         const val CATALOG_PATH = "../../gradle/libs.versions.toml"
-        const val NOTICES_PATH = "src/commonMain/composeResources/$NOTICES_FILE"
+        const val LIBRARIES_PATH = "src/commonMain/composeResources/$LIBRARIES_FILE"
 
         /** Catalog aliases that never ship in an app: tests and the build. */
         val NOT_SHIPPED = setOf(
             "sqldelight-driver", // JDBC driver for host tests
+            "orgJson", // the real org.json for host tests (Android has its own)
             "kotlin-test",
             "kotlin-testJunit",
             "kotlin-test-annotations",

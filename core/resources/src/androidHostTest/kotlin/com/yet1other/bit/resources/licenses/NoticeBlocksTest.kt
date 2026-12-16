@@ -1,9 +1,11 @@
 package com.yet1other.bit.resources.licenses
 
-import java.io.File
+import com.mikepenz.aboutlibraries.entity.Developer
+import com.mikepenz.aboutlibraries.entity.Library
+import com.mikepenz.aboutlibraries.entity.License
+import com.mikepenz.aboutlibraries.entity.Organization
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class NoticeBlocksTest {
 
@@ -25,64 +27,35 @@ class NoticeBlocksTest {
     }
 
     @Test
-    fun aComponentReadsInOrderWithEachLicenseOnce() {
-        val notices = LicenseNotices(
-            components = emptyList(),
-            texts = mapOf("apache" to "Apache\n\nTerms", "notice" to "NOTICE text", "zlib" to "zlib terms"),
-        )
-        val component = LicenseComponent(
-            id = "c",
-            name = "C",
-            license = "Apache-2.0",
-            url = "https://example.org",
-            platforms = listOf("iOS"),
-            copyright = listOf("Copyright C"),
-            notice = "notice",
-            texts = listOf("apache"),
-            parts = listOf(
-                LicensePart(name = "P", license = "Zlib", copyright = listOf("Copyright P"), texts = listOf("zlib")),
-                LicensePart(name = "Q", license = "Apache-2.0", texts = listOf("apache")),
+    fun aLibraryReadsInOrderWithItsLicenseTextsOnly() {
+        val library = Library(
+            uniqueId = "g:a",
+            artifactVersion = "1",
+            name = "A",
+            description = "Includes:\n• P (Zlib)",
+            website = "https://example.org",
+            developers = listOf(Developer("Dev", null)),
+            organization = Organization("Org", null),
+            scm = null,
+            licenses = linkedSetOf(
+                License("MIT", null, spdxId = "MIT", hash = "MIT"),
+                License("MIT License (A)", null, licenseContent = "Copyright A\n\nTerms", hash = "mit-a"),
+                License("NOTICE (A)", null, licenseContent = "NOTICE text", hash = "notice-a"),
             ),
-            modules = listOf("g:a 1", "g:b 1"),
         )
 
         assertEquals(
             listOf(
-                NoticeBlock.Line("https://example.org", LineStyle.Plain),
-                NoticeBlock.Line("Copyright C", LineStyle.Plain),
-                NoticeBlock.Heading(HeadingKind.Notice),
-                NoticeBlock.Line("NOTICE text", LineStyle.License),
-                NoticeBlock.Heading(HeadingKind.Includes),
-                NoticeBlock.Line("P (Zlib)", LineStyle.Strong),
-                NoticeBlock.Line("Copyright P", LineStyle.Plain),
-                NoticeBlock.Line("Q (Apache-2.0)", LineStyle.Strong),
-                NoticeBlock.Heading(HeadingKind.Modules),
-                NoticeBlock.Line("g:a 1\ng:b 1", LineStyle.Plain),
-                NoticeBlock.Line("Apache", LineStyle.License),
+                NoticeBlock.Line("g:a\nhttps://example.org", LineStyle.Plain),
+                NoticeBlock.Line("Org, Dev", LineStyle.Plain),
+                NoticeBlock.Line("Includes:\n• P (Zlib)", LineStyle.Plain),
+                NoticeBlock.Heading("MIT License (A)"),
+                NoticeBlock.Line("Copyright A", LineStyle.License),
                 NoticeBlock.Line("Terms", LineStyle.License),
-                NoticeBlock.Line("zlib terms", LineStyle.License),
+                NoticeBlock.Heading("NOTICE (A)"),
+                NoticeBlock.Line("NOTICE text", LineStyle.License),
             ),
-            component.noticeBlocks(notices),
+            library.noticeBlocks(),
         )
-    }
-
-    @Test
-    fun noBundledBlockIsLongerThanFortyLines() {
-        val notices = parseLicenseNotices(File(NOTICES_PATH).readText())
-
-        val blocks = notices.components.flatMap { it.noticeBlocks(notices) }.filterIsInstance<NoticeBlock.Line>()
-
-        assertTrue(blocks.none { it.style == LineStyle.License && it.text.lines().size > MAX_BLOCK_LINES })
-        // Nothing is lost: every non-blank line of every license text is in some block.
-        val shown = blocks.flatMap { it.text.lines() }.map(String::trimEnd).toSet()
-        val missing = notices.texts.values
-            .flatMap { it.lines() }
-            .map(String::trimEnd)
-            .filter { it.isNotBlank() && it !in shown }
-        assertEquals(emptyList(), missing.distinct())
-    }
-
-    private companion object {
-        const val NOTICES_PATH = "src/commonMain/composeResources/$NOTICES_FILE"
     }
 }
