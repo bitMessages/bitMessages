@@ -5,11 +5,14 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.live.LiveRepository
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
+import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
@@ -59,6 +62,40 @@ internal class ChatsStoreFactory(
                 is ChatsStore.Intent.Search -> dispatch(ChatsStore.Msg.QueryChanged(intent.query))
                 is ChatsStore.Intent.ToggleSection -> dispatch(ChatsStore.Msg.SectionToggled(intent.kind))
                 ChatsStore.Intent.FixBluetooth -> fixBluetooth()
+                is ChatsStore.Intent.ToggleSelected -> toggleSelected(intent.id)
+                ChatsStore.Intent.ClearSelection -> dispatch(ChatsStore.Msg.SelectionChanged(emptySet()))
+                is ChatsStore.Intent.Act -> act(setOf(intent.id), intent.action)
+                is ChatsStore.Intent.ActOnSelection -> {
+                    val selected = state().selection
+                    dispatch(ChatsStore.Msg.SelectionChanged(emptySet()))
+                    act(selected, intent.action)
+                }
+            }
+        }
+
+        /** Rows on the list only, so never Saved messages (C16) nor an archived chat outside a search. */
+        private fun toggleSelected(id: ChatId) {
+            if (state().chats.none { it.id == id && it.listedFor(state().query) }) return
+            val selection = state().selection
+            dispatch(ChatsStore.Msg.SelectionChanged(if (id in selection) selection - id else selection + id))
+        }
+
+        /**
+         * Pin and Mute turn off when every target already has them, else on (the selection bar's label says which).
+         * Archive always archives; an archived chat comes back by itself (ChatRepository.setArchived).
+         */
+        private fun act(ids: Set<ChatId>, action: ChatAction) {
+            val targets = state().chats.filter { it.id in ids }
+            if (targets.isEmpty()) return
+            val chosen = targets.mapTo(mutableSetOf(), ChatSummary::id)
+            scope.launch {
+                when (action) {
+                    ChatAction.Pin -> chats.setPinned(chosen, on = !targets.all { it.pinned })
+                    ChatAction.Mute -> chats.setMuted(chosen, on = !targets.all { it.muted })
+                    ChatAction.Archive -> chats.setArchived(chosen, on = true)
+                    // Not in this task: Delete touches the Outbox and the known-peer rule, so actions never offer it.
+                    ChatAction.Delete -> Unit
+                }
             }
         }
 
@@ -76,13 +113,21 @@ internal class ChatsStoreFactory(
     private object ReducerImpl : Reducer<ChatsStore.State, ChatsStore.Msg> {
         override fun ChatsStore.State.reduce(msg: ChatsStore.Msg): ChatsStore.State =
             when (msg) {
-                is ChatsStore.Msg.ChatsLoaded -> copy(chats = msg.chats)
+                is ChatsStore.Msg.ChatsLoaded -> copy(chats = msg.chats).keepListedSelection()
                 is ChatsStore.Msg.PermissionChanged -> copy(permission = msg.permission)
-                is ChatsStore.Msg.QueryChanged -> copy(query = msg.query)
+                is ChatsStore.Msg.QueryChanged -> copy(query = msg.query).keepListedSelection()
                 is ChatsStore.Msg.SectionToggled ->
                     copy(collapsed = if (msg.kind in collapsed) collapsed - msg.kind else collapsed + msg.kind)
                 is ChatsStore.Msg.LiveAreaChanged -> copy(liveInArea = msg.inArea)
                 is ChatsStore.Msg.SavedLoaded -> copy(saved = msg.saved)
+                is ChatsStore.Msg.SelectionChanged -> copy(selection = msg.selection)
             }
+
+        /** A selected chat that left the list (deleted, archived, or out of a search that ended) is unselected. */
+        private fun ChatsStore.State.keepListedSelection(): ChatsStore.State =
+            copy(selection = selection.filterTo(mutableSetOf()) { id -> chats.any { it.id == id && it.listedFor(query) } })
     }
 }
+
+/** Home lists the chats that are not archived; a search finds archived chats too. */
+internal fun ChatSummary.listedFor(query: String): Boolean = !archived || query.isNotBlank()

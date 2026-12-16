@@ -54,10 +54,28 @@ class ChatsStoreTest {
         override suspend fun setReactions(key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>) = true
         override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) = Unit
         override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) = Unit
-        override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+        // Like the database: an archived chat is not pinned, and archiving unpins.
+        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) {
+            calls += "pin $on ${chats.ids()}"
+            update(chats) { if (on && it.archived) it else it.copy(pinned = on) }
+        }
+        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) {
+            calls += "archive $on ${chats.ids()}"
+            update(chats) { it.copy(archived = on, pinned = if (on) false else it.pinned) }
+        }
+        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) {
+            calls += "mute $on ${chats.ids()}"
+            update(chats) { it.copy(muted = on) }
+        }
         override suspend fun deleteMessages(keys: List<com.yet1other.bit.domain.chat.MessageKey>, forEveryone: Boolean) = true
+    }
+
+    private val calls = mutableListOf<String>()
+
+    private fun Set<ChatId>.ids() = map { it.value }.sorted()
+
+    private fun update(ids: Set<ChatId>, change: (ChatSummary) -> ChatSummary) {
+        chats.value = chats.value.map { if (it.id in ids) change(it) else it }
     }
 
     private val permission = MutableStateFlow(BluetoothPermission.Granted)
@@ -113,14 +131,25 @@ class ChatsStoreTest {
 
     private fun rows() = model().sections.flatMap { it.rows }
 
-    private fun summary(id: Long, code: String, text: String?, at: Instant = now, nearby: Boolean = true) =
-        ChatSummary(
-            ChatId(id),
-            code,
-            nearby,
-            text?.let { LastMessage(it, mine = false, status = null, at = at) },
-            lastActivity = at,
-        )
+    private fun summary(
+        id: Long,
+        code: String,
+        text: String?,
+        at: Instant = now,
+        nearby: Boolean = true,
+        pinned: Boolean = false,
+        archived: Boolean = false,
+        muted: Boolean = false,
+    ) = ChatSummary(
+        ChatId(id),
+        code,
+        nearby,
+        text?.let { LastMessage(it, mine = false, status = null, at = at) },
+        lastActivity = at,
+        pinned = pinned,
+        archived = archived,
+        muted = muted,
+    )
 
     @Test
     fun rowsFollowTheRepositoryInOnePrivateSectionWithTheOwnStatusAndTime() {
@@ -296,5 +325,170 @@ class ChatsStoreTest {
         store.accept(ChatsStore.Intent.Search("water"))
         assertEquals(emptyList(), model().sections)
         assertEquals(ChatsComponent.Empty.NoResults, model().empty)
+    }
+
+    // C2 pin, archive and mute.
+
+    private fun at(hour: Int) = Instant.parse("2026-11-27T${hour.toString().padStart(2, '0')}:00:00Z")
+
+    private fun sections() = model().sections.map { section -> section.kind to section.rows.map { it.name } }
+
+    @Test
+    fun savedThenPinnedThenPrivateEachNewestFirstAndArchivedChatsOnlyCounted() {
+        savedSummary.value = SavedSummary(ChatId(99), lastText = "note", lastActivity = now)
+        chats.value = listOf(
+            summary(1, "AAAA", "a", at = at(9)),
+            summary(2, "BBBB", "b", at = at(10), pinned = true),
+            summary(3, "CCCC", "c", at = at(12)),
+            summary(4, "DDDD", "d", at = at(14), pinned = true, muted = true),
+            summary(5, "EEEE", "e", at = at(15), archived = true),
+            summary(6, "FFFF", "f", at = at(8), archived = true, muted = true),
+        )
+
+        assertEquals(
+            listOf(
+                ChatsComponent.SectionKind.OnThisPhone to listOf(""),
+                ChatsComponent.SectionKind.Pinned to listOf("DDDD", "BBBB"),
+                ChatsComponent.SectionKind.Private to listOf("CCCC", "AAAA"),
+            ),
+            sections(),
+        )
+        assertEquals(2, model().archived)
+        val pinnedRows = model().sections.first { it.kind == ChatsComponent.SectionKind.Pinned }.rows
+        assertEquals(listOf(true to true, true to false), pinnedRows.map { it.pinned to it.muted })
+    }
+
+    @Test
+    fun theRowsOfferPinMuteAndArchiveButNotDeleteYet() {
+        chats.value = listOf(summary(1, "AAAA", "a"))
+
+        assertEquals(
+            setOf(ChatsComponent.ChatAction.Pin, ChatsComponent.ChatAction.Mute, ChatsComponent.ChatAction.Archive),
+            model().actions,
+        )
+        assertNull(model().archived, "no Archived row while nothing is archived")
+    }
+
+    @Test
+    fun whenEveryChatIsArchivedTheArchivedRowShowsInsteadOfNoChats() {
+        chats.value = listOf(summary(1, "AAAA", "a", archived = true))
+
+        assertNull(model().empty)
+        assertEquals(1, model().archived)
+        assertEquals(emptyList(), rows())
+    }
+
+    @Test
+    fun aSearchFindsArchivedChatsTooAndHidesTheArchivedRow() {
+        chats.value = listOf(summary(1, "AAAA", "north gate", archived = true), summary(2, "BBBB", "south"))
+
+        store.accept(ChatsStore.Intent.Search("gate"))
+
+        assertEquals(listOf(ChatsComponent.SectionKind.Private to listOf("AAAA")), sections())
+        assertNull(model().archived)
+    }
+
+    @Test
+    fun aSwipeOrACustomActionPinsUnpinsMutesAndArchivesOneChat() {
+        chats.value = listOf(summary(1, "AAAA", "a"), summary(2, "BBBB", "b"))
+
+        store.accept(ChatsStore.Intent.Act(ChatId(1), ChatsComponent.ChatAction.Pin))
+        store.accept(ChatsStore.Intent.Act(ChatId(1), ChatsComponent.ChatAction.Pin))
+        store.accept(ChatsStore.Intent.Act(ChatId(2), ChatsComponent.ChatAction.Mute))
+        store.accept(ChatsStore.Intent.Act(ChatId(2), ChatsComponent.ChatAction.Mute))
+        store.accept(ChatsStore.Intent.Act(ChatId(1), ChatsComponent.ChatAction.Archive))
+
+        assertEquals(
+            listOf("pin true [1]", "pin false [1]", "mute true [2]", "mute false [2]", "archive true [1]"),
+            calls,
+        )
+        assertEquals(listOf("BBBB"), rows().map { it.name })
+    }
+
+    @Test
+    fun archivingAPinnedChatTakesItOutOfPinned() {
+        chats.value = listOf(summary(1, "AAAA", "a", pinned = true), summary(2, "BBBB", "b"))
+
+        store.accept(ChatsStore.Intent.Act(ChatId(1), ChatsComponent.ChatAction.Archive))
+
+        assertEquals(listOf(ChatsComponent.SectionKind.Private to listOf("BBBB")), sections())
+        assertEquals(1, model().archived)
+    }
+
+    @Test
+    fun longPressSelectsAndTheLastUnselectedRowEndsSelection() {
+        chats.value = listOf(summary(1, "AAAA", "a"), summary(2, "BBBB", "b"))
+
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(1)))
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(2)))
+        assertEquals(setOf(ChatId(1), ChatId(2)), model().selection?.ids)
+
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(1)))
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(2)))
+        assertNull(model().selection)
+    }
+
+    @Test
+    fun savedMessagesAndAnArchivedChatAreNeverSelected() {
+        savedSummary.value = SavedSummary(ChatId(99), lastText = "note", lastActivity = now)
+        chats.value = listOf(summary(1, "AAAA", "a", archived = true))
+
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(99)))
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(1)))
+
+        assertNull(model().selection)
+    }
+
+    @Test
+    fun theSelectionBarPinsAllUnlessAllArePinnedThenUnpinsAllAndEndsSelection() {
+        chats.value = listOf(summary(1, "AAAA", "a", pinned = true), summary(2, "BBBB", "b"))
+
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(1)))
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(2)))
+        store.accept(ChatsStore.Intent.ActOnSelection(ChatsComponent.ChatAction.Pin))
+        assertNull(model().selection)
+
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(1)))
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(2)))
+        store.accept(ChatsStore.Intent.ActOnSelection(ChatsComponent.ChatAction.Pin))
+
+        assertEquals(listOf("pin true [1, 2]", "pin false [1, 2]"), calls)
+    }
+
+    @Test
+    fun theSelectionBarMutesAndArchivesEverySelectedChat() {
+        chats.value = listOf(summary(1, "AAAA", "a", muted = true), summary(2, "BBBB", "b"), summary(3, "CCCC", "c"))
+
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(1)))
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(2)))
+        store.accept(ChatsStore.Intent.ActOnSelection(ChatsComponent.ChatAction.Mute))
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(1)))
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(3)))
+        store.accept(ChatsStore.Intent.ActOnSelection(ChatsComponent.ChatAction.Archive))
+
+        assertEquals(listOf("mute true [1, 2]", "archive true [1, 3]"), calls)
+        assertEquals(listOf("BBBB"), rows().map { it.name })
+    }
+
+    @Test
+    fun aSelectedChatThatLeavesTheListIsUnselected() {
+        chats.value = listOf(summary(1, "AAAA", "a"), summary(2, "BBBB", "b"))
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(1)))
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(2)))
+
+        chats.value = listOf(summary(1, "AAAA", "a", archived = true), summary(2, "BBBB", "b"))
+
+        assertEquals(setOf(ChatId(2)), model().selection?.ids)
+    }
+
+    @Test
+    fun clearingTheSelectionChangesNoChat() {
+        chats.value = listOf(summary(1, "AAAA", "a"))
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(1)))
+
+        store.accept(ChatsStore.Intent.ClearSelection)
+
+        assertNull(model().selection)
+        assertEquals(emptyList(), calls)
     }
 }
