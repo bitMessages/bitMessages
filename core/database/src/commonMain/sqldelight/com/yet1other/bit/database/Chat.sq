@@ -63,15 +63,35 @@ UPDATE chat SET user_wrote = 1 WHERE chat_id = ? AND kind = 'PRIVATE' AND user_w
 peersUserWroteTo:
 SELECT peer_id FROM chat WHERE kind = 'PRIVATE' AND user_wrote = 1 AND peer_id IS NOT NULL;
 
+-- C2 pin, archive and mute: private chats only (Saved messages and the Live row have none). An archived chat is
+-- never pinned, so pinning one does nothing; archiving unpins.
+setPinned:
+UPDATE chat SET pinned = :on WHERE chat_id IN :ids AND kind = 'PRIVATE' AND (archived = 0 OR :on = 0);
+
+setArchived:
+UPDATE chat SET archived = :on, pinned = CASE WHEN :on = 1 THEN 0 ELSE pinned END
+WHERE chat_id IN :ids AND kind = 'PRIVATE';
+
+setMuted:
+UPDATE chat SET muted = :on WHERE chat_id IN :ids AND kind = 'PRIVATE';
+
+-- A new message from the peer brings an archived chat back to Chats, unless it is muted.
+unarchiveForPeerMessage:
+UPDATE chat SET archived = 0 WHERE chat_id = ? AND archived = 1 AND muted = 0;
+
+-- Sending in an archived chat brings it back, muted or not.
+unarchiveForOwnMessage:
+UPDATE chat SET archived = 0 WHERE chat_id = ? AND archived = 1;
+
 -- The Live area's one chat row (kind LIVE, no peer). Its messages are in Live.sq.
 insertLiveChat:
 INSERT INTO chat(kind, peer_id, unread, last_activity)
 SELECT 'LIVE', NULL, 0, ? WHERE NOT EXISTS (SELECT 1 FROM chat WHERE kind = 'LIVE');
 
--- The Home rows: every private chat with its newest message (by the display order of §6.3). The Live area has its
--- own row on Home (C2), not a chat row.
+-- The Home rows: every private chat with its newest message (by the display order of §6.3) and its C2 flags; archived
+-- chats too, for the Archived page and search. The Live area has its own row on Home (C2), not a chat row.
 chatSummaries:
-SELECT c.chat_id, c.peer_id, c.last_activity,
+SELECT c.chat_id, c.peer_id, c.last_activity, c.pinned, c.archived, c.muted,
        m.body AS last_body, m.sender IS NULL AS last_mine, m.status AS last_status, m.sort_key AS last_at
 FROM chat c
 LEFT JOIN message m ON m.message_id = (
