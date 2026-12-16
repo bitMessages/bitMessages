@@ -58,6 +58,8 @@ compose-material3-adaptive-navigationSuite = { module = "org.jetbrains.compose.m
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
 compose-uiTooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "composeMultiplatform" }
 compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "composeMultiplatform" }
+# Compose UI tests, iOS simulator tests of :sharedUI only (lead approval, Dec 16; never ships).
+compose-uiTest = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "composeMultiplatform" }
 
 #decompose
 decompose = { module = "com.arkivanov.decompose:decompose", version.ref = "decompose" }
