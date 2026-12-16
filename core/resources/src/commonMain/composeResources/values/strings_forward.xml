@@ -4,6 +4,8 @@
         <item quantity="one">Forwarded to %1$d chat</item>
         <item quantity="other">Forwarded to %1$d chats</item>
     </plurals>
+    <string name="forward_failed">Could not forward</string>
+    <string name="forward_partly">Some messages were not forwarded</string>
     <plurals name="forward_count">
         <item quantity="one">%1$d message</item>
         <item quantity="other">%1$d messages</item>

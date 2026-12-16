@@ -328,6 +328,13 @@ class WipeStepsTest {
     }
 
     @Test
+    fun a_kept_text_that_cannot_be_stored_does_not_bring_the_others_back_at_every_launch() = runTest {
+        secrets.put(SavedKeep.ENTRY, SavedKeep.encode(listOf(SavedItem("Gate code 4417", from = null), SavedItem(" ", from = null))))
+
+        assertRestored("Gate code 4417")
+    }
+
+    @Test
     fun the_kept_entry_round_trips_any_text() {
         val items = listOf(SavedItem("line one\nline two\ttab", from = null), SavedItem("Привет 👋", from = "-"))
         assertEquals(items, SavedKeep.decode(SavedKeep.encode(items)))

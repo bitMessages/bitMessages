@@ -86,6 +86,14 @@ class SavedMessagesRepositoryTest {
     }
 
     @Test
+    fun aTextThatCannotBeStoredDoesNotStopTheOthers() = runTest {
+        assertFalse(saved.save(listOf(SavedItem("one", from = null), SavedItem("  ", from = "3F2A"), SavedItem("two", from = null))))
+        assertFalse(saved.save(listOf(SavedItem(" ", from = null))))
+
+        assertEquals(listOf("one", "two"), chats.messages(saved.chat()).first().map { it.text })
+    }
+
+    @Test
     fun deletingASavedMessageStaysOnThisPhone() = runTest {
         saved.save(listOf(SavedItem("one", from = null)))
         val key = chats.messages(saved.chat()).first().single().key

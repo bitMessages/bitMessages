@@ -54,12 +54,13 @@ internal class DefaultSavedMessagesRepository(
         )
     }
 
+    /** A blank or too long text is left out and the others are stored; false when any was left out. */
     override suspend fun save(items: List<SavedItem>): Boolean {
-        val texts = items.map { item -> MessageText.normalize(item.text)?.let { it to item.from } ?: return false }
-        if (texts.isEmpty()) return true
+        val texts = items.mapNotNull { item -> MessageText.normalize(item.text)?.let { it to item.from } }
+        if (texts.isEmpty()) return items.isEmpty()
         val now = wall.nowEpochMs()
         saved.insert(texts.map { (text, from) -> NewSaved(newId(), text, now, from) })
-        return true
+        return texts.size == items.size
     }
 
     override val eraseOnWipe: Flow<Boolean> get() = settings.value(EraseSavedOnWipe.KEY).map { it != EraseSavedOnWipe.OFF }

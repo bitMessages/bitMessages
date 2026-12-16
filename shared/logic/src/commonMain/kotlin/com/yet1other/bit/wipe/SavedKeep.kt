@@ -77,7 +77,8 @@ internal class SavedKeep(
             val items = decode(kept)
             // Saved first, the entry emptied last: a kill in between saves twice rather than loses the notes.
             if (items != null) {
-                if (!saved.save(items)) return
+                // False: a text can never be stored, and the others were. Trying again would only save them twice.
+                saved.save(items)
                 saved.setEraseOnWipe(false)
             }
             secrets.put(ENTRY, "")

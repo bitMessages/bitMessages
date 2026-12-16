@@ -17,8 +17,13 @@
 - 2026-12-12: MeshService (M3 item 2.0): MeshServiceController (shared/logic androidMain, host-tested) decides, MeshServiceHost (androidApp) feeds it, MeshService stays thin. Tests of Android-only logic live in shared/logic: androidApp has no test source set, and CI runs testAndroidHostTest.
 - 2026-12-13: Schema 6 (5.sqm): message.sender_name, live_seen, chat.user_wrote (0/1, set in insertOutgoing, never cleared by deletes; ChatDao.peersUserWroteTo()). Live rows reuse reply_to of schema 2. The Live rows share the message table, so a by-id query of the private path needs kind = 'PRIVATE'; countById stays table-wide (message_id is the key): a private message that names a Live id is acked and not stored.
 - 2026-12-13: Search reads ChatRepository.chats() (chatSummaries, PRIVATE only), so the Live area is never a result.
+- 2026-12-16: Wipe step 1 (ADR-052): SavedKeep.clear() may fail the step, SavedKeep.copy() never holds it past 1.5 s. A hold and a resume take the same path: the choice and the notes are read from app.db read-only (core:database savedToKeep, SQL by hand, schemas 6 to the current one), never through a graph. A schema change that touches chat, message or setting must keep SavedToKeepTest green.
+- 2026-12-16: app.db missing means step 1 had finished. So the database step deletes app.db first and stops if it cannot: side files without it are harmless, app.db without its WAL could show an older choice.
+- 2026-12-16: Kept Saved messages are not put back while the wipe marker exists (SavedKeep.wipePending): after a failed clear the entry is data to erase.
+- 2026-12-16: Forward: Output.Sent carries a Deferred of ForwardSender's result. The sheet closes at once, the chat shows the notice when the texts are stored; a chat that is gone shows none.
 
 ## Pitfalls
+- 2026-12-16: KSafe writes go through one queue: a cancelled or timed-out put can still land. To undo it, put again and wait; the second write is queued after it.
 - 2026-12-11: A zsh heredoc wrote raw invisible bidi characters into Kotlin sources; spell them as \uXXXX escapes and scan for them.
 - 2026-12-11: A repository with an endless delay loop on an injected test dispatcher hangs runTest when a test fails before it is cancelled: close it in finally (DefaultLiveRepositoryTest.liveTest closes every repository made). runTest(timeout) does NOT save you: runTest's final advanceUntilIdle runs the foreign loop forever in virtual time (checked: 10 min hang).
 - 2026-12-11: Kotlin folds `const val A + const val B` into one more constant: a generated data table must be literals in an array, not const chunks (the class doubled to 168 KB).
@@ -31,6 +36,7 @@
 - 2026-12-12: Never stop a foreground service between startForegroundService and its startForeground: the system crashes the app. MeshServiceHost lets onStartCommand go to the foreground first and stop after.
 
 ## Open items
+- 2026-12-16: Open: a launch whose resumed wipe failed after the database was sealed builds a graph over a sealed driver, and provideDatabase throws (by reading, not run). The wipe is retried at each launch, but C11 "Wipe did not finish" may never show.
 - 2026-12-11: Open: Live nickname menu and Block need a PeerKey -> ChatId way (domain) and PeerRepository.block (M5); the Default keeps them closed.
 - 2026-12-04: Open: TabComponent needs openChat(id) (bring Chats to front and open details) for People and for notifications in M8.
 - 2026-12-04: Open: architecture tests (Konsist) for the component-tree rules in .claude/agents/app-engineer.md. Needs a lead decision to add the dependency.

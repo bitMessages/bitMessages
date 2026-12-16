@@ -10,6 +10,8 @@
     <!-- Above a forwarded copy; the argument is the author's name or code. -->
     <string name="saved_forwarded_from">Forwarded from %1$s</string>
     <string name="saved_forwarded_snackbar">Saved to Saved messages</string>
+    <string name="saved_forward_failed">Could not save to Saved messages</string>
+    <string name="saved_forward_partly">Some messages were not saved</string>
 
     <!-- C10 Privacy and security, Emergency wipe group. -->
     <string name="saved_wipe_header">Emergency wipe</string>
