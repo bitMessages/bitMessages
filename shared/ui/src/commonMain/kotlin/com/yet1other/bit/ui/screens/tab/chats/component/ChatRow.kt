@@ -354,9 +354,9 @@ private fun PreviewLine(row: ChatsComponent.Row, showUnread: Boolean) {
     }
 }
 
-/** The unread count: tertiary, or neutral when the chat is muted. */
+/** The unread count: tertiary, or neutral when the chat is muted (and on the Archived row). */
 @Composable
-private fun UnreadBadge(count: Int, muted: Boolean) {
+internal fun UnreadBadge(count: Int, muted: Boolean) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
