@@ -43,8 +43,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
- * The router: directed packets, relayed over hops ([Relay], M3 phase 3), and signed broadcasts over direct links (not
- * relayed yet).
+ * The router: directed packets and signed broadcasts, both relayed over hops ([Relay], [BroadcastRelay]).
  *
  * **[scope] must run one coroutine at a time** (a serial dispatcher, e.g. `Dispatchers.Default.limitedParallelism(1)`,
  * as `DefaultMessaging` gives it). Several coroutines in it touch the same plain maps: the inbound collector (seen-sets,
@@ -99,6 +98,12 @@ class DefaultMeshRouter(
     /** When we last answered an ANNOUNCE_REQUEST, per link (ADR-033 §7). Router coroutine only. */
     private val lastAnswer = HashMap<LinkId, Long>()
 
+    /**
+     * The packet of the last accepted announce per sender, to answer a neighbor that asks for it (ADR-033 §7): the latest
+     * [MAX_KEPT_ANNOUNCES] senders. Router coroutine only.
+     */
+    private val announceFrames = LinkedHashMap<PeerId, ByteArray>()
+
     /** Our current ANNOUNCE, set by messaging ([setAnnounce] or [broadcast] of an announce). Any thread. */
     private val currentAnnounce = MutableStateFlow<Announce?>(null)
     private val mutableCounters = MutableStateFlow(MeshCounters())
@@ -116,6 +121,8 @@ class DefaultMeshRouter(
         count = { change -> mutableCounters.update(change) },
         ackCustody = { link, id -> owe(link, id, Relay.CUSTODY_EPOCH) },
     )
+    private val broadcastRelay =
+        BroadcastRelay(self, links, scope, clock, random, relayLimits) { change -> mutableCounters.update(change) }
 
     private val writtenFlow = MutableSharedFlow<Long>(extraBufferCapacity = 1_024)
     override val written: Flow<Long> = writtenFlow.asSharedFlow()
@@ -145,6 +152,7 @@ class DefaultMeshRouter(
                 before = now
                 lastAnswer.keys.retainAll(ready.keys)
                 relay.onLinks(ready.values)
+                broadcastRelay.onLinks(ready.values)
             }
         }
         scope.launch { links.hopAcks.collect { relay.onHopAck(it) } }
@@ -309,7 +317,7 @@ class DefaultMeshRouter(
         }
         val now = clock.nowMs()
         if (packet.recipient == null) {
-            onBroadcast(packet, frame.link, now)
+            onBroadcast(packet, frame.bytes, frame.link, now)
             return
         }
         if (packet.type.code in BROADCAST_ONLY_TYPES) {
@@ -351,17 +359,18 @@ class DefaultMeshRouter(
      * A broadcast (no recipient). Order: type, our own echo, dedup lookup, evicted-sender mark, room in the broadcast
      * seen-set (or someone to evict), signature, then the record ([BroadcastSeenSet]: kept 30 min, a budget per
      * sender, whole senders evicted only with a mark that keeps their replays out). The pair enters the seen-set,
-     * and anyone is evicted for it, only once the packet verified, so a forged copy that arrives first (a tampered relay copy,
-     * phase 3) cannot make the genuine packet with the same id a duplicate. A duplicate is dropped before any
+     * and anyone is evicted for it, only once the packet verified, so a forged copy that arrives first (a relay that
+     * changed it) cannot make the genuine packet with the same id a duplicate. A duplicate is dropped before any
      * signature check.
      */
-    private suspend fun onBroadcast(packet: MeshPacket, ingress: LinkId, now: Long) {
+    private suspend fun onBroadcast(packet: MeshPacket, bytes: ByteArray, ingress: LinkId, now: Long) {
         if (packet.type != PacketType.Announce && packet.type != PacketType.LiveMessage) {
-            // LEAVE, GROUP_MESSAGE and unknown types: not processed in phase 1 (§5.9: relayed per flags from phase 3).
+            // LEAVE, GROUP_MESSAGE and unknown types: their signature is not checked here, so they are not relayed either.
             count { copy(notForMeDrops = notForMeDrops + 1) }
             return
         }
         if (packet.sender == self || broadcastSeen.contains(packet.sender, packet.packetId, now)) {
+            broadcastRelay.onCopy(packet, bytes, ingress)
             count { copy(broadcastDedupDrops = broadcastDedupDrops + 1) }
             return
         }
@@ -389,15 +398,16 @@ class DefaultMeshRouter(
             return
         }
         if (packet.type == PacketType.Announce) {
-            onAnnounce(packet, signature, ingress, now, near, verifier, gate)
+            onAnnounce(packet, bytes, signature, ingress, now, near, verifier, gate)
         } else {
             val author = announced[packet.sender]
-            if (author == null) hold(packet, ingress, now) else deliverLive(packet, signature, ingress, author, now, near, verifier)
+            if (author == null) hold(packet, bytes, ingress, now) else deliverLive(packet, bytes, signature, ingress, author, now, near, verifier)
         }
     }
 
     private suspend fun onAnnounce(
         packet: MeshPacket,
+        bytes: ByteArray,
         signature: ByteArray,
         ingress: LinkId,
         now: Long,
@@ -437,7 +447,10 @@ class DefaultMeshRouter(
         }
         // Pinned here when the sender is in range now; the full re-evaluation runs on link changes only (review R7).
         announced.put(packet.sender, announce, inRange(packet.sender), now, ::inRange)
-        deliver(packet, now, near, ReceivedBroadcast.AnnounceReceived(packet.sender, packet.packetId, packet.hops, ingress, packet.timestampMs, announce))
+        announceFrames.remove(packet.sender)
+        announceFrames[packet.sender] = bytes
+        if (announceFrames.size > MAX_KEPT_ANNOUNCES) announceFrames.remove(announceFrames.keys.first())
+        deliver(packet, bytes, now, near, ReceivedBroadcast.AnnounceReceived(packet.sender, packet.packetId, packet.hops, ingress, packet.timestampMs, announce))
         // ADR-033 §6: live messages held for this sender are checked with the key just accepted.
         val waiting = held.remove(packet.sender) ?: return
         heldCount -= waiting.size
@@ -452,13 +465,14 @@ class DefaultMeshRouter(
             } else if (!broadcastSeen.canMakeRoom(h.packet.sender, nearNow, now, ::isKnownPeer)) {
                 budgetDrop(nearNow, now)
             } else {
-                deliverLive(h.packet, h.packet.signature!!, h.ingress, announce, now, nearNow, verifier)
+                deliverLive(h.packet, h.bytes, h.packet.signature!!, h.ingress, announce, now, nearNow, verifier)
             }
         }
     }
 
     private suspend fun deliverLive(
         packet: MeshPacket,
+        bytes: ByteArray,
         signature: ByteArray,
         ingress: LinkId,
         author: Announce,
@@ -473,7 +487,7 @@ class DefaultMeshRouter(
             is Decoded.Ok -> decoded.value
             is Decoded.Malformed -> return count { copy(malformedDrops = malformedDrops + 1) }
         }
-        deliver(packet, now, near, ReceivedBroadcast.LiveReceived(packet.sender, packet.packetId, packet.hops, ingress, packet.timestampMs, message, author))
+        deliver(packet, bytes, now, near, ReceivedBroadcast.LiveReceived(packet.sender, packet.packetId, packet.hops, ingress, packet.timestampMs, message, author))
     }
 
     /**
@@ -504,11 +518,11 @@ class DefaultMeshRouter(
     }
 
     /** [near]: the sender was in range when the packet was received, computed once per packet (review 1.2, S2). */
-    private suspend fun deliver(packet: MeshPacket, now: Long, near: Boolean, received: ReceivedBroadcast) {
+    private suspend fun deliver(packet: MeshPacket, bytes: ByteArray, now: Long, near: Boolean, received: ReceivedBroadcast) {
         if (!admit(packet, near, now)) return
         count { copy(packetsIn = packetsIn + 1) }
-        // M3 phase 1: no relay. A verified broadcast is delivered here and goes no further; this is the one place
-        // phase 3 forwards it (hops + 1 while hops < initial TTL, ADR-020 suppression and TTL clamp).
+        // The one place a broadcast goes on from: verified and recorded. Before the emit, which can suspend.
+        broadcastRelay.onNew(packet, bytes, received.ingress)
         broadcastFlow.emit(received)
     }
 
@@ -518,7 +532,7 @@ class DefaultMeshRouter(
      * link it came on for the announce (once per sender and link). It changes no state until verified: not recorded,
      * not counted as received.
      */
-    private fun hold(packet: MeshPacket, ingress: LinkId, now: Long) {
+    private fun hold(packet: MeshPacket, bytes: ByteArray, ingress: LinkId, now: Long) {
         val waiting = held[packet.sender]
         // The same packet: every signed byte and the signature equal (hops may differ). A forged copy (same id, other
         // bytes or another signature) held first must not make the genuine one a duplicate (review 1.2 R1): the
@@ -534,7 +548,7 @@ class DefaultMeshRouter(
             // Over the cap the message is lost (Live has no retry); only the held ones wait for the announce.
             return count { copy(unknownSignerDrops = unknownSignerDrops + 1) }
         }
-        val entry = Held(packet, ingress)
+        val entry = Held(packet, bytes, ingress)
         held.getOrPut(packet.sender) { mutableListOf() } += entry
         heldCount++
         scope.launch {
@@ -562,7 +576,7 @@ class DefaultMeshRouter(
         }
     }
 
-    private class Held(val packet: MeshPacket, val ingress: LinkId) {
+    private class Held(val packet: MeshPacket, val bytes: ByteArray, val ingress: LinkId) {
         private val signed = PacketCodec.signedBytes(packet)
 
         fun samePacket(other: MeshPacket): Boolean =
@@ -571,20 +585,31 @@ class DefaultMeshRouter(
     }
 
     /**
-     * ADR-033 §7: the neighbor on [request]'s link asks for an announce. We answer for our own `PeerId` with the
-     * current announce, on that link only, at most once per [AnnounceTiming.ANSWER_SPACING_MS] per link. Phase 1
-     * answers for nobody else (phase 3: a relay may answer from the cache).
+     * ADR-033 §7: the neighbor on [request]'s link asks for an announce. We answer on that link only, at most once per
+     * [AnnounceTiming.ANSWER_SPACING_MS] per link: for our own `PeerId` with the current announce, for another phone with
+     * the last one we accepted, as its sender signed it.
      */
     private fun onAnnounceRequest(request: AnnounceRequest) {
-        if (request.peerId != self) return
-        if (currentAnnounce.value == null || signer == null) return
         val now = clock.nowMs()
         val last = lastAnswer[request.link]
         if (last != null && now - last < AnnounceTiming.ANSWER_SPACING_MS) return
-        lastAnswer[request.link] = now
-        if (announceOn(request.link) is BroadcastResult.Sent) {
-            count { copy(announceRequestsAnswered = announceRequestsAnswered + 1) }
+        val sent = if (request.peerId == self) {
+            if (currentAnnounce.value == null || signer == null) return
+            announceOn(request.link) is BroadcastResult.Sent
+        } else {
+            val frame = keptAnnounce(request.peerId) ?: return
+            links.send(request.link, Channel.Mesh, frame, TrafficClass.Relay) == SendResult.Queued
         }
+        lastAnswer[request.link] = now
+        if (sent) count { copy(announceRequestsAnswered = announceRequestsAnswered + 1) }
+    }
+
+    /** The kept announce of [peer] as a relay sends it, or null when no phone would take it any more. */
+    private fun keptAnnounce(peer: PeerId): ByteArray? {
+        val frame = announceFrames[peer] ?: return null
+        val packet = (PacketCodec.decode(frame) as? Decoded.Ok)?.value ?: return null
+        if (packet.hops >= packet.initialTtl || abs(packet.timestampMs - wall.nowEpochMs()) > MAX_SKEW_MS) return null
+        return PacketCodec.relayed(frame, packet.initialTtl, packet.hops)
     }
 
     /**
@@ -627,6 +652,8 @@ class DefaultMeshRouter(
     private companion object {
         /** Recent (sender, link) announce requests remembered; past it the oldest goes and may be asked again. */
         const val MAX_ASKED = 256
+
+        const val MAX_KEPT_ANNOUNCES = 256
 
         /** Architecture §5.7: packets more than 15 min from local time are dropped. */
         const val MAX_SKEW_MS = 15 * 60_000L

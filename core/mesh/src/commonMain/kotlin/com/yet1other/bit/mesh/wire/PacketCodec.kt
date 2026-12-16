@@ -46,6 +46,10 @@ object PacketCodec {
         }.readByteArray()
     }
 
+    /** The encoded packet [frame] one hop further: a copy with only the `ttl` byte changed. */
+    fun relayed(frame: ByteArray, initialTtl: Int, hops: Int): ByteArray =
+        frame.copyOf().also { it[TTL_OFFSET] = ((initialTtl shl 4) or (hops + 1)).toByte() }
+
     private fun Buffer.writeHeaderAndPayload(packet: MeshPacket, withTtl: Boolean, signed: Boolean) {
         var flags = 0
         if (packet.recipient != null) flags = flags or FLAG_RECIPIENT

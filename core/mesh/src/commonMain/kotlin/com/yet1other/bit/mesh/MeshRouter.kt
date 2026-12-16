@@ -14,8 +14,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Packet codec, dedup, fragments, relay of directed packets (architecture §2.2, ADR-020). Broadcasts are not relayed
- * yet (M3 phase 3). Knows nothing about Noise or the database.
+ * Packet codec, dedup, fragments, relay of directed packets and of signed broadcasts (architecture §2.2, ADR-020).
+ * Knows nothing about Noise or the database.
  */
 interface MeshRouter {
     /**
@@ -228,13 +228,13 @@ data class MeshCounters(
     val unknownSignerDrops: Long = 0,
     /** ANNOUNCE_REQUESTs we sent for held live messages (ADR-033 §6). */
     val announceRequestsSent: Long = 0,
-    /** ANNOUNCE_REQUESTs for our `PeerId` we answered with our announce (ADR-033 §7). */
+    /** ANNOUNCE_REQUESTs we answered: with our announce, or with the one we keep for that peer (ADR-033 §7). */
     val announceRequestsAnswered: Long = 0,
     val versionDrops: Long = 0,
     val clockSkewDrops: Long = 0,
     /** Bad header or payload, a signed payload that does not decode, or a broadcast-only type with a recipient. */
     val malformedDrops: Long = 0,
-    /** A broadcast of a type this phone does not take (broadcasts are not relayed yet). */
+    /** A broadcast of a type this phone does not take. Not relayed: its signature was not checked. */
     val notForMeDrops: Long = 0,
     val fragmentTimeouts: Long = 0,
     val hopAcksSent: Long = 0,
@@ -255,6 +255,17 @@ data class MeshCounters(
     /** The same: the neighbor, or the sender behind that neighbor, is over its [RelayLimits] share. */
     val relayNeighborLimitDrops: Long = 0,
     val relaySenderLimitDrops: Long = 0,
+    /** Broadcasts of other phones we forwarded, and the frames that took, one per link. */
+    val relayedBroadcasts: Long = 0,
+    val relayedBroadcastFrames: Long = 0,
+    /** Frames saved: the packet was heard from two neighbors, and the target has a link to a phone that had it before us. */
+    val broadcastSuppressedFrames: Long = 0,
+    /** Broadcasts taken but not forwarded: the hop limit; over the share of the neighbor or the sender ([RelayLimits]). */
+    val broadcastTtlDrops: Long = 0,
+    val broadcastNeighborLimitDrops: Long = 0,
+    val broadcastSenderLimitDrops: Long = 0,
+    /** Frames of broadcasts that a full link queue refused. */
+    val broadcastQueueDrops: Long = 0,
     /** Our own packets for peers that are not neighbors refused as Backpressure: over our share ([RelayLimits.ownOther]). */
     val ownFloodLimitDrops: Long = 0,
 )

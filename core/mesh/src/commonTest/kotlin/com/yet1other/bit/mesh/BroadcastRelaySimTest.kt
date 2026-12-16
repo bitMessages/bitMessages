@@ -1,0 +1,132 @@
+package com.yet1other.bit.mesh
+
+import com.yet1other.bit.testing.Impairment
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlin.math.hypot
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+
+/** Announces and live texts over several phones (ADR-020 B): real routers and link managers on the simulated air. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class BroadcastRelaySimTest {
+
+    private fun TestScope.chainDelivers(relays: Int) {
+        val sim = BroadcastSim(this, relays + 2, BroadcastSim.chain(relays + 2)).linked()
+        val last = sim.phones.last()
+        sim[0].announce()
+        last.announce()
+        sim.run(3_000)
+        repeat(10) { sim[0].say("a$it"); last.say("b$it"); sim.run(500) }
+        sim.run(3_000)
+        assertEquals(List(10) { "a$it" }, last.texts())
+        assertEquals(List(10) { "b$it" }, sim[0].texts())
+        assertEquals(setOf(relays), last.got.filter { it.sender == sim[0].id }.map { it.hops }.toSet())
+        assertEquals(22L * (relays + 1), sim.frames(), "each packet once over each link")
+    }
+
+    @Test
+    fun aChainOfThreeRelaysDeliversBothWays() = runTest { chainDelivers(3) }
+
+    @Test
+    fun aChainOfSevenRelaysIsTheLimit() = runTest { chainDelivers(7) }
+
+    @Test
+    fun onePhoneBeyondTheLimitGetsNothing() = runTest {
+        val sim = BroadcastSim(this, 10, BroadcastSim.chain(10)).linked()
+        sim[0].announce()
+        sim[1].announce()
+        sim.run(5_000)
+        assertEquals(listOf(sim[1].id), sim[9].got.map { it.sender })
+    }
+
+    @Test
+    fun inARingNothingGoesRoundTwice() = runTest {
+        val sim = BroadcastSim(this, 8, (0 until 8).map { it to (it + 1) % 8 }.toSet()).linked()
+        sim.phones.forEach { it.announce() }
+        sim.run(3_000)
+        repeat(10) { sim[0].say("$it"); sim.run(1_000) }
+        sim.phones.drop(1).forEach { p ->
+            assertEquals(List(10) { "$it" }, p.texts())
+            assertEquals(7, p.got.filterIsInstance<ReceivedBroadcast.AnnounceReceived>().size)
+        }
+        assertTrue(sim.frames() in 18L * 7..18L * 9, "8 links, at most one crossed by both sides: ${sim.frames()}")
+        val frames = sim.frames()
+        sim.run(60_000)
+        assertEquals(frames, sim.frames(), "the traffic ended")
+    }
+
+    @Test
+    fun aChainWithLossDuplicatesAndReorderKeepsEveryPhoneKnownAndShowsNoTextTwice() = runTest {
+        val sim = BroadcastSim(this, 5, BroadcastSim.chain(5), seed = 7).linked().announcing()
+        sim.air.impairment = Impairment(loss = 0.1, duplicate = 0.1, reorder = 0.2, maxSegment = 2_048)
+        sim.run(60_000)
+        repeat(60) { sim[0].say("$it"); sim.run(1_000) }
+        sim.run(60_000)
+        val texts = sim[4].texts()
+        assertEquals(texts.size, texts.toSet().size)
+        assertTrue(texts.size in 25..59, "a live text has no resend: ${texts.size} of 60")
+        for (p in sim.phones) assertEquals(sim.phones.map { it.id }.toSet() - p.id, p.got.map { it.sender }.toSet())
+        assertEquals(0, sim.total { badSignatureDrops + malformedDrops })
+        assertTrue(sim.air.lostWrites > 0 && sim.air.duplicatedWrites > 0)
+    }
+
+    @Test
+    fun aPhoneWhoseOnlyLinkIsToAPhoneThatHearsTwoCopiesGetsEverything() = runTest {
+        // 0, 1 and 2 are all linked; 3 is linked to 2 only. 2 often hears a text of 0 from 1 too: counting copies alone
+        // would keep those from 3.
+        val sim = BroadcastSim(this, 4, setOf(0 to 1, 0 to 2, 1 to 2, 2 to 3)).linked().announcing()
+        sim.run(60_000)
+        repeat(100) { sim[0].say("$it"); sim.run(1_000) }
+        assertEquals(List(100) { "$it" }, sim[3].texts())
+    }
+
+    /** Sixteen phones in a room: each in range of the nearest ones, about 6 links each. */
+    private fun room(seed: Int): Set<Pair<Int, Int>> {
+        val random = Random(seed)
+        while (true) {
+            val at = List(16) { random.nextDouble() to random.nextDouble() }
+            val pairs = (0 until 16).flatMap { a -> (0 until a).map { it to a } }
+                .sortedBy { (a, b) -> hypot(at[a].first - at[b].first, at[a].second - at[b].second) }.take(48)
+            val reached = hashSetOf(0)
+            repeat(16) { for ((a, b) in pairs) if (a in reached || b in reached) { reached += a; reached += b } }
+            val degrees = (0 until 16).map { n -> pairs.count { (a, b) -> a == n || b == n } }
+            if (reached.size == 16 && degrees.max() <= 8) return pairs.toSet()
+        }
+    }
+
+    /** Five minutes of a text each second and everyone's announces; all must arrive. */
+    private fun TestScope.cost(name: String, near: Set<Pair<Int, Int>>) {
+        val sim = BroadcastSim(this, 16, near, seed = 3).linked().announcing()
+        sim.run(60_000)
+        val frames = sim.frames()
+        val before = sim.phones.map { it.got.size }
+        var texts = 0
+        repeat(300) { sim.phones[it % 16].say("t$it"); texts++; sim.run(1_000) }
+        val packets = texts + 16 * 300 / 15
+        val flood = packets * (2 * near.size - 16 + 1)
+        val share = (sim.frames() - frames).toDouble() / flood
+        sim.run(2_000)
+        println("16 nodes, $name: ${sim.frames() - frames} writes, plain flood $flood, ${(share * 1000).toInt() / 10.0} %")
+        sim.phones.forEachIndexed { i, p ->
+            assertEquals((0 until 300).filter { it % 16 != i }.map { "t$it" }.toSet(), p.texts().toSet(), "$name: phone $i")
+            val heard = p.got.drop(before[i]).filterIsInstance<ReceivedBroadcast.AnnounceReceived>().groupingBy { it.sender }.eachCount()
+            assertEquals(15, heard.size)
+            assertTrue(heard.values.all { it in 20..21 }, "$name: every announce at phone $i: $heard")
+        }
+        assertTrue(share <= 0.6, "$name: $share")
+    }
+
+    @Test
+    fun sixteenPhonesGetEverythingForAtMost60PercentOfAPlainFlood() = runTest(timeout = 5.minutes) {
+        val circle = (0 until 16).flatMap { a -> (1..3).map { a to (a + it) % 16 } }.toSet()
+        cost("in a circle", circle)
+    }
+
+    @Test
+    fun sixteenPhonesInARoomToo() = runTest(timeout = 5.minutes) { for (seed in 1..3) cost("room $seed", room(seed)) }
+}

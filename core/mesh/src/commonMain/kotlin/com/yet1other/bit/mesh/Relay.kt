@@ -52,6 +52,13 @@ data class RelayLimits(
     /** A forward without a hop ack goes out again this long after its write, as our own packets do (ADR-028). */
     val ackTimeoutMs: Long = 5_000,
     val resends: Int = 2,
+    /**
+     * Broadcasts of other phones (announces, live texts) that one neighbor may hand us first, and that one sender may
+     * have us relay. Apart from the shares of directed packets, so a crowd's announces do not use those up. The sender is
+     * proven by the signature here, so its share holds for all neighbors together.
+     */
+    val broadcastsPerNeighbor: Rate = Rate(perSecond = 10, burst = 60),
+    val broadcastsPerSender: Rate = Rate(perSecond = 2, burst = 16),
 ) {
     data class Rate(val perSecond: Int, val burst: Int)
 }
@@ -113,9 +120,7 @@ internal class Relay(
             return count { copy(relayDuplicateDrops = relayDuplicateDrops + 1) }
         }
         if (packet.hops >= packet.initialTtl) return count { copy(relayTtlDrops = relayTtlDrops + 1) }
-        val frame = bytes.copyOf()
-        frame[PacketCodec.TTL_OFFSET] = ((packet.initialTtl shl 4) or (packet.hops + 1)).toByte()
-        val forward = Forward(packet, frame, ingress, links.links.value[ingress]?.neighborHint)
+        val forward = Forward(packet, PacketCodec.relayed(bytes, packet.initialTtl, packet.hops), ingress, links.links.value[ingress]?.neighborHint)
         val targets = targets(forward)
         if (packet.hops + 1 == packet.initialTtl && targets.none { it.neighborHint == packet.recipient }) {
             // Our neighbors could only drop it.
@@ -233,30 +238,30 @@ internal class Relay(
         return share
     }
 
-    private class TokenBucket(private val rate: RelayLimits.Rate, private var at: Long) {
-        private var tokens = rate.burst.toDouble()
-
-        private fun refill(now: Long) {
-            tokens = minOf(rate.burst.toDouble(), tokens + (now - at) * rate.perSecond / 1_000.0)
-            at = now
-        }
-
-        fun isFull(now: Long): Boolean {
-            refill(now)
-            return tokens >= rate.burst
-        }
-
-        fun take(now: Long): Boolean {
-            refill(now)
-            if (tokens < 1) return false
-            tokens -= 1
-            return true
-        }
-    }
-
     companion object {
         /** LINK_ACK epoch of a relay (ADR-028): it has the packet, nobody opened it. */
         const val CUSTODY_EPOCH = 0
+    }
+}
+
+internal class TokenBucket(private val rate: RelayLimits.Rate, private var at: Long) {
+    private var tokens = rate.burst.toDouble()
+
+    private fun refill(now: Long) {
+        tokens = minOf(rate.burst.toDouble(), tokens + (now - at) * rate.perSecond / 1_000.0)
+        at = now
+    }
+
+    fun isFull(now: Long): Boolean {
+        refill(now)
+        return tokens >= rate.burst
+    }
+
+    fun take(now: Long): Boolean {
+        refill(now)
+        if (tokens < 1) return false
+        tokens -= 1
+        return true
     }
 }
 
