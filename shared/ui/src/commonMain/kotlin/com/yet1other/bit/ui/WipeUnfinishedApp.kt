@@ -8,8 +8,8 @@ import com.yet1other.bit.ui.common.rememberReduceMotion
 import com.yet1other.bit.ui.screens.wipe.WipeContent
 
 /**
- * The UI entry point instead of [App] when an unfinished emergency wipe failed again at launch: C11 alone, at "Wipe did
- * not finish". The theme follows the system, as in [DatabaseNewerApp]: nothing may open the database.
+ * What `LaunchContent` shows instead of [App] when an unfinished emergency wipe failed again at launch: C11 alone,
+ * at "Wipe did not finish". The theme follows the system, as in [DatabaseNewerApp]: nothing may open the database.
  */
 @Composable
 fun WipeUnfinishedApp(wipe: WipeComponent) {
