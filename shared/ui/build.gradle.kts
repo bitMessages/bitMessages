@@ -45,6 +45,8 @@ kotlin {
             implementation(libs.qrose)
             implementation(libs.haze)
             implementation(libs.haze.blur)
+            // Plays the Noto animated emoji in emoji-only messages.
+            implementation(libs.compottie)
             implementation(libs.androidx.lifecycle.runtimeCompose)
         }
     }

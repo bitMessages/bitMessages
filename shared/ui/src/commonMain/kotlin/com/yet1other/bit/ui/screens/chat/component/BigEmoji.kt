@@ -2,6 +2,7 @@ package com.yet1other.bit.ui.screens.chat.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -28,7 +29,8 @@ import com.yet1other.bit.resources.AppTheme
 /**
  * One to three emoji sent alone (Big-emoji.dc.html): no bubble, the emoji at 64, 48 or 40 sp, which grow with the
  * font size up to twice, and the time with the status on a small chip under them on the sender's side. A single
- * emoji that has an animation ([AnimatedEmoji]) plays it once; under reduce motion, or without one, it stays still.
+ * emoji that has a bundled Noto animation ([AnimatedEmoji]) plays it once; under reduce motion, or without one,
+ * it stays still.
  * Hidden from screen readers like every bubble: the row's label reads the emoji.
  */
 @Composable
@@ -40,16 +42,16 @@ internal fun BigEmoji(body: Body.Text, mine: Boolean, time: String, status: Mess
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         val text = body.text.trim()
-        val animated = body.bigEmoji == 1 && AnimatedEmoji(text, size, Modifier.clearAndSetSemantics { })
-        if (!animated) {
+        val still = @Composable {
             Text(
                 text = text,
                 fontSize = size,
                 lineHeight = size * 1.15f,
                 textAlign = if (mine) TextAlign.End else TextAlign.Start,
-                modifier = Modifier.clearAndSetSemantics { },
             )
         }
+        val hidden = Modifier.clearAndSetSemantics { }
+        if (body.bigEmoji == 1) AnimatedEmoji(text, size, hidden, still) else Box(hidden) { still() }
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
             BubbleTimeRow(
                 time = time,
