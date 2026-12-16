@@ -19,9 +19,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxDefaults
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -149,7 +150,11 @@ internal fun ChatRow(
         return
     }
 
-    val state = rememberSwipeToDismissBoxState()
+    // Not rememberSwipeToDismissBoxState(): it is saveable, and a LazyColumn keeps saved state per row key. A row that
+    // leaves the list while reset() still animates would come back swiped and run its action again, so an archived
+    // chat that a new message brings back would archive itself (PR #28 review, point 1). A row always starts settled.
+    val threshold = SwipeToDismissBoxDefaults.positionalThreshold
+    val state = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, threshold) }
     val reduceMotion by rememberUpdatedState(rememberAppMotion().reduceMotion)
     val right by rememberUpdatedState(swipeRight)
     val left by rememberUpdatedState(swipeLeft)
