@@ -36,6 +36,8 @@ cryptography = "0.6.0"
 qrose = "1.3.1"
 # Backdrop blur for the floating bars (Android 12+ and iOS; a translucent tint below Android 12).
 haze = "2.2.0"
+# Lottie player for the animated Noto emoji in chats (MIT, docs/licenses/dependency-audit.md).
+compottie = "2.4.0"
 
 [libraries]
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
@@ -88,6 +90,7 @@ kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
 ksafe = { module = "eu.anifantakis:ksafe", version.ref = "ksafe" }
 qrose = { module = "io.github.alexzhirkevich:qrose", version.ref = "qrose" }
+compottie = { module = "io.github.alexzhirkevich:compottie", version.ref = "compottie" }
 cryptography-random = { module = "dev.whyoleg.cryptography:cryptography-random", version.ref = "cryptography" }
 cryptography-core = { module = "dev.whyoleg.cryptography:cryptography-core", version.ref = "cryptography" }
 cryptography-provider-jdk-bc = { module = "dev.whyoleg.cryptography:cryptography-provider-jdk-bc", version.ref = "cryptography" }
