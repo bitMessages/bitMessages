@@ -21,8 +21,10 @@ class AboutComponentTest {
         override val about = AboutInfo("1.2.3", 4)
     }
 
+    private val outputs = mutableListOf<AboutComponent.Output>()
+
     private fun about(): AboutComponent =
-        DefaultAboutComponentFactory(settings)(DefaultComponentContext(LifecycleRegistry()), onBack = {})
+        DefaultAboutComponentFactory(settings)(DefaultComponentContext(LifecycleRegistry())) { outputs += it }
 
     @Test
     fun showsTheVersionsAndThePublicRepository() {
@@ -31,5 +33,16 @@ class AboutComponentTest {
         assertEquals("1.2.3", model.version)
         assertEquals(4, model.protocolVersion)
         assertEquals("https://github.com/yet1other/bitMessage", model.sourceCodeUrl)
+    }
+
+    @Test
+    fun theLicensesRowOpensTheLicensesAndBackLeaves() {
+        val about = about()
+        assertEquals(true, about.model.value.hasLicenses)
+
+        about.onLicensesClicked()
+        about.onBackClicked()
+
+        assertEquals(listOf(AboutComponent.Output.OpenLicenses, AboutComponent.Output.Back), outputs)
     }
 }

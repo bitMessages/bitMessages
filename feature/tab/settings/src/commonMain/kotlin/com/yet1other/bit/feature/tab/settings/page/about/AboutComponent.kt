@@ -4,9 +4,8 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 
 /**
- * C10 About subpage: Version, Protocol version, Open-source licenses and Source code. The licenses page is not in
- * the code yet (nothing generates the license list), so the Default leaves it out; the Source code row opens the
- * public repository.
+ * C10 About subpage: Version, Protocol version, Open-source licenses and Source code. The licenses row opens the
+ * licenses page through [Output.OpenLicenses]; the Source code row opens the public repository.
  */
 interface AboutComponent {
     val model: Value<Model>
@@ -25,7 +24,14 @@ interface AboutComponent {
         val sourceCodeUrl: String?,
     )
 
+    sealed interface Output {
+        data object Back : Output
+
+        /** The parent opens the licenses page. */
+        data object OpenLicenses : Output
+    }
+
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, onBack: () -> Unit): AboutComponent
+        operator fun invoke(componentContext: ComponentContext, onOutput: (Output) -> Unit): AboutComponent
     }
 }
