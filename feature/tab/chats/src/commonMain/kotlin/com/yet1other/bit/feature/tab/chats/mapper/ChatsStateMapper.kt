@@ -44,6 +44,7 @@ internal fun ChatsStore.State.toModel(zone: TimeZone, now: Instant): ChatsCompon
             section(SectionKind.Private, private.map { it.toRow(zone, now) }),
         ),
         archived = archivedCount,
+        archivedUnread = if (archivedCount == null) 0 else chats.filter { it.archived }.sumOf { it.unread },
         empty = when {
             archivedCount != null -> null
             chats.isEmpty() && query.isBlank() -> Empty.NoChats
@@ -127,8 +128,7 @@ internal fun ChatSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Ro
     reach = if (nearby) ChatsComponent.Reach.Nearby else ChatsComponent.Reach.OutOfRange,
     pinned = pinned,
     muted = muted,
-    // ChatSummary has no unread count yet (the chat table has one; see the report).
-    unread = 0,
+    unread = unread,
     preview = lastMessage?.let {
         ChatsComponent.Preview.Message(text = it.text, mine = it.mine, sender = null, status = it.status?.toStatus())
     },

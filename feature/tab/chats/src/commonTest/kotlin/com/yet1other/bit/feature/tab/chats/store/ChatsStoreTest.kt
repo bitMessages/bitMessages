@@ -140,6 +140,7 @@ class ChatsStoreTest {
         pinned: Boolean = false,
         archived: Boolean = false,
         muted: Boolean = false,
+        unread: Int = 0,
     ) = ChatSummary(
         ChatId(id),
         code,
@@ -149,6 +150,7 @@ class ChatsStoreTest {
         pinned = pinned,
         archived = archived,
         muted = muted,
+        unread = unread,
     )
 
     @Test
@@ -367,6 +369,29 @@ class ChatsStoreTest {
             model().actions,
         )
         assertNull(model().archived, "no Archived row while nothing is archived")
+    }
+
+    @Test
+    fun rowsShowTheirUnreadCountAndTheArchivedRowAddsUpTheArchivedOnes() {
+        savedSummary.value = SavedSummary(ChatId(99), lastText = "note", lastActivity = now)
+        chats.value = listOf(
+            summary(1, "AAAA", "a", unread = 2),
+            summary(2, "BBBB", "b", pinned = true, muted = true, unread = 1),
+            summary(3, "CCCC", "c"),
+            summary(4, "DDDD", "d", archived = true, muted = true, unread = 3),
+            summary(5, "EEEE", "e", archived = true, muted = true, unread = 4),
+            summary(6, "FFFF", "f", archived = true),
+        )
+
+        assertEquals(mapOf("" to 0, "AAAA" to 2, "BBBB" to 1, "CCCC" to 0), rows().associate { it.name to it.unread })
+        assertEquals(true, rows().single { it.name == "BBBB" }.muted, "a muted chat's badge is neutral")
+        assertEquals(3, model().archived)
+        assertEquals(7, model().archivedUnread)
+
+        store.accept(ChatsStore.Intent.Search("dd"))
+        assertNull(model().archived)
+        assertEquals(0, model().archivedUnread, "no Archived row while searching")
+        assertEquals(listOf("DDDD" to 3), rows().map { it.name to it.unread })
     }
 
     @Test
