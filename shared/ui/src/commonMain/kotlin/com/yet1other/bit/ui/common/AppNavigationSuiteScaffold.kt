@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  *
- * Modified for BitMessage, 2026: adapted from NavigationSuiteScaffold.kt in
- * androidx.compose.material3.adaptive:adaptive-navigation-suite 1.13.0 (Compose Multiplatform
- * org.jetbrains.compose.material3.adaptive:adaptive-navigation-suite 1.13.0). Kept: the scaffold layout
+ * Modified for BitMessage, 2026: adapted from NavigationSuiteScaffold.kt in Compose Multiplatform
+ * org.jetbrains.compose.material3:material3-adaptive-navigation-suite 1.13.0 (on Android it resolves to
+ * androidx.compose.material3:material3-adaptive-navigation-suite 1.5.0). Kept: the scaffold layout
  * (rail beside the content, slid out when the state is Hidden) and the window inset consumption, which
  * are private there. Changed: the bottom bar is the app's FloatingTabBar, drawn over the content instead
  * of beside it, the window maps to three navigation types (design N6), and under reduce motion the navigation
