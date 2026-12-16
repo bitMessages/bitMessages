@@ -6,6 +6,7 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.feature.tab.main.search.RecentSearches
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -16,11 +17,18 @@ import kotlinx.coroutines.launch
 internal class SearchStoreFactory(
     private val storeFactory: StoreFactory,
     private val chats: ChatRepository,
+    private val savedMessages: SavedMessagesRepository,
 ) {
-    fun create(recents: RecentSearches, saved: SearchStore.Saved? = null): SearchStore {
-        val actions = listOf(
+    /** [withSavedMessages]: Chats' search, where Saved messages is a chat like the others; People has no such row. */
+    fun create(
+        recents: RecentSearches,
+        saved: SearchStore.Saved? = null,
+        withSavedMessages: Boolean = false,
+    ): SearchStore {
+        val actions = listOfNotNull(
             SearchStore.Action.ObserveChats,
             SearchStore.Action.ObserveRecents,
+            SearchStore.Action.ObserveSavedMessages.takeIf { withSavedMessages },
         )
         return object : SearchStore, Store<SearchStore.Intent, SearchStore.State, Nothing> by storeFactory.create(
             name = "SearchStore",
@@ -47,6 +55,9 @@ internal class SearchStoreFactory(
 
                 SearchStore.Action.ObserveRecents ->
                     scope.launch { recents.items.collect { dispatch(SearchStore.Msg.RecentsLoaded(it)) } }
+
+                SearchStore.Action.ObserveSavedMessages ->
+                    scope.launch { savedMessages.summary.collect { dispatch(SearchStore.Msg.SavedMessagesLoaded(it)) } }
             }
         }
 
@@ -92,6 +103,7 @@ internal class SearchStoreFactory(
                 is SearchStore.Msg.Searched -> copy(searched = msg.query)
                 is SearchStore.Msg.ChatsLoaded -> copy(chats = msg.chats)
                 is SearchStore.Msg.RecentsLoaded -> copy(recents = msg.recents)
+                is SearchStore.Msg.SavedMessagesLoaded -> copy(savedMessages = msg.saved)
             }
     }
 }

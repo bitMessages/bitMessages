@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
@@ -128,6 +130,9 @@ fun PeopleContent(
             TabHeading(stringResource(Res.string.tab_people))
             val bottom = padding.calculateBottomPadding() + LocalFloatingBarInsets.current.room + AppTokens.Spacing.space200
             val topRowSearch = search?.takeIf { searchInTopRow }
+            // Held above the cross-fade: the list leaves composition while search is open, and coming back must land
+            // where the person was, not at the top (PR #7 review, minor 10).
+            val listState = rememberLazyListState()
             AnimatedContent(
                 targetState = searching,
                 modifier = Modifier.fillMaxSize(),
@@ -147,7 +152,7 @@ fun PeopleContent(
                         )
                     }
                 } else {
-                    PeopleList(model, selected, component, topRowSearch, PaddingValues(bottom = bottom))
+                    PeopleList(model, selected, component, topRowSearch, listState, PaddingValues(bottom = bottom))
                 }
             }
         }
@@ -163,10 +168,12 @@ private fun PeopleList(
     selected: ChatId?,
     component: PeopleComponent,
     topRowSearch: SearchComponent?,
+    listState: LazyListState,
     contentPadding: PaddingValues,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        state = listState,
         contentPadding = contentPadding,
     ) {
         // The rail has no floating bar: the search circle sits alone at the right of the top row.

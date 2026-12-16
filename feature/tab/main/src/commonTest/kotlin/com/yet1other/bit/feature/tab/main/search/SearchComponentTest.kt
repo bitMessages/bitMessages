@@ -16,6 +16,9 @@ import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.saved.SavedItem
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
+import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.main.search.store.SearchStoreFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,6 +51,14 @@ class SearchComponentTest {
         override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
     }
 
+    private val savedMessages = object : SavedMessagesRepository {
+        override suspend fun chat() = ChatId(99)
+        override val summary: Flow<SavedSummary> = emptyFlow()
+        override suspend fun save(items: List<SavedItem>) = true
+        override val eraseOnWipe: Flow<Boolean> = flowOf(true)
+        override suspend fun setEraseOnWipe(erase: Boolean) = Unit
+    }
+
     private val back = BackDispatcher()
     private val outputs = mutableListOf<SearchComponent.Output>()
     private val recents = InMemoryRecentSearches()
@@ -57,7 +68,7 @@ class SearchComponentTest {
         stateKeeper: StateKeeperDispatcher = StateKeeperDispatcher(),
     ): SearchComponent {
         val lifecycle = LifecycleRegistry().apply { resume() }
-        return DefaultSearchComponentFactory(SearchStoreFactory(DefaultStoreFactory(), repository))(
+        return DefaultSearchComponentFactory(SearchStoreFactory(DefaultStoreFactory(), repository, savedMessages))(
             componentContext = DefaultComponentContext(lifecycle, stateKeeper = stateKeeper, backHandler = back),
             origin = origin,
             recents = recents,
@@ -124,6 +135,24 @@ class SearchComponentTest {
         assertEquals(0.4f, search.backProgress.value)
 
         back.cancelPredictiveBack()
+        assertEquals(0f, search.backProgress.value)
+        assertTrue(search.model.value.active)
+    }
+
+    /** PR #7 review, minor 7: letting go folds the bar on from where the finger was, not from full width. */
+    @Test
+    fun aFinishedBackGestureKeepsItsProgressUntilSearchOpensAgain() {
+        val search = search()
+        search.onOpen()
+
+        back.startPredictiveBack(BackEvent(progress = 0f))
+        back.progressPredictiveBack(BackEvent(progress = 0.6f))
+        assertTrue(back.back())
+
+        assertFalse(search.model.value.active)
+        assertEquals(0.6f, search.backProgress.value)
+
+        search.onOpen()
         assertEquals(0f, search.backProgress.value)
         assertTrue(search.model.value.active)
     }

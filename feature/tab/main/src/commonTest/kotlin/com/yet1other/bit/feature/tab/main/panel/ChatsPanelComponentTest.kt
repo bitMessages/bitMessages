@@ -205,6 +205,23 @@ class ChatsPanelComponentTest {
         assertTrue(panel.search.model.value.active)
     }
 
+    /** PR #7 review, minor 8: the path a message notification will take must not leave search open under the chat. */
+    @Test
+    fun openChatFromOutsideClosesSearchOnOnePaneAndKeepsItOnTwo() {
+        val single = panel()
+        single.search.onOpen()
+        single.openChat(ChatId(6))
+        assertEquals(ChatId(6), single.chat())
+        assertFalse(single.search.model.value.active)
+
+        val dual = panel()
+        dual.setMode(ChildPanelsMode.DUAL)
+        dual.search.onOpen()
+        dual.openChat(ChatId(6))
+        assertEquals(ChatId(6), dual.chat())
+        assertTrue(dual.search.model.value.active)
+    }
+
     @Test
     fun searchWorksBesideTheLiveAreaAndAResultTakesItsPlace() {
         val panel = panel()

@@ -196,10 +196,10 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C2 Home, the Chats tab's list: the search bar with the network chip (it slides away while the list scrolls
- * down and comes back on the way up, at the top or when it takes focus), the Bluetooth card when the mesh cannot
- * run, the Live area row, the chats in sections, the Archived row, the FAB menu and the snackbars. Long press
- * starts the selection; its bar takes the search bar's place. The Archived page slides over the list (shared axis
+ * C2 Home, the Chats tab's list: the top row with the network chip (N3; on the rail also the search circle), the
+ * Bluetooth card when the mesh cannot run, the Live area row, the chats in sections, the Archived row, the FAB menu
+ * and the snackbars. The list scrolls under the top row and the status bar, which stay in place behind a frosted
+ * band. Long press starts the selection; its bar takes the top row's place. The Archived page slides over the list (shared axis
  * X; a short fade with reduce motion) and the network details open as a sheet.
  *
  * [selected] is the chat open in the other pane (two panes): its row is marked and shows no unread badge.
@@ -283,7 +283,7 @@ private fun HomeScreen(
     // The top row stays on screen while the list scrolls (N6 changelog, Dec 11); only the tab bar hides.
     val barHeight = remember { mutableIntStateOf(0) }
 
-    // Telegram-style frosted header: the list scrolls under the status bar and the search bar, blurred.
+    // Telegram-style frosted header: the list scrolls under the status bar and the top row, blurred.
     val hazeState = rememberHazeState()
     val barInsets = LocalFloatingBarInsets.current
     val bandColor = if (selecting) colors.surfaceContainer else colors.surface
