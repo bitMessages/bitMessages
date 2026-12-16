@@ -4,6 +4,7 @@ import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.tab.settings.dialog.nickname.PreviewEditNicknameComponent
 import com.yet1other.bit.feature.tab.settings.dialog.qr.PreviewMyQrCodeComponent
@@ -44,6 +45,7 @@ class PreviewSettingsComponent(
                 Row.ChatsAndMedia(
                     groupHistory = ChatsAndMediaComponent.GroupHistory.SevenDays,
                     outboxPeriod = ChatsAndMediaComponent.OutboxPeriod.Hours72,
+                    liveHistory = LiveHistory.ClearOnLeave,
                 ),
                 Row.Appearance(ThemeMode.System),
                 Row.About(version = "1.0"),

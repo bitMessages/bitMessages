@@ -49,6 +49,8 @@
         <item quantity="other">История %1$d дня</item>
     </plurals>
     <string name="settings_outbox_short">Исходящие %1$d ч</string>
+    <string name="settings_live_short_clear">Зона рядом очищается, когда вы уходите</string>
+    <string name="settings_live_short_day">Зона рядом хранится 1 день</string>
     <string name="settings_wipe">Экстренное удаление</string>
     <string name="settings_wipe_summary">Стереть все чаты и вашу личность</string>
 

@@ -42,6 +42,8 @@
         <item quantity="other">History %1$d days</item>
     </plurals>
     <string name="settings_outbox_short">Outbox %1$d h</string>
+    <string name="settings_live_short_clear">Live area cleared when you leave</string>
+    <string name="settings_live_short_day">Live area kept for 1 day</string>
     <string name="settings_wipe">Emergency wipe</string>
     <string name="settings_wipe_summary">Erase all chats and your identity</string>
 

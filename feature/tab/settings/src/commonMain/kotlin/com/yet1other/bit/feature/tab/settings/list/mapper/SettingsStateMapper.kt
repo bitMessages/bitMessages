@@ -5,7 +5,7 @@ import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore
 
-/** Only the rows whose dialog or page exists (Privacy, Appearance, About); no status, photo or wipe yet. */
+/** Only the rows whose dialog or page exists (Privacy, Chats and media, Appearance, About); no status or photo yet. */
 internal fun SettingsStore.State.toModel(about: AboutInfo) = SettingsComponent.Model(
     nickname = identity?.nickname.orEmpty(),
     initial = initial(),
@@ -19,6 +19,8 @@ internal fun SettingsStore.State.toModel(about: AboutInfo) = SettingsComponent.M
     rows = listOf(
         // Blocking and verification come with M5.
         SettingsComponent.Row.Privacy(readReceipts = readReceipts, blocked = 0, verified = 0),
+        // Group history comes with groups (M6), the Outbox period with M4.
+        SettingsComponent.Row.ChatsAndMedia(groupHistory = null, outboxPeriod = null, liveHistory = liveHistory),
         SettingsComponent.Row.Appearance(theme),
         SettingsComponent.Row.About(about.version),
     ),

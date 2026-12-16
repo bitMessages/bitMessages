@@ -113,6 +113,11 @@ class SettingsStoreTest {
         assertEquals(
             listOf(
                 SettingsComponent.Row.Privacy(readReceipts = true, blocked = 0, verified = 0),
+                SettingsComponent.Row.ChatsAndMedia(
+                    groupHistory = null,
+                    outboxPeriod = null,
+                    liveHistory = LiveHistory.ClearOnLeave,
+                ),
                 SettingsComponent.Row.Appearance(ThemeMode.System),
                 SettingsComponent.Row.About("1.0"),
             ),
@@ -122,6 +127,15 @@ class SettingsStoreTest {
         assertEquals(
             SettingsComponent.Row.Privacy(readReceipts = false, blocked = 0, verified = 0),
             store.state.toModel(settings.about).rows.first(),
+        )
+        settings.liveHistory.value = LiveHistory.OneDay
+        assertEquals(
+            SettingsComponent.Row.ChatsAndMedia(
+                groupHistory = null,
+                outboxPeriod = null,
+                liveHistory = LiveHistory.OneDay,
+            ),
+            store.state.toModel(settings.about).rows[1],
         )
         assertEquals(true, model.canEmergencyWipe)
         assertEquals(false, model.canEditPhoto)
