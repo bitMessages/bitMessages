@@ -33,7 +33,15 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -106,10 +114,22 @@ internal fun ChatComposer(
     emojiOpen: Boolean = false,
     onEmojiClick: () -> Unit = {},
     onFocused: () -> Unit = {},
+    onCursorChange: (start: Int, end: Int) -> Unit = { _, _ -> },
     windowInsets: WindowInsets = FloatingBarDefaults.bottomWindowInsets,
 ) {
     val reply = composer.reply
     val counter = composer.counter
+    // The field owns its cursor; a text that came from elsewhere (the emoji section, Send) moves it along.
+    var typed by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(composer.text, TextRange(composer.text.length)))
+    }
+    val field = if (typed.text == composer.text) {
+        typed
+    } else {
+        TextFieldValue(composer.text, TextRange(cursorAfter(typed.text, typed.selection.max, composer.text)))
+    }
+    SideEffect { if (typed != field) typed = field }
+    LaunchedEffect(field.text, field.selection) { onCursorChange(field.selection.min, field.selection.max) }
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -129,8 +149,13 @@ internal fun ChatComposer(
         },
         field = {
             FloatingComposerField(
-                value = composer.text,
-                onValueChange = onTextChange,
+                value = field,
+                onValueChange = { next ->
+                    val changed = next.text != typed.text
+                    typed = next
+                    if (changed) onTextChange(next.text)
+                    onCursorChange(next.selection.min, next.selection.max)
+                },
                 placeholder = stringResource(
                     when {
                         composer.note -> Res.string.saved_composer_hint
@@ -189,6 +214,15 @@ internal fun ChatComposer(
             )
         },
     )
+}
+
+/**
+ * Where the cursor goes when [old], with its cursor at [cursor], became [new] without the field: what follows the
+ * cursor stays after it, so it lands behind an emoji put there or where one was deleted. Any other text: the end.
+ */
+internal fun cursorAfter(old: String, cursor: Int, new: String): Int {
+    val tail = old.substring(cursor.coerceIn(0, old.length))
+    return if (new.endsWith(tail)) new.length - tail.length else new.length
 }
 
 /** The smile, or the keyboard while the emoji section is open. */

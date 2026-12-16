@@ -282,6 +282,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                 emojiOpen = emojiPanel != null,
                                 onEmojiClick = component::onEmojiPanelClicked,
                                 onFocused = component::onComposerFocused,
+                                onCursorChange = component::onCursorChanged,
                                 windowInsets = if (emojiPanel != null) {
                                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
                                 } else {

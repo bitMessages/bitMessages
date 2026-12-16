@@ -223,6 +223,8 @@ class PreviewChatComponent(
         render()
     }
 
+    override fun onCursorChanged(start: Int, end: Int) = Unit
+
     override fun onEmojiPanelClicked() {
         if (panels.value.child != null) {
             panels.value = ChildSlot()

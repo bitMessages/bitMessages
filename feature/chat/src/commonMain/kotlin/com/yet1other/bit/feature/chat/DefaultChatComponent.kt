@@ -157,6 +157,9 @@ internal class DefaultChatComponent(
         )
     }
 
+    /** The field's cursor or selection, as the UI last told it; null is the end of the text (a restored draft). */
+    private var cursor: IntRange? = null
+
     private fun now(): Instant = Instant.fromEpochMilliseconds(wallClock.nowEpochMs())
 
     private fun selecting(): Boolean = store.state.selection.isNotEmpty()
@@ -236,12 +239,13 @@ internal class DefaultChatComponent(
 
     /** The text goes through the store like typing, so the draft, the byte counter and typing follow it. */
     private fun onEmojiPanelOutput(output: EmojiPanelComponent.Output) {
-        val text = store.state.text
-        when (output) {
-            is EmojiPanelComponent.Output.Picked -> store.accept(ChatStore.Intent.ChangeText(text + output.emoji))
-            EmojiPanelComponent.Output.Backspace ->
-                if (text.isNotEmpty()) store.accept(ChatStore.Intent.ChangeText(EmojiText.dropLast(text)))
+        val before = EmojiText.Edit(store.state.text, cursor)
+        val after = when (output) {
+            is EmojiPanelComponent.Output.Picked -> before.insert(output.emoji)
+            EmojiPanelComponent.Output.Backspace -> before.deleteBackwards()
         }
+        if (after.text != before.text) store.accept(ChatStore.Intent.ChangeText(after.text))
+        cursor = after.cursor
     }
 
     private fun dialog(config: DialogConfig, context: ComponentContext): Dialog =
@@ -355,7 +359,14 @@ internal class DefaultChatComponent(
 
     override fun onSendAgainClicked(key: MessageKey) = Unit
 
-    override fun onTextChanged(text: String) = store.accept(ChatStore.Intent.ChangeText(text))
+    override fun onTextChanged(text: String) {
+        cursor = null
+        store.accept(ChatStore.Intent.ChangeText(text))
+    }
+
+    override fun onCursorChanged(start: Int, end: Int) {
+        cursor = start..end
+    }
 
     override fun onEmojiPanelClicked() {
         if (panelSlot.value.child == null) panelNavigation.activate(PanelConfig.Emoji) else panelNavigation.dismiss()

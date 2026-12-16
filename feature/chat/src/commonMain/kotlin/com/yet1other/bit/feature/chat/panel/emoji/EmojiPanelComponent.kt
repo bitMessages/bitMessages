@@ -20,11 +20,11 @@ interface EmojiPanelComponent {
 
     fun onEmojiClicked(emoji: String)
 
-    /** Deletes the last emoji or letter of the text. */
+    /** Deletes the emoji or letter before the cursor, or the selected text. */
     fun onBackspaceClicked()
 
     sealed interface Output {
-        /** Add [emoji] to the end of the composer's text. */
+        /** Type [emoji] at the composer's cursor. */
         data class Picked(val emoji: String) : Output
 
         data object Backspace : Output

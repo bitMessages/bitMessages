@@ -104,7 +104,14 @@ interface ChatComponent {
     /** "Send again" under a failed message whose peer is reachable ([Item.Message.sendAgain]). */
     fun onSendAgainClicked(key: MessageKey)
 
+    /** The whole text after typing. The cursor counts as at its end until [onCursorChanged] says otherwise. */
     fun onTextChanged(text: String)
+
+    /**
+     * Where the field's cursor is (UTF-16 offsets; [start] is less than [end] for a selection). The emoji section types
+     * and deletes there.
+     */
+    fun onCursorChanged(start: Int, end: Int)
 
     /** The emoji button in the composer: opens the emoji section ([panelSlot]), or closes it for the keyboard. */
     fun onEmojiPanelClicked()

@@ -67,6 +67,26 @@ internal object EmojiText {
         return text.substring(0, chars)
     }
 
+    /**
+     * A text field's [text] with its [cursor]: both ends are the same offset, or the range is a selection; null is the
+     * end. Offsets past the text (it was cleared meanwhile) count as its end.
+     */
+    data class Edit(val text: String, val cursor: IntRange?) {
+        private val start = (cursor?.first ?: text.length).coerceIn(0, text.length)
+        private val end = (cursor?.last ?: text.length).coerceIn(start, text.length)
+
+        /** [emoji] in place of the selection or at the cursor, which moves after it. */
+        fun insert(emoji: String): Edit = at(text.substring(0, start) + emoji)
+
+        /** Without the selection, or without the whole emoji or letter before the cursor ([dropLast]). */
+        fun deleteBackwards(): Edit {
+            val head = text.substring(0, start)
+            return at(if (start < end) head else dropLast(head))
+        }
+
+        private fun at(head: String) = Edit(head + text.substring(end), head.length..head.length)
+    }
+
     /** Where the emoji that starts at [start] ends, or [start] when none starts there. */
     private fun emojiEnd(points: IntArray, start: Int): Int {
         val first = points[start]
