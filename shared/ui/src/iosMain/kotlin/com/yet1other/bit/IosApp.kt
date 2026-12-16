@@ -11,6 +11,7 @@ import com.arkivanov.essenty.lifecycle.ApplicationLifecycle
 import com.yet1other.bit.transport.ble.appleBleRadio
 import com.yet1other.bit.ui.App
 import com.yet1other.bit.ui.DatabaseNewerApp
+import com.yet1other.bit.ui.WipeUnfinishedApp
 import platform.Foundation.NSCoder
 import platform.UIKit.UIViewController
 
@@ -37,24 +38,22 @@ class IosApp {
     /** `application(_:shouldRestoreSecureApplicationState:)`, called before the UI exists. */
     fun restoreState(coder: NSCoder) = appRoot.restoreState(coder)
 
-    /**
-     * The swipe from the leading edge is iOS's back: it drives the root's back dispatcher, no icon. Over a database
-     * from a newer build, only the screen that says so.
-     */
+    /** What [AppRoot.screen] says: the app, or the one screen of a launch without a graph, until a wipe changes it. */
     fun mainViewController(): UIViewController = ComposeUIViewController {
-        if (appRoot.databaseNewer) {
-            DatabaseNewerApp()
-        } else {
-            PredictiveBackGestureOverlay(
+        val screen by appRoot.screen.subscribeAsState()
+        when (val current = screen) {
+            // The swipe from the leading edge is iOS's back: it drives the root's back dispatcher, no icon.
+            is AppScreen.Main -> PredictiveBackGestureOverlay(
                 backDispatcher = appRoot.backDispatcher,
                 backIcon = null,
                 endEdgeEnabled = false,
                 modifier = Modifier.fillMaxSize(),
             ) {
                 // A new root after an emergency wipe: C1, with nothing of the old one kept.
-                val root by appRoot.component.subscribeAsState()
-                key(root) { App(root) }
+                key(current.root) { App(current.root) }
             }
+            is AppScreen.WipeUnfinished -> WipeUnfinishedApp(current.wipe)
+            AppScreen.DatabaseNewer -> DatabaseNewerApp()
         }
     }
 }

@@ -53,7 +53,7 @@ internal class DefaultRootComponent(
         source = wipeNavigation,
         serializer = WipeConfig.serializer(),
         key = "wipe",
-        // A wipe the last launch could not finish: C11's error frame, to hold again (architecture §3.7).
+        // A wipe failed in this process and the activity was made again: C11's error frame, to hold again (architecture §3.7).
         initialConfiguration = { if (wipe.state.value is WipeState.Failed) WipeConfig else null },
         handleBackButton = false,
     ) { _, context -> factories.wipe(context, ::onWipeOutput) }

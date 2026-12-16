@@ -8,7 +8,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.runBlocking
 import java.io.File
 
 /**
@@ -30,17 +29,6 @@ internal class AndroidWipe(context: Context, stopMeshService: () -> Unit, restar
         scope = MainScope(),
         afterWipe = restart,
     )
-
-    /**
-     * Architecture §7.5: first thing at launch, before the database or the vault opens. Main thread. A resumed wipe
-     * fences the radio and seals the database like any wipe, so the graph of this launch gets fresh ones.
-     */
-    fun resumeIfMarked() {
-        if (runBlocking { service.resumeIfMarked() }) {
-            radio.next()
-            database.next()
-        }
-    }
 
     private companion object {
         const val MARKER = "wipe.marker"

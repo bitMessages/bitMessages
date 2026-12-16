@@ -10,9 +10,9 @@ class BitMessageApplication : Application() {
     val bluetooth: AndroidBluetoothAccess by lazy { AndroidBluetoothAccess(this) }
 
     /**
-     * Decided once per process, before anything touches the database (package A). With
-     * [AppStart.DatabaseNewer] the activity shows only the newer-database screen and never reads [graph],
-     * [bluetooth], [meshService] or [debugLinks].
+     * Decided once per process, before anything touches the database (package A). Unless it is [AppStart.Ready] the
+     * activity shows only one screen (a newer database, or a wipe that failed again) and never reads [graph],
+     * [bluetooth] or [debugLinks], nor starts [meshService].
      */
     val start: AppStart by lazy {
         startAndroidApp(this, bluetooth = { bluetooth }, stopMeshService = meshService::stopForWipe, restartApp = ::restart)

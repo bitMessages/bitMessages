@@ -21,6 +21,7 @@
 - 2026-12-16: app.db missing means step 1 had finished. So the database step deletes app.db first and stops if it cannot: side files without it are harmless, app.db without its WAL could show an older choice.
 - 2026-12-16: Kept Saved messages are not put back while the wipe marker exists (SavedKeep.wipePending): after a failed clear the entry is data to erase.
 - 2026-12-16: Forward: Output.Sent carries a Deferred of ForwardSender's result. The sheet closes at once, the chat shows the notice when the texts are stored; a chat that is gone shows none.
+- 2026-12-16: A launch decides in this order (AppStart.kt, launchApp, both platforms): resumed wipe, database version, graph. A resumed wipe that fails gives AppStart.WipeUnfinished: C11 alone from wipeComponentFactory(service), no graph, so the gate stays sealed and no new app.db can appear (its absence protects the kept copy). Do not read app.graph outside AppStart.Ready.
 
 ## Pitfalls
 - 2026-12-16: KSafe writes go through one queue: a cancelled or timed-out put can still land. To undo it, put again and wait; the second write is queued after it.
@@ -36,7 +37,6 @@
 - 2026-12-12: Never stop a foreground service between startForegroundService and its startForeground: the system crashes the app. MeshServiceHost lets onStartCommand go to the foreground first and stop after.
 
 ## Open items
-- 2026-12-16: Open: a launch whose resumed wipe failed after the database was sealed builds a graph over a sealed driver, and provideDatabase throws (by reading, not run). The wipe is retried at each launch, but C11 "Wipe did not finish" may never show.
 - 2026-12-11: Open: Live nickname menu and Block need a PeerKey -> ChatId way (domain) and PeerRepository.block (M5); the Default keeps them closed.
 - 2026-12-04: Open: TabComponent needs openChat(id) (bring Chats to front and open details) for People and for notifications in M8.
 - 2026-12-04: Open: architecture tests (Konsist) for the component-tree rules in .claude/agents/app-engineer.md. Needs a lead decision to add the dependency.

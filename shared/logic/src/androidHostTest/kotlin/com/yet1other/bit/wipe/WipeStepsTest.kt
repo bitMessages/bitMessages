@@ -2,8 +2,12 @@ package com.yet1other.bit.wipe
 
 import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.yet1other.bit.AppStart
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
+import com.yet1other.bit.database.driver.DatabaseVersionCheck
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.saved.SavedToKeep
 import com.yet1other.bit.database.saved.savedToKeep
@@ -19,6 +23,7 @@ import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
+import com.yet1other.bit.launchApp
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
@@ -31,21 +36,26 @@ import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -70,6 +80,7 @@ import kotlin.test.assertIs
  * a wipe and Android after its restart. Nothing of the first identity may be left, and the first graph, still in
  * memory as on iOS, cannot reach the new database file (review of PR 13, finding 1).
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class WipeStepsTest {
 
     private val dir: File = Files.createTempDirectory("wipe-app").toFile()
@@ -238,6 +249,46 @@ class WipeStepsTest {
 
         assertRestored("Gate code 4417")
     }
+
+    @Test
+    fun a_resumed_wipe_that_fails_opens_only_C11_and_its_retry_leads_to_a_start_with_the_kept_notes() = runTest {
+        val before = graph()
+        before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null)))
+        before.savedMessages.setEraseOnWipe(false)
+        marker.write()
+        onFiles = { error("a folder that cannot be emptied") }
+        val finished = CompletableDeferred<Unit>()
+        val service = DefaultWipeService(marker, steps(), backgroundScope) { finished.complete(Unit) }
+        // As the apps: the graph and its copy of Saved messages hang off the launch.
+        val start = launch(service)
+
+        assertEquals(WipeState.Failed(WipeStep.Files), service.state.value)
+        assertIs<AppStart.WipeUnfinished>(start)
+        assertFalse(database.exists(), "no graph made a new database")
+
+        onFiles = {}
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            start.wipe(DefaultComponentContext(LifecycleRegistry())) {}.onHoldStarted()
+            finished.await()
+        } finally {
+            Dispatchers.resetMain()
+        }
+        assertFalse(marker.exists())
+
+        // The restarted process: a switch and a service of its own.
+        databases.next()
+        assertIs<AppStart.Ready>(launch(DefaultWipeService(marker, steps(), backgroundScope) {}))
+        assertRestored("Gate code 4417")
+    }
+
+    private fun launch(service: DefaultWipeService): AppStart = launchApp(
+        service,
+        RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
+        databases,
+        check = { DatabaseVersionCheck.CanOpen },
+        createGraph = { graph().also { it.savedMessages } },
+    )
 
     @Test
     fun killed_between_the_database_and_its_side_files_the_resumed_wipe_removes_them_and_leaves_the_copy() = runTest {
