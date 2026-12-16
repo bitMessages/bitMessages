@@ -117,6 +117,14 @@ Contract: `ChatsComponent.Row.unread`; the column `chat.unread` exists and nothi
 - The badge is neutral for a muted chat (task 2).
 - After an update from an older schema the old messages must not all show as unread.
 
+## Backlog (no owner yet)
+
+From the review of PR 18 (docs/reviews/2026-12-16-pr18-saved-messages.md), small, can wait:
+
+- **Wipe screen (finding 5):** with "Also erase Saved messages" off it still asks "Erase everything?". It should say that
+  Saved messages stay (ADR-052).
+- **Search (finding 6):** the search on Chats does not find Saved messages; `SearchStoreFactory` reads only `chats()`.
+
 ## Not for this round
 
 The lead's session does these, because they depend on the open branches or on decisions not yet made:
