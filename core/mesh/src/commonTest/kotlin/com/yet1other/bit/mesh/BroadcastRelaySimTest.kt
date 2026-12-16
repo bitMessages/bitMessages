@@ -8,6 +8,7 @@ import kotlin.math.hypot
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
@@ -129,4 +130,47 @@ class BroadcastRelaySimTest {
 
     @Test
     fun sixteenPhonesInARoomToo() = runTest(timeout = 5.minutes) { for (seed in 1..3) cost("room $seed", room(seed)) }
+
+    // --- the directory on top (M3 step 3.4) ----------------------------------------------------------------
+
+    @Test
+    fun everyPhoneOfAChainSeesEveryOtherAtItsDistance() = runTest {
+        val sim = BroadcastSim(this, 9, BroadcastSim.chain(9)).linked().announcing()
+        sim.run(20_000)
+        for (p in sim.phones) for (o in sim.phones) if (p !== o) {
+            val relays = kotlin.math.abs(p.index - o.index) - 1
+            assertEquals(if (relays == 0) Reachability.Nearby else Reachability.ViaHops(relays), p.sees(o), "${p.index} to ${o.index}")
+        }
+    }
+
+    @Test
+    fun aPhoneThatWalksAlongTheChainAndAwayIsShownWhereItIs() = runTest {
+        // 0 - 1 - 2 - 3; phone 4 starts next to 0, walks to 3, then leaves.
+        val sim = BroadcastSim(this, 5, BroadcastSim.chain(4) + (0 to 4)).linked().announcing()
+        sim.run(20_000)
+        assertEquals(Reachability.Nearby, sim[0].sees(sim[4]))
+        sim.setInRange(0, 4, false)
+        sim.setInRange(3, 4, true)
+        sim.linked()
+        sim.run(60_000)
+        assertEquals(Reachability.ViaHops(3), sim[0].sees(sim[4]))
+        assertEquals(Reachability.ViaHops(3), sim[4].sees(sim[0]))
+        assertEquals(Reachability.Nearby, sim[3].sees(sim[4]))
+        sim.setInRange(3, 4, false)
+        sim.run(MeshPeerDirectory.SILENT_MS + 20_000)
+        for (i in 0..3) assertIs<Reachability.OutOfRange>(sim[i].sees(sim[4]), "phone $i")
+        for (i in 0..3) assertIs<Reachability.OutOfRange>(sim[4].sees(sim[i]))
+        assertEquals(Reachability.ViaHops(2), sim[0].sees(sim[3]), "the others stay")
+    }
+
+    @Test
+    fun withLossNobodyInTheChainIsShownAsGone() = runTest {
+        val sim = BroadcastSim(this, 8, BroadcastSim.chain(8), seed = 5).linked().announcing()
+        sim.air.impairment = Impairment(loss = 0.05, duplicate = 0.05, reorder = 0.05, maxSegment = 2_048)
+        sim.run(120_000)
+        repeat(60) {
+            sim.run(10_000)
+            for (p in sim.phones) assertEquals(7, p.directory.reachability.value.values.count { it.isReachable }, "phone ${p.index}")
+        }
+    }
 }

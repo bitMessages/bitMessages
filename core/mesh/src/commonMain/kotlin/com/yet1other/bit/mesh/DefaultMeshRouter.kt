@@ -85,6 +85,7 @@ class DefaultMeshRouter(
      * 256-sender LRU of others (ADR-033 §4). Confined to the router's coroutine.
      */
     private val announced = AnnounceCache()
+    private val sequences = AnnounceSequences()
 
     /** Live messages waiting for their sender's announce (ADR-033 §6), and their count. Router coroutine only. */
     private val held = LinkedHashMap<PeerId, MutableList<Held>>()
@@ -429,14 +430,16 @@ class DefaultMeshRouter(
             // ADR-033 §3: a key change means a new peer; a known PeerId never takes other keys.
             return count { copy(badSignatureDrops = badSignatureDrops + 1) }
         }
-        if (known != null && announce.announceSeq <= known.announceSeq) {
+        // With its keys gone from the cache, the same sequence is taken again: it brings the keys back.
+        val lowest = known?.let { it.announceSeq + 1 } ?: sequences.highest(packet.sender, now) ?: 0
+        if (announce.announceSeq < lowest) {
             // ADR-033 §2: the highest sequence per sender wins. Recorded, so the same packet is a duplicate, but only if
             // there is room: an announce that changes nothing evicts nobody (re-review 5, U3). Refused, it costs one
             // more verify if it comes again.
             if (broadcastSeen.hasRoom(packet.sender, near, now)) {
                 broadcastSeen.record(packet.sender, packet.packetId, near, now, packet.timestampMs)
             }
-            return if (announce.announceSeq == known.announceSeq) {
+            return if (announce.announceSeq == known?.announceSeq) {
                 count { copy(broadcastDedupDrops = broadcastDedupDrops + 1) }
             } else {
                 count { copy(staleAnnounceDrops = staleAnnounceDrops + 1) }
@@ -447,6 +450,7 @@ class DefaultMeshRouter(
         }
         // Pinned here when the sender is in range now; the full re-evaluation runs on link changes only (review R7).
         announced.put(packet.sender, announce, inRange(packet.sender), now, ::inRange)
+        sequences.put(packet.sender, announce.announceSeq, now, ::isKnownPeer)
         announceFrames.remove(packet.sender)
         announceFrames[packet.sender] = bytes
         if (announceFrames.size > MAX_KEPT_ANNOUNCES) announceFrames.remove(announceFrames.keys.first())

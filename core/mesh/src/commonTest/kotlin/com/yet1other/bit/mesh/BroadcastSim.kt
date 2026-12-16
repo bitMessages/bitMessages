@@ -41,6 +41,8 @@ internal class BroadcastSim(private val test: TestScope, size: Int, near: Set<Pa
         val router = DefaultMeshRouter(
             id, links, test.backgroundScope, { test.currentTime }, { NOW + test.currentTime }, bytes, identity, FakeCrypto, FakeGate(),
         )
+        val directory = MeshPeerDirectory(router, test.backgroundScope, { test.currentTime }, { NOW + test.currentTime })
+        fun sees(other: Phone): Reachability? = directory.reachability.value[other.id]
         val got = mutableListOf<ReceivedBroadcast>()
         private var seq = 0L
 
@@ -57,6 +59,11 @@ internal class BroadcastSim(private val test: TestScope, size: Int, near: Set<Pa
 
     operator fun get(i: Int) = phones[i]
     fun run(ms: Long) = test.advanceTimeBy(ms)
+
+    fun setInRange(a: Int, b: Int, inRange: Boolean) {
+        if (inRange) near += setOf(a, b) else near -= setOf(a, b)
+        air.setInRange("$a", "$b", inRange)
+    }
 
     /** Waits until every phone has one link to each phone in range for 10 s (see [RelaySimTest]). */
     fun linked(): BroadcastSim {
