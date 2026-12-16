@@ -9,7 +9,7 @@ import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.Blocke
 
 /**
  * C10 Privacy and security: Read receipts and Typing indicator (switches, both ways), Blocked peers (opens the list
- * dialog), Verified peers (each opens the profile).
+ * dialog), Verified peers (each opens the profile), and in the Emergency wipe group "Also erase Saved messages" (C16).
  *
  * The Default has the two switches; blocking and verification come with M5, so it leaves [Model.blocked] null and
  * [Model.verified] empty. [PreviewPrivacyComponent] draws the whole design.
@@ -23,6 +23,9 @@ interface PrivacyComponent {
 
     fun onTypingIndicatorToggled()
 
+    /** "Also erase Saved messages": on, an emergency wipe erases them with the chats; off, it keeps them. */
+    fun onEraseSavedToggled()
+
     fun onBlockedClicked()
 
     fun onVerifiedPeerClicked(chat: ChatId)
@@ -34,6 +37,8 @@ interface PrivacyComponent {
     data class Model(
         val readReceipts: Boolean,
         val typingIndicator: Boolean,
+        /** On by default (C16). */
+        val eraseSaved: Boolean,
         /** The Blocked peers row: "1 peer" or "None"; null: no row (blocking comes with M5). */
         val blocked: Int?,
         val verified: List<PeerItem>,

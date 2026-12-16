@@ -10,6 +10,8 @@ import com.yet1other.bit.feature.chat.menu.message.DefaultMessageMenuComponentFa
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.DefaultEmojiPickerComponentFactory
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
+import com.yet1other.bit.feature.chat.sheet.forward.DefaultForwardComponentFactory
+import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
 import com.yet1other.bit.feature.chat.sheet.info.DefaultMessageInfoComponentFactory
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.DefaultReactionsComponentFactory
@@ -22,7 +24,7 @@ import dev.zacsweers.metro.Binds
 import dev.zacsweers.metro.ContributesTo
 
 /**
- * The children without a Default (attach, forward) have no binding yet. The voice recorder is bound, but the chat does
+ * The attach sheet has no Default, so no binding yet. The voice recorder is bound, but the chat does
  * not open it while the mic is disabled (ADR-017).
  */
 @ContributesTo(AppScope::class)
@@ -48,6 +50,9 @@ abstract class ChatBindings {
 
     @Binds
     internal abstract val DefaultDeleteMessagesComponentFactory.bindDeleteMessagesComponentFactory: DeleteMessagesComponent.Factory
+
+    @Binds
+    internal abstract val DefaultForwardComponentFactory.bindForwardComponentFactory: ForwardComponent.Factory
 
     @Binds
     internal abstract val DefaultVoiceRecorderComponentFactory.bindVoiceRecorderComponentFactory: VoiceRecorderComponent.Factory

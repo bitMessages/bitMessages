@@ -33,7 +33,8 @@ import kotlinx.coroutines.flow.Flow
  * - M5: verified, favorite, blocked (Unblock in place of the composer), Block in the chat menu.
  * - M7: files, albums and transfers, the attachment sheet ([Sheet.Attach]), avatar photos (ADR-016).
  * - M10: fast transfer ([Transport.FastTransfer], "Needs fast transfer").
- * - Not in the milestones (design only): Forward ([Sheet.Forward]), Mute, Clear history on this phone, the
+ * - Not in the milestones (design only): Forward of photos, files and to groups ([Sheet.Forward] sends texts to private
+ *   chats and Saved messages), Mute, Clear history on this phone, the
  *   "2 new messages" divider, and Pass 5 reactions (any emoji, several per person: [Sheet.EmojiPicker],
  *   [Sheet.Reactions]).
  * - After the beta (ADR-017): voice messages and the recorder ([recorderSlot]); today the mic shows disabled
@@ -136,6 +137,13 @@ interface ChatComponent {
     fun onSearchClosed()
 
     data class Model(
+        /**
+         * Saved messages (C16, ADR draft 052): notes and forwarded copies on this phone only. The header reads
+         * "Saved messages · Only on this phone" with no reach, typing, transport or profile; messages have no
+         * status, reactions or reply; the composer says "Note to yourself"; the list opens with "Only on this phone.
+         * Nothing here is sent."
+         */
+        val saved: Boolean = false,
         val peer: Peer,
         val reach: Reach,
         /** The peer is typing now: "typing…" takes the reach text's place in the header. */
@@ -233,6 +241,8 @@ interface ChatComponent {
             val highlighted: Boolean = false,
             /** "Sam is reachable now." and Send again under a failed message (M4). */
             val sendAgain: Boolean = false,
+            /** Saved messages: "Forwarded from Sam" above a copy of the peer's message; null for your own. */
+            val forwardedFrom: String? = null,
         ) : Item {
             override val id: String get() = key.value
         }
@@ -247,6 +257,9 @@ interface ChatComponent {
 
         /** block "You blocked Sam at 14:30". */
         Blocked,
+
+        /** smartphone "Only on this phone. Nothing here is sent." at the top of Saved messages. */
+        OnlyOnThisPhone,
     }
 
     sealed interface Body {
@@ -370,6 +383,8 @@ interface ChatComponent {
         val voice: Voice,
         /** You blocked the peer: "You blocked Sam" and Unblock replace the composer (M5). */
         val blocked: Boolean,
+        /** Saved messages: the placeholder is "Note to yourself". */
+        val note: Boolean = false,
     )
 
     /**
@@ -389,7 +404,7 @@ interface ChatComponent {
 
     data class Selection(
         val count: Int,
-        /** The selection bar's actions; Default: Copy and Delete. Forward is not in the milestones. */
+        /** The selection bar's actions; Default: Copy, Forward (texts only) and Delete. */
         val actions: List<SelectionAction>,
         /** The selected texts in list order, one per line: what Copy puts on the clipboard. */
         val copyText: String,
@@ -429,6 +444,9 @@ interface ChatComponent {
          * ([com.yet1other.bit.domain.chat.MessageReactions.MAX_PER_PERSON]). Removing one of yours always works.
          */
         data class ReactionLimit(val max: Int) : Notice
+
+        /** "Forwarded to 2 chats", or "Saved to Saved messages" when [toSavedOnly]. */
+        data class Forwarded(val chats: Int, val toSavedOnly: Boolean) : Notice
     }
 
     sealed interface Output {

@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.tab.chats.store
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.SectionKind
 
 internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Nothing> {
@@ -24,12 +25,15 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Nothi
         val collapsed: Set<SectionKind> = emptySet(),
         /** Phones in the Live area now; null until the Live area reports. */
         val liveInArea: Int? = null,
+        /** The Saved messages row; null until it loads. */
+        val saved: SavedSummary? = null,
     )
 
     sealed interface Action {
         data object ObserveChats : Action
         data object ObservePermission : Action
         data object ObserveLiveArea : Action
+        data object ObserveSaved : Action
     }
 
     sealed interface Msg {
@@ -38,5 +42,6 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Nothi
         data class QueryChanged(val query: String) : Msg
         data class SectionToggled(val kind: SectionKind) : Msg
         data class LiveAreaChanged(val inArea: Int) : Msg
+        data class SavedLoaded(val saved: SavedSummary) : Msg
     }
 }

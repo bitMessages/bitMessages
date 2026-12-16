@@ -15,6 +15,7 @@ class PreviewPrivacyComponent(blockedOpen: Boolean = false) : PrivacyComponent {
         PrivacyComponent.Model(
             readReceipts = true,
             typingIndicator = true,
+            eraseSaved = true,
             blocked = 1,
             verified = listOf(
                 PeerItem(ChatId(2), "Sam K.", "S", 5, LocalDate(2026, 11, 12)),
@@ -33,6 +34,10 @@ class PreviewPrivacyComponent(blockedOpen: Boolean = false) : PrivacyComponent {
 
     override fun onTypingIndicatorToggled() {
         state.value = state.value.copy(typingIndicator = !state.value.typingIndicator)
+    }
+
+    override fun onEraseSavedToggled() {
+        state.value = state.value.copy(eraseSaved = !state.value.eraseSaved)
     }
 
     override fun onBlockedClicked() {

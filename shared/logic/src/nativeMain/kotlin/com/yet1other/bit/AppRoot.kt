@@ -19,6 +19,7 @@ import com.yet1other.bit.vault.SecretStore
 import com.yet1other.bit.vault.nativeSecretStore
 import com.yet1other.bit.wipe.AppWipeSteps
 import com.yet1other.bit.wipe.DatabaseSwitch
+import com.yet1other.bit.wipe.SavedKeep
 import com.yet1other.bit.wipe.DefaultWipeService
 import com.yet1other.bit.wipe.NativePlatformWipe
 import com.yet1other.bit.wipe.RadioSwitch
@@ -51,9 +52,10 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
     private val secrets: SecretStore = nativeSecretStore()
     private val radios = RadioSwitch(radio, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     private val databases = DatabaseSwitch()
+    private val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     private val wipe = DefaultWipeService(
         marker = fileWipeMarker(NativePlatformWipe.markerPath()),
-        steps = AppWipeSteps(secrets, radios, databases, NativePlatformWipe()),
+        steps = AppWipeSteps(secrets, radios, databases, keep, NativePlatformWipe()),
         scope = MainScope(),
         afterWipe = ::reset,
     )
@@ -109,7 +111,7 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
         database = databases.current(nativeDatabaseDriverFactory()),
         secrets = secrets,
         wipe = wipe,
-    )
+    ).also { keep.attach(it.savedMessages, it.chatRepository) }
 
     /** A root with a lifecycle of its own that follows the app's, so a wipe can destroy it alone. */
     private fun newRoot(): RootComponent {

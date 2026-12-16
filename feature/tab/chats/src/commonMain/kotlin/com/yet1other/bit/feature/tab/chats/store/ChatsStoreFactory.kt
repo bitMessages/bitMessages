@@ -9,6 +9,7 @@ import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.live.LiveRepository
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
@@ -18,6 +19,7 @@ internal class ChatsStoreFactory(
     private val chats: ChatRepository,
     private val bluetooth: BluetoothAccess,
     private val live: LiveRepository,
+    private val saved: SavedMessagesRepository,
 ) {
     fun create(): ChatsStore =
         object : ChatsStore, Store<ChatsStore.Intent, ChatsStore.State, Nothing> by storeFactory.create(
@@ -27,6 +29,7 @@ internal class ChatsStoreFactory(
                 ChatsStore.Action.ObserveChats,
                 ChatsStore.Action.ObservePermission,
                 ChatsStore.Action.ObserveLiveArea,
+                ChatsStore.Action.ObserveSaved,
             ),
             executorFactory = ::ExecutorImpl,
             reducer = ReducerImpl,
@@ -45,6 +48,9 @@ internal class ChatsStoreFactory(
 
                 ChatsStore.Action.ObserveLiveArea ->
                     scope.launch { live.area.collect { dispatch(ChatsStore.Msg.LiveAreaChanged(it.inArea)) } }
+
+                ChatsStore.Action.ObserveSaved ->
+                    scope.launch { saved.summary.collect { dispatch(ChatsStore.Msg.SavedLoaded(it)) } }
             }
         }
 
@@ -76,6 +82,7 @@ internal class ChatsStoreFactory(
                 is ChatsStore.Msg.SectionToggled ->
                     copy(collapsed = if (msg.kind in collapsed) collapsed - msg.kind else collapsed + msg.kind)
                 is ChatsStore.Msg.LiveAreaChanged -> copy(liveInArea = msg.inArea)
+                is ChatsStore.Msg.SavedLoaded -> copy(saved = msg.saved)
             }
     }
 }

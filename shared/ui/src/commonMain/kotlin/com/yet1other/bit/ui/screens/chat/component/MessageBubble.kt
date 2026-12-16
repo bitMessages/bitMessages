@@ -97,6 +97,8 @@ internal fun MessageBubble(
     joined: Boolean = false,
     searchQuery: String? = null,
     linksEnabled: Boolean = true,
+    /** "Forwarded from Sam" in Saved messages, above the text. */
+    header: String? = null,
 ) {
     val shape = BubbleDefaults.shape(mine, joined)
     when (body) {
@@ -110,6 +112,14 @@ internal fun MessageBubble(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             CompositionLocalProvider(LocalContentColor provides BubbleDefaults.contentColor(mine)) {
+                if (header != null) {
+                    Text(
+                        header,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clearAndSetSemantics { },
+                    )
+                }
                 when (body) {
                     is Body.Text -> {
                         val match = SpanStyle(

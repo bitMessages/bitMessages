@@ -7,6 +7,7 @@ import com.yet1other.bit.feature.tab.settings.page.privacy.store.PrivacyStore
 internal fun PrivacyStore.State.toModel() = PrivacyComponent.Model(
     readReceipts = readReceipts,
     typingIndicator = typingIndicator,
+    eraseSaved = eraseSaved,
     blocked = null,
     verified = emptyList(),
 )

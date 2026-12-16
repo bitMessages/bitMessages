@@ -1,5 +1,6 @@
 package com.yet1other.bit.ui.screens.chat.component
 
+import com.yet1other.bit.resources.saved_composer_hint
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -109,7 +110,13 @@ internal fun ChatComposer(
             FloatingComposerField(
                 value = composer.text,
                 onValueChange = onTextChange,
-                placeholder = stringResource(if (composer.toOutbox) Res.string.chat_composer_outbox else Res.string.composer_hint),
+                placeholder = stringResource(
+                    when {
+                        composer.note -> Res.string.saved_composer_hint
+                        composer.toOutbox -> Res.string.chat_composer_outbox
+                        else -> Res.string.composer_hint
+                    },
+                ),
                 accessibilityLabel = stringResource(Res.string.chat_composer_label, peerName),
                 textFieldModifier = Modifier.onPreviewKeyEvent { event ->
                     if (!event.isSendShortcut()) return@onPreviewKeyEvent false

@@ -17,6 +17,9 @@ import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.live.LiveEntry
 import com.yet1other.bit.domain.live.LiveRepository
 import com.yet1other.bit.domain.live.LiveSendResult
+import com.yet1other.bit.domain.saved.SavedItem
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
+import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.mapper.toNetworkSheetModel
@@ -25,6 +28,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -75,6 +79,16 @@ class ChatsStoreTest {
         override suspend fun send(text: String, replyTo: MessageKey?) = LiveSendResult.OutOfArea
     }
 
+    /** Null: the Saved row has not loaded, so the tests about private chats see only them. */
+    private val savedSummary = MutableStateFlow<SavedSummary?>(null)
+    private val saved = object : SavedMessagesRepository {
+        override suspend fun chat() = ChatId(99)
+        override val summary: Flow<SavedSummary> = savedSummary.filterNotNull()
+        override suspend fun save(items: List<SavedItem>) = true
+        override val eraseOnWipe: Flow<Boolean> = emptyFlow()
+        override suspend fun setEraseOnWipe(erase: Boolean) = Unit
+    }
+
     private val now = Instant.parse("2026-11-27T18:00:00Z") // a Friday
     private lateinit var store: ChatsStore
 
@@ -82,7 +96,7 @@ class ChatsStoreTest {
     fun setUp() {
         isAssertOnMainThreadEnabled = false
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        store = ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live).create()
+        store = ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, saved).create()
     }
 
     @AfterTest
@@ -244,5 +258,40 @@ class ChatsStoreTest {
         liveArea.value = LiveArea(0)
 
         assertEquals(ChatsComponent.LiveArea(0), model().liveArea, "out of the area the row stays: the history is readable")
+    }
+
+    @Test
+    fun savedMessagesComesFirstInOnThisPhoneAndStaysAboveTheNoChatsState() {
+        savedSummary.value = SavedSummary(ChatId(99), lastText = "Gate code", lastActivity = Instant.parse("2026-11-27T09:12:00Z"))
+
+        val model = model()
+        val section = model.sections.single()
+        assertEquals(ChatsComponent.SectionKind.OnThisPhone, section.kind)
+        val row = section.rows.single()
+        assertEquals(true, row.saved)
+        assertEquals(ChatsComponent.Reach.OnThisPhone, row.reach)
+        assertEquals(ChatsComponent.Preview.Message("Gate code", mine = true, sender = null, status = null), row.preview)
+        assertEquals(ChatsComponent.Empty.NoChats, model.empty, "the onboarding stays under the Saved row")
+
+        chats.value = listOf(summary(1, "3F2A", "hello"))
+        assertEquals(
+            listOf(ChatsComponent.SectionKind.OnThisPhone, ChatsComponent.SectionKind.Private),
+            model().sections.map { it.kind },
+        )
+        assertNull(model().empty)
+    }
+
+    @Test
+    fun aSearchKeepsSavedMessagesOnlyWhenItsNoteMatches() {
+        savedSummary.value = SavedSummary(ChatId(99), lastText = "Tent pegs", lastActivity = now)
+        chats.value = listOf(summary(1, "3F2A", "hello"))
+
+        store.accept(ChatsStore.Intent.Search("tent"))
+        assertEquals(listOf(ChatsComponent.SectionKind.OnThisPhone), model().sections.map { it.kind })
+        assertNull(model().empty)
+
+        store.accept(ChatsStore.Intent.Search("water"))
+        assertEquals(emptyList(), model().sections)
+        assertEquals(ChatsComponent.Empty.NoResults, model().empty)
     }
 }

@@ -244,7 +244,10 @@ class ChatStoreTest {
         val selection = store.state.toModel(TimeZone.UTC, NOW).selection
 
         assertEquals("first\nthird", selection?.copyText)
-        assertEquals(listOf(ChatComponent.SelectionAction.Copy, ChatComponent.SelectionAction.Delete), selection?.actions)
+        assertEquals(
+            listOf(ChatComponent.SelectionAction.Copy, ChatComponent.SelectionAction.Forward, ChatComponent.SelectionAction.Delete),
+            selection?.actions,
+        )
     }
 
     @Test

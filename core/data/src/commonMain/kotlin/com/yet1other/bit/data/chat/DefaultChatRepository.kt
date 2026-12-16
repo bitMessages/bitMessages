@@ -2,6 +2,7 @@ package com.yet1other.bit.data.chat
 
 import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
+import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
 import com.yet1other.bit.database.ChatById
 import com.yet1other.bit.database.ChatSummaries
 import com.yet1other.bit.database.MessagesOfChat
@@ -30,13 +31,16 @@ import com.yet1other.bit.transport.PeerId
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlin.time.Instant
 
 /**
  * Read receipts and the typing indicator work both ways ([SettingsRepository]): off, this phone sends none and its
- * own messages show Delivered instead of Read, or the header shows no typing.
+ * own messages show Delivered instead of Read, or the header shows no typing. The Saved messages chat goes to [saved]:
+ * its rows never reach messaging.
  */
 @Inject
 internal class DefaultChatRepository(
@@ -44,6 +48,7 @@ internal class DefaultChatRepository(
     private val messages: MessageDao,
     private val messaging: Messaging,
     private val settings: SettingsRepository,
+    private val saved: DefaultSavedMessagesRepository,
 ) : ChatRepository {
 
     override fun chats(): Flow<List<ChatSummary>> =
@@ -51,19 +56,33 @@ internal class DefaultChatRepository(
             rows.map { it.toDomain(nearby, showRead) }
         }
 
-    override fun chat(id: ChatId): Flow<ChatHeader?> =
-        combine(chats.chat(id.value), messaging.nearby, messaging.typing, settings.typingIndicator) { row, nearby, typing, on ->
-            row?.toDomain(nearby, if (on) typing else emptySet())
+    override fun chat(id: ChatId): Flow<ChatHeader?> = flow {
+        if (saved.isSaved(id)) {
+            emit(saved.header(id))
+            return@flow
         }
+        emitAll(
+            combine(chats.chat(id.value), messaging.nearby, messaging.typing, settings.typingIndicator) { row, nearby, typing, on ->
+                row?.toDomain(nearby, if (on) typing else emptySet())
+            },
+        )
+    }
 
-    override fun messages(id: ChatId): Flow<List<ChatMessage>> =
-        combine(messages.messages(id.value), messages.reactions(id.value), settings.readReceipts) { rows, reactions, showRead ->
-            val byMessage = reactions.groupBy { it.message_id.toHex() }
-            rows.map { row ->
-                val message = row.toDomain(showRead)
-                byMessage[message.key.value]?.let { message.copy(reactions = it.toDomain()) } ?: message
-            }
+    override fun messages(id: ChatId): Flow<List<ChatMessage>> = flow {
+        if (saved.isSaved(id)) {
+            emitAll(saved.messages())
+            return@flow
         }
+        emitAll(
+            combine(messages.messages(id.value), messages.reactions(id.value), settings.readReceipts) { rows, reactions, showRead ->
+                val byMessage = reactions.groupBy { it.message_id.toHex() }
+                rows.map { row ->
+                    val message = row.toDomain(showRead)
+                    byMessage[message.key.value]?.let { message.copy(reactions = it.toDomain()) } ?: message
+                }
+            },
+        )
+    }
 
     override suspend fun setReactions(key: MessageKey, emoji: List<String>): Boolean {
         val id = key.toMessageId() ?: return false
@@ -73,26 +92,36 @@ internal class DefaultChatRepository(
         }
     }
 
-    override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean =
-        when (messaging.deleteMessages(keys.mapNotNull { it.toMessageId() }, forEveryone)) {
+    /** Saved messages rows go first and only on this phone; the rest is a private chat's delete. */
+    override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean {
+        if (keys.isEmpty()) return true
+        if (saved.delete(keys) == keys.size) return true
+        return when (messaging.deleteMessages(keys.mapNotNull { it.toMessageId() }, forEveryone)) {
             is DeleteMessagesResult.Committed -> true
             DeleteMessagesResult.NotOwn -> false
         }
+    }
 
     override suspend fun markRead(chat: ChatId) {
+        if (saved.isSaved(chat)) return
         if (settings.readReceipts.first()) messaging.markChatRead(chat.value)
     }
 
-    /** Off: a start already sent still gets its stop. */
-    override suspend fun setTyping(chat: ChatId, typing: Boolean) =
+    /** Off: a start already sent still gets its stop. Saved messages has nobody to tell. */
+    override suspend fun setTyping(chat: ChatId, typing: Boolean) {
+        if (saved.isSaved(chat)) return
         messaging.setTyping(chat.value, typing && settings.typingIndicator.first())
+    }
 
-    override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult =
-        when (messaging.sendText(chat.value, text, replyTo?.toMessageId())) {
+    /** In Saved messages the text is a note: stored at once with no reply, never sent. */
+    override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
+        if (saved.isSaved(chat)) return saved.note(text)
+        return when (messaging.sendText(chat.value, text, replyTo?.toMessageId())) {
             is SendTextResult.Committed -> SendResult.Committed
             SendTextResult.Invalid -> SendResult.Invalid
             SendTextResult.NoSuchChat -> SendResult.NoSuchChat
         }
+    }
 }
 
 private fun peerOf(bytes: ByteArray?): PeerId? = bytes?.takeIf { it.size == PeerId.SIZE }?.let(PeerId::of)

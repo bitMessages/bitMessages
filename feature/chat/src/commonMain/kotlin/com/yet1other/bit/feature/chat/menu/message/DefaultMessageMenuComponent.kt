@@ -11,27 +11,37 @@ import dev.zacsweers.metro.Inject
 
 /**
  * What the domain can do today: the quick reaction row (yours pressed) with its "+" for the emoji picker, Reply, Copy
- * (text), Info, Select and Delete.
+ * (text), Info, Select and Delete. In Saved messages ([saved]): Copy, Select and Delete only, with no reaction row;
+ * Reply and Info have nothing to say about a note that is never sent.
  */
 internal class DefaultMessageMenuComponent(
     componentContext: ComponentContext,
     bubble: MessageMenuComponent.Bubble,
     mine: Set<String>,
+    saved: Boolean,
     private val onOutput: (Output) -> Unit,
 ) : MessageMenuComponent, ComponentContext by componentContext {
 
     override val model: Value<MessageMenuComponent.Model> = MutableValue(
         MessageMenuComponent.Model(
             bubble = bubble,
-            reactions = QuickReaction.entries.map { MessageMenuComponent.QuickChoice(it, mine = it.emoji in mine) },
-            moreReactions = true,
-            actions = actionsOf(bubble),
+            reactions = if (saved) {
+                emptyList()
+            } else {
+                QuickReaction.entries.map { MessageMenuComponent.QuickChoice(it, mine = it.emoji in mine) }
+            },
+            moreReactions = !saved,
+            actions = actionsOf(bubble, saved),
         ),
     )
 
-    override fun onReactionClicked(reaction: QuickReaction) = onOutput(Output.ReactionToggled(reaction))
+    override fun onReactionClicked(reaction: QuickReaction) {
+        if (model.value.reactions.isNotEmpty()) onOutput(Output.ReactionToggled(reaction))
+    }
 
-    override fun onMoreReactionsClicked() = onOutput(Output.MoreReactions)
+    override fun onMoreReactionsClicked() {
+        if (model.value.moreReactions) onOutput(Output.MoreReactions)
+    }
 
     override fun onActionClicked(action: MessageAction) {
         if (action in model.value.actions) onOutput(Output.ActionClicked(action))
@@ -40,10 +50,11 @@ internal class DefaultMessageMenuComponent(
     override fun onDismissed() = onOutput(Output.Dismissed)
 
     companion object {
-        internal fun actionsOf(bubble: MessageMenuComponent.Bubble): List<MessageAction> = listOfNotNull(
-            MessageAction.Reply,
+        internal fun actionsOf(bubble: MessageMenuComponent.Bubble, saved: Boolean = false): List<MessageAction> = listOfNotNull(
+            MessageAction.Reply.takeUnless { saved },
             MessageAction.Copy.takeIf { bubble.body is ChatComponent.Body.Text },
-            MessageAction.Info,
+            MessageAction.Forward.takeIf { bubble.body is ChatComponent.Body.Text },
+            MessageAction.Info.takeUnless { saved },
             MessageAction.Select,
             MessageAction.Delete,
         )
@@ -56,6 +67,7 @@ internal class DefaultMessageMenuComponentFactory : MessageMenuComponent.Factory
         componentContext: ComponentContext,
         bubble: MessageMenuComponent.Bubble,
         mine: Set<String>,
+        saved: Boolean,
         onOutput: (Output) -> Unit,
-    ): MessageMenuComponent = DefaultMessageMenuComponent(componentContext, bubble, mine, onOutput)
+    ): MessageMenuComponent = DefaultMessageMenuComponent(componentContext, bubble, mine, saved, onOutput)
 }

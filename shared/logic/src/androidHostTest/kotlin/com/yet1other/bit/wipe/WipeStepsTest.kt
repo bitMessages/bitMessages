@@ -9,6 +9,7 @@ import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.IdentityState
+import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
@@ -33,11 +34,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.nio.file.Files
 import java.util.Properties
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,6 +62,7 @@ class WipeStepsTest {
     private val database = File(dir, "app.db")
     private val secrets = MapSecretStore()
     private val databases = DatabaseSwitch()
+    private val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.Default))
 
     @AfterTest
     fun tearDown() {
@@ -92,10 +98,60 @@ class WipeStepsTest {
         assertEquals(ThemeMode.System, after.settingsRepository.theme.first())
     }
 
+    @Test
+    fun with_the_switch_off_saved_messages_come_back_after_the_wipe_and_the_switch_stays_off() = runTest {
+        val before = graph()
+        keep.attach(before.savedMessages, before.chatRepository)
+        assertEquals(true, before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null), SavedItem("Meet at the tent", from = "3F2A"))))
+        before.savedMessages.setEraseOnWipe(false)
+
+        val wipe = DefaultWipeService(MemoryMarker().also { it.write() }, steps(), backgroundScope) {}
+        // In real time: the copy's time limit must not run on the test's virtual clock while the database answers.
+        assertEquals(true, withContext(Dispatchers.Default) { wipe.resumeIfMarked() })
+        listOf("", "-wal", "-shm", "-journal").forEach { assertFalse(File(database.path + it).exists(), "app.db$it") }
+
+        databases.next()
+        val after = graph()
+        keep.attach(after.savedMessages, after.chatRepository)
+        val restored = after.chatRepository.messages(after.savedMessages.chat()).first { it.size == 2 }
+        assertEquals(listOf("Gate code 4417", "Meet at the tent"), restored.map { it.text })
+        assertEquals(listOf(null, "3F2A"), restored.map { it.forwardedFrom })
+        assertEquals(false, after.savedMessages.eraseOnWipe.first { !it })
+        // The copy is put back once: the entry is emptied last.
+        withContext(Dispatchers.Default) { withTimeout(5_000) { while (secrets.get(SavedKeep.ENTRY) != "") delay(10) } }
+    }
+
+    @Test
+    fun with_the_switch_on_nothing_of_saved_messages_is_kept() = runTest {
+        val before = graph()
+        keep.attach(before.savedMessages, before.chatRepository)
+        assertEquals(true, before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null))))
+
+        val wipe = DefaultWipeService(MemoryMarker().also { it.write() }, steps(), backgroundScope) {}
+        // In real time: the copy's time limit must not run on the test's virtual clock while the database answers.
+        assertEquals(true, withContext(Dispatchers.Default) { wipe.resumeIfMarked() })
+
+        assertEquals("", secrets.get(SavedKeep.ENTRY))
+        databases.next()
+        val after = graph()
+        keep.attach(after.savedMessages, after.chatRepository)
+        assertEquals(emptyList(), after.chatRepository.messages(after.savedMessages.chat()).first().map { it.text })
+        assertEquals(true, after.savedMessages.eraseOnWipe.first())
+    }
+
+    @Test
+    fun the_kept_entry_round_trips_any_text() {
+        val items = listOf(SavedItem("line one\nline two\ttab", from = null), SavedItem("Привет 👋", from = "-"))
+        assertEquals(items, SavedKeep.decode(SavedKeep.encode(items)))
+        assertEquals(emptyList(), SavedKeep.decode(SavedKeep.encode(emptyList())))
+        assertEquals(null, SavedKeep.decode("something else"))
+    }
+
     private fun steps() = AppWipeSteps(
         secrets,
         RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
         databases,
+        keep,
         object : PlatformWipe {
             override fun stopService() = Unit
             // The same files as deleteAndroidDatabase, which needs an Android Context (core:database tests it).
@@ -148,7 +204,7 @@ internal interface WipeTestGraph : AppGraph {
 }
 
 private class MapSecretStore : SecretStore {
-    private val values = HashMap<String, String>()
+    private val values = ConcurrentHashMap<String, String>()
     override suspend fun get(key: String) = values[key]
     override suspend fun put(key: String, value: String) {
         values[key] = value

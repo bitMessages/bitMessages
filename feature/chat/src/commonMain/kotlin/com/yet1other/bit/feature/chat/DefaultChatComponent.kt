@@ -37,15 +37,19 @@ import com.yet1other.bit.feature.chat.store.ChatStore
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import dev.zacsweers.metro.Inject
+import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
 /**
- * The chat as M2 can do it: text, the composer, selection with Copy and Delete, search in the chat, and the overlays
- * that have a Default (the message menu, the chat menu, message info, the emoji picker, who reacted, the delete dialog). [recorderSlot] stays empty:
+ * The chat as M2 can do it: text, the composer, selection with Copy, Forward and Delete, search in the chat, and the
+ * overlays that have a Default (the message menu, the chat menu, message info, the emoji picker, who reacted, the delete
+ * dialog, Forward of texts). [recorderSlot] stays empty:
  * its child is Preview only. Intents for what the Model does not offer do nothing.
  */
 internal class DefaultChatComponent(
@@ -58,6 +62,7 @@ internal class DefaultChatComponent(
     private val emojiPicker: EmojiPickerComponent.Factory,
     private val reactions: ReactionsComponent.Factory,
     private val deleteMessages: DeleteMessagesComponent.Factory,
+    private val forward: ForwardComponent.Factory,
     private val chat: ChatId,
     private val onOutput: (Output) -> Unit,
 ) : ChatComponent, ComponentContext by componentContext {
@@ -94,12 +99,18 @@ internal class DefaultChatComponent(
         childFactory = ::dialog,
     )
 
-    /** The store's labels as they happen; nothing is kept for a later collector. */
-    override val notices: Flow<Notice> = store.labels.map { label ->
-        when (label) {
-            ChatStore.Label.ReactionLimitReached -> Notice.ReactionLimit(MessageReactions.MAX_PER_PERSON)
-        }
-    }
+    /** "Forwarded to 2 chats" after Send in the Forward sheet. */
+    private val forwarded = MutableSharedFlow<Notice>(extraBufferCapacity = 1)
+
+    /** The store's labels and Forward's result as they happen; nothing is kept for a later collector. */
+    override val notices: Flow<Notice> = merge(
+        store.labels.map { label ->
+            when (label) {
+                ChatStore.Label.ReactionLimitReached -> Notice.ReactionLimit(MessageReactions.MAX_PER_PERSON)
+            }
+        },
+        forwarded,
+    )
 
     /** Voice messages come after the beta (ADR-017). */
     override val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>> =
@@ -131,14 +142,17 @@ internal class DefaultChatComponent(
 
     private fun selecting(): Boolean = store.state.selection.isNotEmpty()
 
+    /** Saved messages (C16): no profile, reply, reactions or Delete for everyone. */
+    private fun saved(): Boolean = store.state.header?.saved == true
+
     private fun menu(config: MenuConfig, context: ComponentContext): Menu =
         when (config) {
             is MenuConfig.Message -> {
                 val key = MessageKey(config.key)
                 val bubble = MessageMenuComponent.Bubble(ChatComponent.Body.Text(config.text), config.time, config.mine)
-                Menu.Message(messageMenu(context, bubble, config.reactions.toSet()) { onMessageMenuOutput(key, it) })
+                Menu.Message(messageMenu(context, bubble, config.reactions.toSet(), config.saved) { onMessageMenuOutput(key, it) })
             }
-            MenuConfig.Chat -> Menu.Chat(chatMenu(context, ::onChatMenuOutput))
+            is MenuConfig.Chat -> Menu.Chat(chatMenu(context, config.saved, ::onChatMenuOutput))
         }
 
     private fun sheet(config: SheetConfig, context: ComponentContext): Sheet =
@@ -161,7 +175,24 @@ internal class DefaultChatComponent(
                 val key = MessageKey(config.key)
                 Sheet.Reactions(reactions(context, chat, key) { onReactionsOutput(key, it) })
             }
+            is SheetConfig.Forward ->
+                Sheet.Forward(forward(context, chat, config.keys.map(::MessageKey), ::onForwardOutput))
         }
+
+    /** The sending goes on in ForwardSender after the sheet closes; selection ends once it was sent. */
+    private fun onForwardOutput(output: ForwardComponent.Output) {
+        sheetNavigation.dismiss()
+        if (output !is ForwardComponent.Output.Sent) return
+        store.accept(ChatStore.Intent.ClearSelection)
+        forwarded.tryEmit(Notice.Forwarded(output.chats.size, output.toSavedOnly))
+    }
+
+    /** Texts only (handoff task 5), in the chat's list order. */
+    private fun openForward(keys: Collection<MessageKey>) {
+        val texts = store.state.messages.filter { it.key in keys && it.text.isNotEmpty() }
+        if (texts.isEmpty()) return
+        sheetNavigation.activate(SheetConfig.Forward(texts.map { it.key.value }))
+    }
 
     /** Removing stays in the sheet (its rows follow the message) unless it was the last reaction. */
     private fun onReactionsOutput(key: MessageKey, output: ReactionsComponent.Output) {
@@ -196,7 +227,9 @@ internal class DefaultChatComponent(
     private fun openDelete(keys: Collection<MessageKey>) {
         val messages = store.state.messages.filter { it.key in keys }
         if (messages.isEmpty()) return
-        dialogNavigation.activate(DialogConfig.Delete(messages.map { it.key.value }, allMine = messages.all { it.mine }))
+        // Saved messages were never sent: there is nobody to delete them for.
+        val forEveryone = !saved() && messages.all { it.mine }
+        dialogNavigation.activate(DialogConfig.Delete(messages.map { it.key.value }, allMine = forEveryone))
     }
 
     private fun onMessageMenuOutput(key: MessageKey, output: MessageMenuComponent.Output) {
@@ -215,10 +248,9 @@ internal class DefaultChatComponent(
             MessageMenuComponent.MessageAction.Select -> store.accept(ChatStore.Intent.ToggleSelection(key))
             MessageMenuComponent.MessageAction.Reply -> store.accept(ChatStore.Intent.StartReply(key))
             MessageMenuComponent.MessageAction.Delete -> openDelete(listOf(key))
-            // Copy: the UI has put the text on the clipboard. Forward is not offered by the Default menu.
-            MessageMenuComponent.MessageAction.Copy,
-            MessageMenuComponent.MessageAction.Forward,
-            -> Unit
+            MessageMenuComponent.MessageAction.Forward -> openForward(listOf(key))
+            // Copy: the UI has put the text on the clipboard.
+            MessageMenuComponent.MessageAction.Copy -> Unit
         }
     }
 
@@ -239,9 +271,11 @@ internal class DefaultChatComponent(
 
     override fun onBackClicked() = onOutput(Output.Back)
 
-    override fun onTitleClicked() = onOutput(Output.OpenProfile(chat))
+    override fun onTitleClicked() {
+        if (!saved()) onOutput(Output.OpenProfile(chat))
+    }
 
-    override fun onMoreClicked() = menuNavigation.activate(MenuConfig.Chat)
+    override fun onMoreClicked() = menuNavigation.activate(MenuConfig.Chat(saved()))
 
     override fun onMessageClicked(key: MessageKey) {
         if (selecting()) {
@@ -256,6 +290,7 @@ internal class DefaultChatComponent(
                 time = clockOf(message.at, zone),
                 mine = message.mine,
                 reactions = message.reactions.mine,
+                saved = saved(),
             ),
         )
     }
@@ -264,7 +299,7 @@ internal class DefaultChatComponent(
     override fun onMessageLongPressed(key: MessageKey) = store.accept(ChatStore.Intent.ToggleSelection(key))
 
     override fun onMessageSwiped(key: MessageKey) {
-        if (!selecting()) store.accept(ChatStore.Intent.StartReply(key))
+        if (!selecting() && !saved()) store.accept(ChatStore.Intent.StartReply(key))
     }
 
     /** [key] is the reply; its quote names the original. */
@@ -273,10 +308,12 @@ internal class DefaultChatComponent(
         store.accept(ChatStore.Intent.ShowOriginal(original))
     }
 
-    override fun onReactionClicked(key: MessageKey, emoji: String) = store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
+    override fun onReactionClicked(key: MessageKey, emoji: String) {
+        if (!saved()) store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
+    }
 
     override fun onMoreReactionsClicked(key: MessageKey) {
-        if (!selecting()) sheetNavigation.activate(SheetConfig.Reactions(key.value))
+        if (!selecting() && !saved()) sheetNavigation.activate(SheetConfig.Reactions(key.value))
     }
 
     override fun onSendAgainClicked(key: MessageKey) = Unit
@@ -300,7 +337,7 @@ internal class DefaultChatComponent(
             // The UI has put Selection.copyText on the clipboard.
             SelectionAction.Copy -> store.accept(ChatStore.Intent.ClearSelection)
             SelectionAction.Delete -> openDelete(store.state.selection)
-            SelectionAction.Forward -> Unit
+            SelectionAction.Forward -> openForward(store.state.selection)
         }
     }
 
@@ -323,10 +360,11 @@ internal class DefaultChatComponent(
             val mine: Boolean,
             /** Your reactions when the menu opened. */
             val reactions: List<String> = emptyList(),
+            val saved: Boolean = false,
         ) : MenuConfig
 
         @Serializable
-        data object Chat : MenuConfig
+        data class Chat(val saved: Boolean = false) : MenuConfig
     }
 
     @Serializable
@@ -345,6 +383,10 @@ internal class DefaultChatComponent(
 
         @Serializable
         data class Reactions(val key: String) : SheetConfig
+
+        /** The messages to forward, in list order. */
+        @Serializable
+        data class Forward(val keys: List<String>) : SheetConfig
     }
 }
 
@@ -358,10 +400,12 @@ internal class DefaultChatComponentFactory(
     private val emojiPicker: EmojiPickerComponent.Factory,
     private val reactions: ReactionsComponent.Factory,
     private val deleteMessages: DeleteMessagesComponent.Factory,
+    private val forward: ForwardComponent.Factory,
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
-            componentContext, storeFactory, wallClock, messageMenu, chatMenu, messageInfo, emojiPicker, reactions, deleteMessages, chat,
+            componentContext, storeFactory, wallClock, messageMenu, chatMenu, messageInfo, emojiPicker, reactions, deleteMessages, forward,
+            chat,
             onOutput,
         )
 }

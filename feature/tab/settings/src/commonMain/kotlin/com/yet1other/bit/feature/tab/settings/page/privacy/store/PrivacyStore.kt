@@ -7,11 +7,13 @@ internal interface PrivacyStore : Store<PrivacyStore.Intent, PrivacyStore.State,
     sealed interface Intent {
         data object ToggleReadReceipts : Intent
         data object ToggleTypingIndicator : Intent
+        data object ToggleEraseSaved : Intent
     }
 
     data class State(
         val readReceipts: Boolean = true,
         val typingIndicator: Boolean = true,
+        val eraseSaved: Boolean = true,
     )
 
     sealed interface Action {
@@ -21,5 +23,6 @@ internal interface PrivacyStore : Store<PrivacyStore.Intent, PrivacyStore.State,
     sealed interface Msg {
         data class ReadReceiptsLoaded(val on: Boolean) : Msg
         data class TypingIndicatorLoaded(val on: Boolean) : Msg
+        data class EraseSavedLoaded(val on: Boolean) : Msg
     }
 }

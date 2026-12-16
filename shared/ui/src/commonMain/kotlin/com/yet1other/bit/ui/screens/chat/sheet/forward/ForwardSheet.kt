@@ -47,6 +47,7 @@ import com.yet1other.bit.ui.common.AppModalBottomSheet
 import com.yet1other.bit.ui.common.AppSearchBar
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.SavedAvatar
 import com.yet1other.bit.ui.screens.chat.sheet.SheetQuote
 import com.yet1other.bit.ui.screens.chat.sheet.sheetButtonShapes
 import org.jetbrains.compose.resources.DrawableResource
@@ -76,6 +77,14 @@ private fun ForwardBody(component: ForwardComponent) {
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 4.dp).semantics { heading() },
         )
+        if (model.count > 1) {
+            Text(
+                text = pluralStringResource(Res.plurals.forward_count, model.count, model.count),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+            )
+        }
         SheetQuote(model.body, contentPadding = PaddingValues(horizontal = 24.dp))
         AppSearchBar(
             query = model.query,
@@ -137,8 +146,10 @@ private fun ForwardBody(component: ForwardComponent) {
 @Composable
 private fun TargetRow(target: Target, onClick: () -> Unit) {
     val reach = reachText(target.reach)
+    val saved = target.kind == ForwardComponent.TargetKind.Saved
+    val name = if (saved) stringResource(Res.string.saved_title) else target.name
     val notAvailable = stringResource(Res.string.chatsheet_forward_not_available)
-    val label = listOfNotNull(target.name, reach, notAvailable.takeUnless { target.available }).joinToString(". ")
+    val label = listOfNotNull(name, reach, notAvailable.takeUnless { target.available }).joinToString(". ")
     val contentAlpha = if (target.available) 1f else AppTokens.Opacity.disabledContent
     Row(
         modifier = Modifier
@@ -150,14 +161,18 @@ private fun TargetRow(target: Target, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IdentityAvatar(
-            initial = target.initials,
-            colorIndex = target.colorIndex,
-            size = AvatarSize.Medium,
-            modifier = Modifier.alpha(contentAlpha),
-        )
+        if (saved) {
+            SavedAvatar(size = AvatarSize.Medium, modifier = Modifier.alpha(contentAlpha))
+        } else {
+            IdentityAvatar(
+                initial = target.initials,
+                colorIndex = target.colorIndex,
+                size = AvatarSize.Medium,
+                modifier = Modifier.alpha(contentAlpha),
+            )
+        }
         Column(Modifier.weight(1f).alpha(contentAlpha)) {
-            Text(target.name, style = MaterialTheme.typography.bodyLarge)
+            Text(name, style = MaterialTheme.typography.bodyLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     painter = painterResource(reachIcon(target.reach)),
@@ -174,6 +189,7 @@ private fun TargetRow(target: Target, onClick: () -> Unit) {
 
 @Composable
 private fun reachText(reach: TargetReach): String = when (reach) {
+    TargetReach.OnThisPhone -> stringResource(Res.string.saved_only_here)
     TargetReach.Nearby -> stringResource(Res.string.chatsheet_forward_nearby)
     TargetReach.WaitsInOutbox -> stringResource(Res.string.chatsheet_forward_waits)
     TargetReach.PhotosOnlyNearby -> stringResource(Res.string.chatsheet_forward_photos_nearby)
@@ -182,6 +198,7 @@ private fun reachText(reach: TargetReach): String = when (reach) {
 }
 
 private fun reachIcon(reach: TargetReach): DrawableResource = when (reach) {
+    TargetReach.OnThisPhone -> Res.drawable.ic_smartphone
     TargetReach.Nearby -> Res.drawable.ic_radar
     TargetReach.WaitsInOutbox, TargetReach.PhotosOnlyNearby -> Res.drawable.ic_link_off
     is TargetReach.Members, is TargetReach.MembersInRange -> Res.drawable.ic_group

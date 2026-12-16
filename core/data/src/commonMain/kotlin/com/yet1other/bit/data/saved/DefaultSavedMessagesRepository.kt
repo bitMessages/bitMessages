@@ -1,0 +1,103 @@
+package com.yet1other.bit.data.saved
+
+import com.yet1other.bit.common.bytes.hexToBytes
+import com.yet1other.bit.common.bytes.toHex
+import com.yet1other.bit.common.state.RandomBytes
+import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.database.SavedMessages
+import com.yet1other.bit.database.saved.NewSaved
+import com.yet1other.bit.database.saved.SavedDao
+import com.yet1other.bit.database.setting.SettingDao
+import com.yet1other.bit.domain.chat.ChatHeader
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.saved.SavedItem
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
+import com.yet1other.bit.domain.saved.SavedSummary
+import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.map
+import kotlin.time.Instant
+
+/**
+ * Saved messages over the SAVED chat row (Saved.sq). Nothing here touches messaging: the rows never reach the mesh.
+ * [DefaultChatRepository][com.yet1other.bit.data.chat.DefaultChatRepository] sends the Saved chat's header, messages,
+ * notes and deletes here.
+ */
+@Inject
+internal class DefaultSavedMessagesRepository(
+    private val saved: SavedDao,
+    private val settings: SettingDao,
+    private val wall: WallClock,
+    private val random: RandomBytes,
+) : SavedMessagesRepository {
+
+    override suspend fun chat(): ChatId = ChatId(saved.ensureChat(wall.nowEpochMs()))
+
+    override val summary: Flow<SavedSummary> = flow {
+        saved.ensureChat(wall.nowEpochMs())
+        emitAll(
+            saved.summary().filterNotNull().map { row ->
+                SavedSummary(
+                    id = ChatId(row.chat_id),
+                    lastText = row.last_body,
+                    lastActivity = Instant.fromEpochMilliseconds(row.last_at ?: row.last_activity),
+                )
+            },
+        )
+    }
+
+    override suspend fun save(items: List<SavedItem>): Boolean {
+        val texts = items.map { item -> MessageText.normalize(item.text)?.let { it to item.from } ?: return false }
+        if (texts.isEmpty()) return true
+        val now = wall.nowEpochMs()
+        saved.insert(texts.map { (text, from) -> NewSaved(newId(), text, now, from) })
+        return true
+    }
+
+    override val eraseOnWipe: Flow<Boolean> get() = settings.value(ERASE_ON_WIPE).map { it != OFF }
+
+    override suspend fun setEraseOnWipe(erase: Boolean) = settings.put(ERASE_ON_WIPE, if (erase) ON else OFF)
+
+    suspend fun isSaved(chat: ChatId): Boolean = saved.isSavedChat(chat.value)
+
+    fun header(chat: ChatId): ChatHeader = ChatHeader(chat, peerCode = "", nearby = false, saved = true)
+
+    fun messages(): Flow<List<ChatMessage>> = saved.messages().map { rows -> rows.map { it.toDomain() } }
+
+    /** A note to yourself: stored at once, never sent. */
+    suspend fun note(text: String): SendResult {
+        val body = MessageText.normalize(text) ?: return SendResult.Invalid
+        saved.insert(listOf(NewSaved(newId(), body, wall.nowEpochMs(), from = null)))
+        return SendResult.Committed
+    }
+
+    /** How many of [keys] were Saved messages rows (now deleted). */
+    suspend fun delete(keys: List<MessageKey>): Int =
+        saved.delete(keys.mapNotNull { key -> runCatching { key.value.hexToBytes() }.getOrNull() })
+
+    private fun newId(): ByteArray = random.next(ID_SIZE)
+
+    private companion object {
+        /** As a message id (16 B): the `message` table's key is shared by every chat. */
+        const val ID_SIZE = 16
+        const val ERASE_ON_WIPE = "saved_erase_on_wipe"
+        const val ON = "on"
+        const val OFF = "off"
+    }
+}
+
+private fun SavedMessages.toDomain(): ChatMessage = ChatMessage(
+    key = MessageKey(message_id.toHex()),
+    text = body,
+    mine = true,
+    status = null,
+    at = Instant.fromEpochMilliseconds(sort_key),
+    forwardedFrom = sender_name,
+)

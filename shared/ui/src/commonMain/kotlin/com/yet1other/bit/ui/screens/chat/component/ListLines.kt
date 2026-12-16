@@ -1,5 +1,7 @@
 package com.yet1other.bit.ui.screens.chat.component
 
+import com.yet1other.bit.resources.saved_system_line
+import com.yet1other.bit.resources.ic_smartphone
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -81,11 +83,13 @@ internal fun SystemRow(event: SystemEvent, time: String?, peerName: String, modi
         SystemEvent.Blocked ->
             time?.let { stringResource(Res.string.chat_system_blocked, peerName, it) }
                 ?: stringResource(Res.string.chat_system_blocked_now, peerName)
+        SystemEvent.OnlyOnThisPhone -> stringResource(Res.string.saved_system_line)
     }
     val icon = when (event) {
         SystemEvent.WentOutOfRange -> Res.drawable.ic_link_off
         SystemEvent.CameNearby -> Res.drawable.ic_radar
         SystemEvent.Blocked -> Res.drawable.ic_block
+        SystemEvent.OnlyOnThisPhone -> Res.drawable.ic_smartphone
     }
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Surface(

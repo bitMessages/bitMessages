@@ -13,6 +13,8 @@ import com.yet1other.bit.database.setting.DefaultSettingDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.message.DefaultMessageDao
 import com.yet1other.bit.database.message.MessageDao
+import com.yet1other.bit.database.saved.DefaultSavedDao
+import com.yet1other.bit.database.saved.SavedDao
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds
@@ -37,6 +39,9 @@ abstract class DatabaseBindings {
 
     @Binds
     internal abstract val DefaultLiveDao.bindLiveDao: LiveDao
+
+    @Binds
+    internal abstract val DefaultSavedDao.bindSavedDao: SavedDao
 
     companion object {
         /**

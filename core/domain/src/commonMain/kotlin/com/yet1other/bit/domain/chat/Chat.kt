@@ -44,6 +44,11 @@ data class ChatHeader(
     val nearby: Boolean,
     /** The peer is typing to you now (told over a direct link only, so only while [nearby]). */
     val typing: Boolean = false,
+    /**
+     * Saved messages (C16, ADR draft 052): notes on this phone only. No peer ([peerCode] empty, never [nearby]); its
+     * messages are never sent and carry no status, reply or reactions.
+     */
+    val saved: Boolean = false,
 )
 
 data class ChatMessage(
@@ -56,6 +61,8 @@ data class ChatMessage(
     /** The message this one replies to; null when it is not a reply. */
     val replyTo: QuotedMessage? = null,
     val reactions: MessageReactions = MessageReactions.NONE,
+    /** Saved messages only: the author's label of a forwarded copy ("3F2A"); null for your own note or message. */
+    val forwardedFrom: String? = null,
 )
 
 /**

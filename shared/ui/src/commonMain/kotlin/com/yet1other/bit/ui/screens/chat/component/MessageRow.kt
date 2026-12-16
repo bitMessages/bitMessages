@@ -1,5 +1,6 @@
 package com.yet1other.bit.ui.screens.chat.component
 
+import com.yet1other.bit.resources.saved_forwarded_from
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -216,6 +217,7 @@ internal fun MessageRow(
                 joined = message.joined,
                 searchQuery = searchQuery,
                 linksEnabled = !selecting,
+                header = message.forwardedFrom?.let { stringResource(Res.string.saved_forwarded_from, it) },
                 modifier = Modifier
                     // onPlaced, not onGloballyPositioned: the menu only needs the node, and global position callbacks
                     // would run for every visible bubble on every scroll frame.
@@ -322,7 +324,8 @@ private fun messageLabel(message: Item.Message, peerName: String): String {
         stringResource(Res.string.chat_reactions_label, (names + listOfNotNull(more)).joinToString(", "))
     }
     val selected = if (message.selected) stringResource(Res.string.chat_selected_state) else null
-    return spokenLine(selected, main, message.time, status, noteText, reactions)
+    val forwarded = message.forwardedFrom?.let { stringResource(Res.string.saved_forwarded_from, it) }
+    return spokenLine(selected, forwarded, main, message.time, status, noteText, reactions)
 }
 
 /** What a body says to a screen reader: the text, "File trail-map.pdf, 840 KB, Fast transfer", the album line. */
