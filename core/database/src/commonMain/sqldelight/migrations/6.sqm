@@ -1,0 +1,7 @@
+-- Schema 6 -> 7: pin, archive and mute on chats (C2; architecture 06-storage §6.1). Every existing chat starts
+-- unpinned, not archived and not muted. The index serves the C2 sections (06-storage, index table).
+ALTER TABLE chat ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE chat ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE chat ADD COLUMN muted INTEGER NOT NULL DEFAULT 0;
+
+CREATE INDEX chat_sections ON chat(archived, pinned, last_activity);

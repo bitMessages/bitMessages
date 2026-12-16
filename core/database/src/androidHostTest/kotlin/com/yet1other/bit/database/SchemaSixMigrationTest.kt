@@ -19,7 +19,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** 5 -> 6: from the committed schema 1 file, migrated to 5 by the fixed migrations and filled with real rows. */
+/**
+ * 5 -> 6: from the committed schema 1 file, migrated to 5 by the fixed migrations and filled with real rows. That the
+ * last migration ends as a fresh install is checked by the newest migration's test ([SchemaSevenMigrationTest]).
+ */
 class SchemaSixMigrationTest {
 
     private val file: File = Files.createTempFile("schema", ".db").toFile()
@@ -46,13 +49,6 @@ class SchemaSixMigrationTest {
         },
         0,
     ).value
-
-    private fun SqlDriver.columns(table: String): List<String> =
-        rows("SELECT name || ' ' || type || ' ' || \"notnull\" || ' ' || coalesce(dflt_value, '') || ' ' || pk FROM pragma_table_info('$table') ORDER BY cid")
-            .filterNotNull()
-
-    private fun SqlDriver.names(type: String): List<String> =
-        rows("SELECT name FROM sqlite_master WHERE type = '$type' AND name NOT LIKE 'sqlite_%' ORDER BY name").filterNotNull()
 
     private fun fill() {
         listOf(
@@ -85,7 +81,7 @@ class SchemaSixMigrationTest {
     ).map { old.rows(it) }
 
     @Test
-    fun schemaFiveKeepsEveryRowAndEndsAsAFreshInstall() = runTest {
+    fun schemaFiveKeepsEveryRow() = runTest {
         schema.migrate(old, 1, 5)
         fill()
         val before = content()
@@ -106,12 +102,6 @@ class SchemaSixMigrationTest {
         val live = DefaultLiveDao(database, dispatchers)
         assertTrue(live.insert(NewLiveEntry(ByteArray(16) { 9 }, ByteArray(16) { 4 }, "Alex", LiveKind.TEXT, "hi", null, 50, 50), 50))
         assertEquals("Alex", live.entries().first().single().sender_name)
-        assertEquals(3, chats.chatSummaries().first().size)
-
-        val fresh = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { schema.create(it) }
-        assertEquals(6, schema.version)
-        assertEquals(fresh.names("table"), old.names("table"))
-        assertEquals(fresh.names("index"), old.names("index"))
-        for (table in fresh.names("table")) assertEquals(fresh.columns(table), old.columns(table), table)
+        assertEquals(listOf("3"), old.rows("SELECT count(*) FROM chat WHERE kind = 'PRIVATE'"))
     }
 }
