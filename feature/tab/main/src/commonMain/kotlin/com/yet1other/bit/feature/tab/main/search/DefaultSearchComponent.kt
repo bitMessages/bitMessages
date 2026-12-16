@@ -22,7 +22,11 @@ internal class DefaultSearchComponent(
 ) : SearchComponent, ComponentContext by componentContext {
 
     private val store = instanceKeeper.getStore {
-        storeFactory.create(recents, stateKeeper.consume(SAVED_KEY, SearchStore.Saved.serializer()))
+        storeFactory.create(
+            recents = recents,
+            saved = stateKeeper.consume(SAVED_KEY, SearchStore.Saved.serializer()),
+            withSavedMessages = origin == SearchComponent.Origin.Chats,
+        )
     }
 
     override val model: Value<SearchComponent.Model> = store.asValue().map { it.toModel(origin) }

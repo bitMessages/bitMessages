@@ -59,6 +59,7 @@ import com.yet1other.bit.resources.ic_close
 import com.yet1other.bit.resources.ic_history
 import com.yet1other.bit.resources.ic_reach_nearby
 import com.yet1other.bit.resources.ic_search
+import com.yet1other.bit.resources.saved_title
 import com.yet1other.bit.resources.search_all_chats
 import com.yet1other.bit.resources.search_close
 import com.yet1other.bit.resources.search_everyone
@@ -77,6 +78,7 @@ import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.CompactSearchField
 import com.yet1other.bit.ui.common.EmptyState
 import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.SavedAvatar
 import com.yet1other.bit.ui.common.SearchButton
 import com.yet1other.bit.ui.common.SectionHeader
 import com.yet1other.bit.ui.common.rememberAppMotion
@@ -248,19 +250,27 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IdentityAvatar(
-            initial = hit.initials,
-            colorIndex = hit.colorIndex,
-            size = AvatarSize.Medium,
-            badge = if (hit.nearby) {
-                { AvatarBadge(painterResource(Res.drawable.ic_reach_nearby), size = 18.dp) }
-            } else {
-                null
-            },
-        )
+        if (hit.saved) {
+            SavedAvatar(size = AvatarSize.Medium)
+        } else {
+            IdentityAvatar(
+                initial = hit.initials,
+                colorIndex = hit.colorIndex,
+                size = AvatarSize.Medium,
+                badge = if (hit.nearby) {
+                    { AvatarBadge(painterResource(Res.drawable.ic_reach_nearby), size = 18.dp) }
+                } else {
+                    null
+                },
+            )
+        }
         Column(Modifier.weight(1f)) {
             Text(
-                text = hit.name.marked(hit.nameMatch, mark),
+                text = if (hit.saved) {
+                    AnnotatedString(stringResource(Res.string.saved_title))
+                } else {
+                    hit.name.marked(hit.nameMatch, mark)
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

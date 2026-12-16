@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.tab.main.search.store
 
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.saved.SavedSummary
 import kotlinx.serialization.Serializable
 
 internal interface SearchStore : Store<SearchStore.Intent, SearchStore.State, Nothing> {
@@ -29,6 +30,8 @@ internal interface SearchStore : Store<SearchStore.Intent, SearchStore.State, No
         /** What the results are for: [query] 150 ms after the last key; blank while nothing is typed. */
         val searched: String = "",
         val chats: List<ChatSummary> = emptyList(),
+        /** The Saved messages row (Chats only; null on People and until it loads). */
+        val savedMessages: SavedSummary? = null,
         val recents: List<String> = emptyList(),
     )
 
@@ -42,6 +45,7 @@ internal interface SearchStore : Store<SearchStore.Intent, SearchStore.State, No
     sealed interface Action {
         data object ObserveChats : Action
         data object ObserveRecents : Action
+        data object ObserveSavedMessages : Action
     }
 
     sealed interface Msg {
@@ -50,6 +54,7 @@ internal interface SearchStore : Store<SearchStore.Intent, SearchStore.State, No
         data class Searched(val query: String) : Msg
         data class ChatsLoaded(val chats: List<ChatSummary>) : Msg
         data class RecentsLoaded(val recents: List<String>) : Msg
+        data class SavedMessagesLoaded(val saved: SavedSummary) : Msg
     }
 
     companion object {

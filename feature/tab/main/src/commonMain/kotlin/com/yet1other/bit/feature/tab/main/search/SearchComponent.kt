@@ -88,6 +88,8 @@ interface SearchComponent {
         val line: String?,
         /** Characters of [line] that matched, when the name did not. */
         val lineMatch: IntRange?,
+        /** Saved messages (C16): no peer, so [name] is empty and the UI shows its own name and icon. */
+        val saved: Boolean = false,
     )
 
     sealed interface Output {
