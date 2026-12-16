@@ -30,7 +30,10 @@ interface ChatRepository {
      */
     suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean
 
-    /** The chat is on screen with its newest messages: the peer gets a read receipt for them. Cheap to repeat. */
+    /**
+     * The chat is on screen with its newest messages: its unread count goes to 0, and with read receipts on the peer
+     * gets a receipt for them. Cheap to repeat.
+     */
     suspend fun markRead(chat: ChatId)
 
     /** Your composer in [chat] has text, or was cleared. Cheap to call on every change; the peer sees "typing". */

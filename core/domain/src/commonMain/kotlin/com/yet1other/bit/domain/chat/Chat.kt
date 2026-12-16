@@ -30,6 +30,8 @@ data class ChatSummary(
     val archived: Boolean = false,
     /** Shows the muted icon and keeps an archived chat archived when the peer writes (notifications come in M8). */
     val muted: Boolean = false,
+    /** Messages from the peer since the chat was last on screen with its newest messages (task 6). */
+    val unread: Int = 0,
 )
 
 data class LastMessage(

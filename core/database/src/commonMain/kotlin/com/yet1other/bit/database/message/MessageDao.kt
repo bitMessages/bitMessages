@@ -316,6 +316,7 @@ internal class DefaultMessageDao(
             database.chatQueries.touchChat(sortKey, message.chatId)
             // A new message from the peer, not a duplicate (returned above): back to Chats unless muted.
             database.chatQueries.unarchiveForPeerMessage(message.chatId)
+            database.chatQueries.addUnread(message.chatId)
             true
         }
     }
@@ -502,13 +503,14 @@ internal class DefaultMessageDao(
         }
     }
 
-    /** Removes one message, its reactions and its open Outbox entries; returns the entries it closed. */
+    /** Removes one message, its reactions and its open Outbox entries (and its place in the unread count); returns the entries it closed. */
     private suspend fun remove(messageId: ByteArray): List<ByteArray> {
         val entries = listOfNotNull(messageId, reactions.ownEventOf(messageId).awaitAsOneOrNull())
         val open = entries.filter { (outbox.stateOf(it).awaitAsOneOrNull() ?: "DONE") != "DONE" }
         open.forEach { outbox.markDone(it) }
         reactions.deleteReactionsOfMessage(messageId)
         reactions.deleteSetsOfMessage(messageId)
+        database.chatQueries.lowerUnreadForRemoved(messageId)
         messages.deleteMessage(messageId)
         return open
     }
