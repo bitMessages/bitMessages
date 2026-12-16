@@ -10,11 +10,13 @@ import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.saved.SavedItem
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
+import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
@@ -28,18 +30,25 @@ import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.util.Properties
 import java.util.concurrent.ConcurrentHashMap
@@ -62,7 +71,8 @@ class WipeStepsTest {
     private val database = File(dir, "app.db")
     private val secrets = MapSecretStore()
     private val databases = DatabaseSwitch()
-    private val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    private val marker = MemoryMarker()
+    private val keep = keep(secrets)
 
     @AfterTest
     fun tearDown() {
@@ -80,7 +90,7 @@ class WipeStepsTest {
         assertIs<KeyVaultResult.Present<*>>(DefaultKeyVault(secrets).identity())
 
         // A wipe that a kill interrupted after the marker: the launch resume runs every step (a hold runs the same).
-        val wipe = DefaultWipeService(MemoryMarker().also { it.write() }, steps(), backgroundScope) {}
+        val wipe = wipe(keep)
         assertEquals(true, wipe.resumeIfMarked())
         assertEquals(WipeState.Idle, wipe.state.value)
 
@@ -105,7 +115,7 @@ class WipeStepsTest {
         assertEquals(true, before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null), SavedItem("Meet at the tent", from = "3F2A"))))
         before.savedMessages.setEraseOnWipe(false)
 
-        val wipe = DefaultWipeService(MemoryMarker().also { it.write() }, steps(), backgroundScope) {}
+        val wipe = wipe(keep)
         // In real time: the copy's time limit must not run on the test's virtual clock while the database answers.
         assertEquals(true, withContext(Dispatchers.Default) { wipe.resumeIfMarked() })
         listOf("", "-wal", "-shm", "-journal").forEach { assertFalse(File(database.path + it).exists(), "app.db$it") }
@@ -127,7 +137,7 @@ class WipeStepsTest {
         keep.attach(before.savedMessages, before.chatRepository)
         assertEquals(true, before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null))))
 
-        val wipe = DefaultWipeService(MemoryMarker().also { it.write() }, steps(), backgroundScope) {}
+        val wipe = wipe(keep)
         // In real time: the copy's time limit must not run on the test's virtual clock while the database answers.
         assertEquals(true, withContext(Dispatchers.Default) { wipe.resumeIfMarked() })
 
@@ -140,6 +150,101 @@ class WipeStepsTest {
     }
 
     @Test
+    fun a_kept_copy_that_cannot_be_cleared_fails_the_wipe_and_a_retry_with_a_working_store_empties_it() = runTest {
+        secrets.put(SavedKeep.ENTRY, OLD_COPY)
+        val store = TroubledStore(secrets).also { it.refuse = { true } }
+        val keep = keep(store)
+        val before = graph()
+        keep.attach(before.savedMessages, before.chatRepository)
+        val wipe = wipe(keep)
+
+        assertEquals(false, withContext(Dispatchers.Default) { wipe.resumeIfMarked() })
+        assertEquals(WipeState.Failed(WipeStep.StopRuntime), wipe.state.value)
+        assertEquals(true, marker.exists())
+        assertEquals(OLD_COPY, secrets.get(SavedKeep.ENTRY))
+        assertEquals(true, database.exists(), "nothing after the failed step ran")
+
+        store.refuse = { false }
+        assertEquals(true, withContext(Dispatchers.Default) { wipe.resumeIfMarked() })
+        assertEquals(WipeState.Idle, wipe.state.value)
+        assertEquals("", secrets.get(SavedKeep.ENTRY))
+    }
+
+    @Test
+    fun the_old_copy_is_not_put_back_while_a_wipe_is_unfinished() = runTest {
+        secrets.put(SavedKeep.ENTRY, OLD_COPY)
+        marker.write()
+        val graph = graph()
+
+        keep.attach(graph.savedMessages, graph.chatRepository)
+
+        withContext(Dispatchers.Default) { delay(300) }
+        assertEquals(emptyList(), savedTexts(graph))
+        assertEquals(OLD_COPY, secrets.get(SavedKeep.ENTRY))
+    }
+
+    @Test
+    fun with_the_switch_on_an_old_copy_is_not_restored() = runTest {
+        val before = graph()
+        keep.attach(before.savedMessages, before.chatRepository)
+        assertEquals(true, before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null))))
+        secrets.put(SavedKeep.ENTRY, OLD_COPY)
+
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep).resumeIfMarked() })
+
+        assertNothingRestored()
+    }
+
+    @Test
+    fun a_choice_that_cannot_be_read_erases_and_an_old_copy_is_not_restored() = runTest {
+        val before = graph()
+        val unreadable = object : SavedMessagesRepository by before.savedMessages {
+            override val eraseOnWipe: Flow<Boolean> = flow { error("disk") }
+        }
+        before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null)))
+        before.savedMessages.setEraseOnWipe(false)
+        val keep = keep(secrets)
+        marker.write()
+        keep.attach(unreadable, before.chatRepository)
+        secrets.put(SavedKeep.ENTRY, OLD_COPY)
+
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep).resumeIfMarked() })
+
+        assertNothingRestored()
+    }
+
+    @Test
+    fun a_copy_that_fails_half_way_leaves_nothing() = runTest {
+        val before = graph()
+        before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null)))
+        before.savedMessages.setEraseOnWipe(false)
+        // The value lands and the write still reports a failure, as a commit that fails after its rename could.
+        val store = TroubledStore(secrets).also { it.failAfter = { value -> value.isNotEmpty() } }
+        val keep = keep(store)
+        keep.attach(before.savedMessages, before.chatRepository)
+
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep).resumeIfMarked() })
+
+        assertNothingRestored()
+    }
+
+    @Test
+    fun a_copy_slower_than_its_limit_is_cleared_even_when_it_lands_later() = runTest {
+        val before = graph()
+        before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null)))
+        before.savedMessages.setEraseOnWipe(false)
+        val store = TroubledStore(secrets).also { it.slow = { value -> value.isNotEmpty() } }
+        val keep = keep(store)
+        keep.attach(before.savedMessages, before.chatRepository)
+
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep).resumeIfMarked() })
+        withContext(Dispatchers.Default) { store.idle() }
+
+        assertEquals(1, store.landedCopies, "the cancelled write did land")
+        assertNothingRestored()
+    }
+
+    @Test
     fun the_kept_entry_round_trips_any_text() {
         val items = listOf(SavedItem("line one\nline two\ttab", from = null), SavedItem("Привет 👋", from = "-"))
         assertEquals(items, SavedKeep.decode(SavedKeep.encode(items)))
@@ -147,7 +252,28 @@ class WipeStepsTest {
         assertEquals(null, SavedKeep.decode("something else"))
     }
 
-    private fun steps() = AppWipeSteps(
+    private fun keep(store: SecretStore) =
+        SavedKeep(store, CoroutineScope(SupervisorJob() + Dispatchers.Default), wipePending = marker::exists)
+
+    /** A wipe that a kill interrupted after the marker. */
+    private fun TestScope.wipe(keep: SavedKeep) =
+        DefaultWipeService(marker.also { it.write() }, steps(keep), backgroundScope) {}
+
+    /** The launch after the wipe: no copy, no notes, and the switch at its default. */
+    private suspend fun assertNothingRestored() {
+        assertEquals("", secrets.get(SavedKeep.ENTRY))
+        databases.next()
+        val after = graph()
+        keep(secrets).attach(after.savedMessages, after.chatRepository)
+        withContext(Dispatchers.Default) { delay(300) }
+        assertEquals(emptyList(), savedTexts(after))
+        assertEquals(true, after.savedMessages.eraseOnWipe.first())
+    }
+
+    private suspend fun savedTexts(graph: WipeTestGraph) =
+        graph.chatRepository.messages(graph.savedMessages.chat()).first().map { it.text }
+
+    private fun steps(keep: SavedKeep = this.keep) = AppWipeSteps(
         secrets,
         RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
         databases,
@@ -209,6 +335,38 @@ private class MapSecretStore : SecretStore {
     override suspend fun put(key: String, value: String) {
         values[key] = value
     }
+}
+
+private val OLD_COPY = SavedKeep.encode(listOf(SavedItem("Old note", from = null)))
+
+/**
+ * [store] with trouble. Writes run one after another and a cancelled caller does not take its write back, as in
+ * KSafe, whose writes go through one queue.
+ */
+private class TroubledStore(private val store: SecretStore) : SecretStore {
+    @Volatile var refuse: (String) -> Boolean = { false }
+    @Volatile var failAfter: (String) -> Boolean = { false }
+    @Volatile var slow: (String) -> Boolean = { false }
+    @Volatile var landedCopies = 0
+    private val writer = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val queue = Mutex()
+
+    override suspend fun get(key: String) = store.get(key)
+
+    override suspend fun put(key: String, value: String) {
+        if (key != SavedKeep.ENTRY) return store.put(key, value)
+        if (refuse(value)) throw IOException("refused")
+        writer.async(start = CoroutineStart.UNDISPATCHED) {
+            queue.withLock {
+                if (slow(value)) delay(SavedKeep.KEEP_MILLIS + 500)
+                store.put(key, value)
+                if (value.isNotEmpty()) landedCopies++
+                if (failAfter(value)) throw IOException("failed late")
+            }
+        }.await()
+    }
+
+    suspend fun idle() = queue.withLock { }
 }
 
 private class MemoryMarker : WipeMarker {

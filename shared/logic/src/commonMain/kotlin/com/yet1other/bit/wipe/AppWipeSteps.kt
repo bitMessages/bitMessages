@@ -19,8 +19,10 @@ internal class AppWipeSteps(
 
     override suspend fun stopRuntime() {
         radio.fence()
-        // While the database is still open: Saved messages when the user chose to keep them (ADR draft 052).
-        keep.beforeSeal()
+        // ADR-052: first whatever an earlier wipe kept goes, and the step fails if it does not; then, while the
+        // database is still open, Saved messages are copied if the user chose to keep them.
+        keep.clear()
+        keep.copy()
         // Before the files go: the graph that is wiped can no longer start a statement or open a connection.
         database.seal()
         platform.stopService()
@@ -28,7 +30,8 @@ internal class AppWipeSteps(
 
     /**
      * Interim until `KeyVault.wipeAll()` (ADR-005: clearAll on the stores): the identity entry is overwritten with
-     * nothing, which `DefaultKeyVault` reads as Absent. The KSafe store has no other entries today.
+     * nothing, which `DefaultKeyVault` reads as Absent. The store's only other entry is [SavedKeep.ENTRY], which step 1 has
+     * already cleared, or filled for a user who keeps Saved messages (ADR-052).
      */
     override suspend fun eraseKeys() = secrets.put(IDENTITY_ENTRY, "")
 

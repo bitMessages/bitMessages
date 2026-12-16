@@ -52,9 +52,10 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
     private val secrets: SecretStore = nativeSecretStore()
     private val radios = RadioSwitch(radio, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     private val databases = DatabaseSwitch()
-    private val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    private val marker = fileWipeMarker(NativePlatformWipe.markerPath())
+    private val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.Default), wipePending = marker::exists)
     private val wipe = DefaultWipeService(
-        marker = fileWipeMarker(NativePlatformWipe.markerPath()),
+        marker = marker,
         steps = AppWipeSteps(secrets, radios, databases, keep, NativePlatformWipe()),
         scope = MainScope(),
         afterWipe = ::reset,

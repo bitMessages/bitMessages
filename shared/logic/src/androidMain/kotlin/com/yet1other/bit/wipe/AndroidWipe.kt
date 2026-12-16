@@ -22,9 +22,10 @@ internal class AndroidWipe(context: Context, stopMeshService: () -> Unit, restar
     val secrets: SecretStore = androidSecretStore(context)
     val radio = RadioSwitch({ androidBleRadio(context) }, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     val database = DatabaseSwitch()
-    val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    private val marker = fileWipeMarker(File(context.noBackupFilesDir, MARKER).path)
+    val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.Default), wipePending = marker::exists)
     val service = DefaultWipeService(
-        marker = fileWipeMarker(File(context.noBackupFilesDir, MARKER).path),
+        marker = marker,
         steps = AppWipeSteps(secrets, radio, database, keep, AndroidPlatformWipe(context, stopMeshService)),
         scope = MainScope(),
         afterWipe = restart,
