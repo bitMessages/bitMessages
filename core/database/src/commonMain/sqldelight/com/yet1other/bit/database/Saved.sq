@@ -1,4 +1,4 @@
--- Saved messages (C16, ADR draft 051): one chat row of kind SAVED with no peer. Nothing here is ever sent: every query
+-- Saved messages (C16, ADR draft 052): one chat row of kind SAVED with no peer. Nothing here is ever sent: every query
 -- that reaches the mesh reads kind PRIVATE only. Its rows are notes and copies: sender NULL, sender_seq 0 (the own
 -- sequence of private messages, nextOwnSeq, does not move), status SAVED, and sender_name the author's label of a
 -- forwarded copy (null for your own text). No new column: the schema stays 6.

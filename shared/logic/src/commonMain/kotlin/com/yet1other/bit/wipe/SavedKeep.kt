@@ -15,7 +15,7 @@ import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
- * C10 "Also erase Saved messages" switched off (ADR draft 051): an emergency wipe keeps Saved messages. Everything
+ * C10 "Also erase Saved messages" switched off (ADR draft 052): an emergency wipe keeps Saved messages. Everything
  * else goes as before; the identity, the chats and the database are always erased.
  *
  * In the wipe's first step, before the database is sealed, [beforeSeal] copies the Saved messages of the attached

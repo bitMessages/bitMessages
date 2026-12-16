@@ -19,7 +19,7 @@ internal class AppWipeSteps(
 
     override suspend fun stopRuntime() {
         radio.fence()
-        // While the database is still open: Saved messages when the user chose to keep them (ADR draft 051).
+        // While the database is still open: Saved messages when the user chose to keep them (ADR draft 052).
         keep.beforeSeal()
         // Before the files go: the graph that is wiped can no longer start a statement or open a connection.
         database.seal()
