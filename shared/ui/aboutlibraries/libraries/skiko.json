@@ -1,0 +1,20 @@
+{
+  "uniqueId": "org.jetbrains.skiko:skiko",
+  "licenses": [
+    "Apache-2.0",
+    "notice-skiko",
+    "skia",
+    "harfbuzz",
+    "icu",
+    "expat",
+    "libpng",
+    "libjpeg-turbo",
+    "libjpeg-turbo-ijg",
+    "libwebp",
+    "libwebp-patents",
+    "zlib",
+    "ofl-1.1",
+    "dng-sdk"
+  ],
+  "description": "Includes:\n• Skia (JetBrains/skia m156-6416302ae5) (BSD-3-Clause)\n  Copyright (c) 2011 Google Inc. All rights reserved.\n• HarfBuzz (harfbuzz 9cb1fee) (MIT (Old MIT))\n• ICU (Chromium fork of ICU 78; text from unicode-org/icu release-78.1) (Unicode-3.0)\n• Expat (libexpat 6154446) (MIT)\n• libpng (libpng d5515b5) (libpng-2.0)\n• libjpeg-turbo (Chromium fork of libjpeg-turbo; texts from libjpeg-turbo 3.1.0) (IJG AND BSD-3-Clause AND Zlib)\n  This software is based in part on the work of the Independent JPEG Group.\n• libwebp (libwebp 845d547) (BSD-3-Clause)\n• zlib (Chromium's zlib 1.3.0.1; text from madler/zlib v1.3) (Zlib)\n• piex (Android external/piex bb217ac) (Apache-2.0)\n• Wuffs (wuffs-mirror-release-c e3f919c) (Apache-2.0)\n• SpiderSymbol font (embedded in libskia) (OFL-1.1)\n  Copyright (c) 2015, Google.\n• Adobe DNG SDK (Android external/dng_sdk dbe0a67) (DNG SDK License)\n  This product includes DNG technology under license by Adobe Systems Incorporated."
+}

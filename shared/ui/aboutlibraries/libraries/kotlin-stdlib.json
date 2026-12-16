@@ -1,0 +1,13 @@
+{
+  "uniqueId": "org.jetbrains.kotlin:kotlin-stdlib",
+  "licenses": [
+    "Apache-2.0",
+    "notice-kotlin",
+    "bsd-3-threetenbp",
+    "boost-1.0",
+    "notice-apache-harmony",
+    "unicode-kotlin-native",
+    "bsd-2-mpmc-queue"
+  ],
+  "description": "Includes:\n• GWT (kotlin.collections) (Apache-2.0)\n  (C) 2007-08 Google Inc.\n• ThreeTen backport (kotlin.time) (BSD-3-Clause)\n  Copyright (c) 2007-present, Stephen Colebourne & Michael Nascimento Santos\n• Guava UnsignedLongs (kotlin.Unsigned) (Apache-2.0)\n  (C) 2011 The Guava Authors\n• Boost special math and hash functions (MathJVM.kt, Kotlin/Native Utils.cpp) (BSL-1.0)\n  Copyright Eric Ford & Hubert Holin 2001\n  Copyright 2005-2014 Daniel James\n• Apache Harmony number parsing (kotlin.internal.dtoa, HexStringParser, FloatingPointParser, NumberConverter) (Apache-2.0)\n• Unicode data (Kotlin/Native runtime) (Unicode)\n• Multi-producer/multi-consumer bounded queue (Kotlin/Native runtime) (BSD-2-Clause)\n  Copyright (c) 2010-2011, Dmitry Vyukov\n• utfcpp (Kotlin/Native runtime) (BSL-1.0)\n  Copyright 2006 Nemanja Trifunovic"
+}

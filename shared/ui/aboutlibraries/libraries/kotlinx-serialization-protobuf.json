@@ -1,0 +1,7 @@
+{
+  "uniqueId": "org.jetbrains.kotlinx:kotlinx-serialization-protobuf",
+  "licenses": [
+    "Apache-2.0",
+    "notice-kotlinx-serialization"
+  ]
+}

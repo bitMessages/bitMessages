@@ -1,0 +1,7 @@
+{
+  "uniqueId": "org.jetbrains.kotlinx:kotlinx-serialization-core",
+  "licenses": [
+    "Apache-2.0",
+    "notice-kotlinx-serialization"
+  ]
+}
