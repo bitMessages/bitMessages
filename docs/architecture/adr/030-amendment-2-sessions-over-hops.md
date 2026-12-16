@@ -53,6 +53,8 @@ Status: **Decided** by the developer (2026-12-13 and 2026-12-15, M3 step 3.5). S
    reach Read in the end, without steady traffic. Known limit: the "given up" state is held in memory, so after a
    restart the mark goes once more at the first session with its two resends, at most three sends per restart. Keeping
    that state would need a schema change, and is not worth one.
+   Because the 7 days count from the arrival, a message first read more than 7 days after it arrived owes no READ: the
+   sender keeps seeing Delivered.
 
 Limit: a neighbor that floods can delay the sessions of honest phones reached through it (its link's share), and messages 1
 in the name of one distant peer, faster than 1 per 5 s, keep that peer's new handshakes out while they go on. Neither
