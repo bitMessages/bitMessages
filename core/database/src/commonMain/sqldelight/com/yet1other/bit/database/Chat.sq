@@ -32,8 +32,6 @@ CREATE TABLE chat (
 
 CREATE INDEX chat_activity ON chat(last_activity);
 
-CREATE INDEX chat_sections ON chat(archived, pinned, last_activity);
-
 -- Android 10 ships SQLite 3.22: no UPSERT, so insert-or-ignore then update.
 insertPeer:
 INSERT OR IGNORE INTO peer(peer_id, nickname, first_seen, last_seen) VALUES (?, NULL, ?, ?);
