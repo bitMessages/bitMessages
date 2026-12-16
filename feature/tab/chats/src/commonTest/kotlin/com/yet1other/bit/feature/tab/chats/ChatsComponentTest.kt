@@ -24,6 +24,9 @@ import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Output
+import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
+import com.yet1other.bit.feature.tab.chats.page.archive.DefaultArchiveComponentFactory
+import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStoreFactory
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
 import com.yet1other.bit.feature.tab.chats.store.ChatsStoreFactory
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +42,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -55,6 +59,7 @@ class ChatsComponentTest {
     )
     private val pinned = mutableListOf<Pair<Set<ChatId>, Boolean>>()
     private val archived = mutableListOf<Pair<Set<ChatId>, Boolean>>()
+    private val muted = mutableListOf<Pair<Set<ChatId>, Boolean>>()
 
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = chats
@@ -73,7 +78,11 @@ class ChatsComponentTest {
             this@ChatsComponentTest.chats.value =
                 this@ChatsComponentTest.chats.value.map { if (it.id in chats) it.copy(archived = on, pinned = false) else it }
         }
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
+        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) {
+            muted += chats to on
+            this@ChatsComponentTest.chats.value =
+                this@ChatsComponentTest.chats.value.map { if (it.id in chats) it.copy(muted = on) else it }
+        }
     }
 
     private val bluetooth = object : BluetoothAccess {
@@ -110,6 +119,7 @@ class ChatsComponentTest {
         component = ChatsComponentFactory(
             ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, saved),
             networkSheet,
+            DefaultArchiveComponentFactory(ArchiveStoreFactory(DefaultStoreFactory(), repository)),
         )(DefaultComponentContext(lifecycle, backHandler = back)) { outputs += it }
     }
 
@@ -167,5 +177,54 @@ class ChatsComponentTest {
 
         assertNull(selected())
         assertEquals(emptyList(), pinned)
+    }
+
+    private fun archivePage(): ArchiveComponent =
+        assertIs<ChatsComponent.Page.Archive>(component.pageSlot.value.child?.instance).component
+
+    @Test
+    fun theArchivedRowOpensThePageWithTheArchivedChatsAndBackClosesIt() {
+        component.onChatAction(ChatId(2), ChatAction.Archive)
+        assertNull(component.pageSlot.value.child)
+
+        component.onArchivedClicked()
+        val page = archivePage()
+        assertEquals(listOf("BBBB"), page.model.value.rows.map { it.name })
+        assertEquals(setOf(ArchiveComponent.Action.Unarchive, ArchiveComponent.Action.Mute), page.model.value.actions)
+
+        assertTrue(back.back())
+        assertNull(component.pageSlot.value.child)
+
+        component.onArchivedClicked()
+        archivePage().onBackClicked()
+        assertNull(component.pageSlot.value.child)
+    }
+
+    @Test
+    fun aChatOpensFromTheArchivedPageWhichStaysUnderIt() {
+        component.onChatAction(ChatId(2), ChatAction.Archive)
+        component.onArchivedClicked()
+
+        archivePage().onChatClicked(ChatId(2))
+
+        assertEquals(listOf<Output>(Output.OpenChat(ChatId(2))), outputs)
+        archivePage()
+    }
+
+    @Test
+    fun onTheArchivedPageMuteTurnsOnAndOffAndUnarchiveTakesTheChatBack() {
+        component.onChatAction(ChatId(2), ChatAction.Archive)
+        component.onArchivedClicked()
+        val page = archivePage()
+
+        page.onChatAction(ChatId(2), ArchiveComponent.Action.Mute)
+        assertTrue(page.model.value.rows.single().muted)
+        page.onChatAction(ChatId(2), ArchiveComponent.Action.Mute)
+        page.onChatAction(ChatId(2), ArchiveComponent.Action.Unarchive)
+
+        assertEquals(listOf(setOf(ChatId(2)) to true, setOf(ChatId(2)) to false), muted)
+        assertEquals(listOf(setOf(ChatId(2)) to true, setOf(ChatId(2)) to false), archived)
+        assertEquals(emptyList(), page.model.value.rows)
+        assertNull(component.model.value.archived)
     }
 }

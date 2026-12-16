@@ -6,7 +6,6 @@ import com.arkivanov.decompose.router.slot.SlotNavigation
 import com.arkivanov.decompose.router.slot.activate
 import com.arkivanov.decompose.router.slot.childSlot
 import com.arkivanov.decompose.router.slot.dismiss
-import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.essenty.backhandler.BackCallback
@@ -22,6 +21,7 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent.SectionKind
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Sheet
 import com.yet1other.bit.feature.tab.chats.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.mapper.toNetworkSheetModel
+import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
 import com.yet1other.bit.feature.tab.chats.store.ChatsStore
 import com.yet1other.bit.feature.tab.chats.store.ChatsStoreFactory
@@ -39,6 +39,7 @@ internal class DefaultChatsComponent(
     componentContext: ComponentContext,
     storeFactory: ChatsStoreFactory,
     private val networkSheet: NetworkSheetComponent.Factory,
+    private val archive: ArchiveComponent.Factory,
     private val onOutput: (Output) -> Unit,
 ) : ChatsComponent, ComponentContext by componentContext {
 
@@ -46,6 +47,7 @@ internal class DefaultChatsComponent(
     private val store = instanceKeeper.getStore { storeFactory.create() }
     private val zone = TimeZone.currentSystemDefault()
     private val sheetNavigation = SlotNavigation<SheetConfig>()
+    private val pageNavigation = SlotNavigation<PageConfig>()
 
     override val model: Value<ChatsComponent.Model> = store.asValue().map { it.toModel(zone, Clock.System.now()) }
 
@@ -66,8 +68,14 @@ internal class DefaultChatsComponent(
         childFactory = ::sheet,
     )
 
-    /** No archive yet (see ArchiveComponent), so the page never opens. */
-    override val pageSlot: Value<ChildSlot<*, Page>> = MutableValue(ChildSlot<Nothing, Page>())
+    /** The Archived page over the list; back closes it. */
+    override val pageSlot: Value<ChildSlot<*, Page>> = childSlot(
+        source = pageNavigation,
+        serializer = PageConfig.serializer(),
+        key = "page",
+        handleBackButton = true,
+        childFactory = ::page,
+    )
 
     private fun sheet(config: SheetConfig, context: ComponentContext): Sheet =
         when (config) {
@@ -77,6 +85,19 @@ internal class DefaultChatsComponent(
                         // Settings > Network comes with M3; the Model keeps its button hidden until then.
                         NetworkSheetComponent.Output.Close, NetworkSheetComponent.Output.OpenNetworkSettings ->
                             sheetNavigation.dismiss()
+                    }
+                },
+            )
+        }
+
+    private fun page(config: PageConfig, context: ComponentContext): Page =
+        when (config) {
+            PageConfig.Archive -> Page.Archive(
+                archive(context) { output ->
+                    when (output) {
+                        ArchiveComponent.Output.Back -> pageNavigation.dismiss()
+                        // The page stays under the chat, so back from the chat returns to it.
+                        is ArchiveComponent.Output.OpenChat -> onOutput(Output.OpenChat(output.id))
                     }
                 },
             )
@@ -108,7 +129,7 @@ internal class DefaultChatsComponent(
 
     override fun onLiveAreaClicked() = onOutput(Output.OpenLiveArea)
 
-    override fun onArchivedClicked() = Unit
+    override fun onArchivedClicked() = pageNavigation.activate(PageConfig.Archive)
 
     override fun onFabActionClicked(action: FabAction) = Unit
 
@@ -123,13 +144,20 @@ internal class DefaultChatsComponent(
         @Serializable
         data object Network : SheetConfig
     }
+
+    @Serializable
+    private sealed interface PageConfig {
+        @Serializable
+        data object Archive : PageConfig
+    }
 }
 
 @Inject
 internal class ChatsComponentFactory(
     private val storeFactory: ChatsStoreFactory,
     private val networkSheet: NetworkSheetComponent.Factory,
+    private val archive: ArchiveComponent.Factory,
 ) : ChatsComponent.Factory {
     override fun invoke(componentContext: ComponentContext, onOutput: (Output) -> Unit): ChatsComponent =
-        DefaultChatsComponent(componentContext, storeFactory, networkSheet, onOutput)
+        DefaultChatsComponent(componentContext, storeFactory, networkSheet, archive, onOutput)
 }

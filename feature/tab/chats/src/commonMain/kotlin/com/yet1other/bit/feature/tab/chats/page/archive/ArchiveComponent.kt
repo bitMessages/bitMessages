@@ -9,9 +9,8 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent
  * The Archived page over Home: a back button, the title "Archived", the note "A chat comes back to Chats when a new
  * message arrives. Muted chats stay here." and the archived rows (drawn like Home rows).
  *
- * Beyond the code: chats cannot be archived yet (no archive flag on ChatSummary, no archive API on ChatRepository).
- * There is no Default; [ChatsComponent.Model.archived] stays null, so Home never opens this page. The Default comes
- * with archive support (after M2, with pin and mute; see the report). [PreviewArchiveComponent] draws the design.
+ * Home opens it from the Archived row ([ChatsComponent.Model.archived]). The Default offers Unarchive and Mute; Delete
+ * chat comes later. [PreviewArchiveComponent] draws the design.
  */
 interface ArchiveComponent {
     val model: Value<Model>

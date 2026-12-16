@@ -1,0 +1,14 @@
+package com.yet1other.bit.feature.tab.chats.page.archive.mapper
+
+import com.yet1other.bit.feature.tab.chats.mapper.toRow
+import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
+import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStore
+import kotlinx.datetime.TimeZone
+import kotlin.time.Instant
+
+/** What an archived row can do. Delete chat comes later, as on Home. */
+internal val ArchiveActions = setOf(ArchiveComponent.Action.Unarchive, ArchiveComponent.Action.Mute)
+
+/** The archived chats drawn like Home rows, newest activity first. */
+internal fun ArchiveStore.State.toModel(zone: TimeZone, now: Instant): ArchiveComponent.Model =
+    ArchiveComponent.Model(rows = chats.map { it.toRow(zone, now) }, actions = ArchiveActions)
