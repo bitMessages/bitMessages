@@ -48,6 +48,8 @@ Result: **no blocking (GPL-family) code, and nothing named "Bada" exists in the 
 | Decompose / Essenty | `com.arkivanov.decompose:*:3.6.2`, `com.arkivanov.essenty:*:2.7.1` | Apache-2.0 (POM) | Android + iOS | Compatible |
 | MVIKotlin | `com.arkivanov.mvikotlin:*:4.4.0` (incl. timetravel, logging) | Apache-2.0 (POM) | Android + iOS | Compatible |
 | SQLDelight | `app.cash.sqldelight:*:2.4.1` (+ `co.touchlab:sqliter-driver:1.3.3`) | Apache-2.0 (POM) | Android + iOS | Compatible |
+| AboutLibraries | `com.mikepenz:aboutlibraries-core:15.3.0` (shipped: reads the Licenses page's list) + `com.mikepenz.aboutlibraries.plugin` 15.3.0 (build only: writes the list) | Apache-2.0 (POM, mikepenz/AboutLibraries LICENSE) | Android + iOS | Compatible with GPLv3 (added 2026-12-16) |
+| org.json | `org.json:json:20260814` | Public Domain (POM) | No (core:resources host tests only) | Compatible |
 
 ## 2. Copyleft (GPL / LGPL / AGPL / MPL / EPL) dependencies and the App Store permission
 
