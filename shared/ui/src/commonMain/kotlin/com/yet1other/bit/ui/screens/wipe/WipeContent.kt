@@ -79,15 +79,18 @@ import com.yet1other.bit.resources.ic_close
 import com.yet1other.bit.resources.ic_delete_forever
 import com.yet1other.bit.resources.ic_error
 import com.yet1other.bit.resources.wipe_body
+import com.yet1other.bit.resources.wipe_body_keep_saved
 import com.yet1other.bit.resources.wipe_close
 import com.yet1other.bit.resources.wipe_failed_body
 import com.yet1other.bit.resources.wipe_failed_title
 import com.yet1other.bit.resources.wipe_hold
 import com.yet1other.bit.resources.wipe_hold_description
+import com.yet1other.bit.resources.wipe_hold_description_keep_saved
 import com.yet1other.bit.resources.wipe_progress
 import com.yet1other.bit.resources.wipe_progress_left
 import com.yet1other.bit.resources.wipe_screen_title
 import com.yet1other.bit.resources.wipe_title
+import com.yet1other.bit.resources.wipe_title_keep_saved
 import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.FloatingTopBar
 import com.yet1other.bit.ui.common.focusRing
@@ -140,6 +143,7 @@ fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
             )
             WipeMessage(
                 failed = failed,
+                keepsSaved = model.keepsSaved,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
@@ -165,6 +169,7 @@ fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
                     holding = state is State.Holding || erasing,
                     enabled = !erasing,
                     holdMillis = model.holdMillis,
+                    keepsSaved = model.keepsSaved,
                     onHoldStarted = component::onHoldStarted,
                     onHoldReleased = component::onHoldReleased,
                 )
@@ -178,9 +183,13 @@ fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
     }
 }
 
-/** The 64 dp error-container circle, the title (a heading) and the body; after a failed wipe, an assertive alert. */
+/**
+ * The 64 dp error-container circle, the title (a heading) and the body; after a failed wipe, an assertive alert. With
+ * "Also erase Saved messages" off ([keepsSaved]) the ready frame says that Saved messages usually stay and can show who
+ * the user talks to, instead of "Erase everything?" (ADR-052).
+ */
 @Composable
-private fun WipeMessage(failed: Boolean, modifier: Modifier) {
+private fun WipeMessage(failed: Boolean, keepsSaved: Boolean, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Box(
@@ -203,13 +212,25 @@ private fun WipeMessage(failed: Boolean, modifier: Modifier) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                text = stringResource(if (failed) Res.string.wipe_failed_title else Res.string.wipe_title),
+                text = stringResource(
+                    when {
+                        failed -> Res.string.wipe_failed_title
+                        keepsSaved -> Res.string.wipe_title_keep_saved
+                        else -> Res.string.wipe_title
+                    },
+                ),
                 style = MaterialTheme.typography.headlineSmall,
                 color = colors.onSurface,
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                text = stringResource(if (failed) Res.string.wipe_failed_body else Res.string.wipe_body),
+                text = stringResource(
+                    when {
+                        failed -> Res.string.wipe_failed_body
+                        keepsSaved -> Res.string.wipe_body_keep_saved
+                        else -> Res.string.wipe_body
+                    },
+                ),
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.onSurfaceVariant,
             )
@@ -254,13 +275,14 @@ private fun HoldProgress(progress: Float, holdMillis: Long, erasing: Boolean) {
  * hold runs (not under reduce motion). Pointer down starts the hold and up or leaving the button releases it; a
  * keyboard's Space or Enter does the same. A cancelled gesture, a lost focus or the button leaving the composition
  * also releases it, so a hold never outlives the press across a rotation. Screen readers hear "Erase all data. Double tap and hold for 3
- * seconds." and get no click action: the hold is the confirmation.
+ * seconds." (with Saved messages kept, "Erase chats and your identity...") and get no click action: the hold is the confirmation.
  */
 @Composable
 private fun HoldButton(
     holding: Boolean,
     enabled: Boolean,
     holdMillis: Long,
+    keepsSaved: Boolean,
     onHoldStarted: () -> Unit,
     onHoldReleased: () -> Unit,
 ) {
@@ -274,7 +296,11 @@ private fun HoldButton(
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val seconds = (holdMillis / 1000.0).roundToInt()
-    val description = pluralStringResource(Res.plurals.wipe_hold_description, seconds, seconds)
+    val description = pluralStringResource(
+        if (keepsSaved) Res.plurals.wipe_hold_description_keep_saved else Res.plurals.wipe_hold_description,
+        seconds,
+        seconds,
+    )
     val currentEnabled by rememberUpdatedState(enabled)
     val start by rememberUpdatedState(onHoldStarted)
     val release by rememberUpdatedState(onHoldReleased)
@@ -357,9 +383,9 @@ private fun HoldButton(
 }
 
 @Composable
-private fun WipePreview(state: PreviewWipeComponent.State, dark: Boolean) {
+private fun WipePreview(state: PreviewWipeComponent.State, dark: Boolean, keepsSaved: Boolean = false) {
     AppTheme(darkTheme = dark) {
-        WipeContent(remember(state) { PreviewWipeComponent(state) })
+        WipeContent(remember(state, keepsSaved) { PreviewWipeComponent(state, keepsSaved) })
     }
 }
 
@@ -370,6 +396,10 @@ private fun WipeReadyPreview() = WipePreview(PreviewWipeComponent.State.Ready, d
 @Preview
 @Composable
 private fun WipeReadyDarkPreview() = WipePreview(PreviewWipeComponent.State.Ready, dark = true)
+
+@Preview
+@Composable
+private fun WipeKeepsSavedPreview() = WipePreview(PreviewWipeComponent.State.Ready, dark = false, keepsSaved = true)
 
 @Preview
 @Composable

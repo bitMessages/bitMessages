@@ -9,7 +9,8 @@ import com.arkivanov.decompose.value.Value
  * screen directly; there is no wipe without the hold. Close (top bar) and Cancel leave without erasing, except after
  * a failed step: the wipe marker is left then, so the screen stays until a new hold finishes the wipe.
  *
- * Four frames: ready ("Erase everything?", "This erases all chats and your identity. You cannot undo this."),
+ * Four frames: ready ("Erase everything?", "This erases all chats and your identity. You cannot undo this."; with
+ * C10's "Also erase Saved messages" off, [Model.keepsSaved], it says that Saved messages usually stay, ADR-052),
  * holding (the "Hold to erase" button fills over 3 s, progress bar; releasing early erases nothing), error ("Wipe
  * did not finish", "Some data is still on this phone. Hold the button again to retry. If it keeps failing,
  * free up storage or delete the app."), and after the wipe the
@@ -41,6 +42,12 @@ interface WipeComponent {
          * ignored, because the next launch would finish the wipe with no hold over whatever was made after leaving.
          */
         val canLeave: Boolean = true,
+        /**
+         * C10 "Also erase Saved messages" is off: the wipe tries to keep them (ADR-052), so the ready frame says so and
+         * does not ask "Erase everything?". False until the choice is read, when it cannot be read, and on a launch
+         * with no app graph: erase is the default and the fallback. The wipe reads the choice again itself.
+         */
+        val keepsSaved: Boolean = false,
     )
 
     sealed interface State {
