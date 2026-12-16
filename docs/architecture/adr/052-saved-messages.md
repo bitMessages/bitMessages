@@ -1,7 +1,7 @@
 # ADR-052: Saved messages stay on this phone, and what a wipe keeps
 
-Status: Accepted 2026-12-16 (PR 18, merged). The wipe rules below are decided, but not all are in the code yet; see "State of
-the code". Not device-verified.
+Status: Accepted 2026-12-16 (PR 18, merged). The wipe rules are in the code; the separate store and key are not yet, see
+"State of the code". Not device-verified.
 
 ## Context
 Users want notes to themselves and copies of messages that never leave the phone (C16). C10 has a switch, "Also erase Saved
@@ -45,7 +45,8 @@ Rejected:
 - With the switch off, a wipe leaves Saved texts and author labels on the phone. They can show who the user talked to.
   The note in Privacy says so; the wipe screen should too (backlog).
 - Restored notes get the time of the restore, not their own.
-- A kill between the restore and the clear restores twice: a duplicate is better than a loss.
+- The restore happens once per database: the notes, the setting and a mark (`saved_restored` in `setting`) are written in one
+  transaction, so a copy that cannot be cleared is neither restored twice nor overrides a later choice of the user.
 - KSafe keeps values in a DataStore file, which is in iOS backups, encrypted with a key that never leaves the device.
 - The size of the copy is not capped. Files and voice notes are not in Saved messages yet; before they are (M7), this ADR needs
   a rule for them, since they do not fit in a secret store.
@@ -55,5 +56,5 @@ Rejected:
 | Rule | State |
 |---|---|
 | The chat, no path to the mesh | in PR 18 |
-| Wipe rules 2 and 4; Forward reports after storing | review of PR 18, findings 1-3: app engineer, next |
+| Wipe rules 1-5; Forward reports after storing | in the code since the fixes of PR 18's review (`docs/reviews/2026-12-16-saved-wipe-fix.md`) |
 | Own store and key | with `KeyVault.wipeAll()`: protocol engineer. Until then the copy is `saved.keep.v1` in `secrets` |
