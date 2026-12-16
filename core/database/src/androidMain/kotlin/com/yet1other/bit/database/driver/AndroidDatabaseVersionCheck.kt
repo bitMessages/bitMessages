@@ -28,10 +28,12 @@ internal fun readStoredVersion(file: File, read: (path: String) -> Long): Stored
  * writes no locale table and does not checkpoint the WAL on close. The error handler does nothing: the default one
  * deletes a file it finds corrupt.
  */
-private fun readUserVersionReadOnly(path: String): Long =
+internal fun openReadOnly(path: String): SQLiteDatabase =
     SQLiteDatabase.openDatabase(
         path,
         null,
         SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
         DatabaseErrorHandler { },
-    ).use { it.version.toLong() }
+    )
+
+private fun readUserVersionReadOnly(path: String): Long = openReadOnly(path).use { it.version.toLong() }

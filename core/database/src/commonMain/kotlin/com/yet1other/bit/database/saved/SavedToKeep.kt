@@ -1,0 +1,35 @@
+package com.yet1other.bit.database.saved
+
+import com.yet1other.bit.database.AppDatabase
+
+/** The setting "Also erase Saved messages" (C10): erased unless the value is [OFF]. */
+object EraseSavedOnWipe {
+    const val KEY = "saved_erase_on_wipe"
+    const val ON = "on"
+    const val OFF = "off"
+}
+
+/** A Saved message that outlives a wipe: its text and the author's label of a forwarded copy. */
+data class SavedToKeep(val text: String, val from: String?)
+
+/**
+ * What an emergency wipe keeps of Saved messages (ADR-052, wipe rules 3 and 4), oldest first; null when the user did
+ * not choose to keep them. [rows] runs one statement on a read-only connection of the wipe's own to the old database
+ * and returns its columns as text: no graph, no driver, no migration. SQL by hand for that reason; its test runs it on
+ * the real schema.
+ *
+ * Null also for a schema before [FIRST_SCHEMA], which had no Saved messages, and for one this build does not know.
+ * Throws what [rows] throws; the wipe then erases.
+ */
+fun savedToKeep(rows: (sql: String) -> List<List<String?>>): List<SavedToKeep>? {
+    val version = rows("PRAGMA user_version").single().single()?.toLongOrNull()
+    if (version == null || version !in FIRST_SCHEMA..AppDatabase.Schema.version) return null
+    val choice = rows("SELECT value FROM setting WHERE key = '${EraseSavedOnWipe.KEY}'").singleOrNull()?.single()
+    if (choice != EraseSavedOnWipe.OFF) return null
+    return rows(
+        "SELECT m.body, m.sender_name FROM message m JOIN chat c ON c.chat_id = m.chat_id " +
+            "WHERE c.kind = 'SAVED' ORDER BY m.sort_key, m.message_id",
+    ).mapNotNull { (text, from) -> text?.takeIf { it.isNotEmpty() }?.let { SavedToKeep(it, from) } }
+}
+
+private const val FIRST_SCHEMA = 6L

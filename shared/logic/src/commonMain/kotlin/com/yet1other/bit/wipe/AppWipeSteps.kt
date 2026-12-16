@@ -1,5 +1,7 @@
 package com.yet1other.bit.wipe
 
+import com.yet1other.bit.database.saved.SavedToKeep
+import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.vault.SecretStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -17,18 +19,31 @@ internal class AppWipeSteps(
     private val platform: PlatformWipe,
 ) : WipeSteps {
 
+    /**
+     * ADR-052, wipe rules 2 to 4. Whatever an earlier wipe kept goes first, and the step fails if it does not. Then
+     * Saved messages are copied, if the user chose to keep them, from the database file itself: the same for a hold and
+     * for a resume at launch, which has no graph. Without `app.db` this step had finished before an interruption, and
+     * the copy it made is left as it is.
+     */
     override suspend fun stopRuntime() {
         radio.fence()
-        // While the database is still open: Saved messages when the user chose to keep them (ADR draft 052).
-        keep.beforeSeal()
+        val databaseLeft = withContext(Dispatchers.Default) { platform.databaseExists() }
+        if (databaseLeft) keep.clear()
         // Before the files go: the graph that is wiped can no longer start a statement or open a connection.
         database.seal()
+        if (databaseLeft) {
+            keep.copy {
+                database.awaitIdle()
+                platform.savedToKeep()?.map { SavedItem(it.text, it.from) }
+            }
+        }
         platform.stopService()
     }
 
     /**
      * Interim until `KeyVault.wipeAll()` (ADR-005: clearAll on the stores): the identity entry is overwritten with
-     * nothing, which `DefaultKeyVault` reads as Absent. The KSafe store has no other entries today.
+     * nothing, which `DefaultKeyVault` reads as Absent. The store's only other entry is [SavedKeep.ENTRY], which step 1 has
+     * already cleared, or filled for a user who keeps Saved messages (ADR-052).
      */
     override suspend fun eraseKeys() = secrets.put(IDENTITY_ENTRY, "")
 
@@ -53,7 +68,16 @@ internal interface PlatformWipe {
     /** Android: the mesh foreground service. Apple: nothing. */
     fun stopService()
 
-    /** `app.db` and its side files. */
+    /** `app.db` is there: a wipe has not reached the database step yet. */
+    fun databaseExists(): Boolean
+
+    /**
+     * The Saved messages to keep, read from `app.db` over a short-lived connection of its own; null when the user did not
+     * choose to keep them. Blocking; throws when the file cannot be read, and the wipe then keeps nothing.
+     */
+    fun savedToKeep(): List<SavedToKeep>?
+
+    /** `app.db`, then its side files ([databaseExists] decides what a resumed wipe repeats). */
     fun deleteDatabase()
 
     /** Media, partial transfers, avatars and caches. */

@@ -8,6 +8,7 @@ import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Output
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Target
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetKind
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetReach
+import kotlinx.coroutines.CompletableDeferred
 
 /**
  * For Compose previews and UI tests: Nino (checked), Mariam Beridze, Levan (out of range) and Camp B. [photo]: the
@@ -54,7 +55,9 @@ class PreviewForwardComponent(
     }
 
     override fun onSendClicked() {
-        if (checked.isNotEmpty()) onOutput(Output.Sent(all.map { it.chat }.filter { it in checked }))
+        if (checked.isEmpty()) return
+        val result = ForwardResult(chats = checked.size, asked = checked.size, stored = checked.size, toSavedOnly = false)
+        onOutput(Output.Sent(CompletableDeferred(result)))
     }
 
     override fun onDismissed() = onOutput(Output.Dismissed)

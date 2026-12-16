@@ -15,6 +15,7 @@ import com.arkivanov.essenty.lifecycle.subscribe
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
+import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
@@ -38,10 +39,12 @@ import com.yet1other.bit.feature.chat.store.ChatStoreFactory
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import dev.zacsweers.metro.Inject
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
+import com.yet1other.bit.feature.chat.sheet.forward.ForwardResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -99,7 +102,9 @@ internal class DefaultChatComponent(
         childFactory = ::dialog,
     )
 
-    /** "Forwarded to 2 chats" after Send in the Forward sheet. */
+    private val scope = coroutineScope()
+
+    /** How a Forward ended, once ForwardSender knows. */
     private val forwarded = MutableSharedFlow<Notice>(extraBufferCapacity = 1)
 
     /** The store's labels and Forward's result as they happen; nothing is kept for a later collector. */
@@ -179,13 +184,16 @@ internal class DefaultChatComponent(
                 Sheet.Forward(forward(context, chat, config.keys.map(::MessageKey), ::onForwardOutput))
         }
 
-    /** The sending goes on in ForwardSender after the sheet closes; selection ends once it was sent. */
+    /** The sending goes on in ForwardSender, also without this chat, which then has nobody to tell how it ended. */
     private fun onForwardOutput(output: ForwardComponent.Output) {
         sheetNavigation.dismiss()
         if (output !is ForwardComponent.Output.Sent) return
         store.accept(ChatStore.Intent.ClearSelection)
-        forwarded.tryEmit(Notice.Forwarded(output.chats.size, output.toSavedOnly))
+        scope.launch { forwarded.emit(output.result.await().toNotice()) }
     }
+
+    private fun ForwardResult.toNotice(): Notice =
+        if (stored == asked) Notice.Forwarded(chats, toSavedOnly) else Notice.ForwardFailed(some = stored > 0, toSavedOnly)
 
     /** Texts only (handoff task 5), in the chat's list order. */
     private fun openForward(keys: Collection<MessageKey>) {
