@@ -5,12 +5,19 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.pause
 import com.arkivanov.essenty.lifecycle.resume
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.saved.SavedItem
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
+import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -23,11 +30,12 @@ import kotlin.test.assertEquals
 class WipeComponentTest {
 
     private val service = FakeWipeService()
+    private val saved = FakeSavedMessages()
     private val outputs = mutableListOf<WipeComponent.Output>()
     private val lifecycle = LifecycleRegistry()
 
     private fun component() =
-        DefaultWipeComponentFactory(service)(DefaultComponentContext(lifecycle)) { outputs += it }.also { lifecycle.resume() }
+        DefaultWipeComponentFactory(service, saved)(DefaultComponentContext(lifecycle)) { outputs += it }.also { lifecycle.resume() }
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -47,6 +55,38 @@ class WipeComponentTest {
         wipe.onHoldReleased()
         assertEquals(listOf("start", "release"), service.calls)
         assertEquals(WipeComponent.State.Ready, wipe.model.value.state)
+    }
+
+    @Test
+    fun the_ready_frame_says_saved_messages_stay_while_the_switch_is_off() {
+        val wipe = component()
+        assertEquals(false, wipe.model.value.keepsSaved)
+
+        saved.erase.value = false
+        assertEquals(true, wipe.model.value.keepsSaved)
+
+        // The hold and the frames go on as before; the choice stays with them.
+        service.state.value = WipeState.Holding(0.5f)
+        assertEquals(WipeComponent.State.Holding(0.5f), wipe.model.value.state)
+        assertEquals(true, wipe.model.value.keepsSaved)
+
+        saved.erase.value = true
+        assertEquals(false, wipe.model.value.keepsSaved)
+    }
+
+    @Test
+    fun a_choice_that_cannot_be_read_counts_as_erase() {
+        saved.reads = flow { throw IllegalStateException("unreadable") }
+        val wipe = component()
+        assertEquals(false, wipe.model.value.keepsSaved)
+        assertEquals(WipeComponent.State.Ready, wipe.model.value.state)
+    }
+
+    @Test
+    fun without_the_app_graph_the_screen_does_not_say_anything_is_kept() {
+        val wipe = wipeComponentFactory(service)(DefaultComponentContext(lifecycle)) { outputs += it }
+        lifecycle.resume()
+        assertEquals(false, wipe.model.value.keepsSaved)
     }
 
     @Test
@@ -143,5 +183,18 @@ private class FakeWipeService : WipeService {
     override fun holdReleased() {
         calls += "release"
         if (state.value is WipeState.Holding) state.value = WipeState.Idle
+    }
+}
+
+private class FakeSavedMessages : SavedMessagesRepository {
+    val erase = MutableStateFlow(true)
+    var reads: Flow<Boolean> = erase
+
+    override suspend fun chat(): ChatId = error("not used")
+    override val summary: Flow<SavedSummary> = emptyFlow()
+    override suspend fun save(items: List<SavedItem>): Boolean = true
+    override val eraseOnWipe: Flow<Boolean> get() = reads
+    override suspend fun setEraseOnWipe(erase: Boolean) {
+        this.erase.value = erase
     }
 }

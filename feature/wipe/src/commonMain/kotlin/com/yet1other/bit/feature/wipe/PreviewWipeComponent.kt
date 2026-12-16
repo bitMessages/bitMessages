@@ -6,10 +6,12 @@ import com.yet1other.bit.feature.wipe.WipeComponent.Output
 
 /**
  * For Compose previews and UI tests. [state] picks a Wipe-states frame. The hold is timed by `WipeService` in the
- * app, so here pressing shows the drawn holding frame (two thirds) and releasing goes back.
+ * app, so here pressing shows the drawn holding frame (two thirds) and releasing goes back. [keepsSaved] draws the ready
+ * frame with "Also erase Saved messages" off.
  */
 class PreviewWipeComponent(
     state: State = State.Ready,
+    keepsSaved: Boolean = false,
     private val onOutput: (Output) -> Unit = {},
 ) : WipeComponent {
 
@@ -24,6 +26,7 @@ class PreviewWipeComponent(
             state = if (state == State.Holding) HOLDING else resting,
             holdMillis = HOLD_MILLIS,
             canLeave = state != State.Error,
+            keepsSaved = keepsSaved,
         ),
     )
     override val model: Value<WipeComponent.Model> = current
