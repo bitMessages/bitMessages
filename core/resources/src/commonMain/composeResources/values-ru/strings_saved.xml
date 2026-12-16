@@ -1,5 +1,5 @@
 <resources>
-    <!-- C16 Избранное: заметки и копии только на этом телефоне (ADR draft 050). -->
+    <!-- C16 Избранное: заметки и копии только на этом телефоне (ADR draft 051). -->
     <string name="saved_title">Избранное</string>
     <string name="saved_only_here">Только на этом телефоне</string>
     <string name="saved_header_a11y">Избранное. Только на этом телефоне</string>

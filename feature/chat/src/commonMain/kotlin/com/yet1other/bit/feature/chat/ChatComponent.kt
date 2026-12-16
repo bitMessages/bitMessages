@@ -138,7 +138,7 @@ interface ChatComponent {
 
     data class Model(
         /**
-         * Saved messages (C16, ADR draft 050): notes and forwarded copies on this phone only. The header reads
+         * Saved messages (C16, ADR draft 051): notes and forwarded copies on this phone only. The header reads
          * "Saved messages · Only on this phone" with no reach, typing, transport or profile; messages have no
          * status, reactions or reply; the composer says "Note to yourself"; the list opens with "Only on this phone.
          * Nothing here is sent."

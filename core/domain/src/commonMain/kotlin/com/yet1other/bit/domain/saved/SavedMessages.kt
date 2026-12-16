@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
 
 /**
- * Saved messages (C16, ADR draft 050), as in Telegram but only on this phone: notes to yourself and copies of
+ * Saved messages (C16, ADR draft 051), as in Telegram but only on this phone: notes to yourself and copies of
  * messages forwarded here. Nothing in it is ever sent. Its messages, notes and deletes go through
  * [com.yet1other.bit.domain.chat.ChatRepository] with [chat]'s id, whose header says
  * [com.yet1other.bit.domain.chat.ChatHeader.saved].
