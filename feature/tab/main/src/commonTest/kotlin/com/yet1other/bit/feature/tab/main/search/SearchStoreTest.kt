@@ -257,6 +257,16 @@ class SearchStoreTest {
     }
 
     @Test
+    fun anArchivedChatIsFoundToo() {
+        chats.value = chats.value + chat(5, "Giorgi · 77B1", nearby = false, text = null).copy(archived = true, muted = true)
+        dispatcher.scheduler.runCurrent()
+
+        search("giorgi")
+
+        assertEquals(listOf(ChatId(5)), model.results?.chats?.map { it.id })
+    }
+
+    @Test
     fun onChatsSavedMessagesComesFirstInTheWholeList() {
         val chatsSearch = openWithSavedMessages()
 
