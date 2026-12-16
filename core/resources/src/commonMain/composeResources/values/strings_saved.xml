@@ -1,5 +1,5 @@
 <resources>
-    <!-- C16 Saved messages: notes and copies on this phone only (ADR draft 052). Chats row, chat screen, Forward, Privacy. -->
+    <!-- C16 Saved messages: notes and copies on this phone only (ADR-052). Chats row, chat screen, Forward, Privacy. -->
     <string name="saved_title">Saved messages</string>
     <string name="saved_only_here">Only on this phone</string>
     <string name="saved_header_a11y">Saved messages. Only on this phone</string>
@@ -15,6 +15,6 @@
     <string name="saved_wipe_header">Emergency wipe</string>
     <string name="saved_wipe_erase">Also erase Saved messages</string>
     <string name="saved_wipe_erase_on">Erased with all chats</string>
-    <string name="saved_wipe_erase_off">Kept after a wipe</string>
+    <string name="saved_wipe_erase_off">Usually kept after a wipe. Erasing comes first.</string>
     <string name="saved_wipe_note">Chats and your identity are always erased. Forwarded messages in Saved messages can show who you talk to.</string>
 </resources>

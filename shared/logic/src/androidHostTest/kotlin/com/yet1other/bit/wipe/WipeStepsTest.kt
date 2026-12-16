@@ -5,12 +5,14 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.saved.SavedToKeep
+import com.yet1other.bit.database.saved.savedToKeep
 import com.yet1other.bit.di.AppGraph
+import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.saved.SavedItem
-import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
@@ -40,18 +42,21 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.sql.DriverManager
 import java.util.Properties
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,6 +77,11 @@ class WipeStepsTest {
     private val secrets = MapSecretStore()
     private val databases = DatabaseSwitch()
     private val marker = MemoryMarker()
+
+    /** Trouble while a wipe reads the old database, and while it deletes: what a test makes of them. */
+    private var onRead: () -> Unit = {}
+    private var onDelete: () -> Unit = {}
+    private var onFiles: () -> Unit = {}
     private val keep = keep(secrets)
 
     @AfterTest
@@ -111,7 +121,6 @@ class WipeStepsTest {
     @Test
     fun with_the_switch_off_saved_messages_come_back_after_the_wipe_and_the_switch_stays_off() = runTest {
         val before = graph()
-        keep.attach(before.savedMessages, before.chatRepository)
         assertEquals(true, before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null), SavedItem("Meet at the tent", from = "3F2A"))))
         before.savedMessages.setEraseOnWipe(false)
 
@@ -122,7 +131,7 @@ class WipeStepsTest {
 
         databases.next()
         val after = graph()
-        keep.attach(after.savedMessages, after.chatRepository)
+        keep.attach(after.savedMessages)
         val restored = after.chatRepository.messages(after.savedMessages.chat()).first { it.size == 2 }
         assertEquals(listOf("Gate code 4417", "Meet at the tent"), restored.map { it.text })
         assertEquals(listOf(null, "3F2A"), restored.map { it.forwardedFrom })
@@ -134,7 +143,6 @@ class WipeStepsTest {
     @Test
     fun with_the_switch_on_nothing_of_saved_messages_is_kept() = runTest {
         val before = graph()
-        keep.attach(before.savedMessages, before.chatRepository)
         assertEquals(true, before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null))))
 
         val wipe = wipe(keep)
@@ -144,7 +152,7 @@ class WipeStepsTest {
         assertEquals("", secrets.get(SavedKeep.ENTRY))
         databases.next()
         val after = graph()
-        keep.attach(after.savedMessages, after.chatRepository)
+        keep.attach(after.savedMessages)
         assertEquals(emptyList(), after.chatRepository.messages(after.savedMessages.chat()).first().map { it.text })
         assertEquals(true, after.savedMessages.eraseOnWipe.first())
     }
@@ -154,8 +162,8 @@ class WipeStepsTest {
         secrets.put(SavedKeep.ENTRY, OLD_COPY)
         val store = TroubledStore(secrets).also { it.refuse = { true } }
         val keep = keep(store)
-        val before = graph()
-        keep.attach(before.savedMessages, before.chatRepository)
+        // Makes the file.
+        graph().savedMessages.chat()
         val wipe = wipe(keep)
 
         assertEquals(false, withContext(Dispatchers.Default) { wipe.resumeIfMarked() })
@@ -176,7 +184,7 @@ class WipeStepsTest {
         marker.write()
         val graph = graph()
 
-        keep.attach(graph.savedMessages, graph.chatRepository)
+        keep.attach(graph.savedMessages)
 
         withContext(Dispatchers.Default) { delay(300) }
         assertEquals(emptyList(), savedTexts(graph))
@@ -186,7 +194,6 @@ class WipeStepsTest {
     @Test
     fun with_the_switch_on_an_old_copy_is_not_restored() = runTest {
         val before = graph()
-        keep.attach(before.savedMessages, before.chatRepository)
         assertEquals(true, before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null))))
         secrets.put(SavedKeep.ENTRY, OLD_COPY)
 
@@ -196,17 +203,95 @@ class WipeStepsTest {
     }
 
     @Test
-    fun a_choice_that_cannot_be_read_erases_and_an_old_copy_is_not_restored() = runTest {
+    fun killed_after_the_marker_the_resumed_wipe_keeps_the_notes_with_the_switch_off() = runTest {
         val before = graph()
-        val unreadable = object : SavedMessagesRepository by before.savedMessages {
-            override val eraseOnWipe: Flow<Boolean> = flow { error("disk") }
-        }
+        before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null), SavedItem("Meet at the tent", from = "3F2A")))
+        before.savedMessages.setEraseOnWipe(false)
+
+        // The next process: no graph was ever attached to the wipe.
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep(secrets)).resumeIfMarked() })
+
+        assertRestored("Gate code 4417", "Meet at the tent")
+    }
+
+    @Test
+    fun killed_after_the_marker_the_resumed_wipe_erases_the_notes_with_the_switch_on() = runTest {
+        val before = graph()
+        before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null)))
+
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep(secrets)).resumeIfMarked() })
+
+        assertNothingRestored()
+    }
+
+    @Test
+    fun killed_after_the_database_was_deleted_the_resumed_wipe_leaves_the_copy() = runTest {
+        val before = graph()
         before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null)))
         before.savedMessages.setEraseOnWipe(false)
-        val keep = keep(secrets)
-        marker.write()
-        keep.attach(unreadable, before.chatRepository)
+        onFiles = { error("killed") }
+        assertEquals(false, withContext(Dispatchers.Default) { wipe(keep(secrets)).resumeIfMarked() })
+        assertFalse(database.exists())
+
+        onFiles = {}
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep(secrets)).resumeIfMarked() })
+
+        assertRestored("Gate code 4417")
+    }
+
+    @Test
+    fun killed_between_the_database_and_its_side_files_the_resumed_wipe_removes_them_and_leaves_the_copy() = runTest {
+        val before = graph()
+        before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null)))
+        before.savedMessages.setEraseOnWipe(false)
+        onDelete = {
+            File(database.path + "-wal").writeText("left behind")
+            error("killed")
+        }
+        assertEquals(false, withContext(Dispatchers.Default) { wipe(keep(secrets)).resumeIfMarked() })
+
+        onDelete = {}
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep(secrets)).resumeIfMarked() })
+
+        assertFalse(File(database.path + "-wal").exists())
+        assertRestored("Gate code 4417")
+    }
+
+    @Test
+    fun a_database_that_cannot_be_read_does_not_stop_the_wipe() = runTest {
+        database.writeText("not a database, ".repeat(64))
         secrets.put(SavedKeep.ENTRY, OLD_COPY)
+
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep).resumeIfMarked() })
+
+        assertFalse(database.exists())
+        assertNothingRestored()
+    }
+
+    @Test
+    fun a_database_that_does_not_answer_holds_the_wipe_only_for_the_copy_limit() = runTest {
+        val before = graph()
+        before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null)))
+        before.savedMessages.setEraseOnWipe(false)
+        val answer = CountDownLatch(1)
+        onRead = { answer.await(SavedKeep.KEEP_MILLIS * 6, TimeUnit.MILLISECONDS) }
+
+        val finished = withContext(Dispatchers.Default) {
+            withTimeoutOrNull(SavedKeep.KEEP_MILLIS * 4) { wipe(keep).resumeIfMarked() }
+        }
+        answer.countDown()
+
+        assertEquals(true, finished)
+        assertNothingRestored()
+    }
+
+    @Test
+    fun a_choice_that_cannot_be_read_erases_and_an_old_copy_is_not_restored() = runTest {
+        val before = graph()
+        before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null)))
+        before.savedMessages.setEraseOnWipe(false)
+        secrets.put(SavedKeep.ENTRY, OLD_COPY)
+        onRead = { error("disk") }
 
         assertEquals(true, withContext(Dispatchers.Default) { wipe(keep).resumeIfMarked() })
 
@@ -221,7 +306,6 @@ class WipeStepsTest {
         // The value lands and the write still reports a failure, as a commit that fails after its rename could.
         val store = TroubledStore(secrets).also { it.failAfter = { value -> value.isNotEmpty() } }
         val keep = keep(store)
-        keep.attach(before.savedMessages, before.chatRepository)
 
         assertEquals(true, withContext(Dispatchers.Default) { wipe(keep).resumeIfMarked() })
 
@@ -235,7 +319,6 @@ class WipeStepsTest {
         before.savedMessages.setEraseOnWipe(false)
         val store = TroubledStore(secrets).also { it.slow = { value -> value.isNotEmpty() } }
         val keep = keep(store)
-        keep.attach(before.savedMessages, before.chatRepository)
 
         assertEquals(true, withContext(Dispatchers.Default) { wipe(keep).resumeIfMarked() })
         withContext(Dispatchers.Default) { store.idle() }
@@ -264,10 +347,20 @@ class WipeStepsTest {
         assertEquals("", secrets.get(SavedKeep.ENTRY))
         databases.next()
         val after = graph()
-        keep(secrets).attach(after.savedMessages, after.chatRepository)
+        keep(secrets).attach(after.savedMessages)
         withContext(Dispatchers.Default) { delay(300) }
         assertEquals(emptyList(), savedTexts(after))
         assertEquals(true, after.savedMessages.eraseOnWipe.first())
+    }
+
+    /** The launch after the wipe puts [texts] back and switches the setting off again. */
+    private suspend fun assertRestored(vararg texts: String) {
+        databases.next()
+        val after = graph()
+        keep(secrets).attach(after.savedMessages)
+        withContext(Dispatchers.Default) { withTimeout(5_000) { while (secrets.get(SavedKeep.ENTRY) != "") delay(10) } }
+        assertEquals(texts.toList(), savedTexts(after))
+        assertEquals(false, after.savedMessages.eraseOnWipe.first())
     }
 
     private suspend fun savedTexts(graph: WipeTestGraph) =
@@ -280,11 +373,29 @@ class WipeStepsTest {
         keep,
         object : PlatformWipe {
             override fun stopService() = Unit
-            // The same files as deleteAndroidDatabase, which needs an Android Context (core:database tests it).
-            override fun deleteDatabase() {
-                listOf("", "-wal", "-shm", "-journal").forEach { File(database.path + it).delete() }
+            override fun databaseExists() = database.exists()
+            // As androidSavedToKeep, which needs an Android Context: read-only, and the app's own statements.
+            override fun savedToKeep(): List<SavedToKeep>? {
+                onRead()
+                // sqlite-jdbc's open_mode flags: 1 is SQLITE_OPEN_READONLY, without CREATE.
+                val readOnly = Properties().apply { setProperty("open_mode", "1") }
+                return DriverManager.getConnection("jdbc:sqlite:${database.path}", readOnly).use { connection ->
+                    savedToKeep { sql ->
+                        connection.createStatement().use { statement ->
+                            statement.executeQuery(sql).use { rows ->
+                                buildList { while (rows.next()) add(List(rows.metaData.columnCount) { rows.getString(it + 1) }) }
+                            }
+                        }
+                    }
+                }
             }
-            override fun deleteFiles() = Unit
+            // The same files as deleteAndroidDatabase (core:database tests it), in the same order.
+            override fun deleteDatabase() {
+                database.delete()
+                onDelete()
+                listOf("-wal", "-shm", "-journal").forEach { File(database.path + it).delete() }
+            }
+            override fun deleteFiles() = onFiles()
             override fun clearSystemTraces() = Unit
         },
     )
@@ -301,6 +412,7 @@ class WipeStepsTest {
 
 @DependencyGraph(AppScope::class)
 internal interface WipeTestGraph : AppGraph {
+    val chatRepository: ChatRepository
     val settingsRepository: SettingsRepository
 
     @Provides

@@ -112,7 +112,7 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
         database = databases.current(nativeDatabaseDriverFactory()),
         secrets = secrets,
         wipe = wipe,
-    ).also { keep.attach(it.savedMessages, it.chatRepository) }
+    ).also { keep.attach(it.savedMessages) }
 
     /** A root with a lifecycle of its own that follows the app's, so a wipe can destroy it alone. */
     private fun newRoot(): RootComponent {

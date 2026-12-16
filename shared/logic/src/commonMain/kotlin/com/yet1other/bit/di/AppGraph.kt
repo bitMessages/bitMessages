@@ -1,6 +1,5 @@
 package com.yet1other.bit.di
 
-import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.feature.root.RootComponent
@@ -21,11 +20,8 @@ interface AppGraph {
      */
     val identityRepository: IdentityRepository
 
-    /** Saved messages: a wipe keeps them when the user switched "Also erase Saved messages" off (SavedKeep). */
+    /** Where SavedKeep puts back the Saved messages that a wipe kept. */
     val savedMessages: SavedMessagesRepository
-
-    /** What SavedKeep reads Saved messages through before a wipe. */
-    val chatRepository: ChatRepository
 
     /** The mode of the mesh: the Android foreground service follows it. */
     val meshRuntime: MeshRuntime

@@ -1,13 +1,12 @@
 package com.yet1other.bit.wipe
 
-import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.vault.SecretStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.Volatile
@@ -38,17 +37,11 @@ internal class SavedKeep(
     private val wipePending: () -> Boolean,
 ) {
 
-    private class Source(val saved: SavedMessagesRepository, val chats: ChatRepository)
-
-    @Volatile
-    private var source: Source? = null
-
     @Volatile
     private var restoring: Job? = null
 
-    /** The graph built now: what the next wipe keeps, and where a copy kept by the last wipe goes back. */
-    fun attach(saved: SavedMessagesRepository, chats: ChatRepository) {
-        source = Source(saved, chats)
+    /** The graph built now: where a copy kept by the last wipe goes back. */
+    fun attach(saved: SavedMessagesRepository) {
         // After a wipe that failed the entry may be what it could not clear, not what the user chose to keep.
         if (!wipePending()) restoring = scope.launch { restore(saved) }
     }
@@ -59,17 +52,14 @@ internal class SavedKeep(
         secrets.put(ENTRY, "")
     }
 
-    /** After [clear], before the database seal. Throws only when a copy that failed could not be cleared again. */
-    suspend fun copy() {
-        // The graph that is wiped is cut off from the next database: it is never read again.
-        val now = source ?: return
-        source = null
+    /**
+     * After [clear]. [read] gives what the user chose to keep, null for nothing; it may block, and one that is too slow
+     * is left behind. Throws only when a copy that failed could not be cleared again.
+     */
+    suspend fun copy(read: suspend () -> List<SavedItem>?) {
         val finished = try {
             withTimeoutOrNull(KEEP_MILLIS) {
-                if (!now.saved.eraseOnWipe.first()) {
-                    val messages = now.chats.messages(now.saved.chat()).first()
-                    secrets.put(ENTRY, encode(messages.filter { it.text.isNotEmpty() }.map { SavedItem(it.text, it.forwardedFrom) }))
-                }
+                scope.async { read() }.await()?.let { secrets.put(ENTRY, encode(it)) }
                 true
             } ?: false
         } catch (e: CancellationException) {

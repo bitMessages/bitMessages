@@ -5,6 +5,7 @@ import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.SavedMessages
+import com.yet1other.bit.database.saved.EraseSavedOnWipe
 import com.yet1other.bit.database.saved.NewSaved
 import com.yet1other.bit.database.saved.SavedDao
 import com.yet1other.bit.database.setting.SettingDao
@@ -61,9 +62,10 @@ internal class DefaultSavedMessagesRepository(
         return true
     }
 
-    override val eraseOnWipe: Flow<Boolean> get() = settings.value(ERASE_ON_WIPE).map { it != OFF }
+    override val eraseOnWipe: Flow<Boolean> get() = settings.value(EraseSavedOnWipe.KEY).map { it != EraseSavedOnWipe.OFF }
 
-    override suspend fun setEraseOnWipe(erase: Boolean) = settings.put(ERASE_ON_WIPE, if (erase) ON else OFF)
+    override suspend fun setEraseOnWipe(erase: Boolean) =
+        settings.put(EraseSavedOnWipe.KEY, if (erase) EraseSavedOnWipe.ON else EraseSavedOnWipe.OFF)
 
     suspend fun isSaved(chat: ChatId): Boolean = saved.isSavedChat(chat.value)
 
@@ -87,9 +89,6 @@ internal class DefaultSavedMessagesRepository(
     private companion object {
         /** As a message id (16 B): the `message` table's key is shared by every chat. */
         const val ID_SIZE = 16
-        const val ERASE_ON_WIPE = "saved_erase_on_wipe"
-        const val ON = "on"
-        const val OFF = "off"
     }
 }
 

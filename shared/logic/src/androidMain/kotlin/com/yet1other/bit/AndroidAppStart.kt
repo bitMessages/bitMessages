@@ -31,6 +31,6 @@ fun startAndroidApp(
             database = wipe.database.current(androidDatabaseDriverFactory(context)),
             secrets = wipe.secrets,
             wipe = wipe.service,
-        ).also { wipe.keep.attach(it.savedMessages, it.chatRepository) }
+        ).also { wipe.keep.attach(it.savedMessages) }
     }
 }
