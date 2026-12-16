@@ -37,7 +37,7 @@ internal class DefaultSavedMessagesRepository(
     private val settings: SettingDao,
     private val wall: WallClock,
     private val random: RandomBytes,
-) : SavedMessagesRepository {
+) : SavedMessagesRepository, SavedRestore {
 
     override suspend fun chat(): ChatId = ChatId(saved.ensureChat(wall.nowEpochMs()))
 
@@ -56,11 +56,16 @@ internal class DefaultSavedMessagesRepository(
 
     /** A blank or too long text is left out and the others are stored; false when any was left out. */
     override suspend fun save(items: List<SavedItem>): Boolean {
-        val texts = items.mapNotNull { item -> MessageText.normalize(item.text)?.let { it to item.from } }
-        if (texts.isEmpty()) return items.isEmpty()
+        val rows = rows(items)
+        if (rows.isNotEmpty()) saved.insert(rows)
+        return rows.size == items.size
+    }
+
+    override suspend fun restoreOnce(items: List<SavedItem>) = saved.restoreOnce(rows(items), wall.nowEpochMs())
+
+    private fun rows(items: List<SavedItem>): List<NewSaved> {
         val now = wall.nowEpochMs()
-        saved.insert(texts.map { (text, from) -> NewSaved(newId(), text, now, from) })
-        return texts.size == items.size
+        return items.mapNotNull { item -> MessageText.normalize(item.text)?.let { NewSaved(newId(), it, now, item.from) } }
     }
 
     override val eraseOnWipe: Flow<Boolean> get() = settings.value(EraseSavedOnWipe.KEY).map { it != EraseSavedOnWipe.OFF }

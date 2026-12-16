@@ -140,6 +140,8 @@ private class FakeSavedDao : SavedDao {
         }
     }
 
+    override suspend fun restoreOnce(rows: List<NewSaved>, nowMs: Long) = insert(rows)
+
     override suspend fun delete(messageIds: List<ByteArray>): Int {
         val before = rows.value.size
         rows.value = rows.value.filterNot { row -> messageIds.any { it.contentEquals(row.message_id) } }

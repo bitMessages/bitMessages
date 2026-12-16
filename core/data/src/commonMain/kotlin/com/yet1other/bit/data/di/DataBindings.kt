@@ -7,6 +7,7 @@ import com.yet1other.bit.data.live.LiveRecording
 import com.yet1other.bit.data.live.LiveSource
 import com.yet1other.bit.data.live.MeshLiveSource
 import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
+import com.yet1other.bit.data.saved.SavedRestore
 import com.yet1other.bit.data.settings.DefaultSettingsRepository
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.identity.IdentityRepository
@@ -42,4 +43,7 @@ abstract class DataBindings {
 
     @Binds
     internal abstract val DefaultSavedMessagesRepository.bindSavedMessagesRepository: SavedMessagesRepository
+
+    @Binds
+    internal abstract val DefaultSavedMessagesRepository.bindSavedRestore: SavedRestore
 }

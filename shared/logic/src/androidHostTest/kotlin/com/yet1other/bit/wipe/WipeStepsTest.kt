@@ -17,6 +17,7 @@ import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.saved.SavedItem
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
@@ -142,7 +143,7 @@ class WipeStepsTest {
 
         databases.next()
         val after = graph()
-        keep.attach(after.savedMessages)
+        keep.attach(after.savedRestore)
         val restored = after.chatRepository.messages(after.savedMessages.chat()).first { it.size == 2 }
         assertEquals(listOf("Gate code 4417", "Meet at the tent"), restored.map { it.text })
         assertEquals(listOf(null, "3F2A"), restored.map { it.forwardedFrom })
@@ -163,7 +164,7 @@ class WipeStepsTest {
         assertEquals("", secrets.get(SavedKeep.ENTRY))
         databases.next()
         val after = graph()
-        keep.attach(after.savedMessages)
+        keep.attach(after.savedRestore)
         assertEquals(emptyList(), after.chatRepository.messages(after.savedMessages.chat()).first().map { it.text })
         assertEquals(true, after.savedMessages.eraseOnWipe.first())
     }
@@ -195,7 +196,7 @@ class WipeStepsTest {
         marker.write()
         val graph = graph()
 
-        keep.attach(graph.savedMessages)
+        keep.attach(graph.savedRestore)
 
         withContext(Dispatchers.Default) { delay(300) }
         assertEquals(emptyList(), savedTexts(graph))
@@ -287,7 +288,7 @@ class WipeStepsTest {
         RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
         databases,
         check = { DatabaseVersionCheck.CanOpen },
-        createGraph = { graph().also { it.savedMessages } },
+        createGraph = { graph().also { it.savedRestore } },
     )
 
     @Test
@@ -386,6 +387,40 @@ class WipeStepsTest {
     }
 
     @Test
+    fun a_restore_that_cannot_clear_the_entry_runs_once_and_the_users_later_choice_stays() = runTest {
+        secrets.put(SavedKeep.ENTRY, OLD_COPY)
+        val refused = CompletableDeferred<Unit>()
+        val store = TroubledStore(secrets).also { it.refuse = { refused.complete(Unit) } }
+        val graph = graph()
+        keep(store).attach(graph.savedRestore)
+        refused.await()
+        assertEquals(listOf("Old note"), savedTexts(graph))
+        assertEquals(false, graph.savedMessages.eraseOnWipe.first())
+        assertEquals(OLD_COPY, secrets.get(SavedKeep.ENTRY))
+
+        graph.savedMessages.setEraseOnWipe(true)
+        // The next launch, over the same database and with a store that works again.
+        keep(secrets).attach(graph().savedRestore)
+        withContext(Dispatchers.Default) { withTimeout(5_000) { while (secrets.get(SavedKeep.ENTRY) != "") delay(10) } }
+
+        assertEquals(listOf("Old note"), savedTexts(graph))
+        assertEquals(true, graph.savedMessages.eraseOnWipe.first())
+    }
+
+    @Test
+    fun a_choice_made_before_a_late_restore_stays() = runTest {
+        secrets.put(SavedKeep.ENTRY, OLD_COPY)
+        val graph = graph()
+        graph.savedMessages.setEraseOnWipe(true)
+
+        keep(secrets).attach(graph.savedRestore)
+        withContext(Dispatchers.Default) { withTimeout(5_000) { while (secrets.get(SavedKeep.ENTRY) != "") delay(10) } }
+
+        assertEquals(listOf("Old note"), savedTexts(graph))
+        assertEquals(true, graph.savedMessages.eraseOnWipe.first())
+    }
+
+    @Test
     fun the_kept_entry_round_trips_any_text() {
         val items = listOf(SavedItem("line one\nline two\ttab", from = null), SavedItem("Привет 👋", from = "-"))
         assertEquals(items, SavedKeep.decode(SavedKeep.encode(items)))
@@ -405,7 +440,7 @@ class WipeStepsTest {
         assertEquals("", secrets.get(SavedKeep.ENTRY))
         databases.next()
         val after = graph()
-        keep(secrets).attach(after.savedMessages)
+        keep(secrets).attach(after.savedRestore)
         withContext(Dispatchers.Default) { delay(300) }
         assertEquals(emptyList(), savedTexts(after))
         assertEquals(true, after.savedMessages.eraseOnWipe.first())
@@ -415,7 +450,7 @@ class WipeStepsTest {
     private suspend fun assertRestored(vararg texts: String) {
         databases.next()
         val after = graph()
-        keep(secrets).attach(after.savedMessages)
+        keep(secrets).attach(after.savedRestore)
         withContext(Dispatchers.Default) { withTimeout(5_000) { while (secrets.get(SavedKeep.ENTRY) != "") delay(10) } }
         assertEquals(texts.toList(), savedTexts(after))
         assertEquals(false, after.savedMessages.eraseOnWipe.first())
@@ -471,6 +506,7 @@ class WipeStepsTest {
 @DependencyGraph(AppScope::class)
 internal interface WipeTestGraph : AppGraph {
     val chatRepository: ChatRepository
+    val savedMessages: SavedMessagesRepository
     val settingsRepository: SettingsRepository
 
     @Provides

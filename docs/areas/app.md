@@ -20,10 +20,12 @@
 - 2026-12-16: Wipe step 1 (ADR-052): SavedKeep.clear() may fail the step, SavedKeep.copy() never holds it past 1.5 s. A hold and a resume take the same path: the choice and the notes are read from app.db read-only (core:database savedToKeep, SQL by hand, schemas 6 to the current one), never through a graph. A schema change that touches chat, message or setting must keep SavedToKeepTest green.
 - 2026-12-16: app.db missing means step 1 had finished. So the database step deletes app.db first and stops if it cannot: side files without it are harmless, app.db without its WAL could show an older choice.
 - 2026-12-16: Kept Saved messages are not put back while the wipe marker exists (SavedKeep.wipePending): after a failed clear the entry is data to erase.
+- 2026-12-16: The restore of kept Saved messages runs once per database: SavedDao.restoreOnce writes the rows, the switch and the setting row saved_restored in one transaction. While the entry cannot be emptied, later launches only retry that. A choice the user already made is never changed.
 - 2026-12-16: Forward: Output.Sent carries a Deferred of ForwardSender's result. The sheet closes at once, the chat shows the notice when the texts are stored; a chat that is gone shows none.
 - 2026-12-16: A launch decides in this order (AppStart.kt, launchApp, both platforms): resumed wipe, database version, graph. A resumed wipe that fails gives AppStart.WipeUnfinished: C11 alone from wipeComponentFactory(service), no graph, so the gate stays sealed and no new app.db can appear (its absence protects the kept copy). Do not read app.graph outside AppStart.Ready.
 
 ## Pitfalls
+- 2026-12-16: Start a SQLDelight transaction that will write with a write. One that starts with a read gets SQLITE_BUSY at its first write, with no wait, when another connection writes (seen on JDBC: the restore of Saved messages was lost until the next launch).
 - 2026-12-16: KSafe writes go through one queue: a cancelled or timed-out put can still land. To undo it, put again and wait; the second write is queued after it.
 - 2026-12-11: A zsh heredoc wrote raw invisible bidi characters into Kotlin sources; spell them as \uXXXX escapes and scan for them.
 - 2026-12-11: A repository with an endless delay loop on an injected test dispatcher hangs runTest when a test fails before it is cancelled: close it in finally (DefaultLiveRepositoryTest.liveTest closes every repository made). runTest(timeout) does NOT save you: runTest's final advanceUntilIdle runs the foreign loop forever in virtual time (checked: 10 min hang).

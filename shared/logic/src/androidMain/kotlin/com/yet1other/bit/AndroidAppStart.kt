@@ -30,6 +30,6 @@ fun startAndroidApp(
             database = wipe.database.current(androidDatabaseDriverFactory(context)),
             secrets = wipe.secrets,
             wipe = wipe.service,
-        ).also { wipe.keep.attach(it.savedMessages) }
+        ).also { wipe.keep.attach(it.savedRestore) }
     }
 }

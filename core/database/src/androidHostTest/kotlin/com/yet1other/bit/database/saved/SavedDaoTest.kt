@@ -59,6 +59,20 @@ class SavedDaoTest {
     }
 
     @Test
+    fun aRestoreRunsOncePerDatabaseAndNeverChangesAChoice() = runTest {
+        val saved = dao()
+        fun choice() = database.settingQueries.valueOf(EraseSavedOnWipe.KEY).executeAsOneOrNull()
+        saved.restoreOnce(listOf(NewSaved(id(1), "kept", atMs = 10, from = "3F2A")), nowMs = 10)
+        assertEquals(EraseSavedOnWipe.OFF, choice())
+
+        database.settingQueries.put(EraseSavedOnWipe.KEY, EraseSavedOnWipe.ON)
+        saved.restoreOnce(listOf(NewSaved(id(2), "kept", atMs = 20, from = "3F2A")), nowMs = 20)
+
+        assertEquals(listOf("kept"), saved.messages().first().map { it.body })
+        assertEquals(EraseSavedOnWipe.ON, choice())
+    }
+
+    @Test
     fun savedRowsNeverReachTheMeshQueriesNorMoveTheOwnSequence() = runTest {
         val dispatchers = dispatchers()
         val chats = DefaultChatDao(database, dispatchers)

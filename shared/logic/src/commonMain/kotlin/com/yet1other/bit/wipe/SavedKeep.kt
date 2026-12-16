@@ -1,7 +1,7 @@
 package com.yet1other.bit.wipe
 
+import com.yet1other.bit.data.saved.SavedRestore
 import com.yet1other.bit.domain.saved.SavedItem
-import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.vault.SecretStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -41,7 +41,7 @@ internal class SavedKeep(
     private var restoring: Job? = null
 
     /** The graph built now: where a copy kept by the last wipe goes back. */
-    fun attach(saved: SavedMessagesRepository) {
+    fun attach(saved: SavedRestore) {
         // After a wipe that failed the entry may be what it could not clear, not what the user chose to keep.
         if (!wipePending()) restoring = scope.launch { restore(saved) }
     }
@@ -71,16 +71,12 @@ internal class SavedKeep(
         if (!finished) clear()
     }
 
-    private suspend fun restore(saved: SavedMessagesRepository) {
+    private suspend fun restore(saved: SavedRestore) {
         try {
             val kept = secrets.get(ENTRY)?.takeIf { it.isNotEmpty() } ?: return
-            val items = decode(kept)
-            // Saved first, the entry emptied last: a kill in between saves twice rather than loses the notes.
-            if (items != null) {
-                // False: a text can never be stored, and the others were. Trying again would only save them twice.
-                saved.save(items)
-                saved.setEraseOnWipe(false)
-            }
+            // Stored first, the entry emptied last, so a kill in between loses nothing. The database remembers that it
+            // was done: when the entry stays, the next launch only empties it, whatever the user has changed since.
+            decode(kept)?.let { saved.restoreOnce(it) }
             secrets.put(ENTRY, "")
         } catch (e: CancellationException) {
             throw e

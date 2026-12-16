@@ -1,7 +1,7 @@
 package com.yet1other.bit.di
 
+import com.yet1other.bit.data.saved.SavedRestore
 import com.yet1other.bit.domain.identity.IdentityRepository
-import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.Messaging
@@ -21,7 +21,7 @@ interface AppGraph {
     val identityRepository: IdentityRepository
 
     /** Where SavedKeep puts back the Saved messages that a wipe kept. */
-    val savedMessages: SavedMessagesRepository
+    val savedRestore: SavedRestore
 
     /** The mode of the mesh: the Android foreground service follows it. */
     val meshRuntime: MeshRuntime
