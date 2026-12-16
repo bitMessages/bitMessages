@@ -68,7 +68,7 @@ class DefaultMeshRouter(
     /** The protocol side's announce decision (ADR-033 §3); null = every broadcast is dropped unverified. */
     private val gate: AnnounceGate? = null,
     /** The dedup set of signed broadcasts; tests pass a small one. */
-    private val broadcastSeen: BroadcastSeenSet = BroadcastSeenSet(),
+    private val broadcastSeen: BroadcastSeenSet = BroadcastSeenSet(oldestAcceptedMs = { wall.nowEpochMs() - MAX_SKEW_MS }),
     relayLimits: RelayLimits = RelayLimits(),
 ) : MeshRouter {
 
@@ -141,7 +141,7 @@ class DefaultMeshRouter(
                 val now = ready.values.mapTo(HashSet()) { it.neighborHint }
                 val left = before - now
                 announced.refresh(clock.nowMs(), ::inRange, wasInRange = left)
-                broadcastSeen.leftRange(left.filterTo(HashSet()) { !inRange(it) })
+                broadcastSeen.leftRange(left.filterTo(HashSet()) { !hasOwnPool(it) })
                 before = now
                 lastAnswer.keys.retainAll(ready.keys)
                 relay.onLinks(ready.values)
@@ -151,7 +151,14 @@ class DefaultMeshRouter(
         scope.launch { links.announceRequests.collect { onAnnounceRequest(it) } }
     }
 
-    /** ADR-033 §4: a Ready link to the peer, or a session with it. */
+    /**
+     * Whose broadcasts go to the in-range pool of the seen-set: a Ready link, or a peer the user knows. A session alone
+     * does not count: over relays a throwaway identity gets one with a single handshake.
+     */
+    private fun hasOwnPool(peer: PeerId): Boolean =
+        links.links.value.values.any { it.neighborHint == peer } || isKnownPeer(peer)
+
+    /** ADR-033 §4, for the announce cache: a Ready link to the peer, or a session with it. */
     private fun inRange(peer: PeerId): Boolean =
         links.links.value.values.any { it.neighborHint == peer } || gate?.hasSession(peer) == true
 
@@ -363,7 +370,7 @@ class DefaultMeshRouter(
             count { copy(evictedReplayDrops = evictedReplayDrops + 1) }
             return
         }
-        val near = inRange(packet.sender)
+        val near = hasOwnPool(packet.sender)
         if (!broadcastSeen.canMakeRoom(packet.sender, near, now, ::isKnownPeer)) {
             // No room and nobody to evict, or this sender used its budget: refused. The eviction itself waits until
             // the packet verified ([admit]), so a forged packet evicts nobody.
@@ -429,7 +436,7 @@ class DefaultMeshRouter(
             return count { copy(badSignatureDrops = badSignatureDrops + 1) }
         }
         // Pinned here when the sender is in range now; the full re-evaluation runs on link changes only (review R7).
-        announced.put(packet.sender, announce, near, now, ::inRange)
+        announced.put(packet.sender, announce, inRange(packet.sender), now, ::inRange)
         deliver(packet, now, near, ReceivedBroadcast.AnnounceReceived(packet.sender, packet.packetId, packet.hops, ingress, packet.timestampMs, announce))
         // ADR-033 §6: live messages held for this sender are checked with the key just accepted.
         val waiting = held.remove(packet.sender) ?: return
@@ -437,7 +444,7 @@ class DefaultMeshRouter(
         for (h in waiting) {
             // The range now, once per held packet: the emit before it (the announce's, or the previous held
             // packet's) can suspend, and the sender's last link can go meanwhile (review 1.2, T3).
-            val nearNow = inRange(packet.sender)
+            val nearNow = hasOwnPool(packet.sender)
             if (broadcastSeen.contains(h.packet.sender, h.packet.packetId, now)) {
                 count { copy(broadcastDedupDrops = broadcastDedupDrops + 1) }
             } else if (broadcastSeen.evictedReplay(h.packet.sender, h.packet.timestampMs, now)) {

@@ -193,7 +193,7 @@ data class MeshCounters(
      */
     val broadcastBudgetDrops: Long = 0,
     /**
-     * The same for senders in range (a Ready link or a session), who have their own pool (review 1.2, R2). Above zero
+     * The same for senders in range (a Ready link, or a peer the user knows), who have their own pool (review 1.2, R2). Above zero
      * only if a neighbour itself floods past its 1 024 budget, or 16 senders in range at the same time fill their pool:
      * the entries of a sender whose link went move to the shared pool (review 1.2, S2).
      */
