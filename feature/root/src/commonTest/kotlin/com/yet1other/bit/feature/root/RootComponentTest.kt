@@ -11,6 +11,7 @@ import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.identity.MyIdentity
 import com.yet1other.bit.domain.settings.AboutInfo
+import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
@@ -61,6 +62,10 @@ class RootComponentTest {
         override val typingIndicator = MutableStateFlow(true)
         override suspend fun setTypingIndicator(on: Boolean) {
             typingIndicator.value = on
+        }
+        override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
+        override suspend fun setLiveHistory(history: LiveHistory) {
+            liveHistory.value = history
         }
         override val about = AboutInfo("1.0", 1)
     }

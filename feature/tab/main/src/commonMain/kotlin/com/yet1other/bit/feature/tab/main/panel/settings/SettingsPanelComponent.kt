@@ -7,6 +7,7 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.feature.tab.settings.page.about.AboutComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
+import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 
 /**
@@ -24,11 +25,12 @@ interface SettingsPanelComponent : BackHandlerOwner {
 
     /**
      * The open subpage; [page] lets the list mark it when both are shown. Only pages with a Default are here: the
-     * Notifications, Network and Chats and media pages (contract and Preview in feature:tab:settings) join
-     * with their milestones, each as one more [SettingsComponent.Page] and one more class.
+     * Notifications and Network pages (contract and Preview in feature:tab:settings) join with their milestones,
+     * each as one more [SettingsComponent.Page] and one more class.
      */
     sealed class Details(val page: SettingsComponent.Page) {
         class Privacy(val component: PrivacyComponent) : Details(SettingsComponent.Page.Privacy)
+        class ChatsAndMedia(val component: ChatsAndMediaComponent) : Details(SettingsComponent.Page.ChatsAndMedia)
         class About(val component: AboutComponent) : Details(SettingsComponent.Page.About)
     }
 

@@ -14,6 +14,7 @@ import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.settings.AboutInfo
+import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.messaging.DeleteMessagesResult
@@ -109,6 +110,10 @@ class ChatRepositoryPrivacyTest {
         override val typingIndicator = MutableStateFlow(true)
         override suspend fun setTypingIndicator(on: Boolean) {
             typingIndicator.value = on
+        }
+        override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
+        override suspend fun setLiveHistory(history: LiveHistory) {
+            liveHistory.value = history
         }
         override val about = AboutInfo(version = "test", protocolVersion = 1)
     }

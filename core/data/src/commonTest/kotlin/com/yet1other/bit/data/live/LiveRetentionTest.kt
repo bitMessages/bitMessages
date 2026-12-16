@@ -2,6 +2,7 @@ package com.yet1other.bit.data.live
 
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
+import com.yet1other.bit.domain.settings.LiveHistory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -81,5 +82,18 @@ class LiveRetentionTest {
 
         assertEquals(listOf("text 1"), bodies())
         assertEquals(LiveHistory.OneDay, retention.history.first())
+    }
+
+    @Test
+    fun switchingToClearOnLeaveKeepsTheHistoryUntilTheNextArea() = runTest {
+        retention.setHistory(LiveHistory.OneDay)
+        insert(1, 1)
+        retention.markLeft(0)
+
+        retention.setHistory(LiveHistory.ClearOnLeave)
+        assertEquals(listOf("text 1"), bodies(), "the switch itself deletes nothing")
+
+        retention.onAreaEntered(nowMs = LiveRetention.CLEAR_AFTER_OUT_MS + 1)
+        assertEquals(emptyList(), bodies(), "the next entry after a while out clears it")
     }
 }

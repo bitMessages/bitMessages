@@ -28,7 +28,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.serialization.Serializable
 
 /**
- * The identity card, Privacy and security, Appearance and About. The rows and the photo sheet the Model leaves out are never
+ * The identity card, Privacy and security, Chats and media, Appearance and About. The rows and the photo sheet the Model leaves out are never
  * clicked, so their intents do nothing here.
  */
 internal class DefaultSettingsComponent(
@@ -88,7 +88,7 @@ internal class DefaultSettingsComponent(
 
     override fun onNetworkClicked() = Unit
 
-    override fun onChatsAndMediaClicked() = Unit
+    override fun onChatsAndMediaClicked() = onOutput(Output.OpenPage(Page.ChatsAndMedia))
 
     override fun onAppearanceClicked() = dialogNavigation.activate(DialogConfig.Theme)
 
