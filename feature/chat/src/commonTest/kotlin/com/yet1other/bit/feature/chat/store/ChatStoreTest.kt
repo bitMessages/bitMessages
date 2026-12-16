@@ -75,6 +75,9 @@ class ChatStoreTest {
             typingSent += typing
             typingInFlight--
         }
+        override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+        override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+        override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean {
             deleted += keys to forEveryone
             return true

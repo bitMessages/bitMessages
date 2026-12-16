@@ -35,6 +35,18 @@ interface ChatRepository {
 
     /** Your composer in [chat] has text, or was cleared. Cheap to call on every change; the peer sees "typing". */
     suspend fun setTyping(chat: ChatId, typing: Boolean)
+
+    /** Pins or unpins private chats (C2). An archived chat is not pinned. Committed when this returns. */
+    suspend fun setPinned(chats: Set<ChatId>, on: Boolean)
+
+    /**
+     * Archives (and unpins) or unarchives private chats. An archived chat comes back by itself when its peer sends a
+     * new message, unless it is muted, and when you send in it.
+     */
+    suspend fun setArchived(chats: Set<ChatId>, on: Boolean)
+
+    /** Mutes or unmutes private chats. */
+    suspend fun setMuted(chats: Set<ChatId>, on: Boolean)
 }
 
 sealed interface SendResult {

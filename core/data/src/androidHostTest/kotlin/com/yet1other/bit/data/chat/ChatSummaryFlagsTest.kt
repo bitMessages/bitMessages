@@ -1,0 +1,25 @@
+package com.yet1other.bit.data.chat
+
+import com.yet1other.bit.database.ChatSummaries
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class ChatSummaryFlagsTest {
+
+    private fun row(pinned: Long, archived: Long, muted: Long) = ChatSummaries(
+        chat_id = 1, peer_id = null, last_activity = 10, pinned = pinned, archived = archived, muted = muted,
+        last_body = null, last_mine = false, last_status = null, last_at = null,
+    )
+
+    @Test
+    fun theThreeFlagsReachTheHomeRow() {
+        val plain = row(0, 0, 0).toDomain(emptySet())
+        assertEquals(listOf(false, false, false), listOf(plain.pinned, plain.archived, plain.muted))
+
+        val pinned = row(1, 0, 1).toDomain(emptySet())
+        assertEquals(listOf(true, false, true), listOf(pinned.pinned, pinned.archived, pinned.muted))
+
+        val archived = row(0, 1, 0).toDomain(emptySet())
+        assertEquals(listOf(false, true, false), listOf(archived.pinned, archived.archived, archived.muted))
+    }
+}
