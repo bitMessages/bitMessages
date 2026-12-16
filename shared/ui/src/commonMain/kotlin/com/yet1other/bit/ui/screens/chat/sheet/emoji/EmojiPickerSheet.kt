@@ -109,6 +109,7 @@ private fun EmojiPickerBody(component: EmojiPickerComponent) {
         )
         if (!model.searching && model.categories.isNotEmpty()) {
             CategoryTabs(
+                modifier = Modifier.fillMaxWidth(),
                 categories = model.categories,
                 selected = model.category,
                 onClick = { category ->
@@ -137,13 +138,20 @@ private fun EmojiPickerBody(component: EmojiPickerComponent) {
     }
 }
 
-/** The tab row (role tab, label = category name): 48 dp cells, the selected one a secondary-container pill. */
+/**
+ * The tab row (role tab, label = category name): 48 dp cells, the selected one a secondary-container pill. Shared
+ * with the composer's emoji section ([com.yet1other.bit.ui.screens.chat.component.EmojiPanel]).
+ */
 @Composable
-private fun CategoryTabs(categories: List<EmojiCategory>, selected: EmojiCategory, onClick: (EmojiCategory) -> Unit) {
+internal fun CategoryTabs(
+    categories: List<EmojiCategory>,
+    selected: EmojiCategory,
+    onClick: (EmojiCategory) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val label = stringResource(Res.string.chatsheet_emoji_categories)
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 12.dp)
             .semantics { contentDescription = label }
@@ -194,12 +202,14 @@ private fun CategoryTab(category: EmojiCategory, selected: Boolean, onClick: () 
     }
 }
 
+/** The groups as 48 dp cells under their headers. [insert]: a tap types the emoji (the composer) rather than reacts. */
 @Composable
-private fun EmojiGrid(
+internal fun EmojiGrid(
     groups: List<EmojiPickerComponent.Group>,
     state: LazyGridState,
     onClick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    insert: Boolean = false,
 ) {
     LazyVerticalGrid(
         columns = GridCells.FixedSize(AppTokens.Size.touchTarget),
@@ -214,7 +224,7 @@ private fun EmojiGrid(
             }
             group.emoji.forEachIndexed { emojiIndex, emoji ->
                 item(key = "e$groupIndex-$emojiIndex", contentType = "emoji") {
-                    EmojiCell(emoji = emoji, onClick = { onClick(emoji.emoji) })
+                    EmojiCell(emoji = emoji, insert = insert, onClick = { onClick(emoji.emoji) })
                 }
             }
         }
@@ -243,7 +253,7 @@ private fun GroupHeader(title: GroupTitle) {
  * scheme's fast spatial spring; instant under reduce motion). Read as its name, "selected" when yours.
  */
 @Composable
-private fun EmojiCell(emoji: Emoji, onClick: () -> Unit) {
+private fun EmojiCell(emoji: Emoji, insert: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val motion = rememberAppMotion()
     val interactions = remember { MutableInteractionSource() }
@@ -260,7 +270,13 @@ private fun EmojiCell(emoji: Emoji, onClick: () -> Unit) {
         label = "emojiCorner",
     )
     val shape = RoundedCornerShape(corner)
-    val action = stringResource(if (emoji.mine) Res.string.chatsheet_emoji_remove else Res.string.chatsheet_emoji_react)
+    val action = stringResource(
+        when {
+            insert -> Res.string.chat_emoji_insert
+            emoji.mine -> Res.string.chatsheet_emoji_remove
+            else -> Res.string.chatsheet_emoji_react
+        },
+    )
     val emojiSize = with(LocalDensity.current) { 28.dp.toSp() }
     Box(
         modifier = Modifier
@@ -296,7 +312,7 @@ private fun EmojiCell(emoji: Emoji, onClick: () -> Unit) {
 }
 
 /** Index of [category]'s header item in the grid (each group is its header, then its emoji). */
-private fun headerIndex(groups: List<EmojiPickerComponent.Group>, category: EmojiCategory): Int? {
+internal fun headerIndex(groups: List<EmojiPickerComponent.Group>, category: EmojiCategory): Int? {
     var index = 0
     for (group in groups) {
         val title = group.title

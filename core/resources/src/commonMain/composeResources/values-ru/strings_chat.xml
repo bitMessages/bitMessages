@@ -151,6 +151,11 @@
 
     <!-- Поле ввода -->
     <string name="chat_attach">Прикрепить фото или файл</string>
+    <string name="chat_emoji_open">Эмодзи</string>
+    <string name="chat_emoji_keyboard">Показать клавиатуру</string>
+    <string name="chat_emoji_panel">Эмодзи</string>
+    <string name="chat_emoji_backspace">Удалить последний символ</string>
+    <string name="chat_emoji_insert">Вставить</string>
     <string name="chat_composer_outbox">Сообщение (уйдёт в Исходящие)</string>
     <string name="chat_composer_label">Сообщение для %1$s</string>
     <string name="chat_send_message">Отправить сообщение</string>

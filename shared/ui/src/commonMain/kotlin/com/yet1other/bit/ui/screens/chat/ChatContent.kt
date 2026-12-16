@@ -17,6 +17,8 @@ import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -55,8 +57,10 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -76,6 +80,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
@@ -86,6 +91,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.Menu
 import com.yet1other.bit.feature.chat.ChatComponent.Model
 import com.yet1other.bit.feature.chat.ChatComponent.Notice
+import com.yet1other.bit.feature.chat.ChatComponent.Panel
 import com.yet1other.bit.feature.chat.ChatComponent.Reach
 import com.yet1other.bit.feature.chat.ChatComponent.Search
 import com.yet1other.bit.feature.chat.ChatComponent.Selection
@@ -102,6 +108,8 @@ import com.yet1other.bit.ui.common.frostedBar
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.chat.component.BlockedComposer
 import com.yet1other.bit.ui.screens.chat.component.ChatComposer
+import com.yet1other.bit.ui.screens.chat.component.EmojiPanel
+import com.yet1other.bit.ui.screens.chat.component.EmojiPanelDefaultHeight
 import com.yet1other.bit.ui.screens.chat.component.ChatSearchBar
 import com.yet1other.bit.ui.screens.chat.component.ChatTopBar
 import com.yet1other.bit.ui.screens.chat.component.DaySeparator
@@ -151,6 +159,9 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val sheetSlot by component.sheetSlot.subscribeAsState()
     val dialogSlot by component.dialogSlot.subscribeAsState()
     val recorderSlot by component.recorderSlot.subscribeAsState()
+    val panelSlot by component.panelSlot.subscribeAsState()
+    val emojiPanel = panelSlot.child?.instance as? Panel.Emoji
+    val panelHeight = rememberKeyboardHeight()
 
     val motion = rememberAppMotion()
     val listState = rememberLazyListState()
@@ -256,16 +267,35 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                     when {
                         model.composer.blocked -> BlockedComposer(peerName, component::onUnblockClicked)
                         recorder != null -> key(recorder) { VoiceRecorder(recorder, holdState = holdState) }
-                        else -> ChatComposer(
-                            composer = model.composer,
-                            peerName = peerName,
-                            onTextChange = component::onTextChanged,
-                            onSendClick = component::onSendClicked,
-                            onAttachClick = component::onAttachClicked,
-                            onMicPress = component::onMicPressed,
-                            onReplyCancel = component::onReplyCancelled,
-                            micModifier = Modifier.voiceHoldStart(holdState, component::onMicPressed),
-                        )
+                        else -> Column {
+                            ChatComposer(
+                                composer = model.composer,
+                                peerName = peerName,
+                                onTextChange = component::onTextChanged,
+                                onSendClick = component::onSendClicked,
+                                onAttachClick = component::onAttachClicked,
+                                onMicPress = component::onMicPressed,
+                                onReplyCancel = component::onReplyCancelled,
+                                micModifier = Modifier.voiceHoldStart(holdState, component::onMicPressed),
+                                emojiOpen = emojiPanel != null,
+                                onEmojiClick = component::onEmojiPanelClicked,
+                                onFocused = component::onComposerFocused,
+                                windowInsets = if (emojiPanel != null) {
+                                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                                } else {
+                                    FloatingBarDefaults.bottomWindowInsets
+                                },
+                            )
+                            emojiPanel?.let { panel ->
+                                key(panel) {
+                                    EmojiPanel(
+                                        component = panel.component,
+                                        height = panelHeight,
+                                        windowInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -886,3 +916,17 @@ private fun ChatRecorderLockedPreview() =
 @Composable
 private fun ChatRecorderReviewDarkPreview() =
     ChatPreview(PreviewChatComponent.State.Voice, PreviewChatComponent.Overlay.RecorderReview, dark = true)
+
+/**
+ * The keyboard's tallest height seen on this screen without the navigation bar, so the emoji section takes its
+ * place at the same size; [EmojiPanelDefaultHeight] until the keyboard has shown once.
+ */
+@Composable
+private fun rememberKeyboardHeight(): Dp {
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime.getBottom(density)
+    val navigation = WindowInsets.navigationBars.getBottom(density)
+    var tallest by rememberSaveable { mutableIntStateOf(0) }
+    if (ime - navigation > tallest) tallest = ime - navigation
+    return if (tallest > 0) with(density) { tallest.toDp() }.coerceIn(EmojiPanelDefaultHeight - 40.dp, 400.dp) else EmojiPanelDefaultHeight
+}
