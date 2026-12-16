@@ -37,6 +37,11 @@ kotlin {
             // IosApp creates the platform radio (Blue Falcon) and hands it to AppRoot.
             implementation(projects.core.transport)
         }
+        iosTest.dependencies {
+            // Compose UI tests run on the iOS simulator only (iosSimulatorArm64Test in CI); the Android host tests
+            // have no Compose host. Never ships (LibrariesTest.NOT_SHIPPED).
+            implementation(libs.compose.uiTest)
+        }
         commonMain.dependencies {
             api(projects.sharedLogic)
             implementation(projects.core.resources)
