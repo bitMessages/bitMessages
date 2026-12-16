@@ -117,11 +117,13 @@ aboutLibraries {
         // fails the export, and so does one whose text is missing (offline mode has no other source).
         allowedLicenses.addAll(
             "Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "IJG", "libpng-2.0", "OFL-1.1",
-            "Unicode-3.0", "Zlib", "Bouncy Castle Licence", "CC-BY-4.0",
+            "Unicode-3.0", "Zlib", "Bouncy Castle Licence",
         )
         allowedLicenses.addAll(
-            layout.projectDirectory.dir("aboutlibraries/licenses").asFileTree.files.map { it.nameWithoutExtension },
+            layout.projectDirectory.dir("aboutlibraries/licenses").asFileTree.files.map { it.nameWithoutExtension } - "cc-by-4.0",
         )
+        // For artwork, not code: allowed for the Noto animated emoji only, so it is left out of the list above.
+        allowedLicensesMap.put("CC-BY-4.0", listOf("bitmessage:noto-animated-emoji"))
     }
     export {
         outputFile = rootProject.layout.projectDirectory

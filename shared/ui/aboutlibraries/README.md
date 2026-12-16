@@ -28,6 +28,7 @@ own repository or published artifact, never typed from memory:
 - **Skiko**: JetBrains/skiko v0.156.1: LICENSE, NOTICE. The libraries below are linked into the iOS skiko klib (skiko-iosarm64 0.156.1, built from JetBrains/skia m156-6416302ae5; commits from its DEPS file).
 - **Haze**: chrisbanes/haze 2.2.0: LICENSE
 - **QRose**: alexzhirkevich/qrose 1.3.1: LICENSE
+- **Noto animated emoji**: https://googlefonts.github.io/noto-emoji-animation/ names CC BY 4.0; the text is https://creativecommons.org/licenses/by/4.0/legalcode.txt
 - **Decompose**: arkivanov/Decompose 3.7.0: LICENSE
 - **Essenty**: arkivanov/Essenty 2.7.1: LICENSE
 - **MVIKotlin**: arkivanov/MVIKotlin 4.4.0: LICENSE
@@ -47,6 +48,5 @@ own repository or published artifact, never typed from memory:
 - **Unicode emoji data (reaction emoji tables)**: https://www.unicode.org/license.txt
 - **Compottie**: alexzhirkevich/compottie 2.4.0: LICENSE
 - **Keight (Compottie's JavaScript engine)**: alexzhirkevich/keight 0.0.07: LICENSE
-- **Noto Emoji Animation**: credit and license as in core/resources/.../files/emoji/noto/NOTICE.md; the CC BY 4.0 text is linked by its address, which the license allows
 
 zlib: the text is from madler/zlib v1.3. The header of Chromium's copy, which Skia pins, is still to be checked (the lead's review of PR #25).

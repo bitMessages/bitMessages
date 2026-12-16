@@ -1,7 +1,7 @@
 # Noto animated emoji
 
 The `*.json` files in this folder are Lottie animations from Google's Noto Emoji Animation set
-(https://github.com/googlefonts/noto-emoji-animation, served at
+(https://googlefonts.github.io/noto-emoji-animation/, which states the license, served at
 `https://fonts.gstatic.com/s/e/notoemoji/latest/<code>/lottie.json`).
 
 - Artwork: Copyright Google LLC.
