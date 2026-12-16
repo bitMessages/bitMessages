@@ -158,6 +158,8 @@
 - `devicectl device capture screenshot` works on the iPhone: use it instead of asking for screenshots.
 - A first `devicectl ... copy` after a pause can fail silently. Retry, and check that the file is there.
 - `packetsOut` includes hop acks: airtime = packetsOut - hopAcksSent, and no handshake inside the window.
+- One device in `adb devices` is not proof that it is the Pixel 6a: check `adb shell getprop ro.product.model` before any
+  install. On 2026-12-16 the only device was an emulator with the app already on it.
 - Put a validation worktree outside shared scratch names: two were removed by other agents' cleanups.
 
 ## Combined run: M9 emergency wipe (PR 13, not merged yet)
@@ -173,7 +175,33 @@ Distance only where the radio matters (the mesh checks). Time = end of the hold 
 - W8 (review) Rotate the phone during the hold, let go at 2 s: no wipe. Record: build hash, result.
 - W9 (review) Close from the Failed screen, relaunch: the app must not erase a new identity without a hold. Expected behaviour depends on the fix; record what happens, build hash.
 - W10 (review) iOS: launch with Bluetooth not granted, wipe, onboard, grant Bluetooth: the old runtime must not write to the new database. Record: build hash, database check after the grant.
+- W11 (PR 27, both phones) Wipe with "Also erase Saved messages" off, a note written just before the hold: after onboarding the
+  notes are back once, with no duplicates, and nothing else is. Record: build hash, notes before/after, the switch after the wipe.
+  Result:
+- W12 (PR 27, both phones) W2 again with "Also erase Saved messages" off: killed halfway, the resumed wipe finishes and the
+  notes come back once. Record: build hash, when the kill landed, notes before/after.
+  Result:
+- W13 (PR 27, both phones) A resumed wipe that fails at launch opens only C11 "Wipe did not finish", with no crash; a hold
+  then finishes it and ends at C1. Blocked: needs a debug-only tool in `:core:debugtools` that forces the failure and is covered
+  by the release checks; not built yet. Record: build hash, launches before the hold, result of the hold.
+  Result:
 - M9 is not done after these checks alone: ADR-039 needs M11 (SQLCipher) and destroying the platform key before M9 counts as done.
+
+## Combined run: big emoji with a local emoji.pack (PR 23, not merged yet)
+This section goes if the pack reader is removed from PR 23. Send only in Saved messages.
+- The pack is a local test file with Apple's artwork: never commit it, and **remove it before any release build**. It goes to
+  `app/androidApp/src/main/assets/emoji.pack`. Source: Telegram for Android, commit
+  `4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7`, `TMessagesProj/src/main/assets/emoji.pack`, 3,492,338 bytes, sha256
+  `c4200fd8b0efbf2267297c084f23f8f490d03a1c55d76c87ea2f844328769652`.
+- Before the install: the phone's database schema is not newer than the build's, and `unzip -v <apk> assets/emoji.pack` says `Stored`.
+- E1 Android with the pack: 2 and 3 emoji alone render with the pack's images; an emoji inside a text keeps the system font.
+  One emoji alone plays its Noto animation when it has one, otherwise it shows the pack's image. No `EmojiPack` warning in logcat.
+  Record: build hash, screenshots.
+  Result:
+- E2 Android without the pack: the same messages render with the system font. Record: build hash, screenshots.
+  Result:
+- E3 iOS: always the system emoji (single emoji with a Noto animation play it). Record: build hash, screenshots.
+  Result:
 
 ## Open items
 - 2026-12-08 (V1, superseded): matrix at `6c6fee7`; K3 failed (36 s).
