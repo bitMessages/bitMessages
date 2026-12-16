@@ -8,6 +8,7 @@ import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
+import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
 import com.yet1other.bit.feature.chat.sheet.attach.AttachComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
@@ -42,8 +43,9 @@ import kotlinx.coroutines.flow.Flow
  *
  * Search in the chat ([Model.search]) works on the messages on this phone; it needs nothing from the peer.
  *
- * Overlays are child components in slots: [menuSlot] (long press, chat menu), [sheetSlot], [dialogSlot] and
- * [recorderSlot] (the recorder replaces the composer row while the mic is held or locked).
+ * Overlays are child components in slots: [menuSlot] (long press, chat menu), [sheetSlot], [dialogSlot],
+ * [recorderSlot] (the recorder replaces the composer row while the mic is held or locked) and [panelSlot] (the emoji
+ * section takes the keyboard's place under the composer).
  */
 interface ChatComponent {
     val model: Value<Model>
@@ -55,6 +57,9 @@ interface ChatComponent {
     val dialogSlot: Value<ChildSlot<*, Dialog>>
 
     val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>>
+
+    /** What shows under the composer in place of the keyboard: the emoji section, or nothing. Back closes it. */
+    val panelSlot: Value<ChildSlot<*, Panel>>
 
     /**
      * One-off notices the chat shows once as a short message (a snackbar), such as why a reaction was refused. Not
@@ -99,6 +104,12 @@ interface ChatComponent {
     fun onSendAgainClicked(key: MessageKey)
 
     fun onTextChanged(text: String)
+
+    /** The emoji button in the composer: opens the emoji section ([panelSlot]), or closes it for the keyboard. */
+    fun onEmojiPanelClicked()
+
+    /** The text field was focused (the keyboard is coming up): the emoji section closes. */
+    fun onComposerFocused()
 
     fun onSendClicked()
 
@@ -432,6 +443,11 @@ interface ChatComponent {
 
         /** Not in the milestones: Preview only. */
         class Forward(val component: ForwardComponent) : Sheet
+    }
+
+    sealed interface Panel {
+        /** The emoji section of the composer. */
+        class Emoji(val component: EmojiPanelComponent) : Panel
     }
 
     sealed interface Dialog {

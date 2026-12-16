@@ -33,6 +33,7 @@ import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.DefaultChatMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.message.DefaultMessageMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
+import com.yet1other.bit.feature.chat.panel.emoji.DefaultEmojiPanelComponentFactory
 import com.yet1other.bit.feature.chat.sheet.emoji.DefaultEmojiPickerComponentFactory
 import com.yet1other.bit.feature.chat.sheet.emoji.store.EmojiPickerStoreFactory
 import com.yet1other.bit.feature.chat.sheet.forward.DefaultForwardComponentFactory
@@ -159,6 +160,7 @@ class ChatComponentTest {
             chatMenu = DefaultChatMenuComponentFactory(),
             messageInfo = DefaultMessageInfoComponentFactory(MessageInfoStoreFactory(storeFactory, repository), wallClock),
             emojiPicker = DefaultEmojiPickerComponentFactory(EmojiPickerStoreFactory(storeFactory)),
+            emojiPanel = DefaultEmojiPanelComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             reactions = DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, identity)),
             deleteMessages = DefaultDeleteMessagesComponentFactory(),
             forward = DefaultForwardComponentFactory(repository, saved, ForwardSender(repository, saved, AppDispatchers(default = Dispatchers.Unconfined))),
@@ -167,6 +169,52 @@ class ChatComponentTest {
 
     private fun ChatComponent.messageMenu(): MessageMenuComponent =
         assertIs<ChatComponent.Menu.Message>(menuSlot.value.child?.instance).component
+
+    private fun ChatComponent.emojiPanel() =
+        assertIs<ChatComponent.Panel.Emoji>(panelSlot.value.child?.instance).component
+
+    @Test
+    fun theEmojiButtonOpensThePanelAndAddsEmojiToTheText() {
+        val chat = chat()
+        chat.onTextChanged("Hi ")
+
+        chat.onEmojiPanelClicked()
+        chat.emojiPanel().onEmojiClicked("👋🏽")
+        chat.emojiPanel().onEmojiClicked("🇬🇪")
+
+        assertEquals("Hi 👋🏽🇬🇪", chat.model.value.composer.text)
+        assertFalse(chat.emojiPanel().model.value.groups.flatMap { it.emoji }.any { it.mine }, "nothing is yours here")
+    }
+
+    @Test
+    fun backspaceInThePanelDeletesTheWholeLastEmoji() {
+        val chat = chat()
+        chat.onTextChanged("ok 👨‍👩‍👧‍👦")
+        chat.onEmojiPanelClicked()
+
+        chat.emojiPanel().onBackspaceClicked()
+        assertEquals("ok ", chat.model.value.composer.text)
+        chat.emojiPanel().onBackspaceClicked()
+        assertEquals("ok", chat.model.value.composer.text)
+    }
+
+    @Test
+    fun theKeyboardTheButtonAgainOrBackCloseThePanel() {
+        val chat = chat()
+
+        chat.onEmojiPanelClicked()
+        chat.onComposerFocused()
+        assertNull(chat.panelSlot.value.child, "focusing the field brings the keyboard back")
+
+        chat.onEmojiPanelClicked()
+        chat.onEmojiPanelClicked()
+        assertNull(chat.panelSlot.value.child, "the button toggles")
+
+        chat.onEmojiPanelClicked()
+        assertTrue(back.back())
+        assertNull(chat.panelSlot.value.child, "back closes the panel before it leaves the chat")
+        assertTrue(outputs.isEmpty())
+    }
 
     @Test
     fun aTapOpensTheMessageMenuWithWhatWorksToday() {

@@ -16,6 +16,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Model
 import com.yet1other.bit.feature.chat.ChatComponent.Note
 import com.yet1other.bit.feature.chat.ChatComponent.Notice
 import com.yet1other.bit.feature.chat.ChatComponent.Output
+import com.yet1other.bit.feature.chat.ChatComponent.Panel
 import com.yet1other.bit.feature.chat.ChatComponent.Peer
 import com.yet1other.bit.feature.chat.ChatComponent.Quote
 import com.yet1other.bit.feature.chat.ChatComponent.Reach
@@ -37,6 +38,9 @@ import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.PreviewChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.PreviewMessageMenuComponent
+import com.yet1other.bit.feature.chat.emoji.EmojiText
+import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
+import com.yet1other.bit.feature.chat.panel.emoji.PreviewEmojiPanelComponent
 import com.yet1other.bit.feature.chat.sheet.attach.AttachComponent
 import com.yet1other.bit.feature.chat.sheet.attach.PreviewAttachComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
@@ -89,6 +93,7 @@ class PreviewChatComponent(
         MessageMenu, ReactionMenu, ChatMenu, MessageInfo, EmojiPicker, EmojiSearch, ReactionsSheet,
         AttachFull, AttachPartial, AttachNone, AttachBluetooth, AttachOriginal, Forward, ForwardPhoto,
         DeleteOne, DeleteMany, RecorderHold, RecorderRecording, RecorderSlideCancel, RecorderLocked, RecorderReview,
+        EmojiPanel,
     }
 
     private var entries: List<PreviewEntry> = entriesOf(state)
@@ -122,6 +127,9 @@ class PreviewChatComponent(
     private val recorder = MutableValue<ChildSlot<Any, VoiceRecorderComponent>>(ChildSlot())
     override val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>> = recorder
 
+    private val panels = MutableValue<ChildSlot<Any, Panel>>(ChildSlot())
+    override val panelSlot: Value<ChildSlot<*, Panel>> = panels
+
     private val noticeEvents = MutableSharedFlow<Notice>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val notices: Flow<Notice> = noticeEvents
 
@@ -152,6 +160,7 @@ class PreviewChatComponent(
             Overlay.RecorderSlideCancel -> openRecorder(VoiceRecorderComponent.Phase.SlideToCancel)
             Overlay.RecorderLocked -> openRecorder(VoiceRecorderComponent.Phase.Locked)
             Overlay.RecorderReview -> openRecorder(VoiceRecorderComponent.Phase.Review)
+            Overlay.EmojiPanel -> onEmojiPanelClicked()
         }
     }
 
@@ -212,6 +221,25 @@ class PreviewChatComponent(
     override fun onTextChanged(text: String) {
         this.text = text
         render()
+    }
+
+    override fun onEmojiPanelClicked() {
+        if (panels.value.child != null) {
+            panels.value = ChildSlot()
+            return
+        }
+        val panel = PreviewEmojiPanelComponent { output ->
+            text = when (output) {
+                is EmojiPanelComponent.Output.Picked -> text + output.emoji
+                EmojiPanelComponent.Output.Backspace -> EmojiText.dropLast(text)
+            }
+            render()
+        }
+        panels.value = previewSlot(Panel.Emoji(panel))
+    }
+
+    override fun onComposerFocused() {
+        panels.value = ChildSlot()
     }
 
     override fun onSendClicked() {
