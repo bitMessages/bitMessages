@@ -362,7 +362,10 @@ internal fun TopRowSearch(component: SearchComponent, modifier: Modifier = Modif
                     .layout { measurable, constraints ->
                         val p = if (motion.reduceMotion) 1f else open * (1f - backProgress)
                         val width = lerp(SearchCircle.toPx(), constraints.maxWidth.toFloat(), p).toInt()
-                        val placeable = measurable.measure(Constraints.fixed(width, SearchCircle.roundToPx()))
+                        // At least the 48 dp circle; taller when a large font needs it.
+                        val placeable = measurable.measure(
+                            Constraints(width, width, SearchCircle.roundToPx(), constraints.maxHeight),
+                        )
                         layout(width, placeable.height) { placeable.place(0, 0) }
                     }
                     .clip(CircleShape)
