@@ -5,8 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -14,6 +16,10 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +36,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.ic_arrow_back
@@ -63,18 +70,10 @@ internal fun SettingsPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
-    val motion = rememberAppMotion()
     val collapseAfterPx = with(LocalDensity.current) { CollapseAfter.roundToPx() }
     val collapsed by remember(collapseAfterPx) { derivedStateOf { scroll.value > collapseAfterPx } }
-    val pageColor = GroupedListDefaults.pageColor
-    val titleStart = if (onBack != null) 56.dp else 16.dp
 
-    Box(
-        modifier
-            .fillMaxSize()
-            .background(pageColor)
-            .semantics { paneTitle = title },
-    ) {
+    PageFrame(title, onBack, collapsed, modifier) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -83,27 +82,75 @@ internal fun SettingsPage(
                 // Under the floating tab bar on the Settings tab itself; 0 on subpages, which cover the bar.
                 .padding(bottom = LocalFloatingBarInsets.current.room),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                    .heightIn(min = TopLineHeight)
-                    .padding(start = titleStart, end = 16.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier
-                        .padding(vertical = 12.dp)
-                        .semantics { heading() },
-                )
-            }
+            PageTitle(title, titleStart = if (onBack != null) 56.dp else 16.dp)
             Column(
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
                 content = content,
             )
         }
+    }
+}
+
+/**
+ * [SettingsPage] over a lazy list, for a page too long to lay out at once (the open-source licenses). The title is
+ * the list's first item; [content] adds the rest, with 16 dp side padding already applied.
+ */
+@Composable
+internal fun SettingsLazyPage(
+    title: String,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
+    content: LazyListScope.() -> Unit,
+) {
+    val collapseAfterPx = with(LocalDensity.current) { CollapseAfter.roundToPx() }
+    val collapsed by remember(state, collapseAfterPx) {
+        derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > collapseAfterPx }
+    }
+    val bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
+
+    PageFrame(title, onBack, collapsed, modifier) {
+        LazyColumn(
+            state = state,
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                bottom = bottom + LocalFloatingBarInsets.current.room + 16.dp,
+            ),
+        ) {
+            item(key = TITLE_KEY, contentType = TITLE_KEY) {
+                // The list already pads 16 dp at the start.
+                PageTitle(title, titleStart = if (onBack != null) 40.dp else 0.dp, bottomGap = 8.dp)
+            }
+            content()
+        }
+    }
+}
+
+private const val TITLE_KEY = "settings-page-title"
+
+/** The page behind the content, with the bar that fades in once [collapsed] and the back button. */
+@Composable
+private fun PageFrame(
+    title: String,
+    onBack: (() -> Unit)?,
+    collapsed: Boolean,
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) {
+    val motion = rememberAppMotion()
+    val pageColor = GroupedListDefaults.pageColor
+
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(pageColor)
+            .semantics { paneTitle = title },
+    ) {
+        content()
 
         AnimatedVisibility(visible = collapsed, enter = motion.fadeEnter(), exit = motion.fadeExit()) {
             Box(
@@ -138,5 +185,26 @@ internal fun SettingsPage(
                 )
             }
         }
+    }
+}
+
+/** The headline-small title on the 64 dp back-button line; the page's heading for screen readers. */
+@Composable
+private fun PageTitle(title: String, titleStart: Dp, bottomGap: Dp = 0.dp) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+            .heightIn(min = TopLineHeight)
+            .padding(start = titleStart, end = 16.dp, bottom = bottomGap),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier
+                .padding(vertical = 12.dp)
+                .semantics { heading() },
+        )
     }
 }
