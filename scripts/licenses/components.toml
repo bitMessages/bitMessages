@@ -1,0 +1,444 @@
+# The open-source components that ship in the BitMessage apps, for the Licenses page in Settings → About.
+#
+# generate.py matches every library that Gradle resolves for the release apps against `coordinates` (the most
+# specific pattern wins) and fails if one is left over, so a new dependency needs an entry here. Entries
+# without `coordinates` are code or data that ship without a Maven artifact; they carry their own `version`
+# and `platforms`.
+#
+# Every text under texts/ was copied from the component's own repository or published artifact at the
+# version or commit named in `source`. Nothing is typed from memory. When a text cannot be found, the entry
+# says so in `missing` instead.
+#
+# Fields: id, name, license (as the project states it), url, coordinates (group:artifact globs), copyright
+# (lines from the component's LICENSE or NOTICE), texts (ids of files in texts/), notice (a NOTICE file in
+# texts/), parts (third-party code inside the component), note, source, version_format ("{version}" is the
+# resolved version), version and platforms (non-Maven only), extra_platforms and extra_version.
+
+# ---------------------------------------------------------------- Kotlin and kotlinx
+
+[[component]]
+id = "kotlin-stdlib"
+name = "Kotlin standard library and Kotlin/Native runtime"
+license = "Apache-2.0"
+url = "https://github.com/JetBrains/kotlin"
+coordinates = ["org.jetbrains.kotlin:*"]
+notice = "notice-kotlin"
+texts = ["apache-2.0"]
+source = "JetBrains/kotlin v2.5.0: license/NOTICE.txt, license/README.md, license/third_party/, kotlin-native/licenses/third_party/"
+# The iOS framework links the Kotlin/Native runtime, which has no Maven coordinate in the klib report.
+extra_platforms = ["iOS"]
+extra_version = "2.5.0"
+
+  [[component.part]]
+  name = "GWT (kotlin.collections)"
+  copyright = ["(C) 2007-08 Google Inc."]
+  license = "Apache-2.0"
+  texts = ["apache-2.0"]
+
+  [[component.part]]
+  name = "ThreeTen backport (kotlin.time)"
+  copyright = ["Copyright (c) 2007-present, Stephen Colebourne & Michael Nascimento Santos"]
+  license = "BSD-3-Clause"
+  texts = ["bsd-3-threetenbp"]
+
+  [[component.part]]
+  name = "Guava UnsignedLongs (kotlin.Unsigned)"
+  copyright = ["(C) 2011 The Guava Authors"]
+  license = "Apache-2.0"
+  texts = ["apache-2.0"]
+
+  [[component.part]]
+  name = "Boost special math and hash functions (MathJVM.kt, Kotlin/Native Utils.cpp)"
+  copyright = ["Copyright Eric Ford & Hubert Holin 2001", "Copyright 2005-2014 Daniel James"]
+  license = "BSL-1.0"
+  texts = ["boost-1.0"]
+
+  [[component.part]]
+  name = "Apache Harmony number parsing (kotlin.internal.dtoa, HexStringParser, FloatingPointParser, NumberConverter)"
+  license = "Apache-2.0"
+  notice = "notice-apache-harmony"
+  texts = ["apache-2.0"]
+
+  [[component.part]]
+  name = "Unicode data (Kotlin/Native runtime)"
+  license = "Unicode"
+  texts = ["unicode-kotlin-native"]
+
+  [[component.part]]
+  name = "Multi-producer/multi-consumer bounded queue (Kotlin/Native runtime)"
+  copyright = ["Copyright (c) 2010-2011, Dmitry Vyukov"]
+  license = "BSD-2-Clause"
+  texts = ["bsd-2-mpmc-queue"]
+
+  [[component.part]]
+  name = "utfcpp (Kotlin/Native runtime)"
+  copyright = ["Copyright 2006 Nemanja Trifunovic"]
+  license = "BSL-1.0"
+  texts = ["boost-1.0"]
+
+[[component]]
+id = "kotlinx-coroutines"
+name = "kotlinx.coroutines"
+license = "Apache-2.0"
+url = "https://github.com/Kotlin/kotlinx.coroutines"
+coordinates = ["org.jetbrains.kotlinx:kotlinx-coroutines-*"]
+copyright = ["Copyright 2000-2020 JetBrains s.r.o. and Kotlin Programming Language contributors."]
+notice = "notice-kotlinx-coroutines"
+texts = ["apache-2.0"]
+source = "Kotlin/kotlinx.coroutines 1.11.0: LICENSE.txt, license/NOTICE.txt"
+
+[[component]]
+id = "kotlinx-serialization"
+name = "kotlinx.serialization"
+license = "Apache-2.0"
+url = "https://github.com/Kotlin/kotlinx.serialization"
+coordinates = ["org.jetbrains.kotlinx:kotlinx-serialization-*"]
+notice = "notice-kotlinx-serialization"
+texts = ["apache-2.0"]
+source = "Kotlin/kotlinx.serialization v1.13.0 and v1.7.3 (the same NOTICE): license/NOTICE.txt"
+
+[[component]]
+id = "kotlinx-datetime"
+name = "kotlinx-datetime"
+license = "Apache-2.0"
+url = "https://github.com/Kotlin/kotlinx-datetime"
+coordinates = ["org.jetbrains.kotlinx:kotlinx-datetime*"]
+texts = ["apache-2.0"]
+source = "Kotlin/kotlinx-datetime v0.8.0: LICENSE.txt, license/thirdparty/threetenbp_license.txt"
+
+  [[component.part]]
+  name = "ThreeTen backport"
+  copyright = ["Copyright (c) 2007-present, Stephen Colebourne & Michael Nascimento Santos"]
+  license = "BSD-3-Clause"
+  texts = ["bsd-3-threetenbp"]
+
+[[component]]
+id = "kotlinx-io"
+name = "kotlinx-io"
+license = "Apache-2.0"
+url = "https://github.com/Kotlin/kotlinx-io"
+coordinates = ["org.jetbrains.kotlinx:kotlinx-io-*"]
+notice = "notice-kotlinx-io"
+texts = ["apache-2.0"]
+source = "Kotlin/kotlinx-io 0.9.3: LICENSE, NOTICE"
+
+[[component]]
+id = "kotlinx-atomicfu"
+name = "kotlinx.atomicfu"
+license = "Apache-2.0"
+url = "https://github.com/Kotlin/kotlinx-atomicfu"
+coordinates = ["org.jetbrains.kotlinx:atomicfu*"]
+copyright = ["Copyright 2017 JetBrains s.r.o."]
+notice = "notice-kotlinx-atomicfu"
+texts = ["apache-2.0"]
+source = "Kotlin/kotlinx-atomicfu 0.32.1: LICENSE.txt, license/NOTICE.txt"
+
+[[component]]
+id = "jetbrains-annotations"
+name = "JetBrains Java Annotations"
+license = "Apache-2.0"
+url = "https://github.com/JetBrains/java-annotations"
+coordinates = ["org.jetbrains:annotations"]
+copyright = ["Copyright 2000-2016 JetBrains s.r.o."]
+texts = ["apache-2.0"]
+source = "JetBrains/java-annotations 23.0.0: LICENSE.txt"
+
+# ---------------------------------------------------------------- Android and Compose
+
+[[component]]
+id = "androidx"
+name = "AndroidX (Jetpack) libraries"
+license = "Apache-2.0"
+url = "https://developer.android.com/jetpack/androidx"
+coordinates = ["androidx.*:*"]
+copyright = ["The Android Open Source Project"]
+texts = ["apache-2.0"]
+source = "The META-INF/LICENSE.txt in the androidx.lifecycle jars (Apache-2.0); the POM of every AndroidX artifact names Apache-2.0. No AndroidX jar ships a NOTICE file."
+
+[[component]]
+id = "compose-multiplatform"
+name = "Compose Multiplatform and the JetBrains AndroidX forks"
+license = "Apache-2.0"
+url = "https://github.com/JetBrains/compose-multiplatform"
+coordinates = ["org.jetbrains.compose.*:*", "org.jetbrains.androidx.*:*"]
+copyright = ["Copyright 2020-2021 JetBrains s.r.o. and and respective authors and developers.", "The Android Open Source Project"]
+texts = ["apache-2.0"]
+source = "JetBrains/compose-multiplatform v1.13.0: LICENSE.txt. The libraries are built from JetBrains/compose-multiplatform-core, a fork of AndroidX."
+
+[[component]]
+id = "material-navigation-suite-scaffold"
+name = "Navigation suite scaffold (copied into BitMessage and modified)"
+license = "Apache-2.0"
+url = "https://github.com/JetBrains/compose-multiplatform"
+copyright = ["Copyright 2023 The Android Open Source Project"]
+texts = ["apache-2.0"]
+version = "adaptive-navigation-suite 1.13.0"
+platforms = ["Android", "iOS"]
+note = "AppNavigationSuiteScaffold.kt is adapted from NavigationSuiteScaffold.kt in androidx.compose.material3.adaptive:adaptive-navigation-suite 1.13.0. Modified for BitMessage in 2026: the bottom bar is the app's own floating tab bar and the window maps to three navigation types."
+source = "The file header of shared/ui/.../ui/common/AppNavigationSuiteScaffold.kt"
+
+[[component]]
+id = "material-symbols"
+name = "Material Symbols and Material Icons"
+license = "Apache-2.0"
+url = "https://github.com/google/material-design-icons"
+texts = ["apache-2.0"]
+version = "google/material-design-icons 10ecc14"
+platforms = ["Android", "iOS"]
+note = "The vector drawables in core/resources are Material Symbols Rounded, and the people icon is from Material Icons."
+source = "google/material-design-icons at 10ecc14: LICENSE"
+
+[[component]]
+id = "skiko"
+name = "Skiko"
+license = "Apache-2.0"
+url = "https://github.com/JetBrains/skiko"
+coordinates = ["org.jetbrains.skiko:*"]
+notice = "notice-skiko"
+texts = ["apache-2.0"]
+source = "JetBrains/skiko v0.156.1: LICENSE, NOTICE. The libraries below are linked into the iOS skiko klib (skiko-iosarm64 0.156.1, built from JetBrains/skia m156-6416302ae5; commits from its DEPS file)."
+
+  [[component.part]]
+  name = "Skia (JetBrains/skia m156-6416302ae5)"
+  copyright = ["Copyright (c) 2011 Google Inc. All rights reserved."]
+  license = "BSD-3-Clause"
+  texts = ["skia"]
+
+  [[component.part]]
+  name = "HarfBuzz (harfbuzz 9cb1fee)"
+  license = "MIT (Old MIT)"
+  texts = ["harfbuzz"]
+
+  [[component.part]]
+  name = "ICU (Chromium fork of ICU 78; text from unicode-org/icu release-78.1)"
+  license = "Unicode-3.0"
+  texts = ["icu"]
+
+  [[component.part]]
+  name = "Expat (libexpat 6154446)"
+  license = "MIT"
+  texts = ["expat"]
+
+  [[component.part]]
+  name = "libpng (libpng d5515b5)"
+  license = "libpng-2.0"
+  texts = ["libpng"]
+
+  [[component.part]]
+  name = "libjpeg-turbo (Chromium fork of libjpeg-turbo; texts from libjpeg-turbo 3.1.0)"
+  license = "IJG AND BSD-3-Clause AND Zlib"
+  note = "This software is based in part on the work of the Independent JPEG Group."
+  texts = ["libjpeg-turbo", "libjpeg-turbo-ijg"]
+
+  [[component.part]]
+  name = "libwebp (libwebp 845d547)"
+  license = "BSD-3-Clause"
+  texts = ["libwebp", "libwebp-patents"]
+
+  [[component.part]]
+  name = "zlib (Chromium's zlib 1.3.0.1; text from madler/zlib v1.3)"
+  license = "Zlib"
+  texts = ["zlib"]
+
+  [[component.part]]
+  name = "piex (Android external/piex bb217ac)"
+  license = "Apache-2.0"
+  texts = ["apache-2.0"]
+
+  [[component.part]]
+  name = "Wuffs (wuffs-mirror-release-c e3f919c)"
+  license = "Apache-2.0"
+  texts = ["apache-2.0"]
+
+  [[component.part]]
+  name = "Adobe DNG SDK (Android external/dng_sdk dbe0a67)"
+  license = "DNG SDK License"
+  note = "This product includes DNG technology under license by Adobe Systems Incorporated."
+  texts = ["dng-sdk"]
+
+[[component]]
+id = "haze"
+name = "Haze"
+license = "Apache-2.0"
+url = "https://github.com/chrisbanes/haze"
+coordinates = ["dev.chrisbanes.haze:*"]
+texts = ["apache-2.0"]
+source = "chrisbanes/haze 2.2.0: LICENSE"
+
+[[component]]
+id = "qrose"
+name = "QRose"
+license = "MIT"
+url = "https://github.com/alexzhirkevich/qrose"
+coordinates = ["io.github.alexzhirkevich:qrose*"]
+copyright = ["Copyright (c) 2023 Alexander Zhirkevich"]
+texts = ["mit-qrose"]
+source = "alexzhirkevich/qrose 1.3.1: LICENSE"
+
+# ---------------------------------------------------------------- Architecture
+
+[[component]]
+id = "decompose"
+name = "Decompose"
+license = "Apache-2.0"
+url = "https://github.com/arkivanov/Decompose"
+coordinates = ["com.arkivanov.decompose:*"]
+texts = ["apache-2.0"]
+source = "arkivanov/Decompose 3.7.0: LICENSE"
+
+[[component]]
+id = "essenty"
+name = "Essenty"
+license = "Apache-2.0"
+url = "https://github.com/arkivanov/Essenty"
+coordinates = ["com.arkivanov.essenty:*"]
+texts = ["apache-2.0"]
+source = "arkivanov/Essenty 2.7.1: LICENSE"
+
+[[component]]
+id = "mvikotlin"
+name = "MVIKotlin"
+license = "Apache-2.0"
+url = "https://github.com/arkivanov/MVIKotlin"
+coordinates = ["com.arkivanov.mvikotlin:*"]
+texts = ["apache-2.0"]
+source = "arkivanov/MVIKotlin 4.4.0: LICENSE"
+
+[[component]]
+id = "metro"
+name = "Metro"
+license = "Apache-2.0"
+url = "https://github.com/ZacSweers/metro"
+coordinates = ["dev.zacsweers.metro:*"]
+texts = ["apache-2.0"]
+source = "ZacSweers/metro 1.6.1: LICENSE.txt"
+
+# ---------------------------------------------------------------- Storage
+
+[[component]]
+id = "sqldelight"
+name = "SQLDelight"
+license = "Apache-2.0"
+url = "https://github.com/sqldelight/sqldelight"
+coordinates = ["app.cash.sqldelight:*"]
+texts = ["apache-2.0"]
+source = "sqldelight/sqldelight 2.4.1: LICENSE.txt"
+
+[[component]]
+id = "sqliter"
+name = "SQLiter"
+license = "Apache-2.0"
+url = "https://github.com/touchlab/SQLiter"
+coordinates = ["co.touchlab:sqliter-driver*"]
+texts = ["apache-2.0"]
+source = "touchlab/SQLiter 1.3.3: sqliter-driver/LICENSE.txt"
+
+[[component]]
+id = "stately"
+name = "Stately"
+license = "Apache-2.0"
+url = "https://github.com/touchlab/Stately"
+coordinates = ["co.touchlab:stately-*"]
+texts = ["apache-2.0"]
+source = "touchlab/Stately 2.1.0: LICENSE.txt"
+
+[[component]]
+id = "okio"
+name = "Okio"
+license = "Apache-2.0"
+url = "https://github.com/square/okio"
+coordinates = ["com.squareup.okio:*"]
+texts = ["apache-2.0"]
+source = "square/okio 3.9.1: LICENSE.txt"
+
+[[component]]
+id = "ksafe"
+name = "KSafe"
+license = "Apache-2.0"
+url = "https://github.com/ioannisa/KSafe"
+coordinates = ["eu.anifantakis:*"]
+copyright = ["Copyright 2024-2026 Ioannis Anifantakis."]
+texts = ["apache-2.0"]
+source = "ioannisa/KSafe (main branch; 3.3.2 has no tag): LICENSE"
+
+[[component]]
+id = "protobuf-lite"
+name = "Protocol Buffers (repackaged in androidx.datastore)"
+license = "BSD-3-Clause"
+url = "https://github.com/protocolbuffers/protobuf"
+coordinates = ["androidx.datastore:datastore-preferences-external-protobuf"]
+version_format = "androidx.datastore {version}"
+copyright = ["Copyright 2008 Google Inc.  All rights reserved."]
+texts = ["bsd-3-protobuf"]
+source = "protocolbuffers/protobuf (main branch): LICENSE; the artifact's POM names BSD-3-Clause"
+
+[[component]]
+id = "guava-listenablefuture"
+name = "Guava ListenableFuture"
+license = "Apache-2.0"
+url = "https://github.com/google/guava"
+coordinates = ["com.google.guava:*"]
+texts = ["apache-2.0"]
+source = "google/guava (master branch): LICENSE; the POM's parent guava-parent names Apache-2.0"
+
+[[component]]
+id = "jspecify"
+name = "JSpecify"
+license = "Apache-2.0"
+url = "https://github.com/jspecify/jspecify"
+coordinates = ["org.jspecify:*"]
+texts = ["apache-2.0"]
+source = "jspecify/jspecify v1.0.0: LICENSE"
+
+# ---------------------------------------------------------------- Logging, crypto, Bluetooth
+
+[[component]]
+id = "kermit"
+name = "Kermit"
+license = "Apache-2.0"
+url = "https://github.com/touchlab/Kermit"
+coordinates = ["co.touchlab:kermit*"]
+copyright = ["Copyright 2021 Touchlab"]
+texts = ["apache-2.0"]
+source = "touchlab/Kermit 2.2.1: LICENSE.txt"
+
+[[component]]
+id = "cryptography-kotlin"
+name = "cryptography-kotlin"
+license = "Apache-2.0"
+url = "https://github.com/whyoleg/cryptography-kotlin"
+coordinates = ["dev.whyoleg.cryptography:*"]
+texts = ["apache-2.0"]
+source = "whyoleg/cryptography-kotlin 0.6.0: LICENSE"
+
+[[component]]
+id = "bouncy-castle"
+name = "Bouncy Castle"
+license = "Bouncy Castle Licence (MIT)"
+url = "https://www.bouncycastle.org"
+coordinates = ["org.bouncycastle:*"]
+texts = ["bouncy-castle"]
+source = "bcgit/bc-java r1rv83 (1.83): LICENSE.md"
+
+[[component]]
+id = "blue-falcon"
+name = "Blue Falcon"
+license = "Apache-2.0"
+url = "https://github.com/Reedyuk/blue-falcon"
+coordinates = ["dev.bluefalcon:*"]
+copyright = ["Copyright 2024 Andrew Reed"]
+texts = ["apache-2.0"]
+source = "Reedyuk/blue-falcon 3.8.2: LICENSE"
+
+# ---------------------------------------------------------------- Data
+
+[[component]]
+id = "unicode-emoji-data"
+name = "Unicode emoji data (reaction emoji tables)"
+license = "Unicode-3.0"
+url = "https://www.unicode.org/Public/emoji/"
+texts = ["unicode-v3"]
+version = "Unicode 15.1"
+platforms = ["Android", "iOS"]
+note = "ReactionEmojiData.kt is generated from emoji-sequences.txt and emoji-zwj-sequences.txt by scripts/unicode/reaction_emoji_data.py."
+source = "https://www.unicode.org/license.txt"
