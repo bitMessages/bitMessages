@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
 /** Delivery over many hops (M3 step 3.6). The directory is a fake until 3.4: the links, plus [view] for the far peers. */
@@ -33,6 +34,17 @@ class HopChainSimTest {
         }
     }
 
+    /** Calls [onSend] for each directed packet the phone's own stack gives to its mesh (not what it relays). */
+    private fun counting(onSend: (PeerId, PacketType) -> Unit) = { router: MeshRouter ->
+        object : MeshRouter by router {
+            override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean): MeshSendResult =
+                router.sendDirected(to, type, payload, padded).also { onSend(to, type) }
+
+            override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId?): MeshSendResult =
+                router.sendDirected(to, type, payload, padded, via).also { onSend(to, type) }
+        }
+    }
+
     @Test
     fun aChainOf7HopsDeliversEveryTextExactlyOnceWithLossOnTheLinks() = runTest(timeout = 10.minutes) {
         // N0 ... N7 in a line, each in range of its two neighbors only: 7 hops, 6 relays (MAX_TTL 7).
@@ -41,9 +53,11 @@ class HopChainSimTest {
         for (i in names.indices) for (j in i + 2 until names.size) air.setInRange(names[i], names[j], false)
         val view = MutableStateFlow<Map<PeerId, Reachability>>(emptyMap())
         val nodes = ArrayList<SimNode>()
+        val sends = IntArray(names.size) // sealed packets each end gives to its mesh
         names.forEachIndexed { i, name ->
             val ends = i == 0 || i == names.lastIndex
-            nodes += SimNode(name, air, this, 23L * 31 + i, directory = if (ends) directory(view) { nodes[i].self } else null)
+            nodes += SimNode(name, air, this, 23L * 31 + i, directory = if (ends) directory(view) { nodes[i].self } else null,
+                wrapRouter = counting { to, type -> if (ends && type == PacketType.NoiseTransport && to == nodes[names.lastIndex - i].self) sends[i]++ })
         }
         nodes.forEach { it.start() }
         awaitUntil("the chain is linked", maxMs = 120_000) {
@@ -64,6 +78,18 @@ class HopChainSimTest {
         assertEquals(listOf("back"), a.received())
         assertEquals(true, nodes[3].runtime.diagnostics().mesh.relayedPackets > 0, "through the middle of the chain")
         assertEquals(true, air.lostWrites > 0, "with loss")
+
+        // Sends on the air (review 3.6 finding 4): the database has one row per text whatever comes, so count them. Each
+        // end has 7 packets to seal (its texts and an ack per text of the other); with the loss, at most twice that.
+        air.impairment = Impairment()
+        advanceTimeBy(10 * 60_000L) // the ack resends end too
+        val settled = sends.toList()
+        assertTrue(settled.first() in 7..14 && settled.last() in 2..14, "sealed packets: $settled")
+        assertTrue(a.runtime.diagnostics().inbox.acksResentUnconfirmed <= 2, "2 resends for the ack of one text")
+        assertTrue(b.runtime.diagnostics().inbox.acksResentUnconfirmed <= 2 * texts.size, "2 resends per ack")
+        for (end in listOf(a, b)) assertTrue(end.runtime.diagnostics().requeuedOnLinkDrop <= texts.size, "no drop loop")
+        advanceTimeBy(10 * 60_000L)
+        assertEquals(settled, sends.toList(), "silent once all is acked")
     }
 
     @Test
@@ -74,6 +100,7 @@ class HopChainSimTest {
         val air = SimAir(backgroundScope, 29) { testScheduler.currentTime }
         val view = MutableStateFlow<Map<PeerId, Reachability>>(emptyMap())
         val crossSends = HashMap<String, Int>()
+        val transports = HashMap<String, Int>()
         val groupA = listOf("A1", "A2")
         val groupB = listOf("B1", "B2")
         air.setInRange("R", "A1", false)
@@ -86,14 +113,9 @@ class HopChainSimTest {
             nodes[name] = SimNode(
                 name, air, this, 29L * 31 + i,
                 directory = directory(view) { nodes.getValue(name).self },
-                wrapRouter = { router ->
-                    object : MeshRouter by router {
-                        override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean): MeshSendResult =
-                            router.sendDirected(to, type, payload, padded).also { if (to in far[name].orEmpty()) crossSends[name] = (crossSends[name] ?: 0) + 1 }
-
-                        override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId?): MeshSendResult =
-                            router.sendDirected(to, type, payload, padded, via).also { if (to in far[name].orEmpty()) crossSends[name] = (crossSends[name] ?: 0) + 1 }
-                    }
+                wrapRouter = counting { to, type ->
+                    if (to in far[name].orEmpty()) crossSends[name] = (crossSends[name] ?: 0) + 1
+                    if (type == PacketType.NoiseTransport) transports[name] = (transports[name] ?: 0) + 1
                 },
             )
         }
@@ -122,6 +144,7 @@ class HopChainSimTest {
         assertEquals(setOf("QUEUED"), listOf(a1.sentStatus()["a1 to b1"], a2.sentStatus()["a2 to b2"], b2.sentStatus()["b2 to a1"]).toSet())
 
         // Rejoin through R.
+        transports.clear()
         r.start()
         awaitUntil("R links A2 and B2", maxMs = 120_000) { r.self in a2.runtime.nearby.value && r.self in b2.runtime.nearby.value }
         val hops = mapOf("A1" to 2, "B1" to 2, "A2" to 1, "B2" to 1) // relays to the far side's nearer phone; enough for 3.6
@@ -132,5 +155,19 @@ class HopChainSimTest {
         assertEquals(listOf("a1 to b1", "before").sorted(), b1.received().sorted(), "each once")
         assertEquals(listOf("a2 to b2"), b2.received())
         assertEquals(listOf("b2 to a1"), a1.received())
+
+        // Sends on the air since the rejoin (review 3.6 finding 4), with no loss: a text goes at most twice (again in the
+        // session that replaces the old one); a text received is acked at most 4 times (2 unconfirmed resends, and once
+        // for that second copy).
+        advanceTimeBy(10 * 60_000L)
+        val settled = transports.toMap()
+        val most = mapOf("A1" to 2 + 4, "A2" to 2, "B1" to 4, "B2" to 2 + 4)
+        for ((name, max) in most) {
+            assertTrue((settled[name] ?: 0) in 1..max, "$name sealed ${settled[name]}, at most $max")
+            assertTrue(nodes.getValue(name).runtime.diagnostics().inbox.acksResentUnconfirmed <= 2, "$name: 2 resends per ack")
+            assertTrue(nodes.getValue(name).runtime.diagnostics().requeuedOnLinkDrop <= 1, "$name: no drop loop")
+        }
+        advanceTimeBy(10 * 60_000L)
+        assertEquals(settled, transports.toMap(), "silent once all is acked")
     }
 }
