@@ -251,6 +251,12 @@ source = "JetBrains/skiko v0.156.1: LICENSE, NOTICE. The libraries below are lin
   texts = ["apache-2.0"]
 
   [[component.part]]
+  name = "SpiderSymbol font (embedded in libskia)"
+  copyright = ["Copyright (c) 2015, Google."]
+  license = "OFL-1.1"
+  texts = ["ofl-1.1"]
+
+  [[component.part]]
   name = "Adobe DNG SDK (Android external/dng_sdk dbe0a67)"
   license = "DNG SDK License"
   note = "This product includes DNG technology under license by Adobe Systems Incorporated."
