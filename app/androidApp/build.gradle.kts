@@ -31,11 +31,6 @@ dependencies {
 
 android {
     namespace = basePackage
-    androidResources {
-        // An optional emoji.pack in assets is memory-mapped, which needs it stored uncompressed
-        // (docs/licenses/emoji-pack.md). The repository ships no such file.
-        noCompress += "pack"
-    }
     compileSdk {
         version = release(libs.versions.android.compileSdk.get().toInt()) {
             minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()

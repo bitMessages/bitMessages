@@ -1,13 +1,10 @@
 package com.yet1other.bit.ui.screens.chat.component
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -18,7 +15,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
@@ -29,7 +25,6 @@ import androidx.compose.ui.unit.sp
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.resources.AppTheme
-import com.yet1other.bit.ui.screens.chat.emojipack.rememberPackedEmoji
 
 /**
  * One to three emoji sent alone (Big-emoji.dc.html): no bubble, the emoji at 64, 48 or 40 sp, which grow with the
@@ -47,7 +42,14 @@ internal fun BigEmoji(body: Body.Text, mine: Boolean, time: String, status: Mess
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         val text = body.text.trim()
-        val still = @Composable { StillEmoji(text, size, mine) }
+        val still = @Composable {
+            Text(
+                text = text,
+                fontSize = size,
+                lineHeight = size * 1.15f,
+                textAlign = if (mine) TextAlign.End else TextAlign.Start,
+            )
+        }
         val hidden = Modifier.clearAndSetSemantics { }
         if (body.bigEmoji == 1) AnimatedEmoji(text, size, hidden, still) else Box(hidden) { still() }
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
@@ -58,35 +60,6 @@ internal fun BigEmoji(body: Body.Text, mine: Boolean, time: String, status: Mess
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .padding(horizontal = 8.dp, vertical = 2.dp),
-            )
-        }
-    }
-}
-
-/**
- * [text] as images from the optional emoji pack when it has them all (Android only, see [rememberPackedEmoji]),
- * otherwise as text in the system emoji font.
- */
-@Composable
-private fun StillEmoji(text: String, size: TextUnit, mine: Boolean) {
-    val images = rememberPackedEmoji(text)
-    if (images == null) {
-        Text(
-            text = text,
-            fontSize = size,
-            lineHeight = size * 1.15f,
-            textAlign = if (mine) TextAlign.End else TextAlign.Start,
-        )
-        return
-    }
-    val side = with(LocalDensity.current) { size.toDp() }
-    Row(horizontalArrangement = Arrangement.spacedBy(side * 0.1f)) {
-        images.forEach { image ->
-            Image(
-                bitmap = image,
-                contentDescription = null,
-                filterQuality = FilterQuality.Medium,
-                modifier = Modifier.padding(vertical = side * 0.075f).size(side),
             )
         }
     }
