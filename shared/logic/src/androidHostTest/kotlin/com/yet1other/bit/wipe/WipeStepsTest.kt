@@ -44,6 +44,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -98,6 +99,11 @@ class WipeStepsTest {
 
     @AfterTest
     fun tearDown() {
+        // A graph's repository scopes outlive the test: a settings write notifies their flows, which query again
+        // on Dispatchers.Default. Cut them off as a wipe does before the files go, or a late query fails to open
+        // the deleted file and the next test fails on that leaked exception.
+        databases.seal()
+        runBlocking { databases.awaitIdle() }
         dir.deleteRecursively()
     }
 

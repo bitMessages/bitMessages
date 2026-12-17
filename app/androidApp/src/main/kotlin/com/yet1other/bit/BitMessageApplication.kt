@@ -22,6 +22,8 @@ class BitMessageApplication : Application() {
             stopMeshService = meshService::stopForWipe,
             restartApp = ::restart,
         )
+            // A launch that finished an interrupted wipe stopped the service on the way; the new graph may run it again.
+            .also { if (it is AppStart.Ready) meshService.launchReady() }
     }
 
     val graph: AppGraph by lazy { (start as AppStart.Ready).graph }

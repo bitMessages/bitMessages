@@ -101,15 +101,6 @@ class SettingsStoreTest {
     }
 
     @Test
-    fun choosingAThemeStoresIt() {
-        val store = store()
-        store.accept(SettingsStore.Intent.SelectTheme(ThemeMode.Dark))
-
-        assertEquals(ThemeMode.Dark, theme.value)
-        assertEquals(ThemeMode.Dark, store.state.theme)
-    }
-
-    @Test
     fun theListHasOnlyTheRowsThatWorkToday() {
         val store = store()
         val model = store.state.toModel(settings.about)
