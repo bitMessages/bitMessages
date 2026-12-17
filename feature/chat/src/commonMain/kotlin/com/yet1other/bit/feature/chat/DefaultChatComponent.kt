@@ -24,13 +24,16 @@ import com.yet1other.bit.feature.chat.ChatComponent.Dialog
 import com.yet1other.bit.feature.chat.ChatComponent.Menu
 import com.yet1other.bit.feature.chat.ChatComponent.Notice
 import com.yet1other.bit.feature.chat.ChatComponent.Output
+import com.yet1other.bit.feature.chat.ChatComponent.Panel
 import com.yet1other.bit.feature.chat.ChatComponent.SelectionAction
 import com.yet1other.bit.feature.chat.ChatComponent.Sheet
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
+import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.mapper.clockOf
 import com.yet1other.bit.feature.chat.mapper.toModel
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
+import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
@@ -63,6 +66,7 @@ internal class DefaultChatComponent(
     private val chatMenu: ChatMenuComponent.Factory,
     private val messageInfo: MessageInfoComponent.Factory,
     private val emojiPicker: EmojiPickerComponent.Factory,
+    private val emojiPanel: EmojiPanelComponent.Factory,
     private val reactions: ReactionsComponent.Factory,
     private val deleteMessages: DeleteMessagesComponent.Factory,
     private val forward: ForwardComponent.Factory,
@@ -75,8 +79,18 @@ internal class DefaultChatComponent(
     private val menuNavigation = SlotNavigation<MenuConfig>()
     private val sheetNavigation = SlotNavigation<SheetConfig>()
     private val dialogNavigation = SlotNavigation<DialogConfig>()
+    private val panelNavigation = SlotNavigation<PanelConfig>()
 
     override val model: Value<ChatComponent.Model> = store.asValue().map { it.toModel(zone, now()) }
+
+    /** Created before the other slots: Back goes to the newest one first, and they all open over the section. */
+    override val panelSlot: Value<ChildSlot<*, Panel>> = childSlot(
+        source = panelNavigation,
+        serializer = PanelConfig.serializer(),
+        key = "PanelSlot",
+        handleBackButton = true,
+        childFactory = ::panel,
+    )
 
     override val menuSlot: Value<ChildSlot<*, Menu>> = childSlot(
         source = menuNavigation,
@@ -142,6 +156,9 @@ internal class DefaultChatComponent(
             onPause = { store.accept(ChatStore.Intent.Visible(false)) },
         )
     }
+
+    /** The field's cursor or selection, as the UI last told it; null is the end of the text (a restored draft). */
+    private var cursor: IntRange? = null
 
     private fun now(): Instant = Instant.fromEpochMilliseconds(wallClock.nowEpochMs())
 
@@ -213,6 +230,22 @@ internal class DefaultChatComponent(
                 store.accept(ChatStore.Intent.ToggleReaction(key, output.emoji))
             }
         }
+    }
+
+    private fun panel(config: PanelConfig, context: ComponentContext): Panel =
+        when (config) {
+            PanelConfig.Emoji -> Panel.Emoji(emojiPanel(context, ::onEmojiPanelOutput))
+        }
+
+    /** The text goes through the store like typing, so the draft, the byte counter and typing follow it. */
+    private fun onEmojiPanelOutput(output: EmojiPanelComponent.Output) {
+        val before = EmojiText.Edit(store.state.text, cursor)
+        val after = when (output) {
+            is EmojiPanelComponent.Output.Picked -> before.insert(output.emoji)
+            EmojiPanelComponent.Output.Backspace -> before.deleteBackwards()
+        }
+        if (after.text != before.text) store.accept(ChatStore.Intent.ChangeText(after.text))
+        cursor = after.cursor
     }
 
     private fun dialog(config: DialogConfig, context: ComponentContext): Dialog =
@@ -326,7 +359,20 @@ internal class DefaultChatComponent(
 
     override fun onSendAgainClicked(key: MessageKey) = Unit
 
-    override fun onTextChanged(text: String) = store.accept(ChatStore.Intent.ChangeText(text))
+    override fun onTextChanged(text: String) {
+        cursor = null
+        store.accept(ChatStore.Intent.ChangeText(text))
+    }
+
+    override fun onCursorChanged(start: Int, end: Int) {
+        cursor = start..end
+    }
+
+    override fun onEmojiPanelClicked() {
+        if (panelSlot.value.child == null) panelNavigation.activate(PanelConfig.Emoji) else panelNavigation.dismiss()
+    }
+
+    override fun onComposerFocused() = panelNavigation.dismiss()
 
     override fun onSendClicked() = store.accept(ChatStore.Intent.Send)
 
@@ -376,6 +422,12 @@ internal class DefaultChatComponent(
     }
 
     @Serializable
+    private sealed interface PanelConfig {
+        @Serializable
+        data object Emoji : PanelConfig
+    }
+
+    @Serializable
     private sealed interface DialogConfig {
         @Serializable
         data class Delete(val keys: List<String>, val allMine: Boolean) : DialogConfig
@@ -406,13 +458,15 @@ internal class DefaultChatComponentFactory(
     private val chatMenu: ChatMenuComponent.Factory,
     private val messageInfo: MessageInfoComponent.Factory,
     private val emojiPicker: EmojiPickerComponent.Factory,
+    private val emojiPanel: EmojiPanelComponent.Factory,
     private val reactions: ReactionsComponent.Factory,
     private val deleteMessages: DeleteMessagesComponent.Factory,
     private val forward: ForwardComponent.Factory,
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
-            componentContext, storeFactory, wallClock, messageMenu, chatMenu, messageInfo, emojiPicker, reactions, deleteMessages, forward,
+            componentContext, storeFactory, wallClock, messageMenu, chatMenu, messageInfo, emojiPicker, emojiPanel, reactions,
+            deleteMessages, forward,
             chat,
             onOutput,
         )

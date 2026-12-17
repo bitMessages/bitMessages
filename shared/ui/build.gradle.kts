@@ -51,6 +51,8 @@ kotlin {
             implementation(libs.qrose)
             implementation(libs.haze)
             implementation(libs.haze.blur)
+            // Plays the Noto animated emoji in emoji-only messages.
+            implementation(libs.compottie)
             implementation(libs.androidx.lifecycle.runtimeCompose)
         }
     }
@@ -118,8 +120,10 @@ aboutLibraries {
             "Unicode-3.0", "Zlib", "Bouncy Castle Licence",
         )
         allowedLicenses.addAll(
-            layout.projectDirectory.dir("aboutlibraries/licenses").asFileTree.files.map { it.nameWithoutExtension },
+            layout.projectDirectory.dir("aboutlibraries/licenses").asFileTree.files.map { it.nameWithoutExtension } - "cc-by-4.0",
         )
+        // For artwork, not code: allowed for the Noto animated emoji only, so it is left out of the list above.
+        allowedLicensesMap.put("CC-BY-4.0", listOf("bitmessage:noto-animated-emoji"))
     }
     export {
         outputFile = rootProject.layout.projectDirectory

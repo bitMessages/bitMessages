@@ -36,6 +36,8 @@ cryptography = "0.6.0"
 qrose = "1.3.1"
 # Backdrop blur for the floating bars (Android 12+ and iOS; a translucent tint below Android 12).
 haze = "2.2.0"
+# Lottie player for the animated Noto emoji in chats (MIT, docs/licenses/dependency-audit.md).
+compottie = "2.4.0"
 # Open-source licenses page: the Gradle plugin lists the shipped dependencies, the core library reads the list.
 aboutLibraries = "15.3.0"
 # Real org.json for host tests of code that parses JSON with it on Android (aboutlibraries-core).
@@ -94,6 +96,7 @@ kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
 ksafe = { module = "eu.anifantakis:ksafe", version.ref = "ksafe" }
 qrose = { module = "io.github.alexzhirkevich:qrose", version.ref = "qrose" }
+compottie = { module = "io.github.alexzhirkevich:compottie", version.ref = "compottie" }
 aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutLibraries" }
 orgJson = { module = "org.json:json", version.ref = "orgJson" }
 cryptography-random = { module = "dev.whyoleg.cryptography:cryptography-random", version.ref = "cryptography" }

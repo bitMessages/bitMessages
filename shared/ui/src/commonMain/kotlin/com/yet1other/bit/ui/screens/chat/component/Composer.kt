@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,10 +33,22 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -45,6 +58,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -63,6 +78,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.CircleIconButtonStyle
+import com.yet1other.bit.ui.common.FloatingBarDefaults
 import com.yet1other.bit.ui.common.FloatingComposerBar
 import com.yet1other.bit.ui.common.FloatingComposerField
 import com.yet1other.bit.ui.common.FloatingComposerSurface
@@ -78,6 +94,11 @@ import org.jetbrains.compose.resources.stringResource
  * the peer is out of range. [micModifier] goes on the mic when voice is available: the hold gesture
  * (VoiceRecorder.kt) starts there. With a hardware keyboard, Ctrl+Enter (Cmd+Enter on an iPad) sends when Send
  * could; a plain Enter stays a new line, as on the phone.
+ *
+ * The emoji button at the field's end opens the emoji section ([emojiOpen]) in the keyboard's place; it then shows a
+ * keyboard icon that brings the keyboard back. Opening the section takes focus from the field, so a tap on the field
+ * focuses it again and [onFocused] closes the section. [windowInsets] are the bar's (no bottom inset while the
+ * section is open, since the section pads for the navigation bar).
  */
 @Composable
 internal fun ChatComposer(
@@ -90,11 +111,31 @@ internal fun ChatComposer(
     onReplyCancel: () -> Unit,
     modifier: Modifier = Modifier,
     micModifier: Modifier = Modifier,
+    emojiOpen: Boolean = false,
+    onEmojiClick: () -> Unit = {},
+    onFocused: () -> Unit = {},
+    onCursorChange: (start: Int, end: Int) -> Unit = { _, _ -> },
+    windowInsets: WindowInsets = FloatingBarDefaults.bottomWindowInsets,
 ) {
     val reply = composer.reply
     val counter = composer.counter
+    // The field owns its cursor; a text that came from elsewhere (the emoji section, Send) moves it along.
+    var typed by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(composer.text, TextRange(composer.text.length)))
+    }
+    val field = if (typed.text == composer.text) {
+        typed
+    } else {
+        TextFieldValue(composer.text, TextRange(cursorAfter(typed.text, typed.selection.max, composer.text)))
+    }
+    SideEffect { if (typed != field) typed = field }
+    LaunchedEffect(field.text, field.selection) { onCursorChange(field.selection.min, field.selection.max) }
+    val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     FloatingComposerBar(
         modifier = modifier,
+        windowInsets = windowInsets,
         actions = {
             SendOrMic(
                 showSend = composer.text.isNotEmpty(),
@@ -108,8 +149,13 @@ internal fun ChatComposer(
         },
         field = {
             FloatingComposerField(
-                value = composer.text,
-                onValueChange = onTextChange,
+                value = field,
+                onValueChange = { next ->
+                    val changed = next.text != typed.text
+                    typed = next
+                    if (changed) onTextChange(next.text)
+                    onCursorChange(next.selection.min, next.selection.max)
+                },
                 placeholder = stringResource(
                     when {
                         composer.note -> Res.string.saved_composer_hint
@@ -118,10 +164,29 @@ internal fun ChatComposer(
                     },
                 ),
                 accessibilityLabel = stringResource(Res.string.chat_composer_label, peerName),
-                textFieldModifier = Modifier.onPreviewKeyEvent { event ->
-                    if (!event.isSendShortcut()) return@onPreviewKeyEvent false
-                    if (composer.canSend) onSendClick()
-                    true
+                textFieldModifier = Modifier
+                    .focusRequester(focusRequester)
+                    .onFocusChanged { if (it.isFocused) onFocused() }
+                    .onPreviewKeyEvent { event ->
+                        if (!event.isSendShortcut()) return@onPreviewKeyEvent false
+                        if (composer.canSend) onSendClick()
+                        true
+                    },
+                trailing = {
+                    EmojiToggle(
+                        open = emojiOpen,
+                        onClick = {
+                            if (emojiOpen) {
+                                onEmojiClick()
+                                focusRequester.requestFocus()
+                                keyboard?.show()
+                            } else {
+                                keyboard?.hide()
+                                focusManager.clearFocus()
+                                onEmojiClick()
+                            }
+                        },
+                    )
                 },
                 leading = if (composer.canAttach) {
                     {
@@ -149,6 +214,27 @@ internal fun ChatComposer(
             )
         },
     )
+}
+
+/**
+ * Where the cursor goes when [old], with its cursor at [cursor], became [new] without the field: what follows the
+ * cursor stays after it, so it lands behind an emoji put there or where one was deleted. Any other text: the end.
+ */
+internal fun cursorAfter(old: String, cursor: Int, new: String): Int {
+    val tail = old.substring(cursor.coerceIn(0, old.length))
+    return if (new.endsWith(tail)) new.length - tail.length else new.length
+}
+
+/** The smile, or the keyboard while the emoji section is open. */
+@Composable
+private fun EmojiToggle(open: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            painterResource(if (open) Res.drawable.ic_keyboard else Res.drawable.ic_sentiment_satisfied),
+            contentDescription = stringResource(if (open) Res.string.chat_emoji_keyboard else Res.string.chat_emoji_open),
+            modifier = Modifier.size(AppTokens.Size.icon),
+        )
+    }
 }
 
 /** Ctrl+Enter or Cmd+Enter, on key down. */

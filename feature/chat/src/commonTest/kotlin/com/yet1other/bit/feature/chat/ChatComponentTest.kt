@@ -33,6 +33,7 @@ import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.DefaultChatMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.message.DefaultMessageMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
+import com.yet1other.bit.feature.chat.panel.emoji.DefaultEmojiPanelComponentFactory
 import com.yet1other.bit.feature.chat.sheet.emoji.DefaultEmojiPickerComponentFactory
 import com.yet1other.bit.feature.chat.sheet.emoji.store.EmojiPickerStoreFactory
 import com.yet1other.bit.feature.chat.sheet.forward.DefaultForwardComponentFactory
@@ -157,17 +158,19 @@ class ChatComponentTest {
 
     private fun chat(
         context: ComponentContext = DefaultComponentContext(lifecycle, backHandler = back),
+        drafts: ChatDrafts = ChatDrafts(),
     ): ChatComponent {
         val storeFactory = DefaultStoreFactory()
         val wallClock = WallClock { Instant.parse("2026-11-27T15:00:00Z").toEpochMilliseconds() }
         lifecycle.resume()
         return DefaultChatComponentFactory(
-            storeFactory = ChatStoreFactory(storeFactory, repository, ChatDrafts()),
+            storeFactory = ChatStoreFactory(storeFactory, repository, drafts),
             wallClock = wallClock,
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),
             messageInfo = DefaultMessageInfoComponentFactory(MessageInfoStoreFactory(storeFactory, repository), wallClock),
             emojiPicker = DefaultEmojiPickerComponentFactory(EmojiPickerStoreFactory(storeFactory)),
+            emojiPanel = DefaultEmojiPanelComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             reactions = DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, identity)),
             deleteMessages = DefaultDeleteMessagesComponentFactory(),
             forward = DefaultForwardComponentFactory(repository, saved, ForwardSender(repository, saved, AppDispatchers(default = Dispatchers.Unconfined))),
@@ -176,6 +179,126 @@ class ChatComponentTest {
 
     private fun ChatComponent.messageMenu(): MessageMenuComponent =
         assertIs<ChatComponent.Menu.Message>(menuSlot.value.child?.instance).component
+
+    private fun ChatComponent.emojiPanel() =
+        assertIs<ChatComponent.Panel.Emoji>(panelSlot.value.child?.instance).component
+
+    @Test
+    fun theEmojiButtonOpensThePanelAndAddsEmojiToTheText() {
+        val chat = chat()
+        chat.onTextChanged("Hi ")
+
+        chat.onEmojiPanelClicked()
+        chat.emojiPanel().onEmojiClicked("👋🏽")
+        chat.emojiPanel().onEmojiClicked("🇬🇪")
+
+        assertEquals("Hi 👋🏽🇬🇪", chat.model.value.composer.text)
+        assertFalse(chat.emojiPanel().model.value.groups.flatMap { it.emoji }.any { it.mine }, "nothing is yours here")
+    }
+
+    @Test
+    fun backspaceInThePanelDeletesTheWholeLastEmoji() {
+        val chat = chat()
+        chat.onTextChanged("ok 👨‍👩‍👧‍👦")
+        chat.onEmojiPanelClicked()
+
+        chat.emojiPanel().onBackspaceClicked()
+        assertEquals("ok ", chat.model.value.composer.text)
+        chat.emojiPanel().onBackspaceClicked()
+        assertEquals("ok", chat.model.value.composer.text)
+    }
+
+    @Test
+    fun thePanelTypesAndDeletesAtTheCursor() {
+        val chat = chat()
+        chat.onTextChanged("Hi there")
+        chat.onCursorChanged(2, 2)
+        chat.onEmojiPanelClicked()
+
+        chat.emojiPanel().onEmojiClicked("👋🏽")
+        chat.emojiPanel().onEmojiClicked("🇬🇪")
+        assertEquals("Hi👋🏽🇬🇪 there", chat.model.value.composer.text, "both at the cursor, in order")
+
+        chat.emojiPanel().onBackspaceClicked()
+        assertEquals("Hi👋🏽 there", chat.model.value.composer.text)
+
+        chat.onCursorChanged(0, 2)
+        chat.emojiPanel().onEmojiClicked("🔥")
+        assertEquals("🔥👋🏽 there", chat.model.value.composer.text, "a selection is replaced")
+    }
+
+    @Test
+    fun aCursorFromBeforeTheTextWasSentCountsAsTheEnd() {
+        val chat = chat()
+        chat.onTextChanged("Hi there")
+        chat.onCursorChanged(8, 8)
+        chat.onSendClicked()
+        assertEquals("", chat.model.value.composer.text)
+
+        chat.onEmojiPanelClicked()
+        chat.emojiPanel().onBackspaceClicked()
+        chat.emojiPanel().onEmojiClicked("🔥")
+        assertEquals("🔥", chat.model.value.composer.text)
+    }
+
+    @Test
+    fun aRestoredDraftTakesEmojiAtItsEnd() {
+        val drafts = ChatDrafts()
+        chat(drafts = drafts).onTextChanged("draft ")
+
+        val again = chat(DefaultComponentContext(lifecycle, backHandler = BackDispatcher()), drafts)
+        again.onEmojiPanelClicked()
+        again.emojiPanel().onEmojiClicked("🔥")
+        assertEquals("draft 🔥", again.model.value.composer.text)
+    }
+
+    @Test
+    fun theKeyboardTheButtonAgainOrBackCloseThePanel() {
+        val chat = chat()
+
+        chat.onEmojiPanelClicked()
+        chat.onComposerFocused()
+        assertNull(chat.panelSlot.value.child, "focusing the field brings the keyboard back")
+
+        chat.onEmojiPanelClicked()
+        chat.onEmojiPanelClicked()
+        assertNull(chat.panelSlot.value.child, "the button toggles")
+
+        chat.onEmojiPanelClicked()
+        assertTrue(back.back())
+        assertNull(chat.panelSlot.value.child, "back closes the panel before it leaves the chat")
+        assertTrue(outputs.isEmpty())
+    }
+
+    @Test
+    fun backClosesTheMessageMenuBeforeThePanelUnderIt() {
+        val chat = chat()
+        chat.onEmojiPanelClicked()
+        chat.onMessageClicked(MessageKey("a"))
+
+        assertTrue(back.back())
+        assertNull(chat.menuSlot.value.child, "the menu is on top")
+        chat.emojiPanel()
+
+        assertTrue(back.back())
+        assertNull(chat.panelSlot.value.child)
+        assertFalse(back.back())
+    }
+
+    @Test
+    fun theMenuOrderHoldsAfterTheOpenPanelAndMenuAreRestored() {
+        val state = StateKeeperDispatcher()
+        val first = chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher()))
+        first.onEmojiPanelClicked()
+        first.onMessageClicked(MessageKey("a"))
+
+        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), back))
+        again.emojiPanel()
+        again.messageMenu()
+        assertTrue(back.back())
+        assertNull(again.menuSlot.value.child)
+        again.emojiPanel()
+    }
 
     @Test
     fun aTapOpensTheMessageMenuWithWhatWorksToday() {

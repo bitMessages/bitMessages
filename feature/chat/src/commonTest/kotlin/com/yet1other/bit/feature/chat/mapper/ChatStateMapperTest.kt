@@ -234,6 +234,21 @@ class ChatStateMapperTest {
         assertNull(items.last().reactions, "nobody reacted")
     }
 
+    @Test
+    fun oneToThreeEmojiAloneShowLargeUnlessTheMessageQuotes() {
+        val messages = listOf(
+            message("a").copy(text = "👍🏽"),
+            message("b").copy(text = "🔥🔥🔥"),
+            message("c").copy(text = "🔥🔥🔥🔥"),
+            message("d").copy(text = "ok 🔥"),
+            message("e").copy(text = "😂", replyTo = QuotedMessage(MessageKey("a"), text = "👍🏽", mine = true)),
+        )
+        val bodies = state(messages = messages).toModel(TimeZone.UTC, NOW).items
+            .filterIsInstance<Item.Message>().map { it.body as Body.Text }
+
+        assertEquals(listOf(listOf("👍🏽"), listOf("🔥", "🔥", "🔥"), emptyList(), emptyList(), emptyList()), bodies.map { it.bigEmoji })
+    }
+
     private fun state(
         header: ChatHeader? = ChatHeader(ChatId(1), "3F2A", nearby = true),
         messages: List<ChatMessage> = emptyList(),
