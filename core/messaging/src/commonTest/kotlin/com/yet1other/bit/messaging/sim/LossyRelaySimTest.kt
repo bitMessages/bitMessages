@@ -87,6 +87,7 @@ class LossyRelaySimTest {
             b.self !in a.runtime.nearby.value && r.self in a.runtime.nearby.value && r.self in b.runtime.nearby.value
         }
 
+        advanceTimeBy(10_000) // duplicate links close: an ack on one that goes is sent again at once, beside its two resends
         lose = true
         a.send(a.chatWith(b), "hi")
         awaitUntil("B has it", maxMs = 30_000) { b.received() == listOf("hi") }

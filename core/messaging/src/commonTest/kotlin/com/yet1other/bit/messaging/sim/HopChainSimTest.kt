@@ -85,8 +85,11 @@ class HopChainSimTest {
             val diagnostics = end.runtime.diagnostics()
             val inbox = diagnostics.inbox
             // Over relays the hop ack of an ack never comes back, so an ack always goes 3 times (2 resends), also with no
-            // loss; several texts can share one. A second copy of a text asks for a new ack.
-            assertTrue(inbox.acksSent <= 3 * (inbox.messagesReceived + inbox.duplicateMessagesReceived), "acks: $inbox")
+            // loss; several texts can share one. The count starts again with a second copy of a text, with a link that goes
+            // with an ack on it, and with a new session.
+            val starts = inbox.messagesReceived + inbox.duplicateMessagesReceived + inbox.acksResentOnLinkDrop +
+                diagnostics.sessions.handshakesCompleted
+            assertTrue(inbox.acksSent <= 3 * starts, "acks: $inbox")
             // The rest: each own text, again at most once here, and one confirmation per session.
             assertTrue(sealed - inbox.acksSent in own..2 * own + diagnostics.sessions.handshakesCompleted, "sealed $settled, $inbox")
         }
