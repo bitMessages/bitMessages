@@ -98,7 +98,7 @@ class MeshPeerDirectory(
             if (victim == null && !near) return null
             victim?.key?.let(entries::remove)
         }
-        return Entry().also { entries[peer] = it }
+        return Entry().also { it.near = near; entries[peer] = it } // near now, so the next new one does not push it out
     }
 
     /** Shows what changed in [changed] and sets the timer for what waits. */

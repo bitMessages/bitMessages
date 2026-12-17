@@ -176,6 +176,31 @@ class MeshPeerDirectoryTest {
         assertEquals(8, directory.reachability.value.size)
     }
 
+    @Test
+    fun twoNewNeighborsAtOnceBothFindAPlaceInAFullDirectory() = runTest {
+        val directory = directory(capacity = 8)
+        links(setOf(relay))
+        repeat(50) { hear(PeerId(1_000L + it), hops = 1) }
+        links(setOf(relay, PeerId(78), PeerId(79)))
+        assertEquals(setOf(relay, PeerId(78), PeerId(79)), directory.reachability.value.filterValues { it is Reachability.Nearby }.keys)
+        assertEquals(8, directory.reachability.value.size)
+    }
+
+    @Test
+    fun theTenSecondsStartAgainWhenTheNewDistanceChangesItself() = runTest {
+        val directory = directory()
+        links(setOf(relay))
+        hear(sam, hops = 5)
+        pass(1_000)
+        hear(sam, hops = 3)
+        pass(8_000)
+        hear(sam, hops = 2)
+        pass(9_999)
+        assertEquals(Reachability.ViaHops(5), directory.reachability.value[sam], "2 has not held yet")
+        pass(1)
+        assertEquals(Reachability.ViaHops(2), directory.reachability.value[sam])
+    }
+
     private companion object {
         const val WALL = 1_800_000_000_000L
     }
