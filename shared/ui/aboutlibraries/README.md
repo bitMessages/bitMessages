@@ -35,7 +35,7 @@ own repository or published artifact, never typed from memory:
 - **SQLDelight**: sqldelight/sqldelight 2.4.1: LICENSE.txt
 - **SQLiter**: touchlab/SQLiter 1.3.3: sqliter-driver/LICENSE.txt
 - **Stately**: touchlab/Stately 2.1.0: LICENSE.txt
-- **Okio**: square/okio 3.9.1: LICENSE.txt
+- **Okio**: square/okio 3.9.1: LICENSE.txt (Compottie lifts the resolved version to 3.18.2, same Apache-2.0 text)
 - **KSafe**: ioannisa/KSafe (main branch; 3.3.2 has no tag): LICENSE
 - **Protocol Buffers (repackaged in androidx.datastore)**: protocolbuffers/protobuf (main branch): LICENSE; the artifact's POM names BSD-3-Clause
 - **Guava ListenableFuture**: google/guava (master branch): LICENSE; the POM's parent guava-parent names Apache-2.0
@@ -45,5 +45,8 @@ own repository or published artifact, never typed from memory:
 - **Bouncy Castle**: bcgit/bc-java r1rv83 (1.83): LICENSE.md
 - **Blue Falcon**: Reedyuk/blue-falcon 3.8.2: LICENSE
 - **Unicode emoji data (reaction emoji tables)**: https://www.unicode.org/license.txt
+- **Compottie**: alexzhirkevich/compottie 2.4.0: LICENSE
+- **Keight (Compottie's JavaScript engine)**: alexzhirkevich/keight 0.0.07: LICENSE
+- **Noto Emoji Animation**: credit and license as in core/resources/.../files/emoji/noto/NOTICE.md; the CC BY 4.0 text is linked by its address, which the license allows
 
 zlib: the text is from madler/zlib v1.3. The header of Chromium's copy, which Skia pins, is still to be checked (the lead's review of PR #25).

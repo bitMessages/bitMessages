@@ -1504,6 +1504,19 @@
             ]
         },
         {
+            "uniqueId": "bitmessage:noto-emoji-animation",
+            "artifactVersion": "downloaded 2026-12-16",
+            "name": "Noto Emoji Animation",
+            "description": "The 124 animated emoji in core/resources/.../files/emoji/noto are Google's Lottie files, stored unchanged.",
+            "website": "https://github.com/googlefonts/noto-emoji-animation",
+            "developers": [
+                
+            ],
+            "licenses": [
+                "cc-by-4.0-noto"
+            ]
+        },
+        {
             "uniqueId": "bitmessage:unicode-emoji-data",
             "artifactVersion": "Unicode 15.1",
             "name": "Unicode emoji data (reaction emoji tables)",
@@ -1834,10 +1847,10 @@
         },
         {
             "uniqueId": "com.squareup.okio:okio",
-            "artifactVersion": "3.9.1",
+            "artifactVersion": "3.18.2",
             "name": "okio",
             "description": "A modern I/O library for Android, Java, and Kotlin Multiplatform.",
-            "website": "https://github.com/square/okio/",
+            "website": "https://github.com/lysine-dev/okio/",
             "developers": [
                 {
                     "name": "Square, Inc."
@@ -2130,6 +2143,70 @@
             ],
             "licenses": [
                 "Apache-2.0"
+            ]
+        },
+        {
+            "uniqueId": "io.github.alexzhirkevich:compottie",
+            "artifactVersion": "2.4.0",
+            "name": "Compottie",
+            "description": "Copyright (c) 2023 Alexander Zhirkevich",
+            "website": "https://github.com/alexzhirkevich/compottie",
+            "developers": [
+                {
+                    "name": "Alexander Zhirkevich"
+                }
+            ],
+            "licenses": [
+                "mit-compottie",
+                "MIT"
+            ]
+        },
+        {
+            "uniqueId": "io.github.alexzhirkevich:compottie-core",
+            "artifactVersion": "2.4.0",
+            "name": "Compottie",
+            "description": "Copyright (c) 2023 Alexander Zhirkevich",
+            "website": "https://github.com/alexzhirkevich/compottie",
+            "developers": [
+                {
+                    "name": "Alexander Zhirkevich"
+                }
+            ],
+            "licenses": [
+                "mit-compottie",
+                "MIT"
+            ]
+        },
+        {
+            "uniqueId": "io.github.alexzhirkevich:keight",
+            "artifactVersion": "0.0.07",
+            "name": "Keight",
+            "description": "Copyright (c) 2025 Alexander Zhirkevich",
+            "website": "https://github.com/alexzhirkevich/keight",
+            "developers": [
+                {
+                    "name": "Alexander Zhirkevich"
+                }
+            ],
+            "licenses": [
+                "mit-keight",
+                "MIT"
+            ]
+        },
+        {
+            "uniqueId": "io.github.alexzhirkevich:keight-core",
+            "artifactVersion": "0.0.07",
+            "name": "Keight",
+            "description": "Copyright (c) 2025 Alexander Zhirkevich",
+            "website": "https://github.com/alexzhirkevich/keight",
+            "developers": [
+                {
+                    "name": "Alexander Zhirkevich"
+                }
+            ],
+            "licenses": [
+                "mit-keight",
+                "MIT"
             ]
         },
         {
@@ -2811,6 +2888,22 @@
             ]
         },
         {
+            "uniqueId": "org.jetbrains.kotlinx:atomicfu-jvm",
+            "artifactVersion": "0.28.0",
+            "name": "atomicfu",
+            "description": "AtomicFU utilities",
+            "website": "https://github.com/Kotlin/kotlinx.atomicfu",
+            "developers": [
+                {
+                    "name": "JetBrains Team",
+                    "organisationUrl": "https://www.jetbrains.com"
+                }
+            ],
+            "licenses": [
+                "Apache-2.0"
+            ]
+        },
+        {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-coroutines-android",
             "artifactVersion": "1.11.0",
             "name": "kotlinx-coroutines-android",
@@ -3009,7 +3102,7 @@
         },
         {
             "uniqueId": "org.jetbrains:annotations",
-            "artifactVersion": "23.0.0",
+            "artifactVersion": "26.1.0",
             "name": "JetBrains Java Annotations",
             "description": "A set of annotations used for code inspection support and code documentation.",
             "website": "https://github.com/JetBrains/java-annotations",
@@ -3098,6 +3191,14 @@
             "spdxId": "BSD-3-Clause",
             "hash": "bsd-3-threetenbp"
         },
+        "cc-by-4.0-noto": {
+            "name": "Creative Commons Attribution 4.0 International (Noto Emoji Animation)",
+            "url": "https://creativecommons.org/licenses/by/4.0/",
+            "content": "Noto Emoji Animation\nCopyright Google LLC\n\nLicensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0).\nThe license text is at https://creativecommons.org/licenses/by/4.0/legalcode\n\nSource: https://github.com/googlefonts/noto-emoji-animation\nThe animations are used without changes; only the file names were shortened.\n",
+            "internalHash": "cc-by-4.0-noto",
+            "spdxId": "CC-BY-4.0",
+            "hash": "cc-by-4.0-noto"
+        },
         "dng-sdk": {
             "name": "DNG SDK License (Adobe DNG SDK)",
             "content": "This product includes DNG technology under license by Adobe Systems\nIncorporated.\n\nDNG SDK License Agreement\nNOTICE TO USER:\nAdobe Systems Incorporated provides the Software and Documentation for use under\nthe terms of this Agreement. Any download, installation, use, reproduction,\nmodification or distribution of the Software or Documentation, or any\nderivatives or portions thereof, constitutes your acceptance of this Agreement.\n\nAs used in this Agreement, \"Adobe\" means Adobe Systems Incorporated. \"Software\"\nmeans the software code, in any format, including sample code and source code,\naccompanying this Agreement. \"Documentation\" means the documents, specifications\nand all other items accompanying this Agreement other than the Software.\n\n1. LICENSE GRANT\nSoftware License.  Subject to the restrictions below and other terms of this\nAgreement, Adobe hereby grants you a non-exclusive, worldwide, royalty free\nlicense to use, reproduce, prepare derivative works from, publicly display,\npublicly perform, distribute and sublicense the Software for any purpose.\n\nDocument License.  Subject to the terms of this Agreement, Adobe hereby grants\nyou a non-exclusive, worldwide, royalty free license to make a limited number of\ncopies of the Documentation for your development purposes and to publicly\ndisplay, publicly perform and distribute such copies.  You may not modify the\nDocumentation.\n\n2. RESTRICTIONS AND OWNERSHIP\nYou will not remove any copyright or other notice included in the Software or\nDocumentation and you will include such notices in any copies of the Software\nthat you distribute in human-readable format.\n\nYou will not copy, use, display, modify or distribute the Software or\nDocumentation in any manner not permitted by this Agreement. No title to the\nintellectual property in the Software or Documentation is transferred to you\nunder the terms of this Agreement. You do not acquire any rights to the Software\nor the Documentation except as expressly set forth in this Agreement. All rights\nnot granted are reserved by Adobe.\n\n3. DISCLAIMER OF WARRANTY\nADOBE PROVIDES THE SOFTWARE AND DOCUMENTATION ONLY ON AN \"AS IS\" BASIS WITHOUT\nWARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING\nWITHOUT LIMITATION ANY WARRANTIES OR CONDITIONS OF TITLE, NON-INFRINGEMENT,\nMERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. ADOBE MAKES NO WARRANTY\nTHAT THE SOFTWARE OR DOCUMENTATION WILL BE ERROR-FREE. To the extent\npermissible, any warranties that are not and cannot be excluded by the foregoing\nare limited to ninety (90) days.\n\n4. LIMITATION OF LIABILITY\nADOBE AND ITS SUPPLIERS SHALL NOT BE LIABLE FOR LOSS OR DAMAGE ARISING OUT OF\nTHIS AGREEMENT OR FROM THE USE OF THE SOFTWARE OR DOCUMENTATION. IN NO EVENT\nWILL ADOBE BE LIABLE TO YOU OR ANY THIRD PARTY FOR ANY DIRECT, INDIRECT,\nCONSEQUENTIAL, INCIDENTAL, OR SPECIAL DAMAGES INCLUDING LOST PROFITS, LOST\nSAVINGS, COSTS, FEES, OR EXPENSES OF ANY KIND ARISING OUT OF ANY PROVISION OF\nTHIS AGREEMENT OR THE USE OR THE INABILITY TO USE THE SOFTWARE OR DOCUMENTATION,\nHOWEVER CAUSED AND UNDER ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT\nLIABILITY OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE), EVEN IF ADVISED OF THE\nPOSSIBILITY OF SUCH DAMAGES. ADOBE'S AGGREGATE LIABILITY AND THAT OF ITS\nSUPPLIERS UNDER OR IN CONNECTION WITH THIS AGREEMENT SHALL BE LIMITED TO THE\nAMOUNT PAID BY YOU FOR THE SOFTWARE AND DOCUMENTATION.\n\n5. INDEMNIFICATION\nIf you choose to distribute the Software in a commercial product, you do so with\nthe understanding that you agree to defend, indemnify and hold harmless Adobe\nagainst any losses, damages and costs arising from the claims, lawsuits or other\nlegal actions arising out of such distribution.\n\n6. TRADEMARK USAGE\nAdobe and the DNG logo are the trademarks or registered trademarks of Adobe\nSystems Incorporated in the United States and other countries. Such trademarks\nmay not be used to endorse or promote any product unless expressly permitted\nunder separate agreement with Adobe. For information on how to license the DNG\nlogo please go to www.adobe.com.\n\n7. TERM\nYour rights under this Agreement shall terminate if you fail to comply with any\nof the material terms or conditions of this Agreement. If all your rights under\nthis Agreement terminate, you will immediately cease use and distribution of the\nSoftware and Documentation.\n\n8. GOVERNING LAW AND JURISDICTION. This Agreement is governed by the statutes\nand laws of the State of California, without regard to the conflicts of law\nprinciples thereof. The federal and state courts located in Santa Clara County,\nCalifornia, USA, will have non-exclusive jurisdiction over any dispute arising\nout of this Agreement.\n\n9. GENERAL\nThis Agreement supersedes any prior agreement, oral or written, between Adobe\nand you with respect to the licensing to you of the Software and Documentation.\nNo variation of the terms of this Agreement will be enforceable against Adobe\nunless Adobe gives its express consent in writing signed by an authorized\nsignatory of Adobe. If any part of this Agreement is found void and\nunenforceable, it will not affect the validity of the balance of the Agreement,\nwhich shall remain valid and enforceable according to its terms.\n",
@@ -3157,6 +3258,22 @@
             "content": "Additional IP Rights Grant (Patents)\n------------------------------------\n\n\"These implementations\" means the copyrightable works that implement the WebM\ncodecs distributed by Google as part of the WebM Project.\n\nGoogle hereby grants to you a perpetual, worldwide, non-exclusive, no-charge,\nroyalty-free, irrevocable (except as stated in this section) patent license to\nmake, have made, use, offer to sell, sell, import, transfer, and otherwise\nrun, modify and propagate the contents of these implementations of WebM, where\nsuch license applies only to those patent claims, both currently owned by\nGoogle and acquired in the future, licensable by Google that are necessarily\ninfringed by these implementations of WebM. This grant does not include claims\nthat would be infringed only as a consequence of further modification of these\nimplementations. If you or your agent or exclusive licensee institute or order\nor agree to the institution of patent litigation or any other patent\nenforcement activity against any entity (including a cross-claim or\ncounterclaim in a lawsuit) alleging that any of these implementations of WebM\nor any code incorporated within any of these implementations of WebM\nconstitute direct or contributory patent infringement, or inducement of\npatent infringement, then any patent rights granted to you under this License\nfor these implementations of WebM shall terminate as of the date such\nlitigation is filed.\n",
             "internalHash": "libwebp-patents",
             "hash": "libwebp-patents"
+        },
+        "mit-compottie": {
+            "name": "MIT License (Compottie)",
+            "url": "https://github.com/alexzhirkevich/compottie/blob/main/LICENSE",
+            "content": "MIT License\n\nCopyright (c) 2023 Alexander Zhirkevich\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+            "internalHash": "mit-compottie",
+            "spdxId": "MIT",
+            "hash": "mit-compottie"
+        },
+        "mit-keight": {
+            "name": "MIT License (Keight)",
+            "url": "https://github.com/alexzhirkevich/keight/blob/main/LICENSE",
+            "content": "MIT License\n\nCopyright (c) 2025 Alexander Zhirkevich\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+            "internalHash": "mit-keight",
+            "spdxId": "MIT",
+            "hash": "mit-keight"
         },
         "mit-qrose": {
             "name": "MIT License (QRose)",

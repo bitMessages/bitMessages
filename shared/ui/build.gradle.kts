@@ -117,7 +117,7 @@ aboutLibraries {
         // fails the export, and so does one whose text is missing (offline mode has no other source).
         allowedLicenses.addAll(
             "Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "IJG", "libpng-2.0", "OFL-1.1",
-            "Unicode-3.0", "Zlib", "Bouncy Castle Licence",
+            "Unicode-3.0", "Zlib", "Bouncy Castle Licence", "CC-BY-4.0",
         )
         allowedLicenses.addAll(
             layout.projectDirectory.dir("aboutlibraries/licenses").asFileTree.files.map { it.nameWithoutExtension },
