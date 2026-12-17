@@ -90,6 +90,8 @@ class HopChainSimTest {
             val starts = inbox.messagesReceived + inbox.duplicateMessagesReceived + inbox.acksResentOnLinkDrop +
                 diagnostics.sessions.handshakesCompleted
             assertTrue(inbox.acksSent <= 3 * starts, "acks: $inbox")
+            // Absolute, so a loop of these does not raise the limit above. 10: a link seldom goes here, and never in a loop.
+            assertTrue(inbox.acksResentOnLinkDrop <= 10, "link drops: $inbox")
             // The rest: each own text, again at most once here, and one confirmation per session.
             assertTrue(sealed - inbox.acksSent in own..2 * own + diagnostics.sessions.handshakesCompleted, "sealed $settled, $inbox")
         }

@@ -98,6 +98,7 @@ class LossyRelaySimTest {
         val acks = b.runtime.diagnostics().inbox
         assertTrue(acks.acksResentUnconfirmed >= 2, "both resends went out: $acks")
         assertTrue(lost >= acks.acksSent, "everything B sent was lost at R: $lost of $acks")
+        assertTrue(acks.acksResentOnLinkDrop <= 10 && acks.acksSent <= 3 * (1 + acks.acksResentOnLinkDrop), "bounded: $acks")
         assertEquals(0L, b.runtime.diagnostics().inbox.duplicateMessagesReceived, "no copy of A came meanwhile")
         assertTrue(a.sentStatus()["hi"] != "DELIVERED", "A never got an ack")
         lose = false
