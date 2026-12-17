@@ -19,7 +19,6 @@ import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.settings.AppVersion
-import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
@@ -521,7 +520,6 @@ class WipeStepsTest {
 internal interface WipeTestGraph : AppGraph {
     val chatRepository: ChatRepository
     val savedMessages: SavedMessagesRepository
-    val settingsRepository: SettingsRepository
 
     @Provides
     fun radio(): BleRadio = QuietRadio
