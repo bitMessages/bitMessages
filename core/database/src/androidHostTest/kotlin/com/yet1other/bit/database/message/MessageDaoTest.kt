@@ -634,4 +634,29 @@ class MessageDaoTest {
         assertEquals(null, messages.receivedAt(peer, id(2)), "own message: sender is NULL")
         assertEquals(null, messages.receivedAt(ByteArray(8) { 8 }, id(1)), "another sender")
     }
+
+    @Test
+    fun messageDetailsReadTheStoredTimesAndHopsOfOnePrivateMessage() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.insertOutgoing(NewOutgoing(id(1), chat, peer, "mine", 10, 999, MessageStatus.SENDING))
+        messages.markDelivered(id(1), atMs = 20)
+        messages.applyPeerRead(peer, id(1), atMs = 30)
+        messages.insertIncoming(NewIncoming(id(2), chat, peer, 1, sentAtMs = 40, receivedAtMs = 45, body = "theirs", hops = 2))
+
+        val own = messages.details(chat, id(1))
+        assertEquals(listOf<Long?>(10, null, 20, 30, null), listOf(own?.sent_at, own?.received_at, own?.delivered_at, own?.read_at, own?.hops))
+        val incoming = messages.details(chat, id(2))
+        assertEquals(listOf<Long?>(40, 45, null, null, 2), listOf(incoming?.sent_at, incoming?.received_at, incoming?.delivered_at, incoming?.read_at, incoming?.hops))
+        assertEquals(null, messages.details(chat + 1, id(1)), "another chat")
+        assertEquals(null, messages.details(chat, id(9)), "no such message")
+    }
+
+    @Test
+    fun messageDetailsDoNotReadALiveRow() = runTest {
+        withLiveRows { _, _, messages ->
+            val liveChat = database.messageQueries.allMessages().executeAsList().first { it.body == "their live" }.chat_id
+            assertEquals(null, messages.details(liveChat, id(2)))
+        }
+    }
 }

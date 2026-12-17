@@ -57,6 +57,13 @@ SELECT m.message_id, m.sender IS NULL AS mine, m.body, m.status, m.sort_key, m.s
 FROM message m LEFT JOIN message q ON q.message_id = m.reply_to AND q.chat_id = m.chat_id
 WHERE m.chat_id = ? ORDER BY m.sort_key, m.sender_seq, m.message_id;
 
+-- Message info (C3): the stored times and hop count of one message of a private chat. hops is written for incoming
+-- messages only (the relays the packet came through); own rows keep NULL.
+messageDetails:
+SELECT m.sent_at, m.received_at, m.delivered_at, m.read_at, m.hops
+FROM message m JOIN chat c ON c.chat_id = m.chat_id
+WHERE m.message_id = ? AND m.chat_id = ? AND c.kind = 'PRIVATE';
+
 -- Every message in display order (diagnostics and the simulated-mesh tests).
 allMessages:
 SELECT message_id, chat_id, sender IS NULL AS mine, body, status, sort_key FROM message ORDER BY sort_key, sender_seq, message_id;
