@@ -75,4 +75,17 @@ class MeshStartTest {
 
         withContext(Dispatchers.Default) { withTimeout(10_000) { starts.first { it == 1 } } }
     }
+
+    @Test
+    fun aWriteOfTheSameSettingDoesNotStartTheMeshAgain() = runTest {
+        val settings = FakeSettingsRepository(meshOn = true)
+        repository(settings)
+        withContext(Dispatchers.Default) { withTimeout(10_000) { starts.first { it == 1 } } }
+
+        settings.setMeshOn(true)
+        settings.setMeshOn(true)
+        withContext(Dispatchers.Default) { delay(200) }
+
+        assertEquals(1, starts.value)
+    }
 }

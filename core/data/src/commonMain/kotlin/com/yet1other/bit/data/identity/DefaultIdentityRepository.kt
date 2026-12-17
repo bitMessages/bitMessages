@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -63,13 +64,17 @@ internal class DefaultIdentityRepository(
         scope.launch {
             combine(mutableState, bluetooth.permission, settings.meshOn) { state, permission, meshOn ->
                 state is IdentityState.Ready && permission == BluetoothPermission.Granted && meshOn
-            }.collect { ready ->
-                if (ready) {
-                    // Live recording first: start() returns subscribed to the source, so it hears what the mesh delivers.
-                    live.start()
-                    runtime.start()
-                }
             }
+                // The setting emits again on every write to the setting table: only a change may start the mesh.
+                .distinctUntilChanged()
+                .collect { ready ->
+                    if (ready) {
+                        // Live recording first: start() returns subscribed to the source, so it hears what the mesh
+                        // delivers.
+                        live.start()
+                        runtime.start()
+                    }
+                }
         }
     }
 
