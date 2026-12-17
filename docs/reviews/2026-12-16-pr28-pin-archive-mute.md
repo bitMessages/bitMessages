@@ -79,3 +79,7 @@ Head `ca3997e1`. Its two new commits change only `ChatRow.kt`, `Chat.sq` and `6.
 - **Point 2, fixed.** Nothing names `chat_sections` any more. `verifySqlDelightMigration`, the host and iOS simulator tests of
   `core:database` and the host tests of `core:data` pass. 06-storage no longer lists the index.
 - Points 3-5 follow in a later PR. The iOS check on GitHub had not finished at the time of this note.
+
+After the merge (2026-12-17): the two later commits, `39529630` (Compose UI test library, iOS tests only) and `ee39ef75` (stream A's own
+swipe test), are right. The test fails with the old row code and passes with the new one. The iOS simulator tests of `sharedUI`,
+`core:database`, `core:data`, `feature:tab:chats` and `sharedLogic` pass on main `008b04d9` merged with PR 32.
