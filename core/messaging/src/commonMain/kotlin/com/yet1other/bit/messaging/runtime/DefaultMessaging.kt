@@ -17,6 +17,7 @@ import com.yet1other.bit.database.message.OwnReactions
 import com.yet1other.bit.database.message.OwnReactionsResult
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.mesh.MeshCounters
+import com.yet1other.bit.mesh.MeshPeerDirectory
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshRouterFactory
 import com.yet1other.bit.mesh.PeerDirectory
@@ -42,7 +43,6 @@ import com.yet1other.bit.messaging.live.KnownPeers
 import com.yet1other.bit.messaging.live.LiveFeed
 import com.yet1other.bit.protocol.IdentityPacketSigner
 import com.yet1other.bit.protocol.IdentityPacketVerifier
-import com.yet1other.bit.protocol.LinkPeerDirectory
 import com.yet1other.bit.protocol.PinningAnnounceGate
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionCounters
@@ -126,10 +126,8 @@ class DefaultMessaging(
     private val random: RandomBytes,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     private val ownerDispatcher: () -> CoroutineDispatcher = { Dispatchers.Default.limitedParallelism(1) },
-    /** Who can be reached. From the links alone until the mesh has its directory (M3 step 3.4). */
-    private val directories: (MeshRouter, CoroutineScope) -> PeerDirectory = { mesh, owner ->
-        LinkPeerDirectory(mesh.neighborLinks, owner)
-    },
+    /** Who can be reached; null = [MeshPeerDirectory]. A test can give its own. */
+    private val directories: ((MeshRouter, CoroutineScope) -> PeerDirectory)? = null,
 ) : Messaging, MeshRuntime {
 
     private class Stack(
@@ -263,7 +261,9 @@ class DefaultMessaging(
             links,
             CoroutineScope(scope.coroutineContext + ownerDispatcher()),
         )
-        val directory = directories(mesh, CoroutineScope(scope.coroutineContext + ownerDispatcher()))
+        val directoryScope = CoroutineScope(scope.coroutineContext + ownerDispatcher())
+        val directory = directories?.invoke(mesh, directoryScope)
+            ?: MeshPeerDirectory(mesh, directoryScope, clock, wall, known = known::contains)
         val session = sessions.create(
             keys, mesh, CoroutineScope(scope.coroutineContext + ownerDispatcher()), directory, known::contains,
         )

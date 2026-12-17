@@ -16,6 +16,9 @@ import kotlin.time.Duration.Companion.minutes
 
 /** A and B reach each other only through R, which acks what it takes and then may lose it (Ruslan's request). */
 class LossyRelaySimTest {
+    /** A directed packet that R passes on: not the announces and live texts it relays (HAS_RECIPIENT, 05 §5.2). */
+    private fun forwarded(frame: ByteArray, cls: TrafficClass) = cls == TrafficClass.Relay && frame[3].toInt() and 1 != 0
+
     @Test
     fun aReadThatTheRelayAckedAndLostReachesTheSenderAfterAll() = runTest(timeout = 5.minutes) {
         // Review 3.5 finding 14: B's READ gets R's custody ack (epoch 0) and goes no further. It must not stay
@@ -28,7 +31,7 @@ class LossyRelaySimTest {
             object : LinkManager by real {
                 // A forward is lost after R took it (and acked it with epoch 0); "written" is never called.
                 override fun send(link: LinkId, channel: Channel, frame: ByteArray, cls: TrafficClass, onWritten: (() -> Unit)?): SendResult =
-                    if (lose && cls == TrafficClass.Relay) SendResult.Queued.also { lost++ } else real.send(link, channel, frame, cls, onWritten)
+                    if (lose && forwarded(frame, cls)) SendResult.Queued.also { lost++ } else real.send(link, channel, frame, cls, onWritten)
             }
         }).also { it.start() }
         val b = SimNode("B", air, this, 11L * 31 + 2).also { it.start() }
@@ -72,7 +75,7 @@ class LossyRelaySimTest {
                 // What R forwards toward A, and toward B once B has the message.
                 override fun send(link: LinkId, channel: Channel, frame: ByteArray, cls: TrafficClass, onWritten: (() -> Unit)?): SendResult {
                     val toA = real.links.value[link]?.neighborHint == a.self
-                    return if (cls == TrafficClass.Relay && (lose && toA || loseToB && !toA)) SendResult.Queued.also { if (toA) lost++ }
+                    return if (forwarded(frame, cls) && (lose && toA || loseToB && !toA)) SendResult.Queued.also { if (toA) lost++ }
                     else real.send(link, channel, frame, cls, onWritten)
                 }
             }
@@ -112,7 +115,7 @@ class LossyRelaySimTest {
         val r = SimNode("R", air, this, 17L * 31 + 3, wrapLinks = { real ->
             object : LinkManager by real {
                 override fun send(link: LinkId, channel: Channel, frame: ByteArray, cls: TrafficClass, onWritten: (() -> Unit)?): SendResult =
-                    if (lose && cls == TrafficClass.Relay && real.links.value[link]?.neighborHint == a.self) SendResult.Queued
+                    if (lose && forwarded(frame, cls) && real.links.value[link]?.neighborHint == a.self) SendResult.Queued
                     else real.send(link, channel, frame, cls, onWritten)
             }
         }).also { it.start() }
