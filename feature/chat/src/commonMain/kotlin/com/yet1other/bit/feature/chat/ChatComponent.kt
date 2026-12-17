@@ -149,7 +149,7 @@ interface ChatComponent {
 
     data class Model(
         /**
-         * Saved messages (C16, ADR draft 052): notes and forwarded copies on this phone only. The header reads
+         * Saved messages (C16, ADR-052): notes and forwarded copies on this phone only. The header reads
          * "Saved messages · Only on this phone" with no reach, typing, transport or profile; messages have no
          * status, reactions or reply; the composer says "Note to yourself"; the list opens with "Only on this phone.
          * Nothing here is sent."
@@ -465,8 +465,14 @@ interface ChatComponent {
          */
         data class ReactionLimit(val max: Int) : Notice
 
-        /** "Forwarded to 2 chats", or "Saved to Saved messages" when [toSavedOnly]. */
+        /**
+         * "Forwarded to 2 chats", or "Saved to Saved messages" when [toSavedOnly]: every text is stored there or in the
+         * Outbox.
+         */
         data class Forwarded(val chats: Int, val toSavedOnly: Boolean) : Notice
+
+        /** Nothing was forwarded or saved ([toSavedOnly]); [some]: only a part was. */
+        data class ForwardFailed(val some: Boolean, val toSavedOnly: Boolean) : Notice
     }
 
     sealed interface Output {

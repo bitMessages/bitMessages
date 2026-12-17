@@ -152,6 +152,31 @@
   `acksGivenUp`); the sender's next copy recovers it. `MessageDao.insertIncoming` writes the `pending_ack` row again for
   a duplicate, so a mutant that only skips the in-memory ack survives; the sim needs no duplicate while the row is
   there (drop A's copies at R too), and the killing mutant drops the duplicate's row and ack together.
+- An owed ack's resend carries only its own ids and read mark, with its own count; an id that a newer entry carries
+  (a duplicate brought the row back) is left to that entry, also at a give-up (item 8 review, points 1 and 2).
+- 3.6 decisions: `Sent.direct` (the peer's own link) decides whether an epoch-0 hop ack counts; a relayed Sent is
+  sealed again at a new session. `Delivery.links` holds every link of an attempt; only the last drop requeues.
+  Delivery's reachable set = Established sessions + the directory's reachable peers. After the last link drops, an
+  entry waits for `DeliveryEvent.RouteChanged` (links left or a new one), with no timer.
+- 3.6 retry times: `ackTimeoutMs(r) = min(30 s + 10 s * r, 120 s)`, `retryMs(attempts, r) = min(base + 10 s * r, 5 min)`
+  with base 5, 5, 15, 60 s, then 5 min; r = relays the directory shows (ViaHops), 0 when not named. Hop-ack timeout
+  stays per hop. The Inbox's owed-ack resend stays at 30 s.
+- Review 3.6: `r` is capped at `MAX_RELAYS` = MAX_TTL - 1 = 6 first (announces are not trusted for it), so the ack timeout
+  is at most 90 s in practice. `DeliveryState.goneLinks` keeps the last 64 dropped links: `Transmitted` can come after
+  the `LinkDropped` of its own link, and such a link is no part of the attempt (none left: back to Queued).
+- Sims: "exactly once" in the database cannot fail on a duplicate send (one row per message id). Count `NoiseTransport`
+  in `wrapRouter` and bound it (`HopChainSimTest.counting`). Frames toward a relay are `TrafficClass.Flooded`, not
+  `Directed`. A faster text retry does not show in a sim with no loss: the ack comes first.
+- Out of range is no path for delivery even while the session layer keeps the session (heard within 3 min): the
+  partition sim showed resends every 20 s and doubts every 60 s for 3 min before this.
+- In the sims a phone that is central on its links does not take a second central (no link budgets before 3.7):
+  place a joining relay next to peripherals.
+- A given-up READ: `chat.read_owed` stays 1, `Inbox.givenUpReads` (memory, the marker only) holds it out of every send
+  but one READ per new session. The 7 days count from the `received_at` of the message `read_up_to` names
+  (`MessageDao.receivedAt`, wall clock), for every owed mark: owed while now - received_at < 7 d; older, a gone row
+  or a null time clears `read_owed`. Known limits: a restart loses the marker, so the mark goes at the first session
+  with its normal two resends (the 7 days still hold); a chat read more than 7 days after its last message arrived
+  owes no READ at all.
 - Gradle's file watcher can miss an edit made right before the build: a mutant then runs as "UP-TO-DATE" and seems to
   survive. Check that `compileAndroidMain` ran (`--console=plain`) before trusting a surviving mutant.
 - A sim peer reached only over relays must have been heard first (in range, then `setInRange(false)`): an unknown

@@ -7,9 +7,12 @@ import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.lifecycle.doOnDestroy
 import com.arkivanov.essenty.lifecycle.doOnPause
 import com.yet1other.bit.common.decompose.coroutineScope
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
 /**
@@ -21,10 +24,14 @@ import kotlinx.coroutines.launch
  * still there, so the next launch would finish the wipe with no hold and erase whatever was made in between, such as a
  * new identity onboarded after a Close (review of PR 13, finding 5). The way out is to hold again; a wipe that keeps
  * failing is retried at every launch.
+ *
+ * [eraseSaved] is C10's "Also erase Saved messages", only for the text ([WipeComponent.Model.keepsSaved]); null where
+ * there is no app graph. A failed read counts as on, as in the wipe itself (ADR-052, rule 1).
  */
 internal class DefaultWipeComponent(
     componentContext: ComponentContext,
     private val service: WipeService,
+    eraseSaved: Flow<Boolean>?,
     private val onOutput: (WipeComponent.Output) -> Unit,
 ) : WipeComponent, ComponentContext by componentContext {
 
@@ -37,7 +44,15 @@ internal class DefaultWipeComponent(
     override val model: Value<WipeComponent.Model> = mutableModel
 
     init {
-        coroutineScope().launch { service.state.collect(::onState) }
+        val scope = coroutineScope()
+        scope.launch { service.state.collect(::onState) }
+        if (eraseSaved != null) {
+            scope.launch {
+                eraseSaved.catch { emit(true) }.collect { erase ->
+                    mutableModel.value = mutableModel.value.copy(keepsSaved = !erase)
+                }
+            }
+        }
         // Back is Close; while erasing or failed it is taken and ignored, so it cannot reach the screen underneath.
         backHandler.register(BackCallback(priority = BackCallback.PRIORITY_MAX) { onCloseClicked() })
         // A hold in progress ends with the screen (closed by the system back...) and when the app leaves the foreground.
@@ -83,8 +98,16 @@ internal class DefaultWipeComponent(
     }
 }
 
+/** C11 without the app graph: a launch whose unfinished wipe failed again has none (`AppStart.WipeUnfinished`). */
+fun wipeComponentFactory(service: WipeService): WipeComponent.Factory = WipeComponent.Factory { context, onOutput ->
+    DefaultWipeComponent(context, service, eraseSaved = null, onOutput)
+}
+
 @Inject
-internal class DefaultWipeComponentFactory(private val service: WipeService) : WipeComponent.Factory {
+internal class DefaultWipeComponentFactory(
+    private val service: WipeService,
+    private val saved: SavedMessagesRepository,
+) : WipeComponent.Factory {
     override fun invoke(componentContext: ComponentContext, onOutput: (WipeComponent.Output) -> Unit): WipeComponent =
-        DefaultWipeComponent(componentContext, service, onOutput)
+        DefaultWipeComponent(componentContext, service, saved.eraseOnWipe, onOutput)
 }

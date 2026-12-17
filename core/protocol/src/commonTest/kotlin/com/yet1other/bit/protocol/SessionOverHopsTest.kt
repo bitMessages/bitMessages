@@ -309,6 +309,21 @@ class SessionOverHopsTest {
     }
 
     @Test
+    fun aSendSaysIfItWentOverThePeersOwnLink() = runTest {
+        // ADR-028 amendment 2026-12-13: only an attempt over relays takes a custody ack (epoch 0).
+        val p = sessionPair()
+        p.report(Reachability.Nearby)
+        runCurrent()
+        assertTrue(assertIs<SessionSendResult.Sent>(p.a.send(p.mb.self, byteArrayOf(1))).direct, "B's own link")
+        p.ma.links.value = mapOf(PeerId(7) to LinkId(99)) // only a neighbor that relays is left
+        runCurrent()
+        assertEquals(false, assertIs<SessionSendResult.Sent>(p.a.send(p.mb.self, byteArrayOf(1))).direct, "to the relay")
+        p.ma.links.value = emptyMap()
+        runCurrent()
+        assertEquals(false, assertIs<SessionSendResult.Sent>(p.a.send(p.mb.self, byteArrayOf(1))).direct, "no neighbor named")
+    }
+
+    @Test
     fun aPeerWithALinkIsNotDoubted() = runTest {
         val p = sessionPair()
         advanceTimeBy(60_000)

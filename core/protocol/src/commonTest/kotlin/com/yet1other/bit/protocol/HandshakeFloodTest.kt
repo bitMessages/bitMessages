@@ -128,6 +128,8 @@ class HandshakeFloodTest {
         val rId = PeerId.of(r.peerId)
         p.mb.links.value = mapOf(p.ma.self to LinkId(1), rId to LinkId(6))
         runCurrent()
+        // Exactly the names made here: the phones' own ids are random and can fall in any range of ids.
+        val names = (0 until 10).flatMap { second -> (0 until 4).map { stranger(10 * second + it) } }.toSet()
         repeat(10) { second ->
             repeat(4) { p.mb.inject(relayed(stranger(10 * second + it), madeUpMessage1(), LinkId(6), hops = 3)) }
             runCurrent()
@@ -135,7 +137,7 @@ class HandshakeFloodTest {
             advanceTimeBy(1_000)
         }
         assertTrue(rId in p.b.established.value)
-        assertEquals(4 + 9 * 2, p.mb.answersTo { it.value >= stranger(0).value && it != rId }, "the forwarded ones keep their share")
+        assertEquals(4 + 9 * 2, p.mb.answersTo { it in names }, "the forwarded ones keep their share")
     }
 
     @Test

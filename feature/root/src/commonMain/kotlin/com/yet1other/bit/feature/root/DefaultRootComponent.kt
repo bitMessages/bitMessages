@@ -16,6 +16,8 @@ import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
+import com.yet1other.bit.domain.settings.Appearance
+import com.yet1other.bit.domain.settings.AppearanceRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeService
@@ -32,11 +34,13 @@ internal class DefaultRootComponent(
     private val factories: RootFactories,
     identity: IdentityRepository,
     settings: SettingsRepository,
+    appearance: AppearanceRepository,
     wipe: WipeService,
 ) : RootComponent, ComponentContext by componentContext {
 
     private val navigation = StackNavigation<Config>()
     private val mutableTheme = MutableValue(ThemeMode.System)
+    private val mutableAppearance = MutableValue(Appearance())
 
     override val stack: Value<ChildStack<*, RootComponent.Child>> = childStack(
         source = navigation,
@@ -47,13 +51,15 @@ internal class DefaultRootComponent(
 
     override val theme: Value<ThemeMode> = mutableTheme
 
+    override val appearance: Value<Appearance> = mutableAppearance
+
     private val wipeNavigation = SlotNavigation<WipeConfig>()
 
     override val wipeSlot: Value<ChildSlot<*, WipeComponent>> = childSlot(
         source = wipeNavigation,
         serializer = WipeConfig.serializer(),
         key = "wipe",
-        // A wipe the last launch could not finish: C11's error frame, to hold again (architecture §3.7).
+        // A wipe failed in this process and the activity was made again: C11's error frame, to hold again (architecture §3.7).
         initialConfiguration = { if (wipe.state.value is WipeState.Failed) WipeConfig else null },
         handleBackButton = false,
     ) { _, context -> factories.wipe(context, ::onWipeOutput) }
@@ -75,6 +81,7 @@ internal class DefaultRootComponent(
         val scope = coroutineScope()
         scope.launch { identity.state.collect(::onIdentity) }
         scope.launch { settings.theme.collect { mutableTheme.value = it } }
+        scope.launch { appearance.appearance.collect { mutableAppearance.value = it } }
     }
 
     /** Onboarding until Ready; restored tabs stay as they are. The stack always holds one destination. */
@@ -130,8 +137,9 @@ internal class DefaultRootComponentFactory(
     private val factories: RootFactories,
     private val identity: IdentityRepository,
     private val settings: SettingsRepository,
+    private val appearance: AppearanceRepository,
     private val wipe: WipeService,
 ) : RootComponent.Factory {
     override fun invoke(componentContext: ComponentContext): RootComponent =
-        DefaultRootComponent(componentContext, factories, identity, settings, wipe)
+        DefaultRootComponent(componentContext, factories, identity, settings, appearance, wipe)
 }

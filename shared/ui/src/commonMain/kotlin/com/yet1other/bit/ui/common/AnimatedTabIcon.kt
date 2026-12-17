@@ -164,7 +164,7 @@ private inline fun DrawScope.revealFill(fill: Float, bottomUp: Boolean, content:
 }
 
 /** The animatable parts of one tab icon. All in the icon's own units: degrees, dp, 0..1. */
-private class TabIconAnimation(initialFill: Float) {
+internal class TabIconAnimation(initialFill: Float) {
     val scale = Animatable(1f)
     val turn = Animatable(0f)
     val lift = Animatable(0f)
@@ -172,11 +172,16 @@ private class TabIconAnimation(initialFill: Float) {
     val reply = Animatable(1f)
 
     suspend fun snapTo(selected: Boolean) {
+        snapShapeToRest()
+        fill.snapTo(if (selected) 1f else 0f)
+    }
+
+    /** Everything but [fill] at rest: reduce motion snaps the shape and leaves the fill to its fade. */
+    private suspend fun snapShapeToRest() {
         scale.snapTo(1f)
         turn.snapTo(0f)
         lift.snapTo(0f)
         reply.snapTo(1f)
-        fill.snapTo(if (selected) 1f else 0f)
     }
 
     suspend fun playDeselect(motion: AppMotion) = coroutineScope {
@@ -190,7 +195,7 @@ private class TabIconAnimation(initialFill: Float) {
     suspend fun playSelect(icon: TabIconMotion, motion: AppMotion) = coroutineScope {
         launch { fill.animateTo(1f, motion.fastEffects()) }
         if (motion.reduceMotion) {
-            snapTo(selected = true)
+            snapShapeToRest()
             return@coroutineScope
         }
         when (icon) {

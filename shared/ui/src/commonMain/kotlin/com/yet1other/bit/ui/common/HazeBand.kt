@@ -25,7 +25,8 @@ internal enum class HazeBandEdge { Top, Bottom }
  * The soft band behind the floating tab bar and the tab's top row (design N6, "Haze band"): content under it
  * blurs progressively (14 dp at the edge, none at the inner end) under a surface wash that fades from 78 %
  * at the edge to 0. Where there is no blur (Android 11 and lower, iOS Reduce Transparency) the wash alone
- * carries it, from 94 %. It never takes touches; the controls float above it.
+ * carries it, from 94 %. Haze blurs on iOS by default, so Reduce Transparency is read here and turns the blur off.
+ * It never takes touches; the controls float above it.
  *
  * The content behind must carry `hazeSource(state)`. [height] includes the system bar inset at the edge.
  */
@@ -37,7 +38,8 @@ internal fun HazeBand(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.surface,
 ) {
-    val style = remember(edge, color) { hazeBandStyle(edge, color) }
+    val solid = rememberReduceTransparency()
+    val style = remember(edge, color, solid) { hazeBandStyle(edge, color, blur = !solid) }
     Box(
         modifier
             .fillMaxWidth()
@@ -56,7 +58,9 @@ private fun washBrush(edge: HazeBandEdge, color: Color, edgeAlpha: Float): Brush
     }
 }
 
-internal fun hazeBandStyle(edge: HazeBandEdge, color: Color): HazeBlurStyle = HazeBlurStyle {
+/** [blur] false (Reduce Transparency) leaves only the fallback wash; true keeps Haze's own platform default. */
+internal fun hazeBandStyle(edge: HazeBandEdge, color: Color, blur: Boolean = true): HazeBlurStyle = HazeBlurStyle {
+    if (!blur) blurEnabled(false)
     blurRadius(HazeBandBlur)
     noiseFactor(0f)
     backgroundColor(color)

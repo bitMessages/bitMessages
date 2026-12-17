@@ -1,5 +1,6 @@
 package com.yet1other.bit.ui.screens.tab.main.search
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,7 +25,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +59,7 @@ import com.yet1other.bit.resources.ic_close
 import com.yet1other.bit.resources.ic_history
 import com.yet1other.bit.resources.ic_reach_nearby
 import com.yet1other.bit.resources.ic_search
+import com.yet1other.bit.resources.saved_title
 import com.yet1other.bit.resources.search_all_chats
 import com.yet1other.bit.resources.search_close
 import com.yet1other.bit.resources.search_everyone
@@ -73,12 +78,28 @@ import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.CompactSearchField
 import com.yet1other.bit.ui.common.EmptyState
 import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.SavedAvatar
 import com.yet1other.bit.ui.common.SearchButton
 import com.yet1other.bit.ui.common.SectionHeader
 import com.yet1other.bit.ui.common.rememberAppMotion
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+
+/**
+ * [SearchComponent.backProgress] for drawing: it follows the finger at once, and a cancelled gesture (the value
+ * dropping to 0) springs back on fast spatial instead of jumping.
+ */
+@Composable
+internal fun SearchComponent.rememberBackProgress(): State<Float> {
+    val raw by backProgress.subscribeAsState()
+    val motion = rememberAppMotion()
+    val shown = remember { Animatable(raw) }
+    LaunchedEffect(raw) {
+        if (raw == 0f) shown.animateTo(0f, motion.fastSpatial()) else shown.snapTo(raw)
+    }
+    return shown.asState()
+}
 
 /**
  * True where the tabs have no floating bar (the rail, N4): Chats and People then keep a search circle in their own
@@ -108,7 +129,7 @@ internal fun SearchList(
     modifier: Modifier = Modifier,
 ) {
     val model by component.model.subscribeAsState()
-    val backProgress by component.backProgress.subscribeAsState()
+    val backProgress by component.rememberBackProgress()
     val origin = component.origin
     Box(modifier.graphicsLayer { alpha = 1f - BackFade * backProgress }) {
         LazyColumn(
@@ -229,19 +250,27 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IdentityAvatar(
-            initial = hit.initials,
-            colorIndex = hit.colorIndex,
-            size = AvatarSize.Medium,
-            badge = if (hit.nearby) {
-                { AvatarBadge(painterResource(Res.drawable.ic_reach_nearby), size = 18.dp) }
-            } else {
-                null
-            },
-        )
+        if (hit.saved) {
+            SavedAvatar(size = AvatarSize.Medium)
+        } else {
+            IdentityAvatar(
+                initial = hit.initials,
+                colorIndex = hit.colorIndex,
+                size = AvatarSize.Medium,
+                badge = if (hit.nearby) {
+                    { AvatarBadge(painterResource(Res.drawable.ic_reach_nearby), size = 18.dp) }
+                } else {
+                    null
+                },
+            )
+        }
         Column(Modifier.weight(1f)) {
             Text(
-                text = hit.name.marked(hit.nameMatch, mark),
+                text = if (hit.saved) {
+                    AnnotatedString(stringResource(Res.string.saved_title))
+                } else {
+                    hit.name.marked(hit.nameMatch, mark)
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -310,7 +339,7 @@ private fun ResultCount(model: SearchComponent.Model) {
 @Composable
 internal fun TopRowSearch(component: SearchComponent, modifier: Modifier = Modifier) {
     val model by component.model.subscribeAsState()
-    val backProgress by component.backProgress.subscribeAsState()
+    val backProgress by component.rememberBackProgress()
     val motion = rememberAppMotion()
     val placeholder = searchPlaceholder(component.origin)
     val open by animateFloatAsState(if (model.active) 1f else 0f, motion.defaultSpatial())
@@ -343,7 +372,10 @@ internal fun TopRowSearch(component: SearchComponent, modifier: Modifier = Modif
                     .layout { measurable, constraints ->
                         val p = if (motion.reduceMotion) 1f else open * (1f - backProgress)
                         val width = lerp(SearchCircle.toPx(), constraints.maxWidth.toFloat(), p).toInt()
-                        val placeable = measurable.measure(Constraints.fixed(width, SearchCircle.roundToPx()))
+                        // At least the 48 dp circle; taller when a large font needs it.
+                        val placeable = measurable.measure(
+                            Constraints(width, width, SearchCircle.roundToPx(), constraints.maxHeight),
+                        )
                         layout(width, placeable.height) { placeable.place(0, 0) }
                     }
                     .clip(CircleShape)

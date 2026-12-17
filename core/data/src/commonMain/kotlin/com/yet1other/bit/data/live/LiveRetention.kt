@@ -2,22 +2,22 @@ package com.yet1other.bit.data.live
 
 import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.setting.SettingDao
+import com.yet1other.bit.domain.settings.LiveHistory
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/**
- * The "Live area history" setting (C10 Chats and media; architecture §6.4), one `setting` row. Not in the domain
- * yet: C10 cannot change it until `SettingsRepository` offers it, so it stays [ClearOnLeave].
- */
-internal enum class LiveHistory(val value: String) {
-    /** The history goes when you are in an area again after more than [LiveRetention.CLEAR_AFTER_OUT_MS] out of one. */
-    ClearOnLeave("clear_on_leave"),
+/** How [LiveHistory] is stored in its `setting` row ([LiveRetention.KEY]). The values never change. */
+internal val LiveHistory.value: String
+    get() = when (this) {
+        LiveHistory.ClearOnLeave -> "clear_on_leave"
+        LiveHistory.OneDay -> "one_day"
+    }
 
-    /** Kept for one day, across areas. */
-    OneDay("one_day"),
-}
+/** A stored value back to its choice; no row, or a value this version does not know, is [LiveHistory.ClearOnLeave]. */
+internal fun liveHistoryOf(value: String?): LiveHistory =
+    LiveHistory.entries.firstOrNull { it.value == value } ?: LiveHistory.ClearOnLeave
 
 /**
  * The Live area retention (§6.4: "cleared on leaving the area, or after 1 day"). Every row older than one day goes,
@@ -35,9 +35,7 @@ internal class LiveRetention(
     private val live: LiveDao,
     private val settings: SettingDao,
 ) {
-    val history: Flow<LiveHistory> = settings.value(KEY).map { value ->
-        LiveHistory.entries.firstOrNull { it.value == value } ?: LiveHistory.ClearOnLeave
-    }
+    val history: Flow<LiveHistory> = settings.value(KEY).map(::liveHistoryOf)
 
     suspend fun setHistory(history: LiveHistory) = settings.put(KEY, history.value)
 

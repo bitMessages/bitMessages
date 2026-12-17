@@ -13,9 +13,11 @@ import dev.chrisbanes.haze.blur.hazeBlur
 
 /**
  * The frosted bar look, as in Telegram: what scrolls under the bar is blurred 24 dp and tinted with [color]
- * at 70 %. Below Android 12 there is no blur, so the tint goes to 94 % to keep the bar readable.
+ * at 70 %. Below Android 12, and with iOS Reduce Transparency ([blur] false), there is no blur, so the tint goes to
+ * 94 % to keep the bar readable.
  */
-internal fun frostedBarStyle(color: Color): HazeBlurStyle = HazeBlurStyle {
+internal fun frostedBarStyle(color: Color, blur: Boolean = true): HazeBlurStyle = HazeBlurStyle {
+    if (!blur) blurEnabled(false)
     blurRadius(24.dp)
     noiseFactor(0f)
     backgroundColor(color)
@@ -29,6 +31,7 @@ internal fun frostedBarStyle(color: Color): HazeBlurStyle = HazeBlurStyle {
  */
 @Composable
 internal fun Modifier.frostedBar(state: HazeState, color: Color): Modifier {
-    val style = remember(color) { frostedBarStyle(color) }
+    val solid = rememberReduceTransparency()
+    val style = remember(color, solid) { frostedBarStyle(color, blur = !solid) }
     return this.hazeBlur(HazeInput.Sources(state), style = style)
 }

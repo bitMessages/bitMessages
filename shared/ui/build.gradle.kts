@@ -3,6 +3,7 @@
 plugins {
     alias(libs.plugins.local.kotlin.multiplatform)
     alias(libs.plugins.local.compose.multiplatform)
+    alias(libs.plugins.aboutLibraries)
 }
 
 kotlin {
@@ -35,6 +36,11 @@ kotlin {
         iosMain.dependencies {
             // IosApp creates the platform radio (Blue Falcon) and hands it to AppRoot.
             implementation(projects.core.transport)
+        }
+        iosTest.dependencies {
+            // Compose UI tests run on the iOS simulator only (iosSimulatorArm64Test in CI); the Android host tests
+            // have no Compose host. Never ships (LibrariesTest.NOT_SHIPPED).
+            implementation(libs.compose.uiTest)
         }
         commonMain.dependencies {
             api(projects.sharedLogic)
@@ -87,4 +93,40 @@ tasks.register<VerifyFrameworkHasNoDebugTools>("verifyReleaseFrameworkHasNoDebug
             "requestRecordPermission",
         ),
     )
+}
+
+// The Licenses page in Settings → About reads core/resources/.../files/aboutlibraries.json, which
+// `./gradlew :sharedUI:exportLibraryDefinitions` writes from every library this module resolves (Android and iOS).
+// No network: every license text comes from aboutlibraries/licenses, and aboutlibraries/libraries adds the NOTICE
+// files, the third-party code bundled inside Skiko and the Kotlin runtime, and the assets that ship without a Maven
+// artifact. The export fails on a library without a license or whose license text is missing.
+aboutLibraries {
+    offlineMode = true
+    collect {
+        configPath = layout.projectDirectory.dir("aboutlibraries")
+    }
+    library {
+        requireLicense = true
+        // Platform BOMs carry no code, and kotlinx-browser is for the web targets this app does not build.
+        exclusionPatterns.addAll(Regex(".*-bom").toPattern(), Regex("org\\.jetbrains\\.kotlinx:kotlinx-browser").toPattern())
+    }
+    license {
+        strictMode = com.mikepenz.aboutlibraries.plugin.StrictMode.FAIL
+        // Licenses reviewed as compatible with the GPLv3 app (docs/licenses/dependency-audit.md), by SPDX id or
+        // name, plus every text in aboutlibraries/licenses (file name = its key). A library under any other license
+        // fails the export, and so does one whose text is missing (offline mode has no other source).
+        allowedLicenses.addAll(
+            "Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "IJG", "libpng-2.0", "OFL-1.1",
+            "Unicode-3.0", "Zlib", "Bouncy Castle Licence",
+        )
+        allowedLicenses.addAll(
+            layout.projectDirectory.dir("aboutlibraries/licenses").asFileTree.files.map { it.nameWithoutExtension },
+        )
+    }
+    export {
+        outputFile = rootProject.layout.projectDirectory
+            .file("core/resources/src/commonMain/composeResources/files/aboutlibraries.json")
+        prettyPrint = true
+        excludeFields.addAll("funding", "scm")
+    }
 }

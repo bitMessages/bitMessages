@@ -1,17 +1,21 @@
 # Tasks for the second agent (from the lead, 2026-12-13)
 
-Six app-layer tasks that can be built while the radio and protocol work goes on in the lead's session. Each task is
-one branch from the latest `main` and one pull request. Do them in this order; 1 and 2 touch the same files, and so
-do 3 and 4, so start the later one after the earlier one is merged.
+App-layer tasks that can be built while the radio and protocol work goes on in the lead's session. Each task is
+one branch from the latest `main` and one pull request. **Updated 2026-12-16** after the design-against-code audit.
+
+Two streams can run at the same time. Inside a stream, start the next task after the earlier one is merged:
+- **Stream A, the Chats list:** 1, then 2, then 6.
+- **Stream B, Settings, About and the chat screen:** 3, then 4, then 7. Task 7 waits for the emoji pull request, which changes the same chat screen.
 
 | # | Task | Size | Schema change |
 |---|---|---|---|
 | 1 | Search and tab bar: the open points from PR #7 | small | no |
 | 2 | Chats: pin, archive, mute | large | **yes, schema 7** |
-| 3 | Open-source licences screen | medium | no |
+| 3 | Open-source licences screen, and the source code link | medium | no |
 | 4 | Settings: Live area history | small | no |
-| 5 | Forward a text message | medium | no |
+| 5 | Forward a text message: **done**, PR 18 | medium | no |
 | 6 | Unread counts on Chats | medium | only if needed; after task 2 |
+| 7 | Chat screen: typing bubble, "Copied" on iPhone, message info | medium | no |
 
 ## Rules for every task
 
@@ -30,6 +34,8 @@ do 3 and 4, so start the later one after the earlier one is merged.
 - Before the PR: host tests of every module you changed, `:sharedLogic:testAndroidHostTest`,
   `:androidApp:assembleDebug`, `:sharedUI:compileKotlinIosSimulatorArm64`, `checkNoKotlinRandom`; with a schema change
   also `verifySqlDelightMigration`. Put the results in the PR, including failures and what was not run.
+- Sheets, dialogs and menus are children in a `ChildSlot` of the component that shows them. A store never holds "sheet open"
+  state, and one-off events are Labels or Outputs (AGENTS.md, "Components and DI"). PR 19 was closed over this.
 - Component-tree changes are reviewed by the lead's reviewer before the merge. Leave the PR open for that.
 
 ## 1. Search and tab bar: the open points from PR #7
@@ -40,6 +46,8 @@ Source: `docs/reviews/2026-12-12-pr7-floating-tab-bar.md`, minors 5, 6, 7, 8, 10
   `docs/licenses/dependency-audit.md` (§1 and §3c).
 - In 13, `AGENTS.md` is already updated. Remove the unused `onSearchChanged` and `Search` intents of Chats and People
   only if nothing calls them, tests included.
+- Also here: the search on Chats does not find Saved messages (`SearchStoreFactory` reads only `chats()`; review of PR 18,
+  finding 6).
 - Skip 12 (a slow tap selects nothing): it is a design question for Ruslan.
 - The TalkBack part of 11 needs a device: list it in the PR.
 
@@ -79,6 +87,9 @@ Due before the first store upload (12-milestones, "Pre-release items" 2). Contra
 - A test fails when a shipped library in `gradle/libs.versions.toml` has no entry in the list.
 - Licence texts stay in English; the screen's own labels are in both languages.
 
+- **Source code link:** set `sourceCodeUrl` to `https://github.com/yet1other/bitMessage`. The repository is public under GPL-3.0.
+  It is a commit of its own and can go first. The app only opens the link in the browser; it needs no network permission.
+
 ## 4. Settings: Live area history
 
 Contract: `page/chats/ChatsAndMediaComponent`, only its Live area history row. Storage and behaviour exist:
@@ -116,6 +127,41 @@ Contract: `ChatsComponent.Row.unread`; the column `chat.unread` exists and nothi
   count can be reset without editing `core/messaging`. If it can't, stop and write the request in the PR.
 - The badge is neutral for a muted chat (task 2).
 - After an update from an older schema the old messages must not all show as unread.
+
+## 7. Chat screen: typing bubble, "Copied" on iPhone, message info
+
+Start after the emoji pull request is merged. Three commits, one per part.
+
+- **Typing bubble:** three dots at the bottom of the list while `model.typing`, besides the text in the header. It is not a
+  message: no selection, no menu, not in the counts, and it must not scroll the list when the user reads older messages. It stays still with reduced motion, and a screen reader
+  hears the header only.
+- **"Copied":** a short snackbar after Copy on iOS. Android shows its own since Android 13, so there only below 13.
+- **Message info:** fill what the database already has. `message` keeps `sent_at`, `received_at`, `delivered_at`, `read_at` and
+  `hops`.
+  - **Approved in `core:domain`:** `MessageDetails(sentAt, receivedAt, deliveredAt, readAt, hops)`, all but `sentAt` nullable, and
+    `suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails?` on `ChatRepository`. One new read query is fine.
+  - Fill `steps` and `path` from it. The hop count is a claim of the relays, not verified: show it, never decide by it. Null means no
+    row. First check in which direction `hops` is stored; where it is not, show no Path row.
+  - **Leave out "Waited in Outbox N min":** the time of the first transmission is not stored. It comes with M4.
+
+## Backlog (no owner yet)
+
+- **Wipe screen text (review of PR 18, finding 5), small:** with "Also erase Saved messages" off it still asks "Erase
+  everything?". It should say that Saved messages stay (ADR-052). After the wipe fix is merged.
+
+## What the audit found that is not a task here (2026-12-16)
+
+| Item | Where it goes |
+|---|---|
+| Settings > Network, turning the mesh off, battery modes | the team: phase 3, steps 3.10 and 3.11 (`m3-phase3-plan.md`), before the beta |
+| Help relay messages, pause, notification action, Quick Settings tile | the team: step 3.11, before the beta |
+| People tab | the team: step 3.8, after the peer directory (3.4) |
+| Outbox: Cancel, Retry, Send again; "waited in Outbox" in message info | the team: M4; it needs `core:messaging` |
+| Delete chat with Undo, Clear history | M4: they touch the Outbox and the known-peer rule |
+| "+" menu on Chats | New chat with People (3.8); New group M6 |
+| Nickname menu in the Live area | not small: nothing leads from a Live author to a private chat yet. Message privately with 3.8 at the earliest, Block M5 |
+| "Update required" screen has no buttons | intended (`parallel-work.md`, package A): no store link exists. Look again at the first store upload |
+| Push-to-talk, the title-pill transition, focus order | wait for a decision or a design from Ruslan |
 
 ## Not for this round
 

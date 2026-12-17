@@ -3,6 +3,7 @@ package com.yet1other.bit.data.settings
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.settings.AppVersion
+import com.yet1other.bit.domain.settings.LiveHistory
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,7 +15,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Read receipts off: a chat read while they were on does not tell the peer later. */
+/**
+ * Read receipts off: a chat read while they were on does not tell the peer later. The Live area history reads the row
+ * that core:data wrote before the setting reached the domain.
+ */
 class SettingsRepositoryTest {
     private val values = MutableStateFlow(emptyMap<String, String>())
     private val settingDao = object : SettingDao {
@@ -42,5 +46,43 @@ class SettingsRepositoryTest {
         repository.setReadReceipts(true)
         assertTrue(repository.readReceipts.first())
         assertEquals(listOf("dropOwedReadMarks"), messageCalls, "turning them on owes nothing new")
+    }
+
+    @Test
+    fun theLiveAreaHistoryReadsTheValuesStoredBeforeItWasASetting() = runTest {
+        assertEquals(LiveHistory.ClearOnLeave, repository.liveHistory.first(), "no row: the default")
+
+        settingDao.put("live_history", "one_day")
+        assertEquals(LiveHistory.OneDay, repository.liveHistory.first())
+
+        settingDao.put("live_history", "clear_on_leave")
+        assertEquals(LiveHistory.ClearOnLeave, repository.liveHistory.first())
+
+        settingDao.put("live_history", "a value from a newer version")
+        assertEquals(LiveHistory.ClearOnLeave, repository.liveHistory.first())
+    }
+
+    @Test
+    fun choosingALiveAreaHistoryWritesTheSameRowAndDeletesNothing() = runTest {
+        repository.setLiveHistory(LiveHistory.OneDay)
+        assertEquals("one_day", values.value["live_history"])
+
+        repository.setLiveHistory(LiveHistory.ClearOnLeave)
+        assertEquals("clear_on_leave", values.value["live_history"])
+        assertEquals(emptyList(), messageCalls, "switching touches no messages")
+    }
+
+    @Test
+    fun theMeshIsOnUntilTurnedOffAndOffIsStored() = runTest {
+        assertTrue(repository.meshOn.first(), "no row: on")
+
+        repository.setMeshOn(false)
+        assertEquals("off", values.value["mesh"])
+        assertFalse(repository.meshOn.first())
+        assertFalse(DefaultSettingsRepository(settingDao, messageDao, AppVersion("1.0")).meshOn.first(), "read again after a restart")
+
+        repository.setMeshOn(true)
+        assertTrue(repository.meshOn.first())
+        assertEquals(emptyList(), messageCalls, "the mesh setting deletes nothing")
     }
 }

@@ -104,6 +104,8 @@ internal class DefaultChatRepository(
 
     override suspend fun markRead(chat: ChatId) {
         if (saved.isSaved(chat)) return
+        // The badge clears with receipts off too: the read mark below only moves when a receipt is due.
+        chats.clearUnread(chat.value)
         if (settings.readReceipts.first()) messaging.markChatRead(chat.value)
     }
 
@@ -112,6 +114,13 @@ internal class DefaultChatRepository(
         if (saved.isSaved(chat)) return
         messaging.setTyping(chat.value, typing && settings.typingIndicator.first())
     }
+
+    // Saved messages and the Live row take no flags: the queries change private chats only.
+    override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = this.chats.setPinned(chats.map { it.value }, on)
+
+    override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = this.chats.setArchived(chats.map { it.value }, on)
+
+    override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = this.chats.setMuted(chats.map { it.value }, on)
 
     /** In Saved messages the text is a note: stored at once with no reply, never sent. */
     override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
@@ -142,6 +151,10 @@ internal fun ChatSummaries.toDomain(nearby: Set<PeerId>, showRead: Boolean = tru
             )
         },
         lastActivity = Instant.fromEpochMilliseconds(last_activity),
+        pinned = pinned == 1L,
+        archived = archived == 1L,
+        muted = muted == 1L,
+        unread = unread.toInt(),
     )
 }
 

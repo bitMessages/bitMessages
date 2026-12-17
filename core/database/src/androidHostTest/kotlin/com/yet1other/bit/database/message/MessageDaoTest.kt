@@ -621,4 +621,17 @@ class MessageDaoTest {
             assertEquals(null, chats.chat(chat + 1).first(), "the LIVE row's id opens no chat")
         }
     }
+
+    @Test
+    fun receivedAtIsOnlyForTheSendersIncomingMessage() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.insertIncoming(NewIncoming(id(1), chat, peer, 1, sentAtMs = 100, receivedAtMs = 600, body = "in", hops = 0))
+        messages.insertOutgoing(NewOutgoing(id(2), chat, peer, "own", 10, 999, MessageStatus.QUEUED))
+
+        assertEquals(600L, messages.receivedAt(peer, id(1)))
+        assertEquals(null, messages.receivedAt(peer, id(9)), "no such row")
+        assertEquals(null, messages.receivedAt(peer, id(2)), "own message: sender is NULL")
+        assertEquals(null, messages.receivedAt(ByteArray(8) { 8 }, id(1)), "another sender")
+    }
 }

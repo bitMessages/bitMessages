@@ -273,7 +273,7 @@ internal fun FloatingTabBar(
 
     val foldTarget by animateFloatAsState(if (searchOpen) 1f else 0f, motion.defaultSpatial())
     val backProgress = available?.backProgress ?: 0f
-    val fold = { if (motion.reduceMotion) foldTarget else foldTarget * (1f - backProgress) }
+    val fold = { searchFold(foldTarget, backProgress, motion.reduceMotion) }
     // Reduce motion: no travel. The new state fades in over 150 ms and a back gesture only dims the field.
     val crossFade = remember { Animatable(1f) }
     var lastOpen by remember { mutableStateOf(searchOpen) }
@@ -850,3 +850,10 @@ private fun NameBubble(visibleState: MutableTransitionState<Boolean>, label: Str
 }
 
 private const val BubbleFadeOutMillis = 100
+
+/**
+ * How far the search field is open (1) or folded back into the tabs (0): the open animation times what is left of a
+ * back gesture. A finished gesture keeps its progress while [foldTarget] falls, so the fold only shrinks.
+ */
+internal fun searchFold(foldTarget: Float, backProgress: Float, reduceMotion: Boolean): Float =
+    if (reduceMotion) foldTarget else foldTarget * (1f - backProgress)

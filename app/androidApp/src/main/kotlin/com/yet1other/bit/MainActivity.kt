@@ -6,32 +6,32 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.arkivanov.decompose.retainedComponent
-import com.yet1other.bit.feature.root.RootComponent
-import com.yet1other.bit.ui.App
-import com.yet1other.bit.ui.DatabaseNewerApp
+import com.yet1other.bit.feature.root.launch.LaunchComponent
+import com.yet1other.bit.feature.root.launch.launchComponent
+import com.yet1other.bit.ui.screens.root.launch.LaunchContent
 
 class MainActivity : ComponentActivity() {
 
     private val app get() = application as BitMessageApplication
-    private var root: RootComponent? = null
+    private var launch: LaunchComponent? = null
 
-    /** The database was saved by a newer build: only its screen, and nothing that reaches the graph (package A). */
-    private val databaseNewer get() = app.start == AppStart.DatabaseNewer
+    /** False when the launch has no graph ([AppStart]): only one screen, and nothing here may reach the graph. */
+    private val ready get() = app.start is AppStart.Ready
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (databaseNewer) {
-            // No Bluetooth, no root component, no mesh service, no deep links. A recreated activity lands here again.
-            setContent { DatabaseNewerApp() }
-            return
-        }
-        app.bluetooth.attach(this)
+        // Bluetooth registers with the activity before the tree is made; without a graph there is none to reach.
+        if (ready) app.bluetooth.attach(this)
 
-        // Retained across configuration changes; back presses reach the stack through its back handler.
-        val root = retainedComponent { context -> app.graph.rootComponentFactory(context) }
-        this.root = root
-        setContent { App(root) }
+        // The tree picks the screen (LaunchComponent): without a graph, C11 alone or the newer-database screen, and a
+        // recreated activity lands on the same one. Retained across configuration changes; back presses reach the
+        // stack through its back handler. LaunchComponent also drops a saved instance state from before a wipe: the
+        // system keeps one when the process dies, or cannot start the activity again, during or after the wipe.
+        val launch = retainedComponent { context -> launchComponent(context, app.start.launch) }
+        this.launch = launch
+        setContent { LaunchContent(launch) }
+        if (!ready) return
 
         // Onboarding (C1) asks for Bluetooth; the mesh starts once there is an identity and the permission.
         app.graph.identityRepository
@@ -40,17 +40,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (!databaseNewer) app.meshService.activityStarted()
+        if (ready) app.meshService.activityStarted()
     }
 
     override fun onStop() {
-        if (!databaseNewer) app.meshService.activityStopped()
+        if (ready) app.meshService.activityStopped()
         super.onStop()
     }
 
     override fun onResume() {
         super.onResume()
-        if (!databaseNewer) app.bluetooth.refresh() // back from the system settings
+        if (ready) app.bluetooth.refresh() // back from the system settings
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -59,10 +59,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent?) {
-        if (databaseNewer) return
+        if (!ready) return
         // The "Emergency wipe" app shortcut (res/xml/shortcuts.xml): C11, over whatever the app shows.
         if (intent?.action == ACTION_EMERGENCY_WIPE) {
-            root?.openWipe()
+            launch?.openWipe()
             return
         }
         intent?.dataString?.let(app.debugLinks)

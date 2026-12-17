@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.tab.main.panel
 
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.decompose.router.panels.ChildPanelsMode
+import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
@@ -33,9 +34,16 @@ class ChatsPanelComponentTest {
     private var liveOutput: ((LiveComponent.Output) -> Unit)? = null
     private val searches = FakeSearchComponent.Factory()
 
+    /** Stands for a back callback of the list itself, like the open Archived page or a selection. */
+    private var listBack: BackCallback? = null
+
     private fun panel(): ChatsPanelComponent =
         DefaultChatsPanelComponentFactory(
-            chats = { _, onOutput -> chatsOutput = onOutput; PreviewChatsComponent() },
+            chats = { context, onOutput ->
+                chatsOutput = onOutput
+                listBack?.let(context.backHandler::register)
+                PreviewChatsComponent()
+            },
             chat = { _, _, onOutput -> chatOutput = onOutput; PreviewChatComponent() },
             profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
             live = { _, onOutput -> liveOutput = onOutput; PreviewLiveComponent() },
@@ -74,6 +82,21 @@ class ChatsPanelComponentTest {
         chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5)))
         assertFalse(back.back(), "side by side, back leaves the tab rather than closing the chat")
         assertEquals(ChatId(5), panel.chat())
+    }
+
+    @Test
+    fun onOnePaneBackClosesAChatOpenedFromTheArchivedPageBeforeThePage() {
+        var pageClosed = 0
+        listBack = BackCallback { pageClosed++ }
+        val panel = panel()
+
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5)))
+        assertTrue(back.back())
+        assertNull(panel.panels.value.details)
+        assertEquals(0, pageClosed, "the page under the chat stays")
+
+        assertTrue(back.back())
+        assertEquals(1, pageClosed)
     }
 
     @Test
@@ -203,6 +226,23 @@ class ChatsPanelComponentTest {
 
         assertEquals(ChatId(4), panel.chat())
         assertTrue(panel.search.model.value.active)
+    }
+
+    /** PR #7 review, minor 8: the path a message notification will take must not leave search open under the chat. */
+    @Test
+    fun openChatFromOutsideClosesSearchOnOnePaneAndKeepsItOnTwo() {
+        val single = panel()
+        single.search.onOpen()
+        single.openChat(ChatId(6))
+        assertEquals(ChatId(6), single.chat())
+        assertFalse(single.search.model.value.active)
+
+        val dual = panel()
+        dual.setMode(ChildPanelsMode.DUAL)
+        dual.search.onOpen()
+        dual.openChat(ChatId(6))
+        assertEquals(ChatId(6), dual.chat())
+        assertTrue(dual.search.model.value.active)
     }
 
     @Test

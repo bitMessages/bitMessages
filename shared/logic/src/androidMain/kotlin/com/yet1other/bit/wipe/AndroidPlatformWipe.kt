@@ -3,6 +3,8 @@ package com.yet1other.bit.wipe
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ShortcutManager
+import com.yet1other.bit.database.driver.androidDatabaseExists
+import com.yet1other.bit.database.driver.androidSavedToKeep
 import com.yet1other.bit.database.driver.deleteAndroidDatabase
 import com.yet1other.bit.domain.audio.VoiceDrafts
 import java.io.File
@@ -14,6 +16,10 @@ internal class AndroidPlatformWipe(
 ) : PlatformWipe {
 
     override fun stopService() = stopMeshService()
+
+    override fun databaseExists() = androidDatabaseExists(context)
+
+    override fun savedToKeep() = androidSavedToKeep(context)
 
     override fun deleteDatabase() = deleteAndroidDatabase(context)
 

@@ -45,6 +45,7 @@ import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.store.ReactionsStoreFactory
 import com.yet1other.bit.feature.chat.store.ChatDrafts
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -96,6 +97,9 @@ class ChatComponentTest {
 
         override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) { readMarks += chat }
         override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) { typingSent += typing }
+        override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+        override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+        override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean {
             deleted += keys to forEveryone
             return true
@@ -114,12 +118,17 @@ class ChatComponentTest {
         override val summary: Flow<SavedSummary> = MutableStateFlow(SavedSummary(ChatId(9), lastText = null, lastActivity = at))
         override suspend fun save(items: List<SavedItem>): Boolean {
             savedItems += items
-            return true
+            hold?.await()
+            return items.none { it.text in refused }
         }
         override val eraseOnWipe: Flow<Boolean> = MutableStateFlow(true)
         override suspend fun setEraseOnWipe(erase: Boolean) = Unit
     }
     private val savedItems = mutableListOf<SavedItem>()
+
+    /** Saving waits for this; the texts in [refused] are not stored. */
+    private var hold: CompletableDeferred<Unit>? = null
+    private var refused = emptySet<String>()
 
     /** The chat is Saved messages; a test sets it before [chat]. */
     private var savedChat = false
@@ -397,11 +406,41 @@ class ChatComponentTest {
         val forward = assertIs<ChatComponent.Sheet.Forward>(chat.sheetSlot.value.child?.instance).component
         assertEquals(ChatComponent.Body.Text("Are you at the gate?"), forward.model.value.body)
         forward.onTargetClicked(ChatId(9))
+        hold = CompletableDeferred()
         forward.onSendClicked()
 
         assertNull(chat.sheetSlot.value.child, "the sheet closes on Send")
+        assertEquals(emptyList(), notices, "no success before the text is stored")
+        hold?.complete(Unit)
         assertEquals(listOf(SavedItem("Are you at the gate?", from = "3F2A")), savedItems, "the peer's message keeps its author")
         assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.Forwarded(1, toSavedOnly = true)), notices)
+    }
+
+    private fun noticeAfterSavingBoth(): ChatComponent.Notice {
+        val chat = chat()
+        val notices = mutableListOf<ChatComponent.Notice>()
+        chat.notices.onEach { notices += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
+        chat.onMessageLongPressed(MessageKey("b"))
+        chat.onMessageClicked(MessageKey("a"))
+        chat.onSelectionActionClicked(ChatComponent.SelectionAction.Forward)
+        val forward = assertIs<ChatComponent.Sheet.Forward>(chat.sheetSlot.value.child?.instance).component
+        forward.onTargetClicked(ChatId(9))
+        forward.onSendClicked()
+        return notices.single()
+    }
+
+    @Test
+    fun aForwardThatStoredNothingSaysSo() {
+        refused = setOf("Are you at the gate?", "On my way")
+
+        assertEquals(ChatComponent.Notice.ForwardFailed(some = false, toSavedOnly = true), noticeAfterSavingBoth())
+    }
+
+    @Test
+    fun aForwardThatStoredOnlyAPartSaysSo() {
+        refused = setOf("On my way")
+
+        assertEquals(ChatComponent.Notice.ForwardFailed(some = true, toSavedOnly = true), noticeAfterSavingBoth())
     }
 
     @Test

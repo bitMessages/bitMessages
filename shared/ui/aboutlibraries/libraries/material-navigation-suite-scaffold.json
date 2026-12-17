@@ -1,0 +1,10 @@
+{
+  "uniqueId": "bitmessage:material-navigation-suite-scaffold",
+  "name": "Navigation suite scaffold (copied into BitMessage and modified)",
+  "artifactVersion": "adaptive-navigation-suite 1.13.0",
+  "website": "https://github.com/JetBrains/compose-multiplatform",
+  "description": "Copyright 2023 The Android Open Source Project\nAppNavigationSuiteScaffold.kt is adapted from NavigationSuiteScaffold.kt in androidx.compose.material3.adaptive:adaptive-navigation-suite 1.13.0. Modified for BitMessage in 2026: the bottom bar is the app's own floating tab bar and the window maps to three navigation types.",
+  "licenses": [
+    "Apache-2.0"
+  ]
+}

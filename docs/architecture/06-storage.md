@@ -78,9 +78,9 @@ One sweep job runs at start and every 6 h while running; each rule is one `DELET
 | Step | Action | Why this order |
 |---|---|---|
 | 0 | write `wipe.marker` (fsync) | a crash at any later step resumes the wipe on next launch, before anything else |
-| 1 | stop runtime: advertising, scanning, links, FGS | no new writes, no new packets |
-| 2 | `KeyVault.wipeAll()` | identity and group keys gone first: no impersonation, encrypted data unreadable |
-| 3 | close driver, delete `app.db`, `-wal`, `-shm`, `-journal` | |
+| 1 | stop runtime: advertising, scanning, links, FGS; clear any kept copy of Saved messages, then copy them if the user chose to keep them ([ADR-052](adr/052-saved-messages.md)) | no new writes, no new packets; the copy needs the database still open |
+| 2 | `KeyVault.wipeAll()` (not the `saved-keep` store, ADR-052) | identity and group keys gone first: no impersonation, encrypted data unreadable |
+| 3 | close driver, delete `app.db` first, then `-wal`, `-shm`, `-journal` | while `app.db` exists a resumed wipe can repeat step 1 |
 | 4 | delete `media/`, `partial/`, `avatar/`, caches, KSafe settings store | |
 | 5 | cancel notifications; Android: remove dynamic shortcuts | |
 | 6 | delete `wipe.marker`, restart to C1 | no sign of a wipe |

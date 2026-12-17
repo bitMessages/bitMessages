@@ -1,9 +1,13 @@
 package com.yet1other.bit.data.settings
 
+import com.yet1other.bit.data.live.LiveRetention
+import com.yet1other.bit.data.live.liveHistoryOf
+import com.yet1other.bit.data.live.value
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.settings.AboutInfo
 import com.yet1other.bit.domain.settings.AppVersion
+import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.protocol.SessionManager
@@ -36,12 +40,22 @@ internal class DefaultSettingsRepository(
 
     override suspend fun setTypingIndicator(on: Boolean) = settings.put(TYPING_INDICATOR, if (on) ON else OFF)
 
+    /** The row [LiveRetention] reads; it applies the choice on the next entry into an area. */
+    override val liveHistory: Flow<LiveHistory> = settings.value(LiveRetention.KEY).map(::liveHistoryOf)
+
+    override suspend fun setLiveHistory(history: LiveHistory) = settings.put(LiveRetention.KEY, history.value)
+
+    override val meshOn: Flow<Boolean> = settings.value(MESH).map { it != OFF }
+
+    override suspend fun setMeshOn(on: Boolean) = settings.put(MESH, if (on) ON else OFF)
+
     override val about = AboutInfo(version = version.name, protocolVersion = SessionManager.PROTOCOL_VERSION)
 
     private companion object {
         const val THEME = "theme"
         const val READ_RECEIPTS = "read_receipts"
         const val TYPING_INDICATOR = "typing_indicator"
+        const val MESH = "mesh"
         const val ON = "on"
         const val OFF = "off"
     }

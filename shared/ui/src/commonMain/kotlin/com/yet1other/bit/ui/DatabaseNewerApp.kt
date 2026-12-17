@@ -7,8 +7,8 @@ import com.yet1other.bit.ui.common.rememberReduceMotion
 import com.yet1other.bit.ui.screens.update.DatabaseNewerContent
 
 /**
- * The UI entry point instead of [App] when the database was saved by a newer build (package A). The theme follows
- * the system: the app's own theme setting is in the database, which nothing may open.
+ * What `LaunchContent` shows instead of [App] when the database was saved by a newer build (package A). The theme
+ * follows the system: the app's own theme setting is in the database, which nothing may open.
  */
 @Composable
 fun DatabaseNewerApp() {

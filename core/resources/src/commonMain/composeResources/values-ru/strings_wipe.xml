@@ -5,6 +5,9 @@
     <string name="wipe_screen_title">Экстренное удаление</string>
     <string name="wipe_title">Стереть всё?</string>
     <string name="wipe_body">Все чаты и ваша личность будут стёрты. Это действие нельзя отменить.</string>
+    <!-- With "Also erase Saved messages" off (ADR-052): Saved messages are kept, unless keeping them fails. -->
+    <string name="wipe_title_keep_saved">Стереть чаты и вашу личность?</string>
+    <string name="wipe_body_keep_saved">Все чаты и ваша личность будут стёрты. Избранное обычно остаётся на этом телефоне, а пересланные туда сообщения могут показать, с кем вы общаетесь. Это действие нельзя отменить.</string>
     <string name="wipe_failed_title">Удаление не завершено</string>
     <string name="wipe_failed_body">Часть данных ещё осталась на этом телефоне. Удерживайте кнопку снова, чтобы повторить. Если не получается, освободите место или удалите приложение.</string>
     <string name="wipe_hold">Удерживайте, чтобы стереть</string>
@@ -14,6 +17,13 @@
         <item quantity="few">Стереть все данные. Нажмите дважды и удерживайте %1$d секунды</item>
         <item quantity="many">Стереть все данные. Нажмите дважды и удерживайте %1$d секунд</item>
         <item quantity="other">Стереть все данные. Нажмите дважды и удерживайте %1$d секунды</item>
+    </plurals>
+    <!-- The hold button as read with "Also erase Saved messages" off. 1: seconds to hold. -->
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Стереть чаты и вашу личность. Нажмите дважды и удерживайте %1$d секунду</item>
+        <item quantity="few">Стереть чаты и вашу личность. Нажмите дважды и удерживайте %1$d секунды</item>
+        <item quantity="many">Стереть чаты и вашу личность. Нажмите дважды и удерживайте %1$d секунд</item>
+        <item quantity="other">Стереть чаты и вашу личность. Нажмите дважды и удерживайте %1$d секунды</item>
     </plurals>
     <string name="wipe_progress">Ход удержания для удаления</string>
     <!-- Said while the hold runs. 1: seconds left. -->

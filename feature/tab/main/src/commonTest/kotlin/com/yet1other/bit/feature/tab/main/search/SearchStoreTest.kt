@@ -10,6 +10,9 @@ import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.LastMessage
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.saved.SavedItem
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
+import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.main.search.mapper.toModel
 import com.yet1other.bit.feature.tab.main.search.store.SearchStore
 import com.yet1other.bit.feature.tab.main.search.store.SearchStoreFactory
@@ -18,6 +21,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -50,6 +54,18 @@ class SearchStoreTest {
         override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean) = true
         override suspend fun markRead(chat: ChatId) = Unit
         override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
+    }
+
+    private val savedNote = MutableStateFlow(SavedSummary(SAVED, lastText = "buy water", lastActivity = at))
+    private val savedMessages = object : SavedMessagesRepository {
+        override suspend fun chat() = SAVED
+        override val summary: Flow<SavedSummary> = savedNote
+        override suspend fun save(items: List<SavedItem>) = true
+        override val eraseOnWipe: Flow<Boolean> = flowOf(true)
+        override suspend fun setEraseOnWipe(erase: Boolean) = Unit
     }
 
     private val dispatcher = StandardTestDispatcher()
@@ -62,7 +78,7 @@ class SearchStoreTest {
     fun setUp() {
         isAssertOnMainThreadEnabled = false
         Dispatchers.setMain(dispatcher)
-        store = SearchStoreFactory(DefaultStoreFactory(), repository).create(recents)
+        store = SearchStoreFactory(DefaultStoreFactory(), repository, savedMessages).create(recents)
         store.accept(SearchStore.Intent.Open)
         dispatcher.scheduler.runCurrent()
     }
@@ -75,7 +91,7 @@ class SearchStoreTest {
 
     @Test
     fun searchStartsClosedAndTypingWhileClosedDoesNothing() {
-        val closed = SearchStoreFactory(DefaultStoreFactory(), repository).create(recents)
+        val closed = SearchStoreFactory(DefaultStoreFactory(), repository, savedMessages).create(recents)
         dispatcher.scheduler.runCurrent()
         assertFalse(closed.state.active)
 
@@ -132,7 +148,7 @@ class SearchStoreTest {
 
     @Test
     fun aRestoredSearchComesBackOpenAndEmpty() {
-        val restored = SearchStoreFactory(DefaultStoreFactory(), repository)
+        val restored = SearchStoreFactory(DefaultStoreFactory(), repository, savedMessages)
             .create(recents, SearchStore.Saved(active = true))
         dispatcher.scheduler.advanceTimeBy(SearchStore.DEBOUNCE_MILLIS + 1)
         dispatcher.scheduler.runCurrent()
@@ -240,6 +256,75 @@ class SearchStoreTest {
         assertEquals(listOf(ChatId(5)), model.results?.chats?.map { it.id })
     }
 
+    @Test
+    fun anArchivedChatIsFoundToo() {
+        chats.value = chats.value + chat(5, "Giorgi · 77B1", nearby = false, text = null).copy(archived = true, muted = true)
+        dispatcher.scheduler.runCurrent()
+
+        search("giorgi")
+
+        assertEquals(listOf(ChatId(5)), model.results?.chats?.map { it.id })
+    }
+
+    @Test
+    fun onChatsSavedMessagesComesFirstInTheWholeList() {
+        val chatsSearch = openWithSavedMessages()
+
+        val everyone = chatsSearch.state.toModel(SearchComponent.Origin.Chats).everyone
+        assertEquals(listOf(SAVED, ChatId(1), ChatId(2), ChatId(3), ChatId(4)), everyone.map { it.id })
+        assertTrue(everyone.first().saved)
+        assertEquals("buy water", everyone.first().line)
+    }
+
+    @Test
+    fun aMatchingNoteFindsSavedMessagesFirstAmongTheChatsFoundByTheirLastMessage() {
+        val chatsSearch = openWithSavedMessages()
+
+        chatsSearch.search("water")
+        val water = chatsSearch.state.toModel(SearchComponent.Origin.Chats).results?.chats.orEmpty()
+        assertEquals(listOf(SAVED, ChatId(4)), water.map { it.id })
+        assertEquals(4 until 9, water.first().lineMatch)
+
+        // Names first, then Saved messages, then the other chats found by their last message.
+        savedNote.value = savedNote.value.copy(lastText = "salt")
+        chatsSearch.search("sa")
+        val sa = chatsSearch.state.toModel(SearchComponent.Origin.Chats).results?.chats.orEmpty()
+        assertEquals(listOf(ChatId(3), ChatId(4), SAVED, ChatId(1)), sa.map { it.id })
+    }
+
+    @Test
+    fun aNoteThatDoesNotMatchLeavesSavedMessagesOut() {
+        val chatsSearch = openWithSavedMessages()
+
+        chatsSearch.search("Sara")
+
+        val found = chatsSearch.state.toModel(SearchComponent.Origin.Chats).results?.chats?.map { it.id }
+        assertEquals(listOf(ChatId(3)), found)
+    }
+
+    @Test
+    fun peopleNeverShowsSavedMessages() {
+        val peopleSearch = openWithSavedMessages()
+        assertFalse(peopleSearch.state.toModel(SearchComponent.Origin.People).everyone.any { it.saved })
+
+        peopleSearch.search("water")
+        assertEquals(emptyList(), peopleSearch.state.toModel(SearchComponent.Origin.People).results?.people)
+    }
+
+    private fun openWithSavedMessages(): SearchStore =
+        SearchStoreFactory(DefaultStoreFactory(), repository, savedMessages)
+            .create(recents, withSavedMessages = true)
+            .also {
+                it.accept(SearchStore.Intent.Open)
+                dispatcher.scheduler.runCurrent()
+            }
+
+    private fun SearchStore.search(query: String) {
+        accept(SearchStore.Intent.ChangeQuery(query))
+        dispatcher.scheduler.advanceTimeBy(SearchStore.DEBOUNCE_MILLIS + 1)
+        dispatcher.scheduler.runCurrent()
+    }
+
     private fun search(query: String) {
         store.accept(SearchStore.Intent.ChangeQuery(query))
         dispatcher.scheduler.advanceTimeBy(SearchStore.DEBOUNCE_MILLIS + 1)
@@ -256,5 +341,6 @@ class SearchStoreTest {
 
     private companion object {
         val at = Instant.parse("2026-12-11T18:00:00Z")
+        val SAVED = ChatId(99)
     }
 }

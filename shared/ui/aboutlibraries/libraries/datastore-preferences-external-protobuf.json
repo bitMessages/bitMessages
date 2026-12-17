@@ -1,0 +1,7 @@
+{
+  "uniqueId": "androidx.datastore:datastore-preferences-external-protobuf",
+  "licenses": [
+    "bsd-3-protobuf"
+  ],
+  "description": "Copyright 2008 Google Inc.  All rights reserved."
+}

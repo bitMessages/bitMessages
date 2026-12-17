@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon layer (Android 13+): the bubble alone; the system tints it. Same cells as the foreground. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M45,38.25h18v4.5h-18zM40.5,42.75h27v4.5h-27zM36,47.25h36v9h-36zM40.5,56.25h27v4.5h-27zM45,60.75h18v4.5h-18zM40.5,65.25h9v4.5h-9z" />
+</vector>

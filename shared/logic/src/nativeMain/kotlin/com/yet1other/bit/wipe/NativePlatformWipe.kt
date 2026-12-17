@@ -1,6 +1,8 @@
 package com.yet1other.bit.wipe
 
 import com.yet1other.bit.database.driver.deleteNativeDatabase
+import com.yet1other.bit.database.driver.nativeDatabaseExists
+import com.yet1other.bit.database.driver.nativeSavedToKeep
 import com.yet1other.bit.domain.audio.VoiceDrafts
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
@@ -16,6 +18,10 @@ internal class NativePlatformWipe : PlatformWipe {
 
     /** No foreground service on Apple platforms; the radio switch already stopped the radio. */
     override fun stopService() = Unit
+
+    override fun databaseExists() = nativeDatabaseExists()
+
+    override fun savedToKeep() = nativeSavedToKeep()
 
     override fun deleteDatabase() = deleteNativeDatabase()
 

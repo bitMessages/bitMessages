@@ -29,8 +29,8 @@ Clean Architecture, SOLID, KISS, YAGNI. In practice:
 |---|---|---|
 | `:androidApp` | `app/androidApp` | Android entry point: `BitMessageApplication` owns the graph, `MainActivity` the retained root |
 | — | `app/iosApp` | iOS app (SwiftUI shell). `AppDelegate` owns `IosApp` (from the static `SharedUI` framework) and forwards state restoration to it; the build phase runs `:sharedUI:embedAndSignAppleFrameworkForXcode` |
-| `:sharedUI` | `shared/ui` | Compose UI for both platforms: `App(root)`, one `XxxContent` per component under `ui/screens/` in the same folders as the feature (`screens/tab/settings/list/SettingsContent`). `screens/tab/main/MainTabContent` puts the tabs on `AppNavigationSuiteScaffold`, our copy of Material's (floating bar or rail by window size); search opens in the bar over the tab's list. `iosMain` holds only the UIKit entry `IosApp` (`ApplicationLifecycle`, `ComposeUIViewController`) |
-| `:sharedLogic` | `shared/logic` | The Metro application graph: `AppGraph` (common) + `AndroidAppGraph` / `NativeAppGraph` with the platform bindings. `nativeMain`: `AppRoot` (graph, root component, `StateKeeperDispatcher`) and `StateKeeperUtils` (save/restore through `NSCoder`) |
+| `:sharedUI` | `shared/ui` | Compose UI for both platforms: `screens/root/launch/LaunchContent` (the one UI entry: `App(root)`, `WipeUnfinishedApp` or `DatabaseNewerApp`, by `LaunchComponent`'s stack), one `XxxContent` per component under `ui/screens/` in the same folders as the feature (`screens/tab/settings/list/SettingsContent`). `screens/tab/main/MainTabContent` puts the tabs on `AppNavigationSuiteScaffold`, our copy of Material's (floating bar or rail by window size); search opens in the bar over the tab's list. `iosMain` holds only the UIKit entry `IosApp` (`ApplicationLifecycle`, `ComposeUIViewController`) |
+| `:sharedLogic` | `shared/logic` | The Metro application graph: `AppGraph` (common) + `AndroidAppGraph` / `NativeAppGraph` with the platform bindings. `nativeMain`: `AppRoot` (graph, `LaunchComponent`, `StateKeeperDispatcher`) and `StateKeeperUtils` (save/restore through `NSCoder`) |
 | `:core:common` | `core/common` | `AppDispatchers`, `Log` (Kermit), Decompose/MVIKotlin glue (`asValue`, `combine`, `coroutineScope`, `PreviewComponentContext`), `CommonBindings` (StoreFactory, dispatchers) |
 | `:core:domain` | `core/domain` | Entities, value classes, repository interfaces, pure rules. Plain Kotlin |
 | `:core:data` | `core/data` | Repository implementations over the database (and the network when there is one) |
@@ -46,7 +46,7 @@ Clean Architecture, SOLID, KISS, YAGNI. In practice:
 | `:core:audio` | `core/audio` | Voice-note recorder, player, joiner and drafts per platform (interfaces in `core:domain/audio`, ADR-040); not linked into the iOS release while the mic is off |
 | `:core:debugtools` | `core/debugtools` | Device-test deep links; debug builds only (release checks guard it) |
 | `:core:testing` | `core/testing` | Fake radio, simulated air, in-memory stores (test source sets only) |
-| `:feature:root` | `feature/root` | `RootComponent`: onboarding until the identity is Ready, then `:feature:tab:main` (nothing else) |
+| `:feature:root` | `feature/root` | `RootComponent`: onboarding until the identity is Ready, then `:feature:tab:main` (nothing else). `launch/LaunchComponent`, the top of the tree over it: picks the launch's screen from `AppStart` (the root; C11 alone after a failed resumed wipe; the "Update" screen for a newer database) and swaps in a new root after a wipe. The platform entry points choose no screen |
 | `:feature:onboarding` | `feature/onboarding` | C1 onboarding |
 | `:feature:chat` | `feature/chat` | C3 private chat |
 | `:feature:profile` | `feature/profile` | C7 profile; opened from a chat as the third Chats panel |
@@ -103,11 +103,11 @@ collected by the store's executor; the component maps `State → Model` in `mapp
   Android gets system back through `retainedComponent` (`enableOnBackInvokedCallback` is on); Apple platforms
   have no system back, so `AppRoot` owns a `BackDispatcher` and `IosApp` drives it with Decompose's
   `PredictiveBackGestureOverlay` (leading edge only).
-- The apps get the graph from `createAndroidAppGraph(context)` / `createNativeAppGraph()` and create the root with
-  `graph.rootComponentFactory(componentContext)` on the main thread. Android: `retainedComponent` (state saved
-  with the Activity). iOS: `AppRoot(ApplicationLifecycle())` with a `StateKeeperDispatcher`; the Swift
+- The apps run `launchApp(...)` and make one `LaunchComponent` with `launchComponent(componentContext, start.launch)`
+  on the main thread; it creates the root with `graph.rootComponentFactory` when there is a graph. Android:
+  `retainedComponent` (state saved with the Activity). iOS: `AppRoot(ApplicationLifecycle())` with a `StateKeeperDispatcher`; the Swift
   `AppDelegate` calls `saveState` / `restoreState` from `application(_:shouldSave/RestoreSecureApplicationState:)`,
-  and the root is created lazily after any restore.
+  and `LaunchComponent` is created lazily after any restore.
 
 ### Adding a feature
 

@@ -5,6 +5,9 @@
     <string name="wipe_screen_title">Emergency wipe</string>
     <string name="wipe_title">Erase everything?</string>
     <string name="wipe_body">This erases all chats and your identity. You cannot undo this.</string>
+    <!-- With "Also erase Saved messages" off (ADR-052): Saved messages are kept, unless keeping them fails. -->
+    <string name="wipe_title_keep_saved">Erase chats and your identity?</string>
+    <string name="wipe_body_keep_saved">This erases all chats and your identity. Saved messages usually stay on this phone, and the ones forwarded there can show who you talk to. You cannot undo this.</string>
     <string name="wipe_failed_title">Wipe did not finish</string>
     <string name="wipe_failed_body">Some data is still on this phone. Hold the button again to retry. If it keeps failing, free up storage or delete the app.</string>
     <string name="wipe_hold">Hold to erase</string>
@@ -12,6 +15,11 @@
     <plurals name="wipe_hold_description">
         <item quantity="one">Erase all data. Double tap and hold for %1$d second</item>
         <item quantity="other">Erase all data. Double tap and hold for %1$d seconds</item>
+    </plurals>
+    <!-- The hold button as read with "Also erase Saved messages" off. 1: seconds to hold. -->
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Erase chats and your identity. Double tap and hold for %1$d second</item>
+        <item quantity="other">Erase chats and your identity. Double tap and hold for %1$d seconds</item>
     </plurals>
     <string name="wipe_progress">Wipe hold progress</string>
     <!-- Said while the hold runs. 1: seconds left. -->

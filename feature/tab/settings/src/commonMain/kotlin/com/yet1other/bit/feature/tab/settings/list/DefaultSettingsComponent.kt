@@ -12,10 +12,8 @@ import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.domain.settings.SettingsRepository
-import com.yet1other.bit.feature.tab.settings.dialog.choice.ChoiceComponent
 import com.yet1other.bit.feature.tab.settings.dialog.nickname.EditNicknameComponent
 import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent
-import com.yet1other.bit.feature.tab.settings.dialog.theme.ThemeComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Dialog
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Output
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Page
@@ -28,7 +26,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.serialization.Serializable
 
 /**
- * The identity card, Privacy and security, Appearance and About. The rows and the photo sheet the Model leaves out are never
+ * The identity card, Privacy and security, Chats and media, Appearance and About. The rows and the photo sheet the Model leaves out are never
  * clicked, so their intents do nothing here.
  */
 internal class DefaultSettingsComponent(
@@ -63,14 +61,6 @@ internal class DefaultSettingsComponent(
             is DialogConfig.EditNickname -> Dialog.EditNickname(
                 dialogs.editNickname(context, config.nickname, onFinished = dialogNavigation::dismiss),
             )
-            DialogConfig.Theme -> Dialog.Theme(
-                dialogs.theme(context, store.state.theme) { output ->
-                    if (output is ChoiceComponent.Output.Confirmed) {
-                        store.accept(SettingsStore.Intent.SelectTheme(output.value))
-                    }
-                    dialogNavigation.dismiss()
-                },
-            )
         }
 
     override fun onFingerprintToggled() = store.accept(SettingsStore.Intent.ToggleFingerprint)
@@ -88,9 +78,9 @@ internal class DefaultSettingsComponent(
 
     override fun onNetworkClicked() = Unit
 
-    override fun onChatsAndMediaClicked() = Unit
+    override fun onChatsAndMediaClicked() = onOutput(Output.OpenPage(Page.ChatsAndMedia))
 
-    override fun onAppearanceClicked() = dialogNavigation.activate(DialogConfig.Theme)
+    override fun onAppearanceClicked() = onOutput(Output.OpenPage(Page.Appearance))
 
     override fun onAboutClicked() = onOutput(Output.OpenPage(Page.About))
 
@@ -108,10 +98,6 @@ internal class DefaultSettingsComponent(
         /** [nickname]: the text the field starts with. */
         @Serializable
         data class EditNickname(val nickname: String) : DialogConfig
-
-        /** Starts on the current theme. */
-        @Serializable
-        data object Theme : DialogConfig
     }
 }
 
@@ -120,7 +106,6 @@ internal class DefaultSettingsComponent(
 internal class SettingsDialogFactories(
     val myQrCode: MyQrCodeComponent.Factory,
     val editNickname: EditNicknameComponent.Factory,
-    val theme: ThemeComponent.Factory,
 )
 
 @Inject

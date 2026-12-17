@@ -7,6 +7,7 @@ import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.settings.AboutInfo
+import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.tab.settings.page.privacy.mapper.toModel
@@ -37,6 +38,14 @@ class PrivacyStoreTest {
         override val typingIndicator = MutableStateFlow(true)
         override suspend fun setTypingIndicator(on: Boolean) {
             typingIndicator.value = on
+        }
+        override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
+        override suspend fun setLiveHistory(history: LiveHistory) {
+            liveHistory.value = history
+        }
+        override val meshOn = MutableStateFlow(true)
+        override suspend fun setMeshOn(on: Boolean) {
+            meshOn.value = on
         }
         override val about = AboutInfo(version = "1.0", protocolVersion = 1)
     }

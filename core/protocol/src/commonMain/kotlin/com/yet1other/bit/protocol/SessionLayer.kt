@@ -78,6 +78,11 @@ sealed interface SessionSendResult {
         val epoch: Int = 0,
         /** Every link that took the whole attempt, [link] first; more than one only toward relays. */
         val links: List<LinkId> = listOf(link),
+        /**
+         * It went over the peer's own link. Otherwise it went to neighbors that relay it, and their hop acks have epoch 0
+         * (custody: the recipient has not opened it yet, ADR-028 amendment 2026-12-13).
+         */
+        val direct: Boolean = true,
     ) : SessionSendResult
 
     /** No Established session with the peer (yet). */

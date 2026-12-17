@@ -14,6 +14,7 @@ import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.settings.AboutInfo
+import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.messaging.DeleteMessagesResult
@@ -45,7 +46,7 @@ class ChatRepositoryPrivacyTest {
     )
 
     private val repository = DefaultChatRepository(
-        chats = stub<ChatDao>("chat" to flowOf(ChatById(chat_id = 7, peer_id = peer.toBytes()))),
+        chats = stub<ChatDao>("chat" to flowOf(ChatById(chat_id = 7, peer_id = peer.toBytes())), "clearUnread" to Unit),
         messages = stub<MessageDao>(
             "messages" to flowOf(listOf(myReadMessage)),
             "reactions" to flowOf(emptyList<ReactionsOfChat>()),
@@ -65,6 +66,7 @@ class ChatRepositoryPrivacyTest {
         repository.markRead(ChatId(7))
 
         assertEquals(listOf(7L), messaging.markedRead)
+        assertEquals(listOf("clearUnread" to listOf<Any?>(7L)), calls.filter { it.first == "clearUnread" })
         assertEquals(DeliveryStatus.Read, repository.messages(ChatId(7)).first().single().status)
     }
 
@@ -75,6 +77,7 @@ class ChatRepositoryPrivacyTest {
         repository.markRead(ChatId(7))
 
         assertEquals(emptyList(), messaging.markedRead)
+        assertEquals(listOf("clearUnread" to listOf<Any?>(7L)), calls.filter { it.first == "clearUnread" }, "the badge clears all the same")
         assertEquals(DeliveryStatus.Delivered, repository.messages(ChatId(7)).first().single().status)
         assertEquals(DeliveryStatus.Delivered, MessageStatus.READ.toDeliveryStatus(showRead = false))
     }
@@ -91,10 +94,14 @@ class ChatRepositoryPrivacyTest {
         assertFalse(repository.chat(ChatId(7)).first()!!.typing)
     }
 
+    /** Each stubbed call: the method's name and its arguments, without the continuation of a suspend call. */
+    private val calls = mutableListOf<Pair<String, List<Any?>>>()
+
     /** A DAO whose named methods return the given values; any other call fails the test. */
     private inline fun <reified T : Any> stub(vararg answers: Pair<String, Any>): T {
         val byName = answers.toMap()
-        return Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, _ ->
+        return Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, args ->
+            calls += method.name to args.orEmpty().filterNot { it is kotlin.coroutines.Continuation<*> }
             byName[method.name] ?: error("unexpected ${method.name}")
         } as T
     }
@@ -109,6 +116,14 @@ class ChatRepositoryPrivacyTest {
         override val typingIndicator = MutableStateFlow(true)
         override suspend fun setTypingIndicator(on: Boolean) {
             typingIndicator.value = on
+        }
+        override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
+        override suspend fun setLiveHistory(history: LiveHistory) {
+            liveHistory.value = history
+        }
+        override val meshOn = MutableStateFlow(true)
+        override suspend fun setMeshOn(on: Boolean) {
+            meshOn.value = on
         }
         override val about = AboutInfo(version = "test", protocolVersion = 1)
     }

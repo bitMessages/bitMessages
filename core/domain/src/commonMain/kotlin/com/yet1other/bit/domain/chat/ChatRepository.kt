@@ -30,11 +30,26 @@ interface ChatRepository {
      */
     suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean
 
-    /** The chat is on screen with its newest messages: the peer gets a read receipt for them. Cheap to repeat. */
+    /**
+     * The chat is on screen with its newest messages: its unread count goes to 0, and with read receipts on the peer
+     * gets a receipt for them. Cheap to repeat.
+     */
     suspend fun markRead(chat: ChatId)
 
     /** Your composer in [chat] has text, or was cleared. Cheap to call on every change; the peer sees "typing". */
     suspend fun setTyping(chat: ChatId, typing: Boolean)
+
+    /** Pins or unpins private chats (C2). An archived chat is not pinned. Committed when this returns. */
+    suspend fun setPinned(chats: Set<ChatId>, on: Boolean)
+
+    /**
+     * Archives (and unpins) or unarchives private chats. An archived chat comes back by itself when its peer sends a
+     * new message, unless it is muted, and when you send in it.
+     */
+    suspend fun setArchived(chats: Set<ChatId>, on: Boolean)
+
+    /** Mutes or unmutes private chats. */
+    suspend fun setMuted(chats: Set<ChatId>, on: Boolean)
 }
 
 sealed interface SendResult {

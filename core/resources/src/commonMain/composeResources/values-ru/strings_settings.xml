@@ -49,6 +49,8 @@
         <item quantity="other">История %1$d дня</item>
     </plurals>
     <string name="settings_outbox_short">Исходящие %1$d ч</string>
+    <string name="settings_live_short_clear">Зона рядом очищается, когда вы уходите</string>
+    <string name="settings_live_short_day">Зона рядом хранится 1 день</string>
     <string name="settings_wipe">Экстренное удаление</string>
     <string name="settings_wipe_summary">Стереть все чаты и вашу личность</string>
 
@@ -170,6 +172,10 @@
     <!-- About -->
     <string name="settings_licenses">Лицензии открытого ПО</string>
     <string name="settings_source_code">Исходный код</string>
+
+    <!-- Лицензии открытого ПО (сами тексты лицензий остаются на английском) -->
+    <string name="licenses_intro">BitMessage сделан на основе этих библиотек с открытым кодом. Нажмите на библиотеку, чтобы прочитать её лицензию.</string>
+    <string name="licenses_read_error">Не удалось прочитать список лицензий.</string>
 
     <!-- Edit nickname -->
     <plurals name="settings_nickname_left">

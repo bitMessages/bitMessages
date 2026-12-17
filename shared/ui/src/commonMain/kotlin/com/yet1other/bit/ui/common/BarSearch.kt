@@ -6,12 +6,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -108,9 +106,12 @@ internal fun BarSearchSlot(
         modifier
             .layout { measurable, _ ->
                 val width = lerp(BarSearchDefaults.Circle.toPx(), BarSearchDefaults.FieldWidth.toPx(), fold()).toInt()
-                val height = BarSearchDefaults.Circle.roundToPx()
-                val placeable = measurable.measure(Constraints.fixed(width, height))
-                layout(width, height) { placeable.place(0, 0) }
+                val circle = BarSearchDefaults.Circle.roundToPx()
+                // The open field may grow with a large font, up to the bar's own height; the closed circle stays
+                // 48 dp.
+                val maxHeight = if (search.open) FloatingTabBarDefaults.Height.roundToPx() else circle
+                val placeable = measurable.measure(Constraints(width, width, circle, maxHeight))
+                layout(width, placeable.height) { placeable.place(0, 0) }
             }
             .focusRing(focused && !search.open, CircleShape, colors.primary)
             .glassSurface(CircleShape),
@@ -128,8 +129,10 @@ internal fun BarSearchSlot(
                 modifier = Modifier
                     .layout { measurable, constraints ->
                         val width = BarSearchDefaults.FieldWidth.roundToPx()
-                        val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
-                        layout(constraints.maxWidth, constraints.maxHeight) {
+                        val placeable = measurable.measure(
+                            Constraints(width, width, constraints.minHeight, constraints.maxHeight),
+                        )
+                        layout(constraints.maxWidth, placeable.height) {
                             placeable.placeRelative(constraints.maxWidth - width, 0)
                         }
                     }
@@ -178,9 +181,10 @@ internal fun BarSearchClose(description: String, onClose: () -> Unit, modifier: 
 }
 
 /**
- * The compact search field (N3 v3), 48 dp tall: search icon 20 dp, the text in body large, a clear button once
+ * The compact search field (N3 v3), 48 dp tall at rest and taller when the font is large: search icon 20 dp, the text in body large, a clear button once
  * there is text. No back arrow: Close is next to it. It takes focus and asks for the keyboard as it appears; Esc
- * closes, the keyboard's search key submits, and clearing keeps focus in the field.
+ * closes, the keyboard's search key submits, and clearing keeps focus in the field. The editable text has no content
+ * description of its own, so a screen reader reads what was typed; the hint is the field's placeholder text.
  */
 @Composable
 internal fun CompactSearchField(
@@ -200,7 +204,7 @@ internal fun CompactSearchField(
         focus.requestFocus()
         keyboard?.show()
     }
-    Row(modifier.height(BarSearchDefaults.Circle), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.heightIn(min = BarSearchDefaults.Circle), verticalAlignment = Alignment.CenterVertically) {
         Icon(
             painter = painterResource(Res.drawable.ic_search),
             contentDescription = null,
@@ -221,8 +225,7 @@ internal fun CompactSearchField(
                     } else {
                         false
                     }
-                }
-                .semantics { contentDescription = placeholder },
+                },
             textStyle = textStyle,
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -240,8 +243,7 @@ internal fun CompactSearchField(
         if (query.isNotEmpty()) {
             Box(
                 Modifier
-                    .width(44.dp)
-                    .fillMaxHeight()
+                    .size(BarSearchDefaults.Circle)
                     .clickable(role = Role.Button) {
                         onQueryChange("")
                         focus.requestFocus()
