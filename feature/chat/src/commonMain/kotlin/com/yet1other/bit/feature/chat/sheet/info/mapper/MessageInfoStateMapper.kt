@@ -1,25 +1,61 @@
 package com.yet1other.bit.feature.chat.sheet.info.mapper
 
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.mapper.momentOf
 import com.yet1other.bit.feature.chat.mapper.toStatus
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
+import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.Path
+import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.Step
+import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.StepKind
 import com.yet1other.bit.feature.chat.sheet.info.store.MessageInfoStore
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
-/** No per-step times, transport or path: the domain keeps one time and the status per message. */
+/**
+ * The steps of an own message from its stored times; the peer's message gets its arrival time and its Path. No
+ * transport: which bearer carried a message is not stored.
+ */
 internal fun MessageInfoStore.State.toModel(zone: TimeZone, now: Instant): MessageInfoComponent.Model {
     val today = now.toLocalDateTime(zone).date
     val found = message
+    val arrived = details?.receivedAt?.takeIf { found?.mine == false }
     return MessageInfoComponent.Model(
         body = found?.let { ChatComponent.Body.Text(it.text) },
         mine = found?.mine == true,
         status = found?.status?.toStatus(),
-        at = found?.let { momentOf(it.at, zone, today) },
-        steps = emptyList(),
+        at = found?.let { momentOf(arrived ?: it.at, zone, today) },
+        steps = found?.let { stepsOf(it, details, zone, today) }.orEmpty(),
         transport = null,
-        path = null,
+        path = details?.takeIf { found?.mine == false }?.hops?.let(::pathOf),
     )
+}
+
+/**
+ * Sent, then Delivered and Read where their times are stored, never past the status the sheet shows (the two are read
+ * apart, so a time can come before its status). Sent is shown at the time the message was written: when it first left
+ * the phone is not stored (M4). Queued and Sending have no steps: the sheet shows their status.
+ */
+private fun stepsOf(message: ChatMessage, details: MessageDetails?, zone: TimeZone, today: LocalDate): List<Step> {
+    if (!message.mine || details == null) return emptyList()
+    if (message.status != DeliveryStatus.Sent && message.status != DeliveryStatus.Delivered && message.status != DeliveryStatus.Read) {
+        return emptyList()
+    }
+    return buildList {
+        add(Step(StepKind.Sent, momentOf(details.sentAt, zone, today)))
+        details.deliveredAt?.takeIf { message.status != DeliveryStatus.Sent }
+            ?.let { add(Step(StepKind.Delivered, momentOf(it, zone, today))) }
+        details.readAt?.takeIf { message.status == DeliveryStatus.Read }?.let { add(Step(StepKind.Read, momentOf(it, zone, today))) }
+    }
+}
+
+/** The relays' own count, not verified (relays change it): shown, never used to decide anything. */
+private fun pathOf(hops: Int): Path? = when {
+    hops < 0 -> null
+    hops == 0 -> Path.Direct
+    else -> Path.ViaHops(hops)
 }

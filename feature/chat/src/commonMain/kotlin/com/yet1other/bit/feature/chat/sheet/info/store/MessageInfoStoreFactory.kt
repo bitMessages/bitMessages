@@ -36,7 +36,11 @@ internal class MessageInfoStoreFactory(
                     chats.messages(chat)
                         .map { messages -> messages.firstOrNull { it.key == key } }
                         .distinctUntilChanged()
-                        .collect { dispatch(MessageInfoStore.Msg.Loaded(it)) }
+                        .collect { message ->
+                            // A new status comes with its time (delivered, read): read them with it.
+                            val details = message?.let { chats.messageDetails(chat, key) }
+                            dispatch(MessageInfoStore.Msg.Loaded(message, details))
+                        }
                 }
             }
         }
@@ -45,7 +49,7 @@ internal class MessageInfoStoreFactory(
     private object ReducerImpl : Reducer<MessageInfoStore.State, MessageInfoStore.Msg> {
         override fun MessageInfoStore.State.reduce(msg: MessageInfoStore.Msg): MessageInfoStore.State =
             when (msg) {
-                is MessageInfoStore.Msg.Loaded -> copy(message = msg.message)
+                is MessageInfoStore.Msg.Loaded -> copy(message = msg.message, details = msg.details)
             }
     }
 }
