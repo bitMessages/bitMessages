@@ -1,0 +1,10 @@
+{
+  "uniqueId": "bitmessage:noto-animated-emoji",
+  "name": "Noto animated emoji",
+  "artifactVersion": "downloaded 2026-12-16",
+  "website": "https://googlefonts.github.io/noto-emoji-animation/",
+  "description": "Copyright Google LLC. 124 Lottie animations, unchanged (only the files were renamed). Licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+  "licenses": [
+    "cc-by-4.0"
+  ]
+}

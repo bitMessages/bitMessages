@@ -100,10 +100,13 @@ internal fun MessageBubble(
     linksEnabled: Boolean = true,
     /** "Forwarded from Sam" in Saved messages, above the text. */
     header: String? = null,
+    /** Plays the emoji of a big-emoji message; without it they stay still. */
+    playback: EmojiPlayback? = null,
 ) {
     val shape = BubbleDefaults.shape(mine, joined)
-    when (body) {
-        is Body.Album -> AlbumGrid(body, mine, time, status, shape, modifier)
+    when {
+        body is Body.Album -> AlbumGrid(body, mine, time, status, shape, modifier)
+        body is Body.Text && body.bigEmoji.isNotEmpty() && header == null -> BigEmoji(body, mine, time, status, modifier, playback)
         else -> Column(
             modifier = modifier
                 .widthIn(max = if (body is Body.Voice) BubbleDefaults.VoiceWidth else BubbleDefaults.MaxWidth)

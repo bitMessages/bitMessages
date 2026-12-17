@@ -24,11 +24,15 @@
 - 2026-12-16: Forward: Output.Sent carries a Deferred of ForwardSender's result. The sheet closes at once, the chat shows the notice when the texts are stored; a chat that is gone shows none.
 - 2026-12-16: A launch decides in this order (AppStart.kt, launchApp, both platforms): resumed wipe, database version, graph. A resumed wipe that fails gives AppStart.WipeUnfinished: C11 alone from wipeComponentFactory(service), no graph, so the gate stays sealed and no new app.db can appear (its absence protects the kept copy). Do not read app.graph outside AppStart.Ready.
 - 2026-12-16: Saved state and a wipe: LaunchComponent owns the saved state of the whole tree (one entry, "launch"). It always takes the entry out of the platform's state keeper, restores it only over a graph of the same identity (Start.Ready.restoresState, false after a resumed wipe) and saves only over a graph whose wipe service is Idle. The platforms decide nothing about it.
+- 2026-12-16: Emoji section: panelSlot is created before the menu, sheet and dialog slots, so Back closes those first. The component holds the cursor (null = the end); every emoji typed or deleted goes through EmojiText.Edit.
+- 2026-12-16: Big emoji: 1 to 3 clusters, each one valid for ReactionEmoji, no line break. They use the system emoji font on both platforms. A tap plays the Noto animation once, a long press opens the menu.
 - 2026-12-17: RadioStateReporter (shared/logic androidMain, host-tested) tells the radio foreground or background; MeshServiceHost feeds it. The one DefaultPowerProfiles lives in AndroidWipe, outside the radio generations, and is attached in startAndroidApp only with a graph, before it is built. A start without an activity calls startedBySystem() before it reads app.start; any new path that does so must too.
 
 ## Pitfalls
 - 2026-12-16: StateKeeperDispatcher.save() writes again what was restored and never consumed. A state that must go has to be consumed, not ignored.
 - 2026-12-16: Do not use retainedComponent's discardSavedState or isStateSavingAllowed to drop state: without its saved marker a rotation destroys the retained tree and makes a new one.
+- 2026-12-16: AboutLibraries merges an artifact and its -android variant only when their license and description are equal: add a libraries/<name>-android.json too, or the export lists the variant with a bare "MIT" and LibrariesTest fails.
+- 2026-12-16: AboutLibraries: allowedLicensesMap limits a license to named libraries only if its key is not in allowedLicenses as well. cc-by-4.0 is taken out of that list for this reason.
 - 2026-12-16: Start a SQLDelight transaction that will write with a write. One that starts with a read gets SQLITE_BUSY at its first write, with no wait, when another connection writes (seen on JDBC: the restore of Saved messages was lost until the next launch).
 - 2026-12-16: KSafe writes go through one queue: a cancelled or timed-out put can still land. To undo it, put again and wait; the second write is queued after it.
 - 2026-12-11: A zsh heredoc wrote raw invisible bidi characters into Kotlin sources; spell them as \uXXXX escapes and scan for them.

@@ -5,6 +5,7 @@ import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
@@ -136,7 +137,7 @@ private fun itemsOf(
             items += Item.Message(
                 key = message.key,
                 mine = true,
-                body = Body.Text(message.text),
+                body = Body.Text(message.text, bigEmoji = if (message.forwardedFrom == null) EmojiText.bigEmoji(message.text) else emptyList()),
                 time = clockOf(at),
                 status = null,
                 selected = message.key in selection,
@@ -145,18 +146,19 @@ private fun itemsOf(
             )
             continue
         }
+        val quote = message.replyTo?.let { quoted ->
+            quoted.text?.let { Quote(quoted.key, quoted.mine == true, Body.Text(it)) }
+        }
         items += Item.Message(
             key = message.key,
             mine = message.mine,
-            body = Body.Text(message.text),
+            body = Body.Text(message.text, bigEmoji = if (quote == null) EmojiText.bigEmoji(message.text) else emptyList()),
             time = clockOf(at),
             status = if (message.mine) message.status?.toStatus() else null,
             // Under the last of a run of queued messages (Chat.dc.html "out-of-range", "no-peers").
             note = Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true },
             // Only a quote this phone has; a reply to a message it never got (or deleted) shows no quote.
-            quote = message.replyTo?.let { quoted ->
-                quoted.text?.let { Quote(quoted.key, quoted.mine == true, Body.Text(it)) }
-            },
+            quote = quote,
             reactions = message.reactions.let { reactionsOf(it.peer, it.mine, it.pending) },
             selected = message.key in selection,
             // The current search match or a quote's original: outlined, and the list scrolls to it.

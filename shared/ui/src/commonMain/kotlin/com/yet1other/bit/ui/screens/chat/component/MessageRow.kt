@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -97,6 +98,11 @@ private val SwipeMax = 72.dp
  * next to the bubble, or at the touch on a long one; no point for a keyboard or screen-reader click) and a long
  * press selects the message (a tick). While selecting, both toggle the message.
  *
+ * A message of one to three big emoji is different, as in Telegram: a tap on an emoji plays its animation once
+ * ([EmojiPlayback]; nothing happens when it has none), so a long press opens the menu, which has Select. A tap on the
+ * time still opens the menu. Screen readers keep "Message actions" as the click, and get Select and one action per
+ * emoji that can be played.
+ *
  * Screen readers get the bubble as one element ("Sam: Are you still at the camp? 14:02.") with "Message
  * actions" as the click action, Select as the long-press action and Reply as a custom action; the quote, chips
  * and Send again are their own buttons.
@@ -136,6 +142,9 @@ internal fun MessageRow(
     val uriHandler = LocalUriHandler.current
     val links = remember(message.body) { (message.body as? Body.Text)?.let { findLinks(it.text) }.orEmpty() }
     val linkLabels = links.map { stringResource(Res.string.chat_action_open_link, it.url) }
+    val playback = rememberEmojiPlayback((message.body as? Body.Text)?.bigEmoji.orEmpty())
+    val playable = playback?.playableOnce().orEmpty()
+    val playLabels = playable.map { stringResource(Res.string.chat_emoji_play, emojiName(playback!!.emoji[it])) }
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val highlight = rememberHighlightAlpha(message.highlighted)
@@ -218,14 +227,17 @@ internal fun MessageRow(
                 searchQuery = searchQuery,
                 linksEnabled = !selecting,
                 header = message.forwardedFrom?.let { stringResource(Res.string.saved_forwarded_from, it) },
+                playback = playback,
                 modifier = Modifier
                     // onPlaced, not onGloballyPositioned: the menu only needs the node, and global position callbacks
                     // would run for every visible bubble on every scroll frame.
                     .onPlaced { coordinates.value = it }
-                    // Notes where a touch lands, in the same coordinates, without taking it from the click below.
+                    // Notes where a touch lands, in the same coordinates, without taking it from the click below. A
+                    // touch that turns into a scroll is forgotten, so a later keyboard or screen-reader click has none.
                     .pointerInput(Unit) {
                         awaitEachGesture {
                             coordinates.tap = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
+                            if (waitForUpOrCancellation(PointerEventPass.Initial) == null) coordinates.tap = null
                         }
                     }
                     .focusRing(focused, shape, colors.primary)
@@ -233,16 +245,20 @@ internal fun MessageRow(
                     .clip(shape)
                     .combinedClickable(
                         interactionSource = interactions,
-                        indication = ripple(),
+                        indication = if (playback != null && !selecting) null else ripple(),
                         onClickLabel = if (selecting) null else actionsLabel,
-                        onLongClickLabel = if (selecting) null else selectLabel,
+                        onLongClickLabel = if (selecting) null else if (playback != null) actionsLabel else selectLabel,
                         onLongClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onLongPress()
+                            if (playback != null && !selecting) onClick(coordinates.value, coordinates.tap) else onLongPress()
+                            coordinates.tap = null
                         },
                         onClick = {
-                            onClick(coordinates.value, coordinates.tap)
+                            val tap = coordinates.tap
                             coordinates.tap = null
+                            val onMessage = selecting || playback == null || tap == null ||
+                                playback.onTap(playback.indexAt(coordinates.value, tap))
+                            if (onMessage) onClick(coordinates.value, tap)
                         },
                     )
                     .semantics {
@@ -251,6 +267,12 @@ internal fun MessageRow(
                         val actions = buildList {
                             if (swipeEnabled) add(CustomAccessibilityAction(replyLabel) { onReply(); true })
                             if (!selecting) {
+                                if (playback != null) {
+                                    add(CustomAccessibilityAction(selectLabel) { onLongPress(); true })
+                                    playable.forEachIndexed { i, emoji ->
+                                        add(CustomAccessibilityAction(playLabels[i]) { playback.play(emoji); true })
+                                    }
+                                }
                                 links.forEachIndexed { i, link ->
                                     add(CustomAccessibilityAction(linkLabels[i]) { uriHandler.openUri(link.url); true })
                                 }

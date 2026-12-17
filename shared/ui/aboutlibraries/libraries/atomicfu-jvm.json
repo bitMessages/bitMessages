@@ -1,0 +1,8 @@
+{
+  "uniqueId": "org.jetbrains.kotlinx:atomicfu-jvm",
+  "licenses": [
+    "Apache-2.0",
+    "notice-kotlinx-atomicfu"
+  ],
+  "description": "Copyright 2017 JetBrains s.r.o."
+}
