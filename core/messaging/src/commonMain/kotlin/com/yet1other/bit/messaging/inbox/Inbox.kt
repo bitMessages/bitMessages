@@ -118,6 +118,16 @@ class Inbox(
      */
     private val acksInFlight = HashMap<Long, AckInFlight>()
 
+    /**
+     * What found no way out (NoRoute, or a full queue) while its session stays, oldest first. A link change sends it, and
+     * as long as some link is Ready a check every [GONE_LINK_CHECK_MS] too: a link that came before the entry was made
+     * changes nothing any more. Each keeps its own count of resends. Not for NoSession: a new session sends everything.
+     */
+    private val unsent = ArrayDeque<Unsent>()
+    private var unsentCheck: Job? = null
+
+    private class Unsent(val peer: PeerId, val ids: List<MessageId>, val read: MessageId?, val resends: Int)
+
     /** The read mark on the way to each peer (in some entry of [acksInFlight]): not sent again meanwhile. */
     private val readsInFlight = HashMap<PeerId, MessageId>()
 
@@ -256,7 +266,32 @@ class Inbox(
      * two samples of the conflated `links` flow is caught too.
      */
     fun linksChanged() {
-        scope.launch { resendFromGoneLinks() }
+        scope.launch {
+            resendFromGoneLinks()
+            resendUnsent()
+        }
+    }
+
+    private suspend fun resendUnsent() {
+        if (readyLinks().isEmpty()) return // the next link change comes here again
+        // Only what is there now: one that fails again joins the end.
+        repeat(unsent.size) {
+            val next = unsent.removeFirstOrNull() ?: return
+            resend(next.peer, next.ids, next.read, next.resends)
+        }
+    }
+
+    private fun keepUnsent(entry: Unsent) {
+        // The oldest goes: its rows stay owed, so the sender's next copy or the next session covers it.
+        if (unsent.size >= MAX_UNSENT) unsent.removeFirst()
+        unsent.addLast(entry)
+        if (unsentCheck?.isActive == true) return
+        unsentCheck = scope.launch {
+            while (unsent.isNotEmpty() && readyLinks().isNotEmpty()) {
+                delay(GONE_LINK_CHECK_MS)
+                resendUnsent()
+            }
+        }
     }
 
     private suspend fun resendFromGoneLinks() {
@@ -269,17 +304,17 @@ class Inbox(
     }
 
     /**
-     * Sends again what [ack] carried and is still owed, with its own count (item 8 review, point 1): rows added later
+     * Sends again what an ack carried ([ids], [mark]) and is still owed, with its own count (item 8 review, point 1): rows added later
      * have their own entries. Ids or a read mark that another entry carries are left to it. False when nothing went.
      */
-    private suspend fun resend(ack: AckInFlight, resends: Int): Boolean {
-        val pending = messages.pendingAcks(ack.peer.toBytes()).map(MessageId::of).toSet()
+    private suspend fun resend(peer: PeerId, ids: List<MessageId>, mark: MessageId?, resends: Int): Boolean {
+        val pending = messages.pendingAcks(peer.toBytes()).map(MessageId::of).toSet()
         val carried = acksInFlight.values.flatMap { it.ids }.toSet()
-        val ids = ack.ids.filter { it in pending && it !in carried }
-        val read = ack.read?.let { mark -> owedRead(ack.peer)?.takeIf { it == mark } }
+        val owed = ids.filter { it in pending && it !in carried }
+        val read = mark?.let { owedRead(peer)?.takeIf { owed -> owed == it } }
         when {
-            ids.isNotEmpty() -> sendAck(ack.peer, ids, read, resends)
-            read != null -> send(ack.peer, InnerPayload.encode(InnerPayload.Read(read)), emptyList(), read, resends)
+            owed.isNotEmpty() -> sendAck(peer, owed, read, resends)
+            read != null -> send(peer, InnerPayload.encode(InnerPayload.Read(read)), emptyList(), read, resends)
             else -> return false
         }
         return true
@@ -497,7 +532,7 @@ class Inbox(
                         forget(stale)
                         if (resends < UNCONFIRMED_RESENDS) {
                             stale.values.distinct().forEach { ack ->
-                                if (resend(ack, resends + 1)) {
+                                if (resend(ack.peer, ack.ids, ack.read, resends + 1)) {
                                     mutableCounters.update { it.copy(acksResentUnconfirmed = it.acksResentUnconfirmed + 1) }
                                 }
                             }
@@ -509,8 +544,9 @@ class Inbox(
                 }
             }
         } else {
-            // Backpressure, NoRoute, NoSession: no retry before M3. The sender's ack timeout brings the message
-            // again and its duplicate is acked again; a new session or a gone link with acks on it also resends.
+            // NoSession: the next session sends everything owed. The others go again with [unsent]: the sender may have
+            // our ack already (an earlier copy), and then no copy of its message comes to ask for another one.
+            if (result != SessionSendResult.NoSession) keepUnsent(Unsent(peer, ids, read, resends))
             mutableCounters.update {
                 when (result) {
                     SessionSendResult.Backpressure -> it.copy(acksNotSentBackpressure = it.acksNotSentBackpressure + 1)
@@ -530,6 +566,9 @@ class Inbox(
 
         /** Early reaction sets held at once; the oldest goes when another comes. */
         const val MAX_EARLY_REACTIONS = 64
+
+        /** Acks and READs kept for the next route at once. */
+        private const val MAX_UNSENT = 256
 
         private const val TAG = "Inbox"
         private const val ACK_FLUSH_MS = 200L

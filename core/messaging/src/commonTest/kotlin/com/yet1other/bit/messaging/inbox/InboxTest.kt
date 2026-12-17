@@ -608,8 +608,6 @@ class InboxTest {
             runCurrent()
             f.session.refuse = refusal
             deliver(f)
-            advanceTimeBy(10_000)
-            runCurrent()
 
             val c = f.inbox.counters.value
             val byReason = mapOf(
@@ -619,9 +617,75 @@ class InboxTest {
             )
             assertEquals(byReason.mapValues { (reason, _) -> if (reason == refusal) 1L else 0L }, byReason, "$refusal: its own counter only")
             assertEquals(0, c.acksSent)
-            assertEquals(0, f.resent, "no retry before M3")
             assertEquals(1, f.owed())
         }
+    }
+
+    /** The sender may have this ack from an earlier copy already: then nothing of it comes to ask for another. */
+    @Test
+    fun anAckThatFoundNoRouteGoesWithTheNextLink() = runTest {
+        val f = Fixture(this)
+        runCurrent()
+        f.ready = emptySet()
+        deliver(f)
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(1, f.inbox.counters.value.acksNotSentNoRoute, "no tries without any link")
+
+        f.ready = setOf(LinkId(1))
+        f.inbox.linksChanged()
+        runCurrent()
+        assertEquals(listOf(listOf(message)), f.session.sentAcks)
+        f.inbox.onHopAck(listOf(1), epoch = 1)
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(0, f.owed())
+        assertEquals(1, f.session.sentAcks.size, "once")
+    }
+
+    /** The link was Ready before the refused ack was kept: no link change follows, so a check after 5 s sends it. */
+    @Test
+    fun anAckRefusedWhileALinkIsReadyGoesAtTheCheck() = runTest {
+        for (refusal in listOf(SessionSendResult.Backpressure, SessionSendResult.NoRoute)) {
+            val f = Fixture(this)
+            runCurrent()
+            f.session.refuse = refusal
+            deliver(f)
+            advanceTimeBy(10_000)
+            f.session.refuse = null
+            advanceTimeBy(5_000)
+            runCurrent()
+            assertEquals(listOf(listOf(message)), f.session.sentAcks, "$refusal")
+        }
+    }
+
+    @Test
+    fun withoutASessionNothingIsTriedUntilTheNextOne() = runTest {
+        val f = Fixture(this)
+        runCurrent()
+        f.session.refuse = SessionSendResult.NoSession
+        deliver(f)
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(1, f.inbox.counters.value.acksNotSentNoSession)
+        f.session.refuse = null
+        f.inbox.sessionEstablished(peer, epoch = 1)
+        runCurrent()
+        assertEquals(listOf(listOf(message)), f.session.sentAcks)
+    }
+
+    /** A resend that finds no route keeps its count: still two resends in all, then given up. */
+    @Test
+    fun aRefusedResendDoesNotStartTheCountAgain() = runTest {
+        val f = received()
+        f.session.refuse = SessionSendResult.NoRoute
+        advanceTimeBy(30_000)
+        f.session.refuse = null
+        advanceTimeBy(300_000)
+        runCurrent()
+        assertEquals(3, f.session.sentAcks.size, "the ack and two resends")
+        assertEquals(1, f.inbox.counters.value.acksGivenUp)
+        assertEquals(0, f.owed())
     }
 
     /** A peer's reaction set on [message] with any strings, as a newer build may send, and [trailing] bytes too many. */
