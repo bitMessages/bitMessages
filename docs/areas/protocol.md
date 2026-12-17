@@ -11,7 +11,7 @@
   the whole Ready set (`readyLinks()`, the value the mesh picks from); a `Sent` on a link no longer Ready resends at
   once; each recorded ack is checked again after 5 s, because `links` is conflated. This also bounds `acksInFlight`.
 - 2026-12-08 (P2): an ack refused by the session layer is counted per reason (`InboxCounters.acksNotSentBackpressure`,
-  `acksNotSentNoRoute`, `acksNotSentNoSession`) and not retried before M3. NoRoute and NoSession follow every ordinary
+  `acksNotSentNoRoute`, `acksNotSentNoSession`) and not retried before M3 (changed 2026-12-17). NoRoute and NoSession follow every ordinary
   loss of the last link, so only Backpressure is a signal on its own in a device run (re-review finding 7).
 - 2026-12-08 (P2): `SimNode` derives the identity keys from the seed (test code). A sim seed now reproduces a run.
 - 2026-12-08 (P2): the Timeline is kept in time order (insert after every entry of the same or an earlier time).
@@ -80,8 +80,16 @@
 - 2026-12-15: `Inbox.onHopAck(ids, epoch)` settles owed DELIVERY_ACKs and read marks only on the epoch of the session
   that sealed them; a relay's epoch-0 ack settles nothing (ADR-028 amendment).
 - 2026-12-15: `Messaging.nearby` = established and a Ready link to the peer.
+- 2026-12-17 (M3 3.4): the runtime's directory is `MeshPeerDirectory`; `LinkPeerDirectory` is gone (`SessionManager` without a
+  directory goes by the links alone, tests only). An ack or READ refused with NoRoute or Backpressure waits in
+  `Inbox.unsent`: it goes at the next link change or a check every 5 s while a link is Ready, and keeps its count of resends.
+  `acksNotSentNoRoute` and `acksNotSentBackpressure` count every refused try, so one ack can count more than once.
 
 ## Pitfalls
+- Over relays an ack always goes 3 times, also with no loss (its hop ack never comes back). A bound on sealed packets must
+  count acks and texts apart (`HopChainSimTest`).
+- `TrafficClass.Relay` also carries relayed announces and live texts. A test that loses "what R forwards" must look at the
+  recipient flag (`LossyRelaySimTest.forwarded`).
 - A READ has no timer and no sender to repeat it: whatever is sealed in a session the peer gave up must go again when the
   new session is established (`Inbox.sessionEstablished` drops the in-flight entries of other epochs). One phone can
   reset its session while the other keeps the link and the old keys (2026-12-13, found by the radio branch's timing).

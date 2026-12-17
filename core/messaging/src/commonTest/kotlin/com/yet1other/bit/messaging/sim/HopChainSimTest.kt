@@ -7,7 +7,6 @@ import com.yet1other.bit.mesh.MeshSendResult
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.mesh.Reachability
-import com.yet1other.bit.protocol.LinkPeerDirectory
 import com.yet1other.bit.testing.Impairment
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.PeerId
@@ -23,13 +22,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
-/** Delivery over many hops (M3 step 3.6). The directory is a fake until 3.4: the links, plus [view] for the far peers. */
+/** Delivery over many hops (M3 step 3.6). The directory of the ends is a fake: the links, plus [view] for the far peers. */
 class HopChainSimTest {
 
     private fun directory(view: StateFlow<Map<PeerId, Reachability>>, self: () -> PeerId) = { mesh: MeshRouter, owner: CoroutineScope ->
-        val near = LinkPeerDirectory(mesh.neighborLinks, owner)
         object : PeerDirectory {
-            override val reachability = combine(near.reachability, view) { links, far -> (far - self()) + links }
+            override val reachability = combine(mesh.neighborLinks, view) { links, far -> (far - self()) + links.mapValues { Reachability.Nearby } }
                 .stateIn(owner, SharingStarted.Eagerly, emptyMap())
         }
     }

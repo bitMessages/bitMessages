@@ -6,7 +6,9 @@ import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -84,7 +86,11 @@ class SessionOverHopsTest {
     /** The relay: a neighbour of both, on link 99 ([FakeMesh.relay]). */
     private val relay = PeerId(9_999)
 
-    private fun TestScope.linkDirectory(mesh: FakeMesh): PeerDirectory = LinkPeerDirectory(mesh.links, backgroundScope)
+    /** A directory that names neighbors only: it has not heard of a peer over relays yet. */
+    private fun TestScope.linkDirectory(mesh: FakeMesh) = object : PeerDirectory {
+        override val reachability = mesh.links.map { links -> links.mapValues { Reachability.Nearby } }
+            .stateIn(backgroundScope, SharingStarted.Eagerly, emptyMap())
+    }
 
     private fun SessionPair.messages1ToEachOther() =
         listOf(ma, mb).sumOf { m -> m.sentTo.count { (to, packet, _) -> to == m.other.self && isHandshake(1, packet.type, packet.payload) } }
@@ -114,7 +120,7 @@ class SessionOverHopsTest {
 
     @Test
     fun aSessionStaysUpPast3MinutesAfterTheDirectLinkIsLost() = runTest {
-        // Review 3.5 (b): the production directory no longer names the peer once the direct link goes.
+        // Review 3.5 (b): the directory no longer names the peer once the direct link goes.
         val p = sessionPair(directory = { linkDirectory(it) })
         listOf(p.ma, p.mb).forEach { it.links.value = mapOf(it.other.self to LinkId(1), relay to LinkId(99)) }
         runCurrent()
@@ -335,7 +341,7 @@ class SessionOverHopsTest {
 
     @Test
     fun aSessionThatTheDirectoryDoesNotShowLastsWhileItsPacketsOpenAnd3MinutesMore() = runTest {
-        // Ruslan 2026-12-15: until 3.4 a peer counts as reachable over relays for 3 minutes after its last packet that
+        // Ruslan 2026-12-15: a peer counts as reachable over relays for 3 minutes after its last packet that
         // opened, also when the directory never heard of it or says out of range.
         for (said in listOf(null, gone)) {
             val p = sessionPair(linked = false)
@@ -366,17 +372,6 @@ class SessionOverHopsTest {
         assertEquals(2, (p.a.established.value + p.b.established.value).size, "the handshake was heard just now")
         advanceTimeBy(SessionManager.UNREPORTED_MS + 1)
         assertEquals(emptySet(), p.a.established.value + p.b.established.value)
-    }
-
-    @Test
-    fun theLinkDirectoryHasNearbyForALinkAndNothingAfterIt() = runTest {
-        val links = MutableStateFlow(mapOf(PeerId(1) to LinkId(1)))
-        val directory = LinkPeerDirectory(links, backgroundScope)
-        runCurrent()
-        assertEquals(mapOf<PeerId, Reachability>(PeerId(1) to Reachability.Nearby), directory.reachability.value)
-        links.value = mapOf(PeerId(2) to LinkId(2))
-        runCurrent()
-        assertEquals(mapOf<PeerId, Reachability>(PeerId(2) to Reachability.Nearby), directory.reachability.value, "no path is not known from one hop")
     }
 
     private companion object {

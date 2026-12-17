@@ -321,7 +321,7 @@ class DefaultMessaging(
         }
         // Delivery's "reachable" comes from the directory (3.6): a peer it shows over relays has a path before its
         // session, and the transmit starts the handshake (ADR-030 amendment 2). An Established session counts too
-        // unless the directory says out of range: until the mesh has its directory (3.4) a peer over relays is not
+        // unless the directory says out of range: until its first relayed announce a peer over relays is not
         // named, and the session layer keeps it for as long as it is heard.
         scope.launch {
             combine(session.established, directory.reachability) { established, all ->
