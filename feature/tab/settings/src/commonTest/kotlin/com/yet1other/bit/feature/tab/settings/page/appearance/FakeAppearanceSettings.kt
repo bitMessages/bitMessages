@@ -27,6 +27,10 @@ internal class FakeAppearanceSettings : SettingsRepository, AppearanceRepository
     override suspend fun setTypingIndicator(on: Boolean) = Unit
     override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
     override suspend fun setLiveHistory(history: LiveHistory) = Unit
+    override val meshOn = MutableStateFlow(true)
+    override suspend fun setMeshOn(on: Boolean) {
+        meshOn.value = on
+    }
     override val about = AboutInfo("1.0", 1)
 
     override val appearance = MutableStateFlow(Appearance())
