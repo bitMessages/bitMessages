@@ -2,6 +2,7 @@ package com.yet1other.bit.ui.common
 
 import android.content.ContentResolver
 import android.database.ContentObserver
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -14,6 +15,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 
 internal actual val isApplePlatform: Boolean = false
+
+internal actual val systemShowsCopiedNotice: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
 /** "Remove animations" sets the animator duration scale to 0; observed so a change applies at once. */
 @Composable

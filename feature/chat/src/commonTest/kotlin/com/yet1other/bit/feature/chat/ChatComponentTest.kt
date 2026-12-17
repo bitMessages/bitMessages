@@ -414,6 +414,30 @@ class ChatComponentTest {
     }
 
     @Test
+    fun copyFromTheMenuSaysCopiedOnce() {
+        val chat = chat()
+        val notices = noticesOf(chat)
+        chat.onMessageClicked(MessageKey("b"))
+
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Copy)
+
+        assertNull(chat.menuSlot.value.child)
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.Copied), notices)
+    }
+
+    @Test
+    fun copyFromTheSelectionSaysCopiedAndEndsTheSelection() {
+        val chat = chat()
+        val notices = noticesOf(chat)
+        chat.onMessageLongPressed(MessageKey("b"))
+
+        chat.onSelectionActionClicked(ChatComponent.SelectionAction.Copy)
+
+        assertNull(chat.model.value.selection)
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.Copied), notices)
+    }
+
+    @Test
     fun infoClosesTheMenuAndOpensTheSheet() {
         val chat = chat()
         chat.onMessageClicked(MessageKey("b"))

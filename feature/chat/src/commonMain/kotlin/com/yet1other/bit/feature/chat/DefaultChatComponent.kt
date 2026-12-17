@@ -118,17 +118,17 @@ internal class DefaultChatComponent(
 
     private val scope = coroutineScope()
 
-    /** How a Forward ended, once ForwardSender knows. */
-    private val forwarded = MutableSharedFlow<Notice>(extraBufferCapacity = 1)
+    /** Notices of the component's own: Copy, and how a Forward ended once ForwardSender knows. */
+    private val ownNotices = MutableSharedFlow<Notice>(extraBufferCapacity = 1)
 
-    /** The store's labels and Forward's result as they happen; nothing is kept for a later collector. */
+    /** The store's labels, Copy and Forward's result as they happen; nothing is kept for a later collector. */
     override val notices: Flow<Notice> = merge(
         store.labels.map { label ->
             when (label) {
                 ChatStore.Label.ReactionLimitReached -> Notice.ReactionLimit(MessageReactions.MAX_PER_PERSON)
             }
         },
-        forwarded,
+        ownNotices,
     )
 
     /** Voice messages come after the beta (ADR-017). */
@@ -206,7 +206,7 @@ internal class DefaultChatComponent(
         sheetNavigation.dismiss()
         if (output !is ForwardComponent.Output.Sent) return
         store.accept(ChatStore.Intent.ClearSelection)
-        scope.launch { forwarded.emit(output.result.await().toNotice()) }
+        scope.launch { ownNotices.emit(output.result.await().toNotice()) }
     }
 
     private fun ForwardResult.toNotice(): Notice =
@@ -291,7 +291,7 @@ internal class DefaultChatComponent(
             MessageMenuComponent.MessageAction.Delete -> openDelete(listOf(key))
             MessageMenuComponent.MessageAction.Forward -> openForward(listOf(key))
             // Copy: the UI has put the text on the clipboard.
-            MessageMenuComponent.MessageAction.Copy -> Unit
+            MessageMenuComponent.MessageAction.Copy -> ownNotices.tryEmit(Notice.Copied)
         }
     }
 
@@ -389,7 +389,10 @@ internal class DefaultChatComponent(
     override fun onSelectionActionClicked(action: SelectionAction) {
         when (action) {
             // The UI has put Selection.copyText on the clipboard.
-            SelectionAction.Copy -> store.accept(ChatStore.Intent.ClearSelection)
+            SelectionAction.Copy -> {
+                store.accept(ChatStore.Intent.ClearSelection)
+                ownNotices.tryEmit(Notice.Copied)
+            }
             SelectionAction.Delete -> openDelete(store.state.selection)
             SelectionAction.Forward -> openForward(store.state.selection)
         }

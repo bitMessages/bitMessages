@@ -104,6 +104,7 @@ import com.yet1other.bit.ui.common.FloatingBarDefaults
 import com.yet1other.bit.ui.common.LocalChatBackground
 import com.yet1other.bit.ui.common.frostedBar
 import com.yet1other.bit.ui.common.rememberAppMotion
+import com.yet1other.bit.ui.common.systemShowsCopiedNotice
 import com.yet1other.bit.ui.screens.chat.component.BelowComposer
 import com.yet1other.bit.ui.screens.chat.component.BelowComposerState
 import com.yet1other.bit.ui.screens.chat.component.BlockedComposer
@@ -386,13 +387,14 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
 /**
  * Shows each of the component's notices once, as a short snackbar. A notice that comes while one is showing is
  * dropped, so repeated taps do not queue up several; only a failed Forward takes its place. The Material host announces it politely to screen readers and
- * keeps it longer while one is on.
+ * keeps it longer while one is on. "Copied" is left to the system where it shows its own ([systemShowsCopiedNotice]).
  */
 @Composable
 private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState) {
     LaunchedEffect(component, hostState) {
         var showing: Job? = null
         component.notices.collect { notice ->
+            if (notice is Notice.Copied && systemShowsCopiedNotice) return@collect
             if (showing?.isActive == true) {
                 if (notice !is Notice.ForwardFailed) return@collect
                 showing?.cancel()
@@ -412,6 +414,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                         else -> Res.string.forward_failed
                     },
                 )
+                Notice.Copied -> getString(Res.string.chat_copied)
             }
             showing = launch { hostState.showSnackbar(message, duration = SnackbarDuration.Short) }
         }

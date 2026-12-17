@@ -321,7 +321,10 @@ class PreviewChatComponent(
     override fun onSelectionActionClicked(action: SelectionAction) {
         val keys = entries.filterIsInstance<PreviewEntry.Message>().map { it.key }.filter { it in selection }
         when (action) {
-            SelectionAction.Copy -> onSelectionCancelled()
+            SelectionAction.Copy -> {
+                onSelectionCancelled()
+                noticeEvents.tryEmit(Notice.Copied)
+            }
             SelectionAction.Forward -> openForward(keys, photo = false)
             SelectionAction.Delete -> openDelete(keys)
         }
@@ -335,7 +338,7 @@ class PreviewChatComponent(
             MessageMenuComponent.Output.MoreReactions -> openEmojiPicker(key, query = "")
             is MessageMenuComponent.Output.ActionClicked -> when (output.action) {
                 MessageMenuComponent.MessageAction.Reply -> onMessageSwiped(key)
-                MessageMenuComponent.MessageAction.Copy -> Unit
+                MessageMenuComponent.MessageAction.Copy -> noticeEvents.tryEmit(Notice.Copied)
                 MessageMenuComponent.MessageAction.Forward ->
                     openForward(listOf(key), photo = messageOf(key)?.body !is Body.Text)
                 MessageMenuComponent.MessageAction.Info -> openInfo(key)

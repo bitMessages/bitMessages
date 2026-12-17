@@ -481,6 +481,12 @@ interface ChatComponent {
 
         /** Nothing was forwarded or saved ([toSavedOnly]); [some]: only a part was. */
         data class ForwardFailed(val some: Boolean, val toSavedOnly: Boolean) : Notice
+
+        /**
+         * "Copied": Copy put the text on the clipboard. The UI shows it where the system shows no notice of its own
+         * (iOS, and Android below 13).
+         */
+        data object Copied : Notice
     }
 
     sealed interface Output {
