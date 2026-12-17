@@ -17,8 +17,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  * [MAX_STARTS] times in any [WINDOW_MS]; a start over the limit waits, it is not lost. The newest request wins:
  * requests that come while a start waits add no second start, and [stop] cancels it.
  *
- * A running scan is refreshed every [REFRESH_MS], because Android makes an unfiltered scan "opportunistic"
+ * A running scan is refreshed every [refreshMs], because Android makes an unfiltered scan "opportunistic"
  * after 30 min: it then sees nothing unless another app scans (device run 2026-12-01: no reconnect for 400 s).
+ * Null: no refresh. iOS has no such rule, and its refresh would stop the scan [SETTLE_MS] before it starts it again:
+ * an app suspended in between has no scan and nothing that wakes it (ADR-041).
  *
  * [startEngine] and [stopEngine] must not throw.
  */
@@ -27,6 +29,7 @@ internal class ScanLoop(
     private val clock: MonotonicClock,
     private val startEngine: suspend () -> Unit,
     private val stopEngine: suspend () -> Unit,
+    private val refreshMs: Long? = REFRESH_MS,
 ) {
     private data class Request(val scan: Boolean, val number: Int)
 
@@ -43,6 +46,9 @@ internal class ScanLoop(
     fun start() = requests.update { Request(scan = true, it.number + 1) }
 
     fun stop() = requests.update { Request(scan = false, it.number + 1) }
+
+    /** A fresh scan, only if one is wanted: after [stop], or before the first [start], it does nothing. */
+    fun restart() = requests.update { if (it.scan) it.copy(number = it.number + 1) else it }
 
     private suspend fun run() {
         var request = requests.first { it.scan }
@@ -65,9 +71,13 @@ internal class ScanLoop(
             starts.addLast(clock.nowMs())
             // Android registers a scan asynchronously; a stop before that does not reach it, and it runs on.
             delay(SETTLE_MS)
-            request = withTimeoutOrNull(REFRESH_MS) { newerThan(request) } ?: request.also {
-                stopEngine()
-                delay(SETTLE_MS)
+            request = if (refreshMs == null) {
+                newerThan(request)
+            } else {
+                withTimeoutOrNull(refreshMs) { newerThan(request) } ?: request.also {
+                    stopEngine()
+                    delay(SETTLE_MS)
+                }
             }
         }
     }

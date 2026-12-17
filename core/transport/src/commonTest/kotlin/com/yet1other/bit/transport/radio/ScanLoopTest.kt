@@ -16,10 +16,11 @@ import kotlin.test.assertTrue
 class ScanLoopTest {
 
     /** The platform scanner as Android behaves: a start while a scan runs is refused and counts for nothing. */
-    private class Platform(private val test: TestScope) {
+    private class Platform(private val test: TestScope, refreshMs: Long? = ScanLoop.REFRESH_MS) {
         var scanning = false
         val starts = mutableListOf<Long>()
         val refused = mutableListOf<Long>()
+        var stops = 0
 
         val loop = ScanLoop(
             scope = test.backgroundScope,
@@ -28,7 +29,11 @@ class ScanLoopTest {
                 if (scanning) refused += test.currentTime else starts += test.currentTime
                 scanning = true
             },
-            stopEngine = { scanning = false },
+            stopEngine = {
+                if (scanning) stops++
+                scanning = false
+            },
+            refreshMs = refreshMs,
         )
 
         fun at(timeMs: Long) {
@@ -156,5 +161,52 @@ class ScanLoopTest {
         assertEquals(3, p.starts.size)
         assertTrue(p.starts.zipWithNext { a, b -> b - a }.all { it < 30 * 60_000 })
         assertEquals(emptyList(), p.refused)
+    }
+
+    @Test
+    fun withoutARefreshTheScanIsNeverTouched() = runTest {
+        val p = Platform(this, refreshMs = null)
+        p.loop.start()
+
+        p.at(24 * 60 * 60_000)
+
+        assertEquals(listOf(0L), p.starts)
+        assertEquals(0, p.stops, "no moment without a scan in which iOS could suspend the app")
+        assertTrue(p.scanning)
+    }
+
+    @Test
+    fun tenRestartsInARowStayUnderTheLimitAndTheOldScanRunsOn() = runTest {
+        val p = Platform(this, refreshMs = null)
+        p.loop.start()
+        for (i in 1..10) {
+            p.at(i * 1_000L)
+            p.loop.restart()
+            runCurrent()
+            assertTrue(p.scanning, "no scan after restart $i")
+        }
+
+        p.at(29_999)
+        assertEquals(listOf(0L, 1_000, 2_000, 3_000), p.starts)
+        assertTrue(p.scanning)
+        p.at(60_000)
+        assertEquals(listOf(0L, 1_000, 2_000, 3_000, 30_000), p.starts, "the waiting restarts are one")
+    }
+
+    @Test
+    fun aRestartWithoutAWantedScanStartsNothing() = runTest {
+        val p = Platform(this)
+        p.loop.restart()
+        p.at(1_000)
+        p.loop.start()
+        p.at(2_000)
+        p.loop.stop()
+        p.at(3_000)
+
+        p.loop.restart()
+        p.at(60_000)
+
+        assertEquals(listOf(1_000L), p.starts)
+        assertFalse(p.scanning)
     }
 }

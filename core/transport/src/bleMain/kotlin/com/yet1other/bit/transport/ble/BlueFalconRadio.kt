@@ -84,6 +84,12 @@ class BlueFalconRadio(
     private val engineDiscoversOnConnect: Boolean = false,
     /** The link manager's clock: it compares the times in our events with its own. */
     private val clock: MonotonicClock = SystemClocks.monotonic,
+    /**
+     * The platform reports a device once per scan (iOS in the background, ADR-041). Then every lost link and every
+     * failed connect asks for a fresh scan, or the neighbor is never reported again, and the scan is never refreshed
+     * on a timer. False (Android): reports repeat, and the scan is refreshed every 25 min.
+     */
+    private val reportsOncePerScan: Boolean = false,
 ) : BleRadio {
 
     private val eventChannel = Channel<RadioEvent>(EVENT_BUFFER)
@@ -99,10 +105,12 @@ class BlueFalconRadio(
         scope = scope,
         clock = clock,
         startEngine = {
+            if (reportsOncePerScan) sightingsLock.withLock { sightings.onFreshScan() }
             runCatching { engine.scan(listOf(ServiceFilter(GattProfile.SERVICE)), ScanConfig(allowDuplicates = true)) }
                 .onFailure { Log.w(TAG, "scan failed: ${it::class.simpleName}") }
         },
         stopEngine = { runCatching { engine.stopScanning() } },
+        refreshMs = if (reportsOncePerScan) null else ScanLoop.REFRESH_MS,
     )
 
     @Volatile private var wantAdvertising = false
@@ -828,6 +836,8 @@ class BlueFalconRadio(
             is RadioEvent.AdapterChanged -> sightingsLock.withLock { sightings.onAdapterChanged() }
             else -> Unit
         }
+        // Also after the send: the link manager must know of the loss before the fresh scan reports the device.
+        if (reportsOncePerScan && (event is RadioEvent.Disconnected || event is RadioEvent.GattFailed)) scanLoop.restart()
     }
 
     /** Subscribes to [flow] before [trigger] runs, so a fast callback cannot be missed. */
