@@ -36,6 +36,24 @@ interface ChatDao {
      * (`MessageDao.insertOutgoing`) and kept when messages are deleted; gone only with the chat row.
      */
     suspend fun peersUserWroteTo(): List<ByteArray>
+
+    /** Pins or unpins private chats. An archived chat is never pinned: pinning one does nothing. */
+    suspend fun setPinned(chatIds: Collection<Long>, on: Boolean)
+
+    /**
+     * Archives (and unpins) or unarchives private chats. An archived chat comes back by itself with a new message
+     * from its peer unless muted, and with a message you send (`MessageDao.insertIncoming`, `insertOutgoing`).
+     */
+    suspend fun setArchived(chatIds: Collection<Long>, on: Boolean)
+
+    /** Mutes or unmutes private chats. A muted chat stays archived when its peer writes. */
+    suspend fun setMuted(chatIds: Collection<Long>, on: Boolean)
+
+    /**
+     * The user has the chat's newest messages on screen: no message is unread any more. Independent of read receipts,
+     * which only tell the peer (`MessageDao.markChatRead`). A new peer message counts in `MessageDao.insertIncoming`.
+     */
+    suspend fun clearUnread(chatId: Long)
 }
 
 @Inject
@@ -76,4 +94,26 @@ internal class DefaultChatDao(
     override suspend fun peersUserWroteTo(): List<ByteArray> = withContext(dispatchers.io) {
         database.chatQueries.peersUserWroteTo().awaitAsList()
     }
+
+    override suspend fun setPinned(chatIds: Collection<Long>, on: Boolean) {
+        if (chatIds.isEmpty()) return
+        withContext(dispatchers.io) { database.chatQueries.setPinned(on.toFlag(), chatIds) }
+    }
+
+    override suspend fun setArchived(chatIds: Collection<Long>, on: Boolean) {
+        if (chatIds.isEmpty()) return
+        withContext(dispatchers.io) { database.chatQueries.setArchived(on.toFlag(), chatIds) }
+    }
+
+    override suspend fun setMuted(chatIds: Collection<Long>, on: Boolean) {
+        if (chatIds.isEmpty()) return
+        withContext(dispatchers.io) { database.chatQueries.setMuted(on.toFlag(), chatIds) }
+    }
+
+    override suspend fun clearUnread(chatId: Long) = withContext(dispatchers.io) {
+        database.chatQueries.clearUnread(chatId)
+        Unit
+    }
 }
+
+private fun Boolean.toFlag(): Long = if (this) 1L else 0L

@@ -54,6 +54,9 @@ class SearchStoreTest {
         override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean) = true
         override suspend fun markRead(chat: ChatId) = Unit
         override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
     }
 
     private val savedNote = MutableStateFlow(SavedSummary(SAVED, lastText = "buy water", lastActivity = at))
@@ -249,6 +252,16 @@ class SearchStoreTest {
 
         chats.value = chats.value + chat(5, "Giorgi · 77B1", nearby = false, text = null)
         dispatcher.scheduler.runCurrent()
+
+        assertEquals(listOf(ChatId(5)), model.results?.chats?.map { it.id })
+    }
+
+    @Test
+    fun anArchivedChatIsFoundToo() {
+        chats.value = chats.value + chat(5, "Giorgi · 77B1", nearby = false, text = null).copy(archived = true, muted = true)
+        dispatcher.scheduler.runCurrent()
+
+        search("giorgi")
 
         assertEquals(listOf(ChatId(5)), model.results?.chats?.map { it.id })
     }
