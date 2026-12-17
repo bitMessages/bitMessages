@@ -104,6 +104,8 @@ internal class DefaultChatRepository(
 
     override suspend fun markRead(chat: ChatId) {
         if (saved.isSaved(chat)) return
+        // The badge clears with receipts off too: the read mark below only moves when a receipt is due.
+        chats.clearUnread(chat.value)
         if (settings.readReceipts.first()) messaging.markChatRead(chat.value)
     }
 
@@ -152,6 +154,7 @@ internal fun ChatSummaries.toDomain(nearby: Set<PeerId>, showRead: Boolean = tru
         pinned = pinned == 1L,
         archived = archived == 1L,
         muted = muted == 1L,
+        unread = unread.toInt(),
     )
 }
 

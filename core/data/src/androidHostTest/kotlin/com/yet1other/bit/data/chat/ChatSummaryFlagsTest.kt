@@ -6,8 +6,8 @@ import kotlin.test.assertEquals
 
 class ChatSummaryFlagsTest {
 
-    private fun row(pinned: Long, archived: Long, muted: Long) = ChatSummaries(
-        chat_id = 1, peer_id = null, last_activity = 10, pinned = pinned, archived = archived, muted = muted,
+    private fun row(pinned: Long, archived: Long, muted: Long, unread: Long = 0) = ChatSummaries(
+        chat_id = 1, peer_id = null, last_activity = 10, pinned = pinned, archived = archived, muted = muted, unread = unread,
         last_body = null, last_mine = false, last_status = null, last_at = null,
     )
 
@@ -21,5 +21,11 @@ class ChatSummaryFlagsTest {
 
         val archived = row(0, 1, 0).toDomain(emptySet())
         assertEquals(listOf(false, true, false), listOf(archived.pinned, archived.archived, archived.muted))
+    }
+
+    @Test
+    fun theUnreadCountReachesTheHomeRow() {
+        assertEquals(0, row(0, 0, 0).toDomain(emptySet()).unread)
+        assertEquals(3, row(0, 1, 1, unread = 3).toDomain(emptySet()).unread)
     }
 }

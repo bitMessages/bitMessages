@@ -78,6 +78,11 @@ interface ChatsComponent {
         val sections: List<Section>,
         /** The Archived row at the bottom with its count; null when nothing is archived. */
         val archived: Int?,
+        /**
+         * Unread messages in the archived chats, shown on the Archived row as a neutral badge (Ruslan, 2026-12-16).
+         * Only muted chats stay archived when their peer writes, so these are always muted chats' messages.
+         */
+        val archivedUnread: Int = 0,
         /** Why the list is empty; null when it has rows. */
         val empty: Empty?,
         /** Long-press selection; null when not selecting. */

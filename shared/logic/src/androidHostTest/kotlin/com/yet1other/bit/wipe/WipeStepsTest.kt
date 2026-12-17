@@ -74,6 +74,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /**
  * The emergency wipe end to end on the host: a real graph over a database file and a secret store, an identity and a
@@ -281,6 +282,19 @@ class WipeStepsTest {
         databases.next()
         assertIs<AppStart.Ready>(launch(DefaultWipeService(marker, steps(), backgroundScope) {}))
         assertRestored("Gate code 4417")
+    }
+
+    @Test
+    fun only_the_launch_that_finished_the_wipe_refuses_the_state_the_system_saved_before_it() = runTest {
+        marker.write()
+
+        val resumed = launch(DefaultWipeService(marker, steps(), backgroundScope) {})
+        assertFalse(marker.exists())
+        assertFalse(assertIs<AppStart.Ready>(resumed).launch.restoresState)
+
+        databases.next()
+        val normal = launch(DefaultWipeService(marker, steps(), backgroundScope) {})
+        assertTrue(assertIs<AppStart.Ready>(normal).launch.restoresState)
     }
 
     private fun launch(service: DefaultWipeService): AppStart = launchApp(

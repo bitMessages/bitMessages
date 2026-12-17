@@ -138,6 +138,7 @@ import com.yet1other.bit.resources.home_location_off_body
 import com.yet1other.bit.resources.home_location_off_title
 import com.yet1other.bit.resources.home_no_results_body
 import com.yet1other.bit.resources.home_no_results_title
+import com.yet1other.bit.resources.home_row_unread
 import com.yet1other.bit.resources.home_section_count
 import com.yet1other.bit.resources.home_section_groups
 import com.yet1other.bit.resources.saved_section
@@ -180,6 +181,7 @@ import com.yet1other.bit.ui.common.frostedBar
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.tab.chats.component.ChatRow
 import com.yet1other.bit.ui.screens.tab.chats.component.SwipeAction
+import com.yet1other.bit.ui.screens.tab.chats.component.UnreadBadge
 import com.yet1other.bit.ui.screens.tab.chats.component.rowAnimation
 import com.yet1other.bit.ui.screens.tab.chats.page.archive.ArchiveContent
 import com.yet1other.bit.ui.screens.tab.chats.sheet.network.NetworkSheet
@@ -442,7 +444,7 @@ private fun HomeList(
         }
         model.archived?.let { count ->
             item(key = "archived", contentType = "archived") {
-                ArchivedRow(count, onClick = component::onArchivedClicked)
+                ArchivedRow(count, unread = model.archivedUnread, onClick = component::onArchivedClicked)
             }
         }
     }
@@ -819,10 +821,15 @@ private fun ChatAction.label(pinned: Boolean, muted: Boolean): String = stringRe
     },
 )
 
+/**
+ * The Archived row: [count] archived chats, or the neutral unread badge when they hold [unread] messages (archived
+ * chats with new messages are muted ones, so the badge is never the tertiary one).
+ */
 @Composable
-private fun ArchivedRow(count: Int, onClick: () -> Unit) {
+private fun ArchivedRow(count: Int, unread: Int, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val label = pluralStringResource(Res.plurals.home_archived_label, count, count)
+    val chats = pluralStringResource(Res.plurals.home_archived_label, count, count)
+    val label = if (unread > 0) "$chats. ${pluralStringResource(Res.plurals.home_row_unread, unread, unread)}" else chats
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -847,7 +854,11 @@ private fun ArchivedRow(count: Int, onClick: () -> Unit) {
             color = colors.onSurface,
             modifier = Modifier.weight(1f),
         )
-        Text(text = count.toString(), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+        if (unread > 0) {
+            UnreadBadge(unread, muted = true)
+        } else {
+            Text(text = count.toString(), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+        }
         Icon(
             painter = painterResource(Res.drawable.ic_chevron_right),
             contentDescription = null,
