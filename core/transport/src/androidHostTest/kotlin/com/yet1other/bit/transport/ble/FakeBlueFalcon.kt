@@ -289,6 +289,7 @@ internal class FakeEngine(override val scope: CoroutineScope, private val now: (
 
     /** (time, config) of each scan start. */
     val scans = ArrayList<Pair<Long, ScanConfig>>()
+    val filters = ArrayList<List<ServiceFilter>>()
     override var isScanning = false
         private set
 
@@ -338,6 +339,7 @@ internal class FakeEngine(override val scope: CoroutineScope, private val now: (
     override suspend fun scan(filters: List<ServiceFilter>) = scan(filters, ScanConfig())
     override suspend fun scan(filters: List<ServiceFilter>, config: ScanConfig) {
         scans += now() to config
+        this.filters += filters
         isScanning = true
         reported = false
     }

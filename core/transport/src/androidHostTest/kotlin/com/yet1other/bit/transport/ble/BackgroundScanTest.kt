@@ -2,7 +2,9 @@ package com.yet1other.bit.transport.ble
 
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
+import com.yet1other.bit.transport.AppRadioState
 import com.yet1other.bit.transport.Channel
+import com.yet1other.bit.transport.DefaultPowerProfiles
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.frame.ControlFrame
 import com.yet1other.bit.transport.frame.Segments
@@ -10,6 +12,9 @@ import com.yet1other.bit.transport.link.DefaultLinkManager
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
 import dev.bluefalcon.core.CharacteristicNotification
+import dev.bluefalcon.core.ScanConfig
+import dev.bluefalcon.core.ScanMode
+import dev.bluefalcon.core.ServiceFilter
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -94,6 +99,30 @@ class BackgroundScanTest {
         assertTrue(starts.size > 4, "$starts")
         assertTrue(starts.windowed(5).all { it.last() - it.first() >= 30_000 }, "5 starts within 30 s: $starts")
         assertTrue(iphone.engine.isScanning)
+    }
+
+    // --- Android: the profile reaches the engine ----------------------------------------------------------
+
+    @Test
+    fun theBackgroundProfileReachesTheScanAndLeavesAdvertisingAlone() = runTest {
+        val clock = MonotonicClock { currentTime }
+        val engine = FakeEngine(backgroundScope, clock::nowMs)
+        val server = FakeServer()
+        val profiles = DefaultPowerProfiles()
+        val radio = BlueFalconRadio(engine, server, backgroundScope, engineDiscoversOnConnect = true, clock = clock, profiles = profiles)
+        radio.startAdvertising()
+        radio.startScan()
+        advanceTimeBy(1_000)
+        profiles.update(AppRadioState.BackgroundScreenOff)
+        advanceTimeBy(1_000)
+        profiles.update(AppRadioState.Foreground)
+        advanceTimeBy(1_000)
+
+        val foreground = ScanConfig(allowDuplicates = true) // the scan before ADR-041
+        val background = ScanConfig(mode = ScanMode.LowPower, allowDuplicates = true, platformServiceFilter = true)
+        assertEquals(listOf(foreground, background, foreground), engine.scans.map { it.second })
+        assertTrue(engine.filters.all { it == listOf(ServiceFilter(GattProfile.SERVICE)) }, "${engine.filters}")
+        assertEquals(1 to 0, server.starts to server.stops, "advertising never stops")
     }
 
     /** A central whose platform reports each device once per scan, under a link manager, near [FakeEngine.REMOTE]. */

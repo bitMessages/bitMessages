@@ -1,13 +1,22 @@
 package com.yet1other.bit.transport.radio
 
 import com.yet1other.bit.common.state.MonotonicClock
+import com.yet1other.bit.transport.PowerProfile
+import com.yet1other.bit.transport.RadioPower
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+
+/** What of a [PowerProfile] the platform scan takes; only a change of these restarts it. */
+internal data class ScanSettings(val platformFilter: Boolean, val power: RadioPower)
+
+internal val PowerProfile.scanSettings get() = ScanSettings(platformScanFilter, scanPower)
 
 /**
  * The only place that starts and stops the platform scan, so both happen in the order they were asked for and
@@ -22,12 +31,16 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Null: no refresh. iOS has no such rule, and its refresh would stop the scan [SETTLE_MS] before it starts it again:
  * an app suspended in between has no scan and nothing that wakes it (ADR-041).
  *
+ * The scan follows [profile]: other [ScanSettings] restart it, under the same limit. A change that is taken back while
+ * its restart waits needs none.
+ *
  * [startEngine] and [stopEngine] must not throw.
  */
 internal class ScanLoop(
     scope: CoroutineScope,
     private val clock: MonotonicClock,
-    private val startEngine: suspend () -> Unit,
+    private val profile: StateFlow<PowerProfile>,
+    private val startEngine: suspend (ScanSettings) -> Unit,
     private val stopEngine: suspend () -> Unit,
     private val refreshMs: Long? = REFRESH_MS,
 ) {
@@ -51,38 +64,57 @@ internal class ScanLoop(
     fun restart() = requests.update { if (it.scan) it.copy(number = it.number + 1) else it }
 
     private suspend fun run() {
-        var request = requests.first { it.scan }
+        var served = requests.value
+        var running: ScanSettings? = null // the settings of the platform scan that runs now
         while (true) {
+            val request = requests.value
+            val wanted = profile.value.scanSettings
             if (!request.scan) {
-                stopEngine()
-                request = newerThan(request)
+                if (request != served) stopEngine()
+                served = request
+                running = null
+                awaitChange(request, wanted)
                 continue
             }
-            // While a restart waits, the scan that runs now goes on.
-            val newer = withTimeoutOrNull(startAllowedInMs()) { newerThan(request) }
-            if (newer != null) {
-                request = newer
+            if (request == served && wanted == running) {
+                val unchanged = if (refreshMs == null) {
+                    awaitChange(request, wanted)
+                    false
+                } else {
+                    withTimeoutOrNull(refreshMs) { awaitChange(request, wanted) } == null
+                }
+                if (unchanged) {
+                    // The unfiltered scan keeps the gap it always had. A filtered one runs with the screen off, where
+                    // the CPU may sleep inside the gap and leave no scan: the start below swaps it at once.
+                    if (!wanted.platformFilter) {
+                        stopEngine()
+                        delay(SETTLE_MS)
+                    }
+                    running = null
+                }
+                continue
+            }
+            // While a restart waits, the scan that runs now goes on. Settings that go back in time need no restart.
+            val waitMs = startAllowedInMs()
+            if (waitMs > 0) {
+                withTimeoutOrNull(waitMs) { awaitChange(request, wanted) }
                 continue
             }
             // Android refuses to start a scan that still runs ("already started") and keeps the old one.
             stopEngine()
-            startEngine()
+            startEngine(wanted)
+            served = request
+            running = wanted
             if (starts.size == MAX_STARTS) starts.removeFirst()
             starts.addLast(clock.nowMs())
             // Android registers a scan asynchronously; a stop before that does not reach it, and it runs on.
             delay(SETTLE_MS)
-            request = if (refreshMs == null) {
-                newerThan(request)
-            } else {
-                withTimeoutOrNull(refreshMs) { newerThan(request) } ?: request.also {
-                    stopEngine()
-                    delay(SETTLE_MS)
-                }
-            }
         }
     }
 
-    private suspend fun newerThan(request: Request): Request = requests.first { it != request }
+    private suspend fun awaitChange(request: Request, settings: ScanSettings) {
+        combine(requests, profile) { r, p -> r != request || p.scanSettings != settings }.first { it }
+    }
 
     private fun startAllowedInMs(): Long =
         if (starts.size < MAX_STARTS) 0 else (starts.first() + WINDOW_MS - clock.nowMs()).coerceAtLeast(0)
