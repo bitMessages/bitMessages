@@ -82,7 +82,9 @@
 - 2026-12-15: `Messaging.nearby` = established and a Ready link to the peer.
 - 2026-12-17 (M3 3.4): the runtime's directory is `MeshPeerDirectory`; `LinkPeerDirectory` is gone (`SessionManager` without a
   directory goes by the links alone, tests only). An ack or READ refused with NoRoute or Backpressure waits in
-  `Inbox.unsent`: it goes at the next link change or a check every 5 s while a link is Ready, and keeps its count of resends.
+  `Inbox.unsent`: it goes at the next link change or at a check while a link is Ready, and keeps its count of resends. One
+  entry per peer, at most 256 ids (the rest is read from the database once those are through), pauses of 5 s to a minute,
+  and one packet per peer in turn: a peer that takes nothing costs one refused send per check.
   `acksNotSentNoRoute` and `acksNotSentBackpressure` count every refused try, so one ack can count more than once.
 
 ## Pitfalls
