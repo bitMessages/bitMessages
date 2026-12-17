@@ -17,9 +17,9 @@ class OwedAckSimTest {
 
     @Test
     fun anAckWhoseLinkIsReplacedIsNotOwedForGood() {
-        // Each of these stalled before the fix: of the seeds 1..60, 10 with no pause and 12 with a second.
-        for (seed in listOf(10L, 14, 21, 22, 30)) settles(seed, afterMs = 0)
-        for (seed in listOf(6L, 12, 17, 18, 24)) settles(seed, afterMs = 1_000)
+        // Each stalls without Inbox.unsent: all that do of the seeds 1..60. A change in core:mesh moves them; then look again.
+        for (seed in listOf(22L, 30, 37, 47)) settles(seed, afterMs = 0)
+        for (seed in listOf(6L, 9, 11, 22, 30, 33)) settles(seed, afterMs = 1_000)
     }
 
     private fun settles(seed: Long, afterMs: Long) = runTest(timeout = 5.minutes) {
