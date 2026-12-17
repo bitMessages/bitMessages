@@ -73,10 +73,10 @@ flowchart TB
 
 | Event | Effect |
 |---|---|
-| App start | `WipeService.resumeIfMarked()` → migration marker check → open vault and DB → runtime mode. If the resumed wipe fails again: only C11 with its retry (`AppStart.WipeUnfinished`), no graph, DB sealed, radio fenced. If the DB is from a newer build: only the "Update" screen. `LaunchComponent` (`:feature:root`) picks the screen from `AppStart`; MainActivity and `AppRoot` only render it |
+| App start | `WipeService.resumeIfMarked()` → migration marker check → open vault and DB → runtime mode. If the resumed wipe fails again: only C11 with its retry (`AppStart.WipeUnfinished`), no graph, DB sealed, radio fenced. If the DB is from a newer build: only the "Update" screen. `LaunchComponent` (`:feature:root`) picks the screen from `AppStart`; MainActivity and `AppRoot` only render it. Saved UI state is restored only when there is a graph and this launch did not just finish a wipe; otherwise it is dropped |
 | Foreground → background | power profile Background; fast transfers pause (state Paused); media preparation cancelled and restarted later |
 | Background → foreground | power profile Foreground; Outbox due check; reconnect pass |
 | Bluetooth off | links → Closed; runtime keeps DB; messages go to Queued; C2 "Bluetooth is off" |
 | Low battery / OS power saver | power profile Saver regardless of setting (§8.6) |
 | Process kill | nothing to do: all durable state is committed; on restart sessions start at None, links at scan |
-| Wipe | runtime → `Wiping`, see §3.7 |
+| Wipe | runtime → `Wiping`, see §3.7. From the hold on no UI state is saved; after the wipe only the new root's state is |
