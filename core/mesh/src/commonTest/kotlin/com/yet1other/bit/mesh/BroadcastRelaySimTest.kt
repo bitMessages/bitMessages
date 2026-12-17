@@ -23,9 +23,10 @@ class BroadcastRelaySimTest {
         last.announce()
         sim.run(3_000)
         repeat(10) { sim[0].say("a$it"); last.say("b$it"); sim.run(500) }
-        sim.run(3_000)
-        assertEquals(List(10) { "a$it" }, last.texts())
-        assertEquals(List(10) { "b$it" }, sim[0].texts())
+        sim.run(8_000) // each relay waits up to 600 ms
+        // The random waits can let a text overtake the one before it.
+        assertEquals(List(10) { "a$it" }, last.texts().sorted())
+        assertEquals(List(10) { "b$it" }, sim[0].texts().sorted())
         assertEquals(setOf(relays), last.got.filter { it.sender == sim[0].id }.map { it.hops }.toSet())
         assertEquals(22L * (relays + 1), sim.frames(), "each packet once over each link")
     }
@@ -49,10 +50,11 @@ class BroadcastRelaySimTest {
     fun inARingNothingGoesRoundTwice() = runTest {
         val sim = BroadcastSim(this, 8, (0 until 8).map { it to (it + 1) % 8 }.toSet()).linked()
         sim.phones.forEach { it.announce() }
-        sim.run(3_000)
+        sim.run(8_000)
         repeat(10) { sim[0].say("$it"); sim.run(1_000) }
+        sim.run(8_000)
         sim.phones.drop(1).forEach { p ->
-            assertEquals(List(10) { "$it" }, p.texts())
+            assertEquals(List(10) { "$it" }, p.texts().sorted())
             assertEquals(7, p.got.filterIsInstance<ReceivedBroadcast.AnnounceReceived>().size)
         }
         assertTrue(sim.frames() in 18L * 7..18L * 9, "8 links, at most one crossed by both sides: ${sim.frames()}")
@@ -101,8 +103,9 @@ class BroadcastRelaySimTest {
     }
 
     /** Five minutes of a text each second and everyone's announces; all must arrive. */
-    private fun TestScope.cost(name: String, near: Set<Pair<Int, Int>>) {
+    private fun TestScope.cost(name: String, near: Set<Pair<Int, Int>>, delayMs: IntRange, writeDelayMs: Long) {
         val sim = BroadcastSim(this, 16, near, seed = 3).linked().announcing()
+        sim.air.impairment = Impairment(maxSegment = 2_048, delayMs = delayMs, writeDelayMs = writeDelayMs)
         sim.run(60_000)
         val frames = sim.frames()
         val before = sim.phones.map { it.got.size }
@@ -111,7 +114,7 @@ class BroadcastRelaySimTest {
         val packets = texts + 16 * 300 / 15
         val flood = packets * (2 * near.size - 16 + 1)
         val share = (sim.frames() - frames).toDouble() / flood
-        sim.run(2_000)
+        sim.run(5_000)
         println("16 nodes, $name: ${sim.frames() - frames} writes, plain flood $flood, ${(share * 1000).toInt() / 10.0} %")
         sim.phones.forEachIndexed { i, p ->
             assertEquals((0 until 300).filter { it % 16 != i }.map { "t$it" }.toSet(), p.texts().toSet(), "$name: phone $i")
@@ -125,11 +128,11 @@ class BroadcastRelaySimTest {
     @Test
     fun sixteenPhonesGetEverythingForAtMost60PercentOfAPlainFlood() = runTest(timeout = 5.minutes) {
         val circle = (0 until 16).flatMap { a -> (1..3).map { a to (a + it) % 16 } }.toSet()
-        cost("in a circle", circle)
+        cost("in a circle, fast air", circle, 5..40, 8)
     }
 
     @Test
-    fun sixteenPhonesInARoomToo() = runTest(timeout = 5.minutes) { for (seed in 1..3) cost("room $seed", room(seed)) }
+    fun sixteenPhonesInARoomToo() = runTest(timeout = 5.minutes) { for (seed in 1..3) cost("room $seed, slow air", room(seed), 30..150, 30) }
 
     // --- the directory on top (M3 step 3.4) ----------------------------------------------------------------
 

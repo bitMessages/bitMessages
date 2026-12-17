@@ -258,13 +258,16 @@ data class MeshCounters(
     /** Broadcasts of other phones we forwarded, and the frames that took, one per link. */
     val relayedBroadcasts: Long = 0,
     val relayedBroadcastFrames: Long = 0,
-    /** Frames saved: the packet was heard from two neighbors, and the target has a link to a phone that had it before us. */
+    /** Frames saved: the target has the packet another way ([BroadcastRelay]). */
     val broadcastSuppressedFrames: Long = 0,
-    /** Broadcasts taken but not forwarded: the hop limit; over the share of the neighbor or the sender ([RelayLimits]). */
+    /**
+     * Broadcasts taken but not forwarded for their first copy: the hop limit; over the share of the neighbor or the
+     * sender ([RelayLimits]). A later copy from another neighbor may still go on, and then counts as relayed too.
+     */
     val broadcastTtlDrops: Long = 0,
     val broadcastNeighborLimitDrops: Long = 0,
     val broadcastSenderLimitDrops: Long = 0,
-    /** Frames of broadcasts that a full link queue refused. */
+    /** Frames of broadcasts refused: their part of the link's queue is full. */
     val broadcastQueueDrops: Long = 0,
     /** Our own packets for peers that are not neighbors refused as Backpressure: over our share ([RelayLimits.ownOther]). */
     val ownFloodLimitDrops: Long = 0,
