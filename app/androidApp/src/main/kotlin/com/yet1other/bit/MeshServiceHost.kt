@@ -1,15 +1,16 @@
 package com.yet1other.bit
 
 import android.content.Intent
+import android.os.PowerManager
 import android.os.UserManager
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.service.MeshServiceController
 import com.yet1other.bit.service.MeshSystemStart
+import com.yet1other.bit.service.RadioStateReporter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -23,7 +24,9 @@ import kotlinx.coroutines.launch
  */
 internal class MeshServiceHost(private val app: BitMessageApplication) {
     private val scope = MainScope()
-    private val startedActivities = MutableStateFlow(0)
+
+    /** Counts the started activities and tells the radio where the app is. */
+    val radioState = RadioStateReporter(screenOn = { app.getSystemService(PowerManager::class.java).isInteractive })
     private var observing: Job? = null
     private var service: MeshService? = null
     private var stoppedForWipe = false
@@ -38,7 +41,11 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
     private val systemStart = MeshSystemStart(
         unlocked = { app.getSystemService(UserManager::class.java).isUserUnlocked },
         // Reading it runs the launch: an unfinished wipe first, then the database version, then the graph.
-        appReady = { app.start is AppStart.Ready },
+        // The radio learns first that there is no activity: its default is the foreground.
+        appReady = {
+            radioState.startedBySystem()
+            app.start is AppStart.Ready
+        },
         wiping = { stoppedForWipe },
         permitted = { app.bluetooth.permission.value == BluetoothPermission.Granted },
         meshOn = { app.graph.settingsRepository.meshOn.first() },
@@ -48,18 +55,18 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
 
     /** The first one starts to observe, so a process without an activity never builds the graph for the service. */
     fun activityStarted() {
-        startedActivities.value++
+        radioState.activityStarted()
         observe()
     }
 
-    fun activityStopped() {
-        startedActivities.value--
+    fun activityStopped(recreating: Boolean) {
+        radioState.activityStopped(recreating)
     }
 
     /** Started once per process; after [stopForWipe] never again. */
     private fun observe() {
         if (observing == null) observing = scope.launch {
-            combine(app.graph.meshRuntime.mode, startedActivities, app.bluetooth.permission) { mode, started, permission ->
+            combine(app.graph.meshRuntime.mode, radioState.startedActivities, app.bluetooth.permission) { mode, started, permission ->
                 controller.update(
                     meshRunning = mode == RuntimeMode.Foreground,
                     inForeground = started > 0,

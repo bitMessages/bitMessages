@@ -15,7 +15,13 @@ class BitMessageApplication : Application() {
      * never reads [graph], [bluetooth] or [debugLinks], nor starts [meshService].
      */
     val start: AppStart by lazy {
-        startAndroidApp(this, bluetooth = { bluetooth }, stopMeshService = meshService::stopForWipe, restartApp = ::restart)
+        startAndroidApp(
+            context = this,
+            bluetooth = { bluetooth },
+            radioState = meshService.radioState,
+            stopMeshService = meshService::stopForWipe,
+            restartApp = ::restart,
+        )
     }
 
     val graph: AppGraph by lazy { (start as AppStart.Ready).graph }
