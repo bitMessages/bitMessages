@@ -65,6 +65,7 @@ class LibrariesTest {
             "kotlin-test-annotations",
             "kotlinx-coroutines-test",
             "turbine",
+            "compose-uiTest", // iOS simulator tests of :sharedUI
             "android-gradlePlugin",
             "kotlin-gradlePlugin",
             "compose-gradlePlugin",

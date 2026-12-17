@@ -78,6 +78,7 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
             },
             sections = shown(""),
             archived = if (state == State.MutedArchive || state == State.Archived) 2 else null,
+            archivedUnread = if (state == State.MutedArchive) 3 else 0,
             empty = initialEmpty,
             selection = if (state == State.Select) ChatsComponent.Selection(setOf(SAM, CAMP_B)) else null,
             actions = ChatAction.entries.toSet(),

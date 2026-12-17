@@ -152,12 +152,16 @@ class PeerDelete(
 interface MessageDao {
     fun messages(chatId: Long): Flow<List<MessagesOfChat>>
 
-    /** The message row and its Outbox entry, atomically (ADR-009). Returns the sender sequence used. */
+    /**
+     * The message row and its Outbox entry, atomically (ADR-009); an archived chat comes back to Chats in the same
+     * transaction. Returns the sender sequence used.
+     */
     suspend fun insertOutgoing(message: NewOutgoing): Long
 
     /**
-     * The message and its pending ack, atomically. Returns false for a duplicate (same message id): nothing is
-     * inserted except the ack it is owed again.
+     * The message and its pending ack, atomically; an archived chat that is not muted comes back to Chats in the same
+     * transaction. Returns false for a duplicate (same message id): nothing is inserted except the ack it is owed
+     * again, and an archived chat stays archived.
      */
     suspend fun insertIncoming(message: NewIncoming): Boolean
 
@@ -282,6 +286,7 @@ internal class DefaultMessageDao(
             outbox.insert(message.messageId, message.recipient, message.expiresAtMs)
             database.chatQueries.touchChat(message.nowMs, message.chatId)
             database.chatQueries.setUserWrote(message.chatId)
+            database.chatQueries.unarchiveForOwnMessage(message.chatId)
             seq
         }
     }
@@ -309,6 +314,9 @@ internal class DefaultMessageDao(
                 reply_to = message.replyTo,
             )
             database.chatQueries.touchChat(sortKey, message.chatId)
+            // A new message from the peer, not a duplicate (returned above): back to Chats unless muted.
+            database.chatQueries.unarchiveForPeerMessage(message.chatId)
+            database.chatQueries.addUnread(message.chatId)
             true
         }
     }
@@ -495,13 +503,14 @@ internal class DefaultMessageDao(
         }
     }
 
-    /** Removes one message, its reactions and its open Outbox entries; returns the entries it closed. */
+    /** Removes one message, its reactions and its open Outbox entries (and its place in the unread count); returns the entries it closed. */
     private suspend fun remove(messageId: ByteArray): List<ByteArray> {
         val entries = listOfNotNull(messageId, reactions.ownEventOf(messageId).awaitAsOneOrNull())
         val open = entries.filter { (outbox.stateOf(it).awaitAsOneOrNull() ?: "DONE") != "DONE" }
         open.forEach { outbox.markDone(it) }
         reactions.deleteReactionsOfMessage(messageId)
         reactions.deleteSetsOfMessage(messageId)
+        database.chatQueries.lowerUnreadForRemoved(messageId)
         messages.deleteMessage(messageId)
         return open
     }

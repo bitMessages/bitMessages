@@ -16,8 +16,8 @@ import kotlinx.datetime.LocalDate
  *
  * The Model carries capabilities: [Model.actions] (swipe, long-press selection and the rows' custom actions),
  * [Model.fab], [Model.liveArea] and [Model.archived] hold only what the domain supports. The Default shows the
- * private chats, search, the network chip and the Live area row; pin, mute, archive and delete, groups (M6),
- * and the FAB items (New chat M3, New group M6, Scan QR code M5) come with their milestones.
+ * private chats, search, the network chip, the Live area row, and pin, mute and archive with the Archived page;
+ * Delete chat, groups (M6) and the FAB items (New chat M3, New group M6, Scan QR code M5) come later.
  * [PreviewChatsComponent] draws every state of the design.
  */
 interface ChatsComponent {
@@ -78,6 +78,11 @@ interface ChatsComponent {
         val sections: List<Section>,
         /** The Archived row at the bottom with its count; null when nothing is archived. */
         val archived: Int?,
+        /**
+         * Unread messages in the archived chats, shown on the Archived row as a neutral badge (Ruslan, 2026-12-16).
+         * Only muted chats stay archived when their peer writes, so these are always muted chats' messages.
+         */
+        val archivedUnread: Int = 0,
         /** Why the list is empty; null when it has rows. */
         val empty: Empty?,
         /** Long-press selection; null when not selecting. */
