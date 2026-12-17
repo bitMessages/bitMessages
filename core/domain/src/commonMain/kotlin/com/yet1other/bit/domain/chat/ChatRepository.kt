@@ -11,6 +11,9 @@ interface ChatRepository {
     /** Messages of one chat in display order (architecture §6.3). */
     fun messages(id: ChatId): Flow<List<ChatMessage>>
 
+    /** The stored times and hop count of one message of a private chat; null when it is not there (or [chat] is not private). */
+    suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails?
+
     /**
      * Returns once the message is committed (it is in [messages] then); delivery goes on in the background.
      * [replyTo] quotes a message of the same chat.

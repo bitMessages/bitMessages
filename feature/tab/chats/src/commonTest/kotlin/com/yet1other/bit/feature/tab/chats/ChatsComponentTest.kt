@@ -11,6 +11,7 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.device.BluetoothAccess
@@ -83,6 +84,7 @@ class ChatsComponentTest {
             this@ChatsComponentTest.chats.value =
                 this@ChatsComponentTest.chats.value.map { if (it.id in chats) it.copy(muted = on) else it }
         }
+        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
     }
 
     private val bluetooth = object : BluetoothAccess {

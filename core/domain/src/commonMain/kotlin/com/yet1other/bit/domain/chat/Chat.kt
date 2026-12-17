@@ -74,6 +74,25 @@ data class ChatMessage(
 )
 
 /**
+ * What this phone keeps about one message of a private chat (message info, C3). Times are this phone's clock except
+ * [sentAt] of the peer's message, which is the sender's own claim.
+ *
+ * [sentAt]: when it was written (own) or when the sender says it wrote it (the peer's). When an own message first
+ * left the phone is not kept (M4). [receivedAt]: the peer's message, when it arrived; null for own messages.
+ * [deliveredAt], [readAt]: own messages, when the peer's ack or read mark reached this phone; null until then, and
+ * [readAt] also while read receipts are off here. [hops]: the peer's message, the relays it came through as the
+ * packet said (0 = straight from the sender). Not authenticated (relays change it): show it, never decide by it.
+ * Null for own messages, which keep no count.
+ */
+data class MessageDetails(
+    val sentAt: Instant,
+    val receivedAt: Instant? = null,
+    val deliveredAt: Instant? = null,
+    val readAt: Instant? = null,
+    val hops: Int? = null,
+)
+
+/**
  * Reactions on one message of a private chat: the peer's set and yours, each in the order chosen. [pending] are yours
  * the peer has not acked yet (it may not support reactions yet, or is not reachable).
  */

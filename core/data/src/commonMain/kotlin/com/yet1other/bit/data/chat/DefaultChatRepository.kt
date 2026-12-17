@@ -17,6 +17,7 @@ import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.LastMessage
+import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.QuotedMessage
@@ -81,6 +82,21 @@ internal class DefaultChatRepository(
                     byMessage[message.key.value]?.let { message.copy(reactions = it.toDomain()) } ?: message
                 }
             },
+        )
+    }
+
+    /** Saved messages keep no such times; with read receipts off the read time is not shown, as Read is not. */
+    override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? {
+        if (saved.isSaved(chat)) return null
+        val id = runCatching { key.value.hexToBytes() }.getOrNull()?.takeIf { it.size == MessageId.SIZE } ?: return null
+        val row = messages.details(chat.value, id) ?: return null
+        val showRead = settings.readReceipts.first()
+        return MessageDetails(
+            sentAt = Instant.fromEpochMilliseconds(row.sent_at),
+            receivedAt = row.received_at?.let(Instant::fromEpochMilliseconds),
+            deliveredAt = row.delivered_at?.let(Instant::fromEpochMilliseconds),
+            readAt = row.read_at?.takeIf { showRead }?.let(Instant::fromEpochMilliseconds),
+            hops = row.hops?.toInt(),
         )
     }
 
