@@ -24,7 +24,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -62,7 +64,7 @@ internal class DefaultIdentityRepository(
             identities.nickname().collect { nickname -> refresh(nickname) }
         }
         scope.launch {
-            combine(mutableState, bluetooth.permission, settings.meshOn) { state, permission, meshOn ->
+            combine(mutableState, bluetooth.permission, meshOnOrOff()) { state, permission, meshOn ->
                 state is IdentityState.Ready && permission == BluetoothPermission.Granted && meshOn
             }
                 // The setting emits again on every write to the setting table: only a change may start the mesh.
@@ -77,6 +79,13 @@ internal class DefaultIdentityRepository(
                 }
         }
     }
+
+    /**
+     * The mesh setting, read as off once a read of it fails: an unreadable database (a sealed gate after a wipe, a
+     * file that will not open) must neither crash the app from this scope nor start the mesh the user may have turned
+     * off. The flow ends there, so the mesh stays off until the next launch reads the setting again.
+     */
+    private fun meshOnOrOff(): Flow<Boolean> = settings.meshOn.catch { emit(false) }
 
     private suspend fun refresh(nickname: String?) = lock.withLock {
         mutableState.value = when (val result = vault.identity()) {
