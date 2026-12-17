@@ -62,6 +62,8 @@ The name a neighbor gives in LINK_HELLO and the hop count are not proven. Withou
   packets of S to X. It must be in X's radio range and keep doing it every 45 s.
 - **Late copies.** A copy with 1 hop left that comes first is sent with that if no better copy comes within the wait. The next phone still gets it, the ones behind it
   may not.
+- **A full list.** A neighbor over its share brings a packet first and then 64 more of its own. We have forgotten the first by then, and
+  an honest copy of it no longer starts anything. It needs more than a second of a full link before the honest copy comes.
 - It can drop what it should relay. That costs only phones with no other way.
 It cannot make us send more than a plain flood: each packet goes at most once to each neighbor. The distance shown is never used for trust.
 
