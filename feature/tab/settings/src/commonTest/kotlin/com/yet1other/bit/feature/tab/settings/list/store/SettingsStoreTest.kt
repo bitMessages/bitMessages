@@ -57,6 +57,10 @@ class SettingsStoreTest {
         override suspend fun setLiveHistory(history: LiveHistory) {
             liveHistory.value = history
         }
+        override val meshOn = MutableStateFlow(true)
+        override suspend fun setMeshOn(on: Boolean) {
+            meshOn.value = on
+        }
         override val about = AboutInfo("1.0", 1)
     }
 
