@@ -257,9 +257,13 @@ internal class TokenBucket(private val rate: RelayLimits.Rate, private var at: L
         return tokens >= rate.burst
     }
 
-    fun take(now: Long): Boolean {
+    fun has(now: Long): Boolean {
         refill(now)
-        if (tokens < 1) return false
+        return tokens >= 1
+    }
+
+    fun take(now: Long): Boolean {
+        if (!has(now)) return false
         tokens -= 1
         return true
     }

@@ -103,7 +103,7 @@ class DefaultMeshRouter(
      * The packet of the last accepted announce per sender, to answer a neighbor that asks for it (ADR-033 §7): the latest
      * [MAX_KEPT_ANNOUNCES] senders. Router coroutine only.
      */
-    private val announceFrames = LinkedHashMap<PeerId, ByteArray>()
+    private val announceFrames = LinkedHashMap<PeerId, KeptAnnounce>()
 
     /** Our current ANNOUNCE, set by messaging ([setAnnounce] or [broadcast] of an announce). Any thread. */
     private val currentAnnounce = MutableStateFlow<Announce?>(null)
@@ -318,7 +318,11 @@ class DefaultMeshRouter(
         }
         val now = clock.nowMs()
         if (packet.recipient == null) {
-            onBroadcast(packet, frame.bytes, frame.link, now)
+            // The hops are not signed. Only the sender itself hands over a packet with 0; from anyone else it crossed one
+            // phone at least. Passed on as it is, a 0 would tell the next phone that we have a link to that sender.
+            val direct = links.links.value[frame.link]?.neighborHint == packet.sender
+            if (packet.hops > 0 || direct) onBroadcast(packet, frame.bytes, frame.link, now)
+            else packet.withHops(1).let { onBroadcast(it, PacketCodec.encode(it), frame.link, now) }
             return
         }
         if (packet.type.code in BROADCAST_ONLY_TYPES) {
@@ -452,7 +456,7 @@ class DefaultMeshRouter(
         announced.put(packet.sender, announce, inRange(packet.sender), now, ::inRange)
         sequences.put(packet.sender, announce.announceSeq, now, ::isKnownPeer)
         announceFrames.remove(packet.sender)
-        announceFrames[packet.sender] = bytes
+        announceFrames[packet.sender] = KeptAnnounce(packet, now)
         if (announceFrames.size > MAX_KEPT_ANNOUNCES) announceFrames.remove(announceFrames.keys.first())
         deliver(packet, bytes, now, near, ReceivedBroadcast.AnnounceReceived(packet.sender, packet.packetId, packet.hops, ingress, packet.timestampMs, announce))
         // ADR-033 §6: live messages held for this sender are checked with the key just accepted.
@@ -601,19 +605,26 @@ class DefaultMeshRouter(
             if (currentAnnounce.value == null || signer == null) return
             announceOn(request.link) is BroadcastResult.Sent
         } else {
-            val frame = keptAnnounce(request.peerId) ?: return
+            val frame = keptAnnounce(request.peerId, now) ?: return
             links.send(request.link, Channel.Mesh, frame, TrafficClass.Relay) == SendResult.Queued
         }
         lastAnswer[request.link] = now
         if (sent) count { copy(announceRequestsAnswered = announceRequestsAnswered + 1) }
     }
 
-    /** The kept announce of [peer] as a relay sends it, or null when no phone would take it any more. */
-    private fun keptAnnounce(peer: PeerId): ByteArray? {
-        val frame = announceFrames[peer] ?: return null
-        val packet = (PacketCodec.decode(frame) as? Decoded.Ok)?.value ?: return null
-        if (packet.hops >= packet.initialTtl || abs(packet.timestampMs - wall.nowEpochMs()) > MAX_SKEW_MS) return null
-        return PacketCodec.relayed(frame, packet.initialTtl, packet.hops)
+    private class KeptAnnounce(val packet: MeshPacket, val at: Long)
+
+    /**
+     * The kept announce of [peer] as a relay sends it, or null when we have not heard it lately: an old one would show a
+     * phone that is gone, and tell anyone who asks that it was here. One hop only while [peer] is our neighbor, since
+     * that is what one hop means to the next phone.
+     */
+    private fun keptAnnounce(peer: PeerId, now: Long): ByteArray? {
+        val kept = announceFrames[peer]?.takeIf { now - it.at < MeshPeerDirectory.SILENT_MS } ?: return null
+        val here = links.links.value.values.any { it.neighborHint == peer }
+        val hops = kept.packet.hops.coerceAtLeast(if (here) 0 else 1) + 1
+        if (hops > kept.packet.initialTtl || abs(kept.packet.timestampMs - wall.nowEpochMs()) > MAX_SKEW_MS) return null
+        return PacketCodec.encode(kept.packet.withHops(hops))
     }
 
     /**
