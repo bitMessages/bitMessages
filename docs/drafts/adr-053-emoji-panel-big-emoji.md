@@ -1,7 +1,7 @@
 # ADR-053 (draft): Emoji section, big emoji and where emoji art comes from
 
-Status: Draft for the lead, 2026-12-16, branch `feat/emoji-panel-big-emoji`. Not device-verified. The developer chose
-Noto animations on all platforms and an optional Telegram `emoji.pack` on Android (2026-12-16).
+Status: Draft for the lead, 2026-12-16, revised 2026-12-17, branch `feat/emoji-panel-big-emoji`. Not device-verified.
+The developer chose Noto animations on all platforms and system emoji only (2026-12-16: no Telegram `emoji.pack`).
 
 ## Context
 The developer asked for an emoji section in the chat composer, large emoji-only messages (Big-emoji.dc.html on the
@@ -22,12 +22,11 @@ GPL v3 repository. Apps on iOS already draw Apple Color Emoji with the system fo
 - **Animation:** a single big emoji plays its Noto Emoji Animation (Google, CC BY 4.0) once with Compottie (MIT) on
   Android and iOS. 124 common emoji are bundled unchanged in `core/resources/.../files/emoji/noto` with a NOTICE;
   others, and every emoji under reduce motion, stay still.
-- **Still images:** the system emoji font by default. Android reads an optional EPK3 pack from
-  `app/androidApp/src/main/assets/emoji.pack` (docs/licenses/emoji-pack.md) for big emoji. The repository ships no
-  pack; adding Telegram's is the developer's decision, recorded as not recommended in the license audit (row 9d).
+- **Still images:** the platform emoji font everywhere (Apple Color Emoji on iOS, the system font on Android). An
+  optional reader for Telegram's EPK3 `emoji.pack` was built and then removed on the developer's decision, so the app
+  holds no Telegram code or art.
 
 ## Consequences
 - About 7.5 MB of JSON in the repository and app (about 0.9 MB compressed in the APK/IPA).
-- Inline emoji in bubbles, the emoji section and reactions still use the system font; extending the pack to them is
-  later work.
+- Android shows its own emoji design, not Apple's; that is accepted.
 - No database or protocol change.
