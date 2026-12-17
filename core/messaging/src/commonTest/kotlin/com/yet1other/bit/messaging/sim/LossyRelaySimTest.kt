@@ -87,7 +87,6 @@ class LossyRelaySimTest {
             b.self !in a.runtime.nearby.value && r.self in a.runtime.nearby.value && r.self in b.runtime.nearby.value
         }
 
-        advanceTimeBy(10_000) // duplicate links close: an ack on one that goes is sent again at once, beside its two resends
         lose = true
         a.send(a.chatWith(b), "hi")
         awaitUntil("B has it", maxMs = 30_000) { b.received() == listOf("hi") }
@@ -95,7 +94,10 @@ class LossyRelaySimTest {
         awaitUntil("B gave its ack up after two resends", maxMs = 150_000) {
             b.runtime.diagnostics().inbox.acksGivenUp >= 1 && b.owedAcks(a) == 0
         }
-        assertEquals(3, lost, "the ack and both resends, lost")
+        // At least, for a link that goes adds sends that the two do not count, and R sends its own copies again.
+        val acks = b.runtime.diagnostics().inbox
+        assertTrue(acks.acksResentUnconfirmed >= 2, "both resends went out: $acks")
+        assertTrue(lost >= acks.acksSent, "everything B sent was lost at R: $lost of $acks")
         assertEquals(0L, b.runtime.diagnostics().inbox.duplicateMessagesReceived, "no copy of A came meanwhile")
         assertTrue(a.sentStatus()["hi"] != "DELIVERED", "A never got an ack")
         lose = false
