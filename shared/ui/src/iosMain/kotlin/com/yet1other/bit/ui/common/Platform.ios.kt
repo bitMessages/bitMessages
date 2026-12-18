@@ -13,6 +13,8 @@ import platform.UIKit.UIAccessibilityReduceMotionStatusDidChangeNotification
 
 internal actual val isApplePlatform: Boolean = true
 
+internal actual val systemShowsCopiedNotice: Boolean = false
+
 /** Settings > Accessibility > Motion > Reduce Motion; observed so a change applies at once. */
 @Composable
 internal actual fun rememberReduceMotion(): Boolean {

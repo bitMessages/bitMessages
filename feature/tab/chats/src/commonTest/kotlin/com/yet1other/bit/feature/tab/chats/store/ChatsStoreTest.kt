@@ -9,6 +9,7 @@ import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.LastMessage
+import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.device.BluetoothAccess
@@ -67,6 +68,7 @@ class ChatsStoreTest {
             calls += "mute $on ${chats.ids()}"
             update(chats) { it.copy(muted = on) }
         }
+        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
         override suspend fun deleteMessages(keys: List<com.yet1other.bit.domain.chat.MessageKey>, forEveryone: Boolean) = true
     }
 

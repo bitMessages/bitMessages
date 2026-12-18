@@ -4,6 +4,7 @@ import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
 import com.yet1other.bit.database.ChatById
+import com.yet1other.bit.database.MessageDetails
 import com.yet1other.bit.database.MessagesOfChat
 import com.yet1other.bit.database.ReactionsOfChat
 import com.yet1other.bit.database.chat.ChatDao
@@ -13,6 +14,7 @@ import com.yet1other.bit.database.saved.SavedDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.settings.AboutInfo
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
@@ -33,6 +35,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 /** Read receipts and typing are both ways: off, nothing goes out and the peer's marks are not shown. */
 class ChatRepositoryPrivacyTest {
@@ -50,6 +53,7 @@ class ChatRepositoryPrivacyTest {
         messages = stub<MessageDao>(
             "messages" to flowOf(listOf(myReadMessage)),
             "reactions" to flowOf(emptyList<ReactionsOfChat>()),
+            "details" to MessageDetails(sent_at = 1, received_at = null, delivered_at = 2, read_at = 3, hops = null),
         ),
         messaging = messaging,
         settings = settings,
@@ -95,6 +99,26 @@ class ChatRepositoryPrivacyTest {
     }
 
     /** Each stubbed call: the method's name and its arguments, without the continuation of a suspend call. */
+    @Test
+    fun messageInfoShowsTheReadTimeOnlyWithReadReceiptsOn() = runTest {
+        val key = MessageKey("01".repeat(16))
+
+        val on = repository.messageDetails(ChatId(7), key)
+        settings.readReceipts.value = false
+        val off = repository.messageDetails(ChatId(7), key)
+
+        assertEquals(
+            com.yet1other.bit.domain.chat.MessageDetails(
+                sentAt = Instant.fromEpochMilliseconds(1),
+                deliveredAt = Instant.fromEpochMilliseconds(2),
+                readAt = Instant.fromEpochMilliseconds(3),
+            ),
+            on,
+        )
+        assertEquals(on?.copy(readAt = null), off)
+        assertEquals(null, repository.messageDetails(ChatId(7), MessageKey("not hex")), "a key that is no message id")
+    }
+
     private val calls = mutableListOf<Pair<String, List<Any?>>>()
 
     /** A DAO whose named methods return the given values; any other call fails the test. */

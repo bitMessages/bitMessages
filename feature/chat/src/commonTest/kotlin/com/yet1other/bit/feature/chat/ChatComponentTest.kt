@@ -18,6 +18,7 @@ import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.identity.IdentityKeysView
@@ -100,6 +101,7 @@ class ChatComponentTest {
         override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
         override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean {
             deleted += keys to forEveryone
             return true
@@ -409,6 +411,30 @@ class ChatComponentTest {
 
         sheet.onAddClicked()
         assertIs<ChatComponent.Sheet.EmojiPicker>(chat.sheetSlot.value.child?.instance)
+    }
+
+    @Test
+    fun copyFromTheMenuSaysCopiedOnce() {
+        val chat = chat()
+        val notices = noticesOf(chat)
+        chat.onMessageClicked(MessageKey("b"))
+
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Copy)
+
+        assertNull(chat.menuSlot.value.child)
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.Copied), notices)
+    }
+
+    @Test
+    fun copyFromTheSelectionSaysCopiedAndEndsTheSelection() {
+        val chat = chat()
+        val notices = noticesOf(chat)
+        chat.onMessageLongPressed(MessageKey("b"))
+
+        chat.onSelectionActionClicked(ChatComponent.SelectionAction.Copy)
+
+        assertNull(chat.model.value.selection)
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.Copied), notices)
     }
 
     @Test

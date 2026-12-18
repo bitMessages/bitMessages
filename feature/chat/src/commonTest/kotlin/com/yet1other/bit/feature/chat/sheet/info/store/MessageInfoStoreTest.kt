@@ -8,12 +8,14 @@ import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.Moment
+import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.info.mapper.toModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,6 +44,8 @@ class MessageInfoStoreTest {
             ChatMessage(MessageKey("b"), "On my way", mine = true, status = DeliveryStatus.Sent, at = at),
         ),
     )
+    /** What the message table keeps, by key; read again when the message changes. */
+    private val details = mutableMapOf<String, MessageDetails>()
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
         override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
@@ -53,6 +57,7 @@ class MessageInfoStoreTest {
         override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = details[key.value]
         override suspend fun deleteMessages(keys: List<com.yet1other.bit.domain.chat.MessageKey>, forEveryone: Boolean) = true
     }
     private val stores = mutableListOf<MessageInfoStore>()
@@ -81,7 +86,7 @@ class MessageInfoStoreTest {
         assertTrue(model.mine)
         assertEquals(MessageStatus.Sent, model.status)
         assertEquals(Moment(DayLabel.Today, "14:03"), model.at)
-        assertEquals(emptyList(), model.steps, "the domain keeps no per-status times")
+        assertEquals(emptyList(), model.steps, "no stored times yet")
         assertNull(model.transport)
         assertNull(model.path)
     }
@@ -109,6 +114,63 @@ class MessageInfoStoreTest {
 
         assertNull(model.body)
         assertNull(model.at)
+    }
+
+    @Test
+    fun anOwnMessageShowsItsStepsWithTheirStoredTimes() {
+        details["b"] = MessageDetails(
+            sentAt = Instant.parse("2026-11-27T14:03:00Z"),
+            deliveredAt = Instant.parse("2026-11-27T14:05:00Z"),
+            readAt = Instant.parse("2026-11-27T14:09:00Z"),
+        )
+        val store = store("b")
+
+        assertEquals(
+            listOf(MessageInfoComponent.Step(MessageInfoComponent.StepKind.Sent, Moment(DayLabel.Today, "14:03"))),
+            store.state.toModel(TimeZone.UTC, NOW).steps,
+            "Sent: no delivery or read step yet",
+        )
+
+        messages.value = messages.value.map { if (it.mine) it.copy(status = DeliveryStatus.Read) else it }
+
+        val model = store.state.toModel(TimeZone.UTC, NOW)
+        assertEquals(
+            listOf("14:03", "14:05", "14:09"),
+            model.steps.map { it.at.time },
+        )
+        assertEquals(MessageInfoComponent.StepKind.entries, model.steps.map { it.kind })
+        assertNull(model.path, "own messages keep no hop count")
+    }
+
+    @Test
+    fun aQueuedMessageHasNoStepsButItsStatus() {
+        messages.value = messages.value.map { if (it.mine) it.copy(status = DeliveryStatus.Queued) else it }
+        details["b"] = MessageDetails(sentAt = at)
+
+        val model = store("b").state.toModel(TimeZone.UTC, NOW)
+
+        assertEquals(emptyList(), model.steps)
+        assertEquals(MessageStatus.Queued, model.status)
+    }
+
+    @Test
+    fun thePeersMessageShowsWhenItArrivedAndItsPath() {
+        details["a"] = MessageDetails(sentAt = at, receivedAt = Instant.parse("2026-11-27T14:30:00Z"), hops = 2)
+
+        val model = store("a").state.toModel(TimeZone.UTC, NOW)
+
+        assertEquals(Moment(DayLabel.Today, "14:30"), model.at)
+        assertEquals(MessageInfoComponent.Path.ViaHops(2), model.path)
+        assertEquals(emptyList(), model.steps)
+    }
+
+    @Test
+    fun noHopsMeansDirectAndAnUnknownCountShowsNoPath() {
+        details["a"] = MessageDetails(sentAt = at, receivedAt = at, hops = 0)
+        assertEquals(MessageInfoComponent.Path.Direct, store("a").state.toModel(TimeZone.UTC, NOW).path)
+
+        details["a"] = MessageDetails(sentAt = at, receivedAt = at, hops = null)
+        assertNull(store("a").state.toModel(TimeZone.UTC, NOW).path)
     }
 
     private companion object {

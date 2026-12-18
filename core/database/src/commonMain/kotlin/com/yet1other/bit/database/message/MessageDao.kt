@@ -7,6 +7,7 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.MessageDetails
 import com.yet1other.bit.database.MessagesOfChat
 import com.yet1other.bit.database.OpenEntries
 import com.yet1other.bit.database.EventToSend
@@ -168,6 +169,9 @@ interface MessageDao {
     /** When [sender]'s incoming message [messageId] arrived; null when the row is gone, has no time, or is not from [sender]. */
     suspend fun receivedAt(sender: ByteArray, messageId: ByteArray): Long?
 
+    /** The stored times and hop count of [messageId] in private chat [chatId]; null when it is not there. */
+    suspend fun details(chatId: Long, messageId: ByteArray): MessageDetails?
+
     suspend fun outgoingForSend(messageId: ByteArray): OutgoingForSend?
 
     suspend fun openOutbox(): List<OpenEntries>
@@ -323,6 +327,10 @@ internal class DefaultMessageDao(
 
     override suspend fun receivedAt(sender: ByteArray, messageId: ByteArray): Long? = withContext(dispatchers.io) {
         messages.receivedAtOf(messageId, sender).awaitAsOneOrNull()?.received_at
+    }
+
+    override suspend fun details(chatId: Long, messageId: ByteArray): MessageDetails? = withContext(dispatchers.io) {
+        messages.messageDetails(messageId, chatId).awaitAsOneOrNull()
     }
 
     override suspend fun outgoingForSend(messageId: ByteArray): OutgoingForSend? = withContext(dispatchers.io) {
