@@ -25,6 +25,12 @@ interface ChatDao {
     /** A peer whose keys a handshake proved (ADR-029): the peer row with its keys and its private chat, in one transaction. */
     suspend fun recordPeer(peer: ProvenPeer, nowMs: Long): Long
 
+    /**
+     * The nickname of the peer's newest verified ANNOUNCE, as announced. Changes only a peer that has a row (a session
+     * or a chat made one): an announce alone never adds a peer. The chat rows that show the peer update with it.
+     */
+    suspend fun setNickname(peerId: ByteArray, nickname: String)
+
     fun chatSummaries(): Flow<List<ChatSummaries>>
 
     fun chat(chatId: Long): Flow<ChatById?>
@@ -79,6 +85,11 @@ internal class DefaultChatDao(
             database.chatQueries.insertPrivateChat(peer.peerId, nowMs)
             database.chatQueries.chatIdForPeer(peer.peerId).awaitAsOne()
         }
+    }
+
+    override suspend fun setNickname(peerId: ByteArray, nickname: String) = withContext(dispatchers.io) {
+        database.chatQueries.setPeerNickname(nickname = nickname, peer_id = peerId)
+        Unit
     }
 
     override fun chatSummaries(): Flow<List<ChatSummaries>> =

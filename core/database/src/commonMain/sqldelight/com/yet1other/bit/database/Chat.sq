@@ -39,6 +39,11 @@ INSERT OR IGNORE INTO peer(peer_id, nickname, first_seen, last_seen) VALUES (?, 
 touchPeer:
 UPDATE peer SET last_seen = max(last_seen, ?) WHERE peer_id = ?;
 
+-- The nickname of the peer's newest verified ANNOUNCE (its keys name the peer, ADR-033). Stored as announced (1..32 B of
+-- UTF-8); made safe to show when read. Only a peer with a row: an announce alone never makes one.
+setPeerNickname:
+UPDATE peer SET nickname = :nickname WHERE peer_id = :peer_id AND (nickname IS NULL OR nickname <> :nickname);
+
 -- The keys a handshake proved. They derive the peer_id, so they never change for a row: set once.
 setPeerKeys:
 UPDATE peer SET fingerprint = ?, noise_key = ?, signing_key = ? WHERE peer_id = ? AND fingerprint IS NULL;
@@ -50,7 +55,9 @@ chatIdForPeer:
 SELECT chat_id FROM chat WHERE peer_id = ?;
 
 chatById:
-SELECT chat_id, peer_id FROM chat WHERE chat_id = ? AND kind = 'PRIVATE';
+SELECT c.chat_id, c.peer_id, p.nickname
+FROM chat c LEFT JOIN peer p ON p.peer_id = c.peer_id
+WHERE c.chat_id = ? AND c.kind = 'PRIVATE';
 
 touchChat:
 UPDATE chat SET last_activity = max(last_activity, ?) WHERE chat_id = ?;
@@ -108,9 +115,10 @@ SELECT 'LIVE', NULL, 0, ? WHERE NOT EXISTS (SELECT 1 FROM chat WHERE kind = 'LIV
 -- The Home rows: every private chat with its newest message (by the display order of §6.3) and its C2 flags; archived
 -- chats too, for the Archived page and search. The Live area has its own row on Home (C2), not a chat row.
 chatSummaries:
-SELECT c.chat_id, c.peer_id, c.last_activity, c.pinned, c.archived, c.muted, c.unread,
+SELECT c.chat_id, c.peer_id, p.nickname, c.last_activity, c.pinned, c.archived, c.muted, c.unread,
        m.body AS last_body, m.sender IS NULL AS last_mine, m.status AS last_status, m.sort_key AS last_at
 FROM chat c
+LEFT JOIN peer p ON p.peer_id = c.peer_id
 LEFT JOIN message m ON m.message_id = (
     SELECT message_id FROM message WHERE chat_id = c.chat_id ORDER BY sort_key DESC, sender_seq DESC, message_id DESC LIMIT 1
 )
