@@ -7,7 +7,7 @@ import com.yet1other.bit.feature.chat.mapper.initialOf
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.store.ReactionsStore
 
-/** You first, then the peer; a person with no reaction has no row. The peer is named by its code (M2 has no nicknames). */
+/** You first, then the peer; a person with no reaction has no row. The peer: its nickname, else its code. */
 internal fun ReactionsStore.State.toModel(): ReactionsComponent.Model {
     val reactions = message?.reactions
     val mine = reactions?.mine.orEmpty()
@@ -25,8 +25,8 @@ internal fun ReactionsStore.State.toModel(): ReactionsComponent.Model {
             ).takeIf { mine.isNotEmpty() },
             ReactionsComponent.Row(
                 mine = false,
-                name = PeerName(nickname = null, code = peerCode),
-                initial = initialOf(peerCode),
+                name = PeerName(nickname = peerNickname, code = peerCode),
+                initial = initialOf(peerNickname ?: peerCode),
                 colorIndex = identityColorOf(peerCode),
                 emoji = peer,
             ).takeIf { peer.isNotEmpty() },

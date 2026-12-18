@@ -45,9 +45,9 @@ internal class ReactionsStoreFactory(
                     }
                     scope.launch {
                         chats.chat(chat)
-                            .map { it?.peerCode.orEmpty() }
+                            .map { it?.peerCode.orEmpty() to it?.nickname }
                             .distinctUntilChanged()
-                            .collect { dispatch(ReactionsStore.Msg.PeerLoaded(it)) }
+                            .collect { (code, nickname) -> dispatch(ReactionsStore.Msg.PeerLoaded(code, nickname)) }
                     }
                     scope.launch {
                         identity.state
@@ -65,7 +65,7 @@ internal class ReactionsStoreFactory(
         override fun ReactionsStore.State.reduce(msg: ReactionsStore.Msg): ReactionsStore.State =
             when (msg) {
                 is ReactionsStore.Msg.MessageLoaded -> copy(message = msg.message)
-                is ReactionsStore.Msg.PeerLoaded -> copy(peerCode = msg.code)
+                is ReactionsStore.Msg.PeerLoaded -> copy(peerCode = msg.code, peerNickname = msg.nickname)
                 is ReactionsStore.Msg.IdentityLoaded -> copy(myNickname = msg.nickname, myColorIndex = msg.colorIndex)
             }
     }

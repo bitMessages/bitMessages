@@ -17,15 +17,16 @@ import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
+import com.yet1other.bit.feature.chat.PeerName
 import com.yet1other.bit.feature.chat.store.ChatStore
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 class ChatStateMapperTest {
 
@@ -128,6 +129,18 @@ class ChatStateMapperTest {
         assertTrue(away.composer.toOutbox)
         assertEquals(Voice.NotAvailable, away.composer.voice)
         assertFalse(away.composer.canAttach)
+    }
+
+    @Test
+    fun theHeaderNamesThePeerByItsNicknameOnceItIsKnown() {
+        val named = state(header = ChatHeader(ChatId(1), "7C41", nearby = true, nickname = "sam")).toModel(TimeZone.UTC, NOW)
+        val unnamed = state(header = ChatHeader(ChatId(1), "7C41", nearby = true)).toModel(TimeZone.UTC, NOW)
+
+        assertEquals(PeerName(nickname = "sam", code = "7C41"), named.peer.name)
+        assertEquals("S", named.peer.initial)
+        assertEquals(0x7C % 8, named.peer.colorIndex, "the colour stays the key's")
+        assertEquals(PeerName(nickname = null, code = "7C41"), unnamed.peer.name)
+        assertEquals("7", unnamed.peer.initial)
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.chat.mapper
 
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.PeerInitial
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.Moment
@@ -46,5 +47,5 @@ internal fun DeliveryStatus.toStatus(): MessageStatus =
  */
 internal fun identityColorOf(code: String): Int? = code.take(2).takeIf { it.length == 2 }?.toIntOrNull(16)?.rem(8)
 
-/** The avatar letter: the name's first letter, upper case; "?" for an empty name. */
-internal fun initialOf(name: String): String = name.firstOrNull()?.uppercase() ?: "?"
+/** The avatar letter of a name, by the same rule as the Chats rows: see [PeerInitial]. */
+internal fun initialOf(name: String): String = PeerInitial.of(name)

@@ -61,6 +61,7 @@ class ForwardComponentTest {
             ChatSummary(levan, "Levan", nearby = false, lastMessage = null, lastActivity = at),
         ),
     )
+    private var sourceNickname: String? = null
     private val sent = mutableListOf<Pair<ChatId, String>>()
     private val savedItems = mutableListOf<SavedItem>()
 
@@ -70,7 +71,7 @@ class ForwardComponentTest {
 
     private val chats = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = summaries
-        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, "3F2A", nearby = true))
+        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, "3F2A", nearby = true, nickname = sourceNickname))
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = messages
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
             sent += chat to text
@@ -129,6 +130,24 @@ class ForwardComponentTest {
 
         forward.onQueryChanged("lev")
         assertEquals(listOf(savedId, levan), forward.model.value.targets.map { it.chat })
+    }
+
+    @Test
+    fun aPeersNicknameNamesItsTargetAndItsMessagesInSavedMessages() {
+        sourceNickname = "Sam"
+        val tamar = ChatSummary(ChatId(14), "7C41", nearby = true, lastMessage = null, lastActivity = at, nickname = "Tamar")
+        summaries.value = summaries.value + tamar
+        val forward = forward(listOf("a"))
+
+        forward.onQueryChanged("tam")
+        val target = forward.model.value.targets.single { it.chat == ChatId(14) }
+        assertEquals("Tamar", target.name)
+        assertEquals("T", target.initials)
+        assertEquals(0x7C % 8, target.colorIndex, "the colour stays the key's")
+
+        forward.onTargetClicked(savedId)
+        forward.onSendClicked()
+        assertEquals(listOf(SavedItem("Are you at the gate?", "Sam")), savedItems)
     }
 
     @Test

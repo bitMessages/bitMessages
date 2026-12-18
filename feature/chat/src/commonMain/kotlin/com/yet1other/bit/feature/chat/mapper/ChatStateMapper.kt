@@ -31,8 +31,8 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * What M2 knows: the peer code and whether the peer is nearby (the only bearer is Bluetooth GATT), text messages with
- * Queued to Delivered, and the draft. [now] names the days (Today, Yesterday, a date).
+ * What M2 knows: the peer's code and announced nickname, whether the peer is nearby (the only bearer is Bluetooth
+ * GATT), text messages with Queued to Delivered, and the draft. [now] names the days (Today, Yesterday, a date).
  */
 internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
     if (header?.saved == true) return savedModel(zone, now)
@@ -40,8 +40,8 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
     val nearby = header?.nearby == true
     return Model(
         peer = Peer(
-            name = PeerName(nickname = null, code = code),
-            initial = initialOf(code),
+            name = PeerName(nickname = header?.nickname, code = code),
+            initial = initialOf(header?.name ?: code),
             colorIndex = identityColorOf(code),
             verified = false,
             favorite = false,

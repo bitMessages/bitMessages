@@ -62,7 +62,7 @@ interface ProfileComponent {
     )
 
     data class Peer(
-        /** "Sam K."; null: the UI names the peer by [code] (M3 brings nicknames). */
+        /** "Sam K.", from the peer's newest announce; null until one is heard: the UI then shows [code]. */
         val nickname: String?,
         /** The first 2 fingerprint bytes in hex ("7C41"). */
         val code: String,

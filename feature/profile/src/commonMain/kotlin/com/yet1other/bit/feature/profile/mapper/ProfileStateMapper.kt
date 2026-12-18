@@ -1,5 +1,6 @@
 package com.yet1other.bit.feature.profile.mapper
 
+import com.yet1other.bit.domain.chat.PeerInitial
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.profile.ProfileComponent.ActionButton
 import com.yet1other.bit.feature.profile.ProfileComponent.ProfileAction
@@ -8,16 +9,16 @@ import com.yet1other.bit.feature.profile.ProfileComponent.Trust
 import com.yet1other.bit.feature.profile.store.ProfileStore
 
 /**
- * M2 knows the peer code and whether the peer is nearby. Nobody can be a favorite, verified or blocked yet, so the
- * trust level is Unknown, and Message is the only action (enabled once the chat has loaded).
+ * M2 knows the peer code, its announced nickname and whether the peer is nearby. Nobody can be a favorite, verified or
+ * blocked yet, so the trust level is Unknown, and Message is the only action (enabled once the chat has loaded).
  */
 internal fun ProfileStore.State.toModel(): ProfileComponent.Model {
     val code = header?.peerCode.orEmpty()
     return ProfileComponent.Model(
         peer = ProfileComponent.Peer(
-            nickname = null,
+            nickname = header?.nickname,
             code = code,
-            initial = code.take(1).uppercase().ifEmpty { "?" },
+            initial = PeerInitial.of(header?.name ?: code),
             colorIndex = identityColorOf(code),
             verified = false,
             status = null,

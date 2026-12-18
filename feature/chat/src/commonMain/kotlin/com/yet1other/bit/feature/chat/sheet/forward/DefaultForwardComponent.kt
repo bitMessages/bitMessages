@@ -43,8 +43,8 @@ internal class DefaultForwardComponent(
         val chats: List<ChatSummary> = emptyList(),
         val saved: SavedSummary? = null,
         val messages: List<ChatMessage> = emptyList(),
-        /** The source chat's peer code: the author label of the peer's messages in Saved messages. */
-        val sourceCode: String? = null,
+        /** The source chat's peer name (its nickname, else its code): the author label of its messages in Saved. */
+        val sourceName: String? = null,
         val checked: List<ChatId> = emptyList(),
         val sent: Boolean = false,
     )
@@ -58,7 +58,9 @@ internal class DefaultForwardComponent(
         val scope = coroutineScope()
         scope.launch { chats.chats().collect { list -> update { copy(chats = list) } } }
         scope.launch { saved.summary.collect { summary -> update { copy(saved = summary) } } }
-        scope.launch { chats.chat(source).collect { header -> update { copy(sourceCode = header?.peerCode?.ifEmpty { null }) } } }
+        scope.launch {
+            chats.chat(source).collect { header -> update { copy(sourceName = header?.name?.ifEmpty { null }) } }
+        }
         scope.launch { chats.messages(source).collect { list -> update { copy(messages = list) } } }
     }
 
@@ -77,7 +79,7 @@ internal class DefaultForwardComponent(
     override fun onSendClicked() {
         val now = state
         if (now.sent || now.checked.isEmpty()) return
-        val items = now.selected().map { SavedItem(it.text, from = if (it.mine) it.forwardedFrom else now.sourceCode) }
+        val items = now.selected().map { SavedItem(it.text, from = if (it.mine) it.forwardedFrom else now.sourceName) }
         if (items.isEmpty()) return
         update { copy(sent = true) }
         // In the list's order: Saved messages, then the chats as Chats lists them.
@@ -99,13 +101,13 @@ internal class DefaultForwardComponent(
                 available = true, checked = it.id in checked)
         }
         val people = chats
-            .filter { needle.isEmpty() || it.peerCode.contains(needle, ignoreCase = true) }
+            .filter { needle.isEmpty() || it.name.contains(needle, ignoreCase = true) }
             .map {
                 Target(
                     chat = it.id,
                     kind = TargetKind.Person,
-                    name = it.peerCode,
-                    initials = initialOf(it.peerCode),
+                    name = it.name,
+                    initials = initialOf(it.name),
                     colorIndex = identityColorOf(it.peerCode),
                     reach = if (it.nearby) TargetReach.Nearby else TargetReach.WaitsInOutbox,
                     available = true,
