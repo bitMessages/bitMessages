@@ -2,6 +2,7 @@ package com.yet1other.bit.data.chat
 
 import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
+import com.yet1other.bit.data.live.LiveDisplayText
 import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
 import com.yet1other.bit.database.ChatById
 import com.yet1other.bit.database.ChatSummaries
@@ -171,6 +172,7 @@ internal fun ChatSummaries.toDomain(nearby: Set<PeerId>, showRead: Boolean = tru
         archived = archived == 1L,
         muted = muted == 1L,
         unread = unread.toInt(),
+        nickname = nickname?.let(LiveDisplayText::nickname),
     )
 }
 
@@ -182,6 +184,7 @@ internal fun ChatById.toDomain(nearby: Set<PeerId>, typing: Set<PeerId> = emptyS
         peer?.shortCode().orEmpty(),
         nearby = peer != null && peer in nearby,
         typing = peer != null && peer in typing,
+        nickname = nickname?.let(LiveDisplayText::nickname),
     )
 }
 

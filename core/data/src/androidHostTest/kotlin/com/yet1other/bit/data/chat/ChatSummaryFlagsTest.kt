@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 class ChatSummaryFlagsTest {
 
     private fun row(pinned: Long, archived: Long, muted: Long, unread: Long = 0) = ChatSummaries(
-        chat_id = 1, peer_id = null, last_activity = 10, pinned = pinned, archived = archived, muted = muted, unread = unread,
+        chat_id = 1, peer_id = null, nickname = null, last_activity = 10, pinned = pinned, archived = archived, muted = muted, unread = unread,
         last_body = null, last_mine = false, last_status = null, last_at = null,
     )
 
