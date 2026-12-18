@@ -1,7 +1,7 @@
-# ADR-043: A link answers its neighbor's keepalive while it is silent
+# ADR-043: A silent link answers its neighbor after 10 s of real time
 
 Status: Accepted 2026-12-18 (lead, asked for by Ruslan), not device-verified. Code: branch `m8/radio-recovery`,
-commit 21d31f3a. Amends the keepalive rule of document 04 (links) and 08 (stability); the frame does not change.
+commits 21d31f3a and 55897fd6. Amends the keepalive rule of document 04 (links) and 08 (stability); the frame does not change.
 
 ## Context
 Core phone check, night of 2026-12-17 (docs/architecture/14-device-results.md, Pixel 6a and iPhone 16 Pro, 1 m): the
@@ -14,20 +14,22 @@ The writer's 20 s keepalive is a coroutine `delay` on the monotonic clock, which
 dozes. An incoming packet wakes the phone only briefly, so 20 s of awake time never pass and the keepalive never goes out.
 
 ## Decision
-A link answers a LINK_KEEPALIVE from its neighbor with its own LINK_KEEPALIVE when it has written nothing since the
-previous LINK_KEEPALIVE it received, or since the link became Ready (the LINK_HELLO counts as written). The incoming
-packet wakes the phone, so the answer is sent while it is awake. The answer itself does not count as written, so a
-dozing phone answers every keepalive (every 20 s against the neighbor's 45 s window); a keepalive is never answered by
-a keepalive that was itself an answer, so two phones never answer each other in a loop. A link with traffic sends no
-extra frame. Our own 20 s keepalive stays. (Review of 2026-12-18, finding 2: counting the answer as written left about
-5 s of margin.)
+When any frame from the neighbor arrives on a Ready link and we have written nothing for 10 s of real time, we write a
+LINK_KEEPALIVE. Real time is a clock that runs on while the phone sleeps (`bootClock()`: `elapsedRealtime` on Android,
+`CLOCK_MONOTONIC` on Apple), not the monotonic clock of the writer's timers. The incoming frame wakes the phone, so the
+answer goes out while it is awake. At most one answer per 10 s per side, whatever the neighbor does, so two phones never
+answer each other in a loop. Our own 20 s keepalive stays. The frame and the state machine do not change.
+
+Review of 2026-12-18 (`docs/reviews/2026-12-18-m8-radio-recovery.md`): the first rule answered only a keepalive and
+counted the answer as a write, so a dozing phone answered every second one (about 5 s of margin to the 45 s window),
+and a neighbor that writes without a pause, and so sends no keepalive, was never answered.
 
 ## Alternatives
 - An alarm or a wake lock for the keepalive: costs battery on every link and needs Android-only code in `core:transport`.
 - A longer silence window: hides the drop but also a dead link, and the iPhone's window would still be ours.
 
 ## Consequences
-- At most one extra frame per neighbor keepalive, every 20 s, and only on a silent link.
+- At most one extra frame per 10 s, and only on a link we did not write to for 10 s.
 - A dozing phone keeps its link as long as its neighbor is awake. Two dozing phones are not helped: both timers stop.
 - Not yet checked: our other `delay`-based timers (the 45 s silence window, the hop-ack watch) under Doze.
 - To verify on phones: a night run of 2 h or more, Pixel dark without a cable, with no drops, a Pixel `AclDataStat`
