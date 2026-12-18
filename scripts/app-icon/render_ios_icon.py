@@ -2,9 +2,9 @@
 """Render the iOS AppIcon PNGs from the BitMessage mark (design canvas "Brand", 15 Dec 2026).
 
 The mark is drawn on the Android adaptive-icon grid: 108 x 108 units, of which the 72 x 72 square at
-(18, 18) is the visible icon. The bubble is 8 x 7 cells of 4.5 units; at 1024 px a cell is exactly 64 px,
-so every edge lands on a whole pixel. The same geometry is in
-app/androidApp/src/main/res/drawable/ic_launcher_{foreground,monochrome}.xml.
+(18, 18) is the visible icon. The bubble is 8 x 7 cells of 6.75 units (see BUBBLE). The same geometry is in
+app/androidApp/src/main/res/drawable/ic_launcher_foreground.xml. The Android themed layer
+(ic_launcher_monochrome.xml) keeps the canvas size of 4.5 units, because Android draws its own plate behind it.
 
 Usage: python3 scripts/app-icon/render_ios_icon.py [size]   (needs numpy and Pillow; default 1024)
 Writes the three images of app/iosApp/iosApp/Assets.xcassets/AppIcon.appiconset.
@@ -23,14 +23,15 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-# Bubble cells on the 108 grid: (x, y, width, height).
+# Bubble cells on the 108 grid: (x, y, width, height). 1.5x the canvas cell (4.5 -> 6.75 units), so the bubble
+# alone fills the icon; at 1024 px a cell is exactly 96 px, so every edge lands on a whole pixel.
 BUBBLE = [
-    (45.0, 38.25, 18.0, 4.5),
-    (40.5, 42.75, 27.0, 4.5),
-    (36.0, 47.25, 36.0, 9.0),
-    (40.5, 56.25, 27.0, 4.5),
-    (45.0, 60.75, 18.0, 4.5),
-    (40.5, 65.25, 9.0, 4.5),
+    (40.5, 30.375, 27.0, 6.75),
+    (33.75, 37.125, 40.5, 6.75),
+    (27.0, 43.875, 54.0, 13.5),
+    (33.75, 57.375, 40.5, 6.75),
+    (40.5, 64.125, 27.0, 6.75),
+    (33.75, 70.875, 13.5, 6.75),
 ]
 SIGNAL = (0x00, 0xFF, 0x44)
 TINT_GREY = (0xE6, 0xE6, 0xE6)
