@@ -182,8 +182,8 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
     }
 
     /** A phone: [radio] under a link manager, with what it received. */
-    inner class Phone(val radio: Radio, self: PeerId) {
-        val links = DefaultLinkManager(self, radio, scope, MonotonicClock(now), RandomBytes { ByteArray(it) { 0x40 } }.counting())
+    inner class Phone(val radio: Radio, self: PeerId, limits: LinkLimits = LinkLimits()) {
+        val links = DefaultLinkManager(self, radio, scope, MonotonicClock(now), RandomBytes { ByteArray(it) { 0x40 } }.counting(), limits)
         val inbound = ArrayList<Pair<Long, InboundFrame>>()
 
         init {

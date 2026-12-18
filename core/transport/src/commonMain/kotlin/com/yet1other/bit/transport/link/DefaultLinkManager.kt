@@ -274,6 +274,9 @@ class DefaultLinkManager(
         private var closeReason: CloseReason? = null
         private var seq = 0
 
+        /** Since the neighbor's last LINK_KEEPALIVE; the LINK_HELLO counts. */
+        private var wroteSinceKeepAlive = true
+
         /**
          * In write order. Like [ackWatch], used only on the link manager's serial scope. At most [MAX_AWAITED]: a
          * neighbor that keeps sending but never acks would let it grow. The oldest stays, since the count runs from
@@ -284,6 +287,16 @@ class DefaultLinkManager(
         private val job: Job = scope.launch { run() }
 
         fun enqueue(channel: Channel, frame: ByteArray): SendResult = enqueue(channel, Outgoing(frame))
+
+        /**
+         * ADR draft (keepalive answer): a sleeping phone's own keepalive timer may not fire for minutes, because a
+         * `delay` counts only awake time; the neighbor's packet wakes it, so it answers then. Silent since the last one only, so
+         * two phones never answer each other in a loop.
+         */
+        fun neighborKeptAlive() {
+            if (!wroteSinceKeepAlive) enqueue(Channel.Control, ControlFrame.encode(ControlFrame.KeepAlive))
+            wroteSinceKeepAlive = false
+        }
 
         fun enqueue(channel: Channel, frame: Outgoing, cls: TrafficClass = TrafficClass.Directed): SendResult {
             if (closing) return SendResult.LinkGone
@@ -348,6 +361,7 @@ class DefaultLinkManager(
                     offer(LinkEvent.Disconnected(ref))
                     return
                 }
+                wroteSinceKeepAlive = true
                 if (awaiting != null) {
                     awaiting.writtenAt = clock.nowMs()
                     if (ackWatch?.isActive != true) ackWatch = scope.launch { watchAcks() }
@@ -473,6 +487,7 @@ class DefaultLinkManager(
                             is ControlFrame.Hello -> hello(control)
                             else -> {
                                 helloUsed()
+                                if (control is ControlFrame.KeepAlive) readyLink()?.let { writers.value[it]?.neighborKeptAlive() }
                                 owner.offer(LinkEvent.Control(ref, control))
                             }
                         }
