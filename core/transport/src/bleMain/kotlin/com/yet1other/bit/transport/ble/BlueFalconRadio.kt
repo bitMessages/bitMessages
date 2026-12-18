@@ -123,6 +123,9 @@ class BlueFalconRadio(
     )
 
     @Volatile private var wantAdvertising = false
+
+    /** Bluetooth went off since the server last started: whatever its state says, it must start again. */
+    @Volatile private var serverGone = false
     private val restartGuard = Mutex()
     private var lastServerRestartMs: Long? = null // guarded by restartGuard
     private var restartDeferred = false // guarded by restartGuard
@@ -165,6 +168,8 @@ class BlueFalconRadio(
             var last: Boolean? = null
             engine.managerState.collect { state ->
                 val on = state == BluetoothManagerState.Ready
+                // Android drops every GATT server when Bluetooth goes off, and Blue Falcon's state still says Running.
+                if (!on) serverGone = true
                 if (on != last) emit(RadioEvent.AdapterChanged(on))
                 last = on
             }
@@ -221,8 +226,10 @@ class BlueFalconRadio(
             peripheralLock.withLock {
                 if (!wantAdvertising) return@withLock
                 val state = peripheral.state.value
-                if (state == PeripheralManagerState.Running || state == PeripheralManagerState.Starting) return@withLock
+                val up = state == PeripheralManagerState.Running || state == PeripheralManagerState.Starting
+                if (up && !serverGone) return@withLock
                 if (state != PeripheralManagerState.Stopped) runCatching { peripheral.stop() }
+                serverGone = false
                 runCatching { peripheral.start(PeripheralConfig(advertiseConfig = advertiseConfig())) }
                     .onFailure { Log.w(TAG, "advertising failed: ${it::class.simpleName}") }
             }

@@ -980,6 +980,22 @@ class RelaunchRecoveryTest {
         assertTrue(deadAttempts <= 2, "$deadAttempts connections to the dead app")
     }
 
+    // --- core phone check A4: Bluetooth off and on ------------------------------------------------------------
+
+    @Test
+    fun theGattServerComesBackAfterBluetoothOffAndOn() = runTest {
+        val pixel = ServerPhone(this)
+        assertEquals(1, pixel.server.starts)
+        // Blue Falcon on Android does not follow the adapter: its state stays Running, the server is gone.
+        pixel.engine.managerState.value = BluetoothManagerState.NotReady
+        advanceTimeBy(20_000)
+        pixel.engine.managerState.value = BluetoothManagerState.Ready
+        advanceTimeBy(1_000)
+
+        assertEquals(2, pixel.server.starts, "no GATT server after Bluetooth came back")
+        assertEquals(PeripheralManagerState.Running, pixel.server.state.value)
+    }
+
     // --- the phones ------------------------------------------------------------------------------------------
 
     /** Our phone with only its GATT server in use (it sees no advertisements), under a link manager. */
