@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.tab.outbox.mapper
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.PeerInitial
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Reason
 import com.yet1other.bit.feature.tab.outbox.store.OutboxStore
@@ -23,8 +24,8 @@ internal fun OutboxStore.State.toModel(): OutboxComponent.Model {
 private fun ChatMessage.toItem(chat: ChatSummary) = OutboxComponent.Item(
     key = key,
     chat = chat.id,
-    name = chat.peerCode,
-    initials = chat.peerCode.take(1),
+    name = chat.name,
+    initials = PeerInitial.of(chat.name),
     colorIndex = identityColorOf(chat.peerCode),
     group = false,
     preview = OutboxComponent.Preview.Text(text),

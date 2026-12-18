@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.tab.main.search.mapper
 
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.PeerInitial
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.main.search.store.SearchStore
@@ -60,7 +61,7 @@ internal fun List<ChatSummary>.search(
         summary.takeIf { at >= 0 }?.toHit(lineMatch = at until at + needle.length)
     }
     val found = mapNotNull { chat ->
-        val name = chat.peerCode.indexOf(needle, ignoreCase = true)
+        val name = chat.name.indexOf(needle, ignoreCase = true)
         val line = chat.lastMessage?.text?.takeIf { byLine }
         val inLine = if (name < 0) line?.indexOf(needle, ignoreCase = true) ?: -1 else -1
         val rank = when {
@@ -94,8 +95,8 @@ private fun SavedSummary.toHit(lineMatch: IntRange?) = SearchComponent.ChatHit(
 
 private fun ChatSummary.toHit(nameMatch: IntRange?, line: String?, lineMatch: IntRange?) = SearchComponent.ChatHit(
     id = id,
-    name = peerCode,
-    initials = peerCode.take(1),
+    name = name,
+    initials = PeerInitial.of(name),
     colorIndex = peerColorIndex(peerCode),
     nearby = nearby,
     nameMatch = nameMatch,

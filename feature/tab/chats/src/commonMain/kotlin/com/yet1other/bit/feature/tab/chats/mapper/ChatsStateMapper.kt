@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.tab.chats.mapper
 
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.PeerInitial
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
@@ -14,10 +15,10 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent.Time
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
 import com.yet1other.bit.feature.tab.chats.store.ChatsStore
 import com.yet1other.bit.feature.tab.chats.store.listedFor
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Instant
 
 /** What a Home row can do (C2). Delete chat and its Undo come later (they touch the Outbox and the known-peer rule). */
 internal val HomeActions = setOf(ChatAction.Pin, ChatAction.Mute, ChatAction.Archive)
@@ -94,7 +95,7 @@ private fun BluetoothPermission.toBluetooth(): Bluetooth =
 private fun ChatSummary.matches(query: String): Boolean {
     val needle = query.trim()
     if (needle.isEmpty()) return true
-    return peerCode.contains(needle, ignoreCase = true) ||
+    return name.contains(needle, ignoreCase = true) ||
         lastMessage?.text?.contains(needle, ignoreCase = true) == true
 }
 
@@ -121,8 +122,8 @@ private fun SavedSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Ro
 
 internal fun ChatSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Row(
     id = id,
-    name = peerCode,
-    initials = peerCode.take(1),
+    name = name,
+    initials = PeerInitial.of(name),
     colorIndex = peerColorIndex(peerCode),
     group = false,
     reach = if (nearby) ChatsComponent.Reach.Nearby else ChatsComponent.Reach.OutOfRange,
