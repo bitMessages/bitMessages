@@ -52,6 +52,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -219,6 +220,10 @@ class SimNode(
     }
 
     suspend fun chatWith(other: SimNode): Long = daos.chats.ensurePrivateChat(other.self.toBytes(), 0)
+
+    /** The nickname this phone shows for [other] in their private chat; null when it has none or no chat. */
+    suspend fun nicknameOf(other: SimNode): String? = daos.chats.chatSummaries().first()
+        .firstOrNull { it.peer_id?.contentEquals(other.self.toBytes()) == true }?.nickname
 
     suspend fun send(chat: Long, text: String, replyTo: MessageId? = null): MessageId {
         val result = runtime.sendText(chat, text, replyTo)

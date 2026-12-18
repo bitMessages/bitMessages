@@ -57,6 +57,7 @@ import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -140,6 +141,7 @@ class DefaultMessaging(
         val delivery: DeliveryEngine,
         val inbox: Inbox,
         val announces: AnnounceSchedule,
+        val nicknames: PeerNicknames,
     )
 
     private val mutableMode = MutableStateFlow(RuntimeMode.Stopped)
@@ -282,7 +284,8 @@ class DefaultMessaging(
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;
         // one that is also in the snapshot is skipped by the reducer.
         val announces = AnnounceSchedule(keys, mesh, links.links, identities.nickname(), AnnounceSequence(settings, wall))
-        stack = Stack(self, links, mesh, session, delivery, inbox, announces)
+        val nicknames = PeerNicknames(chats).also { it.start(scope) }
+        stack = Stack(self, links, mesh, session, delivery, inbox, announces, nicknames)
         messages.purgeDeleted(beforeMs = wall.nowEpochMs() - DELETED_KEPT_MS)
 
         val open = messages.openOutbox().map { row ->
@@ -304,8 +307,11 @@ class DefaultMessaging(
                     ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey),
                     wall.nowEpochMs(),
                 )
+                nicknames.recorded(peer.peer)
             }
         }
+        // Private chats show the nickname of the peer's newest announce (the Live area reads its own copy).
+        scope.launch(ownerDispatcher(), CoroutineStart.UNDISPATCHED) { mesh.broadcasts.collect(nicknames::heard) }
         scope.launch {
             var before = emptySet<PeerId>()
             session.established.collect { now ->
@@ -468,7 +474,8 @@ class DefaultMessaging(
         stack?.inbox?.readMarked(PeerId.of(peer))
     }
 
-    override suspend fun chatWith(peer: PeerId): Long = chats.ensurePrivateChat(peer.toBytes(), wall.nowEpochMs())
+    override suspend fun chatWith(peer: PeerId): Long =
+        chats.ensurePrivateChat(peer.toBytes(), wall.nowEpochMs()).also { stack?.nicknames?.recorded(peer) }
 
     private fun fail(reason: String) {
         Log.e(TAG, "runtime failed: $reason")
