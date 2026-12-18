@@ -53,6 +53,8 @@ data class LinkLimits(
     /** Our own packets for peers that are not the neighbor ([TrafficClass.Flooded]). */
     val floodedQueue: Int = 64,
     val keepAliveAfterMs: Long = 20_000,
+    /** A frame from the neighbor after this much real time without a write of ours gets a LINK_KEEPALIVE back. */
+    val answerAfterMs: Long = 10_000,
     val silentAfterMs: Long = 45_000,
     /** The silence window while a written frame waits for its hop ack, from the end of that write (§8.1). */
     val ackSilentAfterMs: Long = 10_000,
@@ -78,6 +80,8 @@ class DefaultLinkManager(
      * a dead session (iOS tells a peripheral nothing), so refusing at the limit would lock the neighbor out for 45 s.
      */
     budget: LinkBudget = LinkBudget(),
+    /** Runs on while the phone sleeps: when to answer the neighbor (ADR draft, keepalive answer). */
+    private val bootClock: MonotonicClock = bootClock(),
 ) : LinkManager {
 
     private val timers = Timers<LinkTimer>(scope, clock) { offer(LinkEvent.Timer(it, clock.nowMs())) }
@@ -274,8 +278,8 @@ class DefaultLinkManager(
         private var closeReason: CloseReason? = null
         private var seq = 0
 
-        /** Since the neighbor's last LINK_KEEPALIVE; the LINK_HELLO counts. */
-        private var wroteSinceKeepAlive = true
+        /** When we last wrote a frame, on [bootClock]. */
+        private var lastWriteAt = bootClock.nowMs()
 
         /**
          * In write order. Like [ackWatch], used only on the link manager's serial scope. At most [MAX_AWAITED]: a
@@ -289,13 +293,16 @@ class DefaultLinkManager(
         fun enqueue(channel: Channel, frame: ByteArray): SendResult = enqueue(channel, Outgoing(frame))
 
         /**
-         * ADR draft (keepalive answer): a sleeping phone's own keepalive timer may not fire for minutes, because a
-         * `delay` counts only awake time; the neighbor's packet wakes it, so it answers then. Silent since the last one only, so
-         * two phones never answer each other in a loop.
+         * A frame from the neighbor came (ADR draft, keepalive answer). A sleeping phone's own keepalive timer may not
+         * fire for minutes, because a `delay` counts only awake time; the neighbor's packet wakes it, so it answers
+         * then if it has written nothing for [LinkLimits.answerAfterMs] of real time. At most one answer in that time,
+         * so two phones never answer each other in a loop.
          */
-        fun neighborKeptAlive() {
-            if (!wroteSinceKeepAlive) enqueue(Channel.Control, ControlFrame.encode(ControlFrame.KeepAlive))
-            wroteSinceKeepAlive = false
+        fun heard() {
+            val now = bootClock.nowMs()
+            if (closing || now - lastWriteAt < limits.answerAfterMs) return
+            lastWriteAt = now
+            enqueue(Channel.Control, ControlFrame.encode(ControlFrame.KeepAlive))
         }
 
         fun enqueue(channel: Channel, frame: Outgoing, cls: TrafficClass = TrafficClass.Directed): SendResult {
@@ -361,7 +368,7 @@ class DefaultLinkManager(
                     offer(LinkEvent.Disconnected(ref))
                     return
                 }
-                wroteSinceKeepAlive = true
+                lastWriteAt = bootClock.nowMs()
                 if (awaiting != null) {
                     awaiting.writtenAt = clock.nowMs()
                     if (ackWatch?.isActive != true) ackWatch = scope.launch { watchAcks() }
@@ -462,6 +469,7 @@ class DefaultLinkManager(
                 }
                 val bytes = segment.getOrNull() ?: return
                 val frame = reassembler.add(bytes) ?: continue
+                readyLink()?.let { writers.value[it]?.heard() }
                 when (frame.channel) {
                     Channel.Control -> when (val decoded = ControlFrame.decode(frame.bytes)) {
                         is Decoded.Ok -> when (val control = decoded.value) {
@@ -487,7 +495,6 @@ class DefaultLinkManager(
                             is ControlFrame.Hello -> hello(control)
                             else -> {
                                 helloUsed()
-                                if (control is ControlFrame.KeepAlive) readyLink()?.let { writers.value[it]?.neighborKeptAlive() }
                                 owner.offer(LinkEvent.Control(ref, control))
                             }
                         }
