@@ -17,7 +17,10 @@ value class MessageKey(val value: String)
  */
 enum class DeliveryStatus { Queued, Sending, Sent, Delivered, Read }
 
-/** A Home row (C2). [peerCode] is "3F2A" until nicknames arrive with announces in M3 (ADR-029). */
+/**
+ * A Home row (C2). [peerCode]: the first 2 fingerprint bytes in hex ("3F2A"), always there. [nickname]: from the peer's
+ * newest verified ANNOUNCE, made safe to show; null until this phone has heard one. Show [name].
+ */
 data class ChatSummary(
     val id: ChatId,
     val peerCode: String,
@@ -32,7 +35,11 @@ data class ChatSummary(
     val muted: Boolean = false,
     /** Messages from the peer since the chat was last on screen with its newest messages (task 6). */
     val unread: Int = 0,
-)
+    val nickname: String? = null,
+) {
+    /** What the UI calls the peer: the nickname, else the code. */
+    val name: String get() = nickname ?: peerCode
+}
 
 data class LastMessage(
     val text: String,
@@ -57,7 +64,12 @@ data class ChatHeader(
      * messages are never sent and carry no status, reply or reactions.
      */
     val saved: Boolean = false,
-)
+    /** As [ChatSummary.nickname]: null until an announce from the peer was heard, and in Saved messages. */
+    val nickname: String? = null,
+) {
+    /** What the UI calls the peer: the nickname, else the code. */
+    val name: String get() = nickname ?: peerCode
+}
 
 data class ChatMessage(
     val key: MessageKey,
