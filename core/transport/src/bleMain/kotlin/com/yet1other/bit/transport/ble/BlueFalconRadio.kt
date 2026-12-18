@@ -229,8 +229,9 @@ class BlueFalconRadio(
                 val up = state == PeripheralManagerState.Running || state == PeripheralManagerState.Starting
                 if (up && !serverGone) return@withLock
                 if (state != PeripheralManagerState.Stopped) runCatching { peripheral.stop() }
-                serverGone = false
                 runCatching { peripheral.start(PeripheralConfig(advertiseConfig = advertiseConfig())) }
+                    // Only a start with Bluetooth on gives a server; one while it is off must be done again.
+                    .onSuccess { if (engine.managerState.value == BluetoothManagerState.Ready) serverGone = false }
                     .onFailure { Log.w(TAG, "advertising failed: ${it::class.simpleName}") }
             }
         }

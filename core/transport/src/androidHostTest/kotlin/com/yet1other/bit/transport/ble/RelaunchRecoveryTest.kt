@@ -996,6 +996,23 @@ class RelaunchRecoveryTest {
         assertEquals(PeripheralManagerState.Running, pixel.server.state.value)
     }
 
+    @Test
+    fun aStartWhileBluetoothIsOffStillLeavesTheServerToStartAgain() = runTest {
+        // A mesh stop and start, or a start at boot, while Bluetooth is off (review 2026-12-18, finding 1).
+        val pixel = ServerPhone(this)
+        pixel.engine.managerState.value = BluetoothManagerState.NotReady
+        advanceTimeBy(1_000)
+        pixel.radio.stopAdvertising()
+        pixel.radio.startAdvertising()
+        advanceTimeBy(1_000)
+        val before = pixel.server.starts
+        pixel.engine.managerState.value = BluetoothManagerState.Ready
+        advanceTimeBy(1_000)
+
+        assertEquals(before + 1, pixel.server.starts, "no GATT server start after Bluetooth came back")
+        assertEquals(PeripheralManagerState.Running, pixel.server.state.value)
+    }
+
     // --- the phones ------------------------------------------------------------------------------------------
 
     /** Our phone with only its GATT server in use (it sees no advertisements), under a link manager. */
@@ -1003,7 +1020,7 @@ class RelaunchRecoveryTest {
         val server = FakeServer()
         private val clock = MonotonicClock { test.currentTime }
         val engine = FakeEngine(test.backgroundScope, clock::nowMs).apply { peripherals.value = emptySet() }
-        private val radio = BlueFalconRadio(engine, server, test.backgroundScope, engineDiscoversOnConnect = true, clock = clock)
+        val radio = BlueFalconRadio(engine, server, test.backgroundScope, engineDiscoversOnConnect = true, clock = clock)
         private val random = RandomBytes { size -> ByteArray(size) { 0x40 } }
         val radioEvents = ArrayList<RadioEvent>()
         val links = DefaultLinkManager(PIXEL, Recording(radio, radioEvents), test.backgroundScope, clock, random)
