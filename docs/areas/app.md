@@ -26,6 +26,7 @@
 - 2026-12-16: Saved state and a wipe: LaunchComponent owns the saved state of the whole tree (one entry, "launch"). It always takes the entry out of the platform's state keeper, restores it only over a graph of the same identity (Start.Ready.restoresState, false after a resumed wipe) and saves only over a graph whose wipe service is Idle. The platforms decide nothing about it.
 - 2026-12-16: Emoji section: panelSlot is created before the menu, sheet and dialog slots, so Back closes those first. The component holds the cursor (null = the end); every emoji typed or deleted goes through EmojiText.Edit.
 - 2026-12-16: Big emoji: 1 to 3 clusters, each one valid for ReactionEmoji, no line break. They use the system emoji font on both platforms. A tap plays the Noto animation once, a long press opens the menu.
+- 2026-12-17: RadioStateReporter (shared/logic androidMain, host-tested) tells the radio foreground or background; MeshServiceHost feeds it. The one DefaultPowerProfiles lives in AndroidWipe, outside the radio generations, and is attached in startAndroidApp only with a graph, before it is built. A start without an activity calls startedBySystem() before it reads app.start; any new path that does so must too.
 
 ## Pitfalls
 - 2026-12-16: StateKeeperDispatcher.save() writes again what was restored and never consumed. A state that must go has to be consumed, not ignored.
