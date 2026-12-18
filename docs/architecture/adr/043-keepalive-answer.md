@@ -16,8 +16,11 @@ dozes. An incoming packet wakes the phone only briefly, so 20 s of awake time ne
 ## Decision
 A link answers a LINK_KEEPALIVE from its neighbor with its own LINK_KEEPALIVE when it has written nothing since the
 previous LINK_KEEPALIVE it received, or since the link became Ready (the LINK_HELLO counts as written). The incoming
-packet wakes the phone, so the answer is sent while it is awake. Any frame written, the answer too, counts, so two phones
-never answer each other in a loop, and a link with traffic sends no extra frame. Our own 20 s keepalive stays.
+packet wakes the phone, so the answer is sent while it is awake. The answer itself does not count as written, so a
+dozing phone answers every keepalive (every 20 s against the neighbor's 45 s window); a keepalive is never answered by
+a keepalive that was itself an answer, so two phones never answer each other in a loop. A link with traffic sends no
+extra frame. Our own 20 s keepalive stays. (Review of 2026-12-18, finding 2: counting the answer as written left about
+5 s of margin.)
 
 ## Alternatives
 - An alarm or a wake lock for the keepalive: costs battery on every link and needs Android-only code in `core:transport`.
