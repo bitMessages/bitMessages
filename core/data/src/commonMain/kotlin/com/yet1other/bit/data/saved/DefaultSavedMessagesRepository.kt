@@ -127,7 +127,7 @@ internal class DefaultSavedMessagesRepository(
     private fun newId(): ByteArray = random.next(ID_SIZE)
 
     private companion object {
-        /** As a message id (16 B): the `message` table's key is shared by every chat. */
+        /** The message id is 16 B in each of the kind-specific message tables. */
         const val ID_SIZE = 16
     }
 }

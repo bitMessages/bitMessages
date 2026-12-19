@@ -10,9 +10,11 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 |---|---|---|---|
 | `identity` | singleton | nickname, status_text, avatar_file, created_at | M1 |
 | `peer` | peer_id (8 B) | fingerprint (16 B), noise_key, signing_key, nickname, status_text, avatar_hash, trust (UNKNOWN, VERIFIED), verified_at, favorite, they_favorite, blocked, first_seen, last_seen, fast_paired | M1 |
-| `chat` | chat_id | kind (PRIVATE, GROUP, LIVE), peer_id?, group_id?, pinned, archived, muted, unread, last_activity, hidden_at (Undo), read_up_to, read_owed (ADR-035), user_wrote (1 once the user sent a message here; deletes never clear it; the known-peer rule) | M1 |
-| `message` | message_id (16 B) | chat_id, sender (null = me), sender_seq, sent_at, received_at, sort_key, kind (TEXT, FILE, ALBUM, SYSTEM), body, reply_to (16 B id of the quoted message, same chat only, not a foreign key; ADR-035), status, delivered_at, read_at, transport, hops, sender_name (Live rows: the nickname when the row was written). In Live rows `sender` is the 16 B fingerprint, never joined to `peer` | M1 |
-| `reaction` | (message_id, reactor, emoji) | position; reactor `X''` = this phone | ADR-035 |
+| `chat` | chat_id | kind (PRIVATE, GROUP, LIVE, SAVED), peer_id?, group_id?, pinned, archived, muted, unread, last_activity, hidden_at (Undo), read_up_to, read_owed (ADR-035), user_wrote (1 once the user sent a message here; deletes never clear it; the known-peer rule) | M1 |
+| `private_message` | message_id (16 B) | chat_id (FK, cascade), sender (null = me; else 8 B peer_id), sender_seq, sent_at, received_at, sort_key, body, reply_to (16 B id of a quote in this chat; no FK), status, delivered_at, read_at, hops | M1 |
+| `live_message` | message_id (16 B) | chat_id (FK, cascade), sender (16 B fingerprint, never joined to `peer`), sent_at, received_at, sort_key, kind (TEXT, SYSTEM), body, status, reply_to, sender_name (nickname when written) | M3 |
+| `saved_message` | message_id (16 B) | chat_id (FK, cascade), sent_at, sort_key, body, reply_to, forwarded_from (author label); local only, never sent | C16 |
+| `reaction` | (message_id, reactor, emoji) | position; reactor `X''` = this phone; no message FK because message rows live in kind-specific tables | ADR-035 |
 | `reaction_set` | (message_id, reactor) | version (last writer wins), event_id | ADR-035 |
 | `live_seen` | message_id | seen_at: Live ids against replays, kept 30 min | M3 |
 | `deleted_message` | (message_id, sender) | deleted_at: tombstones of deleted messages, purged after 96 h | ADR-035 |
@@ -28,12 +30,19 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 
 Runtime-only state (never in the database): links, sessions, dedup set, reachability, fragments, timers.
 
+Schema 8 (migration 7 → 8) splits the former `message` table by chat kind. Each message table has its own
+`message_id` primary key and a foreign key to `chat` with `ON DELETE CASCADE`; the platform drivers enable foreign-key
+enforcement on every connection. `reply_to` deliberately remains without a foreign key: a quoted message may be absent
+from this phone or already deleted.
+
 ## 6.2 Indexes
 
 | Index | Serves |
 |---|---|
-| `message(chat_id, sort_key)` | C3/C4 paging |
-| `message(status) WHERE status IN (QUEUED, FAILED)` | C2 row status, C9 summary |
+| `private_message(chat_id, sort_key)` | C3 paging |
+| `live_message(chat_id, sort_key)` | C5 history |
+| `saved_message(chat_id, sort_key)` | C16 paging |
+| `private_message(status) WHERE status IN (QUEUED, FAILED)` | C2 row status, C9 summary |
 | `outbox(state, next_attempt_at)` | DeliveryEngine due query |
 | `outbox(recipient, state)` | "peer became reachable" retry |
 | `outbox_member(peer_id, state)` | group retry when a member is seen |

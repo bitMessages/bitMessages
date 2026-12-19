@@ -43,9 +43,8 @@ data class LastMessage(
 )
 
 /**
- * What kind of chat this is. [Private] carries the peer's code because the domain has no Peer type yet (that is a
- * later stage; until then the code is the peer's identity label, as it already was on [ChatHeader] and
- * [ChatSummary]); [Group] carries its chat id, which is the group's id today; [Saved] and [Live] are singletons
+ * What kind of chat this is. [Private] carries the peer's code because the chat contract has not yet migrated to the
+ * domain peer identity; [Group] carries its chat id, which is the group's id today; [Saved] and [Live] are singletons
  * because they have no peer or group of their own (Saved messages, C16, ADR-052, has no peer and is never nearby;
  * its messages are never sent). [Live] has no header or row yet (the Live area is its own component); it is here so
  * a Live chat is never encoded as a private chat with an empty code.
