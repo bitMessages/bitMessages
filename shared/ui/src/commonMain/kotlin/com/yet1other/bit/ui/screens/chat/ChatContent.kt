@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.ChatComponent.Dialog
@@ -233,7 +234,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                 reach = model.reach,
                                 typing = model.typing,
                                 transport = model.transport,
-                                saved = model.saved,
+                                kind = model.kind,
                                 showBack = showBack,
                                 onBackClick = component::onBackClicked,
                                 onTitleClick = component::onTitleClicked,
@@ -309,7 +310,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                     ChatEmpty(
                         peerName = peerName,
                         nearby = model.reach == Reach.Nearby,
-                        saved = model.saved,
+                        kind = model.kind,
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
                     )
                 }
@@ -433,7 +434,8 @@ private class CoordinatesHolder {
 
 /** "No messages yet" with the lock: messages are end-to-end encrypted, and "Sam is nearby now." while nearby. */
 @Composable
-private fun ChatEmpty(peerName: String, nearby: Boolean, saved: Boolean, modifier: Modifier = Modifier) {
+private fun ChatEmpty(peerName: String, nearby: Boolean, kind: ChatKind, modifier: Modifier = Modifier) {
+    val saved = kind == ChatKind.Saved
     val encrypted = stringResource(Res.string.chat_empty_body, peerName)
     val body = when {
         // Saved messages (C16): what it is for, and that nothing here is sent.

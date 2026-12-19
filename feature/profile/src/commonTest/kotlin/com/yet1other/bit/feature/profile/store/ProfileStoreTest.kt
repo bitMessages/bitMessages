@@ -4,10 +4,13 @@ import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.profile.mapper.toModel
 import kotlinx.coroutines.Dispatchers
@@ -29,20 +32,20 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileStoreTest {
 
-    private val header = MutableStateFlow<ChatHeader?>(ChatHeader(ChatId(1), "7C41", nearby = true))
+    private val header = MutableStateFlow<ChatHeader?>(ChatHeader(ChatId(1), ChatKind.Private("7C41"), nearby = true))
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
         override fun chat(id: ChatId): Flow<ChatHeader?> = header
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = emptyFlow()
         override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult = SendResult.Committed
-        override suspend fun setReactions(key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>) = true
+        override suspend fun setReactions(chat: ChatId, key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>) = SetReactionsResult.Committed
         override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) = Unit
         override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) = Unit
         override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun messageDetails(chat: ChatId, key: com.yet1other.bit.domain.chat.MessageKey): com.yet1other.bit.domain.chat.MessageDetails? = null
-        override suspend fun deleteMessages(keys: List<com.yet1other.bit.domain.chat.MessageKey>, forEveryone: Boolean) = true
+        override suspend fun deleteMessages(chat: ChatId, keys: List<com.yet1other.bit.domain.chat.MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
     }
     private lateinit var store: ProfileStore
 
@@ -73,7 +76,7 @@ class ProfileStoreTest {
 
     @Test
     fun itFollowsTheReach() {
-        header.value = ChatHeader(ChatId(1), "7C41", nearby = false)
+        header.value = ChatHeader(ChatId(1), ChatKind.Private("7C41"), nearby = false)
 
         assertEquals(ProfileComponent.Reach.OutOfRange(lastSeen = null), store.state.toModel().reach)
     }

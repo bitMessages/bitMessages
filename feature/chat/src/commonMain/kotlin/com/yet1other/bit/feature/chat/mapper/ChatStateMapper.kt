@@ -1,5 +1,6 @@
 package com.yet1other.bit.feature.chat.mapper
 
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageKey
@@ -35,10 +36,12 @@ import kotlin.time.Instant
  * Queued to Delivered, and the draft. [now] names the days (Today, Yesterday, a date).
  */
 internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
-    if (header?.saved == true) return savedModel(zone, now)
-    val code = header?.peerCode.orEmpty()
+    if (header?.kind == ChatKind.Saved) return savedModel(zone, now)
+    val kind = header?.kind ?: ChatKind.Private(peerCode = "")
+    val code = (kind as? ChatKind.Private)?.peerCode.orEmpty()
     val nearby = header?.nearby == true
     return Model(
+        kind = kind,
         peer = Peer(
             name = PeerName(nickname = null, code = code),
             initial = initialOf(code),
@@ -53,7 +56,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
         noPeers = false,
         canReply = header != null,
         // The search match while searching, else the original of the last tapped quote.
-        items = itemsOf(messages, selection, search?.current ?: original, zone, now.toLocalDateTime(zone).date),
+        items = itemsOf(messages, selection, search?.current ?: original, zone, now.toLocalDateTime(zone).date, kind),
         composer = Composer(
             text = text,
             canSend = !committing && MessageText.normalize(text) != null,
@@ -75,9 +78,9 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
  * the peer's copies labelled "Forwarded from …". The system line opens the list once there is a message.
  */
 private fun ChatStore.State.savedModel(zone: TimeZone, now: Instant): Model {
-    val items = itemsOf(messages, selection, search?.current ?: original, zone, now.toLocalDateTime(zone).date, saved = true)
+    val items = itemsOf(messages, selection, search?.current ?: original, zone, now.toLocalDateTime(zone).date, ChatKind.Saved)
     return Model(
-        saved = true,
+        kind = ChatKind.Saved,
         peer = Peer(name = PeerName(nickname = null, code = ""), initial = "", colorIndex = null, verified = false,
             favorite = false, muted = false),
         reach = Reach.OutOfRange(lastSeen = null),
@@ -122,7 +125,7 @@ private fun itemsOf(
     match: MessageKey?,
     zone: TimeZone,
     today: LocalDate,
-    saved: Boolean = false,
+    kind: ChatKind,
 ): List<Item> {
     val items = ArrayList<Item>(messages.size + 4)
     var day: LocalDate? = null
@@ -133,7 +136,7 @@ private fun itemsOf(
             items += Item.Day(dayLabelOf(at.date, today))
         }
         val next = messages.getOrNull(index + 1)
-        if (saved) {
+        if (kind == ChatKind.Saved) {
             items += Item.Message(
                 key = message.key,
                 mine = true,

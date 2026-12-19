@@ -5,6 +5,7 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
@@ -58,7 +59,7 @@ internal class DefaultForwardComponent(
         val scope = coroutineScope()
         scope.launch { chats.chats().collect { list -> update { copy(chats = list) } } }
         scope.launch { saved.summary.collect { summary -> update { copy(saved = summary) } } }
-        scope.launch { chats.chat(source).collect { header -> update { copy(sourceCode = header?.peerCode?.ifEmpty { null }) } } }
+        scope.launch { chats.chat(source).collect { header -> update { copy(sourceCode = (header?.kind as? ChatKind.Private)?.peerCode?.ifEmpty { null }) } } }
         scope.launch { chats.messages(source).collect { list -> update { copy(messages = list) } } }
     }
 

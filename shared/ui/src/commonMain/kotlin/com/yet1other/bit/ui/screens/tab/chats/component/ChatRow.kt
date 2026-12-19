@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
@@ -253,7 +254,7 @@ private fun ChatRowBody(
         horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (row.saved) {
+        if (row.kind == ChatKind.Saved) {
             SavedAvatar(size = AvatarSize.Medium)
         } else {
             val radar = painterResource(Res.drawable.ic_radar)
@@ -295,7 +296,7 @@ private fun NameLine(row: ChatsComponent.Row) {
         )
     }
     val icons: @Composable () -> Unit = {
-        if (row.group) RowIcon(Res.drawable.ic_group)
+        if (row.kind is ChatKind.Group) RowIcon(Res.drawable.ic_group)
         if (row.muted) RowIcon(Res.drawable.ic_notifications_off)
     }
     val time: @Composable () -> Unit = {
@@ -442,14 +443,15 @@ private fun ChatsComponent.Reach.isOnMesh(): Boolean =
 
 /** Saved messages has no peer name: the row shows the localized "Saved messages". */
 @Composable
-internal fun ChatsComponent.Row.displayName(): String = if (saved) stringResource(Res.string.saved_title) else name
+internal fun ChatsComponent.Row.displayName(): String =
+    if (kind == ChatKind.Saved) stringResource(Res.string.saved_title) else name
 
 /** "Sam K., group, muted. Nearby. You: text, delivered. 14:20. 2 unread". */
 @Composable
 private fun chatRowLabel(row: ChatsComponent.Row, showUnread: Boolean): String {
     val name = buildList {
         add(row.displayName())
-        if (row.group) add(stringResource(Res.string.home_row_group))
+        if (row.kind is ChatKind.Group) add(stringResource(Res.string.home_row_group))
         if (row.muted) add(stringResource(Res.string.home_row_muted))
     }.joinToString(", ")
     val preview = row.preview

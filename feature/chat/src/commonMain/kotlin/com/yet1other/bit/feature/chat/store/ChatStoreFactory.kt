@@ -95,7 +95,7 @@ internal class ChatStoreFactory(
             if (keys.isEmpty()) return
             dispatch(ChatStore.Msg.SelectionCleared)
             if (state().replyTo in keys) dispatch(ChatStore.Msg.ReplyChanged(null))
-            scope.launch { chats.deleteMessages(keys, forEveryone) }
+            scope.launch { chats.deleteMessages(chat, keys, forEveryone) }
         }
 
         /**
@@ -112,7 +112,7 @@ internal class ChatStoreFactory(
                     return
                 }
             }
-            scope.launch { chats.setReactions(key, next) }
+            scope.launch { chats.setReactions(chat, key, next) }
         }
 
         /** The draft follows every change, so leaving the chat keeps it. */

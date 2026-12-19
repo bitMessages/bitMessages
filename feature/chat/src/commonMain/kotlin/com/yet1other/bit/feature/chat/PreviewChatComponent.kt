@@ -4,6 +4,7 @@ import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.MessageText
@@ -525,6 +526,7 @@ class PreviewChatComponent(
         val messages = entries.filterIsInstance<PreviewEntry.Message>()
         val selected = messages.filter { it.key in selection }
         return Model(
+            kind = ChatKind.Private(SAM.code),
             peer = Peer(name = SAM, initial = "S", colorIndex = 5, verified = true, favorite = true, muted = muted),
             reach = reach,
             transport = transport,

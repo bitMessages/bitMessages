@@ -11,6 +11,8 @@ import com.yet1other.bit.database.saved.NewSaved
 import com.yet1other.bit.database.saved.SavedDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.saved.SavedItem
@@ -68,7 +70,7 @@ class SavedMessagesRepositoryTest {
         assertNull(message.status)
         assertNull(message.replyTo)
         val header = chats.chat(id).first()!!
-        assertTrue(header.saved)
+        assertEquals(ChatKind.Saved, header.kind)
         assertFalse(header.nearby)
         chats.markRead(id)
         chats.setTyping(id, typing = true)
@@ -98,7 +100,7 @@ class SavedMessagesRepositoryTest {
         saved.save(listOf(SavedItem("one", from = null)))
         val key = chats.messages(saved.chat()).first().single().key
 
-        assertTrue(chats.deleteMessages(listOf(key), forEveryone = true))
+        assertEquals(DeleteMessagesResult.Committed(1), chats.deleteMessages(saved.chat(), listOf(key), forEveryone = true))
         assertTrue(chats.messages(saved.chat()).first().isEmpty())
     }
 

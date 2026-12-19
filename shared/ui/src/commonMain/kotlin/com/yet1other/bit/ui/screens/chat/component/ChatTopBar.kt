@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.feature.chat.ChatComponent.Peer
 import com.yet1other.bit.feature.chat.ChatComponent.Reach
 import com.yet1other.bit.feature.chat.ChatComponent.Selection
@@ -51,8 +52,9 @@ import org.jetbrains.compose.resources.stringResource
  * At large text the status line shrinks to the reach icon; at the largest the transport drops. Screen readers
  * hear the pill as one button: "Sam K., verified, favorite. Nearby. Fast transfer. End-to-end encrypted."
  * [moreMenu] is drawn in the Box that holds More, so a DropdownMenu there (ChatMenu) opens under the button.
- * While the peer is [typing], "typing…" stands in place of the reach text. In Saved messages ([saved], C16) the pill
- * is the bookmark avatar, "Saved messages" and "Only on this phone", and it opens nothing.
+ * While the peer is [typing], "typing…" stands in place of the reach text. In Saved messages ([kind] is
+ * [ChatKind.Saved], C16) the pill is the bookmark avatar, "Saved messages" and "Only on this phone", and it opens
+ * nothing.
  */
 @Composable
 internal fun ChatTopBar(
@@ -66,8 +68,9 @@ internal fun ChatTopBar(
     modifier: Modifier = Modifier,
     moreMenu: @Composable () -> Unit = {},
     typing: Boolean = false,
-    saved: Boolean = false,
+    kind: ChatKind = ChatKind.Private(peerCode = ""),
 ) {
+    val saved = kind == ChatKind.Saved
     val name = if (saved) stringResource(Res.string.saved_title) else peerNameText(peer.name)
     // The peer typing takes the reach text's place; the reach icon stays.
     val reachLine = if (typing) stringResource(Res.string.chat_typing) else reachText(reach)

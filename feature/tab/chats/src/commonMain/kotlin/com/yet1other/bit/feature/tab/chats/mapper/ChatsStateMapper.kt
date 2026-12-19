@@ -1,5 +1,6 @@
 package com.yet1other.bit.feature.tab.chats.mapper
 
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.device.BluetoothPermission
@@ -109,14 +110,13 @@ private fun SavedSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Ro
     name = "",
     initials = "",
     colorIndex = null,
-    group = false,
+    kind = ChatKind.Saved,
     reach = ChatsComponent.Reach.OnThisPhone,
     pinned = false,
     muted = false,
     unread = 0,
     preview = lastText?.let { ChatsComponent.Preview.Message(text = it, mine = true, sender = null, status = null) },
     time = lastActivity.toTime(zone, now),
-    saved = true,
 )
 
 internal fun ChatSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Row(
@@ -124,7 +124,7 @@ internal fun ChatSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Ro
     name = peerCode,
     initials = peerCode.take(1),
     colorIndex = peerColorIndex(peerCode),
-    group = false,
+    kind = ChatKind.Private(peerCode),
     reach = if (nearby) ChatsComponent.Reach.Nearby else ChatsComponent.Reach.OutOfRange,
     pinned = pinned,
     muted = muted,

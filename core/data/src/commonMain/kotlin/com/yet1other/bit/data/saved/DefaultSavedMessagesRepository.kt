@@ -11,6 +11,7 @@ import com.yet1other.bit.database.saved.SavedDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
@@ -37,7 +38,7 @@ internal class DefaultSavedMessagesRepository(
     private val settings: SettingDao,
     private val wall: WallClock,
     private val random: RandomBytes,
-) : SavedMessagesRepository, SavedRestore {
+) : SavedMessagesRepository, SavedRestore, SavedChat {
 
     override suspend fun chat(): ChatId = ChatId(saved.ensureChat(wall.nowEpochMs()))
 
@@ -73,21 +74,21 @@ internal class DefaultSavedMessagesRepository(
     override suspend fun setEraseOnWipe(erase: Boolean) =
         settings.put(EraseSavedOnWipe.KEY, if (erase) EraseSavedOnWipe.ON else EraseSavedOnWipe.OFF)
 
-    suspend fun isSaved(chat: ChatId): Boolean = saved.isSavedChat(chat.value)
+    override suspend fun isSaved(chat: ChatId): Boolean = saved.isSavedChat(chat.value)
 
-    fun header(chat: ChatId): ChatHeader = ChatHeader(chat, peerCode = "", nearby = false, saved = true)
+    override fun header(chat: ChatId): ChatHeader = ChatHeader(chat, kind = ChatKind.Saved, nearby = false)
 
-    fun messages(): Flow<List<ChatMessage>> = saved.messages().map { rows -> rows.map { it.toDomain() } }
+    override fun messages(): Flow<List<ChatMessage>> = saved.messages().map { rows -> rows.map { it.toDomain() } }
 
     /** A note to yourself: stored at once, never sent. */
-    suspend fun note(text: String): SendResult {
+    override suspend fun note(text: String): SendResult {
         val body = MessageText.normalize(text) ?: return SendResult.Invalid
         saved.insert(listOf(NewSaved(newId(), body, wall.nowEpochMs(), from = null)))
         return SendResult.Committed
     }
 
     /** How many of [keys] were Saved messages rows (now deleted). */
-    suspend fun delete(keys: List<MessageKey>): Int =
+    override suspend fun delete(keys: List<MessageKey>): Int =
         saved.delete(keys.mapNotNull { key -> runCatching { key.value.hexToBytes() }.getOrNull() })
 
     private fun newId(): ByteArray = random.next(ID_SIZE)

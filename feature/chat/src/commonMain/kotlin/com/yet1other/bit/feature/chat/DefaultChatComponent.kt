@@ -18,6 +18,7 @@ import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.feature.chat.ChatComponent.Dialog
@@ -165,7 +166,7 @@ internal class DefaultChatComponent(
     private fun selecting(): Boolean = store.state.selection.isNotEmpty()
 
     /** Saved messages (C16): no profile, reply, reactions or Delete for everyone. */
-    private fun saved(): Boolean = store.state.header?.saved == true
+    private fun isSaved(): Boolean = store.state.header?.kind == ChatKind.Saved
 
     private fun menu(config: MenuConfig, context: ComponentContext): Menu =
         when (config) {
@@ -269,7 +270,7 @@ internal class DefaultChatComponent(
         val messages = store.state.messages.filter { it.key in keys }
         if (messages.isEmpty()) return
         // Saved messages were never sent: there is nobody to delete them for.
-        val forEveryone = !saved() && messages.all { it.mine }
+        val forEveryone = !isSaved() && messages.all { it.mine }
         dialogNavigation.activate(DialogConfig.Delete(messages.map { it.key.value }, allMine = forEveryone))
     }
 
@@ -313,10 +314,10 @@ internal class DefaultChatComponent(
     override fun onBackClicked() = onOutput(Output.Back)
 
     override fun onTitleClicked() {
-        if (!saved()) onOutput(Output.OpenProfile(chat))
+        if (!isSaved()) onOutput(Output.OpenProfile(chat))
     }
 
-    override fun onMoreClicked() = menuNavigation.activate(MenuConfig.Chat(saved()))
+    override fun onMoreClicked() = menuNavigation.activate(MenuConfig.Chat(isSaved()))
 
     override fun onMessageClicked(key: MessageKey) {
         if (selecting()) {
@@ -331,7 +332,7 @@ internal class DefaultChatComponent(
                 time = clockOf(message.at, zone),
                 mine = message.mine,
                 reactions = message.reactions.mine,
-                saved = saved(),
+                saved = isSaved(),
             ),
         )
     }
@@ -340,7 +341,7 @@ internal class DefaultChatComponent(
     override fun onMessageLongPressed(key: MessageKey) = store.accept(ChatStore.Intent.ToggleSelection(key))
 
     override fun onMessageSwiped(key: MessageKey) {
-        if (!selecting() && !saved()) store.accept(ChatStore.Intent.StartReply(key))
+        if (!selecting() && !isSaved()) store.accept(ChatStore.Intent.StartReply(key))
     }
 
     /** [key] is the reply; its quote names the original. */
@@ -350,11 +351,11 @@ internal class DefaultChatComponent(
     }
 
     override fun onReactionClicked(key: MessageKey, emoji: String) {
-        if (!saved()) store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
+        if (!isSaved()) store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
     }
 
     override fun onMoreReactionsClicked(key: MessageKey) {
-        if (!selecting() && !saved()) sheetNavigation.activate(SheetConfig.Reactions(key.value))
+        if (!selecting() && !isSaved()) sheetNavigation.activate(SheetConfig.Reactions(key.value))
     }
 
     override fun onSendAgainClicked(key: MessageKey) = Unit

@@ -21,17 +21,18 @@ interface ChatRepository {
     suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey? = null): SendResult
 
     /**
-     * Replaces your reactions on [key] with [emoji] (empty removes them); committed when this returns, sent to the
-     * peer in the background. False when the message is gone or the set is not valid reactions.
+     * Replaces your reactions on [key] of [chat] with [emoji] (empty removes them); committed when this returns, sent
+     * to the peer in the background. [SetReactionsResult.NoSuchMessage] when the message is gone (or [chat] is Saved
+     * messages, whose messages carry no reactions), [SetReactionsResult.Invalid] when the set is not valid reactions.
      */
-    suspend fun setReactions(key: MessageKey, emoji: List<String>): Boolean
+    suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult
 
     /**
-     * Deletes messages of one chat; committed when this returns. [forEveryone]: your own messages only, also removed
-     * from the peer's phone when it is reached (a message that never left this phone is just not sent). False when
-     * [forEveryone] names a message that is not yours.
+     * Deletes messages of [chat]; committed when this returns. [forEveryone]: your own messages only, also removed
+     * from the peer's phone when it is reached (a message that never left this phone is just not sent).
+     * [DeleteMessagesResult.NotOwn] when [forEveryone] names a message that is not yours.
      */
-    suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean
+    suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult
 
     /**
      * The chat is on screen with its newest messages: its unread count goes to 0, and with read receipts on the peer
@@ -59,4 +60,28 @@ sealed interface SendResult {
     data object Committed : SendResult
     data object Invalid : SendResult
     data object NoSuchChat : SendResult
+}
+
+/**
+ * The outcome of [ChatRepository.setReactions], mirroring the messaging layer's reasons. [Committed] drops the
+ * messaging event id, as [SendResult.Committed] drops the sent message's id: the UI does not need it.
+ */
+sealed interface SetReactionsResult {
+    data object Committed : SetReactionsResult
+
+    /** The same set as stored: nothing sent. */
+    data object Unchanged : SetReactionsResult
+    data object NoSuchMessage : SetReactionsResult
+
+    /** Too many, a duplicate, or not an emoji (see [MessageReactions.MAX_PER_PERSON]). */
+    data object Invalid : SetReactionsResult
+}
+
+/** The outcome of [ChatRepository.deleteMessages], mirroring the messaging layer's reasons. */
+sealed interface DeleteMessagesResult {
+    /** [deleted] messages were removed from this phone (ids already gone are not counted). */
+    data class Committed(val deleted: Int) : DeleteMessagesResult
+
+    /** Delete for everyone named a message that is not this phone's own. */
+    data object NotOwn : DeleteMessagesResult
 }

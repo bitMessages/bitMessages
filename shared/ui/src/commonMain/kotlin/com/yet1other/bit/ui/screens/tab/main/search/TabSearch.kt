@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.feature.tab.main.search.PreviewSearchComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.resources.AppTheme
@@ -250,7 +251,7 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (hit.saved) {
+        if (hit.kind == ChatKind.Saved) {
             SavedAvatar(size = AvatarSize.Medium)
         } else {
             IdentityAvatar(
@@ -266,7 +267,7 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
         }
         Column(Modifier.weight(1f)) {
             Text(
-                text = if (hit.saved) {
+                text = if (hit.kind == ChatKind.Saved) {
                     AnnotatedString(stringResource(Res.string.saved_title))
                 } else {
                     hit.name.marked(hit.nameMatch, mark)
