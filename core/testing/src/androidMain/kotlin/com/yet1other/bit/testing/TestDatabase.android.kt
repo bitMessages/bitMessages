@@ -5,7 +5,14 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.database.driver.DriverResult
+import java.util.Properties
 
 actual fun inMemoryDatabaseDriverFactory(): DatabaseDriverFactory = DatabaseDriverFactory {
-    DriverResult.Ok(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { AppDatabase.Schema.synchronous().create(it) })
+    val properties = Properties().apply { put("foreign_keys", "true") }
+    DriverResult.Ok(
+        // Match production drivers (Android, native): foreign keys are off unless enabled per connection.
+        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, properties).also { driver ->
+            AppDatabase.Schema.synchronous().create(driver)
+        },
+    )
 }

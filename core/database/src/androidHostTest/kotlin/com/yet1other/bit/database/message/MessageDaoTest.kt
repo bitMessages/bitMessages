@@ -35,6 +35,12 @@ class MessageDaoTest {
 
     private fun id(n: Int) = ByteArray(16) { n.toByte() }
 
+    private suspend fun DefaultMessageDao.insertIncoming(message: NewIncoming) =
+        insertIncoming(message) { prev -> maxOf(minOf(message.sentAtMs, message.receivedAtMs), prev ?: Long.MIN_VALUE) }
+
+    private suspend fun DefaultMessageDao.setOwnReactions(set: OwnReactions, encode: (Long) -> ByteArray) =
+        setOwnReactions(set, { last -> maxOf(set.nowMs, (last ?: 0) + 1) }, encode)
+
     @Test
     fun aPeerHasOnePrivateChat() = runTest {
         val (chats, _) = daos()
@@ -182,7 +188,7 @@ class MessageDaoTest {
 
         val replyTo = old.executeQuery(
             null,
-            "SELECT body, reply_to FROM message",
+            "SELECT body, reply_to FROM private_message",
             { cursor ->
                 cursor.next()
                 app.cash.sqldelight.db.QueryResult.Value(cursor.getString(0) to cursor.getBytes(1))

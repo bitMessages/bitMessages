@@ -29,7 +29,16 @@ interface SavedMessagesRepository {
     suspend fun setEraseOnWipe(erase: Boolean)
 }
 
-data class SavedSummary(val id: ChatId, val lastText: String?, val lastActivity: Instant)
+data class SavedSummary(
+    val id: ChatId,
+    val lastText: String?,
+    val lastActivity: Instant,
+    /** The C2 flags, as on a private chat: pin, archive and mute work for Saved messages too. */
+    val pinned: Boolean = false,
+    /** On the Archived page, not in Chats; still found by search. */
+    val archived: Boolean = false,
+    val muted: Boolean = false,
+)
 
 /** One message to keep: its text and, for someone else's message, the author's label ("3F2A"). */
 data class SavedItem(val text: String, val from: String?)

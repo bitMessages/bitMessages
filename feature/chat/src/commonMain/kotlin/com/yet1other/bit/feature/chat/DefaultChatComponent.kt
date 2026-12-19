@@ -165,7 +165,9 @@ internal class DefaultChatComponent(
 
     private fun selecting(): Boolean = store.state.selection.isNotEmpty()
 
-    /** Saved messages (C16): no profile, reply, reactions or Delete for everyone. */
+    private fun capabilities(): ChatKind.Capabilities =
+        (store.state.header?.kind ?: ChatKind.Private("")).capabilities
+
     private fun isSaved(): Boolean = store.state.header?.kind == ChatKind.Saved
 
     private fun menu(config: MenuConfig, context: ComponentContext): Menu =
@@ -269,8 +271,8 @@ internal class DefaultChatComponent(
     private fun openDelete(keys: Collection<MessageKey>) {
         val messages = store.state.messages.filter { it.key in keys }
         if (messages.isEmpty()) return
-        // Saved messages were never sent: there is nobody to delete them for.
-        val forEveryone = !isSaved() && messages.all { it.mine }
+        // Only kinds with a wire delete path (and all selected messages own) offer Delete for everyone.
+        val forEveryone = capabilities().canDeleteForEveryone && messages.all { it.mine }
         dialogNavigation.activate(DialogConfig.Delete(messages.map { it.key.value }, allMine = forEveryone))
     }
 
@@ -314,7 +316,7 @@ internal class DefaultChatComponent(
     override fun onBackClicked() = onOutput(Output.Back)
 
     override fun onTitleClicked() {
-        if (!isSaved()) onOutput(Output.OpenProfile(chat))
+        if (store.state.header?.kind is ChatKind.Private) onOutput(Output.OpenProfile(chat))
     }
 
     override fun onMoreClicked() = menuNavigation.activate(MenuConfig.Chat(isSaved()))
@@ -341,7 +343,7 @@ internal class DefaultChatComponent(
     override fun onMessageLongPressed(key: MessageKey) = store.accept(ChatStore.Intent.ToggleSelection(key))
 
     override fun onMessageSwiped(key: MessageKey) {
-        if (!selecting() && !isSaved()) store.accept(ChatStore.Intent.StartReply(key))
+        if (!selecting() && capabilities().canReply) store.accept(ChatStore.Intent.StartReply(key))
     }
 
     /** [key] is the reply; its quote names the original. */
@@ -351,11 +353,11 @@ internal class DefaultChatComponent(
     }
 
     override fun onReactionClicked(key: MessageKey, emoji: String) {
-        if (!isSaved()) store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
+        if (capabilities().canReact) store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
     }
 
     override fun onMoreReactionsClicked(key: MessageKey) {
-        if (!selecting() && !isSaved()) sheetNavigation.activate(SheetConfig.Reactions(key.value))
+        if (!selecting() && capabilities().canReact) sheetNavigation.activate(SheetConfig.Reactions(key.value))
     }
 
     override fun onSendAgainClicked(key: MessageKey) = Unit

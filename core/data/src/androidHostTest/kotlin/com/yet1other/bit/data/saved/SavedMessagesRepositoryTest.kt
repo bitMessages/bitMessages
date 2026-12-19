@@ -4,11 +4,13 @@ import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.chat.DefaultChatRepository
 import com.yet1other.bit.database.SavedMessages
+import com.yet1other.bit.database.SavedReactionsOfChat
 import com.yet1other.bit.database.SavedSummary
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.saved.NewSaved
 import com.yet1other.bit.database.saved.SavedDao
+import com.yet1other.bit.database.saved.SavedReactionsResult
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
@@ -128,7 +130,7 @@ private class FakeSavedDao : SavedDao {
     }
 
     override fun summary(): Flow<SavedSummary?> = rows.map { list ->
-        if (!made) null else SavedSummary(chatId, 0, list.lastOrNull()?.body, list.lastOrNull()?.sort_key)
+        if (!made) null else SavedSummary(chatId, 0, list.lastOrNull()?.body, list.lastOrNull()?.sort_key, 0, 0, 0)
     }
 
     override fun messages(): Flow<List<SavedMessages>> = rows
@@ -138,7 +140,7 @@ private class FakeSavedDao : SavedDao {
     override suspend fun insert(rows: List<NewSaved>) {
         made = true
         this.rows.value += rows.mapIndexed { i, row ->
-            SavedMessages(row.messageId, row.body, row.atMs + this.rows.value.size + i, row.from)
+            SavedMessages(row.messageId, row.body, row.atMs + this.rows.value.size + i, row.from, row.replyTo, null, false)
         }
     }
 
@@ -149,4 +151,9 @@ private class FakeSavedDao : SavedDao {
         rows.value = rows.value.filterNot { row -> messageIds.any { it.contentEquals(row.message_id) } }
         return before - rows.value.size
     }
+
+    override fun reactions(): Flow<List<SavedReactionsOfChat>> = MutableStateFlow(emptyList())
+
+    override suspend fun setReactions(target: ByteArray, emoji: List<String>, eventId: ByteArray, version: Long): SavedReactionsResult =
+        SavedReactionsResult.Committed
 }

@@ -837,10 +837,10 @@ class ChatComponentTest {
         val model = chat.model.value
         assertEquals(ChatKind.Saved, model.kind)
         assertTrue(model.composer.note, "Note to yourself")
-        assertFalse(model.canReply)
+        assertTrue(model.canReply, "Saved messages supports local reply via ChatKind.capabilities")
         assertEquals(ChatComponent.SystemEvent.OnlyOnThisPhone, (model.items.first() as ChatComponent.Item.System).event)
         val messages = model.items.filterIsInstance<ChatComponent.Item.Message>()
-        assertTrue(messages.all { it.mine && it.status == null && it.reactions == null }, "a note has no status or reactions")
+        assertTrue(messages.all { it.status == null }, "a note has no delivery status")
 
         chat.onTitleClicked()
         assertEquals(emptyList(), outputs, "Saved messages has no profile")
@@ -853,6 +853,7 @@ class ChatComponentTest {
         val menu = chat.messageMenu().model.value
         assertEquals(
             listOf(
+                MessageMenuComponent.MessageAction.Reply,
                 MessageMenuComponent.MessageAction.Copy,
                 MessageMenuComponent.MessageAction.Forward,
                 MessageMenuComponent.MessageAction.Select,
@@ -860,8 +861,8 @@ class ChatComponentTest {
             ),
             menu.actions,
         )
-        assertEquals(emptyList(), menu.reactions)
-        assertFalse(menu.moreReactions)
+        assertTrue(menu.reactions.isNotEmpty(), "Saved messages supports local reactions")
+        assertTrue(menu.moreReactions)
 
         chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Delete)
         val dialog = chat.deleteDialog()

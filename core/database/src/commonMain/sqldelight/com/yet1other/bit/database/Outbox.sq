@@ -35,7 +35,7 @@ SELECT recipient, payload FROM outbox WHERE message_id = ? AND payload IS NOT NU
 -- status is null for an event entry (no message row).
 openEntries:
 SELECT o.message_id, o.recipient, o.state, o.attempts, m.status
-FROM outbox o LEFT JOIN message m ON m.message_id = o.message_id
+FROM outbox o LEFT JOIN private_message m ON m.message_id = o.message_id
 WHERE o.state IN ('PENDING', 'IN_FLIGHT') ORDER BY o.outbox_id;
 
 markInFlight:

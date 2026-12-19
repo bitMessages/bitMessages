@@ -61,17 +61,17 @@ UPDATE chat SET user_wrote = 1 WHERE chat_id = ? AND kind = 'PRIVATE' AND user_w
 peersUserWroteTo:
 SELECT peer_id FROM chat WHERE kind = 'PRIVATE' AND user_wrote = 1 AND peer_id IS NOT NULL;
 
--- C2 pin, archive and mute: private chats only (Saved messages and the Live row have none). An archived chat is
--- never pinned, so pinning one does nothing; archiving unpins.
+-- C2 pin, archive and mute (schema 8: every kind, gated by ChatKind.capabilities in the domain, not by the
+-- database). An archived chat is never pinned, so pinning one does nothing; archiving unpins.
 setPinned:
-UPDATE chat SET pinned = :on WHERE chat_id IN :ids AND kind = 'PRIVATE' AND (archived = 0 OR :on = 0);
+UPDATE chat SET pinned = :on WHERE chat_id IN :ids AND (archived = 0 OR :on = 0);
 
 setArchived:
 UPDATE chat SET archived = :on, pinned = CASE WHEN :on = 1 THEN 0 ELSE pinned END
-WHERE chat_id IN :ids AND kind = 'PRIVATE';
+WHERE chat_id IN :ids;
 
 setMuted:
-UPDATE chat SET muted = :on WHERE chat_id IN :ids AND kind = 'PRIVATE';
+UPDATE chat SET muted = :on WHERE chat_id IN :ids;
 
 -- A new message from the peer brings an archived chat back to Chats, unless it is muted.
 unarchiveForPeerMessage:
@@ -89,11 +89,11 @@ UPDATE chat SET unread = 0 WHERE chat_id = ? AND unread <> 0;
 lowerUnreadForRemoved:
 UPDATE chat SET unread = unread - 1
 WHERE kind = 'PRIVATE'
-  AND chat_id = (SELECT chat_id FROM message WHERE message_id = :message_id AND sender IS NOT NULL)
+  AND chat_id = (SELECT chat_id FROM private_message WHERE message_id = :message_id AND sender IS NOT NULL)
   AND unread > (
-      SELECT count(*) FROM message m
+      SELECT count(*) FROM private_message m
       WHERE m.chat_id = chat.chat_id AND m.sender IS NOT NULL
-        AND m.rowid > (SELECT rowid FROM message WHERE message_id = :message_id)
+        AND m.rowid > (SELECT rowid FROM private_message WHERE message_id = :message_id)
   );
 
 -- Sending in an archived chat brings it back, muted or not.
@@ -111,15 +111,15 @@ chatSummaries:
 SELECT c.chat_id, c.peer_id, c.last_activity, c.pinned, c.archived, c.muted, c.unread,
        m.body AS last_body, m.sender IS NULL AS last_mine, m.status AS last_status, m.sort_key AS last_at
 FROM chat c
-LEFT JOIN message m ON m.message_id = (
-    SELECT message_id FROM message WHERE chat_id = c.chat_id ORDER BY sort_key DESC, sender_seq DESC, message_id DESC LIMIT 1
+LEFT JOIN private_message m ON m.message_id = (
+    SELECT message_id FROM private_message WHERE chat_id = c.chat_id ORDER BY sort_key DESC, sender_seq DESC, message_id DESC LIMIT 1
 )
 WHERE c.kind = 'PRIVATE'
 ORDER BY c.last_activity DESC, c.chat_id DESC;
 
 -- The newest message from the chat's peer, in display order: the read mark once the chat is on screen.
 newestFromPeer:
-SELECT m.message_id FROM message m JOIN chat c ON c.chat_id = m.chat_id
+SELECT m.message_id FROM private_message m JOIN chat c ON c.chat_id = m.chat_id
 WHERE m.chat_id = ? AND m.sender = c.peer_id
 ORDER BY m.sort_key DESC, m.sender_seq DESC, m.message_id DESC LIMIT 1;
 

@@ -434,7 +434,7 @@ class InboxTest {
     fun aMarkWhoseMessageIsGoneIsNoLongerOwed() = runTest {
         val f = received()
         givenUpRead(f)
-        f.driver.execute(null, "DELETE FROM message", 0)
+        f.driver.execute(null, "DELETE FROM private_message", 0)
         f.session.epoch = 2
         f.inbox.sessionEstablished(peer, epoch = 2)
         runCurrent()

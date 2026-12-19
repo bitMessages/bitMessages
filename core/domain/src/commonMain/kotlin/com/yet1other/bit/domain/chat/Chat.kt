@@ -47,10 +47,58 @@ data class LastMessage(
  * later stage; until then the code is the peer's identity label, as it already was on [ChatHeader] and
  * [ChatSummary]); [Group] carries its chat id, which is the group's id today; [Saved] and [Live] are singletons
  * because they have no peer or group of their own (Saved messages, C16, ADR-052, has no peer and is never nearby;
- * its messages are never sent and carry no status, reply or reactions). [Live] has no header or row yet (the Live
- * area is its own component); it is here so a Live chat is never encoded as a private chat with an empty code.
+ * its messages are never sent). [Live] has no header or row yet (the Live area is its own component); it is here so
+ * a Live chat is never encoded as a private chat with an empty code.
+ *
+ * [capabilities] is the one place that says which chat features a kind supports. Stores, mappers and UI read it
+ * instead of branching on the kind (or on `saved == true`): a new feature is added once against
+ * [ChatRepository] plus these capabilities, and a kind-specific implementation lives only in the `:core:data` /
+ * `:core:messaging` adapters, never in a feature or the UI. Pin, archive and mute are local chat flags and work for
+ * every kind; wire features are `false` where no wire path exists (Saved messages have nobody to tell; the Live
+ * area has no typing, read receipts or reactions over the mesh). [Group] mirrors [Private]: no group storage or
+ * stack exists yet, and its capabilities declare the intended full set, so a future group implementation turns
+ * features on in its adapters without touching feature or UI code.
  */
 sealed interface ChatKind {
+
+    val capabilities: Capabilities
+        get() = when (this) {
+            is Private -> Capabilities(
+                canPin = true, canArchive = true, canMute = true, canReply = true, canReact = true,
+                canDeleteForEveryone = true, canTyping = true, canReadReceipts = true, canForward = true,
+            )
+            // Notes on this phone only: reply and your own reactions are local (no wire, no peer set); there is
+            // nobody to delete for, type to or send a read receipt to.
+            Saved -> Capabilities(
+                canPin = true, canArchive = true, canMute = true, canReply = true, canReact = true,
+                canDeleteForEveryone = false, canTyping = false, canReadReceipts = false, canForward = true,
+            )
+            // Broadcasts carry a reply_to the stack stores and sends, but there are no typing, read or reaction
+            // packets on the Live wire, and nothing is deleted for everyone there.
+            Live -> Capabilities(
+                canPin = true, canArchive = true, canMute = true, canReply = true, canReact = false,
+                canDeleteForEveryone = false, canTyping = false, canReadReceipts = false, canForward = true,
+            )
+            is Group -> Capabilities(
+                canPin = true, canArchive = true, canMute = true, canReply = true, canReact = true,
+                canDeleteForEveryone = true, canTyping = true, canReadReceipts = true, canForward = true,
+            )
+        }
+
+    /** Which chat features this kind supports; see [capabilities]. */
+    data class Capabilities(
+        val canPin: Boolean,
+        val canArchive: Boolean,
+        val canMute: Boolean,
+        val canReply: Boolean,
+        val canReact: Boolean,
+        /** Delete also removes the message from the peer's phone (needs a peer and a wire path). */
+        val canDeleteForEveryone: Boolean,
+        val canTyping: Boolean,
+        val canReadReceipts: Boolean,
+        val canForward: Boolean,
+    )
+
     data class Private(val peerCode: String) : ChatKind
     data object Saved : ChatKind
     data object Live : ChatKind

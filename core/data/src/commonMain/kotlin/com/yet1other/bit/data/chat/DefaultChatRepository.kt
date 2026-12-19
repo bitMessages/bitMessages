@@ -103,9 +103,9 @@ internal class DefaultChatRepository(
         )
     }
 
-    /** Saved messages carry no reactions: their rows are not in the messaging table, so there is no such message there. */
+    /** Saved messages keep local own reactions only (no wire); private chats go to messaging. */
     override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): DomainSetReactionsResult {
-        if (saved.isSaved(chat)) return DomainSetReactionsResult.NoSuchMessage
+        if (saved.isSaved(chat)) return saved.setReactions(key, emoji)
         val id = key.toMessageId() ?: return DomainSetReactionsResult.NoSuchMessage
         return when (messaging.setReactions(id, emoji)) {
             is SetReactionsResult.Committed -> DomainSetReactionsResult.Committed
@@ -138,16 +138,16 @@ internal class DefaultChatRepository(
         messaging.setTyping(chat.value, typing && settings.typingIndicator.first())
     }
 
-    // Saved messages and the Live row take no flags: the queries change private chats only.
+    // Pin, archive and mute work for every chat kind (gated by ChatKind.capabilities in the domain).
     override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = this.chats.setPinned(chats.map { it.value }, on)
 
     override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = this.chats.setArchived(chats.map { it.value }, on)
 
     override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = this.chats.setMuted(chats.map { it.value }, on)
 
-    /** In Saved messages the text is a note: stored at once with no reply, never sent. */
+    /** In Saved messages the text is a note (with optional local reply): stored at once, never sent. */
     override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
-        if (saved.isSaved(chat)) return saved.note(text)
+        if (saved.isSaved(chat)) return saved.note(text, replyTo)
         return when (messaging.sendText(chat.value, text, replyTo?.toMessageId())) {
             is SendTextResult.Committed -> SendResult.Committed
             SendTextResult.Invalid -> SendResult.Invalid

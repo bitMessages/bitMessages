@@ -1,6 +1,8 @@
--- The Live area (C5, ADR-011): public, signed broadcasts and the area's system lines, in the `message` table under
--- the one chat of kind LIVE (Chat.sq). kind TEXT: a message, body = its text. kind SYSTEM: body JOINED (sender =
--- who joined) or LEFT (you left the area, no sender). Never in the Outbox. Retention: §6.4, "Live area history".
+-- The Live area (C5, ADR-011): public, signed broadcasts and the area's system lines, in `live_message` (schema
+-- 8) under the one chat of kind LIVE (Chat.sq). kind TEXT: a message, body = its text. kind SYSTEM: body JOINED
+-- (sender = who joined) or LEFT (you left the area, no sender). sender is the author's fingerprint (16 B, never a
+-- peer_id: never join it to peer), or NULL for your own rows and LEFT; sender_name is the nickname of their signed
+-- ANNOUNCE when the row was written. Never in the Outbox. Retention: §6.4, "Live area history".
 
 -- Every Live message id this phone has seen, kept for LiveRetention.SEEN_MS whatever the history setting: the mesh
 -- accepts timestamps within ±15 min, so a replay can come up to 30 min after the first copy, also after the history
@@ -21,25 +23,42 @@ SELECT count(*) FROM live_seen WHERE message_id = ?;
 forgetSeenBefore:
 DELETE FROM live_seen WHERE seen_at < ?;
 
+CREATE TABLE live_message (
+    message_id BLOB NOT NULL PRIMARY KEY,
+    chat_id INTEGER NOT NULL REFERENCES chat(chat_id) ON DELETE CASCADE,
+    sender BLOB,
+    sent_at INTEGER NOT NULL,
+    received_at INTEGER,
+    sort_key INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    body TEXT NOT NULL,
+    status TEXT NOT NULL,
+    reply_to BLOB,
+    sender_name TEXT,
+    CHECK (kind IN ('TEXT', 'SYSTEM')),
+    CHECK (status IN ('SENT', 'RECEIVED')),
+    CHECK (sender IS NULL OR length(sender) = 16)
+);
+
+CREATE INDEX live_message_chat_sort ON live_message(chat_id, sort_key);
+
 -- message_id is the LIVE_MESSAGE messageId (16 B) or a random id for a system line.
 insertEntry:
-INSERT OR IGNORE INTO message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, kind, body, status,
-                              delivered_at, hops, reply_to, sender_name)
-SELECT ?, chat_id, ?, 0, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ? FROM chat WHERE kind = 'LIVE';
+INSERT OR IGNORE INTO live_message(message_id, chat_id, sender, sent_at, received_at, sort_key, kind, body, status, reply_to, sender_name)
+SELECT ?, chat_id, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM chat WHERE kind = 'LIVE';
 
 countEntry:
-SELECT count(*) FROM message WHERE message_id = ?;
+SELECT count(*) FROM live_message WHERE message_id = ?;
 
 -- Oldest first; ties by id (a burst in one millisecond keeps a stable order).
 liveEntries:
 SELECT m.message_id, m.sender, m.sender_name, m.kind, m.body, m.reply_to, m.sort_key
-FROM message m JOIN chat c ON c.chat_id = m.chat_id
-WHERE c.kind = 'LIVE'
+FROM live_message m
 ORDER BY m.sort_key, m.message_id;
 
 -- The 1-day rule: everything that sorts before the cut.
 deleteBefore:
-DELETE FROM message WHERE sort_key < ? AND chat_id IN (SELECT chat_id FROM chat WHERE kind = 'LIVE');
+DELETE FROM live_message WHERE sort_key < ?;
 
 deleteAll:
-DELETE FROM message WHERE chat_id IN (SELECT chat_id FROM chat WHERE kind = 'LIVE');
+DELETE FROM live_message;

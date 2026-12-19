@@ -17,7 +17,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
-/** Status values in the `message` table (architecture §4.3, M1 states). */
+/** Status values in the `private_message` table (architecture §4.3, M1 states). */
 object MessageStatus {
     const val QUEUED = "QUEUED"
     const val SENDING = "SENDING"
@@ -161,10 +161,12 @@ interface MessageDao {
 
     /**
      * The message and its pending ack, atomically; an archived chat that is not muted comes back to Chats in the same
-     * transaction. Returns false for a duplicate (same message id): nothing is inserted except the ack it is owed
-     * again, and an archived chat stays archived.
+     * transaction. [sortKey] computes the row's display sort key from the previous max sort key of the same sender
+     * before [NewIncoming.senderSeq] (null when none) inside the transaction, keeping read-modify-write atomic while
+     * leaving the ordering rule (§6.3) to the caller in `:core:messaging`. Returns false for a duplicate (same
+     * message id): nothing is inserted except the ack it is owed again, and an archived chat stays archived.
      */
-    suspend fun insertIncoming(message: NewIncoming): Boolean
+    suspend fun insertIncoming(message: NewIncoming, sortKey: (previousMax: Long?) -> Long): Boolean
 
     /** When [sender]'s incoming message [messageId] arrived; null when the row is gone, has no time, or is not from [sender]. */
     suspend fun receivedAt(sender: ByteArray, messageId: ByteArray): Long?
@@ -198,10 +200,16 @@ interface MessageDao {
     fun reactions(chatId: Long): Flow<List<ReactionsOfChat>>
 
     /**
-     * Replaces this phone's reactions on [OwnReactions.target] and queues their event, atomically. The version is
-     * max(now, last + 1), so it grows even when the wall clock steps back. [encode] builds the payload from it.
+     * Replaces this phone's reactions on [OwnReactions.target] and queues their event, atomically. [nextVersion]
+     * computes the new version from the stored set's version (null when none) inside the transaction, keeping
+     * read-modify-write atomic while leaving the version policy to the caller in `:core:messaging`. [encode] builds
+     * the payload from that version.
      */
-    suspend fun setOwnReactions(set: OwnReactions, encode: (version: Long) -> ByteArray): OwnReactionsResult
+    suspend fun setOwnReactions(
+        set: OwnReactions,
+        nextVersion: (lastVersion: Long?) -> Long,
+        encode: (version: Long) -> ByteArray,
+    ): OwnReactionsResult
 
     /**
      * A peer's set, atomically with the ack it is owed ([oweAck]: always, so a resend stops even when the set is
@@ -295,16 +303,15 @@ internal class DefaultMessageDao(
         }
     }
 
-    override suspend fun insertIncoming(message: NewIncoming): Boolean = withContext(dispatchers.io) {
+    override suspend fun insertIncoming(message: NewIncoming, sortKey: (previousMax: Long?) -> Long): Boolean = withContext(dispatchers.io) {
         database.transactionWithResult {
             outbox.insertPendingAck(message.messageId, message.sender, message.receivedAtMs)
-            if (messages.countById(message.messageId).awaitAsOne() > 0) return@transactionWithResult false
+            if (messages.countById(message.messageId, message.messageId, message.messageId).awaitAsOne() > 0) return@transactionWithResult false
             // Deleted by its sender before it got here, or deleted here and resent: acked, not shown.
             if (deleted.countTombstones(message.messageId, message.sender).awaitAsOne() > 0) return@transactionWithResult false
-            // §6.3: min(sent_at, received_at), never before an earlier message of the same sender.
             val previous = messages.maxSortKeyBefore(message.chatId, message.sender, message.senderSeq)
-                .awaitAsOneOrNull()?.max_key ?: Long.MIN_VALUE
-            val sortKey = maxOf(minOf(message.sentAtMs, message.receivedAtMs), previous)
+                .awaitAsOneOrNull()?.max_key
+            val key = sortKey(previous)
             messages.insertIncoming(
                 message_id = message.messageId,
                 chat_id = message.chatId,
@@ -312,12 +319,12 @@ internal class DefaultMessageDao(
                 sender_seq = message.senderSeq,
                 sent_at = message.sentAtMs,
                 received_at = message.receivedAtMs,
-                sort_key = sortKey,
+                sort_key = key,
                 body = message.body,
                 hops = message.hops.toLong(),
                 reply_to = message.replyTo,
             )
-            database.chatQueries.touchChat(sortKey, message.chatId)
+            database.chatQueries.touchChat(key, message.chatId)
             // A new message from the peer, not a duplicate (returned above): back to Chats unless muted.
             database.chatQueries.unarchiveForPeerMessage(message.chatId)
             database.chatQueries.addUnread(message.chatId)
@@ -384,7 +391,11 @@ internal class DefaultMessageDao(
     override fun reactions(chatId: Long): Flow<List<ReactionsOfChat>> =
         reactions.reactionsOfChat(chatId).asFlow().mapToList(dispatchers.io)
 
-    override suspend fun setOwnReactions(set: OwnReactions, encode: (version: Long) -> ByteArray): OwnReactionsResult =
+    override suspend fun setOwnReactions(
+        set: OwnReactions,
+        nextVersion: (lastVersion: Long?) -> Long,
+        encode: (version: Long) -> ByteArray,
+    ): OwnReactionsResult =
         withContext(dispatchers.io) {
             database.transactionWithResult {
                 val recipient = reactions.peerOfMessage(set.target).awaitAsOneOrNull()?.peer_id
@@ -394,7 +405,7 @@ internal class DefaultMessageDao(
                     return@transactionWithResult OwnReactionsResult.Unchanged
                 }
                 if (last == null && set.emoji.isEmpty()) return@transactionWithResult OwnReactionsResult.Unchanged
-                val version = maxOf(set.nowMs, (last?.version ?: 0) + 1)
+                val version = nextVersion(last?.version)
                 val replaced = last?.event_id?.takeIf { outbox.stateOf(it).awaitAsOneOrNull() != "DONE" }
                 if (replaced != null) outbox.markDone(replaced)
                 write(set.target, OWN, set.emoji, version, set.eventId)
@@ -410,7 +421,7 @@ internal class DefaultMessageDao(
                 if (set.reactor.isEmpty()) return@transactionWithResult PeerReactionsResult.Ignored
                 if (reactions.countInPrivateChat(set.target, set.reactor).awaitAsOne() == 0L) {
                     // Any chat's message, a Live row too: it is here, so there is nothing to wait for.
-                    val here = messages.countById(set.target).awaitAsOne() > 0
+                    val here = messages.countById(set.target, set.target, set.target).awaitAsOne() > 0
                     val deletedHere = deleted.countTombstones(set.target, set.reactor).awaitAsOne() > 0
                     return@transactionWithResult if (here || deletedHere) PeerReactionsResult.Ignored else PeerReactionsResult.NoMessage
                 }
@@ -460,7 +471,7 @@ internal class DefaultMessageDao(
                 val row = messages.messageForDelete(target).awaitAsOneOrNull()
                 if (row == null) {
                     // A Live row's id: not a private message, nothing to delete or remember.
-                    if (messages.countById(target).awaitAsOne() > 0) continue
+                    if (messages.countById(target, target, target).awaitAsOne() > 0) continue
                     // Not here (yet): remembered so a copy still on its way is not shown, within the sender's cap.
                     if (deleted.countTombstonesOf(delete.sender).awaitAsOne() < MAX_TOMBSTONES_PER_SENDER) {
                         deleted.insertTombstone(target, delete.sender, delete.receivedAtMs)

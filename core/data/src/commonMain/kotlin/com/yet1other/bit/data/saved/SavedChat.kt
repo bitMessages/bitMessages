@@ -5,6 +5,7 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -22,8 +23,11 @@ internal interface SavedChat {
 
     fun messages(): Flow<List<ChatMessage>>
 
-    /** A note to yourself: stored at once, never sent. */
-    suspend fun note(text: String): SendResult
+    /** A note to yourself: stored at once, never sent. [replyTo] quotes another Saved row, if any. */
+    suspend fun note(text: String, replyTo: MessageKey? = null): SendResult
+
+    /** Replaces this phone's local reactions on a Saved row. Never queued or sent. */
+    suspend fun setReactions(key: MessageKey, emoji: List<String>): SetReactionsResult
 
     /** How many of [keys] were Saved messages rows (now deleted). */
     suspend fun delete(keys: List<MessageKey>): Int

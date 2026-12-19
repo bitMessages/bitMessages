@@ -24,7 +24,7 @@ class SavedDaoTest {
         AppDatabase.Schema.synchronous().create(it)
     }
     private val database = AppDatabase(driver)
-    private val nino = ByteArray(16) { 0x4E }
+    private val nino = ByteArray(8) { 0x4E }
 
     private fun TestScope.dispatchers() = AppDispatchers(io = StandardTestDispatcher(testScheduler))
 
@@ -54,7 +54,7 @@ class SavedDaoTest {
 
         val rows = saved.messages().first()
         assertEquals(listOf("first", "second", "third"), rows.map { it.body })
-        assertEquals(listOf("3F2A", null, null), rows.map { it.sender_name })
+        assertEquals(listOf("3F2A", null, null), rows.map { it.forwarded_from })
         assertEquals("third", saved.summary().first()?.last_body)
     }
 
@@ -106,6 +106,6 @@ class SavedDaoTest {
         assertTrue(saved.messages().first().isEmpty())
         assertEquals(1, live.entries().first().size)
         assertFalse(saved.isSavedChat(-1))
-        assertNotEquals(0L, database.messageQueries.countById(id(2)).awaitAsOne())
+        assertNotEquals(0L, database.messageQueries.countById(id(2), id(2), id(2)).awaitAsOne())
     }
 }

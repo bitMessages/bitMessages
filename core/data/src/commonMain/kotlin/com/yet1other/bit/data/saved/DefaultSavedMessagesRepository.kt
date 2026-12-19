@@ -8,19 +8,25 @@ import com.yet1other.bit.database.SavedMessages
 import com.yet1other.bit.database.saved.EraseSavedOnWipe
 import com.yet1other.bit.database.saved.NewSaved
 import com.yet1other.bit.database.saved.SavedDao
+import com.yet1other.bit.database.saved.SavedReactionsResult
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.chat.QuotedMessage
+import com.yet1other.bit.domain.chat.ReactionEmoji
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.emitAll
@@ -50,6 +56,9 @@ internal class DefaultSavedMessagesRepository(
                     id = ChatId(row.chat_id),
                     lastText = row.last_body,
                     lastActivity = Instant.fromEpochMilliseconds(row.last_at ?: row.last_activity),
+                    pinned = row.pinned == 1L,
+                    archived = row.archived == 1L,
+                    muted = row.muted == 1L,
                 )
             },
         )
@@ -78,13 +87,37 @@ internal class DefaultSavedMessagesRepository(
 
     override fun header(chat: ChatId): ChatHeader = ChatHeader(chat, kind = ChatKind.Saved, nearby = false)
 
-    override fun messages(): Flow<List<ChatMessage>> = saved.messages().map { rows -> rows.map { it.toDomain() } }
+    override fun messages(): Flow<List<ChatMessage>> =
+        combine(saved.messages(), saved.reactions()) { rows, reactions ->
+            val byMessage = reactions.groupBy({ it.message_id.toHex() }, { it.emoji })
+            rows.map { row ->
+                val message = row.toDomain()
+                byMessage[message.key.value]?.let { mine ->
+                    message.copy(reactions = MessageReactions(peer = emptyList(), mine = mine, pending = emptySet()))
+                } ?: message
+            }
+        }
 
-    /** A note to yourself: stored at once, never sent. */
-    override suspend fun note(text: String): SendResult {
+    /** A note to yourself: stored at once, never sent. [replyTo] quotes another Saved row, if any. */
+    override suspend fun note(text: String, replyTo: MessageKey?): SendResult {
         val body = MessageText.normalize(text) ?: return SendResult.Invalid
-        saved.insert(listOf(NewSaved(newId(), body, wall.nowEpochMs(), from = null)))
+        val replyId = replyTo?.value?.let { runCatching { it.hexToBytes() }.getOrNull()?.takeIf { b -> b.size == ID_SIZE } }
+        saved.insert(listOf(NewSaved(newId(), body, wall.nowEpochMs(), from = null, replyTo = replyId)))
         return SendResult.Committed
+    }
+
+    /** Local own reactions on a Saved row: never queued or sent. */
+    override suspend fun setReactions(key: MessageKey, emoji: List<String>): SetReactionsResult {
+        if (emoji.size > MessageReactions.MAX_PER_PERSON || emoji.distinct().size != emoji.size || emoji.any { !ReactionEmoji.isValid(it) }) {
+            return SetReactionsResult.Invalid
+        }
+        val id = runCatching { key.value.hexToBytes() }.getOrNull()?.takeIf { it.size == ID_SIZE }
+            ?: return SetReactionsResult.NoSuchMessage
+        return when (saved.setReactions(id, emoji, newId(), wall.nowEpochMs())) {
+            SavedReactionsResult.Committed -> SetReactionsResult.Committed
+            SavedReactionsResult.Unchanged -> SetReactionsResult.Unchanged
+            SavedReactionsResult.NoSuchMessage -> SetReactionsResult.NoSuchMessage
+        }
     }
 
     /** How many of [keys] were Saved messages rows (now deleted). */
@@ -105,5 +138,8 @@ private fun SavedMessages.toDomain(): ChatMessage = ChatMessage(
     mine = true,
     status = null,
     at = Instant.fromEpochMilliseconds(sort_key),
-    forwardedFrom = sender_name,
+    replyTo = reply_to?.let { id ->
+        QuotedMessage(MessageKey(id.toHex()), text = reply_body, mine = true.takeIf { reply_body != null })
+    },
+    forwardedFrom = forwarded_from,
 )

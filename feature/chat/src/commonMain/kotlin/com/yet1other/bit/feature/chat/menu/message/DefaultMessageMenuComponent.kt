@@ -11,8 +11,8 @@ import dev.zacsweers.metro.Inject
 
 /**
  * What the domain can do today: the quick reaction row (yours pressed) with its "+" for the emoji picker, Reply, Copy
- * (text), Info, Select and Delete. In Saved messages ([saved]): Copy, Select and Delete only, with no reaction row;
- * Reply and Info have nothing to say about a note that is never sent.
+ * (text), Forward, Info (when delivery times exist), Select and Delete. Saved messages ([saved]) now support local
+ * Reply and Reactions too; only Info is omitted because notes carry no delivery timestamps.
  */
 internal class DefaultMessageMenuComponent(
     componentContext: ComponentContext,
@@ -25,12 +25,8 @@ internal class DefaultMessageMenuComponent(
     override val model: Value<MessageMenuComponent.Model> = MutableValue(
         MessageMenuComponent.Model(
             bubble = bubble,
-            reactions = if (saved) {
-                emptyList()
-            } else {
-                QuickReaction.entries.map { MessageMenuComponent.QuickChoice(it, mine = it.emoji in mine) }
-            },
-            moreReactions = !saved,
+            reactions = QuickReaction.entries.map { MessageMenuComponent.QuickChoice(it, mine = it.emoji in mine) },
+            moreReactions = true,
             actions = actionsOf(bubble, saved),
         ),
     )
@@ -51,7 +47,7 @@ internal class DefaultMessageMenuComponent(
 
     companion object {
         internal fun actionsOf(bubble: MessageMenuComponent.Bubble, saved: Boolean = false): List<MessageAction> = listOfNotNull(
-            MessageAction.Reply.takeUnless { saved },
+            MessageAction.Reply,
             MessageAction.Copy.takeIf { bubble.body is ChatComponent.Body.Text },
             MessageAction.Forward.takeIf { bubble.body is ChatComponent.Body.Text },
             MessageAction.Info.takeUnless { saved },

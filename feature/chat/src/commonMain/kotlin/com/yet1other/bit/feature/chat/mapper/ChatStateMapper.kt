@@ -32,14 +32,21 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * What M2 knows: the peer code and whether the peer is nearby (the only bearer is Bluetooth GATT), text messages with
- * Queued to Delivered, and the draft. [now] names the days (Today, Yesterday, a date).
+ * Maps store state to the C3 model using [ChatKind.capabilities] as the single source of truth for which features
+ * are active (reply, reactions, delete for everyone, typing, read receipts). [now] names the days (Today, Yesterday,
+ * a date).
  */
 internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
-    if (header?.kind == ChatKind.Saved) return savedModel(zone, now)
     val kind = header?.kind ?: ChatKind.Private(peerCode = "")
+    val caps = kind.capabilities
     val code = (kind as? ChatKind.Private)?.peerCode.orEmpty()
     val nearby = header?.nearby == true
+    val mappedItems = itemsOf(messages, selection, search?.current ?: original, zone, now.toLocalDateTime(zone).date, kind)
+    val items = if (kind == ChatKind.Saved && mappedItems.isNotEmpty()) {
+        listOf(Item.System(SAVED_LINE_ID, SystemEvent.OnlyOnThisPhone, null)) + mappedItems
+    } else {
+        mappedItems
+    }
     return Model(
         kind = kind,
         peer = Peer(
@@ -51,53 +58,27 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
             muted = false,
         ),
         reach = if (nearby) Reach.Nearby else Reach.OutOfRange(lastSeen = null),
-        typing = nearby && header?.typing == true,
+        typing = caps.canTyping && nearby && header?.typing == true,
         transport = if (nearby) Transport.Bluetooth else null,
         noPeers = false,
-        canReply = header != null,
+        canReply = header != null && caps.canReply,
         // The search match while searching, else the original of the last tapped quote.
-        items = itemsOf(messages, selection, search?.current ?: original, zone, now.toLocalDateTime(zone).date, kind),
+        items = items,
         composer = Composer(
             text = text,
             canSend = !committing && MessageText.normalize(text) != null,
             counter = counterOf(text),
-            reply = replyTo?.let { key -> messages.firstOrNull { it.key == key } }
-                ?.let { Quote(it.key, it.mine, Body.Text(it.text)) },
-            toOutbox = header != null && !nearby,
+            reply = if (caps.canReply) {
+                replyTo?.let { key -> messages.firstOrNull { it.key == key } }
+                    ?.let { Quote(it.key, it.mine, Body.Text(it.text)) }
+            } else {
+                null
+            },
+            toOutbox = header != null && !nearby && kind != ChatKind.Saved,
             canAttach = false,
             voice = Voice.NotAvailable,
             blocked = false,
-        ),
-        selection = selectionOf(messages, selection),
-        search = search?.let { searchOf(messages, it) },
-    )
-}
-
-/**
- * Saved messages (C16): no peer, reach, typing, reply or reactions; your notes and forwarded copies without a status,
- * the peer's copies labelled "Forwarded from …". The system line opens the list once there is a message.
- */
-private fun ChatStore.State.savedModel(zone: TimeZone, now: Instant): Model {
-    val items = itemsOf(messages, selection, search?.current ?: original, zone, now.toLocalDateTime(zone).date, ChatKind.Saved)
-    return Model(
-        kind = ChatKind.Saved,
-        peer = Peer(name = PeerName(nickname = null, code = ""), initial = "", colorIndex = null, verified = false,
-            favorite = false, muted = false),
-        reach = Reach.OutOfRange(lastSeen = null),
-        transport = null,
-        noPeers = false,
-        canReply = false,
-        items = if (items.isEmpty()) items else listOf(Item.System(SAVED_LINE_ID, SystemEvent.OnlyOnThisPhone, null)) + items,
-        composer = Composer(
-            text = text,
-            canSend = !committing && MessageText.normalize(text) != null,
-            counter = counterOf(text),
-            reply = null,
-            toOutbox = false,
-            canAttach = false,
-            voice = Voice.NotAvailable,
-            blocked = false,
-            note = true,
+            note = kind == ChatKind.Saved,
         ),
         selection = selectionOf(messages, selection),
         search = search?.let { searchOf(messages, it) },
@@ -129,6 +110,7 @@ private fun itemsOf(
 ): List<Item> {
     val items = ArrayList<Item>(messages.size + 4)
     var day: LocalDate? = null
+    val caps = kind.capabilities
     for ((index, message) in messages.withIndex()) {
         val at = message.at.toLocalDateTime(zone)
         if (at.date != day) {
@@ -136,33 +118,25 @@ private fun itemsOf(
             items += Item.Day(dayLabelOf(at.date, today))
         }
         val next = messages.getOrNull(index + 1)
-        if (kind == ChatKind.Saved) {
-            items += Item.Message(
-                key = message.key,
-                mine = true,
-                body = Body.Text(message.text, bigEmoji = if (message.forwardedFrom == null) EmojiText.bigEmoji(message.text) else emptyList()),
-                time = clockOf(at),
-                status = null,
-                selected = message.key in selection,
-                highlighted = message.key == match,
-                forwardedFrom = message.forwardedFrom,
-            )
-            continue
-        }
-        val quote = message.replyTo?.let { quoted ->
-            quoted.text?.let { Quote(quoted.key, quoted.mine == true, Body.Text(it)) }
+        val quote = if (caps.canReply) {
+            message.replyTo?.let { quoted ->
+                quoted.text?.let { Quote(quoted.key, quoted.mine == true, Body.Text(it)) }
+            }
+        } else {
+            null
         }
         items += Item.Message(
             key = message.key,
             mine = message.mine,
-            body = Body.Text(message.text, bigEmoji = if (quote == null) EmojiText.bigEmoji(message.text) else emptyList()),
+            body = Body.Text(message.text, bigEmoji = if (quote == null && message.forwardedFrom == null) EmojiText.bigEmoji(message.text) else emptyList()),
             time = clockOf(at),
-            status = if (message.mine) message.status?.toStatus() else null,
+            status = if (message.mine && kind != ChatKind.Saved) message.status?.toStatus() else null,
             // Under the last of a run of queued messages (Chat.dc.html "out-of-range", "no-peers").
             note = Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true },
             // Only a quote this phone has; a reply to a message it never got (or deleted) shows no quote.
             quote = quote,
-            reactions = message.reactions.let { reactionsOf(it.peer, it.mine, it.pending) },
+            reactions = if (caps.canReact) message.reactions.let { reactionsOf(it.peer, it.mine, it.pending) } else null,
+            forwardedFrom = message.forwardedFrom,
             selected = message.key in selection,
             // The current search match or a quote's original: outlined, and the list scrolls to it.
             highlighted = message.key == match,

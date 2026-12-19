@@ -1,7 +1,20 @@
--- Saved messages (C16, ADR-052): one chat row of kind SAVED with no peer. Nothing here is ever sent: every query
--- that reaches the mesh reads kind PRIVATE only. Its rows are notes and copies: sender NULL, sender_seq 0 (the own
--- sequence of private messages, nextOwnSeq, does not move), status SAVED, and sender_name the author's label of a
--- forwarded copy (null for your own text). No new column: the schema stays 6.
+-- Saved messages (C16, ADR-052): one chat row of kind SAVED with no peer, its rows in `saved_message` (schema 8).
+-- Nothing here is ever sent: the mesh queries read `private_message` only. A row is a note to yourself or a copy
+-- of a forwarded message: forwarded_from is the author's label of a copy (null for your own text), reply_to the
+-- Saved row it replies to (null for a note or a copy; no FK, as in private_message: the quoted row may be gone).
+-- Reactions on Saved rows are this phone's own and local (Reaction.sq): stored, never queued or sent.
+
+CREATE TABLE saved_message (
+    message_id BLOB NOT NULL PRIMARY KEY,
+    chat_id INTEGER NOT NULL REFERENCES chat(chat_id) ON DELETE CASCADE,
+    sent_at INTEGER NOT NULL,
+    sort_key INTEGER NOT NULL,
+    body TEXT NOT NULL,
+    reply_to BLOB,
+    forwarded_from TEXT
+);
+
+CREATE INDEX saved_message_chat_sort ON saved_message(chat_id, sort_key);
 
 insertSavedChat:
 INSERT INTO chat(kind, peer_id, unread, last_activity)
@@ -13,29 +26,40 @@ SELECT chat_id FROM chat WHERE kind = 'SAVED';
 touchSavedChat:
 UPDATE chat SET last_activity = max(last_activity, ?) WHERE kind = 'SAVED';
 
--- The Chats row: the chat and its newest row.
+-- The Chats row: the chat (with its C2 flags) and its newest row.
 savedSummary:
-SELECT c.chat_id, c.last_activity, m.body AS last_body, m.sort_key AS last_at
+SELECT c.chat_id, c.last_activity, m.body AS last_body, m.sort_key AS last_at, c.pinned, c.archived, c.muted
 FROM chat c
-LEFT JOIN message m ON m.message_id = (
-    SELECT message_id FROM message WHERE chat_id = c.chat_id ORDER BY sort_key DESC, message_id DESC LIMIT 1
+LEFT JOIN saved_message m ON m.message_id = (
+    SELECT message_id FROM saved_message WHERE chat_id = c.chat_id ORDER BY sort_key DESC, message_id DESC LIMIT 1
 )
 WHERE c.kind = 'SAVED';
 
 -- Oldest first; a burst in one millisecond keeps its order (insertSaved takes a sort key past the newest).
+-- reply_body is null when the quoted row is not (or no longer) there, as in private chats.
 savedMessages:
-SELECT m.message_id, m.body, m.sort_key, m.sender_name
-FROM message m JOIN chat c ON c.chat_id = m.chat_id
-WHERE c.kind = 'SAVED'
+SELECT m.message_id, m.body, m.sort_key, m.forwarded_from,
+       m.reply_to, q.body AS reply_body, q.message_id IS NOT NULL AS reply_mine
+FROM saved_message m LEFT JOIN saved_message q ON q.message_id = m.reply_to AND q.chat_id = m.chat_id
 ORDER BY m.sort_key, m.message_id;
 
 newestSavedSortKey:
-SELECT MAX(m.sort_key) AS max_key FROM message m JOIN chat c ON c.chat_id = m.chat_id WHERE c.kind = 'SAVED';
+SELECT MAX(sort_key) AS max_key FROM saved_message;
 
 insertSaved:
-INSERT OR IGNORE INTO message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, kind, body,
-                              status, delivered_at, hops, reply_to, sender_name)
-SELECT ?, chat_id, NULL, 0, ?, NULL, ?, 'TEXT', ?, 'SAVED', NULL, NULL, NULL, ? FROM chat WHERE kind = 'SAVED';
+INSERT OR IGNORE INTO saved_message(message_id, chat_id, sent_at, sort_key, body, reply_to, forwarded_from)
+SELECT ?, chat_id, ?, ?, ?, ?, ? FROM chat WHERE kind = 'SAVED';
 
 deleteSaved:
-DELETE FROM message WHERE message_id = ? AND chat_id IN (SELECT chat_id FROM chat WHERE kind = 'SAVED');
+DELETE FROM saved_message WHERE message_id = ?;
+
+countSaved:
+SELECT count(*) FROM saved_message WHERE message_id = ?;
+
+-- This phone's reactions on Saved rows, in the order chosen. Local only: no peer set, nothing pending.
+savedReactionsOfChat:
+SELECT r.message_id, r.emoji
+FROM reaction r
+JOIN saved_message m ON m.message_id = r.message_id
+WHERE length(r.reactor) = 0
+ORDER BY r.message_id, r.position;

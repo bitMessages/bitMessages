@@ -99,9 +99,9 @@ class SchemaSixMigrationTest {
             "not the chat with only the peer's messages, nor the empty one",
         )
 
-        val live = DefaultLiveDao(database, dispatchers)
-        assertTrue(live.insert(NewLiveEntry(ByteArray(16) { 9 }, ByteArray(16) { 4 }, "Alex", LiveKind.TEXT, "hi", null, 50, 50), 50))
-        assertEquals("Alex", live.entries().first().single().sender_name)
+        old.execute(null, "INSERT INTO chat(chat_id, kind, peer_id, unread, last_activity) VALUES (4, 'LIVE', NULL, 0, 50)", 0)
+        old.execute(null, "INSERT INTO message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, kind, body, status, sender_name) VALUES (X'09', 4, X'04', 0, 50, 50, 50, 'TEXT', 'hi', 'RECEIVED', 'Alex')", 0)
+        assertEquals(listOf("Alex"), old.rows("SELECT m.sender_name FROM message m JOIN chat c ON c.chat_id = m.chat_id WHERE c.kind = 'LIVE'"))
         assertEquals(listOf("3"), old.rows("SELECT count(*) FROM chat WHERE kind = 'PRIVATE'"))
     }
 }

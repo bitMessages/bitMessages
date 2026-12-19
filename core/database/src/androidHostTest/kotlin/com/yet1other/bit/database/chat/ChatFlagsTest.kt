@@ -38,6 +38,8 @@ class ChatFlagsTest {
     private fun incoming(chat: Long, n: Int) =
         NewIncoming(id(n), chat, peer, senderSeq = n.toLong(), sentAtMs = 10L + n, receivedAtMs = 10L + n, body = "in $n", hops = 0)
 
+    private fun sortKey(m: NewIncoming): (Long?) -> Long = { prev -> maxOf(minOf(m.sentAtMs, m.receivedAtMs), prev ?: Long.MIN_VALUE) }
+
     /** (pinned, archived, muted) of one chat. */
     private suspend fun DefaultChatDao.flags(chat: Long): Triple<Boolean, Boolean, Boolean> =
         chatSummaries().first().single { it.chat_id == chat }.let { Triple(it.pinned == 1L, it.archived == 1L, it.muted == 1L) }
@@ -101,7 +103,8 @@ class ChatFlagsTest {
         val chat = chats.ensurePrivateChat(peer, 1)
         chats.setArchived(listOf(chat), on = true)
 
-        messages.insertIncoming(incoming(chat, 1))
+        val m = incoming(chat, 1)
+        messages.insertIncoming(m, sortKey(m))
 
         assertEquals(Triple(false, false, false), chats.flags(chat))
     }
@@ -113,7 +116,8 @@ class ChatFlagsTest {
         chats.setMuted(listOf(chat), on = true)
         chats.setArchived(listOf(chat), on = true)
 
-        messages.insertIncoming(incoming(chat, 1))
+        val m = incoming(chat, 1)
+        messages.insertIncoming(m, sortKey(m))
 
         assertEquals(Triple(false, true, true), chats.flags(chat))
     }
@@ -134,11 +138,12 @@ class ChatFlagsTest {
     fun aDuplicateAReactionAReadMarkOrAnAckKeepsAChatArchived() = runTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
-        messages.insertIncoming(incoming(chat, 1))
+        val m = incoming(chat, 1)
+        messages.insertIncoming(m, sortKey(m))
         messages.insertOutgoing(NewOutgoing(id(2), chat, peer, "a", 20, 999, MessageStatus.SENDING))
         chats.setArchived(listOf(chat), on = true)
 
-        messages.insertIncoming(incoming(chat, 1)) // the same message again
+        messages.insertIncoming(m, sortKey(m)) // the same message again
         messages.applyPeerReactions(PeerReactions(id(30), id(2), peer, version = 1, emoji = listOf("👍"), receivedAtMs = 30))
         messages.markDelivered(id(2), atMs = 31)
         messages.applyPeerRead(peer, id(2), 32)
@@ -153,14 +158,15 @@ class ChatFlagsTest {
         val open = chats.ensurePrivateChat(other, 1)
         chats.setArchived(listOf(archived), on = true)
 
-        messages.insertIncoming(NewIncoming(id(5), open, other, 1, 5, 5, "hi", 0))
+        val m = NewIncoming(id(5), open, other, 1, 5, 5, "hi", 0)
+        messages.insertIncoming(m, sortKey(m))
         messages.insertOutgoing(NewOutgoing(id(6), open, other, "a", 6, 999, MessageStatus.SENDING))
 
         assertEquals(true, chats.flags(archived).second)
     }
 
     @Test
-    fun theSavedAndLiveChatsTakeNoFlags() = runTest {
+    fun theSavedAndLiveChatsTakeFlagsToo() = runTest {
         val (chats, _) = daos()
         database.savedQueries.insertSavedChat(1)
         database.chatQueries.insertLiveChat(1)
@@ -168,10 +174,13 @@ class ChatFlagsTest {
         val live = saved + 1 // the next row
 
         chats.setPinned(listOf(saved, live), on = true)
-        chats.setArchived(listOf(saved, live), on = true)
         chats.setMuted(listOf(saved, live), on = true)
+        assertEquals("1,0,1", rawFlags("SAVED"))
+        assertEquals("1,0,1", rawFlags("LIVE"))
 
-        assertEquals("0,0,0", rawFlags("SAVED"))
-        assertEquals("0,0,0", rawFlags("LIVE"))
+        // Archiving still unpins for every kind.
+        chats.setArchived(listOf(saved, live), on = true)
+        assertEquals("0,1,1", rawFlags("SAVED"))
+        assertEquals("0,1,1", rawFlags("LIVE"))
     }
 }

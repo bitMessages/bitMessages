@@ -248,7 +248,10 @@ class SimNode(
 
     private suspend fun storeEvent(target: MessageId, encode: (event: ByteArray, version: Long) -> ByteArray) {
         val set = OwnReactions(bytes.next(16), target.toBytes(), listOf("👍"), wall.nowEpochMs(), Long.MAX_VALUE)
-        val result = daos.messages.setOwnReactions(set) { version -> encode(set.eventId, version) }
+        val result = daos.messages.setOwnReactions(
+            set,
+            nextVersion = { last -> maxOf(set.nowMs, (last ?: 0) + 1) },
+        ) { version -> encode(set.eventId, version) }
         check(result is OwnReactionsResult.Committed)
     }
 

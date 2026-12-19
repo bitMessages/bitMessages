@@ -1,0 +1,81 @@
+-- Schema 7 -> 8: split the shared `message` table into one table per chat kind (private_message,
+-- live_message, saved_message), partitioned by the row's chat kind. Each new table carries CHECKs for its own
+-- invariants and a real foreign key to chat (enforced by the drivers since this schema), so a row can no longer
+-- be written into the wrong kind's shape: sender NULL used to mean "own" in PRIVATE and in SAVED alike, sender
+-- was an 8-byte peer_id in PRIVATE and a 16-byte fingerprint in LIVE, and sender_name carried a Live nickname in
+-- one kind and a Saved forwarded-from label in the other (now forwarded_from). Rows whose chat is gone — possible
+-- while foreign keys were declared but not enforced — are dropped: every query joined chat, so they were already
+-- unreachable. Message ids stay unique across the three tables (countById sums them); reply_to keeps no FK, as
+-- it may name a message this phone never got.
+-- The CREATE statements below are byte-for-byte the ones in Message.sq / Live.sq / Saved.sq.
+
+CREATE TABLE private_message (
+    message_id BLOB NOT NULL PRIMARY KEY,
+    chat_id INTEGER NOT NULL REFERENCES chat(chat_id) ON DELETE CASCADE,
+    sender BLOB,
+    sender_seq INTEGER NOT NULL,
+    sent_at INTEGER NOT NULL,
+    received_at INTEGER,
+    sort_key INTEGER NOT NULL,
+    body TEXT NOT NULL,
+    status TEXT NOT NULL,
+    delivered_at INTEGER,
+    hops INTEGER,
+    reply_to BLOB,
+    read_at INTEGER,
+    CHECK (status IN ('QUEUED', 'SENDING', 'SENT', 'DELIVERED', 'READ', 'RECEIVED')),
+    CHECK ((sender IS NULL AND status <> 'RECEIVED') OR (sender IS NOT NULL AND status = 'RECEIVED')),
+    CHECK (sender IS NULL OR length(sender) = 8),
+    CHECK (hops IS NULL OR sender IS NOT NULL),
+    CHECK (delivered_at IS NULL OR sender IS NULL)
+);
+
+INSERT INTO private_message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, body, status, delivered_at, hops, reply_to, read_at)
+SELECT m.message_id, m.chat_id, m.sender, m.sender_seq, m.sent_at, m.received_at, m.sort_key, m.body, m.status, m.delivered_at, m.hops, m.reply_to, m.read_at
+FROM message m JOIN chat c ON c.chat_id = m.chat_id
+WHERE c.kind = 'PRIVATE';
+
+CREATE INDEX private_message_chat_sort ON private_message(chat_id, sort_key);
+
+CREATE TABLE live_message (
+    message_id BLOB NOT NULL PRIMARY KEY,
+    chat_id INTEGER NOT NULL REFERENCES chat(chat_id) ON DELETE CASCADE,
+    sender BLOB,
+    sent_at INTEGER NOT NULL,
+    received_at INTEGER,
+    sort_key INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    body TEXT NOT NULL,
+    status TEXT NOT NULL,
+    reply_to BLOB,
+    sender_name TEXT,
+    CHECK (kind IN ('TEXT', 'SYSTEM')),
+    CHECK (status IN ('SENT', 'RECEIVED')),
+    CHECK (sender IS NULL OR length(sender) = 16)
+);
+
+INSERT INTO live_message(message_id, chat_id, sender, sent_at, received_at, sort_key, kind, body, status, reply_to, sender_name)
+SELECT m.message_id, m.chat_id, m.sender, m.sent_at, m.received_at, m.sort_key, m.kind, m.body, m.status, m.reply_to, m.sender_name
+FROM message m JOIN chat c ON c.chat_id = m.chat_id
+WHERE c.kind = 'LIVE';
+
+CREATE INDEX live_message_chat_sort ON live_message(chat_id, sort_key);
+
+CREATE TABLE saved_message (
+    message_id BLOB NOT NULL PRIMARY KEY,
+    chat_id INTEGER NOT NULL REFERENCES chat(chat_id) ON DELETE CASCADE,
+    sent_at INTEGER NOT NULL,
+    sort_key INTEGER NOT NULL,
+    body TEXT NOT NULL,
+    reply_to BLOB,
+    forwarded_from TEXT
+);
+
+INSERT INTO saved_message(message_id, chat_id, sent_at, sort_key, body, reply_to, forwarded_from)
+SELECT m.message_id, m.chat_id, m.sent_at, m.sort_key, m.body, m.reply_to, m.sender_name
+FROM message m JOIN chat c ON c.chat_id = m.chat_id
+WHERE c.kind = 'SAVED';
+
+CREATE INDEX saved_message_chat_sort ON saved_message(chat_id, sort_key);
+
+DROP TABLE message;
