@@ -47,7 +47,8 @@ internal class AnnounceSchedule(
         scope.launch {
             nickname.distinctUntilChanged().collect { new ->
                 turn.withLock {
-                    name = new?.let(Nickname::normalize)
+                    // Not normalize: a name of an older build that it refuses ("C#") would silence this phone.
+                    name = new?.let(Nickname::announced)
                     announce { mesh.broadcast(it) }
                 }
             }

@@ -136,6 +136,17 @@ class AnnounceTest {
         assertTrue(after.announceSeq > before.announceSeq)
     }
 
+    /** ADR-055 §2: "#" belongs to the code. An older build stored such a name, and the phone must stay visible. */
+    @Test
+    fun aStoredNicknameThatIsNoLongerAllowedIsAnnouncedRepaired() = runTest {
+        for ((stored, announced) in mapOf("C#" to "C", "Kim #3F2A" to "Kim", "\uFF2Bim" to "Kim")) {
+            val phone = phone(settings(), nickname = stored)
+            phone.links.ready(1, PeerId(10))
+            runCurrent()
+            assertEquals(listOf(announced), phone.links.announces().map { it.second.nickname })
+        }
+    }
+
     @Test
     fun aRestartedPhoneAnnouncesWithAHigherSequence() = runTest {
         val settings = settings()
