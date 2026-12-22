@@ -131,7 +131,7 @@ class PanelTransitionTest {
         assertEquals(opening, x(host.page), "the page followed the finger")
         host.back.back()
         frames(4)
-        assertEquals(opening, x(host.page))
+        assertEquals(0f, x(host.list))
         settle()
         assertEquals(1, host.pops)
         assertEquals(0, count(host.page))
