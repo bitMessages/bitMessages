@@ -137,7 +137,7 @@ internal class DefaultIdentityRepository(
         nickname = own.nickname,
         keys = view(keys),
         // Over the nickname as others see it, so a letter is the same letter on every phone.
-        avatar = avatarOf(TransportPeerId.of(keys.peerId).toDomain(), own.avatarSeed?.toLong(), Nickname.announced(own.nickname)),
+        avatar = avatarOf(TransportPeerId.of(keys.peerId).toDomain(), own.avatarSeed?.toLong(), Nickname.shown(own.nickname)),
     )
 
     private fun view(keys: IdentityKeys) = IdentityKeysView(

@@ -88,7 +88,7 @@ class DefaultIdentityRepositoryTest {
         assertEquals(Avatar.Emoji(5, 1), repository().await("the restart") { true }.avatar)
     }
 
-    /** Others get no name from it, so they draw the default; you see the same. */
+    /** Others see your code and no name, so they draw the default instead of a letter; you see the same. */
     @Test
     fun aLetterNeedsANameOthersCanSee() = runTest {
         vault.createIdentity()
