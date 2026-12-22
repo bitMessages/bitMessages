@@ -203,6 +203,16 @@ class ChatStateMapperTest {
         assertFalse(items.getValue("b").joined, "a bubble with a quote starts a new run")
     }
 
+    /** The history was cleared, and only your message that was not sent stayed. */
+    @Test
+    fun theLiveAreaSaysThatAQuotedMessageIsNotHere() {
+        val header = ChatHeader(ChatId(1), ChatKind.Live, nearby = false, inArea = 3)
+        val orphan = message("c").copy(replyTo = QuotedMessage(MessageKey("zz"), text = null, mine = null), notSent = true)
+        val item = ChatStore.State(header = header, entries = listOf(orphan)).toModel(TimeZone.UTC, NOW).items
+            .filterIsInstance<Item.Message>().single()
+        assertEquals(false, item.quote?.isHere)
+    }
+
     @Test
     fun aTappedQuoteHighlightsItsOriginalUnlessSearchIsOpen() {
         val messages = listOf(message("a"), message("b"))

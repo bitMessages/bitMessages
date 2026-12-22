@@ -437,6 +437,8 @@ interface ChatComponent {
         val body: Body,
         val from: String? = null,
         val author: PeerName? = null,
+        /** False: this phone does not have the original, and the quote says only that. */
+        val isHere: Boolean = true,
     )
 
     /** Up to 5 chips, else 4 chips and [more] ("+N", opens who reacted). The peer's emoji first, then yours. */

@@ -44,7 +44,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
     val code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty()
     val nearby = header?.nearby == true
     // The search match while searching, else the original of the last tapped quote.
-    val lines = itemsOf(entries, selection, search?.current ?: original, zone, now.toLocalDateTime(zone).date)
+    val lines = itemsOf(entries, selection, search?.current ?: original, can?.showsAuthors == true, zone, now.toLocalDateTime(zone).date)
     return Model(
         kind = header?.kind,
         peer = Peer(
@@ -113,6 +113,7 @@ private fun itemsOf(
     entries: List<ChatEntry>,
     selection: Set<MessageKey>,
     match: MessageKey?,
+    showsMissingQuotes: Boolean,
     zone: TimeZone,
     today: LocalDate,
 ): List<Item> {
@@ -137,7 +138,9 @@ private fun itemsOf(
         }
         val next = entries.getOrNull(index + 1) as? ChatMessage
         val quote = message.replyTo?.let { quoted ->
+            // A message this phone never got, or that is gone: said in the Live area (ADR-046 §6), no quote elsewhere.
             quoted.text?.let { Quote(quoted.key, quoted.mine == true, Body.Text(it), quoted.from, quoted.author?.name) }
+                ?: Quote(quoted.key, mine = false, Body.Text(""), isHere = false).takeIf { showsMissingQuotes }
         }
         items += Item.Message(
             key = message.key,
@@ -149,7 +152,6 @@ private fun itemsOf(
             note = if (message.notSent) Note.NotSent else Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true },
             sendAgain = message.notSent,
             canReply = !message.notSent,
-            // Only a quote this phone has; a reply to a message it never got (or deleted) shows no quote.
             quote = quote,
             reactions = message.reactions.let { reactionsOf(it.peer, it.mine, it.pending) },
             forwardedFrom = message.forwardedFrom,

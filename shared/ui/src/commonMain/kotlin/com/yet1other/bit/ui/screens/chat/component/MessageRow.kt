@@ -527,6 +527,7 @@ internal fun QuoteWho(quote: Quote, peerName: String, color: Color) {
  */
 @Composable
 internal fun QuoteBlock(quote: Quote, peerName: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    if (!quote.isHere) return MissingQuote(modifier)
     val colors = MaterialTheme.colorScheme
     val who = quote.who(peerName)
     val text = bodySummary(quote.body)
@@ -572,6 +573,21 @@ internal fun QuoteBlock(quote: Quote, peerName: String, onClick: () -> Unit, mod
             )
         }
     }
+}
+
+/** In place of a quote whose original is not on this phone; there is nothing to go to. */
+@Composable
+private fun MissingQuote(modifier: Modifier) {
+    Text(
+        stringResource(Res.string.chat_quote_missing),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier
+            .widthIn(max = BubbleDefaults.MaxWidth)
+            .clip(RoundedCornerShape(AppTokens.Corner.medium))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    )
 }
 
 /**
