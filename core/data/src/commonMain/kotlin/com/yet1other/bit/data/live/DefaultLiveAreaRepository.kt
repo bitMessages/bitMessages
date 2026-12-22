@@ -79,6 +79,9 @@ internal class DefaultLiveAreaRepository(
     private var inArea = 0
     private var markedAt = Long.MIN_VALUE
 
+    /** One [sendAgain] at a time. */
+    private val again = Mutex()
+
     override fun start() {
         if (!started.compareAndSet(expect = false, update = true)) return
         // Undispatched: the collector is subscribed to the source's events before start() returns.
@@ -120,19 +123,33 @@ internal class DefaultLiveAreaRepository(
 
     override suspend fun sendText(text: String, replyTo: MessageKey?): SendResult {
         val body = LiveText.normalize(text) ?: return SendResult.Invalid
-        if (inAreaNow.value == 0) return SendResult.OutOfArea
         val id = random.next(MESSAGE_ID_SIZE)
         val reply = replyTo?.let { idOf(it.value) }?.takeIf { live.details(it) != null }
         val now = wall.nowEpochMs()
         // Not cancelled between the two (the screen may close): what was broadcast is always in the history.
         return withContext(NonCancellable) {
-            // False also while the area still counts a peer whose link was just lost: nothing is kept, the caller is told.
-            if (!source.broadcast(LiveOutgoing(id, body, reply))) return@withContext SendResult.OutOfArea
-            val own = NewLiveEntry(id, null, null, LiveKind.TEXT, body, reply, atMs = now, receivedAtMs = null)
-            live.insert(own, seenAtMs = now)
+            val sent = broadcast(LiveOutgoing(id, body, reply))
+            live.insert(own(id, body, reply, now, sent), seenAtMs = now)
+            if (sent) SendResult.Committed else SendResult.OutOfArea
+        }
+    }
+
+    /** Under [again] from the check to the write: a second tap finds the message sent. */
+    override suspend fun sendAgain(key: MessageKey): SendResult = again.withLock {
+        val id = idOf(key.value) ?: return SendResult.NotAllowed
+        val row = live.notSent(id) ?: return SendResult.NotAllowed
+        withContext(NonCancellable) {
+            if (!broadcast(LiveOutgoing(id, row.body, row.reply_to))) return@withContext SendResult.OutOfArea
+            live.markSent(own(id, row.body, row.reply_to, wall.nowEpochMs(), sent = true))
             SendResult.Committed
         }
     }
+
+    /** False when nobody is near, also while the area still counts a peer whose link was just lost. */
+    private suspend fun broadcast(message: LiveOutgoing): Boolean = inAreaNow.value > 0 && source.broadcast(message)
+
+    private fun own(id: ByteArray, body: String, replyTo: ByteArray?, now: Long, sent: Boolean) =
+        NewLiveEntry(id, null, null, LiveKind.TEXT, body, replyTo, atMs = now, receivedAtMs = null, sent = sent)
 
     /** For tests: stops recording. The app keeps the repository for its whole life. */
     fun close() = scope.cancel()

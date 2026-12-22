@@ -6,6 +6,7 @@ import com.yet1other.bit.data.peer.toDomain
 import com.yet1other.bit.database.LiveDetails
 import com.yet1other.bit.database.LiveEntries
 import com.yet1other.bit.database.live.LiveKind
+import com.yet1other.bit.database.live.LiveStatus
 import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatNote
@@ -39,6 +40,7 @@ internal fun List<LiveEntries>.toChatEntries(): List<ChatEntry> {
                     QuotedMessage(MessageKey(id), quoted?.body, quoted?.let { it.sender == null }, author = quoted?.let(::authorOf))
                 },
                 author = authorOf(row),
+                notSent = row.status == LiveStatus.NOT_SENT,
             )
             LiveKind.SYSTEM -> when (row.body) {
                 LiveKind.JOINED -> authorOf(row)?.let { ChatNote.Joined(key, at, it) }

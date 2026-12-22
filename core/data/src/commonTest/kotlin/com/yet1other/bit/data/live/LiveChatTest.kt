@@ -37,6 +37,7 @@ import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.chat.forwardText
 import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
@@ -45,6 +46,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -72,7 +77,13 @@ class LiveChatTest {
         override val events = MutableSharedFlow<LiveEvent>(extraBufferCapacity = 16)
         val sent = mutableListOf<LiveOutgoing>()
         var accepts = true
-        override suspend fun broadcast(message: LiveOutgoing): Boolean = accepts.also { if (it) sent += message }
+        var takes = 0L
+        var asked = 0
+        override suspend fun broadcast(message: LiveOutgoing): Boolean {
+            asked++
+            delay(takes)
+            return accepts.also { if (it) sent += message }
+        }
     }
 
     /** Nothing of the Live area may reach private messaging: it would be a receipt, a typing sign or an Outbox entry. */
@@ -98,6 +109,7 @@ class LiveChatTest {
         val self: ByteArray,
         /** False: the keystore does not answer, as before the first unlock. */
         val keysReadable: MutableStateFlow<Boolean>,
+        val saved: ChatId,
     ) {
         /** pinned + archived + muted + unread of the Live row itself: the Chats list would hide a wrong one. */
         fun flags(): Long? = driver.executeQuery(
@@ -137,7 +149,7 @@ class LiveChatTest {
             val chats = DefaultChatRepository(daos.chats, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, vault, wall)
             area.start()
             runCurrent()
-            val fixture = Fixture(this, source, daos, area, chats, area.chat(), driver, self, keysReadable)
+            val fixture = Fixture(this, source, daos, area, chats, area.chat(), driver, self, keysReadable, saved.chat())
             if (inArea > 0) fixture.receive(LiveEvent.AreaChanged(inArea))
             fixture.block()
         } finally {
@@ -260,15 +272,136 @@ class LiveChatTest {
     }
 
     @Test
-    fun aTextThatNobodyTookIsNotKept() = live(inArea = 0) {
-        assertEquals(SendResult.OutOfArea, chats.sendText(live, "nobody near"))
+    fun aTextThatNobodyTookIsKeptAsNotSent() = live(inArea = 0) {
+        assertEquals(SendResult.OutOfArea, chats.sendText(live, " nobody near "))
+        assertEquals(0, source.asked, "nobody is counted: the mesh is not asked")
         receive(LiveEvent.AreaChanged(1))
         source.accepts = false
+        now++
         assertEquals(SendResult.OutOfArea, chats.sendText(live, "the link was just lost"))
+        assertEquals(SendResult.Invalid, chats.sendText(live, " "))
 
-        assertEquals(emptyList(), lines())
-        assertEquals(emptyList(), source.sent)
-        assertEquals(emptyList(), daos.messages.openOutbox())
+        val (first, second) = messages().also { assertEquals(2, it.size) }
+        assertEquals("nobody near", first.text)
+        assertTrue(listOf(first, second).all { it.mine && it.notSent && it.status == null })
+        assertEquals(emptyList(), daos.messages.openOutbox(), "it never goes by itself")
+        source.accepts = true
+        receive(LiveEvent.AreaChanged(0))
+        receive(LiveEvent.AreaChanged(3))
+        assertEquals(emptyList(), source.sent, "not when somebody comes either")
+    }
+
+    @Test
+    fun sendAgainSendsTheSameMessageWithANewTimeAtTheEnd() = live(inArea = 0) {
+        receive(text(1))
+        now++
+        chats.sendText(live, "anyone?", key(1))
+        val lost = messages().last()
+        now++
+        receive(text(2))
+
+        now += 40 * 60_000 // past the replay window
+        assertEquals(SendResult.OutOfArea, chats.sendAgain(live, lost.key))
+        assertEquals(lost, messages()[1], "still nobody: nothing changed, not the time either")
+        receive(LiveEvent.AreaChanged(1))
+        source.accepts = false
+        assertEquals(SendResult.OutOfArea, chats.sendAgain(live, lost.key))
+        assertEquals(lost, messages()[1])
+
+        source.accepts = true
+        assertEquals(SendResult.Committed, chats.sendAgain(live, lost.key))
+
+        val sent = source.sent.single()
+        assertEquals(lost.key.value to "anyone?", sent.messageId.toHex() to sent.text)
+        assertContentEquals(id(1), sent.replyTo)
+        assertEquals(lost.copy(at = at(now), notSent = false), messages().last())
+        assertEquals(3, messages().size)
+        assertEquals(MessageDetails(at(now)), chats.messageDetails(live, lost.key))
+        assertEquals(SendResult.NotAllowed, chats.sendAgain(live, lost.key), "it is sent now")
+        assertEquals(1, source.sent.size)
+    }
+
+    /** The id was seen when the first try was stored; that must not hold the second one back. */
+    @Test
+    fun theSeenWindowDoesNotBlockTheSecondTry() = live(inArea = 0) {
+        chats.sendText(live, "anyone?")
+        receive(LiveEvent.AreaChanged(1))
+        assertEquals(SendResult.Committed, chats.sendAgain(live, messages().single().key))
+        assertEquals(false, messages().single().notSent)
+    }
+
+    @Test
+    fun twoQuickTapsSendOnce() = live(inArea = 0) {
+        chats.sendText(live, "anyone?")
+        receive(LiveEvent.AreaChanged(1))
+        val key = messages().single().key
+        source.takes = 1_000
+
+        val results = List(2) { scope.async { chats.sendAgain(live, key) } }.awaitAll()
+
+        assertEquals(listOf<SendResult>(SendResult.Committed, SendResult.NotAllowed), results)
+        assertEquals(1, source.sent.size)
+    }
+
+    /** The screen closes, or the history is cleared, while the message goes out: others have it, so it is here too. */
+    @Test
+    fun whatWentOutIsInTheHistoryWhateverHappensMeanwhile() = live(inArea = 0) {
+        chats.sendText(live, "anyone?")
+        receive(LiveEvent.AreaChanged(1))
+        val key = messages().single().key
+        source.takes = 1_000
+
+        val screen = scope.launch { chats.sendAgain(live, key) }
+        scope.runCurrent()
+        daos.live.deleteAll()
+        screen.cancelAndJoin()
+
+        assertEquals(listOf(key to false), messages().map { it.key to it.notSent })
+    }
+
+    @Test
+    fun onlyYourOwnMessageThatIsNotSentGoesAgain() = live {
+        receive(LiveEvent.Joined(LiveSender(alex, "Alex")))
+        val note = lines().single().key
+        receive(text(1))
+        chats.sendText(live, "sent")
+        val sent = MessageKey(source.sent.single().messageId.toHex())
+        for (key in listOf(note, key(1), sent, key(77), MessageKey("no id"))) {
+            assertEquals(SendResult.NotAllowed, chats.sendAgain(live, key))
+        }
+        source.accepts = false
+        chats.sendText(live, "lost")
+        val lost = messages().single { it.notSent }.key
+        source.accepts = true
+
+        val peer = ByteArray(8) { 1 }
+        val private = ChatId(daos.chats.ensurePrivateChat(peer, 1))
+        daos.messages.insertOutgoing(NewOutgoing(id(9), private.value, peer, "secret", 10, 999, MessageStatus.QUEUED))
+        assertEquals(SendResult.NotAllowed, chats.sendAgain(private, key(9)))
+        assertEquals(SendResult.NotAllowed, chats.sendAgain(live, key(9)), "a private message must not become public")
+        assertEquals(SendResult.NotAllowed, chats.sendAgain(private, lost), "the key of another chat")
+        assertEquals(SendResult.NotAllowed, chats.sendAgain(saved, lost))
+        assertEquals(SendResult.NotAllowed, chats.sendAgain(ChatId(999), lost))
+        assertEquals(1, source.sent.size)
+    }
+
+    @Test
+    fun aMessageThatIsNotSentGoesWithTheHistory() = live(inArea = 0) {
+        daos.settings.put(LiveRetention.KEY, LiveHistory.OneDay.value)
+        chats.sendText(live, "anyone?")
+        now += LiveRetention.KEEP_MS
+        assertEquals(1, messages().size)
+        now++
+        assertEquals(emptyList(), messages(), "one day")
+        LiveRetention(daos.live, daos.settings).sweep(now)
+
+        daos.settings.put(LiveRetention.KEY, LiveHistory.ClearOnLeave.value)
+        receive(LiveEvent.AreaChanged(1))
+        receive(LiveEvent.AreaChanged(0))
+        chats.sendText(live, "still here?")
+        now += LiveRetention.CLEAR_AFTER_OUT_MS + 1
+        receive(LiveEvent.AreaChanged(1))
+        assertEquals(emptyList(), messages(), "cleared on entering the next area")
     }
 
     @Test

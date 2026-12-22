@@ -199,6 +199,10 @@ internal class DefaultChatRepository(
             SendTextResult.NoSuchChat -> SendResult.NoSuchChat
         }
     }
+
+    /** Only the Live area keeps such messages: a private one waits in the Outbox, a note is never sent. */
+    override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult =
+        if (live.isLive(chat)) live.sendAgain(key) else SendResult.NotAllowed
 }
 
 private fun peerOf(bytes: ByteArray?): PeerId? = bytes?.takeIf { it.size == PeerId.SIZE }?.let(PeerId::of)

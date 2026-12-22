@@ -167,8 +167,7 @@ class DefaultLiveAreaRepositoryTest {
     }
 
     @Test
-    fun aSendIsRefusedOutOfTheAreaOrInvalid() = live { repository ->
-
+    fun anInvalidTextIsNotKeptAndOneThatNobodyTookIs() = live { repository ->
         assertEquals(SendResult.OutOfArea, repository.sendText("hi", null))
         area(1)
         assertEquals(SendResult.Invalid, repository.sendText(" ", null))
@@ -178,7 +177,7 @@ class DefaultLiveAreaRepositoryTest {
         assertEquals(SendResult.OutOfArea, repository.sendText("hi", null), "no link took it")
         assertEquals(LiveArea(1), repository.area.first())
 
-        assertEquals(emptyList(), repository.lines().first())
+        assertEquals(listOf("hi" to true, "hi" to true), repository.lines().first().map { (it as ChatMessage).text to it.notSent })
     }
 
     @Test

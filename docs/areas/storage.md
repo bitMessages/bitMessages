@@ -4,7 +4,7 @@ Older notes on schemas 6 to 8 are in `app.md`.
 
 ## Decisions
 - 2026-12-22: Schema 9 (8.sqm, ADR-055 §6): `peer.announce_seq`, `peer.avatar_seed`, `identity.avatar_seed`; `live_message` copied once with `avatar_seed`,
-  `hops` and the status NOT_SENT. `avatar_seed` is written since W2; nothing writes `hops` and NOT_SENT yet. NULL = unknown, never 0 (0 hops is a real value).
+  `hops` and the status NOT_SENT. `avatar_seed` is written since W2; nothing writes `hops` yet. NULL = unknown, never 0 (0 hops is a real value).
 - 2026-12-22: `PeerDao` (Peer.sq; the table stays in Chat.sq) reads what the app shows of a peer. `setAnnounced` writes only over an older sequence, says
   whether it wrote, and makes no row. It does not compare the content: "only a change" (ADR-055 §7.1) is the writer's part.
 - 2026-12-22: `PeerMapper.kt` in core:data is the only place that converts the two `PeerId`s, resolves an avatar and makes a stored nickname
@@ -27,6 +27,9 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-22 (W2): A Live reply is broadcast with `reply_to` only when it names a stored Live message. The id of a private message must not become public.
 - 2026-12-22 (W2): `chat.last_activity` 0 = opened by `openPrivateChat`, no message yet: `chatSummaries` leaves it out. Every other writer of a private chat
   must give a real time. The first session (`recordPeer`) or the first message gives it one (`showOpenedChat`, `touchChat`).
+- 2026-12-22 (ADR-046 §7): Your Live message that no phone took is stored as NOT_SENT. Send again goes through `LiveDao.markSent`, never through `insert`: the
+  id is in `live_seen` since the first try. The mutex in `sendAgain` holds from the check to the write, so two taps send once. The history rules
+  apply to it: "Clear on leave" removes it on entering an area after more than 5 min out, which is when there is somebody to send it to.
 
 ## Pitfalls
 - 2026-12-22: Only the newest schema works with today's DAOs. An older migration's test that reads through a DAO first migrates to `schema.version`.

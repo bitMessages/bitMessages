@@ -9,6 +9,7 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.LiveDetails
 import com.yet1other.bit.database.LiveEntries
+import com.yet1other.bit.database.NotSent
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -25,9 +26,19 @@ object LiveKind {
     const val LEFT = "LEFT"
 }
 
+/** The `status` values of `live_message` (Live.sq). */
+object LiveStatus {
+    const val SENT = "SENT"
+    const val RECEIVED = "RECEIVED"
+
+    /** Your own message that no phone took (ADR-046 §7). */
+    const val NOT_SENT = "NOT_SENT"
+}
+
 /**
  * One Live area row. [sender] null = you (a message) or no one (LEFT). [atMs] is the display time and the sort key;
  * [receivedAtMs] is null for your own rows. [avatarSeed]: the sender's, 3 bytes. [sentAtMs]: what the sender says.
+ * [sent]: false for your own message that no phone took.
  */
 class NewLiveEntry(
     val messageId: ByteArray,
@@ -40,6 +51,7 @@ class NewLiveEntry(
     val receivedAtMs: Long?,
     val avatarSeed: Int? = null,
     val sentAtMs: Long = atMs,
+    val sent: Boolean = true,
 )
 
 /** The Live area history: the `live_message` rows. */
@@ -61,6 +73,15 @@ interface LiveDao {
      * (even if its row was deleted since): nothing is written.
      */
     suspend fun insert(entry: NewLiveEntry, seenAtMs: Long): Boolean
+
+    /** Your own message with this id if no phone took it; null for every other. */
+    suspend fun notSent(messageId: ByteArray): NotSent?
+
+    /**
+     * [entry], your message that was [notSent], went out: it is sent now and has the time of [entry]. It is written anew if the
+     * history was cleared meanwhile, as others have it. Works for an id seen before.
+     */
+    suspend fun markSent(entry: NewLiveEntry)
 
     /** Forgets the seen ids older than [cutMs]; the history rows are not touched. */
     suspend fun forgetSeenBefore(cutMs: Long)
@@ -102,21 +123,40 @@ internal class DefaultLiveDao(
             if (database.messageQueries.countById(entry.messageId).awaitAsOne() > 0) return@transactionWithResult false
             live.insertSeen(entry.messageId, seenAtMs)
             database.chatQueries.insertLiveChat(entry.atMs)
-            live.insertEntry(
-                message_id = entry.messageId,
-                sender = entry.sender,
-                sent_at = entry.sentAtMs,
-                received_at = entry.receivedAtMs,
-                sort_key = entry.atMs,
-                kind = entry.kind,
-                body = entry.body,
-                status = if (entry.receivedAtMs == null) "SENT" else "RECEIVED",
-                reply_to = entry.replyTo,
-                sender_name = entry.senderName,
-                avatar_seed = entry.avatarSeed?.toLong(),
-            )
+            insertRow(entry)
             true
         }
+    }
+
+    override suspend fun notSent(messageId: ByteArray): NotSent? = withContext(dispatchers.io) {
+        live.notSent(messageId).awaitAsOneOrNull()
+    }
+
+    override suspend fun markSent(entry: NewLiveEntry) = withContext(dispatchers.io) {
+        database.transaction {
+            live.markSent(at = entry.atMs, message_id = entry.messageId)
+            insertRow(entry) // Does nothing while the row is there.
+        }
+    }
+
+    private suspend fun insertRow(entry: NewLiveEntry) {
+        live.insertEntry(
+            message_id = entry.messageId,
+            sender = entry.sender,
+            sent_at = entry.sentAtMs,
+            received_at = entry.receivedAtMs,
+            sort_key = entry.atMs,
+            kind = entry.kind,
+            body = entry.body,
+            status = when {
+                !entry.sent -> LiveStatus.NOT_SENT
+                entry.receivedAtMs == null -> LiveStatus.SENT
+                else -> LiveStatus.RECEIVED
+            },
+            reply_to = entry.replyTo,
+            sender_name = entry.senderName,
+            avatar_seed = entry.avatarSeed?.toLong(),
+        )
     }
 
     override suspend fun forgetSeenBefore(cutMs: Long) = withContext(dispatchers.io) {

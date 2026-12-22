@@ -5,8 +5,10 @@ import com.yet1other.bit.vault.KeyVaultResult
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.database.LiveDetails
 import com.yet1other.bit.database.LiveEntries
+import com.yet1other.bit.database.NotSent
 import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.live.LiveKind
+import com.yet1other.bit.database.live.LiveStatus
 import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.chat.ChatEntry
@@ -26,6 +28,7 @@ internal object NoLiveChat : LiveChat {
     override fun lines(): Flow<List<ChatEntry>> = error("not asked")
     override suspend fun messageDetails(key: MessageKey): MessageDetails? = error("not asked")
     override suspend fun sendText(text: String, replyTo: MessageKey?): SendResult = error("not asked")
+    override suspend fun sendAgain(key: MessageKey): SendResult = error("not asked")
 }
 
 /** For a test that never asks who this phone is. */
@@ -55,13 +58,27 @@ internal class FakeLiveDao : LiveDao {
         if (entry.messageId.toHexKey() in seen) return false
         if (rows.value.any { it.message_id.contentEquals(entry.messageId) }) return false
         seen[entry.messageId.toHexKey()] = seenAtMs
+        add(entry)
+        return true
+    }
+
+    override suspend fun notSent(messageId: ByteArray): NotSent? = rows.value
+        .firstOrNull { it.message_id.contentEquals(messageId) && it.status == LiveStatus.NOT_SENT }
+        ?.let { NotSent(it.body, it.reply_to) }
+
+    override suspend fun markSent(entry: NewLiveEntry) {
+        rows.value = rows.value.filterNot { it.message_id.contentEquals(entry.messageId) }
+        add(entry)
+    }
+
+    private fun add(entry: NewLiveEntry) {
         val row = LiveEntries(
             message_id = entry.messageId, sender = entry.sender, sender_name = entry.senderName,
             avatar_seed = entry.avatarSeed?.toLong(), kind = entry.kind, body = entry.body, reply_to = entry.replyTo,
             sort_key = entry.atMs, peer_nickname = null, peer_avatar_seed = null, peer_last_seen = null, peer_user_wrote = null,
+            status = if (entry.sent) LiveStatus.SENT else LiveStatus.NOT_SENT,
         )
         rows.value = (rows.value + row).sortedWith(compareBy<LiveEntries> { it.sort_key }.thenBy { it.message_id.toHexKey() })
-        return true
     }
 
     override suspend fun forgetSeenBefore(cutMs: Long) {

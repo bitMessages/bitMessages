@@ -7,6 +7,7 @@ import com.yet1other.bit.data.identity.DefaultIdentityRepository
 import com.yet1other.bit.data.settings.FakeSettingsRepository
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.identity.OwnProfile
+import com.yet1other.bit.database.live.LiveStatus
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.device.BluetoothAccess
@@ -159,7 +160,7 @@ class MeshLiveSourceTest {
     }
 
     @Test
-    fun aBroadcastNobodyTookWritesNoRow() = runTest {
+    fun aBroadcastNobodyTookIsKeptAsNotSent() = runTest {
         val repository = repository(AppDispatchers())
         try {
             repository.start()
@@ -170,7 +171,7 @@ class MeshLiveSourceTest {
             assertEquals(SendResult.OutOfArea, repository.sendText("hello", null))
 
             assertEquals(1, stream.sent.size)
-            assertEquals(emptyList(), dao.rows.value)
+            assertEquals(LiveStatus.NOT_SENT, dao.rows.value.single().status)
         } finally {
             repository.close()
         }

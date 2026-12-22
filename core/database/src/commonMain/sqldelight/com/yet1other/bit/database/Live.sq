@@ -36,7 +36,8 @@ CREATE TABLE live_message (
     reply_to BLOB,
     sender_name TEXT,
     -- The author's avatar when the row was written, like sender_name, and the relays the message came through (ADR-055
-    -- §6, ADR-046); schema 9. NULL = unknown. Nothing writes hops or the status NOT_SENT yet.
+    -- §6, ADR-046); schema 9. NULL = unknown. Nothing writes hops yet. NOT_SENT: your own
+    -- message that no phone took (ADR-046 §7).
     avatar_seed INTEGER,
     hops INTEGER,
     CHECK (kind IN ('TEXT', 'SYSTEM')),
@@ -57,7 +58,7 @@ SELECT ?, chat_id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM chat WHERE kind = 'LIVE';
 -- Oldest first; ties by id (a burst in one millisecond keeps a stable order). peer_*: what this phone knows of the author,
 -- NULL for a stranger. A peer_id is only the first 8 bytes of a fingerprint, so a row that knows the whole one must match it.
 liveEntries:
-SELECT m.message_id, m.sender, m.sender_name, m.avatar_seed, m.kind, m.body, m.reply_to, m.sort_key,
+SELECT m.message_id, m.sender, m.sender_name, m.avatar_seed, m.kind, m.body, m.reply_to, m.sort_key, m.status,
        p.nickname AS peer_nickname, p.avatar_seed AS peer_avatar_seed, p.last_seen AS peer_last_seen,
        c.user_wrote AS peer_user_wrote
 FROM live_message m
@@ -69,6 +70,13 @@ ORDER BY m.sort_key, m.message_id;
 -- One message, not a system line.
 liveDetails:
 SELECT sender, sent_at, received_at, hops FROM live_message WHERE message_id = ? AND kind = 'TEXT';
+
+-- What Send again needs: your own message that no phone took.
+notSent:
+SELECT body, reply_to FROM live_message WHERE message_id = ? AND kind = 'TEXT' AND status = 'NOT_SENT';
+
+markSent:
+UPDATE live_message SET status = 'SENT', sent_at = :at, sort_key = :at WHERE message_id = :message_id AND status = 'NOT_SENT';
 
 -- The 1-day rule: everything that sorts before the cut.
 deleteBefore:

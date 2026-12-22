@@ -176,7 +176,7 @@ class LiveTwoPhonesTest {
             runCurrent()
             assertEquals(SendResult.OutOfArea, a.repository.sendText("lost?", null))
             assertEquals(1, a.inArea(), "still counted for 10 s")
-            assertEquals(2, a.texts().size, "nothing kept")
+            assertEquals(listOf(false, false, true), a.texts().map { it.notSent })
             await("A left the area") { a.inArea() == 0 }
         } finally {
             a.repository.close()
@@ -194,7 +194,6 @@ class LiveTwoPhonesTest {
             val (atA, atB) = (a.repository as LiveAreaRepository).chat() to (b.repository as LiveAreaRepository).chat()
             suspend fun Phone.lines(id: ChatId) = chats.entries(id).first()
             suspend fun Phone.messages(id: ChatId) = chats.messages(id).first()
-            assertEquals(SendResult.OutOfArea, a.chats.sendText(atA, "nobody"))
             assertEquals(ChatHeader(atA, ChatKind.Live, nearby = false, inArea = 0), a.chats.chat(atA).first())
             a.daos.identities.setAvatarSeed(0x100501)
             await("both in the area") { a.chats.chat(atA).first()?.inArea == 1 && b.chats.chat(atB).first()?.inArea == 1 }
@@ -220,7 +219,26 @@ class LiveTwoPhonesTest {
             await("A left the area") { a.chats.chat(atA).first()?.inArea == 0 }
             assertIs<ChatNote.YouLeft>(a.lines(atA).last())
             assertEquals(SendResult.OutOfArea, a.chats.sendText(atA, "lost?"))
-            assertEquals(2, a.messages(atA).size, "nothing kept")
+            val lost = a.messages(atA).single { it.text == "lost?" }
+            assertTrue(lost.notSent)
+            advanceTimeBy(10_000)
+            assertEquals(SendResult.OutOfArea, a.chats.sendAgain(atA, lost.key))
+            assertEquals(lost, a.messages(atA).last())
+
+            air.setInRange("A", "B", true)
+            await("both in the area again") { a.chats.chat(atA).first()?.inArea == 1 && b.chats.chat(atB).first()?.inArea == 1 }
+            advanceTimeBy(60_000)
+            runCurrent()
+            assertTrue(b.messages(atB).none { it.text == "lost?" }, "it does not go by itself")
+            assertEquals(SendResult.Committed, a.chats.sendAgain(atA, lost.key))
+            await("the message on B") { b.messages(atB).any { it.key == lost.key } }
+            assertEquals("lost?", b.messages(atB).last().text)
+            val again = a.messages(atA).last()
+            assertEquals(lost.key to false, again.key to again.notSent)
+            assertTrue(again.at > lost.at)
+            advanceTimeBy(60_000)
+            runCurrent()
+            assertEquals(1, b.messages(atB).count { it.text == "lost?" })
         } finally {
             a.repository.close()
             b.repository.close()
