@@ -15,6 +15,8 @@ Older notes on schemas 6 to 8 are in `app.md`.
   the write, so a row of an older build shows its old name until it expires (1 day).
 - 2026-12-22: Open for ADR-055 part C (review W3 A, finding 4): a DAO call that stores `last_seen` with the highest sequence, and a result that tells an old
   sequence from no row (`setAnnounced` answers false for both).
+- 2026-12-22: `identity.avatar_seed` is NULL until you choose; the default of the key is never stored. `MyIdentity.avatar` goes through `PeerMapper`, over
+  the nickname as others see it, so your own letter is the one they draw.
 
 ## Pitfalls
 - 2026-12-22: SQLDelight queries run again after any write to their tables, also one that changed no row. Every session writes `peer` and `chat`, so a peer
