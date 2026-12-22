@@ -68,6 +68,7 @@ import com.yet1other.bit.feature.profile.ProfileComponent.Reach
 import com.yet1other.bit.feature.profile.ProfileComponent.Trust
 import com.yet1other.bit.feature.profile.page.verify.PreviewVerifyComponent
 import com.yet1other.bit.resources.*
+import com.yet1other.bit.ui.common.AppPageSlot
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.FloatingBarDefaults
@@ -91,7 +92,7 @@ import org.jetbrains.compose.resources.stringResource
  * C7 peer profile (Profile.dc.html, Profile-states): the hero (96 dp avatar, name with the verified badge, status
  * line, reach), Message / Favorite / Verify, the fingerprint, the trust level, the fast transfer row and Block or
  * Unblock. Back and More float on top; once the hero scrolls away the title pill fades in (a tap scrolls back up).
- * The menu, the block dialog and the verification page (full screen over the profile, faded in) come from the
+ * The menu, the block dialog and the verification page ([AppPageSlot], over the profile) come from the
  * component's slots.
  *
  * Motion-profile's shared-element morph of the chat's title pill into the hero is not drawn: the pill fades.
@@ -101,8 +102,6 @@ fun ProfileContent(component: ProfileComponent, modifier: Modifier = Modifier) {
     val model by component.model.subscribeAsState()
     val menuSlot by component.menuSlot.subscribeAsState()
     val dialogSlot by component.dialogSlot.subscribeAsState()
-    val pageSlot by component.pageSlot.subscribeAsState()
-    val page = pageSlot.child?.instance
     val motion = rememberAppMotion()
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -111,9 +110,22 @@ fun ProfileContent(component: ProfileComponent, modifier: Modifier = Modifier) {
     val name = peer.nickname ?: stringResource(Res.string.peer_name, peer.code)
     val nameLabel = if (peer.verified) stringResource(Res.string.profile_name_verified, name) else name
 
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        // Hidden from screen readers while the verification page covers it.
-        Box(Modifier.fillMaxSize().then(if (page != null) Modifier.clearAndSetSemantics { } else Modifier)) {
+    AppPageSlot(
+        slot = component.pageSlot,
+        backHandler = component.backHandler,
+        onBack = { page ->
+            when (page) {
+                is Page.Verify -> page.component.onCloseClicked()
+            }
+        },
+        page = { page ->
+            when (page) {
+                is Page.Verify -> VerifyContent(page.component)
+            }
+        },
+        modifier = modifier.fillMaxSize(),
+    ) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
             val top = FloatingBarDefaults.topWindowInsets.asPaddingValues().calculateTopPadding()
             val bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
             LazyColumn(
@@ -174,16 +186,6 @@ fun ProfileContent(component: ProfileComponent, modifier: Modifier = Modifier) {
                     }
                 },
             )
-        }
-        AnimatedContent(
-            targetState = page,
-            transitionSpec = { (motion.fadeEnter() togetherWith motion.fadeExit()).using(null) },
-            label = "verifyPage",
-        ) { shown ->
-            when (shown) {
-                is Page.Verify -> VerifyContent(shown.component)
-                null -> Unit
-            }
         }
     }
     when (val dialog = dialogSlot.child?.instance) {
