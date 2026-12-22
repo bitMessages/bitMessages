@@ -12,7 +12,8 @@ interface ChatRepository {
 
     /**
      * The private chat with [peer], made when there is none ("Message privately", ADR-046 §10). Opening it does not make the
-     * peer known (ADR-055), and a chat made here is not in [chats] before it has a message. Null when there can be none: [peer] is you.
+     * peer known (ADR-055), and a chat made here is not in [chats] before it has a message or
+     * the two phones have had a session. Null when there can be none: [peer] is you.
      */
     suspend fun privateChat(peer: PeerId): ChatId? = null
 
