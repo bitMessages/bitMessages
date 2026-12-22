@@ -56,9 +56,14 @@ INSERT OR IGNORE INTO peer(peer_id, nickname, first_seen, last_seen)
 SELECT :peer_id, NULL, seen.at, seen.at
 FROM (SELECT coalesce(max(received_at), :now) AS at FROM live_message WHERE substr(sender, 1, 8) = :peer_id) AS seen;
 
--- last_activity 0: opened by the user, and nothing happened in it yet. The first message sets it (touchChat).
+-- last_activity 0: opened by the user, and nothing happened in it yet. The first session (showOpenedChat) or the first
+-- message (touchChat) sets it.
 insertOpenedChat:
 INSERT OR IGNORE INTO chat(kind, peer_id, unread, last_activity) VALUES ('PRIVATE', ?, 0, 0);
+
+-- A handshake puts everybody near on Chats, also somebody whose chat was only opened. No other chat moves.
+showOpenedChat:
+UPDATE chat SET last_activity = :now WHERE peer_id = :peer_id AND last_activity = 0;
 
 chatIdForPeer:
 SELECT chat_id FROM chat WHERE peer_id = ?;

@@ -26,7 +26,7 @@ Older notes on schemas 6 to 8 are in `app.md`.
   when nothing in it is visible; the code is no longer stored as a name.
 - 2026-12-22 (W2): A Live reply is broadcast with `reply_to` only when it names a stored Live message. The id of a private message must not become public.
 - 2026-12-22 (W2): `chat.last_activity` 0 = opened by `openPrivateChat`, no message yet: `chatSummaries` leaves it out. Every other writer of a private chat
-  must give a real time. A handshake after the opening does not bring the row to Chats; the first message does.
+  must give a real time. The first session (`recordPeer`) or the first message gives it one (`showOpenedChat`, `touchChat`).
 
 ## Pitfalls
 - 2026-12-22: Only the newest schema works with today's DAOs. An older migration's test that reads through a DAO first migrates to `schema.version`.

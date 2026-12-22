@@ -27,7 +27,8 @@ interface ChatDao {
 
     /**
      * The private chat with [peerId], made with its peer row when there is none (one transaction), because the user asked for
-     * it. The peer is not marked as seen, and [chatSummaries] leaves a new chat out until it has a message.
+     * it. The peer is not marked as seen, and [chatSummaries] leaves a new chat out until it has a message or
+     * [recordPeer] its peer.
      */
     suspend fun openPrivateChat(peerId: ByteArray, nowMs: Long): Long
 
@@ -83,6 +84,7 @@ internal class DefaultChatDao(
             database.chatQueries.touchPeer(nowMs, peer.peerId)
             database.chatQueries.setPeerKeys(peer.fingerprint, peer.noiseKey, peer.signingKey, peer.peerId)
             database.chatQueries.insertPrivateChat(peer.peerId, nowMs)
+            database.chatQueries.showOpenedChat(now = nowMs, peer_id = peer.peerId)
             database.chatQueries.chatIdForPeer(peer.peerId).awaitAsOne()
         }
     }

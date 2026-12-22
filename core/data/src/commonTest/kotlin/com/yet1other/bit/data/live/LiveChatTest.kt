@@ -417,6 +417,23 @@ class LiveChatTest {
         assertEquals(listOf(chat), chats.chats().first().map { it.id })
     }
 
+    /** Everybody near is on Chats (review W2, finding 1): also somebody whose chat was opened and left empty. */
+    @Test
+    fun aSessionBringsAnOpenedChatToChatsOnce() = live {
+        val whole = ByteArray(32) { 12 }
+        val proven = ProvenPeer(whole.copyOf(8), whole, ByteArray(32), ByteArray(32))
+        val chat = checkNotNull(chats.privateChat(peerId(whole)))
+        assertEquals(emptyList(), chats.chats().first())
+
+        now += 1_000
+        assertEquals(chat.value, daos.chats.recordPeer(proven, nowMs = now))
+        val row = chats.chats().first().single()
+        assertEquals(chat to at(now), row.id to row.lastActivity)
+
+        daos.chats.recordPeer(proven, nowMs = now + 1_000)
+        assertEquals(row, chats.chats().first().single(), "the next session moves nothing")
+    }
+
     @Test
     fun thereIsNoPrivateChatWithYourself() = live {
         assertNull(chats.privateChat(peerId(self)))
