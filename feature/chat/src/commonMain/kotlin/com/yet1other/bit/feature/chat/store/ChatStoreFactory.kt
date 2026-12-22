@@ -22,6 +22,7 @@ internal class ChatStoreFactory(
     private val chats: ChatRepository,
     private val drafts: ChatDrafts,
     private val sender: ChatSender,
+    private val voices: ChatVoices,
 ) {
     fun create(chat: ChatId): ChatStore =
         object : ChatStore, Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> by storeFactory.create(
@@ -43,6 +44,19 @@ internal class ChatStoreFactory(
          */
         private val typingChanges = Channel<Boolean>(Channel.CONFLATED)
 
+        private val voicePlayer = ChatVoicePlayer(
+            voices = voices,
+            scope = scope,
+            content = { key -> chats.voiceContent(chat, key) },
+            voiceOf = { key -> state().messages.firstOrNull { it.key == key }?.voice },
+            onChange = { dispatch(ChatStore.Msg.PlaybackChanged(it)) },
+            onPlayed = { key ->
+                voices.markPlayed(key)
+                dispatch(ChatStore.Msg.Played(setOf(key)))
+            },
+            onRefused = ::publish,
+        )
+
         override fun executeAction(action: ChatStore.Action) {
             when (action) {
                 ChatStore.Action.Observe -> {
@@ -52,6 +66,7 @@ internal class ChatStoreFactory(
                     scope.launch {
                         chats.entries(chat).collect {
                             dispatch(ChatStore.Msg.EntriesLoaded(it))
+                            followVoices()
                             markRead()
                         }
                     }
@@ -91,6 +106,40 @@ internal class ChatStoreFactory(
                     visible = intent.visible
                     if (visible) markRead() else typingChanges.trySend(false)
                 }
+                is ChatStore.Intent.SendVoice -> sendVoice(intent.draft)
+                is ChatStore.Intent.ToggleVoice ->
+                    if (state().messages.any { it.key == intent.key && it.voice != null }) voicePlayer.toggle(intent.key)
+                ChatStore.Intent.StopVoice -> voicePlayer.stop()
+            }
+        }
+
+        override fun dispose() {
+            voicePlayer.stop()
+            super.dispose()
+        }
+
+        /** A note that left the list stops; notes played in an earlier visit of the chat show as played. */
+        private fun followVoices() {
+            val messages = state().messages
+            voicePlayer.follow(messages.mapTo(HashSet()) { it.key })
+            val played = messages.filter { it.voice != null && it.key !in state().played && voices.played(it.key) }
+            if (played.isNotEmpty()) dispatch(ChatStore.Msg.Played(played.mapTo(HashSet()) { it.key }))
+        }
+
+        /** The note goes even when the chat closes now; the reply clears once it is stored. */
+        private fun sendVoice(draft: String) {
+            // A chat that takes no voice notes (or whose kind is not loaded yet) never sends one, whatever the screen did.
+            if (state().can?.sendsVoice != true) {
+                voices.discard(draft)
+                publish(ChatStore.Label.VoiceSendRefused)
+                return
+            }
+            val replyTo = state().replyTo
+            val sending = voices.send(chat, draft, replyTo)
+            scope.launch {
+                val result = sending.await()
+                if (result == SendResult.Committed && state().replyTo == replyTo) dispatch(ChatStore.Msg.ReplyChanged(null))
+                if (result != SendResult.Committed) publish(ChatStore.Label.VoiceSendRefused)
             }
         }
 
@@ -230,6 +279,8 @@ internal class ChatStoreFactory(
                 is ChatStore.Msg.SearchChanged -> copy(search = msg.search)
                 is ChatStore.Msg.ReplyChanged -> copy(replyTo = msg.key)
                 is ChatStore.Msg.OriginalShown -> copy(original = msg.key)
+                is ChatStore.Msg.PlaybackChanged -> copy(playback = msg.playback)
+                is ChatStore.Msg.Played -> copy(played = played + msg.keys)
             }
 
         /** The current match stays while it still matches; otherwise the newest match takes its place. */

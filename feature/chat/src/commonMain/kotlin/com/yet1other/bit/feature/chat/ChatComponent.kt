@@ -42,8 +42,8 @@ import kotlinx.coroutines.flow.Flow
  *   chats and Saved messages), Mute, Clear history on this phone, the
  *   "2 new messages" divider, and Pass 5 reactions (any emoji, several per person: [Sheet.EmojiPicker],
  *   [Sheet.Reactions]).
- * - After the beta (ADR-017): voice messages and the recorder ([recorderSlot]); today the mic shows disabled
- *   with "Not available yet" ([Voice.NotAvailable]).
+ * - Voice messages (ADR-040 amendment): private chats record in [recorderSlot] and send the note in parts; Saved
+ *   messages show the mic disabled with "Not available yet" ([Voice.NotAvailable]), Live has none.
  *
  * Search in the chat ([Model.search]) works on the messages on this phone; it needs nothing from the peer.
  *
@@ -113,6 +113,9 @@ interface ChatComponent {
      * [Notice.StillNobodyNear] when nobody takes it now either.
      */
     fun onSendAgainClicked(key: MessageKey)
+
+    /** The play circle of a voice message: plays it, or pauses it while it plays ([Body.Voice.playing]). */
+    fun onVoiceClicked(key: MessageKey)
 
     /** The whole text after typing. The cursor counts as at its end until [onCursorChanged] says otherwise. */
     fun onTextChanged(text: String)
@@ -360,7 +363,7 @@ interface ChatComponent {
             val downloaded: Int,
         ) : Body
 
-        /** A voice message (Voice-recorder phase 7; after the beta, ADR-017). */
+        /** A voice message (Voice-recorder phase 7). */
         data class Voice(
             val duration: String,
             /** Bar heights 0..1. */
@@ -371,6 +374,8 @@ interface ChatComponent {
             val position: String?,
             /** While playing: the share of bars filled, 0..1. */
             val progress: Float?,
+            /** It plays now: the circle shows pause. Paused keeps [position] and [progress]. */
+            val playing: Boolean = false,
         ) : Body
     }
 
@@ -483,10 +488,10 @@ interface ChatComponent {
         /** No mic: this chat never takes voice messages. */
         None,
 
-        /** ADR-017: the mic shows, disabled; long press or focus shows "Not available yet". */
+        /** The mic shows, disabled (Saved messages); long press or focus shows "Not available yet". */
         NotAvailable,
 
-        /** After the beta: hold to record ([recorderSlot]). */
+        /** Hold to record ([recorderSlot]). */
         Available,
     }
 
@@ -555,6 +560,18 @@ interface ChatComponent {
 
         /** Message privately: the private chat could not be opened. */
         data object NoPrivateChat : Notice
+
+        /** The recorded voice message could not be sent; the recording is gone. */
+        data object VoiceSendFailed : Notice
+
+        /** Nothing of this voice message has arrived yet. */
+        data object VoiceNotHereYet : Notice
+
+        /** This voice message cannot be played: it arrived broken or does not decode. */
+        data object VoiceNotPlayable : Notice
+
+        /** The hold recorded nothing ([com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent.Output.Unavailable]). */
+        data class VoiceUnavailable(val reason: VoiceRecorderComponent.Reason) : Notice
 
         /**
          * "Forwarded to 2 chats", or "Saved to Saved messages" when [toSavedOnly]: every text is stored there or in the

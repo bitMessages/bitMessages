@@ -139,6 +139,9 @@
     <string name="chat_album_more">+%1$d</string>
     <string name="chat_voice_label">Voice message, %1$s</string>
     <string name="chat_voice_unplayed">Not played</string>
+    <string name="chat_voice_send_failed">The voice message wasn’t sent</string>
+    <string name="chat_voice_not_here">This voice message hasn’t arrived yet</string>
+    <string name="chat_voice_not_playable">This voice message can’t be played</string>
     <string name="chat_voice_position">%1$s / %2$s</string>
 
     <!-- Composer -->

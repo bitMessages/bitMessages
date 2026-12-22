@@ -65,6 +65,21 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
         /** Asks for the private chat with [peer]; [Label.OpenChat], or [Label.NoPrivateChat]. */
         data class MessagePrivately(val peer: PeerId) : Intent
+
+        /**
+         * Sends the recorder's finished [draft] as a voice note, replying to [State.replyTo]; from here the draft is the
+         * store's to delete. [Label.VoiceSendRefused] when it is not stored.
+         */
+        data class SendVoice(val draft: String) : Intent
+
+        /**
+         * Plays the voice note [key], pauses it while it plays, or plays on from where it was paused. A note still
+         * arriving plays the parts that are here and goes on with those that come meanwhile.
+         */
+        data class ToggleVoice(val key: MessageKey) : Intent
+
+        /** Stops the note that plays (the recorder needs the player). */
+        data object StopVoice : Intent
     }
 
     data class State(
@@ -84,6 +99,10 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         val replyTo: MessageKey? = null,
         /** The original of the last tapped quote. */
         val original: MessageKey? = null,
+        /** The voice note that plays or is paused; null when none. */
+        val playback: Playback? = null,
+        /** The voice notes of this chat played since the app started: no unplayed dot. */
+        val played: Set<MessageKey> = emptySet(),
     ) {
         val messages: List<ChatMessage> by lazy(LazyThreadSafetyMode.NONE) { entries.filterIsInstance<ChatMessage>() }
 
@@ -96,6 +115,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         val canSend: Boolean
             get() = can.let { it != null && !committing && MessageText.normalize(text, it.maxTextBytes) != null }
     }
+
+    /** [positionMs] into the note [key]; [playing] false while paused. */
+    data class Playback(val key: MessageKey, val positionMs: Long, val playing: Boolean)
 
     /** [current]: the match the list shows; null when nothing matches [query]. */
     data class Search(val query: String = "", val current: MessageKey? = null)
@@ -121,6 +143,15 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
         /** Message privately: there is no chat to open. */
         data object NoPrivateChat : Label
+
+        /** The recorded note did not encode or was not stored; the draft is gone. */
+        data object VoiceSendRefused : Label
+
+        /** Nothing of the note can be played yet: its first part has not arrived. */
+        data object VoiceNotHereYet : Label
+
+        /** The note arrived damaged ([com.yet1other.bit.domain.chat.VoiceState.Broken]) or this phone cannot play it. */
+        data object VoiceNotPlayable : Label
     }
 
     sealed interface Action {
@@ -137,5 +168,7 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data class SearchChanged(val search: Search?) : Msg
         data class ReplyChanged(val key: MessageKey?) : Msg
         data class OriginalShown(val key: MessageKey) : Msg
+        data class PlaybackChanged(val playback: Playback?) : Msg
+        data class Played(val keys: Set<MessageKey>) : Msg
     }
 }
