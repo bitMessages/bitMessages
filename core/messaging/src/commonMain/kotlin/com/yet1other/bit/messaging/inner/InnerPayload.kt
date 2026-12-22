@@ -27,6 +27,12 @@ import kotlinx.io.readByteArray
  * READ 0x81 readUpTo(16); TYPING 0x81 state(1: typing, 0: stopped); REACTIONS 0x81 eventId(16), 0x82 target(16), 0x83 version(8), 0x84 emoji list (count(1), then per emoji
  * length(1) + UTF-8; 0..8 distinct, each 1..32 B); DELETE 0x81 eventId(16), 0x82 targets (16 × 1..32). An event
  * id is acked by DELIVERY_ACK like a message id.
+ *
+ * Media in parts (draft ADR-040 amendment 1, docs/drafts/2026-12-22-adr-040-amendment-voice-in-parts.md), sent only to a
+ * peer with [PeerCapabilities.VOICE]: MEDIA_MESSAGE 0x81 messageId(16), 0x82 senderSeq(4), 0x83 sentAt(8), 0x84 mime
+ * (UTF-8, 1..64 B), 0x85 size(4), 0x86 parts(1), 0x87 sha256(32), for audio 0x88 codec(1), 0x89 durationMs(4), 0x8A
+ * waveform (1..64 B), then 0x05 replyTo and 0x06 readUpTo as in PRIVATE_MESSAGE; MEDIA_PART 0x81 partId(16), 0x82
+ * messageId(16), 0x83 index(1), 0x84 data (1..8 192 B).
  */
 sealed interface InnerPayload {
     data class PrivateMessage(
@@ -78,6 +84,72 @@ sealed interface InnerPayload {
         }
     }
 
+    /**
+     * The message of a voice note (later a picture or a small file): what the bubble needs at once, before any of its
+     * [parts] arrive. Acked by its [messageId] like a [PrivateMessage]. [sha256] is of the whole content, checked when
+     * the last part is in. [voice] is set for an `audio/` [mime] and only then.
+     */
+    class MediaMessage(
+        val messageId: MessageId,
+        val senderSeq: Long,
+        val sentAtMs: Long,
+        val mime: String,
+        val size: Int,
+        val parts: Int,
+        val sha256: ByteArray,
+        val voice: Voice? = null,
+        val replyTo: MessageId? = null,
+        val readUpTo: MessageId? = null,
+    ) : InnerPayload {
+        init {
+            require(mime.encodeToByteArray().size in 1..MAX_MIME_BYTES) { "mime of 1..$MAX_MIME_BYTES B" }
+            require(parts in 1..MAX_PARTS) { "1..$MAX_PARTS parts" }
+            require(size in parts..parts * MAX_PART_BYTES) { "size does not fit the parts" }
+            require(sha256.size == SHA256_SIZE) { "sha256 of 32 B" }
+            require((voice != null) == mime.startsWith(AUDIO)) { "voice fields go with an audio mime only" }
+        }
+
+        override fun equals(other: Any?): Boolean = other is MediaMessage && messageId == other.messageId &&
+            senderSeq == other.senderSeq && sentAtMs == other.sentAtMs && mime == other.mime && size == other.size &&
+            parts == other.parts && sha256.contentEquals(other.sha256) && voice == other.voice &&
+            replyTo == other.replyTo && readUpTo == other.readUpTo
+
+        override fun hashCode(): Int = messageId.hashCode() * 31 + sha256.contentHashCode()
+
+        override fun toString(): String = "MediaMessage($messageId, $mime, $size B in $parts, voice=$voice)"
+    }
+
+    /**
+     * What a voice note adds: the [codec] id of [com.yet1other.bit.domain.audio.VoiceCodec] (an unknown one is kept,
+     * so the chat can say an update is needed), its length, and its bars, each 0..255.
+     */
+    data class Voice(val codec: Int, val durationMs: Long, val waveform: List<Int>) {
+        init {
+            require(codec in 1..0xFF) { "codec 1..255" }
+            require(durationMs in 1..MAX_VOICE_MS) { "duration 1..$MAX_VOICE_MS ms" }
+            require(waveform.size in 1..MAX_WAVEFORM) { "1..$MAX_WAVEFORM bars" }
+            require(waveform.all { it in 0..0xFF }) { "a bar is 0..255" }
+        }
+    }
+
+    /**
+     * Part [index] of [messageId]'s content: an event of its own ([partId]), acked by DELIVERY_ACK, so a lost part is
+     * sent again alone. Parts are cut on a frame border, so each plays without the next.
+     */
+    class MediaPart(val partId: MessageId, val messageId: MessageId, val index: Int, val data: ByteArray) : InnerPayload {
+        init {
+            require(index in 0 until MAX_PARTS) { "index 0..${MAX_PARTS - 1}" }
+            require(data.size in 1..MAX_PART_BYTES) { "1..$MAX_PART_BYTES B" }
+        }
+
+        override fun equals(other: Any?): Boolean = other is MediaPart && partId == other.partId &&
+            messageId == other.messageId && index == other.index && data.contentEquals(other.data)
+
+        override fun hashCode(): Int = partId.hashCode()
+
+        override fun toString(): String = "MediaPart($messageId #$index, ${data.size} B)"
+    }
+
     data class DeliveryAck(val messageIds: List<MessageId>, val readUpTo: MessageId? = null) : InnerPayload {
         init {
             require(messageIds.size in 1..MAX_ACK_IDS) { "1..32 ids per ack" }
@@ -91,6 +163,8 @@ sealed interface InnerPayload {
         const val REACTIONS = 0x04
         const val DELETE = 0x09
         const val TYPING = 0x0A
+        const val MEDIA_MESSAGE = 0x13
+        const val MEDIA_PART = 0x14
         const val MAX_DELETE_IDS = 32
         /** One rule with the domain: [MessageReactions.MAX_PER_PERSON]. */
         const val MAX_REACTIONS = MessageReactions.MAX_PER_PERSON
@@ -99,6 +173,15 @@ sealed interface InnerPayload {
         const val MAX_REACTION_ENTRY_BYTES = 64
         const val MAX_TEXT_BYTES = 4_096
         const val MAX_ACK_IDS = 32
+
+        /** Media in parts (draft ADR-040 amendment 1): 60 s of codec 2 is about 93 KB, so twelve parts. */
+        const val MAX_PARTS = 16
+        const val MAX_PART_BYTES = 8_192
+        const val MAX_MIME_BYTES = 64
+        const val MAX_WAVEFORM = 64
+        const val MAX_VOICE_MS = 60_000L
+        const val SHA256_SIZE = 32
+        const val AUDIO = "audio/"
 
         private const val T_ID = 0x81
         private const val T_SEQ = 0x82
@@ -113,6 +196,17 @@ sealed interface InnerPayload {
         private const val T_TARGET = 0x82
         private const val T_VERSION = 0x83
         private const val T_EMOJI = 0x84
+        private const val T_MIME = 0x84
+        private const val T_SIZE = 0x85
+        private const val T_PARTS = 0x86
+        private const val T_SHA256 = 0x87
+        private const val T_CODEC = 0x88
+        private const val T_DURATION = 0x89
+        private const val T_WAVEFORM = 0x8A
+        private const val T_PART_ID = 0x81
+        private const val T_PART_OF = 0x82
+        private const val T_INDEX = 0x83
+        private const val T_DATA = 0x84
 
         private val messageLimits = mapOf(T_ID to 16, T_SEQ to 4, T_SENT_AT to 8, T_TEXT to MAX_TEXT_BYTES, T_REPLY_TO to 16, T_READ_UP_TO to 16)
         private val ackLimits = mapOf(T_IDS to 16 * MAX_ACK_IDS, T_READ_UP_TO to 16)
@@ -125,6 +219,12 @@ sealed interface InnerPayload {
             T_EMOJI to 1 + MAX_REACTIONS * (1 + MAX_REACTION_ENTRY_BYTES),
         )
         private val deleteLimits = mapOf(T_EVENT to 16, T_TARGET to 16 * MAX_DELETE_IDS)
+        private val mediaLimits = mapOf(
+            T_ID to 16, T_SEQ to 4, T_SENT_AT to 8, T_MIME to MAX_MIME_BYTES, T_SIZE to 4, T_PARTS to 1,
+            T_SHA256 to SHA256_SIZE, T_CODEC to 1, T_DURATION to 4, T_WAVEFORM to MAX_WAVEFORM, T_REPLY_TO to 16,
+            T_READ_UP_TO to 16,
+        )
+        private val partLimits = mapOf(T_PART_ID to 16, T_PART_OF to 16, T_INDEX to 1, T_DATA to MAX_PART_BYTES)
 
         /**
          * The peer capability (handshake CAPABILITIES) an encoded payload needs before it may be sent, or null for one
@@ -135,6 +235,7 @@ sealed interface InnerPayload {
             DELETE -> PeerCapabilities.DELETE
             READ -> PeerCapabilities.READ
             TYPING -> PeerCapabilities.TYPING
+            MEDIA_MESSAGE, MEDIA_PART -> PeerCapabilities.VOICE
             else -> null
         }
 
@@ -183,6 +284,30 @@ sealed interface InnerPayload {
                     .put(T_TARGET, ids)
                     .toByteArray()
             }
+            is MediaMessage -> {
+                val tlv = Tlv.Writer()
+                    .put(T_ID, payload.messageId.toBytes())
+                    .put(T_SEQ, u32(payload.senderSeq.toInt()))
+                    .put(T_SENT_AT, payload.sentAtMs.toBytes())
+                    .put(T_MIME, payload.mime.encodeToByteArray())
+                    .put(T_SIZE, u32(payload.size))
+                    .put(T_PARTS, byteArrayOf(payload.parts.toByte()))
+                    .put(T_SHA256, payload.sha256)
+                payload.voice?.let { voice ->
+                    tlv.put(T_CODEC, byteArrayOf(voice.codec.toByte()))
+                        .put(T_DURATION, u32(voice.durationMs.toInt()))
+                        .put(T_WAVEFORM, ByteArray(voice.waveform.size) { voice.waveform[it].toByte() })
+                }
+                payload.replyTo?.let { tlv.put(T_REPLY_TO, it.toBytes()) }
+                payload.readUpTo?.let { tlv.put(T_READ_UP_TO, it.toBytes()) }
+                byteArrayOf(MEDIA_MESSAGE.toByte()) + tlv.toByteArray()
+            }
+            is MediaPart -> byteArrayOf(MEDIA_PART.toByte()) + Tlv.Writer()
+                .put(T_PART_ID, payload.partId.toBytes())
+                .put(T_PART_OF, payload.messageId.toBytes())
+                .put(T_INDEX, byteArrayOf(payload.index.toByte()))
+                .put(T_DATA, payload.data)
+                .toByteArray()
         }
 
         /** Unknown codes are [Decoded.Malformed]; the caller drops and counts them. */
@@ -244,8 +369,67 @@ sealed interface InnerPayload {
                     if (targets.distinct().size != targets.size) malformed("duplicate target")
                     Delete(MessageId.of(event), targets)
                 }
+                MEDIA_MESSAGE -> mediaMessage(readAll(mediaLimits))
+                MEDIA_PART -> {
+                    val fields = readAll(partLimits)
+                    val index = fields.exact(T_INDEX, 1)[0].toInt() and 0xFF
+                    val data = fields[T_DATA] ?: malformed("no data")
+                    if (index >= MAX_PARTS) malformed("part index")
+                    if (data.isEmpty()) malformed("empty part")
+                    MediaPart(MessageId.of(fields.exact(T_PART_ID, 16)), MessageId.of(fields.exact(T_PART_OF, 16)), index, data)
+                }
                 else -> malformed("inner code")
             }
+        }
+
+        private fun mediaMessage(fields: Map<Int, ByteArray>): MediaMessage {
+            val mimeBytes = fields[T_MIME] ?: malformed("no mime")
+            val mime = mimeBytes.decodeToString()
+            if (mimeBytes.isEmpty() || !mime.encodeToByteArray().contentEquals(mimeBytes)) malformed("mime")
+            val size = fields.exact(T_SIZE, 4).u32At()
+            val parts = fields.exact(T_PARTS, 1)[0].toInt() and 0xFF
+            if (parts !in 1..MAX_PARTS) malformed("parts")
+            if (size < parts || size.toLong() > parts.toLong() * MAX_PART_BYTES) malformed("size")
+            val audio = mime.startsWith(AUDIO)
+            val codec = fields[T_CODEC]
+            val duration = fields[T_DURATION]
+            val waveform = fields[T_WAVEFORM]
+            val voice = if (audio) {
+                val id = (codec?.takeIf { it.size == 1 } ?: malformed("codec"))[0].toInt() and 0xFF
+                val ms = (duration?.takeIf { it.size == 4 } ?: malformed("duration")).u32At().toLong()
+                val bars = waveform?.takeIf { it.isNotEmpty() } ?: malformed("waveform")
+                if (id == 0) malformed("codec 0")
+                if (ms !in 1..MAX_VOICE_MS) malformed("duration")
+                Voice(id, ms, bars.map { it.toInt() and 0xFF })
+            } else {
+                if (codec != null || duration != null || waveform != null) malformed("voice fields without audio")
+                null
+            }
+            val replyTo = fields[T_REPLY_TO]?.also { if (it.size != 16) malformed("replyTo size") }
+            val readUpTo = fields[T_READ_UP_TO]?.also { if (it.size != 16) malformed("readUpTo size") }
+            return MediaMessage(
+                messageId = MessageId.of(fields.exact(T_ID, 16)),
+                senderSeq = fields.exact(T_SEQ, 4).let { ((it[0].toLong() and 0xFF) shl 24) or ((it[1].toLong() and 0xFF) shl 16) or ((it[2].toLong() and 0xFF) shl 8) or (it[3].toLong() and 0xFF) },
+                sentAtMs = fields.exact(T_SENT_AT, 8).readLongAt(0),
+                mime = mime,
+                size = size,
+                parts = parts,
+                sha256 = fields.exact(T_SHA256, SHA256_SIZE),
+                voice = voice,
+                replyTo = replyTo?.let(MessageId::of),
+                readUpTo = readUpTo?.let(MessageId::of),
+            )
+        }
+
+        private fun u32(value: Int): ByteArray =
+            byteArrayOf((value ushr 24).toByte(), (value ushr 16).toByte(), (value ushr 8).toByte(), value.toByte())
+
+        /** Big endian; a value over [Int.MAX_VALUE] is malformed (no size or length here comes near it). */
+        private fun ByteArray.u32At(): Int {
+            val value = ((this[0].toLong() and 0xFF) shl 24) or ((this[1].toLong() and 0xFF) shl 16) or
+                ((this[2].toLong() and 0xFF) shl 8) or (this[3].toLong() and 0xFF)
+            if (value > Int.MAX_VALUE) malformed("u32 over Int")
+            return value.toInt()
         }
 
         /** count(1), then count × (length(1) + UTF-8), nothing after. */
