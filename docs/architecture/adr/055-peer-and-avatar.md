@@ -83,6 +83,8 @@ what this build cannot.
   It is always sent, the default too.
 - **A length other than 3 is ignored and the announce is accepted.** `Tlv.readAll` rejects the whole payload when a value
   is over its limit, so the limit of 0x05 is the largest TLV length and the length is checked afterwards.
+- **An announce is the whole state of its sender.** A newer one without 0x05, or with another length, means "no choice":
+  the stored seed becomes NULL and the default is drawn. An old choice is never kept beside a newer announce.
 - A new avatar sends an announce at once with the next sequence, as a new nickname does.
 
 ### 5. Colours
@@ -96,7 +98,7 @@ Migration `8.sqm`, schema 9:
 | Column | Meaning |
 |---|---|
 | `peer.announce_seq INTEGER` | the sequence of the announce the nickname and the avatar came from |
-| `peer.avatar_seed INTEGER` | the last 3 bytes received, unchecked; NULL before the first |
+| `peer.avatar_seed INTEGER` | the 3 bytes of that announce, unchecked; NULL when it had none and before the first |
 | `identity.avatar_seed INTEGER` | your choice; NULL = the default of your key |
 | `live_message.avatar_seed INTEGER` | the author's seed when the row was written, like `sender_name` |
 
@@ -111,9 +113,10 @@ closed PR 40.
 1. **It writes only a change.** Announces come every 15 s from every neighbour. The row is written when the nickname or the
    seed differs, and then with the sequence:
    `... WHERE peer_id = ? AND (announce_seq IS NULL OR announce_seq < ?)`. An old announce can therefore never undo a
-   newer name, in any order of arrival. A sequence that brought no change is not stored; that is safe, because every
-   change is.
-2. `last_seen` is written when the peer leaves the range and at most every 5 minutes while it stays.
+   newer name. A sequence that brought no change is not stored at once; the mesh's own check keeps the highest one in
+   memory (ADR-033) and drops what is older.
+2. `last_seen` is written when the peer leaves the range and at most every 5 minutes while it stays, **and the highest
+   sequence with it**: else, after a restart, a recorded announce from between two equal ones could bring an old name back.
 3. With no `peer` row, the announce goes to a cache in memory of 256 peers, least recently used out first. Strangers of the
    Live area are never stored, so throwaway keys can fill neither the database nor its write queue.
 4. **When a row is made, the owner fills it from the cache**, without waiting for the next announce.

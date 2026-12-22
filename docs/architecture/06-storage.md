@@ -8,11 +8,11 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 
 | Table | Key | Main columns | Milestone |
 |---|---|---|---|
-| `identity` | singleton | nickname, status_text, avatar_file, created_at | M1 |
-| `peer` | peer_id (8 B) | fingerprint (16 B), noise_key, signing_key, nickname, status_text, avatar_hash, trust (UNKNOWN, VERIFIED), verified_at, favorite, they_favorite, blocked, first_seen, last_seen, fast_paired | M1 |
+| `identity` | singleton | nickname, status_text, avatar_file, avatar_seed (NULL = the default of the key, ADR-055), created_at | M1 |
+| `peer` | peer_id (8 B) | fingerprint (16 B), noise_key, signing_key, nickname, first_seen, last_seen, announce_seq, avatar_seed (ADR-055); trust (UNKNOWN, VERIFIED), verified_at, favorite, they_favorite, blocked, status_text and fast_paired come with their first reader (M5) | M1 |
 | `chat` | chat_id | kind (PRIVATE, GROUP, LIVE, SAVED), peer_id?, group_id?, pinned, archived, muted, unread, last_activity, hidden_at (Undo), read_up_to, read_owed (ADR-035), user_wrote (1 once the user sent a message here; deletes never clear it; the known-peer rule) | M1 |
 | `private_message` | message_id (16 B) | chat_id, sender (null = me, else the 8 B peer_id), sender_seq, sent_at, received_at, sort_key, body, reply_to (16 B id of the quoted message, same chat only, not a foreign key; ADR-035), status, delivered_at, read_at, hops | M1 |
-| `live_message` | message_id (16 B) | chat_id, sender (null = me, else the 16 B fingerprint, never joined to `peer`), sender_name (the nickname when the row was written), sent_at, received_at, sort_key, kind (TEXT, SYSTEM), body, reply_to, status | M3 |
+| `live_message` | message_id (16 B) | chat_id, sender (null = me, else the 16 B fingerprint, never joined to `peer`), sender_name (the nickname when the row was written), sent_at, received_at, sort_key, kind (TEXT, SYSTEM), body, reply_to, status (SENT, RECEIVED, NOT_SENT), avatar_seed (the author's when the row was written), hops | M3 |
 | `saved_message` | message_id (16 B) | chat_id, sent_at, sort_key, body, reply_to, forwarded_from (the author's label of a copy); never sent (ADR-052) | C16 |
 | `reaction` | (message_id, reactor, emoji) | position; reactor `X''` = this phone | ADR-035 |
 | `reaction_set` | (message_id, reactor) | version (last writer wins), event_id | ADR-035 |
