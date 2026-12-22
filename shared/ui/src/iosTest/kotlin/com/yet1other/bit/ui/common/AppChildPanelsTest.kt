@@ -129,6 +129,52 @@ class AppChildPanelsTest {
         assertEquals(0f, x("list"))
     }
 
+    /** Another chat opened over an open one: Decompose alone would leave Back split between two handlers. */
+    @Test
+    fun backClosesAPageThatReplacedAnother() = runPanels {
+        open()
+        frames(60)
+        open("second")
+        frames(60)
+        assertEquals(0, count("page"))
+        back.back()
+        frames(60)
+        assertEquals(1, closes)
+        assertEquals(0f, x("list"))
+        assertEquals(1, listsMade, "the list lost its saved state")
+    }
+
+    @Test
+    fun theGestureShowsTheListUnderAPageThatReplacedAnother() = runPanels {
+        open()
+        frames(60)
+        open("second")
+        frames(60)
+        back.startPredictiveBack(BackEvent(progress = 0f))
+        back.progressPredictiveBack(BackEvent(progress = 0.5f))
+        frames(2)
+        val half = 0.5f * onRoot().fetchSemanticsNode().size.width
+        assertEquals(half, x("second"), absoluteTolerance = 1f)
+        assertEquals(-0.25f * half, x("list"), absoluteTolerance = 1f)
+        back.back()
+        frames(60)
+        assertEquals(1, closes)
+        assertEquals(0f, x("list"))
+        assertEquals(1, listsMade, "the list lost its saved state")
+    }
+
+    /** The host leaves and comes back, as a tab does. */
+    @Test
+    fun theListKeepsItsSavedStateWhenTheHostComesBack() = runPanels {
+        hostShown = false
+        frames(3)
+        assertEquals(0, count("list"))
+        hostShown = true
+        frames(3)
+        assertEquals(1, count("list"))
+        assertEquals(1, listsMade)
+    }
+
     @Test
     fun backDuringThePushClosesThePage() = runPanels {
         open()

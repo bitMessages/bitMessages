@@ -2,7 +2,11 @@ package com.yet1other.bit.ui.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import com.arkivanov.decompose.Child
@@ -36,11 +40,24 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
     val transition = rememberCupertinoTransition()
     val state = panels.subscribeAsState().value
     val twoPanes = state.mode != ChildPanelsMode.SINGLE
+    val listKey = rememberListKey(state)
+    val shownPanels = remember(state, listKey) {
+        state.copy(main = Child.Created(state.main.configuration, state.main.instance, listKey))
+    }
+    // The list's saved state is kept here, out of reach of its changing key: rememberSaveable finds a value by its place
+    // in the composition, and movable content is its own root there.
+    val listState = rememberSaveableStateHolder()
+    val currentMainChild by rememberUpdatedState(mainChild)
+    val list = remember(listState) {
+        movableContentOf<StackAnimationScope, Child.Created<MC, MT>> { scope, child ->
+            listState.SaveableStateProvider("list") { scope.currentMainChild(child) }
+        }
+    }
 
     CompositionLocalProvider(LocalTwoPanes provides twoPanes) {
         DecomposeChildPanels(
-            panels = state,
-            mainChild = mainChild,
+            panels = shownPanels,
+            mainChild = { list(this, it) },
             detailsChild = { page ->
                 LeavingPage(closed = state.details?.instance !== page.instance) { detailsChild(page) }
             },
@@ -65,3 +82,23 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
         )
     }
 }
+
+/**
+ * The list's key for Decompose: a new one each time a page takes the place of another on one pane.
+ *
+ * Decompose closes a page when the list's stack and the page's stack have both answered Back, through a handler it
+ * makes anew for every state of the panels. Each stack takes the new handler only when its own keys change. After a
+ * replacement that is the page's stack alone: Back was answered by one of two, and a gesture ended on a blank screen.
+ * The list is covered then, so its key can change unseen; it stays the same when a page opens or closes.
+ */
+@Composable
+private fun rememberListKey(panels: ChildPanels<*, *, *, *, *, *>): String {
+    val last = remember { LastDetails() }
+    val details = panels.details?.key
+    val replaced = last.key != null && details != null && details != last.key
+    if (replaced && panels.mode == ChildPanelsMode.SINGLE) last.replacements++
+    last.key = details
+    return "${panels.main.key}#${last.replacements}"
+}
+
+private class LastDetails(var key: String? = null, var replacements: Int = 0)
