@@ -89,7 +89,7 @@ class LiveChatTest {
         val scope: TestScope,
         val source: Source,
         val daos: DatabaseDaos,
-        val area: DefaultLiveRepository,
+        val area: DefaultLiveAreaRepository,
         val chats: DefaultChatRepository,
         val live: ChatId,
         private val driver: SqlDriver,
@@ -121,7 +121,7 @@ class LiveChatTest {
         var nextId = 100
         val random = RandomBytes { size -> ByteArray(size) { nextId.toByte() }.also { nextId++ } }
         val wall = WallClock { now }
-        val area = DefaultLiveRepository(daos.live, source, LiveRetention(daos.live, daos.settings), wall, random, dispatchers)
+        val area = DefaultLiveAreaRepository(daos.live, source, LiveRetention(daos.live, daos.settings), wall, random, dispatchers)
         try {
             val vault = DefaultKeyVault(MemorySecretStore())
             val self = (vault.createIdentity() as KeyVaultResult.Present).value.peerId

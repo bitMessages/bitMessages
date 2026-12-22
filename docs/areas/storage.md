@@ -19,7 +19,7 @@ Older notes on schemas 6 to 8 are in `app.md`.
   the nickname as others see it, so your own letter is the one they draw.
 - 2026-12-22 (W2, ADR-044 §8): `DefaultChatRepository` hands the Live chat to `LiveChat`, as Saved to `SavedChat`. `LiveChat` has no function for what the
   area does not do; the repository refuses it: reactions `Invalid`, deletes `Committed(0)`, typing and read marks nothing. Pin, archive and mute are held by
-  `kind = 'PRIVATE'` in Chat.sq. `DefaultLiveRepository` serves both this and the old `LiveRepository`, over one history and one send.
+  `kind = 'PRIVATE'` in Chat.sq. `DefaultLiveAreaRepository` serves it.
 - 2026-12-22 (W2): The author of a Live row is joined to `peer` in `liveEntries`, on the first 8 bytes and, once a handshake gave the row its 32-byte fingerprint,
   on the 16 bytes of the sender. Name and avatar come from one place: the peer row if it has an announced name, else the message row.
 - 2026-12-22 (W2): `live_message.sent_at` is the sender's claim (it was the display time); `sort_key` stays min(claim, received). A new `sender_name` is NULL

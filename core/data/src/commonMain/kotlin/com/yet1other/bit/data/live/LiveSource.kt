@@ -3,7 +3,7 @@ package com.yet1other.bit.data.live
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The app's internal port between the Live area's storage ([DefaultLiveRepository]) and the mesh. It stays in
+ * The app's internal port between the Live area's storage ([DefaultLiveAreaRepository]) and the mesh. It stays in
  * `core:data`: `core:messaging` exposes an ordered `LiveStream` in its own types, and [MeshLiveSource] implements this
  * interface over it (`core:data` depends on `core:messaging`, so there is no cycle).
  *

@@ -7,10 +7,10 @@ import com.yet1other.bit.data.identity.DefaultIdentityRepository
 import com.yet1other.bit.data.settings.FakeSettingsRepository
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.identity.OwnProfile
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
-import com.yet1other.bit.domain.live.LiveEntry
-import com.yet1other.bit.domain.live.LiveSendResult
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.messaging.MeshRuntime
@@ -60,7 +60,7 @@ class MeshLiveSourceTest {
 
     private fun id(n: Int) = ByteArray(16) { n.toByte() }
 
-    private fun repository(dispatchers: AppDispatchers) = DefaultLiveRepository(
+    private fun repository(dispatchers: AppDispatchers) = DefaultLiveAreaRepository(
         live = dao,
         source = source,
         retention = LiveRetention(dao, FakeSettingDao()),
@@ -149,8 +149,8 @@ class MeshLiveSourceTest {
             withContext(Dispatchers.Default) {
                 withTimeout(10_000) {
                     assertEquals(1, subscribers.await())
-                    val entries = repository.entries().first { it.isNotEmpty() }
-                    assertEquals("first", assertIs<LiveEntry.Message>(entries.single()).text)
+                    val entries = repository.lines().first { it.isNotEmpty() }
+                    assertEquals("first", assertIs<ChatMessage>(entries.single()).text)
                 }
             }
         } finally {
@@ -167,7 +167,7 @@ class MeshLiveSourceTest {
             withContext(Dispatchers.Default) { withTimeout(10_000) { repository.area.first { it.inArea == 1 } } }
             stream.accepts = false
 
-            assertEquals(LiveSendResult.OutOfArea, repository.send("hello", null))
+            assertEquals(SendResult.OutOfArea, repository.sendText("hello", null))
 
             assertEquals(1, stream.sent.size)
             assertEquals(emptyList(), dao.rows.value)

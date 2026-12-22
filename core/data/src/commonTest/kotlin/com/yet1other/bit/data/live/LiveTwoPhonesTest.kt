@@ -22,8 +22,7 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
-import com.yet1other.bit.domain.live.LiveEntry
-import com.yet1other.bit.domain.live.LiveSendResult
+import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.mesh.AnnounceGate
 import com.yet1other.bit.mesh.DefaultMeshRouter
 import com.yet1other.bit.mesh.MeshRouter
@@ -64,13 +63,13 @@ import com.yet1other.bit.transport.PeerId as TransportPeerId
 class LiveTwoPhonesTest {
 
     private class Phone(
-        val repository: DefaultLiveRepository,
+        val repository: DefaultLiveAreaRepository,
         val fingerprint: ByteArray,
         val chats: ChatRepository,
         val daos: DatabaseDaos,
     ) {
         suspend fun inArea() = repository.area.first().inArea
-        suspend fun texts() = repository.entries().first().filterIsInstance<LiveEntry.Message>()
+        suspend fun texts() = repository.lines().first().filterIsInstance<ChatMessage>()
     }
 
     private suspend fun TestScope.phone(name: String, nickname: String, air: SimAir, seed: Long): Phone {
@@ -105,7 +104,7 @@ class LiveTwoPhonesTest {
             scope = CoroutineScope(backgroundScope.coroutineContext + dispatcher),
             ownerDispatcher = { dispatcher },
         )
-        val repository = DefaultLiveRepository(
+        val repository = DefaultLiveAreaRepository(
             daos.live, MeshLiveSource(messaging.live), LiveRetention(daos.live, daos.settings), wall, random, dispatchers,
         )
         repository.start()
@@ -133,11 +132,12 @@ class LiveTwoPhonesTest {
         val code = a.fingerprint.toHex().take(4).uppercase()
         try {
             await("both in the area") { a.inArea() == 1 && b.inArea() == 1 }
-            assertEquals(LiveSendResult.Sent, a.repository.send("anyone?", null))
+            assertEquals(SendResult.Committed, a.repository.sendText("anyone?", null))
             await("the text on B") { b.texts().isNotEmpty() }
 
-            assertEquals("anyone?" to code, b.texts().single().let { it.text to it.author?.nickname })
-            assertEquals(code, b.repository.entries().first().firstNotNullOf { it as? LiveEntry.Joined }.author.nickname)
+            assertEquals("anyone?" to code, b.texts().single().let { it.text to it.author?.name?.code })
+            assertEquals(null, b.texts().single().author?.nickname)
+            assertEquals(code, b.repository.lines().first().firstNotNullOf { it as? ChatNote.Joined }.peer.name.code)
         } finally {
             a.repository.close()
             b.repository.close()
@@ -152,29 +152,29 @@ class LiveTwoPhonesTest {
         try {
             await("both in the area") { a.inArea() == 1 && b.inArea() == 1 }
 
-            assertEquals(LiveSendResult.Sent, a.repository.send(" power bank? ", null))
+            assertEquals(SendResult.Committed, a.repository.sendText(" power bank? ", null))
             await("the text on B") { b.texts().isNotEmpty() }
             val question = b.texts().single()
-            assertEquals(LiveSendResult.Sent, b.repository.send("tent 4", question.key))
+            assertEquals(SendResult.Committed, b.repository.sendText("tent 4", question.key))
             await("the reply on A") { a.texts().size == 2 }
             advanceTimeBy(60_000)
             runCurrent()
 
             assertEquals("power bank?", question.text)
             assertEquals("Alex", question.author?.nickname)
-            assertEquals(a.fingerprint.toHex().take(4).uppercase(), question.author?.fingerprintSuffix)
+            assertEquals(a.fingerprint.toHex().take(4).uppercase(), question.author?.name?.code)
             val (own, reply) = a.texts()
             assertEquals(null, own.author)
             assertEquals(own.key, question.key, "one id on both phones")
             assertEquals("Nino", reply.author?.nickname)
-            assertEquals(own.key, reply.replyTo)
+            assertEquals(own.key, reply.replyTo?.key)
             assertEquals(2, b.texts().size, "each text once")
-            assertTrue(b.repository.entries().first().any { it is LiveEntry.Joined && it.author.nickname == "Alex" })
+            assertTrue(b.repository.lines().first().any { it is ChatNote.Joined && it.peer.nickname == "Alex" })
 
             air.setInRange("A", "B", false)
             advanceTimeBy(1_000)
             runCurrent()
-            assertEquals(LiveSendResult.OutOfArea, a.repository.send("lost?", null))
+            assertEquals(SendResult.OutOfArea, a.repository.sendText("lost?", null))
             assertEquals(1, a.inArea(), "still counted for 10 s")
             assertEquals(2, a.texts().size, "nothing kept")
             await("A left the area") { a.inArea() == 0 }

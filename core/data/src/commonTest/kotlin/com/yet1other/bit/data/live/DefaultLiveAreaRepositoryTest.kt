@@ -6,12 +6,11 @@ import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.ChatNote
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.live.LiveArea
-import com.yet1other.bit.domain.live.LiveAuthor
-import com.yet1other.bit.domain.live.LiveEntry
-import com.yet1other.bit.domain.live.LiveSendResult
-import com.yet1other.bit.domain.live.PeerKey
 import com.yet1other.bit.domain.settings.LiveHistory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -42,7 +41,7 @@ private class FakeLiveSource : LiveSource {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class DefaultLiveRepositoryTest {
+class DefaultLiveAreaRepositoryTest {
 
     private val dao = FakeLiveDao()
     private val settings = FakeSettingDao()
@@ -51,7 +50,7 @@ class DefaultLiveRepositoryTest {
     private var nextId = 0
     private val alex = LiveSender(ByteArray(16) { 0xB7.toByte() }, "Alex")
 
-    private fun TestScope.newRepository(): DefaultLiveRepository = DefaultLiveRepository(
+    private fun TestScope.newRepository(): DefaultLiveAreaRepository = DefaultLiveAreaRepository(
         live = dao,
         source = source,
         retention = LiveRetention(dao, settings),
@@ -61,11 +60,11 @@ class DefaultLiveRepositoryTest {
     )
 
     /** Every repository a test made; [liveTest] closes them all. */
-    private val made = mutableListOf<DefaultLiveRepository>()
+    private val made = mutableListOf<DefaultLiveAreaRepository>()
 
-    private fun TestScope.repository(): DefaultLiveRepository = newRepository().also { made += it }
+    private fun TestScope.repository(): DefaultLiveAreaRepository = newRepository().also { made += it }
 
-    private fun TestScope.started(): DefaultLiveRepository = repository().also {
+    private fun TestScope.started(): DefaultLiveAreaRepository = repository().also {
         it.start()
         it.start()
         runCurrent()
@@ -88,7 +87,7 @@ class DefaultLiveRepositoryTest {
         }
 
     /** [liveTest] with one started repository. */
-    private fun live(history: LiveHistory? = null, block: suspend TestScope.(DefaultLiveRepository) -> Unit) =
+    private fun live(history: LiveHistory? = null, block: suspend TestScope.(DefaultLiveAreaRepository) -> Unit) =
         liveTest(history) { block(started()) }
 
     private fun id(n: Int) = ByteArray(16) { n.toByte() }
@@ -109,11 +108,10 @@ class DefaultLiveRepositoryTest {
 
         receive(LiveEvent.Message(alex, id(1), "power bank?", replyTo = id(9), sentAtMs = now - 5))
 
-        val entry = assertIs<LiveEntry.Message>(repository.entries().first().single())
-        val hex = alex.fingerprint.toHex()
-        assertEquals(LiveAuthor(PeerKey(hex), "Alex", colorIndex = 0xB7 % 8, fingerprintSuffix = "B7B7"), entry.author)
+        val entry = assertIs<ChatMessage>(repository.lines().first().single())
+        assertEquals("Alex" to "B7B7", entry.author?.name?.let { it.nickname to it.code })
         assertEquals("power bank?", entry.text)
-        assertEquals(MessageKey(id(9).toHex()), entry.replyTo)
+        assertEquals(MessageKey(id(9).toHex()), entry.replyTo?.key)
         assertEquals(Instant.fromEpochMilliseconds(now - 5), entry.at)
     }
 
@@ -123,7 +121,7 @@ class DefaultLiveRepositoryTest {
 
         receive(LiveEvent.Message(alex, id(1), "hi", replyTo = null, sentAtMs = now + 60_000))
 
-        assertEquals(Instant.fromEpochMilliseconds(now), repository.entries().first().single().at)
+        assertEquals(Instant.fromEpochMilliseconds(now), repository.lines().first().single().at)
     }
 
     @Test
@@ -136,7 +134,7 @@ class DefaultLiveRepositoryTest {
         receive(LiveEvent.Message(alex, id(3), "  ", null, now))
         receive(LiveEvent.Message(LiveSender(ByteArray(8), "Short"), id(4), "hi", null, now))
 
-        assertEquals(listOf("hi"), repository.entries().first().map { (it as LiveEntry.Message).text })
+        assertEquals(listOf("hi"), repository.lines().first().map { (it as ChatMessage).text })
     }
 
     @Test
@@ -146,9 +144,9 @@ class DefaultLiveRepositoryTest {
         now += 1
         area(0)
 
-        val entries = repository.entries().first()
-        assertEquals("Alex", assertIs<LiveEntry.Joined>(entries[0]).author.nickname)
-        assertEquals(Instant.fromEpochMilliseconds(now), assertIs<LiveEntry.YouLeft>(entries[1]).at)
+        val entries = repository.lines().first()
+        assertEquals("Alex", assertIs<ChatNote.Joined>(entries[0]).peer.nickname)
+        assertEquals(Instant.fromEpochMilliseconds(now), assertIs<ChatNote.YouLeft>(entries[1]).at)
     }
 
     @Test
@@ -157,30 +155,30 @@ class DefaultLiveRepositoryTest {
         receive(LiveEvent.Message(alex, id(100), "power bank?", null, now))
         now += 1
 
-        assertEquals(LiveSendResult.Sent, repository.send("  tent 4 ", MessageKey(id(100).toHex())))
+        assertEquals(SendResult.Committed, repository.sendText("  tent 4 ", MessageKey(id(100).toHex())))
 
         val outgoing = source.sent.single()
         assertEquals("tent 4", outgoing.text)
         assertContentEquals(id(100), outgoing.replyTo)
-        val mine = assertIs<LiveEntry.Message>(repository.entries().first().last())
+        val mine = assertIs<ChatMessage>(repository.lines().first().last())
         assertEquals(null, mine.author)
         assertEquals(MessageKey(outgoing.messageId.toHex()), mine.key)
-        assertEquals(MessageKey(id(100).toHex()), mine.replyTo)
+        assertEquals(MessageKey(id(100).toHex()), mine.replyTo?.key)
     }
 
     @Test
     fun aSendIsRefusedOutOfTheAreaOrInvalid() = live { repository ->
 
-        assertEquals(LiveSendResult.OutOfArea, repository.send("hi", null))
+        assertEquals(SendResult.OutOfArea, repository.sendText("hi", null))
         area(1)
-        assertEquals(LiveSendResult.Invalid, repository.send(" ", null))
-        assertEquals(LiveSendResult.Invalid, repository.send("я".repeat(251), null))
+        assertEquals(SendResult.Invalid, repository.sendText(" ", null))
+        assertEquals(SendResult.Invalid, repository.sendText("я".repeat(251), null))
         source.accepts = false
         // The last link is lost; the area counts its peer for 10 s more.
-        assertEquals(LiveSendResult.OutOfArea, repository.send("hi", null), "no link took it")
+        assertEquals(SendResult.OutOfArea, repository.sendText("hi", null), "no link took it")
         assertEquals(LiveArea(1), repository.area.first())
 
-        assertEquals(emptyList(), repository.entries().first())
+        assertEquals(emptyList(), repository.lines().first())
     }
 
     @Test
@@ -202,7 +200,7 @@ class DefaultLiveRepositoryTest {
         assertTrue(source.events.tryEmit(LiveEvent.Message(alex, id(2), "first in the new area", null, now)))
         runCurrent()
 
-        assertEquals(listOf("first in the new area"), repository.entries().first().map { (it as LiveEntry.Message).text })
+        assertEquals(listOf("first in the new area"), repository.lines().first().map { (it as ChatMessage).text })
     }
 
     @Test
@@ -220,7 +218,7 @@ class DefaultLiveRepositoryTest {
         now += 20_000
         area(1)
 
-        assertEquals(2, repository.entries().first().size, "the message and the left line")
+        assertEquals(2, repository.lines().first().size, "the message and the left line")
     }
 
     @Test
@@ -228,13 +226,13 @@ class DefaultLiveRepositoryTest {
         area(1)
         receive(LiveEvent.Message(alex, id(1), "old area", null, now))
         area(0)
-        assertEquals(2, repository.entries().first().size, "readable while out of the area")
+        assertEquals(2, repository.lines().first().size, "readable while out of the area")
 
         now += LiveRetention.CLEAR_AFTER_OUT_MS + 1
         area(1)
         receive(LiveEvent.Message(alex, id(2), "new area", null, now))
 
-        assertEquals(listOf("new area"), repository.entries().first().map { (it as LiveEntry.Message).text })
+        assertEquals(listOf("new area"), repository.lines().first().map { (it as ChatMessage).text })
     }
 
     @Test
@@ -244,12 +242,12 @@ class DefaultLiveRepositoryTest {
         area(0)
         now += LiveRetention.CLEAR_AFTER_OUT_MS + 1
         area(1)
-        assertEquals(2, repository.entries().first().size, "the message and the left line are still there")
+        assertEquals(2, repository.lines().first().size, "the message and the left line are still there")
 
         now += LiveRetention.KEEP_MS + 1
         advanceTimeBy(LiveRetention.SWEEP_EVERY_MS + 1)
 
-        assertEquals(emptyList(), repository.entries().first())
+        assertEquals(emptyList(), repository.lines().first())
     }
 
     @Test
@@ -260,7 +258,7 @@ class DefaultLiveRepositoryTest {
         receive(LiveEvent.Message(alex, id(2), "newer", null, now))
 
         now += LiveRetention.KEEP_MS
-        assertEquals(listOf("newer"), repository.entries().first().map { (it as LiveEntry.Message).text })
+        assertEquals(listOf("newer"), repository.lines().first().map { (it as ChatMessage).text })
         assertEquals(2, dao.rows.value.size, "still stored: the sweep runs every 6 h")
     }
 
@@ -270,7 +268,7 @@ class DefaultLiveRepositoryTest {
         val repository = repository()
         dao.insert(NewLiveEntry(id(1), alex.fingerprint, "Alex", LiveKind.TEXT, "old", null, now, now), seenAtMs = now)
         val seen = mutableListOf<Int>()
-        val job = backgroundScope.launch { repository.entries().collect { seen += it.size } }
+        val job = backgroundScope.launch { repository.lines().collect { seen += it.size } }
         runCurrent()
 
         now += LiveRetention.KEEP_MS + 1
@@ -287,16 +285,16 @@ class DefaultLiveRepositoryTest {
         area(0)
         now += LiveRetention.CLEAR_AFTER_OUT_MS + 1
         area(1)
-        assertEquals(emptyList(), repository.entries().first(), "cleared on entering an area again")
+        assertEquals(emptyList(), repository.lines().first(), "cleared on entering an area again")
 
         now += 9 * 60 * 1000
         receive(LiveEvent.Message(alex, id(1), "once", null, now))
-        assertEquals(emptyList(), repository.entries().first(), "the replay is dropped")
+        assertEquals(emptyList(), repository.lines().first(), "the replay is dropped")
 
         now += LiveRetention.SWEEP_EVERY_MS
         advanceTimeBy(LiveRetention.SWEEP_EVERY_MS + 1)
         receive(LiveEvent.Message(alex, id(1), "once", null, now))
-        assertEquals(1, repository.entries().first().size, "forgotten after the 30 min, by the next sweep")
+        assertEquals(1, repository.lines().first().size, "forgotten after the 30 min, by the next sweep")
     }
 
     @Test
@@ -309,12 +307,12 @@ class DefaultLiveRepositoryTest {
 
         receive(LiveEvent.Message(LiveSender(alex.fingerprint, "C#"), id(3), "\uFF23\uFF03 #3F2A", null, now))
 
-        val entries = repository.entries().first()
-        val message = assertIs<LiveEntry.Message>(entries[0])
+        val entries = repository.lines().first()
+        val message = assertIs<ChatMessage>(entries[0])
         assertEquals("hithere", message.text)
         assertEquals("Alex", message.author?.nickname)
-        assertEquals("B7B7", assertIs<LiveEntry.Joined>(entries[1]).author.nickname, "nothing visible: the suffix")
-        val third = assertIs<LiveEntry.Message>(entries[2])
+        assertEquals(null, assertIs<ChatNote.Joined>(entries[1]).peer.nickname, "nothing visible: no name, the screen shows the code")
+        val third = assertIs<ChatMessage>(entries[2])
         assertEquals("C" to "\uFF23\uFF03 #3F2A", third.author?.nickname to third.text, "the rules of a name are not those of a text")
         assertEquals(3, entries.size, "whitespace-only text is dropped")
     }
@@ -326,11 +324,11 @@ class DefaultLiveRepositoryTest {
         source.events.tryEmit(LiveEvent.AreaChanged(1))
         source.events.tryEmit(LiveEvent.Message(alex, id(1), "early", null, now))
         runCurrent()
-        assertEquals(emptyList(), repository.entries().first())
+        assertEquals(emptyList(), repository.lines().first())
     }
 
     /** Stops [before] and starts a new repository over the same database, as an app restart does. */
-    private fun TestScope.restart(before: DefaultLiveRepository): DefaultLiveRepository {
+    private fun TestScope.restart(before: DefaultLiveAreaRepository): DefaultLiveAreaRepository {
         before.close()
         return started()
     }
@@ -345,7 +343,7 @@ class DefaultLiveRepositoryTest {
         val second = restart(first)
         area(1)
 
-        assertEquals(1, second.entries().first().size, "never left: the in-area mark is a minute old at most")
+        assertEquals(1, second.lines().first().size, "never left: the in-area mark is a minute old at most")
     }
 
     @Test
@@ -358,7 +356,7 @@ class DefaultLiveRepositoryTest {
         val second = restart(first)
         area(1)
 
-        assertEquals(emptyList(), second.entries().first())
+        assertEquals(emptyList(), second.lines().first())
     }
 
     @Test
@@ -371,6 +369,6 @@ class DefaultLiveRepositoryTest {
         val second = restart(first)
         area(1)
 
-        assertEquals(2, second.entries().first().size, "the message and the left line")
+        assertEquals(2, second.lines().first().size, "the message and the left line")
     }
 }

@@ -2,12 +2,10 @@ package com.yet1other.bit.data.live
 
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.hexToBytes
-import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.text.DisplayText
 import com.yet1other.bit.domain.identity.Nickname
-import com.yet1other.bit.database.LiveEntries
 import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
@@ -20,12 +18,7 @@ import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.live.LiveAreaRepository
-import com.yet1other.bit.domain.live.LiveAuthor
-import com.yet1other.bit.domain.live.LiveEntry
-import com.yet1other.bit.domain.live.LiveRepository
-import com.yet1other.bit.domain.live.LiveSendResult
 import com.yet1other.bit.domain.live.LiveText
-import com.yet1other.bit.domain.live.PeerKey
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -46,7 +39,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlin.time.Instant
 
 /**
  * The Live area (C5, ADR-011) over the `live_message` rows and a [LiveSource]. Once [start]ed (with the
@@ -54,19 +46,18 @@ import kotlin.time.Instant
  * and applies [LiveRetention]. It records from the source's one ordered event stream, one event at a time, so a clear on
  * entering an area never removes a message of the new area.
  *
- * Read and written as a chat through [LiveChat]. [LiveRepository] is the old way in, over the same rows and the same send,
- * until `feature:live` goes (ADR-044 §8).
+ * Read and written as a chat through [LiveChat] (ADR-044 §8).
  */
 @SingleIn(AppScope::class)
 @Inject
-internal class DefaultLiveRepository(
+internal class DefaultLiveAreaRepository(
     private val live: LiveDao,
     private val source: LiveSource,
     private val retention: LiveRetention,
     private val wall: WallClock,
     private val random: RandomBytes,
     private val dispatchers: AppDispatchers,
-) : LiveRepository, LiveAreaRepository, LiveChat, LiveRecording {
+) : LiveAreaRepository, LiveChat, LiveRecording {
 
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
     private val started = MutableStateFlow(false)
@@ -114,28 +105,18 @@ internal class DefaultLiveRepository(
      * "1 day" is exact here. While collected, the list is emitted again when its oldest row reaches the limit.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun <T> history(map: (List<LiveEntries>) -> List<T>): Flow<List<T>> = live.entries().transformLatest { rows ->
+    override fun lines(): Flow<List<ChatEntry>> = live.entries().transformLatest { rows ->
         while (true) {
             val cut = wall.nowEpochMs() - LiveRetention.KEEP_MS
             val kept = rows.filter { it.sort_key >= cut }
-            emit(map(kept))
+            emit(kept.toChatEntries())
             val oldest = kept.minOfOrNull { it.sort_key } ?: break
             delay(oldest - cut + 1)
         }
         // The rows come again after every write to a peer or a chat, and a store collects on the main thread.
     }.distinctUntilChanged().flowOn(dispatchers.default)
 
-    override fun lines(): Flow<List<ChatEntry>> = history { it.toChatEntries() }
-
-    override fun entries(): Flow<List<LiveEntry>> = history { rows -> rows.mapNotNull { it.toDomain() } }
-
     override suspend fun messageDetails(key: MessageKey): MessageDetails? = idOf(key.value)?.let { live.details(it) }?.toDomain()
-
-    override suspend fun send(text: String, replyTo: MessageKey?): LiveSendResult = when (sendText(text, replyTo)) {
-        SendResult.Committed -> LiveSendResult.Sent
-        SendResult.Invalid -> LiveSendResult.Invalid
-        SendResult.OutOfArea, SendResult.NoSuchChat, SendResult.NotAllowed -> LiveSendResult.OutOfArea
-    }
 
     override suspend fun sendText(text: String, replyTo: MessageKey?): SendResult {
         val body = LiveText.normalize(text) ?: return SendResult.Invalid
@@ -236,34 +217,4 @@ internal class DefaultLiveRepository(
         fun idOf(key: String): ByteArray? =
             runCatching { key.hexToBytes() }.getOrNull()?.takeIf { it.size == MESSAGE_ID_SIZE }
     }
-}
-
-internal fun LiveEntries.toDomain(): LiveEntry? {
-    val key = MessageKey(message_id.toHex())
-    val at = Instant.fromEpochMilliseconds(sort_key)
-    val author = sender?.let { authorOf(it, sender_name) }
-    return when (kind) {
-        LiveKind.TEXT -> LiveEntry.Message(key, at, author, body, reply_to?.let { MessageKey(it.toHex()) })
-        LiveKind.SYSTEM -> when (body) {
-            LiveKind.JOINED -> author?.let { LiveEntry.Joined(key, at, it) }
-            LiveKind.LEFT -> LiveEntry.YouLeft(key, at)
-            else -> null
-        }
-        else -> null
-    }
-}
-
-/**
- * PeerKey = the fingerprint in hex; colour = fingerprint[0] mod 8 (C1); suffix = its first 4 hex digits, upper case, also
- * the name of an author without one.
- */
-private fun authorOf(fingerprint: ByteArray, nickname: String?): LiveAuthor {
-    val hex = fingerprint.toHex()
-    val suffix = hex.take(4).uppercase()
-    return LiveAuthor(
-        peer = PeerKey(hex),
-        nickname = nickname ?: suffix,
-        colorIndex = (fingerprint[0].toInt() and 0xFF) % 8,
-        fingerprintSuffix = suffix,
-    )
 }

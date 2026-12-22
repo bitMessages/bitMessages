@@ -86,7 +86,7 @@ class LiveFeedTest {
 
     @Test
     fun startReturnsSubscribedToTheSource() = runTest {
-        // As DefaultLiveRepository.start() does over its adapter: undispatched, with only a map in between.
+        // As DefaultLiveAreaRepository.start() does over its adapter: undispatched, with only a map in between.
         val phone = Phone(this)
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
             phone.feed.events.map { it }.filter { true }.collect { phone.events += it }
