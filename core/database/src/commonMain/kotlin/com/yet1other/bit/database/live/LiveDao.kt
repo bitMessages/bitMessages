@@ -1,10 +1,13 @@
 package com.yet1other.bit.database.live
 
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.LiveDetails
 import com.yet1other.bit.database.LiveEntries
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
@@ -24,7 +27,7 @@ object LiveKind {
 
 /**
  * One Live area row. [sender] null = you (a message) or no one (LEFT). [atMs] is the display time and the sort key;
- * [receivedAtMs] is null for your own rows.
+ * [receivedAtMs] is null for your own rows. [avatarSeed]: the sender's, 3 bytes. [sentAtMs]: what the sender says.
  */
 class NewLiveEntry(
     val messageId: ByteArray,
@@ -35,11 +38,22 @@ class NewLiveEntry(
     val replyTo: ByteArray?,
     val atMs: Long,
     val receivedAtMs: Long?,
+    val avatarSeed: Int? = null,
+    val sentAtMs: Long = atMs,
 )
 
 /** The Live area history: the `live_message` rows. */
 interface LiveDao {
-    /** Oldest first; emits again after every change. */
+    /** The LIVE chat's id; the row is made on first use. */
+    suspend fun ensureChat(nowMs: Long): Long
+
+    /** True when [chatId] is the LIVE chat. */
+    suspend fun isLiveChat(chatId: Long): Boolean
+
+    /** The message with this id; null for a system line and for an id of another chat. */
+    suspend fun details(messageId: ByteArray): LiveDetails?
+
+    /** Oldest first; emits again after every change, also one of any peer or chat. */
     fun entries(): Flow<List<LiveEntries>>
 
     /**
@@ -65,6 +79,21 @@ internal class DefaultLiveDao(
 
     private val live get() = database.liveQueries
 
+    override suspend fun ensureChat(nowMs: Long): Long = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            database.chatQueries.insertLiveChat(nowMs)
+            database.chatQueries.liveChatId().awaitAsOne()
+        }
+    }
+
+    override suspend fun isLiveChat(chatId: Long): Boolean = withContext(dispatchers.io) {
+        database.chatQueries.liveChatId().awaitAsList().contains(chatId)
+    }
+
+    override suspend fun details(messageId: ByteArray): LiveDetails? = withContext(dispatchers.io) {
+        live.liveDetails(messageId).awaitAsOneOrNull()
+    }
+
     override fun entries(): Flow<List<LiveEntries>> = live.liveEntries().asFlow().mapToList(dispatchers.io)
 
     override suspend fun insert(entry: NewLiveEntry, seenAtMs: Long): Boolean = withContext(dispatchers.io) {
@@ -76,7 +105,7 @@ internal class DefaultLiveDao(
             live.insertEntry(
                 message_id = entry.messageId,
                 sender = entry.sender,
-                sent_at = entry.atMs,
+                sent_at = entry.sentAtMs,
                 received_at = entry.receivedAtMs,
                 sort_key = entry.atMs,
                 kind = entry.kind,
@@ -84,6 +113,7 @@ internal class DefaultLiveDao(
                 status = if (entry.receivedAtMs == null) "SENT" else "RECEIVED",
                 reply_to = entry.replyTo,
                 sender_name = entry.senderName,
+                avatar_seed = entry.avatarSeed?.toLong(),
             )
             true
         }

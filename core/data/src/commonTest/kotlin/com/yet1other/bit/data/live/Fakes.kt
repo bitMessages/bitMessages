@@ -1,7 +1,9 @@
 package com.yet1other.bit.data.live
 
+import com.yet1other.bit.database.LiveDetails
 import com.yet1other.bit.database.LiveEntries
 import com.yet1other.bit.database.live.LiveDao
+import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.database.setting.SettingDao
 import kotlinx.coroutines.flow.Flow
@@ -17,11 +19,23 @@ internal class FakeLiveDao : LiveDao {
 
     override fun entries(): Flow<List<LiveEntries>> = rows
 
+    override suspend fun ensureChat(nowMs: Long) = 1L
+
+    override suspend fun isLiveChat(chatId: Long) = chatId == 1L
+
+    override suspend fun details(messageId: ByteArray): LiveDetails? = rows.value
+        .firstOrNull { it.message_id.contentEquals(messageId) && it.kind == LiveKind.TEXT }
+        ?.let { LiveDetails(it.sender, it.sort_key, received_at = null, hops = null) }
+
     override suspend fun insert(entry: NewLiveEntry, seenAtMs: Long): Boolean {
         if (entry.messageId.toHexKey() in seen) return false
         if (rows.value.any { it.message_id.contentEquals(entry.messageId) }) return false
         seen[entry.messageId.toHexKey()] = seenAtMs
-        val row = LiveEntries(entry.messageId, entry.sender, entry.senderName, entry.kind, entry.body, entry.replyTo, entry.atMs)
+        val row = LiveEntries(
+            message_id = entry.messageId, sender = entry.sender, sender_name = entry.senderName,
+            avatar_seed = entry.avatarSeed?.toLong(), kind = entry.kind, body = entry.body, reply_to = entry.replyTo,
+            sort_key = entry.atMs, peer_nickname = null, peer_avatar_seed = null, peer_last_seen = null, peer_user_wrote = null,
+        )
         rows.value = (rows.value + row).sortedWith(compareBy<LiveEntries> { it.sort_key }.thenBy { it.message_id.toHexKey() })
         return true
     }

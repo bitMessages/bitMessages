@@ -1,8 +1,8 @@
 -- The Live area (C5, ADR-011): public, signed broadcasts and the area's system lines, in `live_message` (schema
 -- 8) under the one chat of kind LIVE (Chat.sq). kind TEXT: a message, body = its text. kind SYSTEM: body JOINED
--- (sender = who joined) or LEFT (you left the area, no sender). sender is the author's fingerprint (16 B, never a
--- peer_id: never join it to peer), or NULL for your own rows and LEFT; sender_name is the nickname of their signed
--- ANNOUNCE when the row was written. Never in the Outbox. Retention: §6.4, "Live area history".
+-- (sender = who joined) or LEFT (you left the area, no sender). sender is the author's fingerprint (16 B), or NULL
+-- for your own rows and LEFT; sender_name is the nickname of their signed ANNOUNCE when the row was written, NULL when
+-- it had nothing visible. Never in the Outbox. Retention: §6.4, "Live area history".
 
 -- Every Live message id this phone has seen, kept for LiveRetention.SEEN_MS whatever the history setting: the mesh
 -- accepts timestamps within ±15 min, so a replay can come up to 30 min after the first copy, also after the history
@@ -36,7 +36,7 @@ CREATE TABLE live_message (
     reply_to BLOB,
     sender_name TEXT,
     -- The author's avatar when the row was written, like sender_name, and the relays the message came through (ADR-055
-    -- §6, ADR-046); schema 9. NULL = unknown. Nothing writes them or the status NOT_SENT yet.
+    -- §6, ADR-046); schema 9. NULL = unknown. Nothing writes hops or the status NOT_SENT yet.
     avatar_seed INTEGER,
     hops INTEGER,
     CHECK (kind IN ('TEXT', 'SYSTEM')),
@@ -51,14 +51,24 @@ CREATE INDEX live_message_chat_sort ON live_message(chat_id, sort_key);
 
 -- message_id is the LIVE_MESSAGE messageId (16 B) or a random id for a system line.
 insertEntry:
-INSERT OR IGNORE INTO live_message(message_id, chat_id, sender, sent_at, received_at, sort_key, kind, body, status, reply_to, sender_name)
-SELECT ?, chat_id, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM chat WHERE kind = 'LIVE';
+INSERT OR IGNORE INTO live_message(message_id, chat_id, sender, sent_at, received_at, sort_key, kind, body, status, reply_to, sender_name, avatar_seed)
+SELECT ?, chat_id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM chat WHERE kind = 'LIVE';
 
--- Oldest first; ties by id (a burst in one millisecond keeps a stable order).
+-- Oldest first; ties by id (a burst in one millisecond keeps a stable order). peer_*: what this phone knows of the author,
+-- NULL for a stranger. A peer_id is only the first 8 bytes of a fingerprint, so a row that knows the whole one must match it.
 liveEntries:
-SELECT m.message_id, m.sender, m.sender_name, m.kind, m.body, m.reply_to, m.sort_key
+SELECT m.message_id, m.sender, m.sender_name, m.avatar_seed, m.kind, m.body, m.reply_to, m.sort_key,
+       p.nickname AS peer_nickname, p.avatar_seed AS peer_avatar_seed, p.last_seen AS peer_last_seen,
+       c.user_wrote AS peer_user_wrote
 FROM live_message m
+LEFT JOIN peer p ON p.peer_id = substr(m.sender, 1, 8)
+    AND (p.fingerprint IS NULL OR substr(p.fingerprint, 1, 16) = m.sender)
+LEFT JOIN chat c ON c.peer_id = p.peer_id
 ORDER BY m.sort_key, m.message_id;
+
+-- One message, not a system line.
+liveDetails:
+SELECT sender, sent_at, received_at, hops FROM live_message WHERE message_id = ? AND kind = 'TEXT';
 
 -- The 1-day rule: everything that sorts before the cut.
 deleteBefore:
