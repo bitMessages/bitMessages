@@ -102,6 +102,8 @@ internal fun MessageBubble(
     header: String? = null,
     /** Plays the emoji of a big-emoji message; without it they stay still. */
     playback: EmojiPlayback? = null,
+    /** The play circle of a voice message; null draws it without a click (the message menu). */
+    onVoiceClick: (() -> Unit)? = null,
 ) {
     val shape = BubbleDefaults.shape(mine, joined)
     when {
@@ -141,7 +143,7 @@ internal fun MessageBubble(
                         FileBody(body, mine)
                         BubbleTimeRow(time, status, Modifier.align(Alignment.End))
                     }
-                    is Body.Voice -> VoiceBody(body, mine, time, status)
+                    is Body.Voice -> VoiceBody(body, mine, time, status, onVoiceClick)
                     is Body.Album -> Unit
                 }
             }

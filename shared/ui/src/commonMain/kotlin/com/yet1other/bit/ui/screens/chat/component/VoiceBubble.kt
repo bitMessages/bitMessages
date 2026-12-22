@@ -2,6 +2,7 @@ package com.yet1other.bit.ui.screens.chat.component
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -35,12 +36,13 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A voice message inside its bubble (Voice-recorder phase 7): a 40 dp play circle and the bars, then the
  * duration ("0:05 / 0:12" while playing), the primary dot while an incoming one is not played, the time and
- * the status. The play circle is drawn but not a button: the Model has no playback intent yet.
+ * the status. [onPlay] makes the circle a button that plays or pauses, its tap taken before the bubble's; screen
+ * readers get the same as an action of the message row, so the circle itself stays out of their way.
  */
 @Composable
-internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: MessageStatus?) {
+internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: MessageStatus?, onPlay: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
-    val playing = body.progress != null
+    val playing = body.playing
     val accent = if (mine) colors.onPrimaryContainer else colors.primary
     val onAccent = if (mine) colors.primaryContainer else colors.onPrimary
     Row(
@@ -49,7 +51,11 @@ internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: Me
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(40.dp).clip(CircleShape).background(accent),
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(accent)
+                .then(if (onPlay != null) Modifier.clickable(onClick = onPlay) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

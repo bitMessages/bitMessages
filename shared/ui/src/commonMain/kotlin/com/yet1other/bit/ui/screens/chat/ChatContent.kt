@@ -605,6 +605,7 @@ private fun MessageList(
                         onReactionClick = { emoji -> component.onReactionClicked(item.key, emoji) },
                         onMoreReactionsClick = { component.onMoreReactionsClicked(item.key) },
                         onSendAgainClick = { component.onSendAgainClicked(item.key) },
+                        onVoiceClick = { component.onVoiceClicked(item.key) },
                         searchQuery = model.search?.query,
                         canSelect = model.canSelect,
                         onAuthorClick = { component.onAuthorClicked(item.key) },
