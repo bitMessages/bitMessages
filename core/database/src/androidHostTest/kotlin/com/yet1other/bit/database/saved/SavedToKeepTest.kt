@@ -5,6 +5,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.live.DefaultLiveDao
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
@@ -18,7 +19,7 @@ import kotlin.test.assertNull
 /** What a wipe reads from the old database, on the real schema with the app's own writes. */
 class SavedToKeepTest {
 
-    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also {
+    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
         AppDatabase.Schema.synchronous().create(it)
         it.execute(null, "PRAGMA user_version = ${AppDatabase.Schema.version}", 0)
     }

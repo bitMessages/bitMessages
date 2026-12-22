@@ -4,6 +4,7 @@ import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.message.DefaultMessageDao
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.database.message.NewIncoming
@@ -19,7 +20,7 @@ import kotlin.test.assertEquals
 /** The C2 unread badge (task 6): peer messages since the user last had the chat's newest messages on screen. */
 class UnreadCountTest {
 
-    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also {
+    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
         AppDatabase.Schema.synchronous().create(it)
     }
     private val database = AppDatabase(driver)

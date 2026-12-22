@@ -6,6 +6,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.message.DefaultMessageDao
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.database.message.NewIncoming
@@ -21,7 +22,7 @@ import kotlin.test.assertEquals
 /** C2 pin, archive and mute on the chat row, and the messages that bring an archived chat back. */
 class ChatFlagsTest {
 
-    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also {
+    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
         AppDatabase.Schema.synchronous().create(it)
     }
     private val database = AppDatabase(driver)

@@ -466,6 +466,7 @@ class InboxTest {
         // ends with the runtime). The wipe deletes the chats; the next session finds nothing to send.
         val f = received()
         givenUpRead(f)
+        f.driver.execute(null, "DELETE FROM message", 0)
         f.driver.execute(null, "DELETE FROM chat", 0)
         f.session.epoch = 2
         f.inbox.sessionEstablished(peer, epoch = 2)

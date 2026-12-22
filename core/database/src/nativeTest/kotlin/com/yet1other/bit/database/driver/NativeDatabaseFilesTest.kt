@@ -1,13 +1,11 @@
 package com.yet1other.bit.database.driver
 
-import app.cash.sqldelight.async.coroutines.synchronous
-import app.cash.sqldelight.driver.native.NativeSqliteDriver
-import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.saved.EraseSavedOnWipe
 import com.yet1other.bit.database.saved.SavedToKeep
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -63,11 +61,7 @@ class NativeDatabaseFilesTest {
 
     @Test
     fun the_wipes_own_connection_reads_what_the_open_database_has_only_in_its_wal() = inFolder { path ->
-        val driver = NativeSqliteDriver(
-            schema = AppDatabase.Schema.synchronous(),
-            name = DATABASE_NAME,
-            onConfiguration = { it.copy(extendedConfig = it.extendedConfig.copy(basePath = path.substringBeforeLast('/'))) },
-        )
+        val driver = nativeDriver(path.substringBeforeLast('/'))
         driver.execute(null, "INSERT INTO chat(kind, peer_id, unread, last_activity) VALUES ('SAVED', NULL, 0, 1)", 0)
         driver.execute(
             null,
@@ -80,6 +74,16 @@ class NativeDatabaseFilesTest {
         driver.execute(null, "INSERT INTO setting(key, value) VALUES ('${EraseSavedOnWipe.KEY}', '${EraseSavedOnWipe.OFF}')", 0)
 
         assertEquals(listOf(SavedToKeep("Привет 👋", "3F2A"), SavedToKeep("mine", null)), readSavedToKeep(path))
+        driver.close()
+    }
+
+    @Test
+    fun a_row_that_names_a_missing_row_is_refused() = inFolder { path ->
+        val driver = nativeDriver(path.substringBeforeLast('/'))
+        val refused = assertFails {
+            driver.execute(null, "INSERT INTO chat(kind, peer_id, unread, last_activity) VALUES ('PRIVATE', X'01', 0, 1)", 0)
+        }
+        assertTrue("FOREIGN KEY" in refused.message.orEmpty(), refused.message)
         driver.close()
     }
 
