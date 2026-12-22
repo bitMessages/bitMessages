@@ -82,5 +82,6 @@ UPDATE live_message SET status = 'SENT', sent_at = :at, sort_key = :at WHERE mes
 deleteBefore:
 DELETE FROM live_message WHERE sort_key < ?;
 
-deleteAll:
-DELETE FROM live_message;
+-- "Clear on leave". Your message that nobody took stays for Send again (ADR-046 §7), until the 1-day rule.
+clearHistory:
+DELETE FROM live_message WHERE status <> 'NOT_SENT';

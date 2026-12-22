@@ -28,8 +28,9 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-22 (W2): `chat.last_activity` 0 = opened by `openPrivateChat`, no message yet: `chatSummaries` leaves it out. Every other writer of a private chat
   must give a real time. The first session (`recordPeer`) or the first message gives it one (`showOpenedChat`, `touchChat`).
 - 2026-12-22 (ADR-046 §7): Your Live message that no phone took is stored as NOT_SENT. Send again goes through `LiveDao.markSent`, never through `insert`: the
-  id is in `live_seen` since the first try. The mutex in `sendAgain` holds from the check to the write, so two taps send once. The history rules
-  apply to it: "Clear on leave" removes it on entering an area after more than 5 min out, which is when there is somebody to send it to.
+  id is in `live_seen` since the first try. The mutex in `sendAgain` holds from the check to the write, so two taps send once. "Clear on leave"
+  (`clearHistory`) keeps it, as it clears just when somebody comes near; the 1-day rule and the wipe remove it. Its quote keeps the id when the original is
+  cleared, and Send again sends that id: it named a Live message when it was written.
 
 ## Pitfalls
 - 2026-12-22: Only the newest schema works with today's DAOs. An older migration's test that reads through a DAO first migrates to `schema.version`.

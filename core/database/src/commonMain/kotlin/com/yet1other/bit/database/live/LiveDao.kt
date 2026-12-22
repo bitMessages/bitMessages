@@ -89,7 +89,8 @@ interface LiveDao {
     /** Deletes the rows that sort before [cutMs]. */
     suspend fun deleteBefore(cutMs: Long)
 
-    suspend fun deleteAll()
+    /** Deletes all but your messages that no phone took ([LiveStatus.NOT_SENT]). */
+    suspend fun clearHistory()
 }
 
 @Inject
@@ -169,8 +170,8 @@ internal class DefaultLiveDao(
         Unit
     }
 
-    override suspend fun deleteAll() = withContext(dispatchers.io) {
-        live.deleteAll()
+    override suspend fun clearHistory() = withContext(dispatchers.io) {
+        live.clearHistory()
         Unit
     }
 }

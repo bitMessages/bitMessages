@@ -157,7 +157,7 @@ class LiveDaoTest {
         live.deleteBefore(cutMs = 15)
         assertEquals(listOf("text 2"), live.entries().first().map { it.body })
 
-        live.deleteAll()
+        live.clearHistory()
         assertEquals(emptyList(), live.entries().first())
     }
 
@@ -166,7 +166,7 @@ class LiveDaoTest {
         val live = dao()
         live.insert(text(1, at = 10), seenAtMs = 10)
 
-        live.deleteAll()
+        live.clearHistory()
         assertFalse(live.insert(text(1, at = 20), seenAtMs = 20), "a replay after the clear")
         assertEquals(emptyList(), live.entries().first())
 

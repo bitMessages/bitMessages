@@ -89,8 +89,8 @@ internal class FakeLiveDao : LiveDao {
         rows.value = rows.value.filter { it.sort_key >= cutMs }
     }
 
-    override suspend fun deleteAll() {
-        rows.value = emptyList()
+    override suspend fun clearHistory() {
+        rows.value = rows.value.filter { it.status == LiveStatus.NOT_SENT }
     }
 
     private fun ByteArray.toHexKey() = joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }

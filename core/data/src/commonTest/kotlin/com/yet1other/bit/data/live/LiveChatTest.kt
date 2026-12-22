@@ -353,7 +353,7 @@ class LiveChatTest {
 
         val screen = scope.launch { chats.sendAgain(live, key) }
         scope.runCurrent()
-        daos.live.deleteAll()
+        daos.live.deleteBefore(Long.MAX_VALUE)
         screen.cancelAndJoin()
 
         assertEquals(listOf(key to false), messages().map { it.key to it.notSent })
@@ -386,7 +386,7 @@ class LiveChatTest {
     }
 
     @Test
-    fun aMessageThatIsNotSentGoesWithTheHistory() = live(inArea = 0) {
+    fun aMessageThatIsNotSentGoesAfterOneDay() = live(inArea = 0) {
         daos.settings.put(LiveRetention.KEY, LiveHistory.OneDay.value)
         chats.sendText(live, "anyone?")
         now += LiveRetention.KEEP_MS
@@ -394,14 +394,32 @@ class LiveChatTest {
         now++
         assertEquals(emptyList(), messages(), "one day")
         LiveRetention(daos.live, daos.settings).sweep(now)
+        now--
+        assertEquals(emptyList(), messages(), "the sweep deleted the row")
+    }
 
-        daos.settings.put(LiveRetention.KEY, LiveHistory.ClearOnLeave.value)
-        receive(LiveEvent.AreaChanged(1))
+    /** ADR-046 §7: Send again is for the moment somebody comes near, which is when "Clear on leave" clears. */
+    @Test
+    fun clearOnLeaveKeepsAMessageUntilItIsSent() = live {
+        receive(text(1))
+        source.accepts = false
+        chats.sendText(live, "anyone?", key(1))
+        source.accepts = true
+        chats.sendText(live, "sent")
         receive(LiveEvent.AreaChanged(0))
-        chats.sendText(live, "still here?")
         now += LiveRetention.CLEAR_AFTER_OUT_MS + 1
         receive(LiveEvent.AreaChanged(1))
-        assertEquals(emptyList(), messages(), "cleared on entering the next area")
+
+        val lost = lines().single() as ChatMessage
+        assertEquals("anyone?" to true, lost.text to lost.notSent)
+        assertEquals(QuotedMessage(key(1), text = null, mine = null), lost.replyTo, "the original is not here")
+
+        assertEquals(SendResult.Committed, chats.sendAgain(live, lost.key))
+        assertContentEquals(id(1), source.sent.last().replyTo, "others may still have the original")
+        receive(LiveEvent.AreaChanged(0))
+        now += LiveRetention.CLEAR_AFTER_OUT_MS + 1
+        receive(LiveEvent.AreaChanged(1))
+        assertEquals(emptyList(), lines(), "sent, it goes with the rest")
     }
 
     @Test
