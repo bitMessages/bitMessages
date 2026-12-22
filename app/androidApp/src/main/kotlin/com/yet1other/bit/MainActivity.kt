@@ -32,7 +32,8 @@ class MainActivity : ComponentActivity() {
 
         // Onboarding (C1) asks for Bluetooth; the mesh starts once there is an identity and the permission.
         app.graph.identityRepository
-        handle(intent)
+        // An activity made again keeps its intent, which was answered already.
+        if (isNewLaunchRequest(restored = savedInstanceState != null, intentFlags = intent?.flags ?: 0)) handle(intent)
     }
 
     override fun onStart() {

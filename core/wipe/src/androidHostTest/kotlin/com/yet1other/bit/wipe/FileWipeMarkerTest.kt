@@ -1,7 +1,10 @@
 package com.yet1other.bit.wipe
 
+import java.io.IOException
 import java.nio.file.Files
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -20,5 +23,32 @@ class FileWipeMarkerTest {
         // Twice is fine: the wipe deletes the marker again after a crash between the two.
         marker.delete()
         dir.deleteRecursively()
+    }
+
+    @Test
+    fun a_folder_that_cannot_be_made_fails_the_marker_by_name() {
+        val dir = Files.createTempDirectory("wipe").toFile()
+        dir.resolve("support").writeText("a file in the folder's place")
+
+        val failure = assertFailsWith<IOException> { fileWipeMarker(dir.resolve("support/wipe.marker").path).write() }
+        assertEquals("wipe marker folder not created", failure.message)
+        dir.deleteRecursively()
+    }
+
+    /** Files can be made in it, but it cannot be opened, so it cannot be synced: the wipe must go on. */
+    @Test
+    fun a_folder_that_cannot_be_opened_does_not_stop_the_wipe() {
+        val dir = Files.createTempDirectory("wipe").toFile()
+        val marker = fileWipeMarker(dir.resolve("wipe.marker").path)
+        try {
+            assertTrue(dir.setReadable(false))
+            marker.write()
+            assertTrue(marker.exists())
+            marker.delete()
+            assertFalse(marker.exists())
+        } finally {
+            dir.setReadable(true)
+            dir.deleteRecursively()
+        }
     }
 }

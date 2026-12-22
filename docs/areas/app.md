@@ -34,6 +34,8 @@
 - 2026-12-22: A text lives in ChatSender (app scope) from Send on, and stays the draft until it is stored; a chat opened again meanwhile follows that send. Nothing else may clear a draft.
 - 2026-12-22: A menu drawn at a message closes when the message leaves the list (author menu); the message menu keeps its own snapshot and stays.
 - 2026-12-22: A page that replaces another while that one still slides in is in place at once (AppChildPanels, key on replacements during a push). Decompose queues it behind the push, and a Back meanwhile left a blank screen.
+- 2026-12-22: MainActivity answers its intent only for a new start (isNewLaunchRequest, shared/logic androidMain) and in onNewIntent: not after a rotation or a process death, and not from Recents, where the task keeps the shortcut's intent.
+- 2026-12-22: The wipe marker's folder is synced after the marker is made and after it is deleted, best effort: a folder that cannot be opened never stops a wipe.
 
 ## Pitfalls
 - 2026-12-22: Decompose's ChildPanels breaks Back when a details page is replaced by another on one pane (first press does nothing, a gesture ends on a blank screen): its two stacks then hold different broadcast handlers. AppChildPanels gives the list a new key on such a replacement and keeps the list's saved state itself. The same would happen if the extra page were replaced over the same details page; nothing does that today.
