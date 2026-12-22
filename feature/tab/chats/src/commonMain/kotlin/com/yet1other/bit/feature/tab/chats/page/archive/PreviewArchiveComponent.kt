@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.tab.chats.page.archive
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import kotlinx.datetime.DayOfWeek
 
@@ -33,14 +34,14 @@ class PreviewArchiveComponent(
     private companion object {
         val sampleRows = listOf(
             ChatsComponent.Row(
-                id = ChatId(7), name = "Market square", initials = "MS", colorIndex = 7, group = true,
+                id = ChatId(7), name = "Market square", initials = "MS", colorIndex = 7, kind = ChatKind.Group,
                 reach = ChatsComponent.Reach.OutOfRange, pinned = false, muted = false, unread = 0,
                 preview = ChatsComponent.Preview.Message("Closing in 10 minutes", mine = false, sender = "Giorgi",
                     status = null),
                 time = ChatsComponent.Time.ThisWeek(DayOfWeek.SATURDAY),
             ),
             ChatsComponent.Row(
-                id = ChatId(8), name = "Dato", initials = "D", colorIndex = 6, group = false,
+                id = ChatId(8), name = "Dato", initials = "D", colorIndex = 6, kind = ChatKind.Private(peerCode = "Dato"),
                 reach = ChatsComponent.Reach.OutOfRange, pinned = false, muted = true, unread = 1,
                 preview = ChatsComponent.Preview.Message("Ok, see you next week", mine = false, sender = null,
                     status = null),

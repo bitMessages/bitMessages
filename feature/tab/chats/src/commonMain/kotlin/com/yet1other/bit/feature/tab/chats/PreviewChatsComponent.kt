@@ -5,6 +5,7 @@ import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Empty
@@ -240,11 +241,11 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
             reach: Reach,
             time: Time,
             preview: Preview,
-            group: Boolean = false,
+            kind: ChatKind = ChatKind.Private(peerCode = name),
             pinned: Boolean = false,
             muted: Boolean = false,
             unread: Int = 0,
-        ) = Row(id, name, initials, colorIndex, group, reach, pinned, muted, unread, preview, time)
+        ) = Row(id, name, initials, colorIndex, kind, reach, pinned, muted, unread, preview, time)
 
         /** All rows, even when collapsed: [shown] empties a collapsed section. */
         fun section(kind: SectionKind, rows: List<Row>, collapsible: Boolean = false, expanded: Boolean = true) =
@@ -277,22 +278,22 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
                 row(NINO, "Nino", "N", 3, near, Time.ThisWeek(DayOfWeek.MONDAY), message("Thanks, got it")),
             )
             val campB = row(CAMP_B, "Camp B", "CB", 6, near, Time.Today("14:28"),
-                message("Water point moved to the east side", sender = "Ana"), group = true, unread = 5)
+                message("Water point moved to the east side", sender = "Ana"), kind = ChatKind.Group, unread = 5)
             val groups = listOf(
                 campB,
                 row(HIKE_CREW, "Hike crew", "HC", 1, near, Time.Today("12:40"),
-                    message("We start at 07:00", mine = true, status = Status.Delivered), group = true),
+                    message("We start at 07:00", mine = true, status = Status.Delivered), kind = ChatKind.Group),
             )
             val saved = section(
                 SectionKind.OnThisPhone,
                 listOf(
-                    Row(SAVED, "", "", null, false, Reach.OnThisPhone, false, false, 0,
-                        message("Gate code for the north camp", mine = true), Time.Today("09:12"), saved = true),
+                    Row(SAVED, "", "", null, ChatKind.Saved, Reach.OnThisPhone, false, false, 0,
+                        message("Gate code for the north camp", mine = true), Time.Today("09:12")),
                 ),
             )
             val recent = listOf(
                 row(MARKET_SQUARE, "Market square", "MS", 7, Reach.OutOfRange, Time.ThisWeek(DayOfWeek.SATURDAY),
-                    message("Closing in 10 minutes", sender = "Giorgi"), group = true),
+                    message("Closing in 10 minutes", sender = "Giorgi"), kind = ChatKind.Group),
             )
             return when (state) {
                 State.Empty -> listOf(saved)
@@ -308,7 +309,7 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
                         campB,
                         row(HIKE_CREW, "Hike crew", "HC", 1, Reach.Nearby, Time.Today("14:26"),
                             message("Bring headlamps, we start before sunrise", sender = "Dato"),
-                            group = true, muted = true, unread = 3),
+                            kind = ChatKind.Group, muted = true, unread = 3),
                     )),
                     section(SectionKind.Recent, recent, collapsible = true, expanded = false),
                 )

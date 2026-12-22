@@ -4,6 +4,7 @@ import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
@@ -306,7 +307,7 @@ class ChatsStoreTest {
         val section = model.sections.single()
         assertEquals(ChatsComponent.SectionKind.OnThisPhone, section.kind)
         val row = section.rows.single()
-        assertEquals(true, row.saved)
+        assertEquals(ChatKind.Saved, row.kind)
         assertEquals(ChatsComponent.Reach.OnThisPhone, row.reach)
         assertEquals(ChatsComponent.Preview.Message("Gate code", mine = true, sender = null, status = null), row.preview)
         assertEquals(ChatsComponent.Empty.NoChats, model.empty, "the onboarding stays under the Saved row")

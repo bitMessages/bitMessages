@@ -55,6 +55,9 @@ sealed interface ChatKind {
      * and carry no status, reply or reactions.
      */
     data object Saved : ChatKind
+
+    /** A group. Only the Chats row draws one so far; it gets an id when groups have storage (ADR-012). */
+    data object Group : ChatKind
 }
 
 /**
