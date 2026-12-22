@@ -163,7 +163,7 @@ sequenceDiagram
   participant KV as KeyVault
   participant DB as Database + files
   U->>W: app shortcut / Settings → C11, hold 3 s
-  W->>W: write wipe marker (fsync) → haptic
+  W->>W: write wipe marker (synced to disk, file and folder) → haptic
   W->>RT: stop (advertising, scanning, links, FGS)
   W->>KV: wipeAll (identity, group keys, file keys)
   W->>DB: close driver, delete db/-wal/-shm/-journal
