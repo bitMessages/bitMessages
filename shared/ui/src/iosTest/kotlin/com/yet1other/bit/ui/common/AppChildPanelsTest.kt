@@ -43,7 +43,7 @@ import kotlin.test.assertTrue
 class AppChildPanelsTest {
 
     private val panels = MutableValue(
-        ChildPanels<String, String, String, String, Nothing, Nothing>(main = Child.Created("list", "list")),
+        ChildPanels<String, String, String, String, String, String>(main = Child.Created("list", "list")),
     )
     private val back = BackDispatcher()
     private var listClicks = 0
@@ -186,6 +186,84 @@ class AppChildPanelsTest {
         assertEquals(0f, x("list"))
     }
 
+    /** Back in the middle of a push: both pages turn around where they are, frame by frame. */
+    @Test
+    fun backDuringThePushTurnsItAround() = runPanels {
+        open()
+        frames(4)
+        assertTurnsAround { back.back() }
+    }
+
+    /** Android may announce a press as a gesture that never moves. */
+    @Test
+    fun backAnnouncedAsAGestureTurnsThePushAround() = runPanels {
+        open()
+        frames(4)
+        assertTurnsAround {
+            back.startPredictiveBack(BackEvent(progress = 0f))
+            back.back()
+        }
+    }
+
+    @Test
+    fun aGestureDuringThePushTakesThePageWhereItIs() = runPanels {
+        open()
+        frames(4)
+        val from = x("page")
+        back.startPredictiveBack(BackEvent(progress = 0f))
+        back.progressPredictiveBack(BackEvent(progress = 0f))
+        frames(2)
+        assertEquals(from, x("page"), absoluteTolerance = 1f)
+        back.progressPredictiveBack(BackEvent(progress = 0.5f))
+        frames(2)
+        assertEquals((from + onRoot().fetchSemanticsNode().size.width) / 2, x("page"), absoluteTolerance = 1f)
+        back.cancelPredictiveBack()
+        frames(60)
+        assertEquals(0f, x("page"))
+        assertEquals(0, count("list"))
+        assertEquals(0, closes)
+    }
+
+    private fun ComposeUiTest.assertTurnsAround(press: () -> Unit) {
+        val width = onRoot().fetchSemanticsNode().size.width
+        var last = x("page")
+        assertTrue(last > 0.02f * width && last < 0.9f * width, "not part way: $last")
+        press()
+        var frames = 0
+        while (count("page") > 0) {
+            frames(1)
+            frames++
+            assertEquals(1, count("list"), "frame $frames: nothing under the page")
+            val page = if (count("page") > 0) x("page") else width.toFloat()
+            assertTrue(page >= last - 1f && page - last < 0.25f * width, "frame $frames: from $last to $page")
+            assertEquals(-0.25f * (width - page), x("list"), absoluteTolerance = 2f, message = "frame $frames: apart")
+            last = page
+        }
+        assertTrue(frames <= 31, "longer than a pop: $frames frames")
+        frames(60)
+        assertEquals(1, closes)
+        assertEquals(0f, x("list"))
+    }
+
+    @Test
+    fun twoQuickBacksDuringThePushOfTheSecondLevelCloseBothPages() = runPanels {
+        open()
+        frames(60)
+        openSecondLevel()
+        frames(4)
+        back.back()
+        frames(2)
+        back.back()
+        frames(90)
+        assertEquals(2, closes)
+        assertEquals(0f, x("list"))
+        assertEquals(0, count("page") + count("second level"))
+    }
+
+    private fun openSecondLevel() {
+        panels.value = panels.value.copy(extra = Child.Created("second level", "second level"))
+    }
+
     private fun assertDimmed(color: Color) = assertTrue(
         color.red < 0.99f && color.red > 0.7f && color.red == color.green,
         "the list is not dimmed: $color",
@@ -213,7 +291,9 @@ class AppChildPanelsTest {
                                 backHandler = back,
                                 onBack = {
                                     closes++
-                                    panels.value = panels.value.copy(details = null)
+                                    panels.value =
+                                        if (panels.value.extra != null) panels.value.copy(extra = null)
+                                        else panels.value.copy(details = null)
                                 },
                                 mainChild = {
                                     rememberSaveable { ++listsMade }
@@ -223,6 +303,7 @@ class AppChildPanelsTest {
                                     )
                                 },
                                 detailsChild = { Box(Modifier.fillMaxSize().testTag(it.instance).background(Color.Red)) },
+                                extraChild = { Box(Modifier.fillMaxSize().testTag(it.instance).background(Color.Green)) },
                             )
                         }
                     }

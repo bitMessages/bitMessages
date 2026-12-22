@@ -11,7 +11,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -29,7 +31,6 @@ import com.arkivanov.decompose.extensions.compose.stack.animation.Direction
 import com.arkivanov.decompose.extensions.compose.stack.animation.isFront
 import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.PredictiveBackAnimatable
 import com.arkivanov.essenty.backhandler.BackEvent
-import com.arkivanov.essenty.backhandler.BackHandler
 import com.yet1other.bit.resources.LocalReduceMotion
 import com.yet1other.bit.resources.ReducedMotionScheme
 
@@ -47,13 +48,24 @@ import com.yet1other.bit.resources.ReducedMotionScheme
 @Stable
 internal class CupertinoTransition(private val isMotionReduced: () -> Boolean) {
 
-    val animator: StackAnimator = CupertinoStackAnimator(isMotionReduced)
+    /** The progress of the page that is coming in, while it does. */
+    private var push: State<Float>? = null
 
-    fun backParams(backHandler: BackHandler, onBack: () -> Unit): PredictiveBackParams =
+    val animator: StackAnimator = CupertinoStackAnimator(
+        isMotionReduced = isMotionReduced,
+        onPushStarted = { push = it },
+        onPushEnded = { if (push === it) push = null },
+    )
+
+    fun isPushRunning(): Boolean = push != null
+
+    fun backParams(backHandler: PageBackHandler, onBack: () -> Unit): PredictiveBackParams =
         PredictiveBackParams(
             backHandler = backHandler,
-            onBack = onBack,
-            animatable = { event -> CupertinoPredictiveBackAnimatable(event, reduceMotion = isMotionReduced()) },
+            onBack = { backHandler.close(onBack) },
+            animatable = { event ->
+                CupertinoPredictiveBackAnimatable(event, start = push?.value ?: 0f, reduceMotion = isMotionReduced())
+            },
         )
 }
 
@@ -74,7 +86,11 @@ internal fun LeavingPage(closed: Boolean, content: @Composable () -> Unit) {
 }
 
 /** Can't be anonymous: https://github.com/JetBrains/compose-jb/issues/2688 */
-private class CupertinoStackAnimator(private val isMotionReduced: () -> Boolean) : StackAnimator {
+private class CupertinoStackAnimator(
+    private val isMotionReduced: () -> Boolean,
+    private val onPushStarted: (State<Float>) -> Unit,
+    private val onPushEnded: (State<Float>) -> Unit,
+) : StackAnimator {
 
     @Composable
     override fun StackAnimationScope.animate(direction: Direction): Modifier {
@@ -87,6 +103,12 @@ private class CupertinoStackAnimator(private val isMotionReduced: () -> Boolean)
         ) { state ->
             if ((state == EnterExitState.Visible) == direction.isFront) 0f else 1f
         }
+        if (direction == Direction.ENTER_FRONT) {
+            DisposableEffect(progress) {
+                onPushStarted(progress)
+                onDispose { onPushEnded(progress) }
+            }
+        }
         return if (direction.isFront) {
             Modifier.topPage(reduceMotion) { progress.value }
         } else {
@@ -95,19 +117,21 @@ private class CupertinoStackAnimator(private val isMotionReduced: () -> Boolean)
     }
 }
 
+/** [start]: where the page is when the gesture takes it, not 0 during a push. The finger moves it on from there. */
 private class CupertinoPredictiveBackAnimatable(
     initialEvent: BackEvent,
+    private val start: Float,
     private val reduceMotion: Boolean,
 ) : PredictiveBackAnimatable {
 
-    private val progress = Animatable(if (reduceMotion) 0f else initialEvent.progress)
+    private val progress = Animatable(if (reduceMotion) start else progressOf(initialEvent))
 
     override val exitModifier: Modifier = Modifier.topPage(reduceMotion) { progress.value }
 
     override val enterModifier: Modifier = Modifier.pageUnder(reduceMotion) { progress.value }
 
     override suspend fun animate(event: BackEvent) {
-        if (!reduceMotion) progress.snapTo(event.progress)
+        if (!reduceMotion) progress.snapTo(progressOf(event))
     }
 
     override suspend fun cancel() {
@@ -117,6 +141,8 @@ private class CupertinoPredictiveBackAnimatable(
     override suspend fun finish() {
         progress.animateTo(1f, settleSpec())
     }
+
+    private fun progressOf(event: BackEvent): Float = start + (1f - start) * event.progress
 
     private fun settleSpec(): FiniteAnimationSpec<Float> = if (reduceMotion) ReducedFade else spring()
 }

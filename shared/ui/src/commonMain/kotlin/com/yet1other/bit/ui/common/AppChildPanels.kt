@@ -38,6 +38,7 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
     secondPanelPlaceholder: @Composable StackAnimationScope.() -> Unit = {},
 ) {
     val transition = rememberCupertinoTransition()
+    val pageBack = rememberPageBackHandler(backHandler, transition)
     val state = panels.subscribeAsState().value
     val twoPanes = state.mode != ChildPanelsMode.SINGLE
     val listKey = rememberListKey(state)
@@ -77,7 +78,7 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
             },
             // Decompose follows the gesture on one pane only.
             predictiveBackParams = { shown ->
-                if (shown.details != null || shown.extra != null) transition.backParams(backHandler, onBack) else null
+                if (shown.details != null || shown.extra != null) transition.backParams(pageBack, onBack) else null
             },
         )
     }

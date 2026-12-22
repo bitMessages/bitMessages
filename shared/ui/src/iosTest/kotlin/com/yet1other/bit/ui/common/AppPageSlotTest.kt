@@ -170,6 +170,65 @@ class AppPageSlotTest {
         assertEquals(0f, x("content"))
     }
 
+    /** Back in the middle of a push: both pages turn around where they are, frame by frame. */
+    @Test
+    fun backDuringThePushTurnsItAround() = runSlot {
+        owner.navigation.activate("page")
+        frames(4)
+        assertTurnsAround { back.back() }
+    }
+
+    /** Android may announce a press as a gesture that never moves. */
+    @Test
+    fun backAnnouncedAsAGestureTurnsThePushAround() = runSlot {
+        owner.navigation.activate("page")
+        frames(4)
+        assertTurnsAround {
+            back.startPredictiveBack(BackEvent(progress = 0f))
+            back.back()
+        }
+    }
+
+    @Test
+    fun aGestureDuringThePushTakesThePageWhereItIs() = runSlot {
+        owner.navigation.activate("page")
+        frames(4)
+        val from = x("page")
+        back.startPredictiveBack(BackEvent(progress = 0f))
+        back.progressPredictiveBack(BackEvent(progress = 0f))
+        frames(2)
+        assertEquals(from, x("page"), absoluteTolerance = 1f)
+        back.progressPredictiveBack(BackEvent(progress = 0.5f))
+        frames(2)
+        assertEquals((from + onRoot().fetchSemanticsNode().size.width) / 2, x("page"), absoluteTolerance = 1f)
+        back.cancelPredictiveBack()
+        frames(60)
+        assertEquals(0f, x("page"))
+        assertEquals(0, count("content"))
+        assertEquals(0, owner.closed)
+    }
+
+    private fun ComposeUiTest.assertTurnsAround(press: () -> Unit) {
+        val width = onRoot().fetchSemanticsNode().size.width
+        var last = x("page")
+        assertTrue(last > 0.02f * width && last < 0.9f * width, "not part way: $last")
+        press()
+        var frames = 0
+        while (count("page") > 0) {
+            frames(1)
+            frames++
+            assertEquals(1, count("content"), "frame $frames: nothing under the page")
+            val page = if (count("page") > 0) x("page") else width.toFloat()
+            assertTrue(page >= last - 1f && page - last < 0.25f * width, "frame $frames: from $last to $page")
+            assertEquals(-0.25f * (width - page), x("content"), absoluteTolerance = 2f, message = "frame $frames: apart")
+            last = page
+        }
+        assertTrue(frames <= 31, "longer than a pop: $frames frames")
+        frames(60)
+        assertEquals(1, owner.closed)
+        assertEquals(0f, x("content"))
+    }
+
     private class Owner(context: ComponentContext) : ComponentContext by context {
         val navigation = SlotNavigation<String>()
         var closed = 0
