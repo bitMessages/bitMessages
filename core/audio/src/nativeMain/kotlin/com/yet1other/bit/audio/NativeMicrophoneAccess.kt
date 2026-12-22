@@ -14,7 +14,7 @@ import kotlin.coroutines.resume
  */
 internal class NativeMicrophoneAccess : MicrophoneAccess {
 
-    override fun current(): MicrophonePermission {
+    override suspend fun current(): MicrophonePermission {
         if (!declared()) return MicrophonePermission.Denied
         return when (AVAudioSession.sharedInstance().recordPermission) {
             AVAudioSessionRecordPermissionGranted -> MicrophonePermission.Granted

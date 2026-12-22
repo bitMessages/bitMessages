@@ -13,7 +13,7 @@ import com.yet1other.bit.domain.audio.MicrophonePermission
  */
 internal class AndroidMicrophoneAccess(private val context: Context) : MicrophoneAccess {
 
-    override fun current(): MicrophonePermission = when {
+    override suspend fun current(): MicrophonePermission = when {
         context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
             MicrophonePermission.Granted
         !declared() -> MicrophonePermission.Denied
