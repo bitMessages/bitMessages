@@ -33,8 +33,8 @@ import platform.Foundation.NSCoder
  * The graph, the top of the component tree and its saved state for an Apple app. The platform entry point passes the
  * app's [lifecycle] (iOS: `ApplicationLifecycle()`), how to make its [radio], [bluetooth] and [notifications], calls
  * [start] at launch, forwards the system's state restoration to [saveState] / [restoreState] and renders [launch] once
- * the UI is created. The UI drives [backDispatcher] with its back gesture; Apple platforms have no system back of
- * their own.
+ * the UI is created. [graphStarted] gets each graph once it runs (the notifications about messages). The UI drives
+ * [backDispatcher] with its back gesture; Apple platforms have no system back of their own.
  *
  * An unfinished emergency wipe is finished first (architecture §7.5), then the database check runs (package A). When
  * the wipe fails again, or the file was saved by a newer build, no graph, radio or Bluetooth access is made, [start],
@@ -55,6 +55,7 @@ class AppRoot(
     radio: () -> BleRadio,
     private val bluetooth: () -> BluetoothAccess,
     private val notifications: () -> NotificationAccess,
+    private val graphStarted: (AppGraph) -> Unit,
 ) {
 
     private val secrets: SecretStore = nativeSecretStore()
@@ -90,7 +91,7 @@ class AppRoot(
 
     /** Reads the identity; the mesh starts once it exists and Bluetooth is allowed (foreground only until M8). */
     fun start() {
-        graph?.identityRepository
+        graph?.let(::startGraph)
     }
 
     /**
@@ -139,7 +140,12 @@ class AppRoot(
         debugLinks = BuildMode.debugLinks(fresh)
         // The old root is destroyed with its saved state; the new one starts on C1 and is the one saved from now on.
         launch.showApp(ready.launch)
-        fresh.identityRepository
+        startGraph(fresh)
+    }
+
+    private fun startGraph(graph: AppGraph) {
+        graph.identityRepository
+        graphStarted(graph)
     }
 }
 
