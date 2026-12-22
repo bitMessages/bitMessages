@@ -7,8 +7,8 @@ import com.yet1other.bit.domain.audio.MicrophoneAccess
 import dev.brewkits.grant.GrantFactory
 
 /**
- * RECORD_AUDIO through Grant, which asks from its own activity. While the app does not declare it (ADR-017), the
- * answer is always denied and nothing is asked; M7 adds the manifest line (the PR of package C has it).
+ * RECORD_AUDIO through Grant, which asks from its own activity. The app's manifest declares it; a build without the
+ * line reads as denied and asks nothing.
  */
 internal fun androidMicrophoneAccess(context: Context): MicrophoneAccess =
     GrantMicrophoneAccess(GrantFactory.create(context.applicationContext)) { context.declaresRecordAudio() }
