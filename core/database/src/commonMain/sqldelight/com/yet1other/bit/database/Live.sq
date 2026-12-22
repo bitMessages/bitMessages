@@ -35,9 +35,16 @@ CREATE TABLE live_message (
     status TEXT NOT NULL,
     reply_to BLOB,
     sender_name TEXT,
+    -- The author's avatar when the row was written, like sender_name, and the relays the message came through (ADR-055
+    -- §6, ADR-046); schema 9. NULL = unknown. Nothing writes them or the status NOT_SENT yet.
+    avatar_seed INTEGER,
+    hops INTEGER,
     CHECK (kind IN ('TEXT', 'SYSTEM')),
-    CHECK (status IN ('SENT', 'RECEIVED')),
-    CHECK (sender IS NULL OR length(sender) = 16)
+    CHECK (status IN ('SENT', 'RECEIVED', 'NOT_SENT')),
+    CHECK (sender IS NULL OR length(sender) = 16),
+    CHECK (status <> 'NOT_SENT' OR sender IS NULL),
+    CHECK (hops IS NULL OR sender IS NOT NULL),
+    CHECK (avatar_seed IS NULL OR avatar_seed BETWEEN 0 AND 16777215)
 );
 
 CREATE INDEX live_message_chat_sort ON live_message(chat_id, sort_key);

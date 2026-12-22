@@ -1,6 +1,7 @@
 package com.yet1other.bit.database.driver
 
 import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlDriver
 import cnames.structs.sqlite3
 import co.touchlab.sqliter.sqlite3.SQLITE_OK
 import co.touchlab.sqliter.sqlite3.sqlite3_close_v2
@@ -19,7 +20,10 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** 7 -> 8 as the app runs it on Apple: opening the old file migrates it, with foreign keys on. The rows are SchemaEightMigrationTest's. */
+/**
+ * 7 -> 9 and 8 -> 9 as the app runs them on Apple: opening the old file migrates it, with foreign keys on. The rows are
+ * those of SchemaEightMigrationTest and SchemaNineMigrationTest.
+ */
 @OptIn(ExperimentalForeignApi::class)
 class NativeMigrationTest {
 
@@ -30,20 +34,45 @@ class NativeMigrationTest {
         NSFileManager.defaultManager.removeItemAtPath(dir, null)
     }
 
-    /** The tables of schema 7 that the migration reads. */
-    private fun schemaSeven(rows: String) = memScoped {
+    private fun oldFile(version: Int, sql: String) = memScoped {
         NSFileManager.defaultManager.createDirectoryAtPath(dir, true, null, null)
         val db = alloc<CPointerVar<sqlite3>>()
         check(sqlite3_open("$dir/$DATABASE_NAME", db.ptr) == SQLITE_OK)
-        val sql = "CREATE TABLE peer(peer_id BLOB NOT NULL PRIMARY KEY); " +
-            "CREATE TABLE chat(chat_id INTEGER NOT NULL PRIMARY KEY, kind TEXT NOT NULL, peer_id BLOB UNIQUE REFERENCES peer(peer_id)); " +
+        check(sqlite3_exec(db.value, "$sql PRAGMA user_version = $version;", null, null, null) == SQLITE_OK)
+        sqlite3_close_v2(db.value)
+    }
+
+    /** The tables that both migrations read or change. */
+    private val common = "CREATE TABLE peer(peer_id BLOB NOT NULL PRIMARY KEY); " +
+        "CREATE TABLE identity(id INTEGER NOT NULL PRIMARY KEY); " +
+        "CREATE TABLE chat(chat_id INTEGER NOT NULL PRIMARY KEY, kind TEXT NOT NULL, peer_id BLOB UNIQUE REFERENCES peer(peer_id)); "
+
+    private fun schemaSeven(rows: String) = oldFile(
+        version = 7,
+        common +
             "CREATE TABLE message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id), sender BLOB, " +
             "sender_seq INTEGER NOT NULL, sent_at INTEGER NOT NULL, received_at INTEGER, sort_key INTEGER NOT NULL, kind TEXT NOT NULL, " +
             "body TEXT NOT NULL, status TEXT NOT NULL, delivered_at INTEGER, hops INTEGER, reply_to BLOB, read_at INTEGER, sender_name TEXT); " +
-            "CREATE INDEX message_chat_sort ON message(chat_id, sort_key); $rows PRAGMA user_version = 7;"
-        check(sqlite3_exec(db.value, sql, null, null, null) == SQLITE_OK)
-        sqlite3_close_v2(db.value)
-    }
+            "CREATE INDEX message_chat_sort ON message(chat_id, sort_key); $rows",
+    )
+
+    private fun schemaEight(rows: String) = oldFile(
+        version = 8,
+        common +
+            "CREATE TABLE live_message(message_id BLOB NOT NULL PRIMARY KEY, " +
+            "chat_id INTEGER NOT NULL REFERENCES chat(chat_id) ON DELETE CASCADE, sender BLOB, sent_at INTEGER NOT NULL, " +
+            "received_at INTEGER, sort_key INTEGER NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL, " +
+            "reply_to BLOB, sender_name TEXT, CHECK (kind IN ('TEXT', 'SYSTEM')), CHECK (status IN ('SENT', 'RECEIVED')), " +
+            "CHECK (sender IS NULL OR length(sender) = 16)); " +
+            "CREATE INDEX live_message_chat_sort ON live_message(chat_id, sort_key); $rows",
+    )
+
+    private fun SqlDriver.rows(sql: String): List<String?> = executeQuery(
+        null,
+        sql,
+        { c -> QueryResult.Value(buildList { while (c.next().value) add(c.getString(0)) }) },
+        0,
+    ).value
 
     @Test
     fun opening_a_schema_seven_file_splits_its_messages_and_keeps_the_order_of_arrival() {
@@ -58,18 +87,40 @@ class NativeMigrationTest {
         )
 
         val driver = nativeDriver(dir)
-        fun rows(sql: String): List<String?> = driver.executeQuery(
-            null,
-            sql,
-            { c -> QueryResult.Value(buildList { while (c.next().value) add(c.getString(0)) }) },
-            0,
-        ).value
+        assertEquals(listOf<String?>("came first", "came second"), driver.rows("SELECT body FROM private_message ORDER BY rowid"))
+        assertEquals(listOf<String?>("LEFT"), driver.rows("SELECT body FROM live_message"))
+        assertEquals(listOf<String?>("a note"), driver.rows("SELECT body FROM saved_message"))
+        assertEquals(emptyList(), driver.rows("SELECT name FROM sqlite_master WHERE name = 'message'"))
+        assertEquals(listOf<String?>("1"), driver.rows("SELECT CAST(foreign_keys AS TEXT) FROM pragma_foreign_keys"))
+        driver.close()
+    }
 
-        assertEquals(listOf<String?>("came first", "came second"), rows("SELECT body FROM private_message ORDER BY rowid"))
-        assertEquals(listOf<String?>("LEFT"), rows("SELECT body FROM live_message"))
-        assertEquals(listOf<String?>("a note"), rows("SELECT body FROM saved_message"))
-        assertEquals(emptyList(), rows("SELECT name FROM sqlite_master WHERE name = 'message'"))
-        assertEquals(listOf<String?>("1"), rows("SELECT CAST(foreign_keys AS TEXT) FROM pragma_foreign_keys"))
+    @Test
+    fun opening_a_schema_eight_file_copies_its_live_rows_in_order_and_takes_the_new_ones() {
+        val author = "X'04040404040404040404040404040404'"
+        schemaEight(
+            "INSERT INTO peer VALUES (X'0101010101010101'); INSERT INTO chat VALUES (1, 'PRIVATE', X'0101010101010101'), (2, 'LIVE', NULL); " +
+                "INSERT INTO live_message(message_id, chat_id, sender, sent_at, sort_key, kind, body, status, sender_name) VALUES " +
+                "(X'C9', 2, $author, 1, 1, 'TEXT', 'theirs', 'RECEIVED', 'Alex'), (X'C2', 2, NULL, 2, 2, 'TEXT', 'mine', 'SENT', NULL);",
+        )
+
+        val driver = nativeDriver(dir)
+
+        assertEquals(
+            listOf<String?>("theirs|Alex|-|-", "mine|-|-|-"),
+            driver.rows(
+                "SELECT body || '|' || coalesce(sender_name, '-') || '|' || coalesce(avatar_seed, '-') || '|' || coalesce(hops, '-') " +
+                    "FROM live_message ORDER BY rowid",
+            ),
+        )
+        assertEquals(listOf<String?>("1"), driver.rows("SELECT CAST(count(*) AS TEXT) FROM peer WHERE announce_seq IS NULL AND avatar_seed IS NULL"))
+        assertEquals(emptyList(), driver.rows("SELECT \"table\" FROM pragma_foreign_key_check"))
+        driver.execute(
+            null,
+            "INSERT INTO live_message(message_id, chat_id, sent_at, sort_key, kind, body, status) VALUES (X'C3', 2, 3, 3, 'TEXT', 'nobody', 'NOT_SENT')",
+            0,
+        )
+        assertEquals(listOf<String?>("9"), driver.rows("SELECT CAST(user_version AS TEXT) FROM pragma_user_version"))
         driver.close()
     }
 }

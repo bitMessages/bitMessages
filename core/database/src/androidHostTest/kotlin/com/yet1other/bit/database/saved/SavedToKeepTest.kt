@@ -94,6 +94,26 @@ class SavedToKeepTest {
         }
     }
 
+    /** Schema 8 is the first with saved_message; the app may have been updated and not started since, as above. */
+    @Test
+    fun theSameFromTheTableOfSchemaEight() {
+        val file = Files.createTempFile("schema", ".db").toFile()
+        File("src/commonMain/sqldelight/databases/1.db").copyTo(file, overwrite = true)
+        JdbcSqliteDriver("jdbc:sqlite:${file.path}").use { old ->
+            AppDatabase.Schema.synchronous().migrate(old, 1, 8)
+            listOf(
+                "INSERT INTO chat(chat_id, kind, peer_id, unread, last_activity) VALUES (1, 'SAVED', NULL, 0, 2)",
+                "INSERT INTO saved_message(message_id, chat_id, sent_at, sort_key, body, forwarded_from) VALUES " +
+                    "(X'02', 1, 2, 2, 'second', NULL), (X'01', 1, 1, 1, 'first', '3F2A')",
+                "INSERT INTO setting(key, value) VALUES ('${EraseSavedOnWipe.KEY}', '${EraseSavedOnWipe.OFF}')",
+                "PRAGMA user_version = 8",
+            ).forEach { old.execute(null, it, 0) }
+
+            assertEquals(listOf(SavedToKeep("first", "3F2A"), SavedToKeep("second", null)), savedToKeep(rows(old)))
+        }
+        file.delete()
+    }
+
     /** 5 had no Saved messages; a newer one may mean something else by the same names. */
     @Test
     fun nothingFromAnOlderOrANewerSchema() = runTest {

@@ -181,6 +181,9 @@ class MessageDaoTest {
             0,
         )
         old.execute(null, "INSERT INTO chat VALUES (1, 'PRIVATE', X'07', 0, 10)", 0)
+        // 8.sqm adds columns to these two.
+        old.execute(null, "CREATE TABLE peer (peer_id BLOB NOT NULL PRIMARY KEY)", 0)
+        old.execute(null, "CREATE TABLE identity (id INTEGER NOT NULL PRIMARY KEY)", 0)
         old.execute(null, "CREATE INDEX outbox_state ON outbox(state, next_attempt_at)", 0)
         old.execute(null, "CREATE INDEX outbox_recipient ON outbox(recipient, state)", 0)
         old.execute(null, "INSERT INTO message VALUES (X'01', 1, NULL, 1, 10, NULL, 10, 'TEXT', 'old', 'SENT', NULL, NULL)", 0)

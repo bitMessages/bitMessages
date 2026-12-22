@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
 /**
  * 7 -> 8 (`message` becomes `private_message`, `live_message` and `saved_message`): the committed schema 1 file,
  * migrated to 7 and filled with every status and kind of row, then migrated with foreign keys on, as the app's drivers
- * do. As the newest migration's test it also checks that the migrated file ends as a fresh install.
+ * do. [SchemaNineMigrationTest] compares the end of the chain with a fresh install.
  */
 class SchemaEightMigrationTest {
 
@@ -58,16 +58,6 @@ class SchemaEightMigrationTest {
         },
         0,
     ).value
-
-    private fun SqlDriver.columns(table: String): List<String> =
-        rows("SELECT name || ' ' || type || ' ' || \"notnull\" || ' ' || coalesce(dflt_value, '') || ' ' || pk FROM pragma_table_info('$table') ORDER BY cid")
-            .filterNotNull()
-
-    private fun SqlDriver.references(table: String): List<String> =
-        rows("SELECT \"from\" || ' ' || \"table\" || ' ' || on_delete FROM pragma_foreign_key_list('$table') ORDER BY id").filterNotNull()
-
-    private fun SqlDriver.names(type: String): List<String> =
-        rows("SELECT name FROM sqlite_master WHERE type = '$type' AND name NOT LIKE 'sqlite_%' ORDER BY name").filterNotNull()
 
     /** A schema 7 file with [statements], as an app without foreign keys left it, migrated by one that has them. */
     private fun migrate(vararg statements: String): JdbcSqliteDriver {
@@ -178,20 +168,8 @@ class SchemaEightMigrationTest {
     }
 
     @Test
-    fun theMigratedFileEndsAsAFreshInstallAndRefusesRowsOfAnotherKind() {
+    fun theNewTablesRefuseRowsOfAnotherKind() {
         val db = migrate(peers, chats)
-
-        val fresh = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { schema.create(it) }
-        assertEquals(8, schema.version)
-        assertEquals(fresh.names("table"), db.names("table"))
-        assertEquals(fresh.names("index"), db.names("index"))
-        for (table in fresh.names("table")) {
-            assertEquals(fresh.columns(table), db.columns(table), table)
-            assertEquals(fresh.references(table), db.references(table), table)
-        }
-        for (table in listOf("private_message", "live_message", "saved_message")) {
-            assertEquals(checks(fresh, table), checks(db, table), "the CHECKs of $table")
-        }
 
         val columns = "INSERT INTO private_message(message_id, chat_id, sender, sender_seq, sent_at, sort_key, body, status) VALUES "
         fun refused(row: String, why: String) {
@@ -207,7 +185,4 @@ class SchemaEightMigrationTest {
         db.execute(null, "DELETE FROM chat WHERE chat_id = 3", 0)
         assertEquals(listOf<String?>("0"), db.rows("SELECT count(*) FROM saved_message"), "a chat takes its messages with it")
     }
-
-    private fun checks(driver: SqlDriver, table: String): List<String> =
-        driver.rows("SELECT sql FROM sqlite_master WHERE name = '$table'").single().orEmpty().lines().map { it.trim() }.filter { it.startsWith("CHECK") }
 }

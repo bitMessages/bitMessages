@@ -4,7 +4,9 @@ CREATE TABLE identity (
     nickname TEXT,
     status_text TEXT,
     avatar_file TEXT,
-    created_at INTEGER NOT NULL
+    created_at INTEGER NOT NULL,
+    -- Your avatar (ADR-055 §3); NULL = the default of your key; schema 9.
+    avatar_seed INTEGER
 );
 
 -- Written once, by onboarding (C1), when the person taps Start (ADR-005).
