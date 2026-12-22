@@ -48,6 +48,18 @@ class PeerTest {
     }
 
     @Test
+    fun anInvisibleCharacterDoesNotHideACode() {
+        assertEquals("Alex", NicknameTail.cut("Alex #3F2A\u200B"))
+        assertEquals("Alex", NicknameTail.cut("Alex #3F\u200B2A"))
+        assertEquals("Alex", NicknameTail.cut("Alex \u2060#\uFE0F3F2A \u200E"))
+        assertEquals("Alex", NicknameTail.cut("Alex #3F2A\uDB40\uDC01"))
+        assertNull(NicknameTail.cut("#3F2A\u200B"))
+        // Without a code the name stays as typed: the joiner holds this emoji together.
+        assertEquals("Ann \uD83D\uDC69\u200D\uD83D\uDCBB", NicknameTail.cut("Ann \uD83D\uDC69\u200D\uD83D\uDCBB"))
+        assertEquals("\uD83D\uDC69\u200D\uD83D\uDCBB", NicknameTail.cut("\uD83D\uDC69\u200D\uD83D\uDCBB #3F2A"))
+    }
+
+    @Test
     fun otherNicknamesStay() {
         for (name in listOf("Alex", "C#", "#1", "Alex #3F2", "Alex #3F2AB", "#3F2A Alex", "Room #zzzz")) {
             assertEquals(name, NicknameTail.cut(name))
