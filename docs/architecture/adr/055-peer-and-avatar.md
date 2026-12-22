@@ -137,7 +137,14 @@ closed PR 40.
 5. **A row belongs to one key.** The peer id is only 8 bytes of the fingerprint, so the first announce also gives the row the
    whole 32 bytes, and an announce of another key with the same 8 bytes changes nothing after that. A handshake is the
    stronger proof: if its key is another one, it takes the row, and the name, the avatar and the sequence of the first key go.
-   "Proven" therefore means that `noise_key` is there; a fingerprint alone may come from an announce.
+   "Proven" therefore means that `noise_key` is there; a fingerprint alone may come from an announce. The mesh keeps the first
+   key until the app starts again, so the name of the second one comes only then; it takes about 2^64 tries to get there.
+6. **Strangers go** (Ruslan, 2026-12-22). Every session makes a row and a chat (ADR-029), so without a rule everybody who was ever
+   near would stay for good, now with a name and an avatar. 30 days after `last_seen` the peer goes together with the chat, when
+   the user never touched that chat: `chat.touched` (schema 10, `9.sqm`) is set for good when the user opens it, with any message
+   in or out, and by pin, archive and mute. Chats from before that schema count as touched, because the past is not known.
+   A peer that is near stays. So does one whose key the user has verified, and a contact (both come with M5), also without a
+   message; and a blocked one, or the block would end. A handshake is not "verified" here. Who comes back later is new.
 
 The Live area shows the current name of a peer it can look up, else `sender_name` and `avatar_seed` of the row. The code always
 comes from the key.
