@@ -98,8 +98,12 @@ collected by the store's executor; the component maps `State → Model` in `mapp
   screen shows Chats + Chat and Settings + About side by side. A list never takes its selection as input;
   the UI derives it from `panels.details` and highlights it only in two-pane mode. Rendering `ChildPanels`
   needs `decompose-compose-experimental`.
-- Back gesture: a screen that follows it passes `PredictiveBackParams(..., animatable = ::backAnimatable)`
-  (`ui/common/BackAnimation`: Material's predictive back on Android, the UIKit edge-swipe slide on iOS).
+- Page transition and back gesture: `CupertinoTransition` (`ui/common/CupertinoPredictiveBack`) is the one push, pop
+  and back-gesture animation on both platforms: the top page slides, the page under it moves a quarter and dims;
+  reduce motion crossfades and the page does not follow the finger. Tabs with details use `AppChildPanels`
+  (`ui/common`), never Decompose's `ChildPanels` directly: without animators it shows pages at once. A full page kept
+  in a `ChildSlot` (Archived, Verify, group members) goes through `AppPageSlot`; its owner is a `BackHandlerOwner`, so
+  the page can follow the gesture. On two panes pages change at once. `RootContent` slides Onboarding -> Tab only.
   Android gets system back through `retainedComponent` (`enableOnBackInvokedCallback` is on); Apple platforms
   have no system back, so `AppRoot` owns a `BackDispatcher` and `IosApp` drives it with Decompose's
   `PredictiveBackGestureOverlay` (leading edge only).

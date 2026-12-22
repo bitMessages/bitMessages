@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.groupchat
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.groupchat.dialog.leave.LeaveGroupComponent
@@ -30,7 +31,7 @@ import com.yet1other.bit.feature.groupchat.page.members.MembersComponent
  * GROUP_KEY_UPDATE, ADR-012) and, for albums, `FileTransfer` for group photos that go only to members in range
  * (ADR-023). A group is a chat in the chat list, so it is opened by its [ChatId].
  */
-interface GroupComponent {
+interface GroupComponent : BackHandlerOwner {
     val model: Value<Model>
 
     /** The group menu ([Menu.Options]) or the message menu ([Menu.MessageActions]). */

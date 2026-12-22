@@ -11,6 +11,12 @@ kotlin {
         commonMain.dependencies {
             implementation(projects.core.domain)
             implementation(projects.core.common)
+            // The microphone permission from common code (ADR-056); grant-camera holds Grant's iOS microphone handler.
+            implementation(libs.grant.core)
+            implementation(libs.grant.camera)
+        }
+        commonTest.dependencies {
+            implementation(libs.grant.testing)
         }
     }
 }

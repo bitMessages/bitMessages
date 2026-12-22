@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.profile
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.profile.ProfileComponent.ActionButton
 import com.yet1other.bit.feature.profile.ProfileComponent.BlockRow
@@ -32,6 +33,8 @@ class PreviewProfileComponent(
     verify: PreviewVerifyComponent.State? = null,
     private val onOutput: (Output) -> Unit = {},
 ) : ProfileComponent {
+    /** For tests: a `BackDispatcher`, which can play a gesture. */
+    override val backHandler: BackDispatcher = BackDispatcher()
 
     /** The design's profile frames ("scrolled" is the UI's scroll position). */
     enum class State { Unknown, Favorite, FavoritePaired, Verified, OutOfRange, Blocked }

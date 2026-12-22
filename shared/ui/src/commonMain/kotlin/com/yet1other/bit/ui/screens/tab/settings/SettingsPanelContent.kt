@@ -2,15 +2,11 @@ package com.yet1other.bit.ui.screens.tab.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import com.arkivanov.decompose.extensions.compose.experimental.panels.ChildPanels
-import com.arkivanov.decompose.extensions.compose.experimental.panels.HorizontalChildPanelsLayout
-import com.arkivanov.decompose.extensions.compose.experimental.stack.animation.PredictiveBackParams
-import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.materialPredictiveBackAnimatable
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.arkivanov.decompose.router.panels.ChildPanelsMode
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
+import com.yet1other.bit.ui.common.AppChildPanels
 import com.yet1other.bit.ui.screens.tab.main.PanelPlaceholder
 import com.yet1other.bit.ui.screens.tab.settings.list.SettingsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.about.AboutContent
@@ -33,8 +29,10 @@ fun SettingsPanelContent(
     val panels by component.panels.subscribeAsState()
     val twoPanes = panels.mode != ChildPanelsMode.SINGLE
 
-    ChildPanels(
+    AppChildPanels(
         panels = component.panels,
+        backHandler = component.backHandler,
+        onBack = component::onBackClicked,
         mainChild = {
             SettingsContent(
                 component = it.instance,
@@ -59,17 +57,5 @@ fun SettingsPanelContent(
         },
         modifier = modifier,
         secondPanelPlaceholder = { PanelPlaceholder(text = null) },
-        layout = remember { HorizontalChildPanelsLayout(dualWeights = 0.4f to 0.6f) },
-        predictiveBackParams = { state ->
-            if ((state.mode == ChildPanelsMode.SINGLE && state.details != null) || state.extra != null) {
-                PredictiveBackParams(
-                    backHandler = component.backHandler,
-                    onBack = component::onBackClicked,
-                    animatable = ::materialPredictiveBackAnimatable,
-                )
-            } else {
-                null
-            }
-        },
     )
 }
