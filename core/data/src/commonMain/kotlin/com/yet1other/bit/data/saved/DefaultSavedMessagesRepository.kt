@@ -15,6 +15,7 @@ import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
@@ -81,20 +82,22 @@ internal class DefaultSavedMessagesRepository(
     override fun messages(): Flow<List<ChatMessage>> = saved.messages().map { rows -> rows.map { it.toDomain() } }
 
     /** A note to yourself: stored at once, never sent. */
-    override suspend fun note(text: String): SendResult {
+    override suspend fun note(text: String, replyTo: MessageKey?): SendResult {
         val body = MessageText.normalize(text) ?: return SendResult.Invalid
-        saved.insert(listOf(NewSaved(newId(), body, wall.nowEpochMs(), from = null)))
+        saved.insert(listOf(NewSaved(newId(), body, wall.nowEpochMs(), from = null, replyTo = replyTo?.toId())))
         return SendResult.Committed
     }
 
     /** How many of [keys] were Saved messages rows (now deleted). */
     override suspend fun delete(keys: List<MessageKey>): Int =
-        saved.delete(keys.mapNotNull { key -> runCatching { key.value.hexToBytes() }.getOrNull() })
+        saved.delete(keys.mapNotNull { it.toId() })
 
     private fun newId(): ByteArray = random.next(ID_SIZE)
 
+    private fun MessageKey.toId(): ByteArray? = runCatching { value.hexToBytes() }.getOrNull()?.takeIf { it.size == ID_SIZE }
+
     private companion object {
-        /** As a message id (16 B): the `message` table's key is shared by every chat. */
+        /** As every message id (16 B): an id is in one message table only (ADR-045). */
         const val ID_SIZE = 16
     }
 }
@@ -105,5 +108,8 @@ private fun SavedMessages.toDomain(): ChatMessage = ChatMessage(
     mine = true,
     status = null,
     at = Instant.fromEpochMilliseconds(sort_key),
+    replyTo = reply_to?.let { id ->
+        QuotedMessage(MessageKey(id.toHex()), reply_body, mine = (reply_from == null).takeIf { reply_body != null }, from = reply_from)
+    },
     forwardedFrom = forwarded_from,
 )

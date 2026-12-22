@@ -379,8 +379,11 @@ interface ChatComponent {
         data object Paused : Note
     }
 
-    /** A quoted message: in a bubble, and as the reply draft above the composer. */
-    data class Quote(val key: MessageKey, val mine: Boolean, val body: Body)
+    /**
+     * A quoted message: in a bubble, and as the reply draft above the composer. [from] is the author of a forwarded copy
+     * in Saved messages, shown in place of "You" or the peer's name.
+     */
+    data class Quote(val key: MessageKey, val mine: Boolean, val body: Body, val from: String? = null)
 
     /** Up to 5 chips, else 4 chips and [more] ("+N", opens who reacted). The peer's emoji first, then yours. */
     data class Reactions(val chips: List<ReactionChip>, val more: Int)

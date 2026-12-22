@@ -58,7 +58,7 @@ sealed interface ChatKind {
                 canPin = true, canMute = true, canArchive = true, canDelete = true,
             )
             Saved -> ChatCapabilities(
-                hasProfile = false, canReply = false, canReact = false, canDeleteForEveryone = false, hasDeliveryInfo = false,
+                hasProfile = false, canReply = true, canReact = false, canDeleteForEveryone = false, hasDeliveryInfo = false,
                 canPin = false, canMute = false, canArchive = false, canDelete = false,
             )
             // Only its row on Chats is there; the group chat (C4) sets the rest when it comes.
@@ -73,7 +73,7 @@ sealed interface ChatKind {
 
     /**
      * Saved messages (C16, ADR-052): notes on this phone only. No peer and never nearby; its messages are never sent
-     * and carry no status, reply or reactions.
+     * and carry no status or reactions. A reply quotes another note.
      */
     data object Saved : ChatKind
 
@@ -156,8 +156,11 @@ data class MessageReactions(val peer: List<String>, val mine: List<String>, val 
     }
 }
 
-/** The message a reply quotes. [text] and [mine] are null when this phone does not have it (never got it, or deleted). */
-data class QuotedMessage(val key: MessageKey, val text: String?, val mine: Boolean?)
+/**
+ * The message a reply quotes. [text] and [mine] are null when this phone does not have it (never got it, or deleted).
+ * [from] is the author's label when the quoted message is a forwarded copy in Saved messages; it is not yours then.
+ */
+data class QuotedMessage(val key: MessageKey, val text: String?, val mine: Boolean?, val from: String? = null)
 
 /** Text rules shared by the composer (enable Send) and the sender (reject). Architecture §5.8: 4 096 B UTF-8. */
 object MessageText {

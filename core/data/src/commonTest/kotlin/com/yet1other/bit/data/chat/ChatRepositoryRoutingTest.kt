@@ -127,7 +127,7 @@ class ChatRepositoryRoutingTest {
         override suspend fun isSaved(chat: ChatId) = chat == SAVED
         override fun header(chat: ChatId): ChatHeader = error("not asked")
         override fun messages(): Flow<List<ChatMessage>> = emptyFlow()
-        override suspend fun note(text: String): SendResult = error("not asked")
+        override suspend fun note(text: String, replyTo: MessageKey?): SendResult = error("not asked")
 
         /** One of them was already gone. */
         override suspend fun delete(keys: List<MessageKey>): Int {

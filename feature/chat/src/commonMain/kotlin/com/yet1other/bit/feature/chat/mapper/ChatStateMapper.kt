@@ -72,10 +72,11 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
 }
 
 private fun ChatStore.State.replyQuote(): Quote? =
-    replyTo?.let { key -> messages.firstOrNull { it.key == key } }?.let { Quote(it.key, it.mine, Body.Text(it.text)) }
+    replyTo?.let { key -> messages.firstOrNull { it.key == key } }
+        ?.let { Quote(it.key, mine = it.mine && it.forwardedFrom == null, Body.Text(it.text), from = it.forwardedFrom) }
 
 /**
- * Saved messages (C16): no peer, reach, typing, reply or reactions; your notes and forwarded copies without a status,
+ * Saved messages (C16): no peer, reach, typing or reactions; your notes and forwarded copies without a status,
  * the peer's copies labelled "Forwarded from …". The system line opens the list once there is a message.
  */
 private fun ChatStore.State.savedModel(zone: TimeZone, now: Instant): Model {
@@ -137,7 +138,7 @@ private fun itemsOf(
         }
         val next = messages.getOrNull(index + 1)
         val quote = message.replyTo?.let { quoted ->
-            quoted.text?.let { Quote(quoted.key, quoted.mine == true, Body.Text(it)) }
+            quoted.text?.let { Quote(quoted.key, quoted.mine == true, Body.Text(it), quoted.from) }
         }
         items += Item.Message(
             key = message.key,

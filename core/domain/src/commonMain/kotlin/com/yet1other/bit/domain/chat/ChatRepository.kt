@@ -16,7 +16,7 @@ interface ChatRepository {
 
     /**
      * Returns once the message is committed (it is in [messages] then); delivery goes on in the background.
-     * [replyTo] quotes a message of the same chat.
+     * [replyTo] quotes a message of the same chat. In Saved messages the text is a note: stored, never sent.
      */
     suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey? = null): SendResult
 

@@ -22,8 +22,8 @@ internal interface SavedChat {
 
     fun messages(): Flow<List<ChatMessage>>
 
-    /** A note to yourself: stored at once, never sent. */
-    suspend fun note(text: String): SendResult
+    /** A note to yourself: stored at once, never sent. [replyTo] quotes another Saved row. */
+    suspend fun note(text: String, replyTo: MessageKey?): SendResult
 
     /** How many of [keys] were Saved messages rows (now deleted). */
     suspend fun delete(keys: List<MessageKey>): Int

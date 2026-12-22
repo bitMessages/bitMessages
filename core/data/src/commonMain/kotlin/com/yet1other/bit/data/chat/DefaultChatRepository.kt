@@ -152,9 +152,9 @@ internal class DefaultChatRepository(
 
     override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = this.chats.setMuted(chats.map { it.value }, on)
 
-    /** In Saved messages the text is a note: stored at once with no reply, never sent. */
+    /** In Saved messages the text is a note: stored at once, never sent. */
     override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
-        if (saved.isSaved(chat)) return saved.note(text)
+        if (saved.isSaved(chat)) return saved.note(text, replyTo)
         return when (messaging.sendText(chat.value, text, replyTo?.toMessageId())) {
             is SendTextResult.Committed -> SendResult.Committed
             SendTextResult.Invalid -> SendResult.Invalid

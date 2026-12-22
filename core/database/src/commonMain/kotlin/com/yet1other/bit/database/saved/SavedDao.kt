@@ -16,9 +16,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * One Saved messages row to store. [atMs] is when it was saved; the row sorts after every row already there.
- * [from] is the author's label of a forwarded copy, null for your own note.
+ * [from] is the author's label of a forwarded copy, null for your own note. [replyTo] is the row a note replies to.
  */
-class NewSaved(val messageId: ByteArray, val body: String, val atMs: Long, val from: String?)
+class NewSaved(val messageId: ByteArray, val body: String, val atMs: Long, val from: String?, val replyTo: ByteArray? = null)
 
 /** Saved messages (Saved.sq): the one SAVED chat and its rows, all on this phone only. */
 interface SavedDao {
@@ -97,7 +97,7 @@ internal class DefaultSavedDao(
         for (row in rows) {
             // Past the newest row: two notes saved in one millisecond keep the order they were saved in.
             val sortKey = maxOf(row.atMs, last + 1)
-            saved.insertSaved(row.messageId, row.atMs, sortKey, row.body, row.from)
+            saved.insertSaved(row.messageId, row.atMs, sortKey, row.body, row.replyTo, row.from)
             last = sortKey
         }
         saved.touchSavedChat(rows.maxOf { it.atMs })

@@ -331,7 +331,7 @@ private fun MicButton(voice: Voice, onMicPress: () -> Unit, modifier: Modifier) 
 @Composable
 private fun ReplyPreview(reply: Quote, peerName: String, onCancel: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val who = if (reply.mine) stringResource(Res.string.chat_you) else peerName
+    val who = reply.who(peerName)
     val text = bodySummary(reply.body)
     val label = stringResource(Res.string.chat_replying_to, who, text)
     Row(

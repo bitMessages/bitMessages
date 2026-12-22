@@ -27,7 +27,7 @@ class ChatCapabilitiesTest {
     )
 
     @Test
-    fun savedMessagesHasNobodyToTellAndStaysInItsPlace() = assertEquals(emptySet(), of(ChatKind.Saved))
+    fun savedMessagesHasNobodyToTellAndStaysInItsPlace() = assertEquals(setOf("reply"), of(ChatKind.Saved))
 
     @Test
     fun aGroupHasOnlyItsRowSoFar() = assertEquals(setOf("pin", "mute", "archive", "delete chat"), of(ChatKind.Group))
