@@ -3,6 +3,7 @@ package com.yet1other.bit.domain.chat
 import kotlin.jvm.JvmInline
 import com.yet1other.bit.domain.live.LiveText
 import com.yet1other.bit.domain.peer.Peer
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 @JvmInline
@@ -193,7 +194,32 @@ data class ChatMessage(
      * ([ChatRepository.sendAgain]). One that a link took says nothing more: the Live area has no ticks (ADR-046 §7).
      */
     val notSent: Boolean = false,
+    /** The voice note this message is (its [text] is empty then); null for a text message. */
+    val voice: MessageVoice? = null,
 ) : ChatEntry
+
+/**
+ * A voice note in a message (draft ADR-040 amendment 1). [waveform]: its bars, 0..255 each. [partsHere] of [parts] are on
+ * this phone; the run from part 0 can be played before the rest arrives ([ChatRepository.voiceContent]).
+ */
+data class MessageVoice(
+    val duration: Duration,
+    val waveform: List<Int>,
+    val state: VoiceState,
+    val partsHere: Int,
+    val parts: Int,
+)
+
+enum class VoiceState {
+    /** Parts are still missing. */
+    Receiving,
+
+    /** Every part is here and the note matches its hash. */
+    Complete,
+
+    /** The parts did not match the note: nothing to play. */
+    Broken,
+}
 
 /**
  * What this phone keeps about one message of a private chat or the Live area (message info, C3). Times are this

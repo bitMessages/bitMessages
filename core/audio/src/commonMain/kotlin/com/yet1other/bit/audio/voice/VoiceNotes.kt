@@ -2,6 +2,7 @@ package com.yet1other.bit.audio.voice
 
 import com.yet1other.bit.audio.wav.Pcm
 import com.yet1other.bit.audio.wav.Wav
+import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.SpeechFormat
 import com.yet1other.bit.domain.audio.VoiceFormat
@@ -16,9 +17,6 @@ import kotlinx.io.readByteArray
 import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.roundToInt
-
-/** A recorded note as it is sent (VoiceCodec.OpusFrames): the frames, each `length(1) ‖ frame`, its length and its bars. */
-class EncodedVoice(val content: ByteArray, val durationMs: Long, val waveform: List<Int>)
 
 /**
  * Turns a WAV draft into the content of a voice note and back (draft ADR-040 amendment 1). Decoding takes any prefix of
