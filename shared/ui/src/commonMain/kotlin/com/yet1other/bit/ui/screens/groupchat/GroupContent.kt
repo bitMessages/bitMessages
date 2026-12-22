@@ -1,7 +1,5 @@
 package com.yet1other.bit.ui.screens.groupchat
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,6 +42,7 @@ import com.yet1other.bit.resources.group_empty_in_area
 import com.yet1other.bit.resources.group_empty_title
 import com.yet1other.bit.resources.group_scroll_latest
 import com.yet1other.bit.resources.ic_group
+import com.yet1other.bit.ui.common.AppPageSlot
 import com.yet1other.bit.ui.common.ChatWallpaper
 import com.yet1other.bit.ui.common.EmptyState
 import com.yet1other.bit.ui.common.LocalChatBackground
@@ -73,28 +72,33 @@ fun GroupContent(component: GroupComponent, modifier: Modifier = Modifier) {
     val model by component.model.subscribeAsState()
     val menuSlot by component.menuSlot.subscribeAsState()
     val dialogSlot by component.dialogSlot.subscribeAsState()
-    val pageSlot by component.pageSlot.subscribeAsState()
-    val motion = rememberAppMotion()
     val menu = menuSlot.child?.instance
-    val members = (pageSlot.child?.instance as? Page.Members)?.component
     val messageMenu = (menu as? Menu.MessageActions)?.component
 
     Box(modifier.fillMaxSize()) {
-        GroupChat(
-            model = model,
-            component = component,
-            groupMenu = (menu as? Menu.Options)?.component?.let { options -> { GroupMenu(options) } },
-            // The member list and the message menu cover the chat; screen readers skip what is under them.
-            covered = members != null || messageMenu != null,
-        )
-        // Shared-element motion from the title pill is not drawn; the page fades in over the chat.
-        AnimatedContent(
-            targetState = members,
+        // Shared-element motion from the title pill is not drawn; the member list slides over the chat.
+        AppPageSlot(
+            slot = component.pageSlot,
+            backHandler = component.backHandler,
+            onBack = { page ->
+                when (page) {
+                    is Page.Members -> page.component.onBackClicked()
+                }
+            },
+            page = { page ->
+                when (page) {
+                    is Page.Members -> MembersContent(page.component, Modifier.fillMaxSize())
+                }
+            },
             modifier = Modifier.fillMaxSize(),
-            transitionSpec = { motion.fadeEnter() togetherWith motion.fadeExit() },
-            contentKey = { it != null },
-        ) { page ->
-            if (page != null) MembersContent(page, Modifier.fillMaxSize())
+        ) {
+            GroupChat(
+                model = model,
+                component = component,
+                groupMenu = (menu as? Menu.Options)?.component?.let { options -> { GroupMenu(options) } },
+                // The message menu covers the chat; screen readers skip what is under it.
+                covered = messageMenu != null,
+            )
         }
         if (messageMenu != null) GroupMessageMenu(messageMenu, Modifier.fillMaxSize())
     }
