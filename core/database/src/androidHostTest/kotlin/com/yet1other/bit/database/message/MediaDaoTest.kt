@@ -1,6 +1,7 @@
 package com.yet1other.bit.database.message
 
 import app.cash.sqldelight.async.coroutines.synchronous
+import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
@@ -36,6 +37,16 @@ class MediaDaoTest {
     private fun sha256(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
     private fun List<ByteArray>.asLists() = map { it.toList() }
 
+    private fun JdbcSqliteDriver.rows(sql: String): List<String?> = executeQuery(
+        null,
+        sql,
+        { cursor ->
+            val rows = mutableListOf<String?>()
+            while (cursor.next().value) rows += cursor.getString(0)
+            QueryResult.Value(rows.toList())
+        },
+        0,
+    ).value
 
     /** Two parts: 8 192 bytes and 808. */
     private val content = ByteArray(9000) { (it % 251).toByte() }
@@ -72,6 +83,25 @@ class MediaDaoTest {
         assertEquals(MediaState.COMPLETE, messages.media(id(1))?.state)
         assertContentEquals(content, messages.mediaContent(id(1)))
         assertEquals(listOf(""), messages.messages(chat).first().map { it.body })
+    }
+
+    @Test
+    fun anAckedPartDropsItsPayload() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.insertOutgoingMedia(
+            NewOutgoing(id(1), chat, peer, "", 10, 999, MessageStatus.SENDING),
+            voice(),
+            chunks.mapIndexed { i, data -> NewPart(i, id(0x40 + i), data) },
+            encodeMessage = { byteArrayOf(0x13) },
+            encodePart = { p -> p.data },
+        )
+
+        messages.markDelivered(id(0x40), atMs = 20)
+
+        assertNull(messages.eventToSend(id(0x40)))
+        assertEquals(listOf<String?>("DONE 1"), driver.rows("SELECT state || ' ' || (payload IS NULL) FROM outbox WHERE message_id = X'${"40".repeat(16)}'"))
+        assertEquals(listOf(id(1), id(0x41)).asLists(), messages.openOutbox().map { it.message_id }.asLists())
     }
 
     @Test

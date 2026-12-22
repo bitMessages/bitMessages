@@ -45,7 +45,8 @@ markPending:
 UPDATE outbox SET state = 'PENDING' WHERE message_id = ? AND state = 'IN_FLIGHT';
 
 markDone:
-UPDATE outbox SET state = 'DONE' WHERE message_id = ? AND state <> 'DONE';
+-- An event's payload is not needed once acked (a voice note's parts are 8 KiB each).
+UPDATE outbox SET state = 'DONE', payload = NULL WHERE message_id = ? AND state <> 'DONE';
 
 stateOf:
 SELECT state FROM outbox WHERE message_id = ?;
