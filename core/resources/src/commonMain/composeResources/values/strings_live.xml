@@ -44,5 +44,7 @@
     <string name="live_counter_hint_over">Too long for the Live area. Shorten it.</string>
 
     <string name="live_action_message_privately">Message privately</string>
+    <!-- After Message privately, when the chat cannot be opened. -->
+    <string name="live_no_private_chat">Could not open the private chat.</string>
 
 </resources>

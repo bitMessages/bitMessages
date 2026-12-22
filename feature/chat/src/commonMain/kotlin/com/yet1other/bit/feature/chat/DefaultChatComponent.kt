@@ -136,6 +136,7 @@ internal class DefaultChatComponent(
                 ChatStore.Label.DeleteRefused -> Notice.DeleteFailed
                 ChatStore.Label.SendRefused -> Notice.SendFailed
                 ChatStore.Label.StillNobodyNear -> Notice.StillNobodyNear
+                ChatStore.Label.NoPrivateChat -> Notice.NoPrivateChat
                 is ChatStore.Label.OpenChat -> null
             }
         },

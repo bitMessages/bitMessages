@@ -63,7 +63,7 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** Sends the message [key] that nobody took once more ([ChatMessage.notSent]). */
         data class SendAgain(val key: MessageKey) : Intent
 
-        /** Asks for the private chat with [peer]; [Label.OpenChat] when there is one. */
+        /** Asks for the private chat with [peer]; [Label.OpenChat], or [Label.NoPrivateChat]. */
         data class MessagePrivately(val peer: PeerId) : Intent
     }
 
@@ -116,6 +116,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data object StillNobodyNear : Label
 
         data class OpenChat(val chat: ChatId) : Label
+
+        /** Message privately: there is no chat to open. */
+        data object NoPrivateChat : Label
     }
 
     sealed interface Action {

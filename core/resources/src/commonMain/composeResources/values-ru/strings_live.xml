@@ -50,5 +50,7 @@
     <string name="live_counter_hint_over">Слишком длинно для зоны рядом. Сократите текст.</string>
 
     <string name="live_action_message_privately">Написать лично</string>
+    <!-- After Message privately, when the chat cannot be opened. -->
+    <string name="live_no_private_chat">Не удалось открыть личный чат.</string>
 
 </resources>

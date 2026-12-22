@@ -553,6 +553,9 @@ interface ChatComponent {
         /** Send again: nobody is near now either; the message stays as not sent. */
         data object StillNobodyNear : Notice
 
+        /** Message privately: the private chat could not be opened. */
+        data object NoPrivateChat : Notice
+
         /**
          * "Forwarded to 2 chats", or "Saved to Saved messages" when [toSavedOnly]: every text is stored there or in the
          * Outbox.

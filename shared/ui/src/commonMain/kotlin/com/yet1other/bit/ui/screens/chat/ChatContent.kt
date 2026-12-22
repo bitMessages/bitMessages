@@ -404,7 +404,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
         component.notices.collect { notice ->
             if (notice is Notice.Copied && systemShowsCopiedNotice) return@collect
             if (showing?.isActive == true) {
-                if (notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed) return@collect
+                if (notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed && notice !is Notice.NoPrivateChat) return@collect
                 showing?.cancel()
             }
             val message = when (notice) {
@@ -413,6 +413,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                 Notice.DeleteFailed -> getString(Res.string.chat_delete_failed)
                 Notice.SendFailed -> getString(Res.string.chat_send_failed)
                 Notice.StillNobodyNear -> getString(Res.string.live_still_nobody)
+                Notice.NoPrivateChat -> getString(Res.string.live_no_private_chat)
                 is Notice.Forwarded -> if (notice.toSavedOnly) {
                     getString(Res.string.saved_forwarded_snackbar)
                 } else {

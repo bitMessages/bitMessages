@@ -1075,16 +1075,18 @@ class ChatComponentTest {
     }
 
     @Test
-    fun withoutAPrivateChatTheMenuOnlyCloses() {
+    fun withoutAPrivateChatTheMenuClosesAndANoticeSaysSo() {
         liveChat = true
         privateChat = null
         val chat = chat()
+        val notices = noticesOf(chat)
 
         chat.onAuthorClicked(MessageKey("a"))
         chat.authorMenu().component.onMessagePrivatelyClicked()
 
         assertNull(chat.menuSlot.value.child)
         assertEquals(emptyList(), outputs)
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.NoPrivateChat), notices)
     }
 
     @Test

@@ -83,8 +83,9 @@ internal class ChatStoreFactory(
                 is ChatStore.Intent.Delete -> delete(intent.keys, intent.forEveryone)
                 is ChatStore.Intent.SendAgain -> sendAgain(intent.key)
                 is ChatStore.Intent.MessagePrivately -> scope.launch {
-                    // Null: there is no such chat to open (the peer is you).
-                    chats.privateChat(intent.peer)?.let { publish(ChatStore.Label.OpenChat(it)) }
+                    // Null: the keys cannot be read, or the peer is you.
+                    val private = chats.privateChat(intent.peer)
+                    publish(if (private != null) ChatStore.Label.OpenChat(private) else ChatStore.Label.NoPrivateChat)
                 }
                 is ChatStore.Intent.Visible -> {
                     visible = intent.visible
