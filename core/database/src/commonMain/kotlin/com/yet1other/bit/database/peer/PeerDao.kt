@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 /** What an announce says of its sender (ADR-055 §4). [avatarSeed]: 3 bytes as received, unchecked. */
 class AnnouncedPeer(val peerId: ByteArray, val nickname: String, val avatarSeed: Int?, val sequence: Long)
 
-/** What the app shows of a peer: the `peer` rows (ADR-055). `ChatDao.recordPeer` makes them. */
+/** What the app shows of a peer: the `peer` rows (ADR-055). `ChatDao.recordPeer` and `ensurePrivateChat` make them. */
 interface PeerDao {
     /** Null while there is no row. Emits again after every write to a peer or a chat, also when this row stayed. */
     fun peer(peerId: ByteArray): Flow<PeersByIds?>

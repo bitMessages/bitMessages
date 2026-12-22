@@ -11,6 +11,8 @@ Older notes on schemas 6 to 8 are in `app.md`.
   (`DisplayText`, then `NicknameTail`, then `DisplayText` again: the tail may have been the only visible part). The row keeps what was received.
 - 2026-12-22: core:data sees `core:transport` through `api` edges (messaging -> protocol -> mesh -> transport); it needs no edge of its own.
 - 2026-12-22: `DisplayText` (was `LiveDisplayText`) serves the Live area and the peers.
+- 2026-12-22: Open for ADR-055 part C (review W3 A, finding 4): a DAO call that stores `last_seen` with the highest sequence, and a result that tells an old
+  sequence from no row (`setAnnounced` answers false for both).
 
 ## Pitfalls
 - 2026-12-22: SQLDelight queries run again after any write to their tables, also one that changed no row. Every session writes `peer` and `chat`, so a peer
