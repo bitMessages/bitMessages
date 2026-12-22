@@ -1,11 +1,11 @@
 package com.yet1other.bit.audio.di
 
 import com.yet1other.bit.audio.DraftFolder
-import com.yet1other.bit.audio.NativeAudioJoiner
 import com.yet1other.bit.audio.NativeAudioPlayer
 import com.yet1other.bit.audio.NativeAudioRecorder
 import com.yet1other.bit.audio.NativeDraftFolder
 import com.yet1other.bit.audio.nativeMicrophoneAccess
+import com.yet1other.bit.audio.wav.WavJoiner
 import com.yet1other.bit.domain.audio.AudioJoiner
 import com.yet1other.bit.domain.audio.AudioPlayer
 import com.yet1other.bit.domain.audio.AudioRecorder
@@ -29,7 +29,7 @@ object NativeAudioBindings {
     fun provideAudioPlayer(): AudioPlayer = NativeAudioPlayer()
 
     @Provides
-    fun provideAudioJoiner(): AudioJoiner = NativeAudioJoiner()
+    fun provideAudioJoiner(): AudioJoiner = WavJoiner()
 
     @SingleIn(AppScope::class)
     @Provides

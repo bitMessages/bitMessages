@@ -64,7 +64,7 @@ class PreviewVoiceRecorderComponent(
 
     private fun send() {
         val now = current.value
-        onOutput(Output.Sent(now.elapsed, now.levels, file = "preview.m4a"))
+        onOutput(Output.Sent(now.elapsed, now.levels, file = "preview.wav"))
     }
 
     private companion object {

@@ -8,12 +8,12 @@ class VoiceCodecTest {
     @Test
     fun id_1_is_aac_lc_in_mpeg_4() {
         assertEquals(VoiceCodec.AacLcMp4, VoiceCodec.of(1))
-        assertEquals(VoiceCodec.AacLcMp4, VoiceFormat.CODEC)
     }
 
     @Test
     fun id_2_is_opus_frames() {
         assertEquals(VoiceCodec.OpusFrames, VoiceCodec.of(2))
+        assertEquals(VoiceCodec.OpusFrames, VoiceFormat.CODEC, "notes are sent in Opus")
     }
 
     @Test

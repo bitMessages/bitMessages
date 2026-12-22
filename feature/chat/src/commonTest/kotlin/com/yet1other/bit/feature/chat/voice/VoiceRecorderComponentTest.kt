@@ -394,7 +394,7 @@ class VoiceRecorderComponentTest {
     private class FakeDrafts(private val folder: FakeFolder) : VoiceDrafts {
         private var next = 0
 
-        override fun newPath(): String = "draft-${next++}.m4a"
+        override fun newPath(): String = "draft-${next++}.wav"
 
         override fun delete(path: String) {
             folder.files -= path
