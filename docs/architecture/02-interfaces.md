@@ -279,8 +279,8 @@ interface ChatRepository {
 sealed interface ChatKind { val capabilities: ChatCapabilities  // what screens and menus ask (ADR-044)
                             data class Private(val peerCode: String); data object Saved; data object Group }
 // Planned: sendAgain(message) with the Outbox screen (M4).
-interface PeerRepository { fun people(): Flow<PeopleSections>; fun peer(id: PeerId): Flow<PeerView?>
-                           suspend fun setFavorite(id: PeerId, on: Boolean); suspend fun block(id: PeerId, on: Boolean) }
+interface PeerRepository { fun peer(id: PeerId): Flow<Peer>; fun peers(ids: Set<PeerId>): Flow<Map<PeerId, Peer>> }  // ADR-055
+// Planned in it: people() with the People tab, setFavorite and block (M5).
 interface NetworkRepository { fun status(): Flow<NetworkStatus> }  // area counts, Bluetooth state, fast transfer
 interface OutboxRepository { fun items(): Flow<OutboxSummary> }    // "2 waiting · 1 failed", per-row reason, time left
 ```

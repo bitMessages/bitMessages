@@ -1,6 +1,6 @@
 # ADR-055: One peer entity, a generated avatar, and the name "nick #CODE"
 
-Status: **Decided** 2026-12-22 (Ruslan). Not implemented. Amends [ADR-016](016-avatar-sharing.md),
+Status: **Decided** 2026-12-22 (Ruslan). Part A (types, storage) is implemented; nothing writes or shows it yet. Amends [ADR-016](016-avatar-sharing.md),
 [ADR-018](018-peer-id-and-announce-privacy.md) and §5.5 ([05-wire-format.md](../05-wire-format.md)).
 
 ## Context
@@ -33,6 +33,9 @@ The design (canvas, page 14) replaces the initials by an avatar that everyone pi
 - CODE is the first 2 bytes of the `PeerId` in upper-case hex. It comes from the key, never from a packet.
 - **The code is a separate element**, muted and monospaced, never part of a string with the nickname. A tail of the
   form `#XXXX` (4 hex digits) is cut from a received nickname, so "Alex #3F2A" of another key cannot be read as a code.
+  The end is read as a person sees it: any Unicode space, invisible characters, combining marks and punctuation after the
+  code do not hide it, and wide forms and common look-alikes of "#" and A to F count (`NicknameTail`). That list cannot be
+  complete; the separate element is what a reader can rely on.
 - **The code is 16 bits. It tells peers apart; it is no proof of identity.** A key with a wanted code takes about 65 000
   tries. Only verification (ADR-013) proves who it is, and no text of the app may say otherwise.
 - `PeerName` is one type for you and for others. It moves from `feature:chat` to the domain. Screen readers say
@@ -46,7 +49,7 @@ Three bytes. The picture is never sent; every phone draws it from the same table
 | 0 | 7-6 | version, 0 now |
 | 0 | 5-4 | kind: 0 shape, 1 emoji, 2 letter, 3 reserved |
 | 0 | 3-0 | reserved: send 0, ignore on read |
-| 1 | all | shape 0-79 or emoji 0-79; 0 for a letter |
+| 1 | all | shape 0-79 or emoji 0-79; for a letter send 0, ignore on read |
 | 2 | all | colour 0-27 |
 
 `00 0C 03` is Asterisk on soft Moss, `10 05 01` the fox on soft Apricot, `20 00 12` the first letter of the nickname on deep
