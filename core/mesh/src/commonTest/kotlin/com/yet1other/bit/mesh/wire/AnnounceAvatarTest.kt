@@ -6,6 +6,7 @@ import com.yet1other.bit.transport.PeerId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -54,6 +55,14 @@ class AnnounceAvatarTest {
 
         assertEquals(known.keys, read.keys)
         assertEquals("Alex", read.getValue(0x01).decodeToString())
+    }
+
+    /** The other tests compare whole announces. */
+    @Test
+    fun announcesWithAnotherSeedAreNotEqual() {
+        assertEquals(announce(0x100501), announce(0x100501))
+        assertNotEquals(announce(0x100501), announce(0x100502))
+        assertNotEquals(announce(0x100501), announce(null))
     }
 
     @Test
