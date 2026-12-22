@@ -8,6 +8,7 @@ import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Dialog

@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.chat.dialog.delete
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.feature.chat.PeerName
+import com.yet1other.bit.domain.peer.PeerName
 
 /**
  * Delete (Chat.dc.html "delete-confirm"): "Delete this message on this phone?" / "Delete 2 messages on this
