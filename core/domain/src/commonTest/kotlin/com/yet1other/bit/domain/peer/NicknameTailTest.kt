@@ -40,7 +40,7 @@ class NicknameTailTest {
         val hostile = listOf(
             "Alex #3F2A\u00A0#1111", "Alex #3F2A\u00A0\u200B", "Alex\u3000#3F2A\u2003", "Alex #\uFF13\uFF26\uFF12\uFF21",
             "Alex \uFE5F3F2A", "Alex \u266F3F2A", "Alex #3F2\u0410", "Alex #3\u0307F2A", "Alex #3F2A.", "Alex #3F2A#",
-            "Alex #1111. #2222!",
+            "Alex #1111. #2222!", "Alex #\u0663\u0664\u0665\u0666",
         )
         for (name in hostile) assertEquals("Alex", NicknameTail.cut(name), name)
     }

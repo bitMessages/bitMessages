@@ -50,8 +50,9 @@ object NicknameTail {
     private fun kindOf(c: Char): Kind = when {
         c.isWhitespace() -> Kind.Space
         c in HASHES -> Kind.Hash
-        c in '0'..'9' || c in 'A'..'F' || c in 'a'..'f' -> Kind.Digit
-        c in '\uFF10'..'\uFF19' || c in '\uFF21'..'\uFF26' || c in '\uFF41'..'\uFF46' -> Kind.Digit
+        // Digits of every script: Arabic-Indic and others stay themselves in NFKC.
+        c.isDigit() || c in 'A'..'F' || c in 'a'..'f' -> Kind.Digit
+        c in '\uFF21'..'\uFF26' || c in '\uFF41'..'\uFF46' -> Kind.Digit
         c in LIKE_HEX_LETTERS -> Kind.Digit
         c.category in PUNCTUATION -> Kind.Mark
         else -> Kind.Other
