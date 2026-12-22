@@ -4,17 +4,21 @@ import com.yet1other.bit.common.Log
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.crypto.Sha256
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
+import com.yet1other.bit.database.message.NewMedia
 import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.message.NewPart
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.message.DeleteResult
 import com.yet1other.bit.database.message.OwnDelete
 import com.yet1other.bit.database.message.OwnReactions
 import com.yet1other.bit.database.message.OwnReactionsResult
+import com.yet1other.bit.domain.audio.VoiceCodec
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshRouter
@@ -29,6 +33,8 @@ import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.SendTextResult
+import com.yet1other.bit.messaging.SendVoiceResult
+import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.messaging.SetReactionsResult
 import com.yet1other.bit.messaging.delivery.DeliveryEngine
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
@@ -40,6 +46,7 @@ import com.yet1other.bit.messaging.live.AnnounceSchedule
 import com.yet1other.bit.messaging.live.AnnounceSequence
 import com.yet1other.bit.messaging.live.KnownPeers
 import com.yet1other.bit.messaging.live.LiveFeed
+import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.protocol.IdentityPacketSigner
 import com.yet1other.bit.protocol.IdentityPacketVerifier
 import com.yet1other.bit.protocol.LinkPeerDirectory
@@ -397,6 +404,55 @@ class DefaultMessaging(
         // The message ends the indicator at the peer, so no stop is sent for it, and the next keystroke starts anew.
         typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
         return SendTextResult.Committed(id)
+    }
+
+    override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?): SendVoiceResult {
+        val chunks = VoiceParts.split(note.frames) ?: return SendVoiceResult.Invalid
+        val voice = runCatching { InnerPayload.Voice(VoiceCodec.OpusFrames.id, note.durationMs, note.waveform) }
+            .getOrNull() ?: return SendVoiceResult.Invalid
+        val peerBytes = chats.peerOf(chatId) ?: return SendVoiceResult.NoSuchChat
+        val peer = PeerId.of(peerBytes)
+        val id = MessageId.of(random.next(MessageId.SIZE))
+        val parts = chunks.mapIndexed { index, data -> NewPart(index, random.next(MessageId.SIZE), data) }
+        val sha256 = Sha256.hash(note.frames)
+        val now = wall.nowEpochMs()
+        val running = stack
+        val path = running != null && peer in reachable.value
+        messages.insertOutgoingMedia(
+            NewOutgoing(
+                messageId = id.toBytes(),
+                chatId = chatId,
+                recipient = peerBytes,
+                body = "",
+                nowMs = now,
+                expiresAtMs = now + OUTBOX_PERIOD_MS,
+                status = if (path) MessageStatus.SENDING else MessageStatus.QUEUED,
+                replyTo = replyTo?.toBytes(),
+            ),
+            NewMedia(
+                mime = InnerPayload.VOICE_MIME,
+                size = note.frames.size,
+                parts = parts.size,
+                sha256 = sha256,
+                codec = voice.codec,
+                durationMs = voice.durationMs,
+                waveform = ByteArray(voice.waveform.size) { voice.waveform[it].toByte() },
+            ),
+            parts,
+            encodeMessage = { seq ->
+                InnerPayload.encode(
+                    InnerPayload.MediaMessage(id, seq, now, InnerPayload.VOICE_MIME, note.frames.size, parts.size, sha256, voice, replyTo),
+                )
+            },
+            encodePart = { part -> InnerPayload.encode(InnerPayload.MediaPart(MessageId.of(part.partId), id, part.index, part.data)) },
+        )
+        known.sentTo(peer)
+        running?.delivery?.let { delivery ->
+            delivery.offer(DeliveryEvent.Enqueued(id, peer))
+            parts.forEach { delivery.offer(DeliveryEvent.Enqueued(MessageId.of(it.partId), peer)) }
+        }
+        typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
+        return SendVoiceResult.Committed(id)
     }
 
     override suspend fun setReactions(target: MessageId, emoji: List<String>): SetReactionsResult {

@@ -22,7 +22,9 @@ import com.yet1other.bit.messaging.DeleteMessagesResult as Deleted
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.SendTextResult
+import com.yet1other.bit.messaging.SendVoiceResult
 import com.yet1other.bit.messaging.SetReactionsResult as Reacted
+import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.Flow
@@ -153,6 +155,7 @@ class ChatRepositoryRoutingTest {
         override val nearby = MutableStateFlow(emptySet<PeerId>())
         override val typing = MutableStateFlow(emptySet<PeerId>())
         override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?) = SendTextResult.NoSuchChat
+        override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?) = SendVoiceResult.NoSuchChat
         override suspend fun setReactions(target: MessageId, emoji: List<String>): Reacted {
             reactions += target to emoji
             return reacted
