@@ -83,7 +83,7 @@ interface MessageMenuComponent {
             bubble: Bubble,
             /** Your reactions on the message (the pressed quick choices). */
             mine: Set<String>,
-            /** Decides the reaction row, Reply and Info. */
+            /** Decides everything but Copy. */
             can: ChatCapabilities,
             onOutput: (Output) -> Unit,
         ): MessageMenuComponent

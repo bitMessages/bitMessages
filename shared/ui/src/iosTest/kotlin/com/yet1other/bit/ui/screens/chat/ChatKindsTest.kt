@@ -1,0 +1,154 @@
+package com.yet1other.bit.ui.screens.chat
+
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.runComposeUiTest
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.chat.PreviewChatComponent
+import com.yet1other.bit.feature.chat.PreviewChatComponent.State
+import com.yet1other.bit.resources.*
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getPluralString
+import org.jetbrains.compose.resources.getString
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+
+/** ADR-044: one screen for every kind of chat; what it offers follows the capabilities, what it says follows the kind. */
+@OptIn(ExperimentalTestApi::class)
+class ChatKindsTest {
+
+    private val outputs = mutableListOf<ChatComponent.Output>()
+
+    private fun words(resource: StringResource, vararg args: Any): String = runBlocking { getString(resource, *args) }
+
+    private fun ComposeUiTest.show(state: State): PreviewChatComponent {
+        val chat = PreviewChatComponent(state) { outputs += it }
+        setContent { AppTheme(darkTheme = false) { ChatContent(chat) } }
+        waitForIdle()
+        return chat
+    }
+
+    private fun ComposeUiTest.described(part: String, count: Int) =
+        onAllNodesWithContentDescription(part, substring = true).assertCountEquals(count)
+
+    private fun ComposeUiTest.offers(more: Boolean, attach: Boolean, mic: Boolean) {
+        described(words(Res.string.common_more_options), if (more) 1 else 0)
+        described(words(Res.string.chat_attach), if (attach) 1 else 0)
+        described(words(Res.string.chat_voice_unavailable_label), if (mic) 1 else 0)
+    }
+
+    @Test
+    fun aPrivateChatHasTheProfileMoreAndTheMic() = runComposeUiTest {
+        show(State.Normal)
+
+        offers(more = true, attach = true, mic = true)
+        described(words(Res.string.chat_encrypted), 1)
+        described(words(Res.string.live_banner_public), 0)
+        described(words(Res.string.live_send), 0)
+        onNodeWithText("#7C41", useUnmergedTree = true).assertExists("the code is an element of its own")
+        onNodeWithContentDescription(words(Res.string.chat_encrypted), substring = true).performClick()
+        assertIs<ChatComponent.Output.OpenProfile>(outputs.single())
+    }
+
+    @Test
+    fun savedMessagesIsANotebookOnThisPhone() = runComposeUiTest {
+        show(State.Saved)
+
+        offers(more = true, attach = true, mic = true)
+        described(words(Res.string.chat_encrypted), 0)
+        onNodeWithContentDescription(words(Res.string.saved_system_line)).assertExists()
+        described(words(Res.string.saved_only_here) + ".", 2)
+        described(words(Res.string.saved_composer_hint), 1)
+        described(words(Res.string.chat_composer_label, ""), 0)
+        onNodeWithContentDescription(words(Res.string.saved_title), substring = true).performClick()
+        assertEquals(emptyList(), outputs, "nobody's profile")
+    }
+
+    @Test
+    fun theLiveAreaSaysItIsPublicAndOffersOnlyText() = runComposeUiTest {
+        show(State.Live)
+
+        offers(more = false, attach = false, mic = false)
+        described(words(Res.string.chat_encrypted), 0)
+        // The first line of the history; the list opens at the newest message.
+        onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription(words(Res.string.live_banner_public)))
+        onNodeWithText(runBlocking { getPluralString(Res.plurals.live_in_area, 12, 12) }, useUnmergedTree = true).assertExists()
+        described(words(Res.string.live_composer_placeholder), 1)
+        onNodeWithContentDescription(words(Res.string.live_send)).assertIsNotEnabled()
+        for (tick in listOf(Res.string.status_sent, Res.string.status_delivered, Res.string.chat_status_read)) described(words(tick) + ".", 0)
+    }
+
+    @Test
+    fun anEmptyLiveAreaAlsoSaysItIsPublic() = runComposeUiTest {
+        show(State.LiveEmpty)
+
+        onAllNodesWithText(words(Res.string.live_banner_public), substring = true, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun twoPeopleWithOneNicknameDifferByTheirCode() = runComposeUiTest {
+        val chat = show(State.Live)
+
+        // One line per run: the second bubble of the first Alex has none.
+        val first = onNodeWithContentDescription(words(Res.string.live_nickname_fingerprint, "\u2068Alex\u2069", "371C"))
+        first.assertExists()
+        onNodeWithContentDescription(words(Res.string.live_nickname_fingerprint, "\u2068Alex\u2069", "50E0")).assertExists()
+        onNodeWithContentDescription(words(Res.string.peer_name, "19D3")).assertExists()
+
+        first.performClick()
+        assertIs<ChatComponent.Menu.Author>(chat.menuSlot.value.child?.instance)
+        onNodeWithText(words(Res.string.live_action_message_privately)).performClick()
+        assertEquals<List<ChatComponent.Output>>(listOf(ChatComponent.Output.OpenChat(ChatId(1))), outputs)
+        waitForIdle()
+        onAllNodesWithText(words(Res.string.live_action_message_privately)).assertCountEquals(0)
+    }
+
+    @Test
+    fun aLongPressInTheLiveAreaOpensTheMenuWithReplyAndCopy() = runComposeUiTest {
+        val chat = show(State.Live)
+
+        onNodeWithContentDescription("Until 20:00", substring = true).performTouchInput { longClick() }
+        waitForIdle()
+
+        assertIs<ChatComponent.Menu.Message>(chat.menuSlot.value.child?.instance)
+        onNodeWithText(words(Res.string.chat_action_reply)).assertExists()
+        onNodeWithText(words(Res.string.chat_copy)).assertExists()
+        onAllNodesWithText(words(Res.string.chat_action_select)).assertCountEquals(0)
+        onAllNodesWithText(words(Res.string.chat_forward)).assertCountEquals(0)
+        assertNull(chat.model.value.selection)
+    }
+
+    @Test
+    fun outOfTheAreaTheTextStaysAndSendingIsOff() = runComposeUiTest {
+        show(State.LiveLeft)
+
+        onNodeWithText("Is anyone at the gate?", useUnmergedTree = true).assertExists()
+        onNodeWithText(words(Res.string.live_composer_left), useUnmergedTree = true).assertExists()
+        onNodeWithContentDescription(words(Res.string.live_send)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun aSendNobodyTookSaysSoAndCanBeTriedAgain() = runComposeUiTest {
+        show(State.LiveNotSent)
+
+        onNodeWithText(words(Res.string.live_composer_not_sent), useUnmergedTree = true).assertExists()
+        onNodeWithContentDescription(words(Res.string.live_send)).assertIsEnabled()
+    }
+}

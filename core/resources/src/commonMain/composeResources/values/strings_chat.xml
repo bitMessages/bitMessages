@@ -150,6 +150,8 @@
     <string name="chat_emoji_play">Play the %1$s animation</string>
     <string name="chat_composer_outbox">Message (goes to Outbox)</string>
     <string name="chat_composer_label">Message to %1$s</string>
+    <!-- A snackbar; the text is still in the field. -->
+    <string name="chat_send_failed">Message not sent. Your text is still here.</string>
     <string name="chat_send_message">Send message</string>
     <string name="chat_send_too_long">Send message. Too long to send</string>
     <string name="chat_counter_left">%1$d left</string>

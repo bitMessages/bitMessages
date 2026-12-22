@@ -12,10 +12,12 @@ import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.ChatNote
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
@@ -35,6 +37,7 @@ import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.chat.dialog.delete.DefaultDeleteMessagesComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
+import com.yet1other.bit.feature.chat.menu.author.DefaultAuthorMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.DefaultChatMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.message.DefaultMessageMenuComponentFactory
@@ -58,6 +61,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.launchIn
+import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.PeerId
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -80,8 +85,19 @@ class ChatComponentTest {
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
         override fun chat(id: ChatId): Flow<ChatHeader?> = headerLate ?: MutableStateFlow(
-            if (savedChat) ChatHeader(id, ChatKind.Saved, nearby = false) else ChatHeader(id, ChatKind.Private("3F2A"), nearby = true),
+            if (liveChat) ChatHeader(id, ChatKind.Live, nearby = false, inArea = 12) else if (savedChat) ChatHeader(id, ChatKind.Saved, nearby = false) else ChatHeader(id, ChatKind.Private("3F2A"), nearby = true),
         )
+        override fun entries(id: ChatId): Flow<List<ChatEntry>> = if (!liveChat) messages(id) else MutableStateFlow(
+            listOf(
+                ChatMessage(MessageKey("a"), "Is the water point open?", mine = false, status = null, at = at, author = alex),
+                ChatNote.Joined(MessageKey("j"), at, alex),
+                ChatMessage(MessageKey("b"), "Until 20:00", mine = true, status = null, at = at),
+            ),
+        )
+        override suspend fun privateChat(peer: PeerId): ChatId? {
+            askedPrivate += peer
+            return privateChat
+        }
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = MutableStateFlow(
             // As the repository gives them: a note is yours and has no status.
             if (savedChat) listOf(
@@ -99,7 +115,7 @@ class ChatComponentTest {
                 ),
             ),
         )
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult = SendResult.Committed
+        override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult = sendResult
         override suspend fun setReactions(chat: ChatId, key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>): SetReactionsResult {
             askedIn += chat
             reacted += key to emoji
@@ -147,6 +163,16 @@ class ChatComponentTest {
     /** The chat is Saved messages; a test sets it before [chat]. */
     private var savedChat = false
 
+    /** The chat is the Live area; a test sets it before [chat]. */
+    private var liveChat = false
+    private val alex = Peer(
+        PeerId(0x371C_0000_0000_0001), "Alex", Avatar.Shape(0, 0),
+        verified = false, favorite = false, blocked = false, lastSeen = null, known = false,
+    )
+    private var privateChat: ChatId? = ChatId(7)
+    private val askedPrivate = mutableListOf<PeerId>()
+    private var sendResult: SendResult = SendResult.Committed
+
     /** The header's flow when a test loads it later than the messages. */
     private var headerLate: MutableStateFlow<ChatHeader?>? = null
 
@@ -191,6 +217,7 @@ class ChatComponentTest {
             wallClock = wallClock,
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),
+            authorMenu = DefaultAuthorMenuComponentFactory(),
             messageInfo = DefaultMessageInfoComponentFactory(MessageInfoStoreFactory(storeFactory, repository), wallClock),
             emojiPicker = DefaultEmojiPickerComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             emojiPanel = DefaultEmojiPanelComponentFactory(EmojiPickerStoreFactory(storeFactory)),
@@ -895,8 +922,7 @@ class ChatComponentTest {
         assertNull(chat.model.value.composer.reply)
         assertEquals(emptyList(), reacted)
         chat.onMessageLongPressed(MessageKey("b"))
-        chat.onSelectionActionClicked(ChatComponent.SelectionAction.Delete)
-        assertFalse(chat.deleteDialog().model.value.forEveryoneOffered, "it may be Saved messages")
+        assertNull(chat.model.value.selection, "it may be the Live area")
 
         header.value = ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true)
         chat.onTitleClicked()
@@ -910,7 +936,6 @@ class ChatComponentTest {
 
         val model = chat.model.value
         assertEquals(ChatKind.Saved, model.kind)
-        assertTrue(model.composer.note, "Note to yourself")
         assertTrue(model.canReply)
         assertEquals(ChatComponent.SystemEvent.OnlyOnThisPhone, (model.items.first() as ChatComponent.Item.System).event)
         val messages = model.items.filterIsInstance<ChatComponent.Item.Message>()
@@ -960,5 +985,178 @@ class ChatComponentTest {
         chat.onMessageSwiped(MessageKey("b"))
         val note = chat.model.value.composer.reply
         assertEquals(null to true, note?.from to note?.mine)
+    }
+
+    private fun ChatComponent.authorMenu() = assertIs<ChatComponent.Menu.Author>(menuSlot.value.child?.instance)
+
+    /** ADR-044 §12: what ADR-046 or ADR-011 closes stays closed, also when a screen asks for it. */
+    @Test
+    fun theLiveAreaDoesNothingThatItsCapabilitiesForbid() {
+        liveChat = true
+        val chat = chat()
+        val key = MessageKey("b")
+
+        val model = chat.model.value
+        assertEquals(12, model.inArea)
+        assertFalse(model.hasMenu || model.canSelect || model.typing || model.composer.canAttach || model.composer.toOutbox)
+        assertEquals(ChatComponent.Voice.None, model.composer.voice)
+
+        chat.onTitleClicked()
+        chat.onMoreClicked()
+        chat.onMessageLongPressed(key)
+        chat.onReactionClicked(key, "👍")
+        chat.onMoreReactionsClicked(key)
+        chat.onAttachClicked()
+        chat.onMicPressed()
+        chat.onTextChanged("typing")
+        assertNull(chat.menuSlot.value.child)
+        assertNull(chat.model.value.selection)
+
+        for (action in MessageMenuComponent.MessageAction.entries - MessageMenuComponent.MessageAction.Copy - MessageMenuComponent.MessageAction.Reply) {
+            chat.onMessageClicked(key)
+            chat.messageMenu().onActionClicked(action)
+        }
+        chat.onMessageClicked(key)
+        chat.messageMenu().onMoreReactionsClicked()
+        chat.messageMenu().onReactionClicked(QuickReaction.ThumbsUp)
+        chat.messageMenu().onDismissed()
+
+        assertNull(chat.sheetSlot.value.child)
+        assertNull(chat.dialogSlot.value.child)
+        assertNull(chat.model.value.selection)
+        assertEquals(emptyList(), reacted)
+        assertEquals(emptyList(), deleted)
+        assertFalse(true in typingSent, "typing is not sent to an area")
+        assertEquals(emptyList(), outputs)
+    }
+
+    @Test
+    fun theLiveMenuHasReplyAndCopy() {
+        liveChat = true
+        val chat = chat()
+
+        chat.onMessageClicked(MessageKey("a"))
+        val menu = chat.messageMenu()
+        assertEquals(listOf(MessageMenuComponent.MessageAction.Reply, MessageMenuComponent.MessageAction.Copy), menu.model.value.actions)
+        assertTrue(menu.model.value.reactions.isEmpty())
+        menu.onActionClicked(MessageMenuComponent.MessageAction.Reply)
+        assertEquals(PeerName("Alex", "371C"), chat.model.value.composer.reply?.author)
+
+        chat.onMessageSwiped(MessageKey("b"))
+        assertEquals(true, chat.model.value.composer.reply?.mine)
+    }
+
+    @Test
+    fun aTapOnAnAuthorOffersThePrivateChat() {
+        liveChat = true
+        val chat = chat()
+
+        chat.onAuthorClicked(MessageKey("a"))
+        val menu = chat.authorMenu()
+        assertEquals(MessageKey("a") to PeerName("Alex", "371C"), menu.message to menu.component.model.value.name)
+        menu.component.onMessagePrivatelyClicked()
+
+        assertNull(chat.menuSlot.value.child)
+        assertEquals(listOf(alex.id), askedPrivate)
+        assertEquals(listOf<ChatComponent.Output>(ChatComponent.Output.OpenChat(ChatId(7))), outputs)
+    }
+
+    @Test
+    fun withoutAPrivateChatTheMenuOnlyCloses() {
+        liveChat = true
+        privateChat = null
+        val chat = chat()
+
+        chat.onAuthorClicked(MessageKey("a"))
+        chat.authorMenu().component.onMessagePrivatelyClicked()
+
+        assertNull(chat.menuSlot.value.child)
+        assertEquals(emptyList(), outputs)
+    }
+
+    @Test
+    fun yourOwnMessageAndAPrivateChatHaveNoAuthorMenu() {
+        liveChat = true
+        val live = chat()
+        live.onAuthorClicked(MessageKey("b"))
+        assertNull(live.menuSlot.value.child)
+
+        liveChat = false
+        val private = chat(DefaultComponentContext(lifecycle, backHandler = BackDispatcher()))
+        private.onAuthorClicked(MessageKey("a"))
+        assertNull(private.menuSlot.value.child)
+    }
+
+    @Test
+    fun theOpenAuthorMenuAndMessageMenuOfTheLiveAreaAreRestored() {
+        liveChat = true
+        fun reopened(open: (ChatComponent) -> Unit): ChatComponent {
+            val state = StateKeeperDispatcher()
+            open(chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher())))
+            // The header of the restored chat is not loaded yet.
+            headerLate = MutableStateFlow(null)
+            val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), BackDispatcher()))
+            headerLate = null
+            return again
+        }
+
+        assertEquals(PeerName("Alex", "371C"), reopened { it.onAuthorClicked(MessageKey("a")) }.authorMenu().component.model.value.name)
+        assertEquals(
+            listOf(MessageMenuComponent.MessageAction.Reply, MessageMenuComponent.MessageAction.Copy),
+            reopened { it.onMessageClicked(MessageKey("a")) }.messageMenu().model.value.actions,
+        )
+    }
+
+    @Test
+    fun aSheetOpenInAPrivateChatIsRestored() {
+        val state = StateKeeperDispatcher()
+        val first = chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher()))
+        first.onMessageClicked(MessageKey("b"))
+        first.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Forward)
+
+        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), BackDispatcher()))
+        assertIs<ChatComponent.Sheet.Forward>(again.sheetSlot.value.child?.instance)
+    }
+
+    @Test
+    fun aSendNobodyTookKeepsTheTextAndSaysSoUntilItIsEdited() {
+        liveChat = true
+        sendResult = SendResult.OutOfArea
+        val chat = chat()
+        chat.onTextChanged("hello")
+        chat.onSendClicked()
+
+        assertEquals("hello" to true, chat.model.value.composer.let { it.text to it.notSent })
+        assertTrue(chat.model.value.composer.canSend, "it can be tried again")
+        chat.onTextChanged("hello!")
+        assertFalse(chat.model.value.composer.notSent)
+    }
+
+    @Test
+    fun aRefusedSendKeepsTheTextAndShowsANotice() {
+        for (refusal in listOf(SendResult.Invalid, SendResult.NoSuchChat, SendResult.NotAllowed)) {
+            sendResult = refusal
+            val chat = chat(DefaultComponentContext(lifecycle, backHandler = BackDispatcher()))
+            val notices = noticesOf(chat)
+            chat.onTextChanged("hello")
+            chat.onSendClicked()
+            assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.SendFailed), notices, "$refusal")
+            assertEquals("hello", chat.model.value.composer.text)
+        }
+    }
+
+    @Test
+    fun leavingTheAreaKeepsTheTextAndTurnsSendingOff() {
+        liveChat = true
+        val header = MutableStateFlow<ChatHeader?>(ChatHeader(ChatId(1), ChatKind.Live, nearby = false, inArea = 1))
+        headerLate = header
+        val chat = chat()
+        chat.onTextChanged("hello")
+        header.value = header.value?.copy(inArea = 0)
+
+        val composer = chat.model.value.composer
+        assertEquals("hello", composer.text)
+        assertTrue(composer.outOfArea)
+        assertFalse(composer.canSend)
     }
 }

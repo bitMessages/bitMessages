@@ -10,8 +10,6 @@ import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.chat.MessageReactions
-import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import dev.zacsweers.metro.Inject
@@ -50,8 +48,8 @@ internal class ChatStoreFactory(
                     scope.launch { chats.chat(chat).collect { dispatch(ChatStore.Msg.HeaderLoaded(it)) } }
                     scope.launch { for (typing in typingChanges) chats.setTyping(chat, typing) }
                     scope.launch {
-                        chats.messages(chat).collect {
-                            dispatch(ChatStore.Msg.MessagesLoaded(it))
+                        chats.entries(chat).collect {
+                            dispatch(ChatStore.Msg.EntriesLoaded(it))
                             markRead()
                         }
                     }
@@ -81,6 +79,10 @@ internal class ChatStoreFactory(
                     if (state().messages.any { it.key == intent.key }) dispatch(ChatStore.Msg.OriginalShown(intent.key))
                 is ChatStore.Intent.ToggleReaction -> toggleReaction(intent.key, intent.emoji)
                 is ChatStore.Intent.Delete -> delete(intent.keys, intent.forEveryone)
+                is ChatStore.Intent.MessagePrivately -> scope.launch {
+                    // Null: there is no such chat to open (the peer is you).
+                    chats.privateChat(intent.peer)?.let { publish(ChatStore.Label.OpenChat(it)) }
+                }
                 is ChatStore.Intent.Visible -> {
                     visible = intent.visible
                     if (visible) markRead() else typingChanges.trySend(false)
@@ -111,10 +113,12 @@ internal class ChatStoreFactory(
          * emoji past the limit is refused, and the chat is told why: a silent tap looks broken.
          */
         private fun toggleReaction(key: MessageKey, emoji: String) {
+            val most = state().can?.reactionsPerPerson ?: return
+            if (most == 0) return
             val mine = state().messages.firstOrNull { it.key == key }?.reactions?.mine ?: return
             val next = when {
                 emoji in mine -> mine - emoji
-                mine.size < MessageReactions.MAX_PER_PERSON -> mine + emoji
+                mine.size < most -> mine + emoji
                 else -> {
                     publish(ChatStore.Label.ReactionLimitReached)
                     return
@@ -134,7 +138,7 @@ internal class ChatStoreFactory(
             drafts[chat] = text
             dispatch(ChatStore.Msg.TextChanged(text))
             // Every change: messaging sends a start at most every 10 s, and a stop only after a start.
-            typingChanges.trySend(text.isNotBlank())
+            if (state().can?.showsTyping == true) typingChanges.trySend(text.isNotBlank())
         }
 
         /** Telegram: the newest match is shown first. */
@@ -156,7 +160,7 @@ internal class ChatStoreFactory(
 
         private fun send() {
             val state = state()
-            if (state.committing || MessageText.normalize(state.text) == null) return
+            if (!state.canSend) return
             val draft = state.text
             val replyTo = state.replyTo
             dispatch(ChatStore.Msg.Committing(true))
@@ -173,6 +177,12 @@ internal class ChatStoreFactory(
                     drafts[chat] = state().text
                 }
                 dispatch(ChatStore.Msg.Committing(false))
+                when (result) {
+                    SendResult.Committed -> Unit
+                    // For 10 s after the last link is lost the area still counts its peer, but nobody takes the text.
+                    SendResult.OutOfArea -> dispatch(ChatStore.Msg.NotSent)
+                    SendResult.Invalid, SendResult.NoSuchChat, SendResult.NotAllowed -> publish(ChatStore.Label.SendRefused)
+                }
             }
         }
     }
@@ -180,27 +190,30 @@ internal class ChatStoreFactory(
     private object ReducerImpl : Reducer<ChatStore.State, ChatStore.Msg> {
         override fun ChatStore.State.reduce(msg: ChatStore.Msg): ChatStore.State =
             when (msg) {
-                is ChatStore.Msg.HeaderLoaded -> copy(header = msg.header)
-                is ChatStore.Msg.MessagesLoaded -> {
+                is ChatStore.Msg.HeaderLoaded -> copy(header = msg.header, notSent = notSent && msg.header?.inArea != 0)
+                is ChatStore.Msg.EntriesLoaded -> {
                     // A selected message that is gone leaves the selection.
-                    val keys = msg.messages.mapTo(HashSet()) { it.key }
+                    val messages = msg.entries.filterIsInstance<ChatMessage>()
+                    val keys = messages.mapTo(HashSet()) { it.key }
                     copy(
-                        messages = msg.messages,
+                        entries = msg.entries,
                         selection = selection.filterTo(LinkedHashSet()) { it in keys },
-                        search = search?.followed(msg.messages),
+                        search = search?.followed(messages),
                         // A reply to a message that is gone (deleted) is no reply.
                         replyTo = replyTo?.takeIf { it in keys },
                         original = original?.takeIf { it in keys },
                     )
                 }
-                is ChatStore.Msg.TextChanged -> copy(text = msg.text)
-                is ChatStore.Msg.Committing -> copy(committing = msg.on)
+                is ChatStore.Msg.TextChanged -> copy(text = msg.text, notSent = false)
+                is ChatStore.Msg.Committing -> copy(committing = msg.on, notSent = false)
                 is ChatStore.Msg.SelectionToggled ->
                     copy(selection = if (msg.key in selection) selection - msg.key else selection + msg.key)
                 ChatStore.Msg.SelectionCleared -> copy(selection = emptySet())
                 is ChatStore.Msg.SearchChanged -> copy(search = msg.search)
                 is ChatStore.Msg.ReplyChanged -> copy(replyTo = msg.key)
                 is ChatStore.Msg.OriginalShown -> copy(original = msg.key)
+                // Out of the area the composer already says that sending is off.
+                ChatStore.Msg.NotSent -> copy(notSent = !outOfArea)
             }
 
         /** The current match stays while it still matches; otherwise the newest match takes its place. */

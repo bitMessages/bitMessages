@@ -82,6 +82,8 @@ internal class DefaultChatsPanelComponent(
         when (output) {
             ChatComponent.Output.Back -> onBackClicked()
             is ChatComponent.Output.OpenProfile -> openProfile(output.chat)
+            // Message privately: the peer's chat takes the Live area's place.
+            is ChatComponent.Output.OpenChat -> openChat(output.chat)
         }
     }
 

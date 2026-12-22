@@ -21,7 +21,8 @@ import com.yet1other.bit.domain.chat.ChatCapabilities
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.chat.MessageReactions
+import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent.Dialog
 import com.yet1other.bit.feature.chat.ChatComponent.Menu
 import com.yet1other.bit.feature.chat.ChatComponent.Notice
@@ -32,7 +33,9 @@ import com.yet1other.bit.feature.chat.ChatComponent.Sheet
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.mapper.clockOf
+import com.yet1other.bit.feature.chat.mapper.hasMenu
 import com.yet1other.bit.feature.chat.mapper.toModel
+import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
@@ -47,7 +50,7 @@ import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -66,6 +69,7 @@ internal class DefaultChatComponent(
     private val wallClock: WallClock,
     private val messageMenu: MessageMenuComponent.Factory,
     private val chatMenu: ChatMenuComponent.Factory,
+    private val authorMenu: AuthorMenuComponent.Factory,
     private val messageInfo: MessageInfoComponent.Factory,
     private val emojiPicker: EmojiPickerComponent.Factory,
     private val emojiPanel: EmojiPanelComponent.Factory,
@@ -123,13 +127,15 @@ internal class DefaultChatComponent(
     /** Notices of the component's own: Copy, and how a Forward ended once ForwardSender knows. */
     private val ownNotices = MutableSharedFlow<Notice>(extraBufferCapacity = 1)
 
-    /** The store's labels, Copy and Forward's result as they happen; nothing is kept for a later collector. */
+    /** The store's refusals, Copy and Forward's result as they happen; nothing is kept for a later collector. */
     override val notices: Flow<Notice> = merge(
-        store.labels.map { label ->
+        store.labels.mapNotNull { label ->
             when (label) {
-                ChatStore.Label.ReactionLimitReached -> Notice.ReactionLimit(MessageReactions.MAX_PER_PERSON)
+                ChatStore.Label.ReactionLimitReached -> Notice.ReactionLimit(store.state.can?.reactionsPerPerson ?: 0)
                 ChatStore.Label.ReactionRefused -> Notice.ReactionFailed
                 ChatStore.Label.DeleteRefused -> Notice.DeleteFailed
+                ChatStore.Label.SendRefused -> Notice.SendFailed
+                is ChatStore.Label.OpenChat -> null
             }
         },
         ownNotices,
@@ -154,6 +160,7 @@ internal class DefaultChatComponent(
             selectionBack.isEnabled = it.selection.isNotEmpty()
         }
         lifecycle.doOnDestroy(watch::cancel)
+        scope.launch { store.labels.collect { if (it is ChatStore.Label.OpenChat) onOutput(Output.OpenChat(it.chat)) } }
         // Read receipts only while the chat is in front; typing stops when it leaves.
         lifecycle.subscribe(
             onResume = { store.accept(ChatStore.Intent.Visible(true)) },
@@ -171,19 +178,28 @@ internal class DefaultChatComponent(
     /** Null until the header is loaded: what depends on the kind waits for it, so Saved never acts as a private chat. */
     private fun kind(): ChatKind? = store.state.header?.kind
 
-    private fun can(what: (ChatCapabilities) -> Boolean): Boolean = kind()?.capabilities?.let(what) == true
+    /** What the chat's kind does not allow does nothing here either, whatever the screen offers (ADR-044 §12). */
+    private fun can(what: (ChatCapabilities) -> Boolean): Boolean = store.state.can?.let(what) == true
 
     /** For a restored menu: the header is not loaded yet then. */
-    private fun capabilities(saved: Boolean): ChatCapabilities = (if (saved) ChatKind.Saved else ChatKind.Private("")).capabilities
+    private fun capabilities(saved: Boolean, live: Boolean): ChatCapabilities = when {
+        saved -> ChatKind.Saved
+        live -> ChatKind.Live
+        else -> ChatKind.Private("")
+    }.capabilities
 
     private fun menu(config: MenuConfig, context: ComponentContext): Menu =
         when (config) {
             is MenuConfig.Message -> {
                 val key = MessageKey(config.key)
                 val bubble = MessageMenuComponent.Bubble(ChatComponent.Body.Text(config.text), config.time, config.mine)
-                Menu.Message(messageMenu(context, bubble, config.reactions.toSet(), capabilities(config.saved)) { onMessageMenuOutput(key, it) })
+                Menu.Message(messageMenu(context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live)) { onMessageMenuOutput(key, it) })
             }
-            is MenuConfig.Chat -> Menu.Chat(chatMenu(context, capabilities(config.saved).hasProfile, ::onChatMenuOutput))
+            is MenuConfig.Chat -> Menu.Chat(chatMenu(context, capabilities(config.saved, config.live), ::onChatMenuOutput))
+            is MenuConfig.Author -> Menu.Author(
+                MessageKey(config.key),
+                authorMenu(context, PeerName(config.nickname, config.peer.code)) { onAuthorMenuOutput(config.peer, it) },
+            )
         }
 
     private fun sheet(config: SheetConfig, context: ComponentContext): Sheet =
@@ -223,6 +239,7 @@ internal class DefaultChatComponent(
 
     /** Texts only (handoff task 5), in the chat's list order. */
     private fun openForward(keys: Collection<MessageKey>) {
+        if (!can { it.canForward }) return
         val texts = store.state.messages.filter { it.key in keys && it.text.isNotEmpty() }
         if (texts.isEmpty()) return
         sheetNavigation.activate(SheetConfig.Forward(texts.map { it.key.value }))
@@ -275,6 +292,7 @@ internal class DefaultChatComponent(
 
     /** Delete for everyone is offered only when every message is yours (and still here). */
     private fun openDelete(keys: Collection<MessageKey>) {
+        if (!can { it.canDeleteMessages }) return
         val messages = store.state.messages.filter { it.key in keys }
         if (messages.isEmpty()) return
         val forEveryone = can { it.canDeleteForEveryone } && messages.all { it.mine }
@@ -288,14 +306,15 @@ internal class DefaultChatComponent(
             return
         }
         if (output is MessageMenuComponent.Output.MoreReactions) {
-            sheetNavigation.activate(SheetConfig.EmojiPicker(key.value))
+            if (can { it.canReact }) sheetNavigation.activate(SheetConfig.EmojiPicker(key.value))
             return
         }
         if (output !is MessageMenuComponent.Output.ActionClicked) return
         when (output.action) {
-            MessageMenuComponent.MessageAction.Info -> sheetNavigation.activate(SheetConfig.Info(key.value))
-            MessageMenuComponent.MessageAction.Select -> store.accept(ChatStore.Intent.ToggleSelection(key))
-            MessageMenuComponent.MessageAction.Reply -> store.accept(ChatStore.Intent.StartReply(key))
+            MessageMenuComponent.MessageAction.Info ->
+                if (can { it.hasDeliveryInfo }) sheetNavigation.activate(SheetConfig.Info(key.value))
+            MessageMenuComponent.MessageAction.Select -> onMessageLongPressed(key)
+            MessageMenuComponent.MessageAction.Reply -> onMessageSwiped(key)
             MessageMenuComponent.MessageAction.Delete -> openDelete(listOf(key))
             MessageMenuComponent.MessageAction.Forward -> openForward(listOf(key))
             // Copy: the UI has put the text on the clipboard.
@@ -303,12 +322,17 @@ internal class DefaultChatComponent(
         }
     }
 
+    private fun onAuthorMenuOutput(peer: PeerId, output: AuthorMenuComponent.Output) {
+        menuNavigation.dismiss()
+        if (output == AuthorMenuComponent.Output.MessagePrivately) store.accept(ChatStore.Intent.MessagePrivately(peer))
+    }
+
     private fun onChatMenuOutput(output: ChatMenuComponent.Output) {
         menuNavigation.dismiss()
         if (output !is ChatMenuComponent.Output.ItemClicked) return
         when (output.item) {
             ChatMenuComponent.ChatMenuItem.ViewProfile -> onOutput(Output.OpenProfile(chat))
-            ChatMenuComponent.ChatMenuItem.Search -> store.accept(ChatStore.Intent.OpenSearch)
+            ChatMenuComponent.ChatMenuItem.Search -> if (can { it.canSearch }) store.accept(ChatStore.Intent.OpenSearch)
             // Not offered by the Default menu.
             ChatMenuComponent.ChatMenuItem.Mute,
             ChatMenuComponent.ChatMenuItem.Unmute,
@@ -326,7 +350,14 @@ internal class DefaultChatComponent(
 
     override fun onMoreClicked() {
         val kind = kind() ?: return
-        menuNavigation.activate(MenuConfig.Chat(saved = kind == ChatKind.Saved))
+        if (!kind.capabilities.hasMenu) return
+        menuNavigation.activate(MenuConfig.Chat(saved = kind == ChatKind.Saved, live = kind == ChatKind.Live))
+    }
+
+    override fun onAuthorClicked(key: MessageKey) {
+        if (selecting() || !can { it.showsAuthors }) return
+        val author = store.state.messages.firstOrNull { it.key == key }?.author ?: return
+        menuNavigation.activate(MenuConfig.Author(key.value, author.id, author.nickname))
     }
 
     override fun onMessageClicked(key: MessageKey) {
@@ -344,12 +375,15 @@ internal class DefaultChatComponent(
                 mine = message.mine,
                 reactions = message.reactions.mine,
                 saved = kind == ChatKind.Saved,
+                live = kind == ChatKind.Live,
             ),
         )
     }
 
     /** Telegram for Android: a long press selects the message (and toggles it while selecting). */
-    override fun onMessageLongPressed(key: MessageKey) = store.accept(ChatStore.Intent.ToggleSelection(key))
+    override fun onMessageLongPressed(key: MessageKey) {
+        if (can { it.canSelect }) store.accept(ChatStore.Intent.ToggleSelection(key))
+    }
 
     override fun onMessageSwiped(key: MessageKey) {
         if (!selecting() && can { it.canReply }) store.accept(ChatStore.Intent.StartReply(key))
@@ -434,10 +468,15 @@ internal class DefaultChatComponent(
             /** Your reactions when the menu opened. */
             val reactions: List<String> = emptyList(),
             val saved: Boolean = false,
+            val live: Boolean = false,
         ) : MenuConfig
 
         @Serializable
-        data class Chat(val saved: Boolean = false) : MenuConfig
+        data class Chat(val saved: Boolean = false, val live: Boolean = false) : MenuConfig
+
+        /** Who wrote the message [key], as named when the menu opened. */
+        @Serializable
+        data class Author(val key: String, val peer: PeerId, val nickname: String?) : MenuConfig
     }
 
     @Serializable
@@ -475,6 +514,7 @@ internal class DefaultChatComponentFactory(
     private val wallClock: WallClock,
     private val messageMenu: MessageMenuComponent.Factory,
     private val chatMenu: ChatMenuComponent.Factory,
+    private val authorMenu: AuthorMenuComponent.Factory,
     private val messageInfo: MessageInfoComponent.Factory,
     private val emojiPicker: EmojiPickerComponent.Factory,
     private val emojiPanel: EmojiPanelComponent.Factory,
@@ -484,7 +524,7 @@ internal class DefaultChatComponentFactory(
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
-            componentContext, storeFactory, wallClock, messageMenu, chatMenu, messageInfo, emojiPicker, emojiPanel, reactions,
+            componentContext, storeFactory, wallClock, messageMenu, chatMenu, authorMenu, messageInfo, emojiPicker, emojiPanel, reactions,
             deleteMessages, forward,
             chat,
             onOutput,

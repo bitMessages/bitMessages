@@ -163,6 +163,7 @@
     <string name="chat_emoji_play">Показать анимацию: %1$s</string>
     <string name="chat_composer_outbox">Сообщение (уйдёт в Исходящие)</string>
     <string name="chat_composer_label">Сообщение для %1$s</string>
+    <string name="chat_send_failed">Сообщение не отправлено. Текст остался в поле.</string>
     <string name="chat_send_message">Отправить сообщение</string>
     <string name="chat_send_too_long">Отправить сообщение. Слишком длинное</string>
     <string name="chat_counter_left">Осталось %1$d</string>

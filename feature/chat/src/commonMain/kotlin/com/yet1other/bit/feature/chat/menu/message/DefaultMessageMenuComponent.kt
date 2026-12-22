@@ -12,7 +12,7 @@ import dev.zacsweers.metro.Inject
 
 /**
  * What the domain can do today: the quick reaction row (yours pressed) with its "+" for the emoji picker, Reply, Copy
- * (text), Forward (text), Info, Select and Delete. The chat's kind decides the reactions, Reply and Info ([can]).
+ * (text), Forward (text), Info, Select and Delete. The chat's kind decides all but Copy (its capabilities, `can`).
  */
 internal class DefaultMessageMenuComponent(
     componentContext: ComponentContext,
@@ -34,10 +34,10 @@ internal class DefaultMessageMenuComponent(
             actions = listOfNotNull(
                 MessageAction.Reply.takeIf { can.canReply },
                 MessageAction.Copy.takeIf { bubble.body is ChatComponent.Body.Text },
-                MessageAction.Forward.takeIf { bubble.body is ChatComponent.Body.Text },
+                MessageAction.Forward.takeIf { can.canForward && bubble.body is ChatComponent.Body.Text },
                 MessageAction.Info.takeIf { can.hasDeliveryInfo },
-                MessageAction.Select,
-                MessageAction.Delete,
+                MessageAction.Select.takeIf { can.canSelect },
+                MessageAction.Delete.takeIf { can.canDeleteMessages },
             ),
         ),
     )

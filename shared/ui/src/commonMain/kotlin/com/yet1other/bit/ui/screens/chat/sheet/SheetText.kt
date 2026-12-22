@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.Moment
@@ -36,10 +35,6 @@ import org.jetbrains.compose.resources.stringResource
  * Words and the quoted-message line the chat overlays share (message info, who reacted, forward). The sheets draw
  * their own compact quote instead of the chat bubble.
  */
-
-/** The nickname, else "Peer 7C41". */
-@Composable
-internal fun sheetPeerName(name: PeerName): String = name.nickname ?: stringResource(Res.string.peer_name, name.code)
 
 /** "800 KB", "1.4 MB", "18 MB": decimal units, one decimal from 1 to 10 MB. */
 @Composable
