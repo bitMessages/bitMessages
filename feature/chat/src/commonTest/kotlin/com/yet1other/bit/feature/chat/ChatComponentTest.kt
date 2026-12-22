@@ -14,13 +14,16 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
@@ -74,8 +77,8 @@ class ChatComponentTest {
     private val at = Instant.parse("2026-11-27T14:03:00Z")
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
-        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(
-            if (savedChat) ChatHeader(id, "", nearby = false, saved = true) else ChatHeader(id, "3F2A", nearby = true),
+        override fun chat(id: ChatId): Flow<ChatHeader?> = headerLate ?: MutableStateFlow(
+            if (savedChat) ChatHeader(id, ChatKind.Saved, nearby = false) else ChatHeader(id, ChatKind.Private("3F2A"), nearby = true),
         )
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = MutableStateFlow(
             listOf(
@@ -91,9 +94,10 @@ class ChatComponentTest {
             ),
         )
         override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult = SendResult.Committed
-        override suspend fun setReactions(key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>): Boolean {
+        override suspend fun setReactions(chat: ChatId, key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>): SetReactionsResult {
+            askedIn += chat
             reacted += key to emoji
-            return true
+            return reactionResult
         }
 
         override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) { readMarks += chat }
@@ -102,9 +106,10 @@ class ChatComponentTest {
         override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-        override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean {
+        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult {
+            askedIn += chat
             deleted += keys to forEveryone
-            return true
+            return if (refuseDelete) DeleteMessagesResult.NotOwn else DeleteMessagesResult.Committed(keys.size)
         }
     }
     private val identity = object : IdentityRepository {
@@ -135,10 +140,19 @@ class ChatComponentTest {
     /** The chat is Saved messages; a test sets it before [chat]. */
     private var savedChat = false
 
+    /** The header's flow when a test loads it later than the messages. */
+    private var headerLate: MutableStateFlow<ChatHeader?>? = null
+
     /** Your reactions on "b"; a test sets it before [chat]. */
     private var mineOnB = listOf("👍")
     private val reacted = mutableListOf<Pair<MessageKey, List<String>>>()
     private val deleted = mutableListOf<Pair<List<MessageKey>, Boolean>>()
+    private var refuseDelete = false
+
+    private var reactionResult: SetReactionsResult = SetReactionsResult.Committed
+
+    /** The chat of every delete and reaction the repository was asked for. */
+    private val askedIn = mutableListOf<ChatId>()
     private val readMarks = mutableListOf<com.yet1other.bit.domain.chat.ChatId>()
     private val typingSent = mutableListOf<Boolean>()
     private val back = BackDispatcher()
@@ -626,6 +640,22 @@ class ChatComponentTest {
     }
 
     @Test
+    fun aRefusedDeleteForEveryoneShowsANotice() {
+        refuseDelete = true
+        val chat = chat()
+        val notices = noticesOf(chat)
+        chat.onMessageClicked(MessageKey("b"))
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Delete)
+        val dialog = chat.deleteDialog()
+        dialog.onForEveryoneToggled()
+
+        dialog.onDeleteClicked()
+
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.DeleteFailed), notices)
+        assertEquals(listOf(ChatId(1)), askedIn)
+    }
+
+    @Test
     fun aSelectionWithThePeersMessageIsDeletedOnThisPhoneOnly() {
         val chat = chat()
         chat.onMessageLongPressed(MessageKey("a"))
@@ -743,6 +773,18 @@ class ChatComponentTest {
     }
 
     @Test
+    fun aRefusedReactionShowsANotice() {
+        reactionResult = SetReactionsResult.Invalid
+        val chat = chat()
+        val notices = noticesOf(chat)
+
+        chat.onReactionClicked(MessageKey("b"), "👍")
+
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.ReactionFailed), notices)
+        assertEquals(listOf(ChatId(1)), askedIn)
+    }
+
+    @Test
     fun aNinthReactionFromTheQuickRowSaysWhyOnce() {
         mineOnB = FULL
         val chat = chat()
@@ -827,12 +869,40 @@ class ChatComponentTest {
     }
 
     @Test
+    fun untilTheHeaderIsLoadedNothingOfAPrivateChatIsOffered() {
+        val header = MutableStateFlow<ChatHeader?>(null)
+        headerLate = header
+        val chat = chat()
+        assertNull(chat.model.value.kind)
+
+        chat.onTitleClicked()
+        chat.onMoreClicked()
+        chat.onMessageClicked(MessageKey("b"))
+        chat.onMessageSwiped(MessageKey("b"))
+        chat.onReactionClicked(MessageKey("b"), "👍")
+        chat.onMoreReactionsClicked(MessageKey("b"))
+
+        assertEquals(emptyList(), outputs)
+        assertNull(chat.menuSlot.value.child)
+        assertNull(chat.sheetSlot.value.child)
+        assertNull(chat.model.value.composer.reply)
+        assertEquals(emptyList(), reacted)
+        chat.onMessageLongPressed(MessageKey("b"))
+        chat.onSelectionActionClicked(ChatComponent.SelectionAction.Delete)
+        assertFalse(chat.deleteDialog().model.value.forEveryoneOffered, "it may be Saved messages")
+
+        header.value = ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true)
+        chat.onTitleClicked()
+        assertEquals(listOf<ChatComponent.Output>(ChatComponent.Output.OpenProfile(ChatId(1))), outputs)
+    }
+
+    @Test
     fun savedMessagesHasNoProfileReactionsOrReplyAndDeletesOnThisPhoneOnly() {
         savedChat = true
         val chat = chat()
 
         val model = chat.model.value
-        assertTrue(model.saved)
+        assertEquals(ChatKind.Saved, model.kind)
         assertTrue(model.composer.note, "Note to yourself")
         assertFalse(model.canReply)
         assertEquals(ChatComponent.SystemEvent.OnlyOnThisPhone, (model.items.first() as ChatComponent.Item.System).event)

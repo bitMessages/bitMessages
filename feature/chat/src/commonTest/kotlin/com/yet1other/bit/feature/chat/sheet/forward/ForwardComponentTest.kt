@@ -7,12 +7,15 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
@@ -70,20 +73,20 @@ class ForwardComponentTest {
 
     private val chats = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = summaries
-        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, "3F2A", nearby = true))
+        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, ChatKind.Private("3F2A"), nearby = true))
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = messages
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
             sent += chat to text
             return if (chat == gone) SendResult.NoSuchChat else SendResult.Committed
         }
-        override suspend fun setReactions(key: MessageKey, emoji: List<String>) = true
+        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
         override suspend fun markRead(chat: ChatId) = Unit
         override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
         override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
         override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-        override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean) = true
+        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
     }
     private val saved = object : SavedMessagesRepository {
         override suspend fun chat(): ChatId = savedId

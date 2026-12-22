@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeRight
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
@@ -67,7 +68,7 @@ class ChatRowSwipeTest {
             name = "Sam",
             initials = "S",
             colorIndex = 0,
-            group = false,
+            kind = ChatKind.Private(peerCode = "3F2A"),
             reach = ChatsComponent.Reach.OutOfRange,
             pinned = false,
             muted = false,

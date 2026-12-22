@@ -8,10 +8,12 @@ import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -95,7 +97,13 @@ internal class ChatStoreFactory(
             if (keys.isEmpty()) return
             dispatch(ChatStore.Msg.SelectionCleared)
             if (state().replyTo in keys) dispatch(ChatStore.Msg.ReplyChanged(null))
-            scope.launch { chats.deleteMessages(keys, forEveryone) }
+            scope.launch {
+                when (chats.deleteMessages(chat, keys, forEveryone)) {
+                    // Fewer than asked: the peer deleted some meanwhile, and they are gone as asked.
+                    is DeleteMessagesResult.Committed -> Unit
+                    DeleteMessagesResult.NotOwn -> publish(ChatStore.Label.DeleteRefused)
+                }
+            }
         }
 
         /**
@@ -112,7 +120,13 @@ internal class ChatStoreFactory(
                     return
                 }
             }
-            scope.launch { chats.setReactions(key, next) }
+            scope.launch {
+                when (chats.setReactions(chat, key, next)) {
+                    // A fast second tap sends the same set; a message the peer just deleted leaves the list.
+                    SetReactionsResult.Committed, SetReactionsResult.Unchanged, SetReactionsResult.NoSuchMessage -> Unit
+                    SetReactionsResult.Invalid -> publish(ChatStore.Label.ReactionRefused)
+                }
+            }
         }
 
         /** The draft follows every change, so leaving the chat keeps it. */

@@ -18,6 +18,7 @@ import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.feature.chat.ChatComponent.Dialog
@@ -126,6 +127,8 @@ internal class DefaultChatComponent(
         store.labels.map { label ->
             when (label) {
                 ChatStore.Label.ReactionLimitReached -> Notice.ReactionLimit(MessageReactions.MAX_PER_PERSON)
+                ChatStore.Label.ReactionRefused -> Notice.ReactionFailed
+                ChatStore.Label.DeleteRefused -> Notice.DeleteFailed
             }
         },
         ownNotices,
@@ -164,8 +167,11 @@ internal class DefaultChatComponent(
 
     private fun selecting(): Boolean = store.state.selection.isNotEmpty()
 
-    /** Saved messages (C16): no profile, reply, reactions or Delete for everyone. */
-    private fun saved(): Boolean = store.state.header?.saved == true
+    /** Null until the header is loaded: what depends on the kind waits for it, so Saved never acts as a private chat. */
+    private fun kind(): ChatKind? = store.state.header?.kind
+
+    /** Only a private chat has a profile, reply, reactions and Delete for everyone (Saved messages: C16). */
+    private fun isPrivate(): Boolean = kind() is ChatKind.Private
 
     private fun menu(config: MenuConfig, context: ComponentContext): Menu =
         when (config) {
@@ -269,7 +275,7 @@ internal class DefaultChatComponent(
         val messages = store.state.messages.filter { it.key in keys }
         if (messages.isEmpty()) return
         // Saved messages were never sent: there is nobody to delete them for.
-        val forEveryone = !saved() && messages.all { it.mine }
+        val forEveryone = isPrivate() && messages.all { it.mine }
         dialogNavigation.activate(DialogConfig.Delete(messages.map { it.key.value }, allMine = forEveryone))
     }
 
@@ -313,16 +319,20 @@ internal class DefaultChatComponent(
     override fun onBackClicked() = onOutput(Output.Back)
 
     override fun onTitleClicked() {
-        if (!saved()) onOutput(Output.OpenProfile(chat))
+        if (isPrivate()) onOutput(Output.OpenProfile(chat))
     }
 
-    override fun onMoreClicked() = menuNavigation.activate(MenuConfig.Chat(saved()))
+    override fun onMoreClicked() {
+        val kind = kind() ?: return
+        menuNavigation.activate(MenuConfig.Chat(saved = kind == ChatKind.Saved))
+    }
 
     override fun onMessageClicked(key: MessageKey) {
         if (selecting()) {
             store.accept(ChatStore.Intent.ToggleSelection(key))
             return
         }
+        val kind = kind() ?: return
         val message = store.state.messages.firstOrNull { it.key == key } ?: return
         menuNavigation.activate(
             MenuConfig.Message(
@@ -331,7 +341,7 @@ internal class DefaultChatComponent(
                 time = clockOf(message.at, zone),
                 mine = message.mine,
                 reactions = message.reactions.mine,
-                saved = saved(),
+                saved = kind == ChatKind.Saved,
             ),
         )
     }
@@ -340,7 +350,7 @@ internal class DefaultChatComponent(
     override fun onMessageLongPressed(key: MessageKey) = store.accept(ChatStore.Intent.ToggleSelection(key))
 
     override fun onMessageSwiped(key: MessageKey) {
-        if (!selecting() && !saved()) store.accept(ChatStore.Intent.StartReply(key))
+        if (!selecting() && isPrivate()) store.accept(ChatStore.Intent.StartReply(key))
     }
 
     /** [key] is the reply; its quote names the original. */
@@ -350,11 +360,11 @@ internal class DefaultChatComponent(
     }
 
     override fun onReactionClicked(key: MessageKey, emoji: String) {
-        if (!saved()) store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
+        if (isPrivate()) store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
     }
 
     override fun onMoreReactionsClicked(key: MessageKey) {
-        if (!selecting() && !saved()) sheetNavigation.activate(SheetConfig.Reactions(key.value))
+        if (!selecting() && isPrivate()) sheetNavigation.activate(SheetConfig.Reactions(key.value))
     }
 
     override fun onSendAgainClicked(key: MessageKey) = Unit

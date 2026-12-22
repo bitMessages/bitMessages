@@ -88,6 +88,8 @@
     <string name="chat_send_again">Отправить снова</string>
     <string name="chat_send_again_label">Отправить снова: %1$s</string>
 
+    <string name="chat_delete_failed">Сообщения не удалены. Для всех можно удалить только свои.</string>
+
     <!-- Цитаты -->
     <string name="chat_quote_label">Ответ для %1$s: %2$s</string>
     <string name="chat_show_original">Показать исходное</string>
@@ -103,6 +105,7 @@
         <item quantity="many">Можно поставить не больше %1$d реакций на сообщение.</item>
         <item quantity="other">Можно поставить не больше %1$d реакции на сообщение.</item>
     </plurals>
+    <string name="chat_reaction_failed">Реакция не изменена.</string>
     <string name="chat_emoji_thumbs_up">большой палец вверх</string>
     <string name="chat_emoji_red_heart">красное сердце</string>
     <string name="chat_emoji_joy">лицо со слезами радости</string>

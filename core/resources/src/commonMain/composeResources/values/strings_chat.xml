@@ -83,6 +83,8 @@
     <string name="chat_send_again">Send again</string>
     <string name="chat_send_again_label">Send again: %1$s</string>
 
+    <string name="chat_delete_failed">Messages were not deleted. Only your own can be deleted for everyone.</string>
+
     <!-- Quotes -->
     <string name="chat_quote_label">Reply to %1$s: %2$s</string>
     <string name="chat_show_original">Show original</string>
@@ -96,6 +98,7 @@
         <item quantity="one">You can add up to %1$d reaction to a message.</item>
         <item quantity="other">You can add up to %1$d reactions to a message.</item>
     </plurals>
+    <string name="chat_reaction_failed">The reaction was not changed.</string>
     <string name="chat_emoji_thumbs_up">thumbs up</string>
     <string name="chat_emoji_red_heart">red heart</string>
     <string name="chat_emoji_joy">face with tears of joy</string>

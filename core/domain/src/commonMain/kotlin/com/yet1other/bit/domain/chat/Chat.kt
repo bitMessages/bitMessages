@@ -43,20 +43,33 @@ data class LastMessage(
 )
 
 /**
- * The C3 header. Reach is [nearby] (M3 adds "via N hops"). The lock is not here: it shows the chat kind, and every
+ * What kind of chat this is (ADR-044). A kind is added with its first user, never ahead of it. "Not known yet" is no
+ * kind: whoever has no header yet holds null.
+ */
+sealed interface ChatKind {
+    /** With one peer, named by the code until the domain has a peer of its own (ADR-055). */
+    data class Private(val peerCode: String) : ChatKind
+
+    /**
+     * Saved messages (C16, ADR-052): notes on this phone only. No peer and never nearby; its messages are never sent
+     * and carry no status, reply or reactions.
+     */
+    data object Saved : ChatKind
+
+    /** A group. Only the Chats row draws one so far; it gets an id when groups have storage (ADR-012). */
+    data object Group : ChatKind
+}
+
+/**
+ * The C3 header. Reach is [nearby] (M3 adds "via N hops"). The lock is not here: it shows [kind], and every
  * private chat is end-to-end encrypted (13-ui-coverage), whatever the session is doing right now.
  */
 data class ChatHeader(
     val id: ChatId,
-    val peerCode: String,
+    val kind: ChatKind,
     val nearby: Boolean,
     /** The peer is typing to you now (told over a direct link only, so only while [nearby]). */
     val typing: Boolean = false,
-    /**
-     * Saved messages (C16, ADR-052): notes on this phone only. No peer ([peerCode] empty, never [nearby]); its
-     * messages are never sent and carry no status, reply or reactions.
-     */
-    val saved: Boolean = false,
 )
 
 data class ChatMessage(

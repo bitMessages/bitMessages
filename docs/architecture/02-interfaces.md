@@ -267,11 +267,17 @@ interface WipeService {
 ```kotlin
 interface ChatRepository {
     fun chats(): Flow<List<ChatSummary>>
-    fun messages(chat: ChatId): Flow<List<MessageView>>     // status, progress, reactions, reply, transfer
-    suspend fun sendText(chat: ChatId, text: String, replyTo: MessageId?): SendTextResult
-    suspend fun react(message: MessageId, emoji: Reaction); suspend fun markRead(chat: ChatId)
-    suspend fun sendAgain(message: MessageId); suspend fun deleteOnThisPhone(ids: Set<MessageId>)
+    fun chat(id: ChatId): Flow<ChatHeader?>                 // kind (ADR-044), nearby, typing; null: not there
+    fun messages(id: ChatId): Flow<List<ChatMessage>>       // status, reactions, reply
+    suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails?
+    suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey? = null): SendResult
+    suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult
+    suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult
+    suspend fun markRead(chat: ChatId); suspend fun setTyping(chat: ChatId, typing: Boolean)
+    suspend fun setPinned(chats: Set<ChatId>, on: Boolean)  // also setArchived, setMuted
 }
+sealed interface ChatKind { data class Private(val peerCode: String); data object Saved; data object Group }
+// Planned: sendAgain(message) with the Outbox screen (M4).
 interface PeerRepository { fun people(): Flow<PeopleSections>; fun peer(id: PeerId): Flow<PeerView?>
                            suspend fun setFavorite(id: PeerId, on: Boolean); suspend fun block(id: PeerId, on: Boolean) }
 interface NetworkRepository { fun status(): Flow<NetworkStatus> }  // area counts, Bluetooth state, fast transfer

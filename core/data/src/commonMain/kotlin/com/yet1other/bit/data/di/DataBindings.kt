@@ -7,6 +7,7 @@ import com.yet1other.bit.data.live.LiveRecording
 import com.yet1other.bit.data.live.LiveSource
 import com.yet1other.bit.data.live.MeshLiveSource
 import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
+import com.yet1other.bit.data.saved.SavedChat
 import com.yet1other.bit.data.saved.SavedRestore
 import com.yet1other.bit.data.settings.DefaultAppearanceRepository
 import com.yet1other.bit.data.settings.DefaultSettingsRepository
@@ -51,4 +52,8 @@ abstract class DataBindings {
 
     @Binds
     internal abstract val DefaultSavedMessagesRepository.bindSavedRestore: SavedRestore
+
+    /** What the chat repository sees of Saved messages. The class keeps no state, so its bindings need no shared instance. */
+    @Binds
+    internal abstract val DefaultSavedMessagesRepository.bindSavedChat: SavedChat
 }

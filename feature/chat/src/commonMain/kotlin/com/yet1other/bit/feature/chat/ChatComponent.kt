@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
@@ -157,12 +158,14 @@ interface ChatComponent {
 
     data class Model(
         /**
+         * What kind of chat this is; null until its header is loaded, and then nothing that depends on it is offered.
+         *
          * Saved messages (C16, ADR-052): notes and forwarded copies on this phone only. The header reads
          * "Saved messages · Only on this phone" with no reach, typing, transport or profile; messages have no
          * status, reactions or reply; the composer says "Note to yourself"; the list opens with "Only on this phone.
          * Nothing here is sent."
          */
-        val saved: Boolean = false,
+        val kind: ChatKind?,
         val peer: Peer,
         val reach: Reach,
         /** The peer is typing now: "typing…" takes the reach text's place in the header. */
@@ -472,6 +475,12 @@ interface ChatComponent {
          * ([com.yet1other.bit.domain.chat.MessageReactions.MAX_PER_PERSON]). Removing one of yours always works.
          */
         data class ReactionLimit(val max: Int) : Notice
+
+        /** Your reaction could not be set; nothing changed. */
+        data object ReactionFailed : Notice
+
+        /** Delete for everyone was refused, and nothing was deleted. */
+        data object DeleteFailed : Notice
 
         /**
          * "Forwarded to 2 chats", or "Saved to Saved messages" when [toSavedOnly]: every text is stored there or in the

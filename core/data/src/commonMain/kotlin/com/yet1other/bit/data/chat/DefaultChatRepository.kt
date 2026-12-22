@@ -2,7 +2,7 @@ package com.yet1other.bit.data.chat
 
 import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
-import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
+import com.yet1other.bit.data.saved.SavedChat
 import com.yet1other.bit.database.ChatById
 import com.yet1other.bit.database.ChatSummaries
 import com.yet1other.bit.database.MessagesOfChat
@@ -12,9 +12,11 @@ import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.DeleteMessagesResult as DomainDeleteMessagesResult
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.LastMessage
 import com.yet1other.bit.domain.chat.MessageDetails
@@ -22,6 +24,7 @@ import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult as DomainSetReactionsResult
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
@@ -49,7 +52,7 @@ internal class DefaultChatRepository(
     private val messages: MessageDao,
     private val messaging: Messaging,
     private val settings: SettingsRepository,
-    private val saved: DefaultSavedMessagesRepository,
+    private val saved: SavedChat,
 ) : ChatRepository {
 
     override fun chats(): Flow<List<ChatSummary>> =
@@ -100,23 +103,34 @@ internal class DefaultChatRepository(
         )
     }
 
-    override suspend fun setReactions(key: MessageKey, emoji: List<String>): Boolean {
-        val id = key.toMessageId() ?: return false
+    override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): DomainSetReactionsResult {
+        // Saved messages carry no reactions, and their rows are not messaging's.
+        if (saved.isSaved(chat)) return DomainSetReactionsResult.NoSuchMessage
+        val id = key.toMessageId()?.takeIf { it.isIn(chat) } ?: return DomainSetReactionsResult.NoSuchMessage
         return when (messaging.setReactions(id, emoji)) {
-            is SetReactionsResult.Committed, SetReactionsResult.Unchanged -> true
-            SetReactionsResult.NoSuchMessage, SetReactionsResult.Invalid -> false
+            is SetReactionsResult.Committed -> DomainSetReactionsResult.Committed
+            SetReactionsResult.Unchanged -> DomainSetReactionsResult.Unchanged
+            SetReactionsResult.NoSuchMessage -> DomainSetReactionsResult.NoSuchMessage
+            SetReactionsResult.Invalid -> DomainSetReactionsResult.Invalid
         }
     }
 
-    /** Saved messages rows go first and only on this phone; the rest is a private chat's delete. */
-    override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean {
-        if (keys.isEmpty()) return true
-        if (saved.delete(keys) == keys.size) return true
-        return when (messaging.deleteMessages(keys.mapNotNull { it.toMessageId() }, forEveryone)) {
-            is DeleteMessagesResult.Committed -> true
-            DeleteMessagesResult.NotOwn -> false
+    /** A Saved chat's rows are deleted here and only on this phone; a private chat's delete goes to messaging. */
+    override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DomainDeleteMessagesResult {
+        if (saved.isSaved(chat)) return DomainDeleteMessagesResult.Committed(saved.delete(keys.distinct()))
+        val ids = keys.distinct().mapNotNull { it.toMessageId() }.filter { it.isIn(chat) }
+        if (ids.isEmpty()) return DomainDeleteMessagesResult.Committed(0)
+        return when (val result = messaging.deleteMessages(ids, forEveryone)) {
+            is DeleteMessagesResult.Committed -> DomainDeleteMessagesResult.Committed(result.deleted)
+            DeleteMessagesResult.NotOwn -> DomainDeleteMessagesResult.NotOwn
         }
     }
+
+    /**
+     * Messaging finds a message by id alone, so a key of another chat stops here. A message never changes its chat,
+     * so the answer still holds when messaging writes.
+     */
+    private suspend fun MessageId.isIn(chat: ChatId): Boolean = messages.details(chat.value, toBytes()) != null
 
     override suspend fun markRead(chat: ChatId) {
         if (saved.isSaved(chat)) return
@@ -179,7 +193,7 @@ internal fun ChatById.toDomain(nearby: Set<PeerId>, typing: Set<PeerId> = emptyS
     // M2: a peer is nearby (reachable) when its session is Established over a Ready link (ADR-029).
     return ChatHeader(
         ChatId(chat_id),
-        peer?.shortCode().orEmpty(),
+        ChatKind.Private(peer?.shortCode().orEmpty()),
         nearby = peer != null && peer in nearby,
         typing = peer != null && peer in typing,
     )
