@@ -4,6 +4,7 @@ import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
@@ -276,7 +277,7 @@ class SearchStoreTest {
 
         val everyone = chatsSearch.state.toModel(SearchComponent.Origin.Chats).everyone
         assertEquals(listOf(SAVED, ChatId(1), ChatId(2), ChatId(3), ChatId(4)), everyone.map { it.id })
-        assertTrue(everyone.first().saved)
+        assertEquals(ChatKind.Saved, everyone.first().kind)
         assertEquals("buy water", everyone.first().line)
     }
 
@@ -309,7 +310,7 @@ class SearchStoreTest {
     @Test
     fun peopleNeverShowsSavedMessages() {
         val peopleSearch = openWithSavedMessages()
-        assertFalse(peopleSearch.state.toModel(SearchComponent.Origin.People).everyone.any { it.saved })
+        assertFalse(peopleSearch.state.toModel(SearchComponent.Origin.People).everyone.any { it.kind == ChatKind.Saved })
 
         peopleSearch.search("water")
         assertEquals(emptyList(), peopleSearch.state.toModel(SearchComponent.Origin.People).results?.people)

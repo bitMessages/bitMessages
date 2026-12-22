@@ -1,5 +1,6 @@
 package com.yet1other.bit.feature.tab.main.search.mapper
 
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
@@ -89,7 +90,7 @@ private fun SavedSummary.toHit(lineMatch: IntRange?) = SearchComponent.ChatHit(
     nameMatch = null,
     line = lastText,
     lineMatch = lineMatch,
-    saved = true,
+    kind = ChatKind.Saved,
 )
 
 private fun ChatSummary.toHit(nameMatch: IntRange?, line: String?, lineMatch: IntRange?) = SearchComponent.ChatHit(
@@ -101,6 +102,7 @@ private fun ChatSummary.toHit(nameMatch: IntRange?, line: String?, lineMatch: In
     nameMatch = nameMatch,
     line = line,
     lineMatch = lineMatch,
+    kind = ChatKind.Private(peerCode),
 )
 
 /** Same identity colour as the Chats rows: the first fingerprint byte mod 8. */

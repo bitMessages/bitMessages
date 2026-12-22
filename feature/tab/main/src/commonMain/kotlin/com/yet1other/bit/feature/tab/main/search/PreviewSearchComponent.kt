@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.tab.main.search
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 
 /** Fixed search states for previews and screenshots. */
 class PreviewSearchComponent(
@@ -38,8 +39,8 @@ class PreviewSearchComponent(
             query = "",
             recents = listOf("sa", "water", "Levan"),
             everyone = listOf(
-                SearchComponent.ChatHit(ChatId(1), "Levan · 0D44", "L", 5, nearby = true, nameMatch = null, line = "Sam is with me", lineMatch = null),
-                SearchComponent.ChatHit(ChatId(2), "Nika · 91C0", "N", 1, nearby = false, nameMatch = null, line = "ok", lineMatch = null),
+                SearchComponent.ChatHit(ChatId(1), "Levan · 0D44", "L", 5, nearby = true, nameMatch = null, line = "Sam is with me", lineMatch = null, kind = ChatKind.Private("0D44")),
+                SearchComponent.ChatHit(ChatId(2), "Nika · 91C0", "N", 1, nearby = false, nameMatch = null, line = "ok", lineMatch = null, kind = ChatKind.Private("91C0")),
             ),
             results = null,
             searching = false,
@@ -54,8 +55,8 @@ class PreviewSearchComponent(
             results = SearchComponent.Results(
                 query = "sa",
                 chats = listOf(
-                    SearchComponent.ChatHit(ChatId(1), "Sara · 3F2A", "S", 3, true, 0..1, "On my way to the shelter", null),
-                    SearchComponent.ChatHit(ChatId(4), "Giorgi · 77B1", "G", 7, false, null, "Is the road safe now?", 13..14),
+                    SearchComponent.ChatHit(ChatId(1), "Sara · 3F2A", "S", 3, true, 0..1, "On my way to the shelter", null, kind = ChatKind.Private("3F2A")),
+                    SearchComponent.ChatHit(ChatId(4), "Giorgi · 77B1", "G", 7, false, null, "Is the road safe now?", 13..14, kind = ChatKind.Private("77B1")),
                 ),
                 people = emptyList(),
             ),
@@ -72,8 +73,8 @@ class PreviewSearchComponent(
                 query = "sa",
                 chats = emptyList(),
                 people = listOf(
-                    SearchComponent.ChatHit(ChatId(1), "Sara · 3F2A", "S", 3, true, 0..1, null, null),
-                    SearchComponent.ChatHit(ChatId(5), "Salome · A1E9", "S", 1, false, 0..1, null, null),
+                    SearchComponent.ChatHit(ChatId(1), "Sara · 3F2A", "S", 3, true, 0..1, null, null, kind = ChatKind.Private("3F2A")),
+                    SearchComponent.ChatHit(ChatId(5), "Salome · A1E9", "S", 1, false, 0..1, null, null, kind = ChatKind.Private("A1E9")),
                 ),
             ),
             searching = false,
