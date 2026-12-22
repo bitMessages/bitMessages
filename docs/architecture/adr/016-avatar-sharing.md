@@ -1,6 +1,8 @@
 # ADR-016: Avatar shared inside Noise
 
-Status: Decided by the developer ("Share inside Noise") · 2026-11-27
+Status: Decided by the developer ("Share inside Noise") · 2026-11-27. Amended 2026-12-22 by
+[ADR-055](055-peer-and-avatar.md): photos come after the beta. Until then the avatar is generated from a 3-byte seed in
+the announce, and today's initials become its kind "letter". The rules below hold for the photo.
 
 ## Context
 C1 has "Add photo"; other screens draw initials on the identity colour. Options offered: local only, share

@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.chat.sheet.reactions.mapper
 
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
-import com.yet1other.bit.feature.chat.PeerName
 import com.yet1other.bit.feature.chat.mapper.identityColorOf
 import com.yet1other.bit.feature.chat.mapper.initialOf
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent

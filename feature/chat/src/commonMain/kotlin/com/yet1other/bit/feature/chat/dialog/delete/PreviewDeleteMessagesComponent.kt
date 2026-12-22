@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.chat.dialog.delete
 
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.feature.chat.PeerName
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent.Output
 
 /** For Compose previews and UI tests: [count] 1 or 2 as in the design; [forEveryone] null hides the option. */

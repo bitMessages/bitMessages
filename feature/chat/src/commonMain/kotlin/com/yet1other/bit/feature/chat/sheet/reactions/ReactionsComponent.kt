@@ -4,8 +4,8 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
-import com.yet1other.bit.feature.chat.PeerName
 
 /**
  * Who reacted (Reactions-more "+2 opens who reacted", Chat.dc.html "reaction-sheet"): "7 reactions", the quoted

@@ -1,6 +1,7 @@
 package com.yet1other.bit.database.live
 
 import app.cash.sqldelight.async.coroutines.synchronous
+import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
@@ -104,5 +105,19 @@ class LiveDaoTest {
 
         live.forgetSeenBefore(cutMs = 11)
         assertTrue(live.insert(text(1, at = 30), seenAtMs = 30))
+    }
+
+    /** Their writers come later (ADR-055, ADR-046). Until then a row says "unknown", never 0 hops or avatar 0. */
+    @Test
+    fun theAvatarAndTheHopsOfARowAreUnknown() = runTest {
+        dao().insert(text(1, at = 10), seenAtMs = 0)
+
+        val known = driver.executeQuery(
+            null,
+            "SELECT count(*) FROM live_message WHERE avatar_seed IS NOT NULL OR hops IS NOT NULL",
+            { cursor -> QueryResult.Value(cursor.next().value.let { cursor.getLong(0) }) },
+            0,
+        ).value
+        assertEquals(0, known)
     }
 }

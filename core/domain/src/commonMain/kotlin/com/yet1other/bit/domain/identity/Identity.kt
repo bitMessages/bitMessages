@@ -37,14 +37,3 @@ interface IdentityRepository {
 
     suspend fun rename(nickname: String): Boolean
 }
-
-/** Nickname rules (C1, §5.8): trimmed, not empty, at most 32 bytes of UTF-8. Not unique. */
-object Nickname {
-    const val MAX_BYTES = 32
-
-    fun normalize(raw: String): String? {
-        val nickname = raw.trim()
-        if (nickname.isEmpty() || nickname.encodeToByteArray().size > MAX_BYTES) return null
-        return nickname
-    }
-}

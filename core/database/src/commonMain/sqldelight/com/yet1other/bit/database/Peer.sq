@@ -1,0 +1,13 @@
+-- What the app shows of a peer (ADR-055). The table is in Chat.sq, with the writes of a session.
+
+-- user_wrote is the known-peer rule: the user sent a message in the private chat. The row alone means nothing, every
+-- session makes one.
+peersByIds:
+SELECT p.peer_id, p.nickname, p.avatar_seed, p.last_seen,
+       EXISTS (SELECT 1 FROM chat c WHERE c.peer_id = p.peer_id AND c.kind = 'PRIVATE' AND c.user_wrote = 1) AS user_wrote
+FROM peer p WHERE p.peer_id IN ?;
+
+-- Only a newer announce changes the row, so announces may come in any order (ADR-055 §7.1).
+setAnnounced:
+UPDATE peer SET nickname = :nickname, avatar_seed = :avatar_seed, announce_seq = :announce_seq
+WHERE peer_id = :peer_id AND (announce_seq IS NULL OR announce_seq < :announce_seq);

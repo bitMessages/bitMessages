@@ -35,4 +35,4 @@ The schema declared foreign keys, but no driver turned them on.
 
 - `countById` does three lookups by primary key.
 - An older build cannot open a schema 8 database; it shows the "Update" screen.
-- A wipe reads Saved messages from a file of schema 6, 7 or 8 (`savedToKeep`).
+- A wipe reads Saved messages from a file of any schema from 6 to the current one (`savedToKeep`).

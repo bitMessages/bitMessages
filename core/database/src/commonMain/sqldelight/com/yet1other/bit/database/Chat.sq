@@ -1,5 +1,5 @@
 -- Peers and chats (architecture §6.1). M2 learns peers from an Established Noise session, which proves the
--- keys (ADR-029); trust, favorites and nicknames arrive with M3 and M5. The M1 schema changed in place:
+-- keys (ADR-029); trust and favorites arrive with M5. The M1 schema changed in place:
 -- test phones are reset at M2 (ADR-027).
 CREATE TABLE peer (
     peer_id BLOB NOT NULL PRIMARY KEY,
@@ -8,7 +8,11 @@ CREATE TABLE peer (
     signing_key BLOB,
     nickname TEXT,
     first_seen INTEGER NOT NULL,
-    last_seen INTEGER NOT NULL
+    last_seen INTEGER NOT NULL,
+    -- The announce the nickname and the avatar came from, and the avatar as received (3 bytes, unchecked; NULL before
+    -- the first); ADR-055, schema 9. Read and written in Peer.sq.
+    announce_seq INTEGER,
+    avatar_seed INTEGER
 );
 
 CREATE TABLE chat (

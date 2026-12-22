@@ -56,4 +56,5 @@ developer's other agents (Claude Duet) propose ADRs from 050 up, so two branches
 | [052](052-saved-messages.md) | Saved messages: a chat that never leaves the phone; what an emergency wipe keeps, in a store with its own key | Accepted 2026-12-16 (PR 18), its own store and key come with `KeyVault.wipeAll()`, not device-verified |
 | [053](053-emoji-section-big-emoji.md) | Emoji section, big emoji in the system font, 124 Noto animations; every other emoji stays still | Accepted 2026-12-16 (PR 23), not device-verified |
 | [054](054-android-background-restart.md) | The Android mesh service comes back after a kill, a reboot or an update; the mesh setting | Proposed 2026-12-16, host-tested, not device-verified |
+| [055](055-peer-and-avatar.md) | One peer entity, the name "nick #CODE", a generated avatar from a 3-byte seed in the announce | Decided 2026-12-22, part A (types, storage) implemented |
 | [056](056-permissions-through-grant.md) | Runtime permissions (Bluetooth, microphone) through Grant, one implementation in common code | Proposed 2026-12-22, host-tested, compiled for Android and iOS, not device-verified |

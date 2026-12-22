@@ -67,7 +67,7 @@ are critical: unknown → reject the payload. Duplicate types → reject. This i
 
 | Type | Name | Routing | Signed | Payload |
 |---|---|---|---|---|
-| 0x01 | ANNOUNCE | broadcast, TTL 7 (clamped, ADR-020) | yes | TLV: 0x01 nickname (1..32 B UTF-8), 0x82 noiseStaticKey(32), 0x83 signingKey(32), 0x04 announceSeq(4); nickname and announceSeq required, highest sequence kept per sender ([ADR-033](adr/033-announce-rules.md)) |
+| 0x01 | ANNOUNCE | broadcast, TTL 7 (clamped, ADR-020) | yes | TLV: 0x01 nickname (1..32 B UTF-8), 0x82 noiseStaticKey(32), 0x83 signingKey(32), 0x04 announceSeq(4), 0x05 avatarSeed(3, optional; another length is ignored, not malformed; [ADR-055](adr/055-peer-and-avatar.md)); nickname and announceSeq required, highest sequence kept per sender ([ADR-033](adr/033-announce-rules.md)) |
 | 0x02 | LEAVE | broadcast, TTL 3 | yes | — |
 | 0x03 | LIVE_MESSAGE | broadcast, TTL 7 | yes ([ADR-011](adr/011-signed-live-messages.md)) | TLV: 0x81 messageId(16), 0x82 text (≤ 500 B), 0x03 replyTo(16) |
 | 0x04 | LIVE_REACTION | broadcast, TTL 7 | yes | TLV: 0x81 target(16), 0x82 emoji (0..35 B, empty = removed), 0x83 version(8); one per person and message ([ADR-046](adr/046-live-area-v2.md), not implemented) |
@@ -80,7 +80,7 @@ are critical: unknown → reject the payload. Duplicate types → reject. This i
 | 0x40 | FILE_CHUNK | direct link only (`hops == 0`); relays drop it (ADR-023) | no | fileId(8) index(4) AEAD(fileKey, nonce=index) |
 
 **Reserved for M3 (2026-12-11).** Packet types 0x01 ANNOUNCE, 0x02 LEAVE and 0x03 LIVE_MESSAGE are taken, with
-the TLV numbers in their rows: ANNOUNCE 0x01 nickname, 0x82 noiseStaticKey, 0x83 signingKey, 0x04 announceSeq;
+the TLV numbers in their rows: ANNOUNCE 0x01 nickname, 0x82 noiseStaticKey, 0x83 signingKey, 0x04 announceSeq, 0x05 avatarSeed (ADR-055);
 LIVE_MESSAGE 0x81 messageId, 0x82 text (1..500 B), 0x03 replyTo. Control frame 0x06 ANNOUNCE_REQUEST is taken too. No other change may use them. New private-message payloads
 (between two peers, inside Noise) take inner payload codes below, never a packet type: 0x01-0x08, 0x10-0x12,
 0x20-0x25 and 0x30-0x33 are assigned, 0x09 and 0x0A too ([ADR-035](adr/035-chat-extensions.md)); 0x0B-0x0E are held by ADR-047, 0x0F is free. A new number needs an ADR that names it.

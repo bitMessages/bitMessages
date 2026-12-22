@@ -1,0 +1,42 @@
+-- Schema 8 -> 9: the peer and their avatar (ADR-055 §6). announce_seq is the sequence of the announce that a peer's
+-- nickname and avatar came from; avatar_seed is 3 bytes in one integer, NULL = the default of the key.
+ALTER TABLE peer ADD COLUMN announce_seq INTEGER;
+ALTER TABLE peer ADD COLUMN avatar_seed INTEGER;
+ALTER TABLE identity ADD COLUMN avatar_seed INTEGER;
+
+-- SQLite cannot change a CHECK in place, so live_message is copied once for everything it needs next: the author's
+-- avatar, the hops (ADR-046) and the status NOT_SENT. Old rows know neither, so both stay NULL, never 0.
+-- The index is dropped by name first for verifyMigrations, as in 2.sqm.
+CREATE TABLE live_message_v9 (
+    message_id BLOB NOT NULL PRIMARY KEY,
+    chat_id INTEGER NOT NULL REFERENCES chat(chat_id) ON DELETE CASCADE,
+    sender BLOB,
+    sent_at INTEGER NOT NULL,
+    received_at INTEGER,
+    sort_key INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    body TEXT NOT NULL,
+    status TEXT NOT NULL,
+    reply_to BLOB,
+    sender_name TEXT,
+    avatar_seed INTEGER,
+    hops INTEGER,
+    CHECK (kind IN ('TEXT', 'SYSTEM')),
+    CHECK (status IN ('SENT', 'RECEIVED', 'NOT_SENT')),
+    CHECK (sender IS NULL OR length(sender) = 16),
+    CHECK (status <> 'NOT_SENT' OR sender IS NULL),
+    CHECK (hops IS NULL OR sender IS NOT NULL),
+    CHECK (avatar_seed IS NULL OR avatar_seed BETWEEN 0 AND 16777215)
+);
+
+INSERT INTO live_message_v9(message_id, chat_id, sender, sent_at, received_at, sort_key, kind, body, status, reply_to, sender_name)
+SELECT message_id, chat_id, sender, sent_at, received_at, sort_key, kind, body, status, reply_to, sender_name
+FROM live_message
+ORDER BY rowid;
+
+DROP INDEX live_message_chat_sort;
+DROP TABLE live_message;
+
+ALTER TABLE live_message_v9 RENAME TO live_message;
+
+CREATE INDEX live_message_chat_sort ON live_message(chat_id, sort_key);
