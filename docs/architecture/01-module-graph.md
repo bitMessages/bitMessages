@@ -15,7 +15,7 @@ flowchart TB
   subgraph F["Features (Decompose + MVIKotlin)"]
     root[":feature:root"] --- onboarding[":feature:onboarding"] --- tabMain[":feature:tab:main"] --- chat[":feature:chat"]
     chats[":feature:tab:chats"] --- people[":feature:tab:people"] --- outbox[":feature:tab:outbox"] --- settings[":feature:tab:settings"]
-    live[":feature:live"] --- profile[":feature:profile"] --- wipeF[":feature:wipe"] --- media[":feature:media"] --- pairing[":feature:pairing"]
+    profile[":feature:profile"] --- wipeF[":feature:wipe"] --- media[":feature:media"] --- pairing[":feature:pairing"]
   end
   domain[":core:domain<br/>entities, repository interfaces"]
   subgraph IMPL["Implementation (internal, bound by Metro)"]
@@ -98,10 +98,9 @@ dependency). It is the home of the simulated mesh ([10-testing.md](10-testing.md
 | `:feature:root` (exists) | child stack: onboarding, then `:feature:tab:main` only | M1 |
 | `:feature:tab:main` (exists) | tabs (Chats, People, Outbox, Settings) in a child stack; `ChildPanels` for Chats + C3 chat and Settings + subpage | M2 |
 | `:feature:tab:chats` (exists, was `:feature:home`) | C2 Home (the Chats tab) | M1 (minimal), M3 (network chip, sections) |
-| `:feature:chat` | C3 private chat, C4 group chat, B1-B3 message actions, attachment sheet | M1, M6, M7 |
+| `:feature:chat` | C3 private chat, C16 Saved messages, C5 Live area, C4 group chat, B1-B3 message actions, attachment sheet | M1, M6, M7 |
 | `:feature:onboarding` | C1 | M2 |
 | `:feature:tab:people` (placeholder) | C6 People, C8 New chat / New group | M3, M6 |
-| `:feature:live` | C5 Live area | M3 |
 | `:feature:tab:outbox` (placeholder) | C9 Outbox | M4 |
 | `:feature:profile` | C7 profile, verification, My QR code, Scan QR code | M5 |
 | `:feature:tab:settings` (exists) | C10 Settings list, its dialogs, subpages (About today) | M2 (minimal), grows per milestone |

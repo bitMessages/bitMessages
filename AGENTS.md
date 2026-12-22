@@ -48,9 +48,8 @@ Clean Architecture, SOLID, KISS, YAGNI. In practice:
 | `:core:testing` | `core/testing` | Fake radio, simulated air, in-memory stores (test source sets only) |
 | `:feature:root` | `feature/root` | `RootComponent`: onboarding until the identity is Ready, then `:feature:tab:main` (nothing else). `launch/LaunchComponent`, the top of the tree over it: picks the launch's screen from `AppStart` (the root; C11 alone after a failed resumed wipe; the "Update" screen for a newer database) and swaps in a new root after a wipe. The platform entry points choose no screen |
 | `:feature:onboarding` | `feature/onboarding` | C1 onboarding |
-| `:feature:chat` | `feature/chat` | C3 private chat |
+| `:feature:chat` | `feature/chat` | The one chat screen: private chats (C3), Saved messages (C16) and the Live area (C5). What a chat shows and allows comes from `ChatKind.capabilities` (ADR-044) |
 | `:feature:profile` | `feature/profile` | C7 profile; opened from a chat as the third Chats panel |
-| `:feature:live` | `feature/live` | C5 Live area; opened from its row on Chats as the details panel |
 | `:feature:wipe` | `feature/wipe` | C11 emergency wipe: hold 3 s, opened from Settings, the Android shortcut or the iOS quick action, in a root `ChildSlot` (ADR-039) |
 | `:feature:groupchat`, `:feature:media`, `:feature:pairing` | `feature/<name>` | Design-port contracts and previews for M6-M10 (C4, media, C13); not reachable in the app yet (review 2026-12-08) |
 | `:feature:tab:main` | `feature/tab/main` | `TabComponent` (Chats, People, Outbox, Settings; `bringToFront`) and the `ChildPanels` hosts: Chats + Chat, Settings + subpage (About). The UI sets the panels mode from the window width |
