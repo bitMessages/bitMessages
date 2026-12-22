@@ -139,6 +139,20 @@ class ChatStoreTest {
     }
 
     @Test
+    fun clearHistoryDeletesEveryMessageOnThisPhoneAndSavedIsNotCleared() {
+        messages.value = listOf(message("a", "hi"), message("b", "yo"))
+        store.accept(ChatStore.Intent.ClearHistory)
+        assertEquals(listOf(listOf(MessageKey("a"), MessageKey("b")) to false), deleted)
+
+        store.dispose()
+        kind = ChatKind.Saved
+        store = storeFor(ChatId(2))
+        store.accept(ChatStore.Intent.ClearHistory)
+
+        assertEquals(1, deleted.size, "Saved messages has no Clear history")
+    }
+
+    @Test
     fun theDraftStaysUntilTheCommitThenClears() {
         store.accept(ChatStore.Intent.ChangeText("hello"))
         assertTrue(store.state.toModel(TimeZone.UTC, NOW).composer.canSend)

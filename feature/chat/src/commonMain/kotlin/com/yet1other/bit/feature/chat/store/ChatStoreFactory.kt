@@ -82,6 +82,10 @@ internal class ChatStoreFactory(
                 is ChatStore.Intent.ToggleReaction -> toggleReaction(intent.key, intent.emoji)
                 is ChatStore.Intent.Delete -> delete(intent.keys, intent.forEveryone)
                 is ChatStore.Intent.SendAgain -> sendAgain(intent.key)
+                ChatStore.Intent.ClearHistory -> {
+                    val can = state().can
+                    if (can?.canDelete == true && can.canDeleteMessages) delete(state().messages.map { it.key }, forEveryone = false)
+                }
                 is ChatStore.Intent.SetMuted ->
                     if (state().can?.canMute == true) scope.launch { chats.setMuted(setOf(chat), intent.on) }
                 is ChatStore.Intent.MessagePrivately -> scope.launch {
