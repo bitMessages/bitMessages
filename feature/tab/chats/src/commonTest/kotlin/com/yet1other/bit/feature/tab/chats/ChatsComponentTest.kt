@@ -15,6 +15,7 @@ import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.live.LiveArea
@@ -68,7 +69,7 @@ class ChatsComponentTest {
         override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = emptyFlow()
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.Committed
-        override suspend fun setReactions(key: MessageKey, emoji: List<String>) = true
+        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
         override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
         override suspend fun markRead(chat: ChatId) = Unit
         override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit

@@ -12,6 +12,7 @@ import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Reason
 import com.yet1other.bit.feature.tab.outbox.mapper.toModel
@@ -52,7 +53,7 @@ class OutboxStoreTest {
             return messagesOf(id)
         }
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.Committed
-        override suspend fun setReactions(key: MessageKey, emoji: List<String>) = true
+        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
         override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
         override suspend fun markRead(chat: ChatId) = Unit
         override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit

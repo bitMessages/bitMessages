@@ -22,6 +22,7 @@ import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
@@ -92,9 +93,10 @@ class ChatComponentTest {
             ),
         )
         override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult = SendResult.Committed
-        override suspend fun setReactions(key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>): Boolean {
+        override suspend fun setReactions(chat: ChatId, key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>): SetReactionsResult {
+            askedIn += chat
             reacted += key to emoji
-            return true
+            return reactionResult
         }
 
         override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) { readMarks += chat }
@@ -143,7 +145,9 @@ class ChatComponentTest {
     private val deleted = mutableListOf<Pair<List<MessageKey>, Boolean>>()
     private var refuseDelete = false
 
-    /** The chat of every delete the repository was asked for. */
+    private var reactionResult: SetReactionsResult = SetReactionsResult.Committed
+
+    /** The chat of every delete and reaction the repository was asked for. */
     private val askedIn = mutableListOf<ChatId>()
     private val readMarks = mutableListOf<com.yet1other.bit.domain.chat.ChatId>()
     private val typingSent = mutableListOf<Boolean>()
@@ -762,6 +766,18 @@ class ChatComponentTest {
 
         assertNull(chat.model.value.search)
         assertEquals(emptyList(), chat.highlighted())
+    }
+
+    @Test
+    fun aRefusedReactionShowsANotice() {
+        reactionResult = SetReactionsResult.Invalid
+        val chat = chat()
+        val notices = noticesOf(chat)
+
+        chat.onReactionClicked(MessageKey("b"), "👍")
+
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.ReactionFailed), notices)
+        assertEquals(listOf(ChatId(1)), askedIn)
     }
 
     @Test

@@ -23,6 +23,7 @@ import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult as DomainSetReactionsResult
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
@@ -101,11 +102,15 @@ internal class DefaultChatRepository(
         )
     }
 
-    override suspend fun setReactions(key: MessageKey, emoji: List<String>): Boolean {
-        val id = key.toMessageId() ?: return false
+    override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): DomainSetReactionsResult {
+        // Saved messages carry no reactions, and their rows are not messaging's.
+        if (saved.isSaved(chat)) return DomainSetReactionsResult.NoSuchMessage
+        val id = key.toMessageId()?.takeIf { it.isIn(chat) } ?: return DomainSetReactionsResult.NoSuchMessage
         return when (messaging.setReactions(id, emoji)) {
-            is SetReactionsResult.Committed, SetReactionsResult.Unchanged -> true
-            SetReactionsResult.NoSuchMessage, SetReactionsResult.Invalid -> false
+            is SetReactionsResult.Committed -> DomainSetReactionsResult.Committed
+            SetReactionsResult.Unchanged -> DomainSetReactionsResult.Unchanged
+            SetReactionsResult.NoSuchMessage -> DomainSetReactionsResult.NoSuchMessage
+            SetReactionsResult.Invalid -> DomainSetReactionsResult.Invalid
         }
     }
 

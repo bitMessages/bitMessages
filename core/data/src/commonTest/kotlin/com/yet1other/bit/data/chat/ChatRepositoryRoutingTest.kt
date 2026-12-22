@@ -15,6 +15,7 @@ import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.messaging.DeleteMessagesResult as Deleted
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
@@ -91,6 +92,36 @@ class ChatRepositoryRoutingTest {
         assertEquals(emptyList(), messaging.deletes)
     }
 
+    @Test
+    fun reactionsGoOnlyToAMessageOfTheirChat() = runTest {
+        val f = fixture()
+        messaging.reacted = Reacted.Unchanged
+
+        for (key in listOf(KEY_B, MessageKey("no id"), MessageKey("7f".repeat(16)))) {
+            assertEquals(SetReactionsResult.NoSuchMessage, f.repository.setReactions(f.chatA, key, listOf("👍")))
+        }
+        assertEquals(SetReactionsResult.NoSuchMessage, f.repository.setReactions(SAVED, KEY_A, listOf("👍")))
+        assertEquals(emptyList(), messaging.reactions, "none of them reaches messaging")
+
+        assertEquals(SetReactionsResult.Unchanged, f.repository.setReactions(f.chatA, KEY_A, listOf("👍")))
+        assertEquals(listOf(MessageId.of(id(1)) to listOf("👍")), messaging.reactions)
+    }
+
+    @Test
+    fun reactionsSayWhatMessagingSaid() = runTest {
+        val f = fixture()
+        val said = mapOf(
+            Reacted.Committed(MessageId(0, 1)) to SetReactionsResult.Committed,
+            Reacted.Unchanged to SetReactionsResult.Unchanged,
+            Reacted.NoSuchMessage to SetReactionsResult.NoSuchMessage,
+            Reacted.Invalid to SetReactionsResult.Invalid,
+        )
+        for ((from, to) in said) {
+            messaging.reacted = from
+            assertEquals(to, f.repository.setReactions(f.chatA, KEY_A, listOf("👍")))
+        }
+    }
+
     private class FakeSavedChat : SavedChat {
         val deletes = mutableListOf<List<MessageKey>>()
         override suspend fun isSaved(chat: ChatId) = chat == SAVED
@@ -107,11 +138,16 @@ class ChatRepositoryRoutingTest {
 
     private class FakeMessaging : Messaging {
         val deletes = mutableListOf<Pair<List<MessageId>, Boolean>>()
+        val reactions = mutableListOf<Pair<MessageId, List<String>>>()
+        var reacted: Reacted = Reacted.Unchanged
         var deleted: Deleted = Deleted.Committed(0)
         override val nearby = MutableStateFlow(emptySet<PeerId>())
         override val typing = MutableStateFlow(emptySet<PeerId>())
         override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?) = SendTextResult.NoSuchChat
-        override suspend fun setReactions(target: MessageId, emoji: List<String>): Reacted = Reacted.NoSuchMessage
+        override suspend fun setReactions(target: MessageId, emoji: List<String>): Reacted {
+            reactions += target to emoji
+            return reacted
+        }
         override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean): Deleted {
             deletes += ids to forEveryone
             return deleted

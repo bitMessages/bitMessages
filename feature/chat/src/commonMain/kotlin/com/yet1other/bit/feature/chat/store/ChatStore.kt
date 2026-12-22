@@ -80,6 +80,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** A new reaction was refused: you already have the most a person can put on one message. */
         data object ReactionLimitReached : Label
 
+        /** The reactions were refused as not valid; nothing changed. */
+        data object ReactionRefused : Label
+
         /** Delete for everyone was refused: not every message was yours. Nothing was deleted. */
         data object DeleteRefused : Label
     }

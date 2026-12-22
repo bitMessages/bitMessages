@@ -401,6 +401,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
             }
             val message = when (notice) {
                 is Notice.ReactionLimit -> getPluralString(Res.plurals.chat_reaction_limit, notice.max, notice.max)
+                Notice.ReactionFailed -> getString(Res.string.chat_reaction_failed)
                 Notice.DeleteFailed -> getString(Res.string.chat_delete_failed)
                 is Notice.Forwarded -> if (notice.toSavedOnly) {
                     getString(Res.string.saved_forwarded_snackbar)

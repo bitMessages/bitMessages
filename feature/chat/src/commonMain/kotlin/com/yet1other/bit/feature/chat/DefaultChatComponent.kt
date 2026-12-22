@@ -126,6 +126,7 @@ internal class DefaultChatComponent(
         store.labels.map { label ->
             when (label) {
                 ChatStore.Label.ReactionLimitReached -> Notice.ReactionLimit(MessageReactions.MAX_PER_PERSON)
+                ChatStore.Label.ReactionRefused -> Notice.ReactionFailed
                 ChatStore.Label.DeleteRefused -> Notice.DeleteFailed
             }
         },

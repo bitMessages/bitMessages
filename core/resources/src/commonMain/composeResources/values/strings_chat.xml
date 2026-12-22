@@ -98,6 +98,7 @@
         <item quantity="one">You can add up to %1$d reaction to a message.</item>
         <item quantity="other">You can add up to %1$d reactions to a message.</item>
     </plurals>
+    <string name="chat_reaction_failed">The reaction was not changed.</string>
     <string name="chat_emoji_thumbs_up">thumbs up</string>
     <string name="chat_emoji_red_heart">red heart</string>
     <string name="chat_emoji_joy">face with tears of joy</string>

@@ -14,6 +14,7 @@ import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.mapper.toModel
@@ -50,7 +51,9 @@ class ChatStoreTest {
     private val deleted = mutableListOf<Pair<List<MessageKey>, Boolean>>()
     private var refuseDelete = false
 
-    /** The chat of every delete the repository was asked for. */
+    private var reactionResult: SetReactionsResult = SetReactionsResult.Committed
+
+    /** The chat of every delete and reaction the repository was asked for. */
     private val askedIn = mutableListOf<ChatId>()
     private val readMarks = mutableListOf<com.yet1other.bit.domain.chat.ChatId>()
     private val typingSent = mutableListOf<Boolean>()
@@ -68,9 +71,10 @@ class ChatStoreTest {
             sentReplyTo += replyTo
             return commit.await()
         }
-        override suspend fun setReactions(key: MessageKey, emoji: List<String>): Boolean {
+        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult {
+            askedIn += chat
             reacted += key to emoji
-            return true
+            return reactionResult
         }
 
         override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) { readMarks += chat }
@@ -470,6 +474,23 @@ class ChatStoreTest {
 
         assertEquals(listOf<ChatStore.Label>(ChatStore.Label.ReactionLimitReached), labels)
         assertTrue(reacted.isEmpty())
+    }
+
+    @Test
+    fun onlyInvalidReactionsAreToldAndEveryCallNamesThisChat() {
+        messages.value = listOf(message("a", "lunch?"))
+        val labels = labelsOf(store)
+
+        for (quiet in listOf(SetReactionsResult.Committed, SetReactionsResult.Unchanged, SetReactionsResult.NoSuchMessage)) {
+            reactionResult = quiet
+            store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "👍"))
+        }
+        assertTrue(labels.isEmpty())
+
+        reactionResult = SetReactionsResult.Invalid
+        store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "👍"))
+        assertEquals(listOf<ChatStore.Label>(ChatStore.Label.ReactionRefused), labels)
+        assertEquals(List(4) { ChatId(1) }, askedIn)
     }
 
     @Test

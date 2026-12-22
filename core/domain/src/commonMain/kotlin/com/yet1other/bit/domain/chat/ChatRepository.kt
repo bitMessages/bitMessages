@@ -21,10 +21,11 @@ interface ChatRepository {
     suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey? = null): SendResult
 
     /**
-     * Replaces your reactions on [key] with [emoji] (empty removes them); committed when this returns, sent to the
-     * peer in the background. False when the message is gone or the set is not valid reactions.
+     * Replaces your reactions on [key] of [chat] with [emoji] (empty removes them); committed when this returns, sent
+     * to the peer in the background. [SetReactionsResult.NoSuchMessage] when [chat] has no such message (any more), and
+     * always in Saved messages, which carry no reactions.
      */
-    suspend fun setReactions(key: MessageKey, emoji: List<String>): Boolean
+    suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult
 
     /**
      * Deletes messages of [chat]; committed when this returns. [forEveryone]: your own messages only, also removed
@@ -61,6 +62,18 @@ sealed interface SendResult {
     data object Committed : SendResult
     data object Invalid : SendResult
     data object NoSuchChat : SendResult
+}
+
+/** The outcome of [ChatRepository.setReactions]. */
+sealed interface SetReactionsResult {
+    data object Committed : SetReactionsResult
+
+    /** The same set as stored: nothing sent. */
+    data object Unchanged : SetReactionsResult
+    data object NoSuchMessage : SetReactionsResult
+
+    /** Too many, a duplicate, or not an emoji (see [MessageReactions.MAX_PER_PERSON]). */
+    data object Invalid : SetReactionsResult
 }
 
 /** The outcome of [ChatRepository.deleteMessages]. */

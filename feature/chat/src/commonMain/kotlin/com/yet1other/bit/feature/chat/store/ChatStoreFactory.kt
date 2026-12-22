@@ -13,6 +13,7 @@ import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -119,7 +120,13 @@ internal class ChatStoreFactory(
                     return
                 }
             }
-            scope.launch { chats.setReactions(key, next) }
+            scope.launch {
+                when (chats.setReactions(chat, key, next)) {
+                    // A fast second tap sends the same set; a message the peer just deleted leaves the list.
+                    SetReactionsResult.Committed, SetReactionsResult.Unchanged, SetReactionsResult.NoSuchMessage -> Unit
+                    SetReactionsResult.Invalid -> publish(ChatStore.Label.ReactionRefused)
+                }
+            }
         }
 
         /** The draft follows every change, so leaving the chat keeps it. */

@@ -473,6 +473,9 @@ interface ChatComponent {
          */
         data class ReactionLimit(val max: Int) : Notice
 
+        /** Your reaction could not be set; nothing changed. */
+        data object ReactionFailed : Notice
+
         /** Delete for everyone was refused, and nothing was deleted. */
         data object DeleteFailed : Notice
 
