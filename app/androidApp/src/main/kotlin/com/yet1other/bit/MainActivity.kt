@@ -21,9 +21,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // Bluetooth registers with the activity before the tree is made; without a graph there is none to reach.
-        if (ready) app.bluetooth.attach(this)
-
         // The tree picks the screen (LaunchComponent): without a graph, C11 alone or the newer-database screen, and a
         // recreated activity lands on the same one. Retained across configuration changes; back presses reach the
         // stack through its back handler. LaunchComponent also drops a saved instance state from before a wipe: the
@@ -46,11 +43,6 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         if (ready) app.meshService.activityStopped(isChangingConfigurations)
         super.onStop()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (ready) app.bluetooth.refresh() // back from the system settings
     }
 
     override fun onNewIntent(intent: Intent) {

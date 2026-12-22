@@ -41,6 +41,7 @@
 - 2026-12-22: Decompose's ChildPanels has no animation unless `animators` is passed, gesture or not: open panels through AppChildPanels.
 - 2026-12-22: A StackAnimator must start an animation on `transition` for both pages, also for one that stays still. A page without one leaves the composition at once and the background shows.
 - 2026-12-22: ChildPanels does not clip. A page that slides would show over the navigation rail; AppChildPanels clips.
+- 2026-12-22: Back and page transitions (PageBackHandler): the component closes its page at once on every Back, and only the picture waits until the page has moved out. Never let the UI hold or count a press: Decompose drops a gesture when it replaces its callback, one composition after a page opens, or when a page is replaced during a push.
 - 2026-12-16: StateKeeperDispatcher.save() writes again what was restored and never consumed. A state that must go has to be consumed, not ignored.
 - 2026-12-16: Do not use retainedComponent's discardSavedState or isStateSavingAllowed to drop state: without its saved marker a rotation destroys the retained tree and makes a new one.
 - 2026-12-16: AboutLibraries merges an artifact and its -android variant only when their license and description are equal: add a libraries/<name>-android.json too, or the export lists the variant with a bare "MIT" and LibrariesTest fails.

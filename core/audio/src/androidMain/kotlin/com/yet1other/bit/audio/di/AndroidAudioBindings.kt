@@ -5,7 +5,7 @@ import com.yet1other.bit.audio.AndroidAudioJoiner
 import com.yet1other.bit.audio.AndroidAudioPlayer
 import com.yet1other.bit.audio.AndroidAudioRecorder
 import com.yet1other.bit.audio.AndroidDraftFolder
-import com.yet1other.bit.audio.AndroidMicrophoneAccess
+import com.yet1other.bit.audio.androidMicrophoneAccess
 import com.yet1other.bit.audio.DraftFolder
 import com.yet1other.bit.domain.audio.AudioJoiner
 import com.yet1other.bit.domain.audio.AudioPlayer
@@ -32,8 +32,9 @@ object AndroidAudioBindings {
     @Provides
     fun provideAudioJoiner(): AudioJoiner = AndroidAudioJoiner()
 
+    @SingleIn(AppScope::class)
     @Provides
-    fun provideMicrophoneAccess(context: Context): MicrophoneAccess = AndroidMicrophoneAccess(context)
+    fun provideMicrophoneAccess(context: Context): MicrophoneAccess = androidMicrophoneAccess(context)
 
     @Provides
     fun provideDraftFolder(context: Context): DraftFolder = AndroidDraftFolder(context)

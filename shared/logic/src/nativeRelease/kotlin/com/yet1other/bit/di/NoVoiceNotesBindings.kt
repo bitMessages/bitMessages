@@ -45,7 +45,7 @@ object NoVoiceNotesBindings {
 
     @Provides
     fun provideMicrophoneAccess(): MicrophoneAccess = object : MicrophoneAccess {
-        override fun current() = MicrophonePermission.Denied
+        override suspend fun current() = MicrophonePermission.Denied
         override suspend fun request() = MicrophonePermission.Denied
     }
 
