@@ -37,11 +37,12 @@ M7 is far. One encrypted message holds at most 64 KiB after reassembly (§5.6) a
   waveform. In this build `codec`, `durationMs` and `waveform` are required for `audio/*`; a mime this build does not
   know is shown as "Update BitMessage to open this", acked, and its parts are stored and acked as they come, so a later
   build can open it.
-- MEDIA_PART carries the bytes `[index × 8 192, …)` of the content, cut **on a frame border** so each part plays alone.
+- MEDIA_PART `index` carries the next piece of the content, in order, of at most 8 192 B and cut **on a frame border** so
+  each part plays alone; the content is the parts joined by index.
   Each part is an event of its own in the Outbox with its own id (`partId`), acked by DELIVERY_ACK like a reaction set,
   so **a lost part is sent again on its own**, not the whole note.
-- Limits: `parts` 1..16, `size` ≤ 16 × 8 192 = 131 072 B, every part but the last exactly fills its range only up to a
-  frame border, so the receiver checks `sum(part sizes) == size` and the SHA-256 when the last part is in.
+- Limits: `parts` 1..16, `size` ≤ 16 × 8 192 = 131 072 B. Parts end on frame borders, so they differ in size: the
+  receiver checks `sum(part sizes) == size` and the SHA-256 when the last part is in.
 - Both payloads are sent only to a peer whose handshake sets bit 5 (`0x20`) of `chatFeatures`, **"voice notes"**. For
   any other peer they wait in the Outbox, as reactions do. Bit 4 stays live talk (ADR-047).
 

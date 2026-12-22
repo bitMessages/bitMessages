@@ -19,8 +19,8 @@ CREATE TABLE media_message (
     CHECK ((codec IS NULL) = (duration_ms IS NULL) AND (codec IS NULL) = (waveform IS NULL))
 );
 
--- One part of the content, bytes [part_index × 8 192, …). part_id is the part's Outbox event: on the sender, so a
--- delete closes it; on the receiver, the id it came with.
+-- One part of the content, cut on a frame border; joined in part_index order they are the content. part_id is the
+-- part's Outbox event: on the sender, so a delete closes it; on the receiver, the id it came with.
 CREATE TABLE media_part (
     message_id BLOB NOT NULL REFERENCES media_message(message_id) ON DELETE CASCADE,
     part_index INTEGER NOT NULL,
