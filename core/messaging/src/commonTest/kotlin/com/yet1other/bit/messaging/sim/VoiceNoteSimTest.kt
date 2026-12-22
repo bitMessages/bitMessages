@@ -26,7 +26,10 @@ import kotlin.test.assertNull
 @OptIn(ExperimentalCoroutinesApi::class)
 class VoiceNoteSimTest {
 
-    private val voice = PeerCapabilities(PeerCapabilities.SUPPORTED.chatFeatures or PeerCapabilities.VOICE)
+    private val voice = PeerCapabilities.SUPPORTED
+
+    /** A build from before voice notes. */
+    private val noVoice = PeerCapabilities(PeerCapabilities.SUPPORTED.chatFeatures and PeerCapabilities.VOICE.inv())
 
     /** 3 000 frames of 30 B: 60 s of ADR-047 Opus, twelve parts. */
     private val frames = (0 until 3000).fold(ByteArray(0)) { all, i -> all + byteArrayOf(30) + ByteArray(30) { (i * 7 + it).toByte() } }
@@ -111,7 +114,7 @@ class VoiceNoteSimTest {
     fun aPeerWithoutVoiceNotesIsNotSentThemUntilItAnnouncesThem() = runTest {
         val air = SimAir(backgroundScope, 123) { testScheduler.currentTime }
         val a = SimNode("A", air, this, 123 * 31 + 1, capabilities = voice).also { it.start() }
-        val b = SimNode("B", air, this, 123 * 31 + 2).also { it.start() }
+        val b = SimNode("B", air, this, 123 * 31 + 2, capabilities = noVoice).also { it.start() }
         linked(a, b)
 
         val id = a.sendVoice(a.chatWith(b), frames.copyOf(31 * 50), durationMs = 1_000)
