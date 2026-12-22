@@ -5,6 +5,7 @@ import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.data.text.DisplayText
 import com.yet1other.bit.database.LiveEntries
 import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.live.LiveKind
@@ -154,7 +155,7 @@ internal class DefaultLiveRepository(
         when (packet) {
             is LiveEvent.Message -> {
                 if (packet.messageId.size != MESSAGE_ID_SIZE || LiveText.normalize(packet.text) == null) return
-                val text = LiveDisplayText.message(packet.text) ?: return
+                val text = DisplayText.message(packet.text) ?: return
                 val now = wall.nowEpochMs()
                 live.insert(
                     NewLiveEntry(
@@ -194,7 +195,7 @@ internal class DefaultLiveRepository(
 
     /** The announced nickname made safe to show; one with nothing visible left reads as the suffix ("B71C"). */
     private fun LiveSender.forDisplay(): LiveSender =
-        LiveSender(fingerprint, LiveDisplayText.nickname(nickname) ?: fingerprint.toHex().take(4).uppercase())
+        LiveSender(fingerprint, DisplayText.nickname(nickname) ?: fingerprint.toHex().take(4).uppercase())
 
     private companion object {
         const val MESSAGE_ID_SIZE = 16

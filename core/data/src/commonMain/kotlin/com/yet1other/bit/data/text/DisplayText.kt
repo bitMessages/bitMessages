@@ -1,9 +1,10 @@
-package com.yet1other.bit.data.live
+package com.yet1other.bit.data.text
 
 /**
- * Received Live text and nicknames made safe to show (review 2026-12-11 M3 1.2, finding 9). The wire accepts any
+ * Received text and nicknames made safe to show (review 2026-12-11 M3 1.2, finding 9). The wire accepts any
  * strict UTF-8, so a peer can send control characters, whitespace-only text, or bidi controls that reorder what a
- * reader sees ("Alex" followed by U+202E). Before a row is written:
+ * reader sees ("Alex" followed by U+202E). The Live area cleans before it writes a row, a peer's nickname is cleaned when
+ * it is read:
  * - C0 and C1 controls and DEL go, except a line break in a message; a tab becomes a space;
  * - the bidi embedding and override controls (U+202A-U+202E) and the isolates (U+2066-U+2069) go: they can reorder
  *   what follows them, which is how "Alex" + U+202E spoofs a name;
@@ -16,7 +17,7 @@ package com.yet1other.bit.data.live
  *   the braille blank and the like, review 2026-12-11 M3 1.4 finding 3). They are kept inside visible text, as
  *   typed; the Live mapper drops them only to compare nicknames.
  */
-internal object LiveDisplayText {
+internal object DisplayText {
 
     /** The message text to keep, or null when nothing visible is left. */
     fun message(raw: String): String? = clean(raw, keepLineBreaks = true)
