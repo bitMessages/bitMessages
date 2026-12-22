@@ -134,6 +134,10 @@ closed PR 40.
 3. With no `peer` row, the announce goes to a cache in memory of 256 peers, least recently used out first. Strangers of the
    Live area are never stored, so throwaway keys can fill neither the database nor its write queue.
 4. **When a row is made, the owner fills it from the cache**, without waiting for the next announce.
+5. **A row belongs to one key.** The peer id is only 8 bytes of the fingerprint, so the first announce also gives the row the
+   whole 32 bytes, and an announce of another key with the same 8 bytes changes nothing after that. A handshake is the
+   stronger proof: if its key is another one, it takes the row, and the name, the avatar and the sequence of the first key go.
+   "Proven" therefore means that `noise_key` is there; a fingerprint alone may come from an announce.
 
 The Live area shows the current name of a peer it can look up, else `sender_name` and `avatar_seed` of the row. The code always
 comes from the key.
