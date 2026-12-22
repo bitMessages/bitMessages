@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import com.arkivanov.decompose.retainedComponent
 import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.root.launch.launchComponent
+import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.ui.screens.root.launch.LaunchContent
 
 class MainActivity : ComponentActivity() {
@@ -58,7 +59,10 @@ class MainActivity : ComponentActivity() {
             launch?.openWipe()
             return
         }
-        intent?.dataString?.let(app.debugLinks)
+        val url = intent?.dataString ?: return
+        // A chat (ADR-057): a tap on a notification; from outside the app only in debug builds.
+        val link = AppLink.parse(url)
+        if (link != null) launch?.openLink(link) else app.debugLinks(url)
     }
 
     private companion object {
