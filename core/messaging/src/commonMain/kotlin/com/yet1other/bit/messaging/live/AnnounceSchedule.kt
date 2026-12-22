@@ -28,7 +28,7 @@ import kotlin.concurrent.Volatile
  * [AnnounceTiming.ANNOUNCE_INTERVAL_MS], and when the nickname or the avatar changes (both in one write: one announce).
  * Each of these carries a new sequence (§2): a receiver takes an equal one for a duplicate, so a peer that came back
  * would otherwise not see us join again. The avatar always goes along, the default of our key too (ADR-055 §4).
- * Nothing goes, and nothing is stored, while there is no Ready link or no nickname.
+ * Nothing goes, and nothing is stored, while there is no Ready link or no identity yet.
  */
 internal class AnnounceSchedule(
     private val keys: IdentityKeys,
@@ -82,9 +82,9 @@ internal class AnnounceSchedule(
 
     private suspend fun announce(send: (Announce) -> Unit) {
         val profile = profile ?: return
-        // Not normalize: a name of an older build that it refuses ("C#") would silence this phone.
-        val name = Nickname.announced(profile.nickname) ?: return
         if (ready.value.isEmpty()) return
+        // Not normalize: a name of an older build that it refuses ("C#") would silence this phone.
+        val name = Nickname.announced(profile.nickname)
         val seq = try {
             sequence.next()
         } catch (e: CancellationException) {

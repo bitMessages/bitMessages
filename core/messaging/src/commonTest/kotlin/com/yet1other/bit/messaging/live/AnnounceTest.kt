@@ -142,7 +142,7 @@ class AnnounceTest {
     /** ADR-055 §2: "#" belongs to the code. An older build stored such a name, and the phone must stay visible. */
     @Test
     fun aStoredNicknameThatIsNoLongerAllowedIsAnnouncedRepaired() = runTest {
-        for ((stored, announced) in mapOf("C#" to "C", "Kim #3F2A" to "Kim", "\uFF2Bim" to "Kim")) {
+        for ((stored, announced) in mapOf("C#" to "C", "Kim #3F2A" to "Kim", "\uFF2Bim" to "Kim", "#3F2A" to "#", "#" to "#")) {
             val phone = phone(settings(), nickname = stored)
             phone.links.ready(1, PeerId(10))
             runCurrent()

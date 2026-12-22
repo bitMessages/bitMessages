@@ -102,6 +102,26 @@ class LiveTwoPhonesTest {
         error("timed out: $what")
     }
 
+    /** ADR-055 §2: a nickname of an older build that was only a code. Without an announce others would drop the texts. */
+    @Test
+    fun aPhoneWithoutANameIsSeenByItsCodeAndItsTextsArrive() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, seed = 6) { testScheduler.currentTime }
+        val a = phone("A", "#3F2A", air, seed = 11)
+        val b = phone("B", "Nino", air, seed = 12)
+        val code = a.fingerprint.toHex().take(4).uppercase()
+        try {
+            await("both in the area") { a.inArea() == 1 && b.inArea() == 1 }
+            assertEquals(LiveSendResult.Sent, a.repository.send("anyone?", null))
+            await("the text on B") { b.texts().isNotEmpty() }
+
+            assertEquals("anyone?" to code, b.texts().single().let { it.text to it.author?.nickname })
+            assertEquals(code, b.repository.entries().first().firstNotNullOf { it as? LiveEntry.Joined }.author.nickname)
+        } finally {
+            a.repository.close()
+            b.repository.close()
+        }
+    }
+
     @Test
     fun aTextShowsOnceOnTheOtherPhoneWithItsAuthorAndALostLinkRefusesTheNextOne() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, seed = 5) { testScheduler.currentTime }
