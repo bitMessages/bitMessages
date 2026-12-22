@@ -1,0 +1,12 @@
+-- Schema 9 -> 10: whether anything ever happened in a private chat that must keep it (ADR-055 §7.6). An old chat counts as
+-- touched when it is pinned, archived or muted, or has a message or the trace of one (user_wrote, unread, the read mark, a
+-- tombstone). One that was only opened, or whose traces are gone, is untouched.
+ALTER TABLE chat ADD COLUMN touched INTEGER NOT NULL DEFAULT 0;
+UPDATE chat SET touched = 1
+WHERE kind <> 'PRIVATE' OR pinned = 1 OR archived = 1 OR muted = 1 OR user_wrote = 1 OR unread > 0 OR read_up_to IS NOT NULL
+    OR EXISTS (SELECT 1 FROM private_message m WHERE m.chat_id = chat.chat_id)
+    OR EXISTS (SELECT 1 FROM deleted_message d WHERE d.sender = chat.peer_id);
+
+-- The untouched ones get 30 days from the update. No time is stored here: a clock that is wrong now would end them too early.
+-- PeerRetention counts the days itself; a new database has no such row.
+INSERT OR REPLACE INTO setting(key, value) VALUES ('stranger_sweep_wait', '31');

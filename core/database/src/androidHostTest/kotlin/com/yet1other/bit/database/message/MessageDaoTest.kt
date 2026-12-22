@@ -181,6 +181,8 @@ class MessageDaoTest {
             0,
         )
         old.execute(null, "INSERT INTO chat VALUES (1, 'PRIVATE', X'07', 0, 10)", 0)
+        // 9.sqm writes one row here.
+        old.execute(null, "CREATE TABLE setting (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL)", 0)
         // 8.sqm adds columns to these two.
         old.execute(null, "CREATE TABLE peer (peer_id BLOB NOT NULL PRIMARY KEY)", 0)
         old.execute(null, "CREATE TABLE identity (id INTEGER NOT NULL PRIMARY KEY)", 0)

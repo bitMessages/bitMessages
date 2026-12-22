@@ -31,7 +31,10 @@ CREATE TABLE chat (
     -- M8). An archived chat is never pinned.
     pinned INTEGER NOT NULL DEFAULT 0,
     archived INTEGER NOT NULL DEFAULT 0,
-    muted INTEGER NOT NULL DEFAULT 0
+    muted INTEGER NOT NULL DEFAULT 0,
+    -- 1 for good once the user opened this private chat, pinned, archived or muted it, or it had a message; schema 10. At 0 it
+    -- goes with its peer 30 days after that was last seen (Peer.sq, ADR-055 §7.6).
+    touched INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX chat_activity ON chat(last_activity);
@@ -67,6 +70,12 @@ FROM (SELECT coalesce(max(received_at), :now) AS at FROM live_message WHERE subs
 insertOpenedChat:
 INSERT OR IGNORE INTO chat(kind, peer_id, unread, last_activity) VALUES ('PRIVATE', ?, 0, 0);
 
+isUntouched:
+SELECT count(*) FROM chat WHERE chat_id = ? AND kind = 'PRIVATE' AND touched = 0;
+
+setTouched:
+UPDATE chat SET touched = 1 WHERE chat_id = ?;
+
 -- A handshake puts everybody near on Chats, also somebody whose chat was only opened. No other chat moves.
 showOpenedChat:
 UPDATE chat SET last_activity = :now WHERE peer_id = :peer_id AND last_activity = 0;
@@ -79,7 +88,7 @@ SELECT chat_id, peer_id FROM chat WHERE chat_id = ? AND kind = 'PRIVATE';
 
 -- At least 1: a message may carry the time 0 of a wrong clock, and 0 means that nothing happened yet (insertOpenedChat).
 touchChat:
-UPDATE chat SET last_activity = max(last_activity, 1, ?) WHERE chat_id = ?;
+UPDATE chat SET last_activity = max(last_activity, 1, ?), touched = 1 WHERE chat_id = ?;
 
 setUserWrote:
 UPDATE chat SET user_wrote = 1 WHERE chat_id = ? AND kind = 'PRIVATE' AND user_wrote = 0;
@@ -90,14 +99,14 @@ SELECT peer_id FROM chat WHERE kind = 'PRIVATE' AND user_wrote = 1 AND peer_id I
 -- C2 pin, archive and mute: private chats only (Saved messages and the Live row have none). An archived chat is
 -- never pinned, so pinning one does nothing; archiving unpins.
 setPinned:
-UPDATE chat SET pinned = :on WHERE chat_id IN :ids AND kind = 'PRIVATE' AND (archived = 0 OR :on = 0);
+UPDATE chat SET pinned = :on, touched = 1 WHERE chat_id IN :ids AND kind = 'PRIVATE' AND (archived = 0 OR :on = 0);
 
 setArchived:
-UPDATE chat SET archived = :on, pinned = CASE WHEN :on = 1 THEN 0 ELSE pinned END
+UPDATE chat SET archived = :on, touched = 1, pinned = CASE WHEN :on = 1 THEN 0 ELSE pinned END
 WHERE chat_id IN :ids AND kind = 'PRIVATE';
 
 setMuted:
-UPDATE chat SET muted = :on WHERE chat_id IN :ids AND kind = 'PRIVATE';
+UPDATE chat SET muted = :on, touched = 1 WHERE chat_id IN :ids AND kind = 'PRIVATE';
 
 -- A new message from the peer brings an archived chat back to Chats, unless it is muted.
 unarchiveForPeerMessage:
