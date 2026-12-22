@@ -28,8 +28,12 @@
 - 2026-12-16: Emoji section: panelSlot is created before the menu, sheet and dialog slots, so Back closes those first. The component holds the cursor (null = the end); every emoji typed or deleted goes through EmojiText.Edit.
 - 2026-12-16: Big emoji: 1 to 3 clusters, each one valid for ReactionEmoji, no line break. They use the system emoji font on both platforms. A tap plays the Noto animation once, a long press opens the menu.
 - 2026-12-17: RadioStateReporter (shared/logic androidMain, host-tested) tells the radio foreground or background; MeshServiceHost feeds it. The one DefaultPowerProfiles lives in AndroidWipe, outside the radio generations, and is attached in startAndroidApp only with a graph, before it is built. A start without an activity calls startedBySystem() before it reads app.start; any new path that does so must too.
+- 2026-12-22: One page transition for the app: CupertinoTransition (ui/common/CupertinoPredictiveBack), push, pop and gesture with one look. Tabs use it through AppChildPanels, RootContent directly. Root slides only Onboarding -> Tab; a launch and a wiped identity change at once, so erased chats never slide by.
 
 ## Pitfalls
+- 2026-12-22: Decompose's ChildPanels has no animation unless `animators` is passed, gesture or not: open panels through AppChildPanels.
+- 2026-12-22: A StackAnimator must start an animation on `transition` for both pages, also for one that stays still. A page without one leaves the composition at once and the background shows.
+- 2026-12-22: ChildPanels does not clip. A page that slides would show over the navigation rail; AppChildPanels clips.
 - 2026-12-16: StateKeeperDispatcher.save() writes again what was restored and never consumed. A state that must go has to be consumed, not ignored.
 - 2026-12-16: Do not use retainedComponent's discardSavedState or isStateSavingAllowed to drop state: without its saved marker a rotation destroys the retained tree and makes a new one.
 - 2026-12-16: AboutLibraries merges an artifact and its -android variant only when their license and description are equal: add a libraries/<name>-android.json too, or the export lists the variant with a bare "MIT" and LibrariesTest fails.
