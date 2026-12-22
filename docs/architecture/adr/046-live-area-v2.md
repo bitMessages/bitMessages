@@ -69,6 +69,8 @@ verified first, then relayed. When a relay has to drop, reactions go before mess
 - With nobody in range the message is stored with status `NOT_SENT` and the field is cleared. Today the text stays in the field.
 - **Send again** sends the same messageId, because nobody has it, with a new time, and moves the row to the end. The app never
   sends it by itself: a public message must not go out in another place later.
+- It survives "Clear on leave": that clears the history when somebody comes near again, which is when Send again is of use. The
+  1-day rule and the wipe remove it. If its quoted message is gone here, the quote's id still goes along.
 - `SENT` means that at least one link took it.
 
 ### 8. Message info
