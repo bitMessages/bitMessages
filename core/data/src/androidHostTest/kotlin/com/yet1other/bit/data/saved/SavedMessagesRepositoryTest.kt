@@ -11,6 +11,7 @@ import com.yet1other.bit.database.saved.NewSaved
 import com.yet1other.bit.database.saved.SavedDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.saved.SavedItem
@@ -98,7 +99,8 @@ class SavedMessagesRepositoryTest {
         saved.save(listOf(SavedItem("one", from = null)))
         val key = chats.messages(saved.chat()).first().single().key
 
-        assertTrue(chats.deleteMessages(listOf(key), forEveryone = true))
+        val gone = MessageKey("7f".repeat(16))
+        assertEquals(DeleteMessagesResult.Committed(1), chats.deleteMessages(saved.chat(), listOf(key, gone, key), forEveryone = true))
         assertTrue(chats.messages(saved.chat()).first().isEmpty())
     }
 

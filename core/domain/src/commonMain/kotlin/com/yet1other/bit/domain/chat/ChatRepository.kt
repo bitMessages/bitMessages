@@ -27,11 +27,13 @@ interface ChatRepository {
     suspend fun setReactions(key: MessageKey, emoji: List<String>): Boolean
 
     /**
-     * Deletes messages of one chat; committed when this returns. [forEveryone]: your own messages only, also removed
-     * from the peer's phone when it is reached (a message that never left this phone is just not sent). False when
-     * [forEveryone] names a message that is not yours.
+     * Deletes messages of [chat]; committed when this returns. [forEveryone]: your own messages only, also removed
+     * from the peer's phone when it is reached (a message that never left this phone is just not sent); in Saved
+     * messages there is nobody else, so it changes nothing. A key that is not a message of [chat] is skipped, also
+     * one of another chat. [DeleteMessagesResult.NotOwn] when [forEveryone] names a peer's message: nothing is
+     * deleted then.
      */
-    suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean
+    suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult
 
     /**
      * The chat is on screen with its newest messages: its unread count goes to 0, and with read receipts on the peer
@@ -59,4 +61,13 @@ sealed interface SendResult {
     data object Committed : SendResult
     data object Invalid : SendResult
     data object NoSuchChat : SendResult
+}
+
+/** The outcome of [ChatRepository.deleteMessages]. */
+sealed interface DeleteMessagesResult {
+    /** [deleted] messages were removed from this phone; fewer than asked when some were already gone. */
+    data class Committed(val deleted: Int) : DeleteMessagesResult
+
+    /** Delete for everyone named a message that is not this phone's own; nothing was deleted. */
+    data object NotOwn : DeleteMessagesResult
 }

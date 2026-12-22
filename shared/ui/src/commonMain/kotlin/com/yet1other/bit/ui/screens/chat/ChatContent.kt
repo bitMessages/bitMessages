@@ -386,8 +386,8 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
 
 /**
  * Shows each of the component's notices once, as a short snackbar. A notice that comes while one is showing is
- * dropped, so repeated taps do not queue up several; only a failed Forward takes its place. The Material host announces it politely to screen readers and
- * keeps it longer while one is on. "Copied" is left to the system where it shows its own ([systemShowsCopiedNotice]).
+ * dropped, so repeated taps do not queue up several; only a failed Forward or Delete takes its place. The Material host
+ * announces it politely to screen readers and keeps it longer while one is on. "Copied" is left to the system where it shows its own ([systemShowsCopiedNotice]).
  */
 @Composable
 private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState) {
@@ -396,11 +396,12 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
         component.notices.collect { notice ->
             if (notice is Notice.Copied && systemShowsCopiedNotice) return@collect
             if (showing?.isActive == true) {
-                if (notice !is Notice.ForwardFailed) return@collect
+                if (notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed) return@collect
                 showing?.cancel()
             }
             val message = when (notice) {
                 is Notice.ReactionLimit -> getPluralString(Res.plurals.chat_reaction_limit, notice.max, notice.max)
+                Notice.DeleteFailed -> getString(Res.string.chat_delete_failed)
                 is Notice.Forwarded -> if (notice.toSavedOnly) {
                     getString(Res.string.saved_forwarded_snackbar)
                 } else {

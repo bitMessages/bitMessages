@@ -79,6 +79,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
     sealed interface Label {
         /** A new reaction was refused: you already have the most a person can put on one message. */
         data object ReactionLimitReached : Label
+
+        /** Delete for everyone was refused: not every message was yours. Nothing was deleted. */
+        data object DeleteRefused : Label
     }
 
     sealed interface Action {

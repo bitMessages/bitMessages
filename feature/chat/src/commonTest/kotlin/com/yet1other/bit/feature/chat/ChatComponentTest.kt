@@ -17,6 +17,7 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
@@ -102,9 +103,10 @@ class ChatComponentTest {
         override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-        override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean {
+        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult {
+            askedIn += chat
             deleted += keys to forEveryone
-            return true
+            return if (refuseDelete) DeleteMessagesResult.NotOwn else DeleteMessagesResult.Committed(keys.size)
         }
     }
     private val identity = object : IdentityRepository {
@@ -139,6 +141,10 @@ class ChatComponentTest {
     private var mineOnB = listOf("👍")
     private val reacted = mutableListOf<Pair<MessageKey, List<String>>>()
     private val deleted = mutableListOf<Pair<List<MessageKey>, Boolean>>()
+    private var refuseDelete = false
+
+    /** The chat of every delete the repository was asked for. */
+    private val askedIn = mutableListOf<ChatId>()
     private val readMarks = mutableListOf<com.yet1other.bit.domain.chat.ChatId>()
     private val typingSent = mutableListOf<Boolean>()
     private val back = BackDispatcher()
@@ -623,6 +629,22 @@ class ChatComponentTest {
 
         assertNull(chat.dialogSlot.value.child)
         assertEquals(listOf(listOf(MessageKey("b")) to true), deleted)
+    }
+
+    @Test
+    fun aRefusedDeleteForEveryoneShowsANotice() {
+        refuseDelete = true
+        val chat = chat()
+        val notices = noticesOf(chat)
+        chat.onMessageClicked(MessageKey("b"))
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Delete)
+        val dialog = chat.deleteDialog()
+        dialog.onForEveryoneToggled()
+
+        dialog.onDeleteClicked()
+
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.DeleteFailed), notices)
+        assertEquals(listOf(ChatId(1)), askedIn)
     }
 
     @Test

@@ -473,6 +473,9 @@ interface ChatComponent {
          */
         data class ReactionLimit(val max: Int) : Notice
 
+        /** Delete for everyone was refused, and nothing was deleted. */
+        data object DeleteFailed : Notice
+
         /**
          * "Forwarded to 2 chats", or "Saved to Saved messages" when [toSavedOnly]: every text is stored there or in the
          * Outbox.

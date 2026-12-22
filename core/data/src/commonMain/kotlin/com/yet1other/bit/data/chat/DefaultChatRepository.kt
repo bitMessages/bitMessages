@@ -15,6 +15,7 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.DeleteMessagesResult as DomainDeleteMessagesResult
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.LastMessage
 import com.yet1other.bit.domain.chat.MessageDetails
@@ -108,15 +109,22 @@ internal class DefaultChatRepository(
         }
     }
 
-    /** Saved messages rows go first and only on this phone; the rest is a private chat's delete. */
-    override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean {
-        if (keys.isEmpty()) return true
-        if (saved.delete(keys) == keys.size) return true
-        return when (messaging.deleteMessages(keys.mapNotNull { it.toMessageId() }, forEveryone)) {
-            is DeleteMessagesResult.Committed -> true
-            DeleteMessagesResult.NotOwn -> false
+    /** A Saved chat's rows are deleted here and only on this phone; a private chat's delete goes to messaging. */
+    override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DomainDeleteMessagesResult {
+        if (saved.isSaved(chat)) return DomainDeleteMessagesResult.Committed(saved.delete(keys.distinct()))
+        val ids = keys.distinct().mapNotNull { it.toMessageId() }.filter { it.isIn(chat) }
+        if (ids.isEmpty()) return DomainDeleteMessagesResult.Committed(0)
+        return when (val result = messaging.deleteMessages(ids, forEveryone)) {
+            is DeleteMessagesResult.Committed -> DomainDeleteMessagesResult.Committed(result.deleted)
+            DeleteMessagesResult.NotOwn -> DomainDeleteMessagesResult.NotOwn
         }
     }
+
+    /**
+     * Messaging finds a message by id alone, so a key of another chat stops here. A message never changes its chat,
+     * so the answer still holds when messaging writes.
+     */
+    private suspend fun MessageId.isIn(chat: ChatId): Boolean = messages.details(chat.value, toBytes()) != null
 
     override suspend fun markRead(chat: ChatId) {
         if (saved.isSaved(chat)) return

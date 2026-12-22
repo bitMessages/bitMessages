@@ -88,6 +88,8 @@
     <string name="chat_send_again">Отправить снова</string>
     <string name="chat_send_again_label">Отправить снова: %1$s</string>
 
+    <string name="chat_delete_failed">Сообщения не удалены. Для всех можно удалить только свои.</string>
+
     <!-- Цитаты -->
     <string name="chat_quote_label">Ответ для %1$s: %2$s</string>
     <string name="chat_show_original">Показать исходное</string>
