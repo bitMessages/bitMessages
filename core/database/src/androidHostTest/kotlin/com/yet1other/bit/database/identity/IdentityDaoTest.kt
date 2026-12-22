@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -31,5 +32,19 @@ class IdentityDaoTest {
         assertTrue(dao.setAvatarSeed(0x100501))
         dao.setNickname("Kim 2")
         assertEquals(OwnProfile("Kim 2", 0x100501), dao.own().first())
+    }
+
+    /** Stored, it would stop every later announce. */
+    @Test
+    fun aSeedThatIsNotThreeBytesIsRefused() = runTest {
+        val dao = DefaultIdentityDao(database, AppDispatchers(io = StandardTestDispatcher(testScheduler)))
+        dao.create("Kim", nowMs = 1)
+        for (seed in listOf(0x1000000, -1)) assertFailsWith<IllegalArgumentException>("$seed") { dao.setAvatarSeed(seed) }
+        assertNull(dao.own().first()?.avatarSeed)
+
+        for (seed in listOf(0xFFFFFF, 0)) {
+            assertTrue(dao.setAvatarSeed(seed))
+            assertEquals(seed, dao.own().first()?.avatarSeed)
+        }
     }
 }

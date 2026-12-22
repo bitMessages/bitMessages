@@ -27,7 +27,7 @@ interface IdentityDao {
 
     suspend fun setNickname(nickname: String)
 
-    /** [seed]: 3 bytes. False when there is no row yet: nothing was written. */
+    /** [seed]: 3 bytes, else it throws: the announce could not carry it. False when there is no row yet: nothing was written. */
     suspend fun setAvatarSeed(seed: Int): Boolean
 }
 
@@ -55,7 +55,12 @@ internal class DefaultIdentityDao(
         Unit
     }
 
-    override suspend fun setAvatarSeed(seed: Int): Boolean = withContext(dispatchers.io) {
-        database.identityQueries.setAvatarSeed(seed.toLong()) > 0
+    override suspend fun setAvatarSeed(seed: Int): Boolean {
+        require(seed in 0..MAX_SEED) { "an avatar seed is 3 bytes" }
+        return withContext(dispatchers.io) { database.identityQueries.setAvatarSeed(seed.toLong()) > 0 }
+    }
+
+    private companion object {
+        const val MAX_SEED = 0xFFFFFF
     }
 }
