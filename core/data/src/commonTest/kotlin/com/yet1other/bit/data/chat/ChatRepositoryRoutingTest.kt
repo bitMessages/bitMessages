@@ -2,6 +2,7 @@ package com.yet1other.bit.data.chat
 
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
+import com.yet1other.bit.data.live.NoLiveChat
 import com.yet1other.bit.data.saved.SavedChat
 import com.yet1other.bit.data.settings.FakeSettingsRepository
 import com.yet1other.bit.database.AppDatabase
@@ -56,7 +57,7 @@ class ChatRepositoryRoutingTest {
         }
         val chatA = chatWith(1)
         val chatB = chatWith(2)
-        val repository = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved)
+        val repository = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat)
         return Fixture(repository, chatA, chatB)
     }
 

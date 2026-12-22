@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.saved
 
+import com.yet1other.bit.data.live.NoLiveChat
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.state.RandomBytes
@@ -64,6 +65,7 @@ class SavedMessagesRepositoryTest {
         messaging = forbidden<Messaging>(),
         settings = forbidden<SettingsRepository>(),
         saved = saved,
+        live = NoLiveChat,
     )
 
     @Test

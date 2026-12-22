@@ -6,9 +6,24 @@ import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.database.setting.SettingDao
+import com.yet1other.bit.domain.chat.ChatEntry
+import com.yet1other.bit.domain.chat.ChatHeader
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.MessageDetails
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.SendResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+
+/** For a test that has no Live chat: no chat is the Live one. */
+internal object NoLiveChat : LiveChat {
+    override suspend fun isLive(chat: ChatId) = false
+    override fun header(chat: ChatId): Flow<ChatHeader> = error("not asked")
+    override fun lines(): Flow<List<ChatEntry>> = error("not asked")
+    override suspend fun messageDetails(key: MessageKey): MessageDetails? = error("not asked")
+    override suspend fun sendText(text: String, replyTo: MessageKey?): SendResult = error("not asked")
+}
 
 /** The Live rows in memory, in the order of Live.sq (sort key, then id). */
 internal class FakeLiveDao : LiveDao {

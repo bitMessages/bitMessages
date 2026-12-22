@@ -1,5 +1,17 @@
 package com.yet1other.bit.data.live
 
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.live.LiveAreaRepository
+import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.QuotedMessage
+import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.chat.ChatNote
+import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatHeader
+import com.yet1other.bit.data.settings.FakeSettingsRepository
+import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
+import com.yet1other.bit.data.chat.DefaultChatRepository
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.MonotonicClock
@@ -48,7 +60,12 @@ import kotlin.time.Duration.Companion.minutes
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveTwoPhonesTest {
 
-    private class Phone(val repository: DefaultLiveRepository, val fingerprint: ByteArray) {
+    private class Phone(
+        val repository: DefaultLiveRepository,
+        val fingerprint: ByteArray,
+        val chats: ChatRepository,
+        val daos: DatabaseDaos,
+    ) {
         suspend fun inArea() = repository.area.first().inArea
         suspend fun texts() = repository.entries().first().filterIsInstance<LiveEntry.Message>()
     }
@@ -90,7 +107,9 @@ class LiveTwoPhonesTest {
         )
         repository.start()
         messaging.start()
-        return Phone(repository, keys.fingerprint)
+        val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
+        val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, repository)
+        return Phone(repository, keys.fingerprint, chats, daos)
     }
 
     private suspend fun TestScope.await(what: String, done: suspend () -> Boolean) {
@@ -156,6 +175,49 @@ class LiveTwoPhonesTest {
             assertEquals(1, a.inArea(), "still counted for 10 s")
             assertEquals(2, a.texts().size, "nothing kept")
             await("A left the area") { a.inArea() == 0 }
+        } finally {
+            a.repository.close()
+            b.repository.close()
+        }
+    }
+
+    /** What a chat screen does, and nothing but [ChatRepository] and [LiveAreaRepository] (ADR-044 §8). */
+    @Test
+    fun theLiveAreaAsAChatOnTwoPhones() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, seed = 6) { testScheduler.currentTime }
+        val a = phone("A", "Alex", air, seed = 21)
+        val b = phone("B", "Nino", air, seed = 22)
+        try {
+            val (atA, atB) = (a.repository as LiveAreaRepository).chat() to (b.repository as LiveAreaRepository).chat()
+            suspend fun Phone.lines(id: ChatId) = chats.entries(id).first()
+            suspend fun Phone.messages(id: ChatId) = chats.messages(id).first()
+            assertEquals(SendResult.OutOfArea, a.chats.sendText(atA, "nobody"))
+            assertEquals(ChatHeader(atA, ChatKind.Live, nearby = false, inArea = 0), a.chats.chat(atA).first())
+            a.daos.identities.setAvatarSeed(0x100501)
+            await("both in the area") { a.chats.chat(atA).first()?.inArea == 1 && b.chats.chat(atB).first()?.inArea == 1 }
+
+            assertEquals(SendResult.Committed, a.chats.sendText(atA, "power bank?"))
+            await("the text on B") { b.messages(atB).isNotEmpty() }
+            val question = b.messages(atB).single()
+            assertEquals(SendResult.Committed, b.chats.sendText(atB, "tent 4", question.key))
+            await("the reply on A") { a.messages(atA).size == 2 }
+
+            val alex = checkNotNull(question.author)
+            assertEquals("Alex" to a.fingerprint.toHex().take(4).uppercase(), alex.name.let { it.nickname to it.code })
+            assertEquals(Avatar.Emoji(5, 1), alex.avatar)
+            assertTrue(b.lines(atB).any { it is ChatNote.Joined && it.peer.id == alex.id })
+            val reply = a.messages(atA).last()
+            assertEquals("Nino", reply.author?.name?.nickname)
+            assertEquals(QuotedMessage(question.key, "power bank?", mine = true), reply.replyTo)
+            val details = checkNotNull(b.chats.messageDetails(atB, question.key))
+            assertEquals(a.fingerprint.copyOf(16).toHex(), details.signedBy)
+            assertEquals(0, a.daos.messages.openOutbox().size + b.daos.messages.openOutbox().size, "never in the Outbox")
+
+            air.setInRange("A", "B", false)
+            await("A left the area") { a.chats.chat(atA).first()?.inArea == 0 }
+            assertIs<ChatNote.YouLeft>(a.lines(atA).last())
+            assertEquals(SendResult.OutOfArea, a.chats.sendText(atA, "lost?"))
+            assertEquals(2, a.messages(atA).size, "nothing kept")
         } finally {
             a.repository.close()
             b.repository.close()

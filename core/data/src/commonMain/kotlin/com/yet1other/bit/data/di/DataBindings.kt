@@ -3,6 +3,7 @@ package com.yet1other.bit.data.di
 import com.yet1other.bit.data.chat.DefaultChatRepository
 import com.yet1other.bit.data.identity.DefaultIdentityRepository
 import com.yet1other.bit.data.live.DefaultLiveRepository
+import com.yet1other.bit.data.live.LiveChat
 import com.yet1other.bit.data.live.LiveRecording
 import com.yet1other.bit.data.live.LiveSource
 import com.yet1other.bit.data.live.MeshLiveSource
@@ -14,6 +15,7 @@ import com.yet1other.bit.data.settings.DefaultAppearanceRepository
 import com.yet1other.bit.data.settings.DefaultSettingsRepository
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.identity.IdentityRepository
+import com.yet1other.bit.domain.live.LiveAreaRepository
 import com.yet1other.bit.domain.live.LiveRepository
 import com.yet1other.bit.domain.peer.PeerRepository
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
@@ -48,6 +50,13 @@ abstract class DataBindings {
     /** The same single instance as the [LiveRepository] binding. */
     @Binds
     internal abstract val DefaultLiveRepository.bindLiveRecording: LiveRecording
+
+    @Binds
+    internal abstract val DefaultLiveRepository.bindLiveAreaRepository: LiveAreaRepository
+
+    /** What the chat repository sees of the Live area. */
+    @Binds
+    internal abstract val DefaultLiveRepository.bindLiveChat: LiveChat
 
     @Binds
     internal abstract val MeshLiveSource.bindLiveSource: LiveSource

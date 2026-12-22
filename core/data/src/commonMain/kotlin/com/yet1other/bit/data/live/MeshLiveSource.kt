@@ -23,4 +23,4 @@ private fun LiveStreamEvent.toLiveEvent(): LiveEvent = when (this) {
     is LiveStreamEvent.Message -> LiveEvent.Message(sender.toLiveSender(), messageId, text, replyTo, sentAtMs)
 }
 
-private fun MeshLiveSender.toLiveSender() = LiveSender(fingerprint, nickname)
+private fun MeshLiveSender.toLiveSender() = LiveSender(fingerprint, nickname, avatarSeed)

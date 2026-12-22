@@ -40,8 +40,8 @@ interface LiveRecording {
     fun start()
 }
 
-/** Who sent a Live packet, from their signed ANNOUNCE: [fingerprint] (16 B) and the announced nickname. */
-class LiveSender(val fingerprint: ByteArray, val nickname: String)
+/** Who sent a Live packet, from their signed ANNOUNCE: [fingerprint] (16 B), the announced nickname and avatar (3 B). */
+class LiveSender(val fingerprint: ByteArray, val nickname: String, val avatarSeed: Int? = null)
 
 /** What the mesh reports, in arrival order. */
 sealed interface LiveEvent {

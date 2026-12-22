@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.chat
 
+import com.yet1other.bit.data.live.NoLiveChat
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
@@ -63,6 +64,7 @@ class ChatRepositoryPrivacyTest {
             wall = WallClock { 0 },
             random = RandomBytes { ByteArray(it) },
         ),
+        live = NoLiveChat,
     )
 
     @Test

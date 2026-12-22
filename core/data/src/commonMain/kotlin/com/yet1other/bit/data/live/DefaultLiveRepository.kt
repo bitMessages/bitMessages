@@ -11,8 +11,15 @@ import com.yet1other.bit.database.LiveEntries
 import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
+import com.yet1other.bit.domain.chat.ChatEntry
+import com.yet1other.bit.domain.chat.ChatHeader
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.live.LiveArea
+import com.yet1other.bit.domain.live.LiveAreaRepository
 import com.yet1other.bit.domain.live.LiveAuthor
 import com.yet1other.bit.domain.live.LiveEntry
 import com.yet1other.bit.domain.live.LiveRepository
@@ -31,6 +38,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
@@ -44,6 +53,9 @@ import kotlin.time.Instant
  * mesh runtime) it records what the source receives, adds "You left the area" when the in-area count falls to 0,
  * and applies [LiveRetention]. It records from the source's one ordered event stream, one event at a time, so a clear on
  * entering an area never removes a message of the new area.
+ *
+ * Read and written as a chat through [LiveChat]. [LiveRepository] is the old way in, over the same rows and the same send,
+ * until `feature:live` goes (ADR-044 §8).
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -53,8 +65,8 @@ internal class DefaultLiveRepository(
     private val retention: LiveRetention,
     private val wall: WallClock,
     private val random: RandomBytes,
-    dispatchers: AppDispatchers,
-) : LiveRepository, LiveRecording {
+    private val dispatchers: AppDispatchers,
+) : LiveRepository, LiveAreaRepository, LiveChat, LiveRecording {
 
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
     private val started = MutableStateFlow(false)
@@ -63,6 +75,13 @@ internal class DefaultLiveRepository(
     private val inAreaNow = MutableStateFlow(0)
 
     override val area: Flow<LiveArea> = inAreaNow.map(::LiveArea)
+
+    override suspend fun chat(): ChatId = ChatId(live.ensureChat(wall.nowEpochMs()))
+
+    override suspend fun isLive(chat: ChatId): Boolean = live.isLiveChat(chat.value)
+
+    override fun header(chat: ChatId): Flow<ChatHeader> =
+        inAreaNow.map { ChatHeader(chat, ChatKind.Live, nearby = it > 0, inArea = it) }
 
     /** Recording state, touched under [lock] by the event collector and the once-a-minute mark. */
     private val lock = Mutex()
@@ -95,29 +114,42 @@ internal class DefaultLiveRepository(
      * "1 day" is exact here. While collected, the list is emitted again when its oldest row reaches the limit.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun entries(): Flow<List<LiveEntry>> = live.entries().transformLatest { rows ->
+    private fun <T> history(map: (List<LiveEntries>) -> List<T>): Flow<List<T>> = live.entries().transformLatest { rows ->
         while (true) {
             val cut = wall.nowEpochMs() - LiveRetention.KEEP_MS
             val kept = rows.filter { it.sort_key >= cut }
-            emit(kept.mapNotNull { it.toDomain() })
+            emit(map(kept))
             val oldest = kept.minOfOrNull { it.sort_key } ?: break
             delay(oldest - cut + 1)
         }
+        // The rows come again after every write to a peer or a chat, and a store collects on the main thread.
+    }.distinctUntilChanged().flowOn(dispatchers.default)
+
+    override fun lines(): Flow<List<ChatEntry>> = history { it.toChatEntries() }
+
+    override fun entries(): Flow<List<LiveEntry>> = history { rows -> rows.mapNotNull { it.toDomain() } }
+
+    override suspend fun messageDetails(key: MessageKey): MessageDetails? = idOf(key.value)?.let { live.details(it) }?.toDomain()
+
+    override suspend fun send(text: String, replyTo: MessageKey?): LiveSendResult = when (sendText(text, replyTo)) {
+        SendResult.Committed -> LiveSendResult.Sent
+        SendResult.Invalid -> LiveSendResult.Invalid
+        SendResult.OutOfArea, SendResult.NoSuchChat, SendResult.NotAllowed -> LiveSendResult.OutOfArea
     }
 
-    override suspend fun send(text: String, replyTo: MessageKey?): LiveSendResult {
-        val body = LiveText.normalize(text) ?: return LiveSendResult.Invalid
-        if (inAreaNow.value == 0) return LiveSendResult.OutOfArea
+    override suspend fun sendText(text: String, replyTo: MessageKey?): SendResult {
+        val body = LiveText.normalize(text) ?: return SendResult.Invalid
+        if (inAreaNow.value == 0) return SendResult.OutOfArea
         val id = random.next(MESSAGE_ID_SIZE)
-        val reply = replyTo?.let { idOf(it.value) }
+        val reply = replyTo?.let { idOf(it.value) }?.takeIf { live.details(it) != null }
         val now = wall.nowEpochMs()
         // Not cancelled between the two (the screen may close): what was broadcast is always in the history.
         return withContext(NonCancellable) {
             // False also while the area still counts a peer whose link was just lost: nothing is kept, the caller is told.
-            if (!source.broadcast(LiveOutgoing(id, body, reply))) return@withContext LiveSendResult.OutOfArea
+            if (!source.broadcast(LiveOutgoing(id, body, reply))) return@withContext SendResult.OutOfArea
             val own = NewLiveEntry(id, null, null, LiveKind.TEXT, body, reply, atMs = now, receivedAtMs = null)
             live.insert(own, seenAtMs = now)
-            LiveSendResult.Sent
+            SendResult.Committed
         }
     }
 
@@ -152,7 +184,6 @@ internal class DefaultLiveRepository(
 
     private suspend fun receive(packet: LiveEvent.Received) {
         if (packet.sender.fingerprint.size != FINGERPRINT_SIZE) return
-        val sender = packet.sender.forDisplay()
         when (packet) {
             is LiveEvent.Message -> {
                 if (packet.messageId.size != MESSAGE_ID_SIZE || LiveText.normalize(packet.text) == null) return
@@ -161,19 +192,21 @@ internal class DefaultLiveRepository(
                 live.insert(
                     NewLiveEntry(
                         messageId = packet.messageId,
-                        sender = sender.fingerprint,
-                        senderName = sender.nickname,
+                        sender = packet.sender.fingerprint,
+                        senderName = Nickname.shown(packet.sender.nickname),
                         kind = LiveKind.TEXT,
                         body = text,
                         replyTo = packet.replyTo?.takeIf { it.size == MESSAGE_ID_SIZE },
                         // §6.3: min(sent_at, received_at); a clock ahead of ours does not push it to the bottom.
                         atMs = minOf(packet.sentAtMs, now),
                         receivedAtMs = now,
+                        avatarSeed = packet.sender.avatarSeed,
+                        sentAtMs = packet.sentAtMs,
                     ),
                     seenAtMs = now,
                 )
             }
-            is LiveEvent.Joined -> insertSystem(LiveKind.JOINED, sender)
+            is LiveEvent.Joined -> insertSystem(LiveKind.JOINED, packet.sender)
         }
     }
 
@@ -183,20 +216,17 @@ internal class DefaultLiveRepository(
             NewLiveEntry(
                 messageId = random.next(MESSAGE_ID_SIZE),
                 sender = sender?.fingerprint,
-                senderName = sender?.nickname,
+                senderName = sender?.nickname?.let(Nickname::shown),
                 kind = LiveKind.SYSTEM,
                 body = body,
                 replyTo = null,
                 atMs = now,
                 receivedAtMs = now,
+                avatarSeed = sender?.avatarSeed,
             ),
             seenAtMs = now,
         )
     }
-
-    /** The announced nickname made safe to show; one with nothing visible left reads as the suffix ("B71C"). */
-    private fun LiveSender.forDisplay(): LiveSender =
-        LiveSender(fingerprint, Nickname.shown(nickname) ?: fingerprint.toHex().take(4).uppercase())
 
     private companion object {
         const val MESSAGE_ID_SIZE = 16
@@ -211,7 +241,7 @@ internal class DefaultLiveRepository(
 internal fun LiveEntries.toDomain(): LiveEntry? {
     val key = MessageKey(message_id.toHex())
     val at = Instant.fromEpochMilliseconds(sort_key)
-    val author = sender?.let { authorOf(it, sender_name.orEmpty()) }
+    val author = sender?.let { authorOf(it, sender_name) }
     return when (kind) {
         LiveKind.TEXT -> LiveEntry.Message(key, at, author, body, reply_to?.let { MessageKey(it.toHex()) })
         LiveKind.SYSTEM -> when (body) {
@@ -223,13 +253,17 @@ internal fun LiveEntries.toDomain(): LiveEntry? {
     }
 }
 
-/** PeerKey = the fingerprint in hex; colour = fingerprint[0] mod 8 (C1); suffix = its first 4 hex digits, upper case. */
-private fun authorOf(fingerprint: ByteArray, nickname: String): LiveAuthor {
+/**
+ * PeerKey = the fingerprint in hex; colour = fingerprint[0] mod 8 (C1); suffix = its first 4 hex digits, upper case, also
+ * the name of an author without one.
+ */
+private fun authorOf(fingerprint: ByteArray, nickname: String?): LiveAuthor {
     val hex = fingerprint.toHex()
+    val suffix = hex.take(4).uppercase()
     return LiveAuthor(
         peer = PeerKey(hex),
-        nickname = nickname,
+        nickname = nickname ?: suffix,
         colorIndex = (fingerprint[0].toInt() and 0xFF) % 8,
-        fingerprintSuffix = hex.take(4).uppercase(),
+        fingerprintSuffix = suffix,
     )
 }
