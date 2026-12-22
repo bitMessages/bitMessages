@@ -53,33 +53,3 @@ interface PeerRepository {
     /** One entry for each of [ids]. */
     fun peers(ids: Set<PeerId>): Flow<Map<PeerId, Peer>>
 }
-
-/** A nickname that ends like a code ("Alex #3F2A") would look like somebody else's name (ADR-055 §2). */
-object NicknameTail {
-    private val TAIL = Regex("(\\s*[#\uFF03][0-9A-Fa-f]{4})+\\s*$")
-
-    /**
-     * [nickname] without such tails; null when nothing is left. The tail is looked for in what a reader sees, so an
-     * invisible character in it or after it does not hide it. A nickname without a tail stays as typed.
-     */
-    fun cut(nickname: String): String? {
-        val seen = ArrayList<Int>(nickname.length)
-        val visible = StringBuilder(nickname.length)
-        var i = 0
-        while (i < nickname.length) {
-            val size = if (nickname[i].isHighSurrogate() && i + 1 < nickname.length && nickname[i + 1].isLowSurrogate()) 2 else 1
-            if (!InvisibleText.contains(nickname.codePointAt(i, size))) {
-                for (k in i until i + size) {
-                    visible.append(nickname[k])
-                    seen += k
-                }
-            }
-            i += size
-        }
-        val tail = TAIL.find(visible) ?: return nickname.trim().ifEmpty { null }
-        return nickname.substring(0, seen[tail.range.first]).trim().ifEmpty { null }
-    }
-
-    private fun String.codePointAt(index: Int, size: Int): Int =
-        if (size == 1) this[index].code else 0x10000 + ((this[index].code - 0xD800) shl 10) + (this[index + 1].code - 0xDC00)
-}
