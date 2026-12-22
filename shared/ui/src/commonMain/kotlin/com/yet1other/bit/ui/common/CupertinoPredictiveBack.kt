@@ -109,13 +109,24 @@ private class CupertinoStackAnimator(
                 onDispose { onPushEnded(progress) }
             }
         }
+        // A page that is still coming back when it has to leave goes on from its place under the other one.
+        val place = remember { PagePlace() }
+        val start = remember(transition) { place.under }
         return if (direction.isFront) {
-            Modifier.topPage(reduceMotion) { progress.value }
+            place.under = 0f
+            if (start > 0f) {
+                Modifier.pageUnder(reduceMotion) { 1f - start * (1f - progress.value) }.topPage(reduceMotion) { progress.value }
+            } else {
+                Modifier.topPage(reduceMotion) { progress.value }
+            }
         } else {
-            Modifier.pageUnder(reduceMotion) { progress.value }
+            Modifier.pageUnder(reduceMotion) { progress.value.also { place.under = 1f - it } }
         }
     }
 }
+
+/** [under]: how far the page is under another one, 1 = covered. Written where it is drawn. */
+private class PagePlace(var under: Float = 0f)
 
 /** [start]: where the page is when the gesture takes it, not 0 during a push. The finger moves it on from there. */
 private class CupertinoPredictiveBackAnimatable(

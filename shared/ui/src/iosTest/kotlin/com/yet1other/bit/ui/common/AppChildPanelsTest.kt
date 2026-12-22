@@ -257,6 +257,30 @@ class AppChildPanelsTest {
         assertEquals(0f, x("list"))
     }
 
+    /** The page between is still coming back when it has to leave: it goes on from where it is. */
+    @Test
+    fun aQuickSecondBackFromTwoLevelsDeepHasNoJump() = runPanels {
+        open()
+        frames(60)
+        openSecondLevel()
+        frames(60)
+        back.back()
+        frames(6)
+        val before = pixel(2)
+        assertTrue(before.red < 0.95f, "the page is back already: $before")
+        back.back()
+        frames(1)
+        val after = pixel(2)
+        assertTrue(after.red - before.red < 0.08f, "the dim jumps from $before to $after")
+        repeat(35) {
+            assertEquals(1, count("list"))
+            frames(1)
+        }
+        assertEquals(2, closes)
+        assertEquals(0f, x("list"))
+        assertEquals(Color.White, pixel(10))
+    }
+
     @Test
     fun twoQuickBacksDuringThePushOfTheSecondLevelCloseBothPages() = runPanels {
         open()
