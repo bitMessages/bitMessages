@@ -71,8 +71,9 @@ SELECT chat_id FROM chat WHERE peer_id = ?;
 chatById:
 SELECT chat_id, peer_id FROM chat WHERE chat_id = ? AND kind = 'PRIVATE';
 
+-- At least 1: a message may carry the time 0 of a wrong clock, and 0 means that nothing happened yet (insertOpenedChat).
 touchChat:
-UPDATE chat SET last_activity = max(last_activity, ?) WHERE chat_id = ?;
+UPDATE chat SET last_activity = max(last_activity, 1, ?) WHERE chat_id = ?;
 
 setUserWrote:
 UPDATE chat SET user_wrote = 1 WHERE chat_id = ? AND kind = 'PRIVATE' AND user_wrote = 0;
@@ -129,7 +130,7 @@ SELECT chat_id FROM chat WHERE kind = 'LIVE';
 
 -- The Home rows: every private chat with its newest message (by the display order of §6.3) and its C2 flags; archived
 -- chats too, for the Archived page and search. The Live area has its own row on Home (C2), not a chat row.
--- A chat that was only opened is left out until it has a message. That one may carry the time 0 of a wrong clock.
+-- A chat that was only opened is left out (last_activity 0, insertOpenedChat).
 chatSummaries:
 SELECT c.chat_id, c.peer_id, c.last_activity, c.pinned, c.archived, c.muted, c.unread,
        m.body AS last_body, m.sender IS NULL AS last_mine, m.status AS last_status, m.sort_key AS last_at
@@ -137,7 +138,7 @@ FROM chat c
 LEFT JOIN private_message m ON m.message_id = (
     SELECT message_id FROM private_message WHERE chat_id = c.chat_id ORDER BY sort_key DESC, sender_seq DESC, message_id DESC LIMIT 1
 )
-WHERE c.kind = 'PRIVATE' AND (c.last_activity > 0 OR m.message_id IS NOT NULL)
+WHERE c.kind = 'PRIVATE' AND c.last_activity > 0
 ORDER BY c.last_activity DESC, c.chat_id DESC;
 
 -- The newest message from the chat's peer, in display order: the read mark once the chat is on screen.

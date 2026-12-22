@@ -390,6 +390,10 @@ class LiveChatTest {
         val chat = checkNotNull(chats.privateChat(peerId(alex)))
         daos.messages.insertIncoming(NewIncoming(id(9), chat.value, alex.copyOf(8), 1, sentAtMs = 0, receivedAtMs = now, body = "hi", hops = 0)) { 0 }
         assertEquals(listOf(chat), chats.chats().first().map { it.id })
+
+        daos.messages.deleteOnThisPhone(listOf(id(9)), now)
+        assertEquals(emptyList(), chats.messages(chat).first())
+        assertEquals(listOf(chat), chats.chats().first().map { it.id }, "it does not vanish with its only message")
     }
 
     /** One transaction each and one row per peer, whichever comes first. */
