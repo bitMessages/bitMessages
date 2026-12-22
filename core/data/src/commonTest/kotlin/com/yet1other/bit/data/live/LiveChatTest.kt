@@ -6,6 +6,7 @@ import app.cash.turbine.test
 import com.yet1other.bit.testing.MemorySecretStore
 import com.yet1other.bit.database.message.NewIncoming
 import com.yet1other.bit.database.chat.ProvenPeer
+import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.data.peer.toDomain
@@ -55,6 +56,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -94,6 +96,8 @@ class LiveChatTest {
         val live: ChatId,
         private val driver: SqlDriver,
         val self: ByteArray,
+        /** False: the keystore does not answer, as before the first unlock. */
+        val keysReadable: MutableStateFlow<Boolean>,
     ) {
         /** pinned + archived + muted + unread of the Live row itself: the Chats list would hide a wrong one. */
         fun flags(): Long? = driver.executeQuery(
@@ -123,13 +127,17 @@ class LiveChatTest {
         val wall = WallClock { now }
         val area = DefaultLiveAreaRepository(daos.live, source, LiveRetention(daos.live, daos.settings), wall, random, dispatchers)
         try {
-            val vault = DefaultKeyVault(MemorySecretStore())
+            val stored = DefaultKeyVault(MemorySecretStore())
+            val keysReadable = MutableStateFlow(true)
+            val vault = object : KeyVault by stored {
+                override suspend fun identity() = if (keysReadable.value) stored.identity() else KeyVaultResult.Unavailable
+            }
             val self = (vault.createIdentity() as KeyVaultResult.Present).value.peerId
             val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
             val chats = DefaultChatRepository(daos.chats, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, vault, wall)
             area.start()
             runCurrent()
-            val fixture = Fixture(this, source, daos, area, chats, area.chat(), driver, self)
+            val fixture = Fixture(this, source, daos, area, chats, area.chat(), driver, self, keysReadable)
             if (inArea > 0) fixture.receive(LiveEvent.AreaChanged(inArea))
             fixture.block()
         } finally {
@@ -442,6 +450,17 @@ class LiveChatTest {
     fun thereIsNoPrivateChatWithYourself() = live {
         assertNull(chats.privateChat(peerId(self)))
         assertNull(daos.peers.peer(self).first())
+    }
+
+    /** Without the keys this phone cannot tell whether the peer is itself. */
+    @Test
+    fun thereIsNoPrivateChatWhileTheKeysCannotBeRead() = live {
+        keysReadable.value = false
+        assertNull(chats.privateChat(peerId(alex)))
+        assertNull(daos.peers.peer(alex.copyOf(8)).first(), "nothing was made")
+
+        keysReadable.value = true
+        assertNotNull(chats.privateChat(peerId(alex)))
     }
 
     @Test
