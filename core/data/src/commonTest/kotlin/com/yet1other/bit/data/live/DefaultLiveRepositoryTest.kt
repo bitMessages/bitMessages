@@ -302,17 +302,21 @@ class DefaultLiveRepositoryTest {
     @Test
     fun receivedTextAndNicknamesAreMadeSafeToShow() = live { repository ->
         area(1)
-        val spoof = LiveSender(alex.fingerprint, "Alex\u202E\u0007")
+        val spoof = LiveSender(alex.fingerprint, "Al\u200Bex\u202E\u0007 \uFF033F2A")
         receive(LiveEvent.Message(spoof, id(1), "  hi\u202Ethere\u0000 ", null, now))
         receive(LiveEvent.Message(alex, id(2), " \t\n ", null, now))
         receive(LiveEvent.Joined(LiveSender(alex.fingerprint, "\u202E")))
+
+        receive(LiveEvent.Message(LiveSender(alex.fingerprint, "C#"), id(3), "\uFF23\uFF03 #3F2A", null, now))
 
         val entries = repository.entries().first()
         val message = assertIs<LiveEntry.Message>(entries[0])
         assertEquals("hithere", message.text)
         assertEquals("Alex", message.author?.nickname)
         assertEquals("B7B7", assertIs<LiveEntry.Joined>(entries[1]).author.nickname, "nothing visible: the suffix")
-        assertEquals(2, entries.size, "whitespace-only text is dropped")
+        val third = assertIs<LiveEntry.Message>(entries[2])
+        assertEquals("C" to "\uFF23\uFF03 #3F2A", third.author?.nickname to third.text, "the rules of a name are not those of a text")
+        assertEquals(3, entries.size, "whitespace-only text is dropped")
     }
 
     @Test

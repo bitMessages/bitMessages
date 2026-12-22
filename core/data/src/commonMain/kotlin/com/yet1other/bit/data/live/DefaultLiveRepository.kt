@@ -6,6 +6,7 @@ import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.text.DisplayText
+import com.yet1other.bit.domain.identity.Nickname
 import com.yet1other.bit.database.LiveEntries
 import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.live.LiveKind
@@ -195,7 +196,7 @@ internal class DefaultLiveRepository(
 
     /** The announced nickname made safe to show; one with nothing visible left reads as the suffix ("B71C"). */
     private fun LiveSender.forDisplay(): LiveSender =
-        LiveSender(fingerprint, DisplayText.nickname(nickname) ?: fingerprint.toHex().take(4).uppercase())
+        LiveSender(fingerprint, Nickname.shown(nickname) ?: fingerprint.toHex().take(4).uppercase())
 
     private companion object {
         const val MESSAGE_ID_SIZE = 16
