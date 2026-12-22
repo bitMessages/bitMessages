@@ -77,7 +77,7 @@ class ChatComponentTest {
     private val at = Instant.parse("2026-11-27T14:03:00Z")
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
-        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(
+        override fun chat(id: ChatId): Flow<ChatHeader?> = headerLate ?: MutableStateFlow(
             if (savedChat) ChatHeader(id, ChatKind.Saved, nearby = false) else ChatHeader(id, ChatKind.Private("3F2A"), nearby = true),
         )
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = MutableStateFlow(
@@ -139,6 +139,9 @@ class ChatComponentTest {
 
     /** The chat is Saved messages; a test sets it before [chat]. */
     private var savedChat = false
+
+    /** The header's flow when a test loads it later than the messages. */
+    private var headerLate: MutableStateFlow<ChatHeader?>? = null
 
     /** Your reactions on "b"; a test sets it before [chat]. */
     private var mineOnB = listOf("👍")
@@ -866,12 +869,40 @@ class ChatComponentTest {
     }
 
     @Test
+    fun untilTheHeaderIsLoadedNothingOfAPrivateChatIsOffered() {
+        val header = MutableStateFlow<ChatHeader?>(null)
+        headerLate = header
+        val chat = chat()
+        assertNull(chat.model.value.kind)
+
+        chat.onTitleClicked()
+        chat.onMoreClicked()
+        chat.onMessageClicked(MessageKey("b"))
+        chat.onMessageSwiped(MessageKey("b"))
+        chat.onReactionClicked(MessageKey("b"), "👍")
+        chat.onMoreReactionsClicked(MessageKey("b"))
+
+        assertEquals(emptyList(), outputs)
+        assertNull(chat.menuSlot.value.child)
+        assertNull(chat.sheetSlot.value.child)
+        assertNull(chat.model.value.composer.reply)
+        assertEquals(emptyList(), reacted)
+        chat.onMessageLongPressed(MessageKey("b"))
+        chat.onSelectionActionClicked(ChatComponent.SelectionAction.Delete)
+        assertFalse(chat.deleteDialog().model.value.forEveryoneOffered, "it may be Saved messages")
+
+        header.value = ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true)
+        chat.onTitleClicked()
+        assertEquals(listOf<ChatComponent.Output>(ChatComponent.Output.OpenProfile(ChatId(1))), outputs)
+    }
+
+    @Test
     fun savedMessagesHasNoProfileReactionsOrReplyAndDeletesOnThisPhoneOnly() {
         savedChat = true
         val chat = chat()
 
         val model = chat.model.value
-        assertTrue(model.saved)
+        assertEquals(ChatKind.Saved, model.kind)
         assertTrue(model.composer.note, "Note to yourself")
         assertFalse(model.canReply)
         assertEquals(ChatComponent.SystemEvent.OnlyOnThisPhone, (model.items.first() as ChatComponent.Item.System).event)

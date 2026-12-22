@@ -1,5 +1,6 @@
 package com.yet1other.bit.ui.screens.chat
 
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.resources.saved_empty_body
 import com.yet1other.bit.resources.saved_title
 import com.yet1other.bit.resources.ic_bookmark
@@ -233,7 +234,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                 reach = model.reach,
                                 typing = model.typing,
                                 transport = model.transport,
-                                saved = model.saved,
+                                saved = model.kind == ChatKind.Saved,
                                 showBack = showBack,
                                 onBackClick = component::onBackClicked,
                                 onTitleClick = component::onTitleClicked,
@@ -309,7 +310,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                     ChatEmpty(
                         peerName = peerName,
                         nearby = model.reach == Reach.Nearby,
-                        saved = model.saved,
+                        saved = model.kind == ChatKind.Saved,
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
                     )
                 }

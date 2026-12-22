@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
@@ -157,12 +158,14 @@ interface ChatComponent {
 
     data class Model(
         /**
+         * What kind of chat this is; null until its header is loaded, and then nothing that depends on it is offered.
+         *
          * Saved messages (C16, ADR-052): notes and forwarded copies on this phone only. The header reads
          * "Saved messages · Only on this phone" with no reach, typing, transport or profile; messages have no
          * status, reactions or reply; the composer says "Note to yourself"; the list opens with "Only on this phone.
          * Nothing here is sent."
          */
-        val saved: Boolean = false,
+        val kind: ChatKind?,
         val peer: Peer,
         val reach: Reach,
         /** The peer is typing now: "typing…" takes the reach text's place in the header. */

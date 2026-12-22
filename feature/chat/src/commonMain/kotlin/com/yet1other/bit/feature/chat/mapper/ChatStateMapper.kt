@@ -40,6 +40,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
     val code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty()
     val nearby = header?.nearby == true
     return Model(
+        kind = header?.kind,
         peer = Peer(
             name = PeerName(nickname = null, code = code),
             initial = initialOf(code),
@@ -78,7 +79,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
 private fun ChatStore.State.savedModel(zone: TimeZone, now: Instant): Model {
     val items = itemsOf(messages, selection, search?.current ?: original, zone, now.toLocalDateTime(zone).date, saved = true)
     return Model(
-        saved = true,
+        kind = ChatKind.Saved,
         peer = Peer(name = PeerName(nickname = null, code = ""), initial = "", colorIndex = null, verified = false,
             favorite = false, muted = false),
         reach = Reach.OutOfRange(lastSeen = null),
