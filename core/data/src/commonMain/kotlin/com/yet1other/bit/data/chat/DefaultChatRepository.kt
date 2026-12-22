@@ -12,7 +12,9 @@ import com.yet1other.bit.database.MessagesOfChat
 import com.yet1other.bit.database.ReactionsOfChat
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.message.MessageDao
+import com.yet1other.bit.database.message.MediaState
 import com.yet1other.bit.database.message.MessageStatus
+import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
@@ -27,15 +29,19 @@ import com.yet1other.bit.domain.chat.LastMessage
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
+import com.yet1other.bit.domain.chat.MessageVoice
 import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult as DomainSetReactionsResult
+import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.SendTextResult
+import com.yet1other.bit.messaging.SendVoiceResult
 import com.yet1other.bit.messaging.SetReactionsResult
+import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
@@ -46,6 +52,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 /**
@@ -200,6 +207,24 @@ internal class DefaultChatRepository(
         }
     }
 
+    /** Private chats only: Saved messages keeps notes as text, and the Live area takes no voice (ADR-044 §12). */
+    override suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey?): SendResult {
+        if (saved.isSaved(chat) || live.isLive(chat)) return SendResult.NotAllowed
+        val note = VoiceNote(voice.content, voice.durationMs, voice.waveform)
+        return when (messaging.sendVoice(chat.value, note, replyTo?.toMessageId())) {
+            is SendVoiceResult.Committed -> SendResult.Committed
+            SendVoiceResult.Invalid -> SendResult.Invalid
+            SendVoiceResult.NoSuchChat -> SendResult.NoSuchChat
+        }
+    }
+
+    override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? {
+        if (saved.isSaved(chat) || live.isLive(chat)) return null
+        val id = key.toMessageId()?.toBytes() ?: return null
+        if (messages.details(chat.value, id) == null) return null
+        return messages.mediaArrived(id)
+    }
+
     /** Only the Live area keeps such messages: a private one waits in the Outbox, a note is never sent. */
     override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult =
         if (live.isLive(chat)) live.sendAgain(key) else SendResult.NotAllowed
@@ -252,6 +277,24 @@ internal fun MessagesOfChat.toDomain(showRead: Boolean = true): ChatMessage {
         replyTo = reply_to?.let { id ->
             QuotedMessage(MessageKey(id.toHex()), text = reply_body, mine = reply_mine.takeIf { reply_body != null })
         },
+        voice = voice(),
+    )
+}
+
+/** Audio only: a picture in parts (later) has no length. */
+private fun MessagesOfChat.voice(): MessageVoice? {
+    val duration = media_duration_ms ?: return null
+    val parts = media_parts ?: return null
+    return MessageVoice(
+        duration = duration.milliseconds,
+        waveform = media_waveform?.map { it.toInt() and 0xFF }.orEmpty(),
+        state = when (media_state) {
+            MediaState.COMPLETE -> VoiceState.Complete
+            MediaState.BROKEN -> VoiceState.Broken
+            else -> VoiceState.Receiving
+        },
+        partsHere = media_arrived.toInt(),
+        parts = parts.toInt(),
     )
 }
 

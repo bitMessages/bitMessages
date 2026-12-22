@@ -50,6 +50,7 @@ class ChatRepositoryPrivacyTest {
     private val myReadMessage = MessagesOfChat(
         message_id = ByteArray(16) { 1 }, mine = true, body = "hi", status = MessageStatus.READ, sort_key = 1,
         sent_at = 1, delivered_at = 2, reply_to = null, reply_body = null, reply_mine = false,
+        media_mime = null, media_parts = null, media_state = null, media_duration_ms = null, media_waveform = null, media_arrived = 0,
     )
 
     private val repository = DefaultChatRepository(
