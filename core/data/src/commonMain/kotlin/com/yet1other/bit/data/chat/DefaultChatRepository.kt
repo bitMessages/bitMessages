@@ -2,7 +2,7 @@ package com.yet1other.bit.data.chat
 
 import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
-import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
+import com.yet1other.bit.data.saved.SavedChat
 import com.yet1other.bit.database.ChatById
 import com.yet1other.bit.database.ChatSummaries
 import com.yet1other.bit.database.MessagesOfChat
@@ -49,7 +49,7 @@ internal class DefaultChatRepository(
     private val messages: MessageDao,
     private val messaging: Messaging,
     private val settings: SettingsRepository,
-    private val saved: DefaultSavedMessagesRepository,
+    private val saved: SavedChat,
 ) : ChatRepository {
 
     override fun chats(): Flow<List<ChatSummary>> =
