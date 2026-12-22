@@ -6,6 +6,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.PredictiveBackGestureOverlay
 import com.arkivanov.essenty.lifecycle.ApplicationLifecycle
 import com.yet1other.bit.permissions.nativeBluetoothAccess
+import com.yet1other.bit.permissions.nativeNotificationAccess
 import com.yet1other.bit.transport.ble.appleBleRadio
 import com.yet1other.bit.ui.screens.root.launch.LaunchContent
 import platform.Foundation.NSCoder
@@ -18,8 +19,13 @@ import platform.UIKit.UIViewController
 class IosApp {
     private val lifecycle = ApplicationLifecycle()
 
-    // The radio and Bluetooth access are made only if the database can be opened (package A).
-    private val appRoot = AppRoot(lifecycle, radio = { appleBleRadio() }, bluetooth = { nativeBluetoothAccess(lifecycle) })
+    // The radio and the permission controllers are made only if the database can be opened (package A).
+    private val appRoot = AppRoot(
+        lifecycle = lifecycle,
+        radio = { appleBleRadio() },
+        bluetooth = { nativeBluetoothAccess(lifecycle) },
+        notifications = { nativeNotificationAccess(lifecycle) },
+    )
 
     /** `application(_:didFinishLaunchingWithOptions:)` */
     fun start() = appRoot.start()

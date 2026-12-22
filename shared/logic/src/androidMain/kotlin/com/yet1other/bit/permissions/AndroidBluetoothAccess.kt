@@ -1,10 +1,8 @@
 package com.yet1other.bit.permissions
 
-import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.os.Build
-import android.os.Bundle
 import com.yet1other.bit.domain.device.BluetoothAccess
 import dev.brewkits.grant.AppGrant
 import dev.brewkits.grant.GrantFactory
@@ -47,13 +45,3 @@ private fun carryOverAsked(context: Context, store: GrantStore) {
 
 private const val OLD_PREFS = "bluetooth_access"
 private const val OLD_ASKED = "asked"
-
-private class OnResumed(private val block: () -> Unit) : Application.ActivityLifecycleCallbacks {
-    override fun onActivityResumed(activity: Activity) = block()
-    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
-    override fun onActivityStarted(activity: Activity) = Unit
-    override fun onActivityPaused(activity: Activity) = Unit
-    override fun onActivityStopped(activity: Activity) = Unit
-    override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
-    override fun onActivityDestroyed(activity: Activity) = Unit
-}

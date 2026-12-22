@@ -6,6 +6,7 @@ import android.content.Intent
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.permissions.androidBluetoothAccess
+import com.yet1other.bit.permissions.androidNotificationAccess
 
 /** Owns the app graph for the process; the activity's `LaunchComponent` takes the root factory from it. */
 class BitMessageApplication : Application() {
@@ -20,6 +21,7 @@ class BitMessageApplication : Application() {
         startAndroidApp(
             context = this,
             bluetooth = { bluetooth },
+            notifications = { androidNotificationAccess(this) },
             radioState = meshService.radioState,
             stopMeshService = meshService::stopForWipe,
             restartApp = ::restart,
