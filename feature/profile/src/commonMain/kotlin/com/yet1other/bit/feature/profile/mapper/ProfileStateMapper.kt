@@ -1,5 +1,6 @@
 package com.yet1other.bit.feature.profile.mapper
 
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.profile.ProfileComponent.ActionButton
 import com.yet1other.bit.feature.profile.ProfileComponent.ProfileAction
@@ -12,7 +13,7 @@ import com.yet1other.bit.feature.profile.store.ProfileStore
  * trust level is Unknown, and Message is the only action (enabled once the chat has loaded).
  */
 internal fun ProfileStore.State.toModel(): ProfileComponent.Model {
-    val code = header?.peerCode.orEmpty()
+    val code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty()
     return ProfileComponent.Model(
         peer = ProfileComponent.Peer(
             nickname = null,

@@ -4,6 +4,7 @@ import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
@@ -31,7 +32,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileStoreTest {
 
-    private val header = MutableStateFlow<ChatHeader?>(ChatHeader(ChatId(1), "7C41", nearby = true))
+    private val header = MutableStateFlow<ChatHeader?>(ChatHeader(ChatId(1), ChatKind.Private("7C41"), nearby = true))
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
         override fun chat(id: ChatId): Flow<ChatHeader?> = header
@@ -75,7 +76,7 @@ class ProfileStoreTest {
 
     @Test
     fun itFollowsTheReach() {
-        header.value = ChatHeader(ChatId(1), "7C41", nearby = false)
+        header.value = ChatHeader(ChatId(1), ChatKind.Private("7C41"), nearby = false)
 
         assertEquals(ProfileComponent.Reach.OutOfRange(lastSeen = null), store.state.toModel().reach)
     }

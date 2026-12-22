@@ -7,6 +7,7 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
@@ -72,7 +73,7 @@ class ForwardComponentTest {
 
     private val chats = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = summaries
-        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, "3F2A", nearby = true))
+        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, ChatKind.Private("3F2A"), nearby = true))
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = messages
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
             sent += chat to text

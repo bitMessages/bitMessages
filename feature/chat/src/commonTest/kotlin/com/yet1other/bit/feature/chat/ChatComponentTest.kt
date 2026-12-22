@@ -14,6 +14,7 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
@@ -77,7 +78,7 @@ class ChatComponentTest {
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
         override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(
-            if (savedChat) ChatHeader(id, "", nearby = false, saved = true) else ChatHeader(id, "3F2A", nearby = true),
+            if (savedChat) ChatHeader(id, ChatKind.Saved, nearby = false) else ChatHeader(id, ChatKind.Private("3F2A"), nearby = true),
         )
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = MutableStateFlow(
             listOf(

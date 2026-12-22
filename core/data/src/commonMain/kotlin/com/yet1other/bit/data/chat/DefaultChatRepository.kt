@@ -12,6 +12,7 @@ import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
@@ -192,7 +193,7 @@ internal fun ChatById.toDomain(nearby: Set<PeerId>, typing: Set<PeerId> = emptyS
     // M2: a peer is nearby (reachable) when its session is Established over a Ready link (ADR-029).
     return ChatHeader(
         ChatId(chat_id),
-        peer?.shortCode().orEmpty(),
+        ChatKind.Private(peer?.shortCode().orEmpty()),
         nearby = peer != null && peer in nearby,
         typing = peer != null && peer in typing,
     )

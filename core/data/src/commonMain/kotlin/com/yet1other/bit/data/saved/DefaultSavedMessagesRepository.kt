@@ -11,6 +11,7 @@ import com.yet1other.bit.database.saved.SavedDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
@@ -75,7 +76,7 @@ internal class DefaultSavedMessagesRepository(
 
     override suspend fun isSaved(chat: ChatId): Boolean = saved.isSavedChat(chat.value)
 
-    override fun header(chat: ChatId): ChatHeader = ChatHeader(chat, peerCode = "", nearby = false, saved = true)
+    override fun header(chat: ChatId): ChatHeader = ChatHeader(chat, ChatKind.Saved, nearby = false)
 
     override fun messages(): Flow<List<ChatMessage>> = saved.messages().map { rows -> rows.map { it.toDomain() } }
 

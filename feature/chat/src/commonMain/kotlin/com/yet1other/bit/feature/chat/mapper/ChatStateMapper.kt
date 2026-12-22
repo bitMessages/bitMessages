@@ -1,5 +1,6 @@
 package com.yet1other.bit.feature.chat.mapper
 
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageKey
@@ -35,8 +36,8 @@ import kotlin.time.Instant
  * Queued to Delivered, and the draft. [now] names the days (Today, Yesterday, a date).
  */
 internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
-    if (header?.saved == true) return savedModel(zone, now)
-    val code = header?.peerCode.orEmpty()
+    if (header?.kind == ChatKind.Saved) return savedModel(zone, now)
+    val code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty()
     val nearby = header?.nearby == true
     return Model(
         peer = Peer(

@@ -18,6 +18,7 @@ import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.feature.chat.ChatComponent.Dialog
@@ -167,7 +168,7 @@ internal class DefaultChatComponent(
     private fun selecting(): Boolean = store.state.selection.isNotEmpty()
 
     /** Saved messages (C16): no profile, reply, reactions or Delete for everyone. */
-    private fun saved(): Boolean = store.state.header?.saved == true
+    private fun saved(): Boolean = store.state.header?.kind == ChatKind.Saved
 
     private fun menu(config: MenuConfig, context: ComponentContext): Menu =
         when (config) {

@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.chat.mapper
 
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageKey
@@ -105,8 +106,8 @@ class ChatStateMapperTest {
 
     @Test
     fun theHeaderShowsThePeerTypingOnlyWhileNearby() {
-        val typing = state(header = ChatHeader(ChatId(1), "7C41", nearby = true, typing = true)).toModel(TimeZone.UTC, NOW)
-        val gone = state(header = ChatHeader(ChatId(1), "7C41", nearby = false, typing = true)).toModel(TimeZone.UTC, NOW)
+        val typing = state(header = ChatHeader(ChatId(1), ChatKind.Private("7C41"), nearby = true, typing = true)).toModel(TimeZone.UTC, NOW)
+        val gone = state(header = ChatHeader(ChatId(1), ChatKind.Private("7C41"), nearby = false, typing = true)).toModel(TimeZone.UTC, NOW)
 
         assertTrue(typing.typing)
         assertFalse(gone.typing)
@@ -115,8 +116,8 @@ class ChatStateMapperTest {
 
     @Test
     fun theHeaderShowsReachAndTheIdentityColour() {
-        val nearby = state(header = ChatHeader(ChatId(1), "7C41", nearby = true)).toModel(TimeZone.UTC, NOW)
-        val away = state(header = ChatHeader(ChatId(1), "7C41", nearby = false)).toModel(TimeZone.UTC, NOW)
+        val nearby = state(header = ChatHeader(ChatId(1), ChatKind.Private("7C41"), nearby = true)).toModel(TimeZone.UTC, NOW)
+        val away = state(header = ChatHeader(ChatId(1), ChatKind.Private("7C41"), nearby = false)).toModel(TimeZone.UTC, NOW)
 
         assertEquals(Reach.Nearby, nearby.reach)
         assertEquals(Transport.Bluetooth, nearby.transport)
@@ -250,7 +251,7 @@ class ChatStateMapperTest {
     }
 
     private fun state(
-        header: ChatHeader? = ChatHeader(ChatId(1), "3F2A", nearby = true),
+        header: ChatHeader? = ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true),
         messages: List<ChatMessage> = emptyList(),
         text: String = "",
     ) = ChatStore.State(header = header, messages = messages, text = text)
