@@ -276,7 +276,8 @@ interface ChatRepository {
     suspend fun markRead(chat: ChatId); suspend fun setTyping(chat: ChatId, typing: Boolean)
     suspend fun setPinned(chats: Set<ChatId>, on: Boolean)  // also setArchived, setMuted
 }
-sealed interface ChatKind { data class Private(val peerCode: String); data object Saved; data object Group }
+sealed interface ChatKind { val capabilities: ChatCapabilities  // what screens and menus ask (ADR-044)
+                            data class Private(val peerCode: String); data object Saved; data object Group }
 // Planned: sendAgain(message) with the Outbox screen (M4).
 interface PeerRepository { fun people(): Flow<PeopleSections>; fun peer(id: PeerId): Flow<PeerView?>
                            suspend fun setFavorite(id: PeerId, on: Boolean); suspend fun block(id: PeerId, on: Boolean) }

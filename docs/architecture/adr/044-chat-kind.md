@@ -25,6 +25,11 @@ repository had to try Saved messages first, a key of another chat was acted on t
 5. Such a call returns a sealed result. The store handles every case: silence where the user got what they asked for,
    a notice where nothing happened and the user cannot see why.
 
+6. `ChatKind.capabilities` says what a chat of a kind can do: reply, react, delete for everyone, delivery times, a profile,
+   and the actions of its row on Chats. Screens and menus ask it instead of the kind. A capability is declared with the code
+   that reads it, and has no default. The kind is still asked for how a chat looks. Saved messages takes no pin, archive or
+   mute (Ruslan, 2026-12-22): it has its own section on Chats.
+
 `Private.peerCode` stays until the peer entity (ADR-055) replaces it.
 
 ## Alternatives
@@ -36,5 +41,5 @@ repository had to try Saved messages first, a key of another chat was acted on t
 ## Consequences
 
 - One indexed read per message before a reaction or a delete.
-- A `when` over a result stops compiling when a case is added, which is the point. The readers of `ChatKind` ask for one
-  kind (`is Private`, `== Saved`) and are checked by hand when a kind is added.
+- A `when` over a result stops compiling when a case is added, which is the point. So does
+  `capabilities` when a kind is added. The readers that draw a kind (`is Private`, `== Saved`) are checked by hand.

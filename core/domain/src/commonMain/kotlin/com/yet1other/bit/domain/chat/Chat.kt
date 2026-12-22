@@ -47,6 +47,27 @@ data class LastMessage(
  * kind: whoever has no header yet holds null.
  */
 sealed interface ChatKind {
+    /**
+     * What a chat of this kind can do. A screen asks this, not the kind, so a kind gets a feature in one place. The
+     * kind itself is still asked for how a chat looks: its name, its icon, the lock.
+     */
+    val capabilities: ChatCapabilities
+        get() = when (this) {
+            is Private -> ChatCapabilities(
+                hasProfile = true, canReply = true, canReact = true, canDeleteForEveryone = true, hasDeliveryInfo = true,
+                canPin = true, canMute = true, canArchive = true, canDelete = true,
+            )
+            Saved -> ChatCapabilities(
+                hasProfile = false, canReply = false, canReact = false, canDeleteForEveryone = false, hasDeliveryInfo = false,
+                canPin = false, canMute = false, canArchive = false, canDelete = false,
+            )
+            // Only its row on Chats is there; the group chat (C4) sets the rest when it comes.
+            Group -> ChatCapabilities(
+                hasProfile = false, canReply = false, canReact = false, canDeleteForEveryone = false, hasDeliveryInfo = false,
+                canPin = true, canMute = true, canArchive = true, canDelete = true,
+            )
+        }
+
     /** With one peer, named by the code until the domain has a peer of its own (ADR-055). */
     data class Private(val peerCode: String) : ChatKind
 
@@ -59,6 +80,23 @@ sealed interface ChatKind {
     /** A group. Only the Chats row draws one so far; it gets an id when groups have storage (ADR-012). */
     data object Group : ChatKind
 }
+
+/** See [ChatKind.capabilities]. No defaults: a new one is decided for every kind. A flag comes with the code that reads it. */
+data class ChatCapabilities(
+    /** The title and the menu open the peer's profile (C7). */
+    val hasProfile: Boolean,
+    val canReply: Boolean,
+    val canReact: Boolean,
+    /** Offered for your own messages: there is somebody to delete them for. */
+    val canDeleteForEveryone: Boolean,
+    /** Info shows when a message was sent, delivered and read. */
+    val hasDeliveryInfo: Boolean,
+    /** The actions of its row on Chats (C2). */
+    val canPin: Boolean,
+    val canMute: Boolean,
+    val canArchive: Boolean,
+    val canDelete: Boolean,
+)
 
 /**
  * The C3 header. Reach is [nearby] (M3 adds "via N hops"). The lock is not here: it shows [kind], and every

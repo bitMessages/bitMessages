@@ -17,6 +17,7 @@ import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.domain.chat.ChatCapabilities
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
@@ -170,17 +171,19 @@ internal class DefaultChatComponent(
     /** Null until the header is loaded: what depends on the kind waits for it, so Saved never acts as a private chat. */
     private fun kind(): ChatKind? = store.state.header?.kind
 
-    /** Only a private chat has a profile, reply, reactions and Delete for everyone (Saved messages: C16). */
-    private fun isPrivate(): Boolean = kind() is ChatKind.Private
+    private fun can(what: (ChatCapabilities) -> Boolean): Boolean = kind()?.capabilities?.let(what) == true
+
+    /** For a restored menu: the header is not loaded yet then. */
+    private fun capabilities(saved: Boolean): ChatCapabilities = (if (saved) ChatKind.Saved else ChatKind.Private("")).capabilities
 
     private fun menu(config: MenuConfig, context: ComponentContext): Menu =
         when (config) {
             is MenuConfig.Message -> {
                 val key = MessageKey(config.key)
                 val bubble = MessageMenuComponent.Bubble(ChatComponent.Body.Text(config.text), config.time, config.mine)
-                Menu.Message(messageMenu(context, bubble, config.reactions.toSet(), config.saved) { onMessageMenuOutput(key, it) })
+                Menu.Message(messageMenu(context, bubble, config.reactions.toSet(), capabilities(config.saved)) { onMessageMenuOutput(key, it) })
             }
-            is MenuConfig.Chat -> Menu.Chat(chatMenu(context, config.saved, ::onChatMenuOutput))
+            is MenuConfig.Chat -> Menu.Chat(chatMenu(context, capabilities(config.saved).hasProfile, ::onChatMenuOutput))
         }
 
     private fun sheet(config: SheetConfig, context: ComponentContext): Sheet =
@@ -274,8 +277,7 @@ internal class DefaultChatComponent(
     private fun openDelete(keys: Collection<MessageKey>) {
         val messages = store.state.messages.filter { it.key in keys }
         if (messages.isEmpty()) return
-        // Saved messages were never sent: there is nobody to delete them for.
-        val forEveryone = isPrivate() && messages.all { it.mine }
+        val forEveryone = can { it.canDeleteForEveryone } && messages.all { it.mine }
         dialogNavigation.activate(DialogConfig.Delete(messages.map { it.key.value }, allMine = forEveryone))
     }
 
@@ -319,7 +321,7 @@ internal class DefaultChatComponent(
     override fun onBackClicked() = onOutput(Output.Back)
 
     override fun onTitleClicked() {
-        if (isPrivate()) onOutput(Output.OpenProfile(chat))
+        if (can { it.hasProfile }) onOutput(Output.OpenProfile(chat))
     }
 
     override fun onMoreClicked() {
@@ -350,7 +352,7 @@ internal class DefaultChatComponent(
     override fun onMessageLongPressed(key: MessageKey) = store.accept(ChatStore.Intent.ToggleSelection(key))
 
     override fun onMessageSwiped(key: MessageKey) {
-        if (!selecting() && isPrivate()) store.accept(ChatStore.Intent.StartReply(key))
+        if (!selecting() && can { it.canReply }) store.accept(ChatStore.Intent.StartReply(key))
     }
 
     /** [key] is the reply; its quote names the original. */
@@ -360,11 +362,11 @@ internal class DefaultChatComponent(
     }
 
     override fun onReactionClicked(key: MessageKey, emoji: String) {
-        if (isPrivate()) store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
+        if (can { it.canReact }) store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
     }
 
     override fun onMoreReactionsClicked(key: MessageKey) {
-        if (!selecting() && isPrivate()) sheetNavigation.activate(SheetConfig.Reactions(key.value))
+        if (!selecting() && can { it.canReact }) sheetNavigation.activate(SheetConfig.Reactions(key.value))
     }
 
     override fun onSendAgainClicked(key: MessageKey) = Unit
@@ -416,6 +418,10 @@ internal class DefaultChatComponent(
 
     override fun onSearchClosed() = store.accept(ChatStore.Intent.CloseSearch)
 
+    /**
+     * Saved with the app's state, so it names the kind and not what the kind can do: Essenty's Json rejects a field it
+     * does not know, and a restored menu follows the capabilities of the build that restores it.
+     */
     @Serializable
     private sealed interface MenuConfig {
         /** A snapshot of the pressed message, so the menu survives a config change as it was opened. */

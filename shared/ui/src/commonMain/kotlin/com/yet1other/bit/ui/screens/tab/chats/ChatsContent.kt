@@ -83,7 +83,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.ChatCapabilities
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
@@ -758,11 +758,11 @@ private fun HomeRow(
 ) {
     val selecting = model.selection != null
     val checked = model.selection?.ids?.contains(row.id) == true
-    // Saved messages is never selected, pinned or archived (C16).
-    val canSelect = !selecting && model.actions.isNotEmpty() && row.kind != ChatKind.Saved
+    val actions = model.actions.filter { row.kind.capabilities.allow(it) }
+    val canSelect = !selecting && actions.isNotEmpty()
     val pinLabel = ChatAction.Pin.label(pinned = row.pinned, muted = row.muted)
     val archiveLabel = ChatAction.Archive.label(pinned = row.pinned, muted = row.muted)
-    val actionLabels = ChatAction.entries.filter { it in model.actions }
+    val actionLabels = ChatAction.entries.filter { it in actions }
         .associateWith { it.label(pinned = row.pinned, muted = row.muted) }
     ChatRow(
         row = row,
@@ -780,17 +780,17 @@ private fun HomeRow(
         selectionMode = selecting,
         checked = checked,
         highlighted = row.id == selected,
-        swipeRight = if (ChatAction.Pin in model.actions && row.kind != ChatKind.Saved) {
+        swipeRight = if (ChatAction.Pin in actions) {
             SwipeAction(Res.drawable.ic_push_pin, pinLabel) { component.onChatAction(row.id, ChatAction.Pin) }
         } else {
             null
         },
-        swipeLeft = if (ChatAction.Archive in model.actions && row.kind != ChatKind.Saved) {
+        swipeLeft = if (ChatAction.Archive in actions) {
             SwipeAction(Res.drawable.ic_archive, archiveLabel) { component.onChatAction(row.id, ChatAction.Archive) }
         } else {
             null
         },
-        customActions = if (selecting || row.kind == ChatKind.Saved) {
+        customActions = if (selecting) {
             emptyList()
         } else {
             actionLabels.map { (action, label) ->
@@ -801,6 +801,13 @@ private fun HomeRow(
             }
         },
     )
+}
+
+private fun ChatCapabilities.allow(action: ChatAction): Boolean = when (action) {
+    ChatAction.Pin -> canPin
+    ChatAction.Mute -> canMute
+    ChatAction.Archive -> canArchive
+    ChatAction.Delete -> canDelete
 }
 
 private val ChatAction.icon: DrawableResource

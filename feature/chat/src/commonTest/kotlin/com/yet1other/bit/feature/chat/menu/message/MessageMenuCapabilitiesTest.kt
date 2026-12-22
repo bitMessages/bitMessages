@@ -1,0 +1,52 @@
+package com.yet1other.bit.feature.chat.menu.message
+
+import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.yet1other.bit.domain.chat.ChatCapabilities
+import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.chat.QuickReaction
+import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent.MessageAction
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class MessageMenuCapabilitiesTest {
+
+    private val everything = ChatKind.Private("3F2A").capabilities
+    private val outputs = mutableListOf<MessageMenuComponent.Output>()
+
+    private fun menu(can: ChatCapabilities) = DefaultMessageMenuComponent(
+        DefaultComponentContext(LifecycleRegistry()),
+        MessageMenuComponent.Bubble(ChatComponent.Body.Text("hi"), "14:03", mine = true),
+        mine = emptySet(),
+        can = can,
+        onOutput = outputs::add,
+    )
+
+    @Test
+    fun eachCapabilityTakesAwayItsOwnPartOnly() {
+        assertTrue(menu(everything).model.value.moreReactions)
+        assertEquals(MessageAction.entries, menu(everything).model.value.actions.sorted())
+
+        val noReply = menu(everything.copy(canReply = false)).model.value
+        assertEquals(MessageAction.entries - MessageAction.Reply, noReply.actions.sorted())
+        assertTrue(noReply.reactions.isNotEmpty())
+
+        val noInfo = menu(everything.copy(hasDeliveryInfo = false)).model.value
+        assertEquals(MessageAction.entries - MessageAction.Info, noInfo.actions.sorted())
+    }
+
+    @Test
+    fun withoutReactionsTheRowIsGoneAndAStrayTapDoesNothing() {
+        val menu = menu(everything.copy(canReact = false))
+
+        assertEquals(emptyList(), menu.model.value.reactions)
+        assertFalse(menu.model.value.moreReactions)
+        assertTrue(MessageAction.Reply in menu.model.value.actions)
+        menu.onReactionClicked(QuickReaction.entries.first())
+        menu.onMoreReactionsClicked()
+        assertEquals(emptyList(), outputs)
+    }
+}

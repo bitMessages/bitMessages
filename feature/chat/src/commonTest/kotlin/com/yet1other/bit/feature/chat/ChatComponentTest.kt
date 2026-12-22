@@ -81,7 +81,11 @@ class ChatComponentTest {
             if (savedChat) ChatHeader(id, ChatKind.Saved, nearby = false) else ChatHeader(id, ChatKind.Private("3F2A"), nearby = true),
         )
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = MutableStateFlow(
-            listOf(
+            // As the repository gives them: a note is yours and has no status.
+            if (savedChat) listOf(
+                ChatMessage(MessageKey("a"), "from the gate", mine = true, status = null, at = at, forwardedFrom = "3F2A"),
+                ChatMessage(MessageKey("b"), "a note", mine = true, status = null, at = at),
+            ) else listOf(
                 ChatMessage(MessageKey("a"), "Are you at the gate?", mine = false, status = null, at = at),
                 ChatMessage(
                     MessageKey("b"),
@@ -908,6 +912,7 @@ class ChatComponentTest {
         assertEquals(ChatComponent.SystemEvent.OnlyOnThisPhone, (model.items.first() as ChatComponent.Item.System).event)
         val messages = model.items.filterIsInstance<ChatComponent.Item.Message>()
         assertTrue(messages.all { it.mine && it.status == null && it.reactions == null }, "a note has no status or reactions")
+        assertEquals(listOf("3F2A", null), messages.map { it.forwardedFrom })
 
         chat.onTitleClicked()
         assertEquals(emptyList(), outputs, "Saved messages has no profile")
