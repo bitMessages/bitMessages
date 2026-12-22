@@ -146,6 +146,7 @@ internal class LiveFeed : LiveStream {
         peer = peer,
         fingerprint = Fingerprint.of(announce.noiseStaticKey, announce.signingKey).copyOf(Fingerprint.SHOWN_SIZE),
         nickname = announce.nickname,
+        avatarSeed = announce.avatarSeed,
     )
 
     companion object {

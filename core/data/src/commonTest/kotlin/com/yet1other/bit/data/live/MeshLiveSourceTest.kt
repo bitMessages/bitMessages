@@ -55,7 +55,7 @@ class MeshLiveSourceTest {
     private val stream = FakeLiveStream()
     private val source = MeshLiveSource(stream)
     private val dao = FakeLiveDao()
-    private val alex = MeshLiveSender(PeerId(7), ByteArray(16) { 0xB7.toByte() }, "Alex")
+    private val alex = MeshLiveSender(PeerId(7), ByteArray(16) { 0xB7.toByte() }, "Alex", avatarSeed = null)
 
     private fun id(n: Int) = ByteArray(16) { n.toByte() }
 
