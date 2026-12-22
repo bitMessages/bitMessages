@@ -54,6 +54,18 @@ class PeerDaoTest {
         assertEquals("Sasha" to 0xFFFFFFL, dao.shown())
     }
 
+    /** ADR-055 §4: an announce is the whole state of its sender. */
+    @Test
+    fun aNewerAnnounceWithoutASeedClearsTheStoredOne() = runTest {
+        val dao = dao()
+        chats().ensurePrivateChat(alex, nowMs = 1)
+        dao.setAnnounced(announced("Alex", 0x100501, sequence = 5))
+
+        assertTrue(dao.setAnnounced(announced("Alex", seed = null, sequence = 6)))
+
+        assertEquals("Alex" to null, dao.shown())
+    }
+
     @Test
     fun anAnnounceMakesNoRowAndTouchesNoOther() = runTest {
         val dao = dao()

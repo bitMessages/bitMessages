@@ -65,6 +65,19 @@ class DefaultPeerRepositoryTest {
     }
 
     @Test
+    fun aNewerAnnounceWithoutAnAvatarBringsTheDefaultBack() = runTest {
+        val daos = daos()
+        daos.chats.ensurePrivateChat(bytes(alex), nowMs = 7)
+        val repository = DefaultPeerRepository(daos.peers)
+        daos.peers.setAnnounced(AnnouncedPeer(bytes(alex), "Alex", 0x100501, sequence = 1))
+        assertEquals(Avatar.Emoji(5, 1), repository.peer(alex).first().avatar)
+
+        daos.peers.setAnnounced(AnnouncedPeer(bytes(alex), "Alex", avatarSeed = null, sequence = 2))
+
+        assertEquals(Avatar.Shape(0x22, 0x0F), repository.peer(alex).first().avatar)
+    }
+
+    @Test
     fun aPeerIsKnownOnceTheUserWrote() = runTest {
         val daos = daos()
         val chat = daos.chats.ensurePrivateChat(bytes(alex), nowMs = 7)
