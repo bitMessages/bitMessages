@@ -7,10 +7,12 @@ Older notes on schemas 6 to 8 are in `app.md`.
   `hops` and the status NOT_SENT. Nothing writes the Live columns yet: they are NULL = unknown, never 0 (0 hops is a real value).
 - 2026-12-22: `PeerDao` (Peer.sq; the table stays in Chat.sq) reads what the app shows of a peer. `setAnnounced` writes only over an older sequence, says
   whether it wrote, and makes no row. It does not compare the content: "only a change" (ADR-055 §7.1) is the writer's part.
-- 2026-12-22: `PeerMapper.kt` in core:data is the only place that converts the two `PeerId`s, resolves an avatar and cleans a stored nickname
-  (`DisplayText`, then `NicknameTail`, then `DisplayText` again: the tail may have been the only visible part). The row keeps what was received.
+- 2026-12-22: `PeerMapper.kt` in core:data is the only place that converts the two `PeerId`s, resolves an avatar and makes a stored nickname
+  safe to show (`Nickname.shown`). The row keeps what was received.
 - 2026-12-22: core:data sees `core:transport` through `api` edges (messaging -> protocol -> mesh -> transport); it needs no edge of its own.
-- 2026-12-22: `DisplayText` (was `LiveDisplayText`) serves the Live area and the peers.
+- 2026-12-22: `DisplayText` (was `LiveDisplayText`) is for message text only. A received name goes through `Nickname.shown`, your own announced one through
+  `Nickname.announced`; `Nickname.normalize` is for typed text, as it refuses a "#" that an older build may have stored. `live_message.sender_name` is cleaned on
+  the write, so a row of an older build shows its old name until it expires (1 day).
 - 2026-12-22: Open for ADR-055 part C (review W3 A, finding 4): a DAO call that stores `last_seen` with the highest sequence, and a result that tells an old
   sequence from no row (`setAnnounced` answers false for both).
 
