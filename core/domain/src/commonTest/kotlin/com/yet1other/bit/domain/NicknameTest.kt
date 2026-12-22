@@ -27,11 +27,40 @@ class NicknameTest {
 
     @Test
     fun formatAndControlCharactersGo() {
-        assertEquals("Alex", Nickname.normalize("A\u200Bl\u200De\u00ADx\u202E\u2066\uFEFF"))
+        assertEquals("Alex", Nickname.normalize("A\u200Bl\u2060e\u00ADx\uFEFF"))
         assertEquals("Alex", Nickname.normalize("Alex\uDB40\uDC41"), "a tag character, above U+FFFF")
         assertEquals("Al ex", Nickname.normalize("Al\nex\u0007"))
         assertNull(Nickname.normalize("\u200B\u2060"))
         assertNull(Nickname.normalize("\u3164"), "a Hangul filler is a letter that shows nothing")
+    }
+
+    /** They reorder what a reader sees: embeddings, overrides, isolates and the marks. */
+    @Test
+    fun bidiControlsGo() {
+        for (c in ('\u202A'..'\u202E') + ('\u2066'..'\u2069') + listOf('\u200E', '\u200F', '\u061C')) {
+            assertEquals("Alex", Nickname.normalize("Al${c}ex"), c.code.toString(16))
+            assertEquals("Alex", Nickname.shown("Al${c}ex"), c.code.toString(16))
+        }
+    }
+
+    @Test
+    fun theJoinersOfEmojiAndOfPersianStay() {
+        val technologist = "\uD83D\uDC69\u200D\uD83D\uDCBB"
+        val persian = "\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645"
+        for (name in listOf(technologist, "Ann $technologist", persian)) {
+            assertEquals(name, Nickname.normalize(name))
+            assertEquals(name, Nickname.shown(name))
+            assertEquals(name, Nickname.announced(name))
+        }
+        assertNull(Nickname.normalize("\u200D\u200C"), "joiners alone show nothing")
+    }
+
+    @Test
+    fun aJoinerDoesNotHideACode() {
+        for (name in listOf("Alex#3F2A", "Alex #3F\u200D2A", "Alex #\u200C3F2A\u200D", "Alex \uFF03\u200D3F2A")) {
+            assertEquals("Alex", Nickname.shown(name), name)
+            assertEquals(NicknameCheck.HasNumberSign, Nickname.check(name), name)
+        }
     }
 
     @Test

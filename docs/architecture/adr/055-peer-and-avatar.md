@@ -31,18 +31,21 @@ The design (canvas, page 14) replaces the initials by an avatar that everyone pi
 - Always "nick #CODE"; "#CODE" while no nickname is known. Shown always, not only when two nicknames are equal: else a
   name would change when a second Alex comes near, and a copy would look like the original.
 - CODE is the first 2 bytes of the `PeerId` in upper-case hex. It comes from the key, never from a packet.
-- **The code is a separate element**, muted and monospaced, never part of a string with the nickname. A tail of the
+- **The code is a separate element in a style of its own** (Ruslan), muted and monospaced, on every screen that shows a name,
+  never part of a string with the nickname. A tail of the
   form `#XXXX` (4 hex digits) is cut from a received nickname, so "Alex #3F2A" of another key cannot be read as a code.
   The end is read as a person sees it: any Unicode space, invisible characters, combining marks and punctuation after the
   code do not hide it, and wide forms and common look-alikes of "#" and A to F count (`NicknameTail`). That list cannot be
   complete; the separate element is what a reader can rely on.
 - **"#" is not allowed in a nickname** (Ruslan, 2026-12-22). `Nickname` in the domain has the rules, for two cases:
-  - what you type: brought to NFKC, control and format characters (category Cf) removed, then refused with "#", empty, or
+  - what you type: brought to NFKC, control and format characters (category Cf, the bidi controls first of all) removed
+    except U+200D and U+200C, then refused with "#", empty, or
     over 32 bytes;
   - what a peer sent, or an older build stored: the same cleaning, then the tail is cut and every other "#" removed. Your own
     old nickname with "#" is announced repaired, never held back: else you would vanish from the area after an update.
-  - NFKC makes "＃" and wide digits plain ones; digits of other scripts count as digits of a code. Without format characters
-    an emoji made of joined parts (a family, a profession) falls into its parts, and Persian loses its zero-width non-joiner.
+  - NFKC makes "＃" and wide digits plain ones; digits of other scripts count as digits of a code. The two
+    joiners stay (Ruslan): emoji of joined parts and Persian need them. They can sit unseen in a name, as in a copy of
+    "Alex"; the code tells the two apart, and the search for a tail looks through them.
 - **The code is 16 bits. It tells peers apart; it is no proof of identity.** A key with a wanted code takes about 65 000
   tries. Only verification (ADR-013) proves who it is, and no text of the app may say otherwise.
 - `PeerName` is one type for you and for others. It moves from `feature:chat` to the domain. Screen readers say

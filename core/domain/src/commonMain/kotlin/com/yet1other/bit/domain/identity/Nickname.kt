@@ -6,7 +6,8 @@ import com.yet1other.bit.domain.peer.NicknameTail
 /**
  * Nickname rules (C1, §5.8, ADR-055 §2): one line, at most 32 bytes of UTF-8, no "#", which belongs to the code after
  * the name. Not unique. Every form of the same text becomes one (NFKC: wide letters, digits and "\uFF03" become ASCII), and
- * format characters (category Cf) go, as they are invisible. That also splits emoji held together by a joiner.
+ * format characters (category Cf) go, as they are invisible and some reorder what follows. The two joiners stay: U+200D
+ * holds emoji such as a profession together, and Persian and other scripts are misspelt without U+200C.
  */
 object Nickname {
     const val MAX_BYTES = 32
@@ -47,6 +48,7 @@ object Nickname {
         raw.forEachCodePoint { codePoint, from, to ->
             when {
                 codePoint == '\n'.code || codePoint == '\r'.code || codePoint == '\t'.code -> text.append(' ')
+                codePoint == ZWNJ || codePoint == ZWJ -> text.append(raw, from, to)
                 isControlOrFormat(codePoint) -> Unit
                 else -> text.append(raw, from, to)
             }
@@ -80,6 +82,9 @@ object Nickname {
             i = next
         }
     }
+
+    private const val ZWNJ = 0x200C
+    private const val ZWJ = 0x200D
 
     /** Category Cf above U+FFFF; `Char.category` knows only what fits one Char. */
     private val FORMAT_ABOVE_BMP = listOf(
