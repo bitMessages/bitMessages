@@ -11,7 +11,7 @@ The main session is the lead. The lead plans, writes `core:domain` interfaces an
 
 | Agent | Area (`.claude/ownership.json`) |
 |---|---|
-| `core-engineer` | `core:messaging`, `core:protocol`, `core:crypto`, `core:vault`, `core:data`, `core:database` |
+| `core-engineer` | `core:messaging`, `core:protocol`, `core:crypto`, `core:vault`, `core:data`, `core:database`; for the order of 2026-12-22 also `core:mesh` and `core:audio` (new packets in files of their own) |
 | `app-engineer` | `feature/`, `shared/`, `app/`, `core:resources`, `core:wipe`, `core:audio` |
 | `radio-engineer` | `core:transport`, `core:mesh`, Blue Falcon integration |
 | `validation-engineer` | test tools, simulations, device runs, `14-device-results.md`; on demand; the only agent that uses the phones |

@@ -70,6 +70,7 @@ are critical: unknown → reject the payload. Duplicate types → reject. This i
 | 0x01 | ANNOUNCE | broadcast, TTL 7 (clamped, ADR-020) | yes | TLV: 0x01 nickname (1..32 B UTF-8), 0x82 noiseStaticKey(32), 0x83 signingKey(32), 0x04 announceSeq(4); nickname and announceSeq required, highest sequence kept per sender ([ADR-033](adr/033-announce-rules.md)) |
 | 0x02 | LEAVE | broadcast, TTL 3 | yes | — |
 | 0x03 | LIVE_MESSAGE | broadcast, TTL 7 | yes ([ADR-011](adr/011-signed-live-messages.md)) | TLV: 0x81 messageId(16), 0x82 text (≤ 500 B), 0x03 replyTo(16) |
+| 0x04 | LIVE_REACTION | broadcast, TTL 7 | yes | TLV: 0x81 target(16), 0x82 emoji (0..35 B, empty = removed), 0x83 version(8); one per person and message ([ADR-046](adr/046-live-area-v2.md), not implemented) |
 | 0x10 | NOISE_HANDSHAKE | directed | no | stage(1) + Noise message; payload of messages 2 and 3: protocolVersion, signingKey, bindSignature, capabilities ([ADR-029](adr/029-identity-in-handshake.md)) |
 | 0x11 | NOISE_TRANSPORT | directed | no | nonce(8) + ciphertext + tag(16); plaintext `length(2) ‖ inner ‖ zeros`, packet padded to 256/512/1 024 (ADR-029); inner length 0 = session confirmation (ADR-030 amendment), handled by the session layer |
 | 0x20 | GROUP_MESSAGE | broadcast, TTL 7 | yes (sender) | groupTag(8) epoch(4) senderIndex(1) counter(4) ciphertext (padded 256/512) |
