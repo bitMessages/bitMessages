@@ -65,7 +65,7 @@ class NicknameTest {
 
     @Test
     fun theNumberSignIsNotForNicknames() {
-        for (typed in listOf("Alex #3F2A", "C#", "#1", "Alex\uFF033F2A", "Alex \uFE5F1")) {
+        for (typed in listOf("Alex #3F2A", "C#", "#1", "C\u266F", "Alex \u23173F2A", "Alex\uFF033F2A", "Alex \uFE5F1")) {
             assertEquals(NicknameCheck.HasNumberSign, Nickname.check(typed), typed)
         }
         assertEquals(NicknameCheck.Empty, Nickname.check(" "))
@@ -78,6 +78,7 @@ class NicknameTest {
         val hostile = listOf(
             "Alex #3F2A", "Alex \uFF033F2A", "Alex \uFE5F\uFF13\uFF26\uFF12\uFF21", "Alex #\uD835\uDFD1F2A", "Alex #\u0663F2A",
             "Alex #\u0967\u0968\u0969\u096A", "Alex #3\u200BF2A", "Alex #3F2A\u00A0#1111", "Alex \u266F3F2A.", "Alex #", "#Alex",
+            "Alex \u23173F2A", "Alex \u266F",
         )
         for (name in hostile) {
             val shown = Nickname.shown(name)
@@ -98,12 +99,43 @@ class NicknameTest {
         }
     }
 
+    @Test
+    fun aNumberSignSetApartDoesNotStay() {
+        assertEquals("Alex 3F2A", Nickname.shown("Alex \u266F 3F2A")?.replace("  ", " "))
+        assertEquals("Alex 3F2O", Nickname.shown("Alex \u266F3F2O"))
+    }
+
+    @Test
+    fun aNicknameIsOneLineAndShowsSomething() {
+        assertEquals("Al ex", Nickname.normalize("Al\u2028ex"))
+        assertEquals("Al ex", Nickname.shown("Al\u2029ex"))
+        assertEquals("Alex", Nickname.shown("Al\u0890\u0891ex"))
+        for (blank in listOf("\u0301", "\u20E3", "#\uFE0F\u20E3", "\uD834\uDD59", "\uD80D\uDC41")) {
+            assertNull(Nickname.shown(blank), blank)
+            assertNull(Nickname.normalize(blank), blank)
+        }
+    }
+
+    @Test
+    fun lettersThatMeetWhereANumberSignStoodAreJoined() {
+        val shown = Nickname.shown("a#\u0301")
+        assertEquals("\u00E1", shown)
+        assertEquals(shown, shown?.let(Nickname::shown))
+    }
+
     /** An older build allowed "#": its owner must not vanish from the area after the update. */
     @Test
     fun aStoredNicknameOfAnOlderBuildIsStillAnnounced() {
         assertEquals("C", Nickname.announced("C#"))
         assertEquals("Alex", Nickname.announced("Alex"))
-        val grown = checkNotNull(Nickname.announced("\uFB03".repeat(10) + "\u33A2".repeat(1)))
+        for (onlyACode in listOf("#cafe", "#1234", "#3F2A", "#", "\uFF03\uFF13F2A")) {
+            val announced = Nickname.announced(onlyACode)
+            assertEquals("#", announced, onlyACode)
+            assertNull(Nickname.shown(announced), "others see the code alone")
+        }
+        val fox = "\uD83E\uDD8A"
+        assertEquals("a" + fox.repeat(7), Nickname.announced("a" + fox.repeat(8)), "no half of a character")
+        val grown = Nickname.announced("\uFB03".repeat(10) + "\u33A2".repeat(1))
         assertFalse(grown.encodeToByteArray().size > Nickname.MAX_BYTES, "NFKC makes some texts longer")
     }
 }

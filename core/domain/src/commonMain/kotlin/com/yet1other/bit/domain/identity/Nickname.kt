@@ -31,16 +31,20 @@ object Nickname {
      * tail that looks like a code goes, and every other "#". Null when nothing visible is left.
      */
     fun shown(received: String): String? =
-        NicknameTail.cut(canonical(received))?.replace("#", "")?.trim()?.takeIf(::hasVisible)
+        // Composed again: what stood around a "#" may join now.
+        NicknameTail.cut(canonical(received))?.replace("#", "")?.let(::nfkc)?.trim()?.takeIf(::hasVisible)
 
-    /** Your stored nickname as it is announced: one of an older build is repaired, so that you stay visible to others. */
-    fun announced(stored: String): String? {
-        val nickname = shown(stored) ?: return null
+    /**
+     * Your stored nickname as it is announced: one of an older build is repaired, never held back, as others see nobody
+     * without an announce. When nothing is left of it ("#3F2A") this is [NAMELESS], and others see your code alone.
+     */
+    fun announced(stored: String): String {
+        val nickname = shown(stored) ?: return NAMELESS
         var end = nickname.length
         while (nickname.substring(0, end).encodeToByteArray().size > MAX_BYTES) {
             end -= if (end > 1 && nickname[end - 1].isLowSurrogate() && nickname[end - 2].isHighSurrogate()) 2 else 1
         }
-        return nickname.substring(0, end).trim().takeIf(::hasVisible)
+        return nickname.substring(0, end).trim().takeIf(::hasVisible) ?: NAMELESS
     }
 
     private fun canonical(raw: String): String {
@@ -48,6 +52,8 @@ object Nickname {
         raw.forEachCodePoint { codePoint, from, to ->
             when {
                 codePoint == '\n'.code || codePoint == '\r'.code || codePoint == '\t'.code -> text.append(' ')
+                codePoint == LINE_SEPARATOR || codePoint == PARAGRAPH_SEPARATOR -> text.append(' ')
+                codePoint == MUSIC_SHARP || codePoint == VIEWDATA_SQUARE -> text.append('#')
                 codePoint == ZWNJ || codePoint == ZWJ -> text.append(raw, from, to)
                 isControlOrFormat(codePoint) -> Unit
                 else -> text.append(raw, from, to)
@@ -58,7 +64,8 @@ object Nickname {
 
     private fun isControlOrFormat(codePoint: Int): Boolean =
         if (codePoint < 0x10000) {
-            codePoint.toChar().category.let { it == CharCategory.CONTROL || it == CharCategory.FORMAT }
+            codePoint in NEWER_FORMAT ||
+                codePoint.toChar().category.let { it == CharCategory.CONTROL || it == CharCategory.FORMAT }
         } else {
             FORMAT_ABOVE_BMP.any { codePoint in it }
         }
@@ -66,7 +73,9 @@ object Nickname {
     private fun hasVisible(text: String): Boolean {
         var visible = false
         text.forEachCodePoint { codePoint, from, _ ->
-            if (!text[from].isWhitespace() && !InvisibleText.contains(codePoint)) visible = true
+            // A combining mark alone has nothing to sit on.
+            val mark = text[from].category.let { it == CharCategory.NON_SPACING_MARK || it == CharCategory.ENCLOSING_MARK }
+            if (!mark && !text[from].isWhitespace() && !InvisibleText.contains(codePoint)) visible = true
         }
         return visible
     }
@@ -82,6 +91,19 @@ object Nickname {
             i = next
         }
     }
+
+    /** On the wire a nickname is never empty (ADR-018); [shown] makes null of this one. */
+    private const val NAMELESS = "#"
+
+    private const val LINE_SEPARATOR = 0x2028
+    private const val PARAGRAPH_SEPARATOR = 0x2029
+
+    /** They look like "#", and NFKC leaves them alone. */
+    private const val MUSIC_SHARP = 0x266F
+    private const val VIEWDATA_SQUARE = 0x2317
+
+    /** Category Cf since Unicode 14; older systems do not know them. */
+    private val NEWER_FORMAT = 0x0890..0x0891
 
     private const val ZWNJ = 0x200C
     private const val ZWJ = 0x200D

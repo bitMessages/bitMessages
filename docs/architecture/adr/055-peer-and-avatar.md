@@ -43,7 +43,8 @@ The design (canvas, page 14) replaces the initials by an avatar that everyone pi
     over 32 bytes;
   - what a peer sent, or an older build stored: the same cleaning, then the tail is cut and every other "#" removed. Your own
     old nickname with "#" is announced repaired, never held back: else you would vanish from the area after an update.
-  - NFKC makes "＃" and wide digits plain ones; digits of other scripts count as digits of a code. The two
+    When nothing is left of it ("#3F2A", "#cafe") the announce says "#", which every phone shows as no name: your code alone.
+  - NFKC makes "＃" and wide digits plain ones; "♯" and "⌗" become "#" too, so "C♯" is refused like "C#"; digits of other scripts count as digits of a code. The two
     joiners stay (Ruslan): emoji of joined parts and Persian need them. They can sit unseen in a name, as in a copy of
     "Alex"; the code tells the two apart, and the search for a tail looks through them.
 - **The code is 16 bits. It tells peers apart; it is no proof of identity.** A key with a wanted code takes about 65 000

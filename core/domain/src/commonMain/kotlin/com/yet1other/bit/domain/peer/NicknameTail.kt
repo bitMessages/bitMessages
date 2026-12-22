@@ -58,8 +58,8 @@ object NicknameTail {
         else -> Kind.Other
     }
 
-    /** The number sign, its wide and small forms, and the music sharp. */
-    private const val HASHES = "#\uFF03\uFE5F\u266F"
+    /** The number sign, its wide and small forms, the music sharp and the viewdata square. */
+    private const val HASHES = "#\uFF03\uFE5F\u266F\u2317"
 
     /** Cyrillic A, Ve, Es, Ie and a, es, ie; Greek Alpha, Beta, Epsilon. */
     private const val LIKE_HEX_LETTERS = "\u0410\u0412\u0421\u0415\u0430\u0441\u0435\u0391\u0392\u0395"
