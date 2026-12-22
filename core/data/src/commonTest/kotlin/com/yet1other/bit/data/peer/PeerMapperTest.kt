@@ -1,5 +1,7 @@
 package com.yet1other.bit.data.peer
 
+import com.yet1other.bit.database.PeersByIds
+import com.yet1other.bit.domain.identity.Nickname
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.transport.PeerId as TransportPeerId
@@ -40,14 +42,18 @@ class PeerMapperTest {
         assertEquals(default, avatarOf(id, -1, "Alex"), "no 3 bytes")
     }
 
+    /** The row keeps what was received; every rule of the name is [Nickname.shown]'s. */
     @Test
     fun aStoredNicknameIsSafeToShow() {
-        assertEquals("Alex", shownNickname(" Al\u202Eex\u0007 "))
-        assertEquals("Alex", shownNickname("Alex #3F2A"))
-        assertEquals("Alex", shownNickname("Alex #3F\u00072A"), "the control character goes first")
-        assertNull(shownNickname(null))
-        assertNull(shownNickname("#3F2A"))
-        assertNull(shownNickname("\u200B"))
-        assertNull(shownNickname("\u200B #3F2A"), "only the tail was visible")
+        fun shown(stored: String?) = PeersByIds(id.toTransport().toBytes(), stored, 0x200012, 7, false).toDomain(id)
+
+        assertEquals("Alex", shown(" Al\u202Eex\u0007 ").nickname)
+        assertEquals("Alex", shown("Alex #3F\u00072A").nickname, "the control character goes first")
+        assertEquals("Alex", shown("Alex \uFF03\uFF13\uFF26\uFF12\uFF21").nickname, "a code in wide characters")
+        assertEquals("C", shown("C#").nickname)
+        for (nothing in listOf(null, "#3F2A", "\u200B", "\u200B #3F2A")) {
+            assertNull(shown(nothing).nickname)
+            assertEquals(default, shown(nothing).avatar, "no letter to draw")
+        }
     }
 }
