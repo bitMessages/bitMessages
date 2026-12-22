@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
@@ -21,6 +24,7 @@ import com.arkivanov.decompose.router.slot.SlotNavigation
 import com.arkivanov.decompose.router.slot.activate
 import com.arkivanov.decompose.router.slot.childSlot
 import com.arkivanov.decompose.router.slot.dismiss
+import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackEvent
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
@@ -36,6 +40,7 @@ import kotlin.test.assertTrue
 class AppPageSlotTest {
 
     private val back = BackDispatcher()
+    private var twoPanes by mutableStateOf(false)
     private val owner = Owner(DefaultComponentContext(LifecycleRegistry().apply { resume() }, backHandler = back))
 
     @Test
@@ -110,12 +115,72 @@ class AppPageSlotTest {
         assertEquals(0, count("page"))
     }
 
+    /** An iPhone rotated while the page is open: two panes to one, and back. */
+    @Test
+    fun theGestureFollowsTheWindowThePageIsInNow() = runSlot(twoPanes = true) {
+        owner.navigation.activate("page")
+        frames(3)
+
+        twoPanes = false
+        frames(3)
+        gesture(0.5f)
+        assertEquals(0.5f * width(), x("page"), absoluteTolerance = 1f)
+        back.cancelPredictiveBack()
+        frames(60)
+
+        twoPanes = true
+        frames(3)
+        gesture(0.5f)
+        assertEquals(0f, x("page"))
+        back.back()
+        frames(3)
+        assertEquals(1, owner.destroyed)
+        assertEquals(0, count("page"))
+    }
+
+    @Test
+    fun aHandlerInsideThePageGetsBackBeforeThePage() = runSlot {
+        owner.navigation.activate("page")
+        frames(60)
+
+        owner.nested.isEnabled = true
+        gesture(0.5f)
+        assertEquals(0f, x("page"), "the page follows a gesture that is not its own")
+        back.back()
+        frames(60)
+        assertEquals(1, owner.nestedCalls)
+        assertEquals(0, owner.closed)
+
+        owner.nested.isEnabled = false
+        back.back()
+        frames(60)
+        assertEquals(1, owner.nestedCalls)
+        assertEquals(1, owner.closed)
+        assertEquals(0, count("page"))
+    }
+
+    @Test
+    fun backDuringThePushClosesThePage() = runSlot {
+        owner.navigation.activate("page")
+        frames(3)
+        back.back()
+        frames(120)
+        assertEquals(1, owner.closed)
+        assertEquals(0, count("page"))
+        assertEquals(0f, x("content"))
+    }
+
     private class Owner(context: ComponentContext) : ComponentContext by context {
         val navigation = SlotNavigation<String>()
         var closed = 0
         var destroyed = 0
+        var nestedCalls = 0
+
+        /** Something open inside the page: a dialog, a selection. */
+        val nested = BackCallback(isEnabled = false) { nestedCalls++ }
         val slot = childSlot(source = navigation, serializer = null, handleBackButton = true) { name, child ->
             child.lifecycle.doOnDestroy { destroyed++ }
+            child.backHandler.register(nested)
             name
         }
 
@@ -126,10 +191,11 @@ class AppPageSlotTest {
     }
 
     private fun runSlot(twoPanes: Boolean = false, test: ComposeUiTest.() -> Unit) = runComposeUiTest {
+        this@AppPageSlotTest.twoPanes = twoPanes
         mainClock.autoAdvance = false
         setContent {
             AppTheme(darkTheme = false) {
-                CompositionLocalProvider(LocalTwoPanes provides twoPanes) {
+                CompositionLocalProvider(LocalTwoPanes provides this@AppPageSlotTest.twoPanes) {
                     AppPageSlot(
                         slot = owner.slot,
                         backHandler = owner.backHandler,

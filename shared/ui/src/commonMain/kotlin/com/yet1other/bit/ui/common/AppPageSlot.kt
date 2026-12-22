@@ -3,6 +3,7 @@ package com.yet1other.bit.ui.common
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -15,6 +16,7 @@ import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.backhandler.BackHandler
 import com.arkivanov.decompose.extensions.compose.experimental.stack.ChildStack as AnimatedChildStack
 
@@ -41,6 +43,8 @@ internal fun <T : Any> AppPageSlot(
     val open = slot.subscribeAsState().value.child
     val transition = rememberCupertinoTransition()
     val slides = !LocalTwoPanes.current
+    val gestures = remember(backHandler) { SwitchedBackHandler(backHandler) }
+    SideEffect { gestures.isOn = slides }
     val stack: ChildStack<Any, Entry<T>> = remember(open) {
         if (open == null) {
             ChildStack(Under)
@@ -53,10 +57,9 @@ internal fun <T : Any> AppPageSlot(
         stack = stack,
         modifier = modifier.clipToBounds(),
         animation = stackAnimation(
+            // Decompose asks once for as long as the page is open, so the window's mode goes through [gestures].
             predictiveBackParams = { shown ->
-                shown.active.instance.page
-                    ?.takeIf { slides }
-                    ?.let { transition.backParams(backHandler, onBack = { onBack(it) }) }
+                shown.active.instance.page?.let { transition.backParams(gestures, onBack = { onBack(it) }) }
             },
             selector = { _, _, _, _ -> transition.animator.takeIf { slides } },
         ),
@@ -70,6 +73,30 @@ internal fun <T : Any> AppPageSlot(
             val closed = open?.instance !== shown
             Box(Modifier.fillMaxSize().then(if (closed) Modifier.clearAndSetSemantics { } else Modifier)) { page(shown) }
         }
+    }
+}
+
+/** Passes callbacks on to [target], enabled only while [isOn]; otherwise Back goes to whoever else handles it there. */
+private class SwitchedBackHandler(private val target: BackHandler) : BackHandler {
+    private val callbacks = mutableSetOf<BackCallback>()
+
+    var isOn: Boolean = false
+        set(value) {
+            field = value
+            callbacks.forEach { it.isEnabled = value }
+        }
+
+    override fun isRegistered(callback: BackCallback): Boolean = callback in callbacks
+
+    override fun register(callback: BackCallback) {
+        callback.isEnabled = isOn
+        callbacks += callback
+        target.register(callback)
+    }
+
+    override fun unregister(callback: BackCallback) {
+        callbacks -= callback
+        target.unregister(callback)
     }
 }
 
