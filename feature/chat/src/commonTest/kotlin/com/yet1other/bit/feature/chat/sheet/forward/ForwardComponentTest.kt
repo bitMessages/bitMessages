@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -49,6 +50,7 @@ class ForwardComponentTest {
     private val nino = ChatId(11)
     private val levan = ChatId(13)
     private val gone = ChatId(12)
+    private val live = ChatId(14)
 
     private val messages = MutableStateFlow(
         listOf(
@@ -73,7 +75,9 @@ class ForwardComponentTest {
 
     private val chats = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = summaries
-        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, ChatKind.Private("3F2A"), nearby = true))
+        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(
+            if (id == live) ChatHeader(id, ChatKind.Live, nearby = false, inArea = 3) else ChatHeader(id, ChatKind.Private("3F2A"), nearby = true),
+        )
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = messages
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
             sent += chat to text
@@ -194,6 +198,17 @@ class ForwardComponentTest {
 
         assertEquals(listOf(gone to "Are you at the gate?", nino to "Are you at the gate?"), sent)
         assertEquals(ForwardResult(chats = 2, asked = 2, stored = 1, toSavedOnly = false), result())
+    }
+
+    /** Not offered by the sheet; refused all the same (ADR-044 §12). */
+    @Test
+    fun nothingIsForwardedIntoTheLiveArea() = runTest {
+        val result = ForwardSender(chats, saved, AppDispatchers(default = Dispatchers.Unconfined))
+            .send(listOf(live, gone), savedChat = savedId, items = listOf(SavedItem("a", from = null)))
+            .await()
+
+        assertEquals(0, result.stored)
+        assertEquals(listOf(gone), sent.map { it.first }, "the Live area was never asked")
     }
 
     @Test
