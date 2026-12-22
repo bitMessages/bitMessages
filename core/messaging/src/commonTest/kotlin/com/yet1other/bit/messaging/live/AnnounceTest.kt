@@ -1,5 +1,7 @@
 package com.yet1other.bit.messaging.live
 
+import com.yet1other.bit.crypto.DefaultAvatar
+import com.yet1other.bit.database.identity.OwnProfile
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
@@ -17,7 +19,7 @@ import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -73,9 +75,9 @@ class AnnounceTest {
         assertEquals(next.toString(), settings.value(AnnounceSequence.KEY).first())
     }
 
-    private class Phone(val links: FakeLinks, val nickname: MutableStateFlow<String?>, val schedule: AnnounceSchedule)
+    private class Phone(val links: FakeLinks, val own: MutableSharedFlow<OwnProfile?>, val schedule: AnnounceSchedule)
 
-    private fun TestScope.phone(settings: SettingDao, nickname: String? = "Kim"): Phone {
+    private suspend fun TestScope.phone(settings: SettingDao, nickname: String? = "Kim"): Phone {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val links = FakeLinks(PeerId.of(keys.peerId))
         val random = Random(1)
@@ -83,11 +85,12 @@ class AnnounceTest {
             links.state.value.self, links, backgroundScope, MonotonicClock { testScheduler.currentTime }, WallClock { wallMs },
             RandomBytes { random.nextBytes(it) }, IdentityPacketSigner(keys), IdentityPacketVerifier, PinningAnnounceGate { false },
         )
-        val name = MutableStateFlow(nickname)
-        val schedule = AnnounceSchedule(keys, mesh, links.links, name, sequence(settings))
+        // Like a query: it emits again after a write that changed nothing.
+        val own = MutableSharedFlow<OwnProfile?>(replay = 1).apply { emit(nickname?.let { OwnProfile(it, avatarSeed = null) }) }
+        val schedule = AnnounceSchedule(keys, mesh, links.links, own, sequence(settings))
         schedule.start(CoroutineScope(backgroundScope.coroutineContext + dispatcher))
         runCurrent()
-        return Phone(links, name, schedule)
+        return Phone(links, own, schedule)
     }
 
     @Test
@@ -128,7 +131,7 @@ class AnnounceTest {
         val phone = phone(settings())
         phone.links.ready(1, PeerId(10))
         runCurrent()
-        phone.nickname.value = "Kim 2"
+        phone.own.emit(OwnProfile("Kim 2", null))
         runCurrent()
 
         val (before, after) = phone.links.announces().map { it.second }
@@ -145,6 +148,46 @@ class AnnounceTest {
             runCurrent()
             assertEquals(listOf(announced), phone.links.announces().map { it.second.nickname })
         }
+    }
+
+    @Test
+    fun theDefaultAvatarOfTheKeyGoesOutWhileNothingIsChosen() = runTest {
+        val phone = phone(settings())
+        phone.links.ready(1, PeerId(10))
+        advanceTimeBy(AnnounceTiming.ANNOUNCE_INTERVAL_MS + 1)
+
+        val default = DefaultAvatar.seed(PeerId.of(keys.peerId).value)
+        assertEquals(listOf(default, default), phone.links.announces().map { it.second.avatarSeed }, "a new link and the interval")
+    }
+
+    @Test
+    fun aNewAvatarGoesOutAtOnceWithAHigherSequence() = runTest {
+        val phone = phone(settings())
+        phone.links.ready(1, PeerId(10))
+        runCurrent()
+        repeat(2) { // the second write changes nothing
+            phone.own.emit(OwnProfile("Kim", 0x100501))
+            runCurrent()
+        }
+
+        val (before, after) = phone.links.announces().map { it.second }
+        assertEquals(listOf("Kim", "Kim"), listOf(before.nickname, after.nickname))
+        assertEquals(0x100501, after.avatarSeed)
+        assertTrue(after.announceSeq > before.announceSeq)
+        assertEquals(2, phone.links.announces().size, "one announce for one change")
+    }
+
+    @Test
+    fun aNicknameAndAnAvatarChangedTogetherAreOneAnnounce() = runTest {
+        val phone = phone(settings())
+        phone.links.ready(1, PeerId(10))
+        runCurrent()
+        phone.links.sent.clear()
+        phone.own.emit(OwnProfile("Kim 2", 0x200012))
+        runCurrent()
+
+        val announce = phone.links.announces().single().second
+        assertEquals("Kim 2" to 0x200012, announce.nickname to announce.avatarSeed)
     }
 
     @Test
@@ -169,7 +212,7 @@ class AnnounceTest {
         assertEquals(emptyList(), phone.links.announces())
         assertEquals(null, settings.value(AnnounceSequence.KEY).first())
 
-        phone.nickname.value = "Kim"
+        phone.own.emit(OwnProfile("Kim", null))
         runCurrent()
         assertEquals(1, phone.links.announces().size, "the name came after the link")
     }
@@ -205,7 +248,7 @@ class AnnounceTest {
             val phone = phone(settings)
             phone.links.ready(1, PeerId(10))
             runCurrent()
-            phone.nickname.value = "Kim 2"
+            phone.own.emit(OwnProfile("Kim 2", null))
             advanceTimeBy(AnnounceTiming.ANNOUNCE_INTERVAL_MS + 1)
 
             assertEquals(emptyList(), phone.links.announces(), "row '$row'")

@@ -73,7 +73,7 @@ class DefaultIdentityRepositoryTest {
         assertEquals("C#", repository.await("the stored name") { true }.nickname)
 
         assertFalse(repository.rename("C# 2"))
-        assertEquals("C#", daos.identities.nickname().first(), "a refused name changes nothing")
+        assertEquals("C#", daos.identities.own().first()?.nickname, "a refused name changes nothing")
         assertTrue(repository.rename("C"))
         assertEquals("C", repository.await("the new name") { it.nickname == "C" }.nickname)
     }

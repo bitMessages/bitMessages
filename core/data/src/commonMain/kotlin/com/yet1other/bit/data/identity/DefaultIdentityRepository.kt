@@ -61,7 +61,7 @@ internal class DefaultIdentityRepository(
 
     init {
         scope.launch {
-            identities.nickname().collect { nickname -> refresh(nickname) }
+            identities.own().collect { own -> refresh(own?.nickname) }
         }
         scope.launch {
             combine(mutableState, bluetooth.permission, meshOnOrOff()) { state, permission, meshOn ->
