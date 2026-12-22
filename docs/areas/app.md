@@ -46,6 +46,7 @@
 - 2026-12-09: The native debug BuildMode compiles only with -Pbitmessage.debugTools=true (shared/logic build.gradle.kts). Without it, compileKotlinIosSimulatorArm64 checks nativeRelease and skips the debug wiring.
 - 2026-12-09: A debug toggle follows the "drop" pattern: a DefaultMessaging method, an AppGraph forwarding fun ((messaging as? DefaultMessaging)?.x()), a DebugTools ctor lambda, and the lambda passed in both debug BuildMode files. Nothing goes in release source sets.
 - 2026-12-12: Never stop a foreground service between startForegroundService and its startForeground: the system crashes the app. MeshServiceHost lets onStartCommand go to the foreground first and stop after.
+- 2026-12-22: The build copies XML drawables without parsing them; a malformed one crashes Android when it is first drawn. DrawableXmlTest (core:resources) parses them all.
 
 ## Open items
 - 2026-12-11: Open: Live nickname menu and Block need a PeerKey -> ChatId way (domain) and PeerRepository.block (M5); the Default keeps them closed.
