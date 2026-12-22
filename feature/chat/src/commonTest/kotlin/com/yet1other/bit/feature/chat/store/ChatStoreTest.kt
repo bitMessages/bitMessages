@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.chat.store
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
@@ -19,6 +20,7 @@ import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.mapper.toModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -47,6 +49,7 @@ class ChatStoreTest {
     private val messages = MutableStateFlow(emptyList<ChatMessage>())
     private var commit = CompletableDeferred<SendResult>()
     private val sent = mutableListOf<String>()
+    private val cancelled = mutableListOf<String>()
     private val sentReplyTo = mutableListOf<MessageKey?>()
     private val reacted = mutableListOf<Pair<MessageKey, List<String>>>()
     private val deleted = mutableListOf<Pair<List<MessageKey>, Boolean>>()
@@ -70,7 +73,12 @@ class ChatStoreTest {
         override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult {
             sent += text
             sentReplyTo += replyTo
-            return commit.await()
+            return try {
+                commit.await()
+            } catch (e: CancellationException) {
+                cancelled += text
+                throw e
+            }
         }
         override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult {
             askedIn += chat
@@ -97,12 +105,14 @@ class ChatStoreTest {
         }
     }
     private val drafts = ChatDrafts()
+    private lateinit var sender: ChatSender
     private lateinit var store: ChatStore
 
     @BeforeTest
     fun setUp() {
         isAssertOnMainThreadEnabled = false
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        sender = ChatSender(repository, drafts, AppDispatchers())
         store = storeFor(ChatId(1))
     }
 
@@ -160,15 +170,64 @@ class ChatStoreTest {
         assertEquals("to two", drafts[ChatId(2)])
     }
 
+    /** The text is the draft or in the history at every moment, and goes once. */
     @Test
-    fun aSentTextDoesNotComeBackAsADraftEvenIfTheChatClosesMidCommit() {
+    fun aSendGoesOnWhenTheChatClosesAndIsTheDraftUntilStored() {
+        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.accept(ChatStore.Intent.Send)
+        store.dispose()
+        assertEquals("hello", drafts[ChatId(1)], "not stored yet")
+
+        commit.complete(SendResult.Committed)
+        assertEquals("", drafts[ChatId(1)])
+
+        store = storeFor(ChatId(1))
+        assertEquals("", store.state.text)
+        assertEquals(listOf("hello"), sent)
+        assertEquals(emptyList(), cancelled)
+    }
+
+    @Test
+    fun aChatOpenedAgainWhileItsTextIsSentDoesNotSendItTwice() {
         store.accept(ChatStore.Intent.ChangeText("hello"))
         store.accept(ChatStore.Intent.Send)
         store.dispose()
 
         store = storeFor(ChatId(1))
+        assertEquals("hello", store.state.text)
+        assertFalse(store.state.canSend)
+        store.accept(ChatStore.Intent.Send)
+        assertEquals(listOf("hello"), sent)
 
+        commit.complete(SendResult.Committed)
         assertEquals("", store.state.text)
+        assertFalse(store.state.committing)
+    }
+
+    @Test
+    fun whatWasTypedWhileATextIsSentStaysTheDraft() {
+        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.accept(ChatStore.Intent.Send)
+        store.accept(ChatStore.Intent.ChangeText("and more"))
+        store.dispose()
+        commit.complete(SendResult.Committed)
+
+        assertEquals("and more", drafts[ChatId(1)])
+    }
+
+    @Test
+    fun aSendRefusedOrFailedAfterTheChatClosedLeavesTheDraft() {
+        for (end in listOf<(CompletableDeferred<SendResult>) -> Unit>({ it.complete(SendResult.NoSuchChat) }, { it.completeExceptionally(IllegalStateException()) })) {
+            commit = CompletableDeferred()
+            store.accept(ChatStore.Intent.ChangeText("hello"))
+            store.accept(ChatStore.Intent.Send)
+            store.dispose()
+            end(commit)
+
+            store = storeFor(ChatId(1))
+            assertEquals("hello", store.state.text)
+            assertTrue(store.state.canSend)
+        }
     }
 
     @Test
@@ -330,7 +389,7 @@ class ChatStoreTest {
         assertNull(store.state.search)
     }
 
-    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts).create(chat)
+    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts, sender).create(chat)
 
     @Test
     fun thePeersMessagesAreMarkedReadOnlyWhileTheChatIsOnScreen() {

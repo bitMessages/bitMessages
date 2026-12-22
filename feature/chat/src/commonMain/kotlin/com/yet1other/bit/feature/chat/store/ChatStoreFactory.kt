@@ -21,6 +21,7 @@ internal class ChatStoreFactory(
     private val storeFactory: StoreFactory,
     private val chats: ChatRepository,
     private val drafts: ChatDrafts,
+    private val sender: ChatSender,
 ) {
     fun create(chat: ChatId): ChatStore =
         object : ChatStore, Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> by storeFactory.create(
@@ -45,6 +46,7 @@ internal class ChatStoreFactory(
         override fun executeAction(action: ChatStore.Action) {
             when (action) {
                 ChatStore.Action.Observe -> {
+                    sender.sending(chat)?.let(::follow)
                     scope.launch { chats.chat(chat).collect { dispatch(ChatStore.Msg.HeaderLoaded(it)) } }
                     scope.launch { for (typing in typingChanges) chats.setTyping(chat, typing) }
                     scope.launch {
@@ -162,27 +164,23 @@ internal class ChatStoreFactory(
         private fun send() {
             val state = state()
             if (!state.canSend) return
-            val draft = state.text
-            val replyTo = state.replyTo
+            follow(sender.send(chat, state.text, state.replyTo))
+        }
+
+        /** The composer waits for [sending], also for one that was started before this chat was closed and opened again. */
+        private fun follow(sending: ChatSender.Sending) {
             dispatch(ChatStore.Msg.Committing(true))
-            // The kept draft goes now: leaving the chat mid-commit cancels this scope, and the sent text must not
-            // come back as a draft. A failed commit puts it back below.
-            drafts[chat] = ""
             scope.launch {
-                val result = chats.sendText(chat, draft, replyTo)
-                // OutOfArea: nobody took it, and the message is in the list as not sent.
-                val stored = result == SendResult.Committed || result == SendResult.OutOfArea
+                val result = sending.result.await()
                 // The composer clears only after the commit, and only if nobody typed meanwhile.
-                if (stored) {
-                    if (state().text == draft) dispatch(ChatStore.Msg.TextChanged(""))
-                    if (state().replyTo == replyTo) dispatch(ChatStore.Msg.ReplyChanged(null))
-                } else {
-                    drafts[chat] = state().text
+                if (result.isStored) {
+                    if (state().text == sending.text) dispatch(ChatStore.Msg.TextChanged(""))
+                    if (state().replyTo == sending.replyTo) dispatch(ChatStore.Msg.ReplyChanged(null))
                 }
                 dispatch(ChatStore.Msg.Committing(false))
                 when (result) {
                     SendResult.Committed, SendResult.OutOfArea -> Unit
-                    SendResult.Invalid, SendResult.NoSuchChat, SendResult.NotAllowed -> publish(ChatStore.Label.SendRefused)
+                    SendResult.Invalid, SendResult.NoSuchChat, SendResult.NotAllowed, null -> publish(ChatStore.Label.SendRefused)
                 }
             }
         }
