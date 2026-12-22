@@ -35,6 +35,7 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
+import com.yet1other.bit.feature.chat.dialog.clear.DefaultClearHistoryComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DefaultDeleteMessagesComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.menu.author.DefaultAuthorMenuComponentFactory
@@ -248,6 +249,7 @@ class ChatComponentTest {
             emojiPanel = DefaultEmojiPanelComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             reactions = DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, identity)),
             deleteMessages = DefaultDeleteMessagesComponentFactory(),
+            clearHistory = DefaultClearHistoryComponentFactory(),
             forward = DefaultForwardComponentFactory(repository, saved, ForwardSender(repository, saved, AppDispatchers(default = Dispatchers.Unconfined))),
         )(context, ChatId(1)) { outputs += it }
     }
@@ -671,6 +673,31 @@ class ChatComponentTest {
     }
 
     @Test
+    fun clearHistoryAsksFirstThenDeletesEveryMessageOnThisPhoneOnly() {
+        val chat = chat()
+
+        chat.onMoreClicked()
+        assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
+            .onItemClicked(ChatMenuComponent.ChatMenuItem.ClearHistory)
+        assertNull(chat.menuSlot.value.child)
+        val cancel = assertIs<ChatComponent.Dialog.ClearHistory>(chat.dialogSlot.value.child?.instance).component
+        assertEquals("3F2A", cancel.peer.code)
+        cancel.onCancelClicked()
+
+        assertNull(chat.dialogSlot.value.child)
+        assertEquals(emptyList(), deleted, "Cancel deletes nothing")
+
+        chat.onMoreClicked()
+        assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
+            .onItemClicked(ChatMenuComponent.ChatMenuItem.ClearHistory)
+        assertIs<ChatComponent.Dialog.ClearHistory>(chat.dialogSlot.value.child?.instance).component.onClearClicked()
+
+        assertNull(chat.dialogSlot.value.child)
+        assertEquals(listOf(listOf(MessageKey("a"), MessageKey("b")) to false), deleted)
+        assertEquals(listOf(ChatId(1)), askedIn)
+    }
+
+    @Test
     fun theTitleAndViewProfileOpenTheProfile() {
         val chat = chat()
 
@@ -678,7 +705,12 @@ class ChatComponentTest {
         chat.onMoreClicked()
         val menu = assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
         assertEquals(
-            listOf(ChatMenuComponent.ChatMenuItem.ViewProfile, ChatMenuComponent.ChatMenuItem.Search, ChatMenuComponent.ChatMenuItem.Mute),
+            listOf(
+                ChatMenuComponent.ChatMenuItem.ViewProfile,
+                ChatMenuComponent.ChatMenuItem.Search,
+                ChatMenuComponent.ChatMenuItem.Mute,
+                ChatMenuComponent.ChatMenuItem.ClearHistory,
+            ),
             menu.model.value.items,
         )
         menu.onItemClicked(ChatMenuComponent.ChatMenuItem.ViewProfile)
