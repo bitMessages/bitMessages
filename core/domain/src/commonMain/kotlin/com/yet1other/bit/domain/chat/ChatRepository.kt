@@ -1,5 +1,6 @@
 package com.yet1other.bit.domain.chat
 
+import com.yet1other.bit.domain.peer.PeerId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
@@ -8,6 +9,12 @@ interface ChatRepository {
     fun chats(): Flow<List<ChatSummary>>
 
     fun chat(id: ChatId): Flow<ChatHeader?>
+
+    /**
+     * The private chat with [peer], made when there is none ("Message privately", ADR-046 §10). Opening it does not make the
+     * peer known (ADR-055), and a chat made here is not in [chats] before it has a message. Null when there can be none: [peer] is you.
+     */
+    suspend fun privateChat(peer: PeerId): ChatId? = null
 
     /** Messages of one chat in display order (architecture §6.3). */
     fun messages(id: ChatId): Flow<List<ChatMessage>>
