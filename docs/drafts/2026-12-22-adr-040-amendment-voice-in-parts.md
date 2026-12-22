@@ -35,7 +35,8 @@ M7 is far. One encrypted message holds at most 64 KiB after reassembly (§5.6) a
   at once.
 - MEDIA_MESSAGE is generic on purpose: a picture or a small file can use it later with another mime and no codec or
   waveform. In this build `codec`, `durationMs` and `waveform` are required for `audio/*`; a mime this build does not
-  know is shown as "Update BitMessage to open this", acked, and its parts are acked and dropped.
+  know is shown as "Update BitMessage to open this", acked, and its parts are stored and acked as they come, so a later
+  build can open it.
 - MEDIA_PART carries the bytes `[index × 8 192, …)` of the content, cut **on a frame border** so each part plays alone.
   Each part is an event of its own in the Outbox with its own id (`partId`), acked by DELIVERY_ACK like a reaction set,
   so **a lost part is sent again on its own**, not the whole note.
