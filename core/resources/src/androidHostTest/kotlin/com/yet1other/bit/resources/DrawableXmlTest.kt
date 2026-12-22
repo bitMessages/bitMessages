@@ -8,7 +8,8 @@ import org.xml.sax.SAXException
 
 /**
  * Every XML drawable is a well-formed `<vector>`. The build copies these files without parsing them, so a broken one
- * crashes the app only when a screen first draws it.
+ * crashes the app only when a screen first draws it. A vector has no text, so text in one is an attribute that fell out
+ * of its tag.
  */
 class DrawableXmlTest {
 
@@ -29,8 +30,14 @@ class DrawableXmlTest {
 
     /** What is wrong with [file], or null. */
     private fun problem(file: File): String? = try {
-        val root = parsers.newDocumentBuilder().parse(file).documentElement.tagName
-        if (root == "vector") null else "the root is <$root>, not <vector>"
+        val root = parsers.newDocumentBuilder().parse(file).documentElement
+        val text = root.textContent.trim()
+        when {
+            root.tagName != "vector" -> "the root is <${root.tagName}>, not <vector>"
+            // A ">" too early: the attributes after it become text and do nothing.
+            text.isNotEmpty() -> "text outside a tag: $text"
+            else -> null
+        }
     } catch (e: SAXException) {
         e.toString()
     }
