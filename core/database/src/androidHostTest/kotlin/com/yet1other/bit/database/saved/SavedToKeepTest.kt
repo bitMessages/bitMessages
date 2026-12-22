@@ -51,8 +51,15 @@ class SavedToKeepTest {
     fun onlySavedMessagesInTheirOrderWhenTheSwitchIsOff() = runTest {
         fill()
         settings.put(EraseSavedOnWipe.KEY, EraseSavedOnWipe.OFF)
+        val saved = DefaultSavedDao(AppDatabase(driver), dispatchers)
+        saved.insert(listOf(NewSaved(ByteArray(16) { 3 }, "reply", 101, null, replyTo = ByteArray(16) { 9 })))
+        saved.setReactions(ByteArray(16) { 9 }, listOf("👍"))
 
-        assertEquals(listOf(SavedToKeep("first", "3F2A"), SavedToKeep("second", null)), savedToKeep(rows()))
+        assertEquals(
+            listOf(SavedToKeep("first", "3F2A"), SavedToKeep("second", null), SavedToKeep("reply", null)),
+            savedToKeep(rows()),
+            "texts and author labels, not the reply or the reaction",
+        )
     }
 
     @Test

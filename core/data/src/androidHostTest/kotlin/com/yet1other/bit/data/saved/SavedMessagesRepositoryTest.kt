@@ -1,6 +1,7 @@
 package com.yet1other.bit.data.saved
 
 import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.chat.DefaultChatRepository
@@ -16,6 +17,7 @@ import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.messaging.Messaging
@@ -35,8 +37,9 @@ import kotlin.test.assertTrue
 
 /** Saved messages over a real database: notes and copies stay on this phone; nothing reaches messaging. */
 class SavedMessagesRepositoryTest {
+    private val database = AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
     private val dao = DatabaseDaos.create(
-        AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver),
+        database,
         AppDispatchers(io = Dispatchers.Unconfined),
     ).saved
     private val values = MutableStateFlow(emptyMap<String, String>())
@@ -100,6 +103,45 @@ class SavedMessagesRepositoryTest {
         chats.deleteMessages(id, listOf(copy.key), forEveryone = false)
         val left = chats.messages(id).first().single { it.text == "call back" }
         assertEquals(QuotedMessage(copy.key, text = null, mine = null), left.replyTo)
+    }
+
+    @Test
+    fun yourReactionsOnANoteStayOnThisPhoneAndGoWithIt() = runTest {
+        val id = saved.chat()
+        saved.save(listOf(SavedItem("one", from = null), SavedItem("two", from = "3F2A")))
+        val (one, two) = chats.messages(id).first().map { it.key }
+        suspend fun mine() = chats.messages(id).first().associate { it.text to it.reactions.mine }
+
+        assertEquals(SetReactionsResult.Committed, chats.setReactions(id, one, listOf("👍", "🔥")))
+        assertEquals(SetReactionsResult.Committed, chats.setReactions(id, two, listOf("😂")))
+        assertEquals(mapOf("one" to listOf("👍", "🔥"), "two" to listOf("😂")), mine())
+
+        assertEquals(SetReactionsResult.Committed, chats.setReactions(id, one, listOf("🔥")), "replaces the set")
+        assertEquals(SetReactionsResult.Committed, chats.setReactions(id, two, emptyList()), "empty removes it")
+        assertEquals(mapOf("one" to listOf("🔥"), "two" to emptyList()), mine())
+
+        val reactions = chats.messages(id).first().first().reactions
+        assertEquals(emptyList(), reactions.peer)
+        assertEquals(emptySet(), reactions.pending, "nobody has to get it")
+        assertEquals(emptyList(), database.outboxQueries.openEntries().executeAsList())
+
+        chats.deleteMessages(id, listOf(one), forEveryone = false)
+        assertEquals(emptyList(), database.reactionQueries.reactionsOf(one.value.hexToBytes(), ByteArray(0)).executeAsList())
+    }
+
+    @Test
+    fun aReactionThatCannotBeIsRefused() = runTest {
+        val id = saved.chat()
+        saved.save(listOf(SavedItem("one", from = null)))
+        val one = chats.messages(id).first().single().key
+
+        for (bad in listOf(listOf("ok"), listOf("👍", "👍"), List(9) { "👍" })) {
+            assertEquals(SetReactionsResult.Invalid, chats.setReactions(id, one, bad))
+        }
+        for (gone in listOf(MessageKey("7f".repeat(16)), MessageKey("no id"))) {
+            assertEquals(SetReactionsResult.NoSuchMessage, chats.setReactions(id, gone, listOf("👍")))
+        }
+        assertEquals(emptyList(), database.savedQueries.savedReactions().executeAsList())
     }
 
     @Test

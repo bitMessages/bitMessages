@@ -76,7 +76,7 @@ private fun ChatStore.State.replyQuote(): Quote? =
         ?.let { Quote(it.key, mine = it.mine && it.forwardedFrom == null, Body.Text(it.text), from = it.forwardedFrom) }
 
 /**
- * Saved messages (C16): no peer, reach, typing or reactions; your notes and forwarded copies without a status,
+ * Saved messages (C16): no peer, reach or typing; your notes and forwarded copies without a status,
  * the peer's copies labelled "Forwarded from …". The system line opens the list once there is a message.
  */
 private fun ChatStore.State.savedModel(zone: TimeZone, now: Instant): Model {

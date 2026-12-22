@@ -51,3 +51,16 @@ SELECT ?, chat_id, ?, ?, ?, ?, ? FROM chat WHERE kind = 'SAVED';
 
 deleteSaved:
 DELETE FROM saved_message WHERE message_id = ?;
+
+clearSavedReactions:
+DELETE FROM reaction WHERE message_id = :id AND length(reactor) = 0 AND message_id IN (SELECT message_id FROM saved_message);
+
+countSaved:
+SELECT count(*) FROM saved_message WHERE message_id = ?;
+
+-- This phone's reactions on Saved rows, in the order chosen. They have no reaction_set: no version, no event, no Outbox.
+savedReactions:
+SELECT r.message_id, r.emoji
+FROM reaction r JOIN saved_message m ON m.message_id = r.message_id
+WHERE length(r.reactor) = 0
+ORDER BY r.message_id, r.position;

@@ -13,7 +13,10 @@ the secret store. PR 18 puts the kept copy in that same store, so both cannot ho
 - Nothing in it is ever sent. Since schema 8 ([ADR-045](045-message-tables.md)) its rows are in `saved_message`, and a mesh
   query reads `private_message` only; a new query that feeds the mesh must too.
 - A note can reply to another Saved row (since schema 8). The quote names the author of a forwarded copy, else "You". When the
-  quoted row is deleted, the quote is gone. The copy a wipe keeps has texts and author labels only, so replies are lost.
+  quoted row is deleted, the quote is gone.
+- You can react to a note. The reactions are rows of `reaction` with no `reaction_set` and no Outbox entry, so nothing about
+  them is sent. Deleting the note deletes them.
+- The copy a wipe keeps has texts and author labels only: replies and reactions are lost.
 - A forwarded copy keeps the text and the author's label ("3F2A"), not the id, the time or the reply. A forward to a
   person is a new message of the user's own, with nothing about its origin.
 - Forward reports success only after the text is stored (Saved) or in the Outbox (a person), and says so when it failed.

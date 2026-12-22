@@ -1,5 +1,6 @@
 -- Reactions (ADR draft 2026-12-11): each reactor's whole set of emoji on one message, last writer wins by version.
--- reactor is the peer id of whoever reacted, or an empty blob for this phone.
+-- reactor is the peer id of whoever reacted, or an empty blob for this phone. Your reactions on Saved rows are here too,
+-- without a reaction_set (Saved.sq).
 
 CREATE TABLE reaction (
     message_id BLOB NOT NULL,

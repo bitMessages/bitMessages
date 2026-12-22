@@ -901,7 +901,7 @@ class ChatComponentTest {
     }
 
     @Test
-    fun savedMessagesHasNoProfileOrReactionsAndDeletesOnThisPhoneOnly() {
+    fun savedMessagesHasNoProfileOrInfoAndDeletesOnThisPhoneOnly() {
         savedChat = true
         val chat = chat()
 
@@ -911,7 +911,7 @@ class ChatComponentTest {
         assertTrue(model.canReply)
         assertEquals(ChatComponent.SystemEvent.OnlyOnThisPhone, (model.items.first() as ChatComponent.Item.System).event)
         val messages = model.items.filterIsInstance<ChatComponent.Item.Message>()
-        assertTrue(messages.all { it.mine && it.status == null && it.reactions == null }, "a note has no status or reactions")
+        assertTrue(messages.all { it.mine && it.status == null }, "a note has no status")
         assertEquals(listOf("3F2A", null), messages.map { it.forwardedFrom })
 
         chat.onTitleClicked()
@@ -933,8 +933,9 @@ class ChatComponentTest {
             ),
             menu.actions,
         )
-        assertEquals(emptyList(), menu.reactions)
-        assertFalse(menu.moreReactions)
+        assertTrue(menu.reactions.isNotEmpty() && menu.moreReactions)
+        chat.onReactionClicked(MessageKey("b"), "👍")
+        assertEquals(listOf(MessageKey("b") to listOf("👍")), reacted)
 
         chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Delete)
         val dialog = chat.deleteDialog()

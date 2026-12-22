@@ -58,7 +58,7 @@ sealed interface ChatKind {
                 canPin = true, canMute = true, canArchive = true, canDelete = true,
             )
             Saved -> ChatCapabilities(
-                hasProfile = false, canReply = true, canReact = false, canDeleteForEveryone = false, hasDeliveryInfo = false,
+                hasProfile = false, canReply = true, canReact = true, canDeleteForEveryone = false, hasDeliveryInfo = false,
                 canPin = false, canMute = false, canArchive = false, canDelete = false,
             )
             // Only its row on Chats is there; the group chat (C4) sets the rest when it comes.
@@ -73,7 +73,7 @@ sealed interface ChatKind {
 
     /**
      * Saved messages (C16, ADR-052): notes on this phone only. No peer and never nearby; its messages are never sent
-     * and carry no status or reactions. A reply quotes another note.
+     * and carry no status. A reply quotes another note, and the reactions are your own, on this phone only.
      */
     data object Saved : ChatKind
 

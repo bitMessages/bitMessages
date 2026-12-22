@@ -104,8 +104,7 @@ internal class DefaultChatRepository(
     }
 
     override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): DomainSetReactionsResult {
-        // Saved messages carry no reactions, and their rows are not messaging's.
-        if (saved.isSaved(chat)) return DomainSetReactionsResult.NoSuchMessage
+        if (saved.isSaved(chat)) return saved.setReactions(key, emoji)
         val id = key.toMessageId()?.takeIf { it.isIn(chat) } ?: return DomainSetReactionsResult.NoSuchMessage
         return when (messaging.setReactions(id, emoji)) {
             is SetReactionsResult.Committed -> DomainSetReactionsResult.Committed

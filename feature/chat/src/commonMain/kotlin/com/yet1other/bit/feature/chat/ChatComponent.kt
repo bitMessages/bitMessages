@@ -162,7 +162,7 @@ interface ChatComponent {
          *
          * Saved messages (C16, ADR-052): notes and forwarded copies on this phone only. The header reads
          * "Saved messages · Only on this phone" with no reach, typing, transport or profile; messages have no
-         * status, reactions or reply; the composer says "Note to yourself"; the list opens with "Only on this phone.
+         * status, and the reactions are yours only; the composer says "Note to yourself"; the list opens with "Only on this phone.
          * Nothing here is sent."
          */
         val kind: ChatKind?,

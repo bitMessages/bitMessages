@@ -9,6 +9,7 @@ import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.SavedMessages
+import com.yet1other.bit.database.SavedReactions
 import com.yet1other.bit.database.SavedSummary
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
@@ -46,6 +47,15 @@ interface SavedDao {
 
     /** Deletes the rows of the SAVED chat among [messageIds]; ids of other chats are not touched. Returns how many. */
     suspend fun delete(messageIds: List<ByteArray>): Int
+
+    /** Your reactions on Saved rows, in the order chosen. */
+    fun reactions(): Flow<List<SavedReactions>>
+
+    /**
+     * Replaces your reactions on [messageId]; empty removes them. Nothing is queued: they stay on this phone. False when
+     * there is no such Saved row.
+     */
+    suspend fun setReactions(messageId: ByteArray, emoji: List<String>): Boolean
 }
 
 @Inject
@@ -104,10 +114,30 @@ internal class DefaultSavedDao(
     }
 
     override suspend fun delete(messageIds: List<ByteArray>): Int = withContext(dispatchers.io) {
-        database.transactionWithResult { messageIds.sumOf { saved.deleteSaved(it) }.toInt() }
+        database.transactionWithResult {
+            messageIds.count { id ->
+                val deleted = saved.deleteSaved(id) > 0
+                if (deleted) database.reactionQueries.deleteReactionsOfMessage(id)
+                deleted
+            }
+        }
+    }
+
+    override fun reactions(): Flow<List<SavedReactions>> = saved.savedReactions().asFlow().mapToList(dispatchers.io)
+
+    override suspend fun setReactions(messageId: ByteArray, emoji: List<String>): Boolean = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            // The write comes first: a transaction that starts with a read can fail at its first write (SQLITE_BUSY).
+            saved.clearSavedReactions(messageId)
+            val here = saved.countSaved(messageId).awaitAsOne() > 0
+            if (here) emoji.forEachIndexed { place, e -> database.reactionQueries.insertReaction(messageId, ME, e, place.toLong()) }
+            here
+        }
     }
 
     private companion object {
+        /** The reactor of this phone's own reactions (Reaction.sq). */
+        val ME = ByteArray(0)
         const val RESTORED_KEY = "saved_restored"
         const val RESTORED = "1"
     }

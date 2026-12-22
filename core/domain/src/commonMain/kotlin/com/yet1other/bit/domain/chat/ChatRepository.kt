@@ -22,8 +22,8 @@ interface ChatRepository {
 
     /**
      * Replaces your reactions on [key] of [chat] with [emoji] (empty removes them); committed when this returns, sent
-     * to the peer in the background. [SetReactionsResult.NoSuchMessage] when [chat] has no such message (any more), and
-     * always in Saved messages, which carry no reactions.
+     * to the peer in the background, or kept on this phone in Saved messages. [SetReactionsResult.NoSuchMessage] when [chat]
+     * has no such message (any more).
      */
     suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult
 
