@@ -1,12 +1,14 @@
 package com.yet1other.bit.di
 
 import com.yet1other.bit.domain.audio.AudioJoiner
+import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.audio.AudioPlayer
 import com.yet1other.bit.domain.audio.AudioRecorder
 import com.yet1other.bit.domain.audio.MicrophoneAccess
 import com.yet1other.bit.domain.audio.MicrophonePermission
 import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.VoiceDrafts
+import com.yet1other.bit.domain.audio.VoiceNoteFiles
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
@@ -54,6 +56,12 @@ object NoVoiceNotesBindings {
     fun provideSpeechCodec(): SpeechCodec = object : SpeechCodec {
         override suspend fun encode(pcm: ShortArray): List<ByteArray>? = null
         override suspend fun decode(frames: List<ByteArray>): ShortArray? = null
+    }
+
+    @Provides
+    fun provideVoiceNoteFiles(): VoiceNoteFiles = object : VoiceNoteFiles {
+        override suspend fun encode(draft: String): EncodedVoice? = null
+        override suspend fun decode(content: ByteArray, target: String) = false
     }
 
     @Provides

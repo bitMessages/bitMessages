@@ -5,6 +5,7 @@ import com.yet1other.bit.audio.wav.Wav
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.SpeechFormat
+import com.yet1other.bit.domain.audio.VoiceNoteFiles
 import com.yet1other.bit.domain.audio.VoiceFormat
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -26,11 +27,11 @@ class VoiceNotes(
     private val codec: SpeechCodec,
     private val files: FileSystem = SystemFileSystem,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
-) {
+) : VoiceNoteFiles {
 
     /** The note in the draft at [path]; null when it is not a 16 kHz WAV, is empty, is too long or does not encode. */
-    suspend fun encode(path: String): EncodedVoice? = withContext(dispatcher) {
-        val pcm = runCatching { read(path) }.getOrNull()?.let(Wav::read) ?: return@withContext null
+    override suspend fun encode(draft: String): EncodedVoice? = withContext(dispatcher) {
+        val pcm = runCatching { read(draft) }.getOrNull()?.let(Wav::read) ?: return@withContext null
         if (pcm.sampleRate != SpeechFormat.SAMPLE_RATE || pcm.samples.isEmpty()) return@withContext null
         if (pcm.durationMs > VoiceFormat.MAX_MS + SLACK_MS) return@withContext null
         val frames = codec.encode(pcm.samples) ?: return@withContext null
@@ -46,7 +47,7 @@ class VoiceNotes(
     }
 
     /** Writes the samples of [content], or of its first whole frames, as a WAV file at [target]. False on any failure. */
-    suspend fun decode(content: ByteArray, target: String): Boolean = withContext(dispatcher) {
+    override suspend fun decode(content: ByteArray, target: String): Boolean = withContext(dispatcher) {
         val frames = frames(content) ?: return@withContext false
         val samples = codec.decode(frames) ?: return@withContext false
         runCatching {
