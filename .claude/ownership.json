@@ -10,6 +10,7 @@
   ],
   "core-engineer": [
     "core/messaging/", "core/protocol/", "core/crypto/", "core/vault/", "core/data/", "core/database/",
+    "core/mesh/", "core/audio/",
     "docs/areas/protocol.md", "docs/areas/storage.md", "docs/drafts/"
   ],
   "validation-engineer": [
