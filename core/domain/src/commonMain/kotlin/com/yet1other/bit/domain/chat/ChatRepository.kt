@@ -28,9 +28,17 @@ interface ChatRepository {
     /**
      * Returns once the message is committed (it is in [messages] then); delivery goes on in the background.
      * [replyTo] quotes a message of the same chat. In Saved messages the text is a note: stored, never sent.
-     * In the Live area it goes to everybody near, at once or not at all ([SendResult.OutOfArea]), never through the Outbox.
+     * In the Live area it goes to everybody near at once, never through the Outbox. When nobody takes it, it is stored as
+     * [ChatMessage.notSent] ([SendResult.OutOfArea]).
      */
     suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey? = null): SendResult
+
+    /**
+     * Sends your [ChatMessage.notSent] message once more, the same one with a new time, and moves it to the end. Only when
+     * the user asks: a public message must not go out by itself later, in another place. [SendResult.OutOfArea]: still
+     * nobody, nothing changed. [SendResult.NotAllowed]: [key] is no such message.
+     */
+    suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult = SendResult.NotAllowed
 
     /**
      * Replaces your reactions on [key] of [chat] with [emoji] (empty removes them); committed when this returns, sent
@@ -75,10 +83,10 @@ sealed interface SendResult {
     data object Invalid : SendResult
     data object NoSuchChat : SendResult
 
-    /** The Live area: nobody is near, nothing was stored or sent. */
+    /** The Live area: nobody took it. The message is in the chat as [ChatMessage.notSent]. */
     data object OutOfArea : SendResult
 
-    /** [forwardText] into a chat that takes none. */
+    /** [forwardText] into a chat that takes none, [ChatRepository.sendAgain] of a message that is not waiting for it. */
     data object NotAllowed : SendResult
 }
 

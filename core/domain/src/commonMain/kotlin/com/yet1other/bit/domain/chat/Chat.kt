@@ -155,7 +155,7 @@ data class ChatHeader(
     val nearby: Boolean,
     /** The peer is typing to you now (told over a direct link only, so only while [nearby]). */
     val typing: Boolean = false,
-    /** [ChatKind.Live] only: other phones in the area now; 0 = nobody, sending is off. */
+    /** [ChatKind.Live] only: other phones in the area now; 0 = nobody, a message is kept as not sent. */
     val inArea: Int? = null,
 )
 
@@ -188,6 +188,11 @@ data class ChatMessage(
     val forwardedFrom: String? = null,
     /** Who wrote it, where [ChatCapabilities.showsAuthors]; null for your own and in every other chat. */
     val author: Peer? = null,
+    /**
+     * Your own message in the Live area that no phone took ([SendResult.OutOfArea]): "Not sent", with Send again
+     * ([ChatRepository.sendAgain]). One that a link took says nothing more: the Live area has no ticks (ADR-046 §7).
+     */
+    val notSent: Boolean = false,
 ) : ChatEntry
 
 /**
