@@ -249,6 +249,12 @@ interface MessageDao {
     /** The whole content of [messageId], only once it is [MediaState.COMPLETE]. */
     suspend fun mediaContent(messageId: ByteArray): ByteArray?
 
+    /**
+     * The parts of [messageId] that are here, from part 0 up to the first one missing, joined: what can be played before
+     * the rest arrives. Null when part 0 is not here or the content is [MediaState.BROKEN].
+     */
+    suspend fun mediaArrived(messageId: ByteArray): ByteArray?
+
     /** When [sender]'s incoming message [messageId] arrived; null when the row is gone, has no time, or is not from [sender]. */
     suspend fun receivedAt(sender: ByteArray, messageId: ByteArray): Long?
 
@@ -470,6 +476,16 @@ internal class DefaultMessageDao(
         database.transactionWithResult {
             if (mediaRows.mediaOf(messageId).awaitAsOneOrNull()?.state != MediaState.COMPLETE) return@transactionWithResult null
             mediaRows.partsOf(messageId).awaitAsList().fold(ByteArray(0)) { all, it -> all + it.data_ }
+        }
+    }
+
+    override suspend fun mediaArrived(messageId: ByteArray): ByteArray? = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            val state = mediaRows.mediaOf(messageId).awaitAsOneOrNull()?.state
+            if (state == null || state == MediaState.BROKEN) return@transactionWithResult null
+            val parts = mediaRows.partsOf(messageId).awaitAsList()
+            val run = parts.withIndex().takeWhile { (i, part) -> part.part_index == i.toLong() }.map { it.value.data_ }
+            if (run.isEmpty()) null else run.fold(ByteArray(0)) { all, data -> all + data }
         }
     }
 
