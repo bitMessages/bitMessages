@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.tab.chats
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
@@ -21,7 +22,7 @@ import kotlinx.datetime.LocalDate
  * Delete chat, groups (M6) and the FAB items (New chat M3, New group M6, Scan QR code M5) come later.
  * [PreviewChatsComponent] draws every state of the design.
  */
-interface ChatsComponent {
+interface ChatsComponent : BackHandlerOwner {
     val model: Value<Model>
 
     val sheetSlot: Value<ChildSlot<*, Sheet>>

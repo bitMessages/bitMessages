@@ -10,6 +10,7 @@ import kotlinx.datetime.DayOfWeek
 /** For Compose previews and UI tests: the design's two archived chats. Unarchive and Delete remove the row. */
 class PreviewArchiveComponent(
     rows: List<ChatsComponent.Row> = sampleRows,
+    private val onOutput: (ArchiveComponent.Output) -> Unit = {},
 ) : ArchiveComponent {
     private val state = MutableValue(
         ArchiveComponent.Model(rows = rows, actions = ArchiveComponent.Action.entries.toSet()),
@@ -29,7 +30,7 @@ class PreviewArchiveComponent(
             }
     }
 
-    override fun onBackClicked() = Unit
+    override fun onBackClicked() = onOutput(ArchiveComponent.Output.Back)
 
     private companion object {
         val sampleRows = listOf(
