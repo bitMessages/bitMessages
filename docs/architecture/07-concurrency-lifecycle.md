@@ -53,6 +53,7 @@ flowchart TB
 | Scan restarts | at most 4 `startScan` per 30 s per app (AOSP limit is 5; more are silently ignored) | AOSP `GattService`/`AppScanStats` (excessive scanning), not verified in official docs |
 | Permissions | API 31+: `BLUETOOTH_SCAN` (`neverForLocation`), `BLUETOOTH_CONNECT`, `BLUETOOTH_ADVERTISE`; API 29-30: `ACCESS_FINE_LOCATION`; API 33+: `NEARBY_WIFI_DEVICES` for fast transfer, `POST_NOTIFICATIONS` | <https://developer.android.com/develop/connectivity/bluetooth/bt-permissions> |
 | Battery optimization | C9/C1 note "Battery optimization can stop the app in the background." (design); Settings links to the system page | design C1, C9 |
+| Link to a chat | `bitmessage://chat/<id>` in an intent that names `MainActivity` (ADR-057); a release build has no intent filter for it | ADR-057 |
 | GATT connection limits | central links capped by the link budget (§8.6); the chipset limit is learned per device (connect errors 133/257 lower the cap for the session) | Android `BluetoothGatt` status codes; per-chipset limits not verified |
 
 ## 7.4 iOS
@@ -67,6 +68,7 @@ flowchart TB
 | Force-quit | iOS does not relaunch after the user force-quits; the banner "Delivery is slower when the app is not open." covers it | Core Bluetooth guide, design C3/C9 |
 | Before first unlock | runtime `Locked` (§3.8): Keychain `AfterFirstUnlock` items and class C files are unavailable | KSafe `SECURITY_MODEL.md` (default accessibility after first unlock); <https://developer.apple.com/documentation/foundation/nsfileprotectioncompleteuntilfirstuserauthentication> |
 | Quick action | static `UIApplicationShortcutItems` "Emergency wipe" → C11 | design Wipe-entry board |
+| Link to a chat | `openLink` from inside the app (ADR-057); a release build ignores chat links in `openUrl` | ADR-057 |
 | Local notifications | new message while in background; no push | design C1 permission "Tells you about new messages" |
 
 ## 7.5 What happens on each lifecycle event
