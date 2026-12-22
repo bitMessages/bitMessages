@@ -8,7 +8,6 @@ import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.database.driver.DriverResult
-import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
@@ -57,8 +56,6 @@ private object SilentRadio : BleRadio {
 /** The real graph with every module's contributions, over in-memory platform parts. */
 @DependencyGraph(AppScope::class)
 internal interface TestAppGraph : AppGraph {
-    val chatRepository: ChatRepository
-
     @Provides
     fun databaseDriverFactory(): DatabaseDriverFactory = DatabaseDriverFactory {
         DriverResult.Ok(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { AppDatabase.Schema.synchronous().create(it) })
