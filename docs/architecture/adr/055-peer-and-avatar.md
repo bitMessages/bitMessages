@@ -36,6 +36,13 @@ The design (canvas, page 14) replaces the initials by an avatar that everyone pi
   The end is read as a person sees it: any Unicode space, invisible characters, combining marks and punctuation after the
   code do not hide it, and wide forms and common look-alikes of "#" and A to F count (`NicknameTail`). That list cannot be
   complete; the separate element is what a reader can rely on.
+- **"#" is not allowed in a nickname** (Ruslan, 2026-12-22). `Nickname` in the domain has the rules, for two cases:
+  - what you type: brought to NFKC, control and format characters (category Cf) removed, then refused with "#", empty, or
+    over 32 bytes;
+  - what a peer sent, or an older build stored: the same cleaning, then the tail is cut and every other "#" removed. Your own
+    old nickname with "#" is announced repaired, never held back: else you would vanish from the area after an update.
+  - NFKC makes "＃" and wide digits plain ones; digits of other scripts count as digits of a code. Without format characters
+    an emoji made of joined parts (a family, a profession) falls into its parts, and Persian loses its zero-width non-joiner.
 - **The code is 16 bits. It tells peers apart; it is no proof of identity.** A key with a wanted code takes about 65 000
   tries. Only verification (ADR-013) proves who it is, and no text of the app may say otherwise.
 - `PeerName` is one type for you and for others. It moves from `feature:chat` to the domain. Screen readers say
