@@ -7,7 +7,7 @@
 - 2026-12-11: Live message ids stay in live_seen for 30 min whatever the history setting (replay inside the mesh's ±15 min window). Received text and nicknames go through the domain's MessageText and nickname rules (no C0/C1, bidi embeddings/overrides/isolates; LRM/RLM/ALM kept; trimmed; empty text dropped, empty nickname = suffix).
 - 2026-12-11: Live recording starts with the mesh runtime (DefaultIdentityRepository calls LiveRecording.start() before runtime.start()).
 - 2026-12-11: The mesh seam for the Live area is core:data LiveSource, the app's internal port: ONE ordered events flow (AreaChanged, Message, Joined) and broadcast. messaging exposes its own ordered stream; an adapter in core:data implements LiveSource (no cycle). The repository keeps the in-area count from the events (Send, screen). MeshLiveSource is that adapter (2026-12-13): a plain map over LiveStream.events.
-- 2026-12-13: A Live send can be refused while the area still counts a peer (10 s after the last link): no row, the draft stays, LiveStore.State.notSent shows "Not sent. Nobody is in range right now." until an edit, a new send or count 0. Broadcast + own row run NonCancellable, so closing the screen never loses the row of a sent text.
+- 2026-12-13: A Live send can be refused while the area still counts a peer (10 s after the last link); since 2026-12-22 it is then stored as not sent. Broadcast + own row run NonCancellable, so closing the screen never loses the row of a sent text.
 - 2026-12-13: LiveTwoPhonesTest (core:data) runs two repositories over the real stack on core:testing's SimAir.
 - 2026-12-11: LiveRecording.start() collects with CoroutineStart.UNDISPATCHED: subscribed when it returns. The in-area mark is its own loop under a Mutex, never merged with source events.
 - 2026-12-11: entries() hides rows older than 1 day at read time and re-emits when the oldest row reaches the limit; the 6 h sweep only frees space.
@@ -29,6 +29,7 @@
 - 2026-12-22: A full page kept in a ChildSlot (Archived, Verify, group members) goes through AppPageSlot, which shows the slot as a two-entry stack: same transition, no navigation change. The owning component exposes its backHandler (BackHandlerOwner) for the gesture. LocalTwoPanes (set by AppChildPanels) makes it change at once.
 - 2026-12-22: One chat screen (ADR-044): private chats, Saved messages and the Live area are ChatComponent and ChatContent. The Model carries what the capabilities allow; the component checks them again, so a forbidden action does nothing when it is called. Only ChatKindWords.kt (words) and the mapper (first line, title) ask for the kind.
 - 2026-12-22: The Live row asks LiveAreaRepository.chat() in ChatsStore and leaves as Output.OpenChat, so the panel knows only chats. DetailsConfig.Live stays for saved states from before that day; they open on the list.
+- 2026-12-22: Live, not sent (ADR-046 §7): the field stays on with nobody near; OutOfArea means stored, so the composer clears and the row says "Not sent" with Send again. ChatStore keeps the keys on their way, and NotAllowed after a quick second tap is silent: the message went already.
 - 2026-12-22: The author menu names its message (Menu.Author.message): the dropdown is drawn in that row, at the name.
 
 ## Pitfalls

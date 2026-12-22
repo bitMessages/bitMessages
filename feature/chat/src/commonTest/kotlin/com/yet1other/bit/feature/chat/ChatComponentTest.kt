@@ -88,10 +88,11 @@ class ChatComponentTest {
             if (liveChat) ChatHeader(id, ChatKind.Live, nearby = false, inArea = 12) else if (savedChat) ChatHeader(id, ChatKind.Saved, nearby = false) else ChatHeader(id, ChatKind.Private("3F2A"), nearby = true),
         )
         override fun entries(id: ChatId): Flow<List<ChatEntry>> = if (!liveChat) messages(id) else MutableStateFlow(
-            listOf(
+            listOfNotNull(
                 ChatMessage(MessageKey("a"), "Is the water point open?", mine = false, status = null, at = at, author = alex),
                 ChatNote.Joined(MessageKey("j"), at, alex),
                 ChatMessage(MessageKey("b"), "Until 20:00", mine = true, status = null, at = at),
+                ChatMessage(MessageKey("n"), "Anyone at the gate?", mine = true, status = null, at = at, notSent = true).takeIf { notSent },
             ),
         )
         override suspend fun privateChat(peer: PeerId): ChatId? {
@@ -116,6 +117,11 @@ class ChatComponentTest {
             ),
         )
         override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult = sendResult
+        override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult {
+            sentAgain += key
+            againGate?.await()
+            return againResult
+        }
         override suspend fun setReactions(chat: ChatId, key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>): SetReactionsResult {
             askedIn += chat
             reacted += key to emoji
@@ -172,6 +178,12 @@ class ChatComponentTest {
     private var privateChat: ChatId? = ChatId(7)
     private val askedPrivate = mutableListOf<PeerId>()
     private var sendResult: SendResult = SendResult.Committed
+
+    /** The Live area has your message "n" that nobody took. */
+    private var notSent = false
+    private var againResult: SendResult = SendResult.Committed
+    private var againGate: CompletableDeferred<Unit>? = null
+    private val sentAgain = mutableListOf<MessageKey>()
 
     /** The header's flow when a test loads it later than the messages. */
     private var headerLate: MutableStateFlow<ChatHeader?>? = null
@@ -1119,17 +1131,108 @@ class ChatComponentTest {
     }
 
     @Test
-    fun aSendNobodyTookKeepsTheTextAndSaysSoUntilItIsEdited() {
+    fun aSendNobodyTookClearsTheFieldAndTheReply() {
         liveChat = true
         sendResult = SendResult.OutOfArea
         val chat = chat()
+        val notices = noticesOf(chat)
+        chat.onMessageSwiped(MessageKey("a"))
         chat.onTextChanged("hello")
         chat.onSendClicked()
 
-        assertEquals("hello" to true, chat.model.value.composer.let { it.text to it.notSent })
-        assertTrue(chat.model.value.composer.canSend, "it can be tried again")
-        chat.onTextChanged("hello!")
-        assertFalse(chat.model.value.composer.notSent)
+        val composer = chat.model.value.composer
+        assertEquals("" to null, composer.text to composer.reply)
+        assertEquals(emptyList(), notices, "the message itself says that it was not sent")
+        assertEquals("", chat(DefaultComponentContext(lifecycle, backHandler = BackDispatcher())).model.value.composer.text, "it came back as a draft")
+    }
+
+    @Test
+    fun aMessageNobodyTookSaysNotSentAndASentOneOnlyItsTime() {
+        liveChat = true
+        notSent = true
+        val items = chat().model.value.items.filterIsInstance<ChatComponent.Item.Message>().associateBy { it.key.value }
+
+        val waiting = items.getValue("n")
+        assertEquals(ChatComponent.Note.NotSent to true, waiting.note to waiting.sendAgain)
+        assertFalse(waiting.canReply)
+        val sent = items.getValue("b")
+        assertEquals(null to null, sent.note to sent.status)
+        assertFalse(sent.sendAgain)
+        assertTrue(sent.canReply)
+    }
+
+    @Test
+    fun sendAgainWorksFromTheRowAndFromTheMenu() {
+        liveChat = true
+        notSent = true
+        val chat = chat()
+        chat.onSendAgainClicked(MessageKey("n"))
+        chat.onMessageClicked(MessageKey("n"))
+        val menu = chat.messageMenu()
+        assertEquals(listOf(MessageMenuComponent.MessageAction.SendAgain, MessageMenuComponent.MessageAction.Copy), menu.model.value.actions)
+        menu.onActionClicked(MessageMenuComponent.MessageAction.SendAgain)
+
+        assertNull(chat.menuSlot.value.child)
+        assertEquals(listOf(MessageKey("n"), MessageKey("n")), sentAgain)
+    }
+
+    @Test
+    fun sendAgainWithNobodyNearSaysSoAndKeepsTheMessage() {
+        liveChat = true
+        notSent = true
+        againResult = SendResult.OutOfArea
+        val chat = chat()
+        val notices = noticesOf(chat)
+        chat.onSendAgainClicked(MessageKey("n"))
+
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.StillNobodyNear), notices)
+        assertTrue(chat.model.value.items.any { it is ChatComponent.Item.Message && it.sendAgain })
+        chat.onSendAgainClicked(MessageKey("n"))
+        assertEquals(2, sentAgain.size, "it can be tried again")
+    }
+
+    @Test
+    fun twoQuickTapsSendOnce() {
+        liveChat = true
+        notSent = true
+        val gate = CompletableDeferred<Unit>()
+        againGate = gate
+        val chat = chat()
+        val notices = noticesOf(chat)
+        chat.onSendAgainClicked(MessageKey("n"))
+        chat.onSendAgainClicked(MessageKey("n"))
+        assertEquals(1, sentAgain.size)
+
+        // The first one is done, and the list does not know it yet.
+        gate.complete(Unit)
+        againResult = SendResult.NotAllowed
+        chat.onSendAgainClicked(MessageKey("n"))
+        assertEquals(emptyList(), notices)
+    }
+
+    @Test
+    fun onlyAMessageNobodyTookIsSentAgainAndItCannotBeAnswered() {
+        liveChat = true
+        notSent = true
+        val chat = chat()
+        chat.onSendAgainClicked(MessageKey("a"))
+        chat.onSendAgainClicked(MessageKey("b"))
+        assertEquals(emptyList(), sentAgain)
+
+        chat.onMessageSwiped(MessageKey("n"))
+        assertNull(chat.model.value.composer.reply)
+    }
+
+    @Test
+    fun theOpenMenuOfAMessageNobodyTookIsRestored() {
+        liveChat = true
+        notSent = true
+        val state = StateKeeperDispatcher()
+        chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher())).onMessageClicked(MessageKey("n"))
+
+        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), BackDispatcher()))
+        again.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.SendAgain)
+        assertEquals(listOf(MessageKey("n")), sentAgain)
     }
 
     @Test
@@ -1146,7 +1249,7 @@ class ChatComponentTest {
     }
 
     @Test
-    fun leavingTheAreaKeepsTheTextAndTurnsSendingOff() {
+    fun withNobodyNearTheFieldSaysSoAndStaysOn() {
         liveChat = true
         val header = MutableStateFlow<ChatHeader?>(ChatHeader(ChatId(1), ChatKind.Live, nearby = false, inArea = 1))
         headerLate = header
@@ -1156,7 +1259,7 @@ class ChatComponentTest {
 
         val composer = chat.model.value.composer
         assertEquals("hello", composer.text)
-        assertTrue(composer.outOfArea)
-        assertFalse(composer.canSend)
+        assertTrue(composer.nobodyNear)
+        assertTrue(composer.canSend)
     }
 }

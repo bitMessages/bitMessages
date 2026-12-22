@@ -60,6 +60,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
          */
         data class Visible(val visible: Boolean) : Intent
 
+        /** Sends the message [key] that nobody took once more ([ChatMessage.notSent]). */
+        data class SendAgain(val key: MessageKey) : Intent
+
         /** Asks for the private chat with [peer]; [Label.OpenChat] when there is one. */
         data class MessagePrivately(val peer: PeerId) : Intent
     }
@@ -79,19 +82,17 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         val replyTo: MessageKey? = null,
         /** The original of the last tapped quote. */
         val original: MessageKey? = null,
-        /** Nobody took the last send although somebody was near; the text is still in the field. */
-        val notSent: Boolean = false,
     ) {
         val messages: List<ChatMessage> by lazy(LazyThreadSafetyMode.NONE) { entries.filterIsInstance<ChatMessage>() }
 
         /** Null until the header is loaded: nothing that depends on the kind is done before. */
         val can: ChatCapabilities? get() = header?.kind?.capabilities
 
-        /** Nobody is in the Live area, so nothing can be sent there. */
-        val outOfArea: Boolean get() = header?.inArea == 0
+        /** Nobody is in the Live area: what you send is kept as not sent. */
+        val nobodyNear: Boolean get() = header?.inArea == 0
 
         val canSend: Boolean
-            get() = can.let { it != null && !committing && !outOfArea && MessageText.normalize(text, it.maxTextBytes) != null }
+            get() = can.let { it != null && !committing && MessageText.normalize(text, it.maxTextBytes) != null }
     }
 
     /** [current]: the match the list shows; null when nothing matches [query]. */
@@ -111,6 +112,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** The text was not stored and not sent; it is still in the field. */
         data object SendRefused : Label
 
+        /** Send again found nobody either; the message stays as it is. */
+        data object StillNobodyNear : Label
+
         data class OpenChat(val chat: ChatId) : Label
     }
 
@@ -128,6 +132,5 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data class SearchChanged(val search: Search?) : Msg
         data class ReplyChanged(val key: MessageKey?) : Msg
         data class OriginalShown(val key: MessageKey) : Msg
-        data object NotSent : Msg
     }
 }

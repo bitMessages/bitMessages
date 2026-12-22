@@ -74,8 +74,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
             canAttach = false,
             voice = if (can?.canAttach == false) Voice.None else Voice.NotAvailable,
             blocked = false,
-            outOfArea = outOfArea,
-            notSent = notSent,
+            nobodyNear = nobodyNear,
         ),
         selection = can?.let { selectionOf(messages, selection, it) },
         search = search?.let { searchOf(messages, it) },
@@ -147,7 +146,9 @@ private fun itemsOf(
             time = clockOf(at),
             status = if (message.mine) message.status?.toStatus() else null,
             // Under the last of a run of queued messages (Chat.dc.html "out-of-range", "no-peers").
-            note = Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true },
+            note = if (message.notSent) Note.NotSent else Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true },
+            sendAgain = message.notSent,
+            canReply = !message.notSent,
             // Only a quote this phone has; a reply to a message it never got (or deleted) shows no quote.
             quote = quote,
             reactions = message.reactions.let { reactionsOf(it.peer, it.mine, it.pending) },

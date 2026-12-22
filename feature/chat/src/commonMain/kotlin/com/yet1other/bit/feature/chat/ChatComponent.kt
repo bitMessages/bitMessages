@@ -93,7 +93,7 @@ interface ChatComponent {
     /** Long press: starts selection with this message; toggles it while selecting. Only when [Model.canSelect]. */
     fun onMessageLongPressed(key: MessageKey)
 
-    /** Swipe right past the threshold: reply. Only when [Model.canReply]. */
+    /** Swipe right past the threshold: reply. Only when [Model.canReply] and [Item.Message.canReply]. */
     fun onMessageSwiped(key: MessageKey)
 
     /** Tap on the quote inside [key]'s bubble: the original is highlighted; the UI scrolls to it. */
@@ -108,7 +108,10 @@ interface ChatComponent {
     /** The +N chip: who reacted ([Sheet.Reactions]). */
     fun onMoreReactionsClicked(key: MessageKey)
 
-    /** "Send again" under a failed message whose peer is reachable ([Item.Message.sendAgain]). */
+    /**
+     * "Send again" under a message that failed or that nobody in the Live area took ([Item.Message.sendAgain]).
+     * [Notice.StillNobodyNear] when nobody takes it now either.
+     */
     fun onSendAgainClicked(key: MessageKey)
 
     /** The whole text after typing. The cursor counts as at its end until [onCursorChanged] says otherwise. */
@@ -282,8 +285,10 @@ interface ChatComponent {
             val selected: Boolean = false,
             /** The original of a tapped quote, highlighted for a moment (M4). */
             val highlighted: Boolean = false,
-            /** "Sam is reachable now." and Send again under a failed message (M4). */
+            /** Send again under the message: [Note.NotSent], or a failed one whose peer is reachable (M4). */
             val sendAgain: Boolean = false,
+            /** False for a message that nobody has: there is nothing to answer. */
+            val canReply: Boolean = true,
             /** Saved messages: "Forwarded from Sam" above a copy of the peer's message; null for your own. */
             val forwardedFrom: String? = null,
             /** Who wrote it, where several people write; null for your own and in a chat of two. */
@@ -415,6 +420,9 @@ interface ChatComponent {
         /** "Not delivered. The Outbox time limit ended." in the error colour (M4). */
         data object Failed : Note
 
+        /** "Not sent" in the error colour: nobody in the Live area took it. */
+        data object NotSent : Note
+
         /** "Paused: Sam is out of range. Resumes when Sam is back." (M7). */
         data object Paused : Note
     }
@@ -458,10 +466,8 @@ interface ChatComponent {
         val voice: Voice,
         /** You blocked the peer: "You blocked Sam" and Unblock replace the composer (M5). */
         val blocked: Boolean,
-        /** Nobody is in the Live area: the field is off, and what you typed stays in it. */
-        val outOfArea: Boolean = false,
-        /** Nobody took the last send; the text is still in the field. */
-        val notSent: Boolean = false,
+        /** Nobody is in the Live area: said above the field, which stays on. */
+        val nobodyNear: Boolean = false,
     )
 
     /**
@@ -541,6 +547,9 @@ interface ChatComponent {
 
         /** The text could not be sent; it is still in the field. */
         data object SendFailed : Notice
+
+        /** Send again: nobody is near now either; the message stays as not sent. */
+        data object StillNobodyNear : Notice
 
         /**
          * "Forwarded to 2 chats", or "Saved to Saved messages" when [toSavedOnly]: every text is stored there or in the

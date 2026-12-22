@@ -73,12 +73,13 @@ internal class ChatStoreFactory(
                 ChatStore.Intent.SearchNewer -> stepSearch(+1)
                 ChatStore.Intent.CloseSearch -> dispatch(ChatStore.Msg.SearchChanged(null))
                 is ChatStore.Intent.StartReply ->
-                    if (state().messages.any { it.key == intent.key }) dispatch(ChatStore.Msg.ReplyChanged(intent.key))
+                    if (state().messages.any { it.key == intent.key && !it.notSent }) dispatch(ChatStore.Msg.ReplyChanged(intent.key))
                 ChatStore.Intent.CancelReply -> dispatch(ChatStore.Msg.ReplyChanged(null))
                 is ChatStore.Intent.ShowOriginal ->
                     if (state().messages.any { it.key == intent.key }) dispatch(ChatStore.Msg.OriginalShown(intent.key))
                 is ChatStore.Intent.ToggleReaction -> toggleReaction(intent.key, intent.emoji)
                 is ChatStore.Intent.Delete -> delete(intent.keys, intent.forEveryone)
+                is ChatStore.Intent.SendAgain -> sendAgain(intent.key)
                 is ChatStore.Intent.MessagePrivately -> scope.launch {
                     // Null: there is no such chat to open (the peer is you).
                     chats.privateChat(intent.peer)?.let { publish(ChatStore.Label.OpenChat(it)) }
@@ -169,8 +170,10 @@ internal class ChatStoreFactory(
             drafts[chat] = ""
             scope.launch {
                 val result = chats.sendText(chat, draft, replyTo)
+                // OutOfArea: nobody took it, and the message is in the list as not sent.
+                val stored = result == SendResult.Committed || result == SendResult.OutOfArea
                 // The composer clears only after the commit, and only if nobody typed meanwhile.
-                if (result == SendResult.Committed) {
+                if (stored) {
                     if (state().text == draft) dispatch(ChatStore.Msg.TextChanged(""))
                     if (state().replyTo == replyTo) dispatch(ChatStore.Msg.ReplyChanged(null))
                 } else {
@@ -178,10 +181,25 @@ internal class ChatStoreFactory(
                 }
                 dispatch(ChatStore.Msg.Committing(false))
                 when (result) {
-                    SendResult.Committed -> Unit
-                    // For 10 s after the last link is lost the area still counts its peer, but nobody takes the text.
-                    SendResult.OutOfArea -> dispatch(ChatStore.Msg.NotSent)
+                    SendResult.Committed, SendResult.OutOfArea -> Unit
                     SendResult.Invalid, SendResult.NoSuchChat, SendResult.NotAllowed -> publish(ChatStore.Label.SendRefused)
+                }
+            }
+        }
+
+        /** Messages on their way again: a second tap waits for the first. */
+        private val sendingAgain = mutableSetOf<MessageKey>()
+
+        private fun sendAgain(key: MessageKey) {
+            if (state().messages.none { it.key == key && it.notSent } || !sendingAgain.add(key)) return
+            scope.launch {
+                val result = chats.sendAgain(chat, key)
+                sendingAgain -= key
+                when (result) {
+                    SendResult.Committed -> Unit
+                    SendResult.OutOfArea -> publish(ChatStore.Label.StillNobodyNear)
+                    // It is not waiting any more: sent by a tap before the list followed, or gone with the history.
+                    SendResult.NotAllowed, SendResult.Invalid, SendResult.NoSuchChat -> Unit
                 }
             }
         }
@@ -190,7 +208,7 @@ internal class ChatStoreFactory(
     private object ReducerImpl : Reducer<ChatStore.State, ChatStore.Msg> {
         override fun ChatStore.State.reduce(msg: ChatStore.Msg): ChatStore.State =
             when (msg) {
-                is ChatStore.Msg.HeaderLoaded -> copy(header = msg.header, notSent = notSent && msg.header?.inArea != 0)
+                is ChatStore.Msg.HeaderLoaded -> copy(header = msg.header)
                 is ChatStore.Msg.EntriesLoaded -> {
                     // A selected message that is gone leaves the selection.
                     val messages = msg.entries.filterIsInstance<ChatMessage>()
@@ -204,16 +222,14 @@ internal class ChatStoreFactory(
                         original = original?.takeIf { it in keys },
                     )
                 }
-                is ChatStore.Msg.TextChanged -> copy(text = msg.text, notSent = false)
-                is ChatStore.Msg.Committing -> copy(committing = msg.on, notSent = false)
+                is ChatStore.Msg.TextChanged -> copy(text = msg.text)
+                is ChatStore.Msg.Committing -> copy(committing = msg.on)
                 is ChatStore.Msg.SelectionToggled ->
                     copy(selection = if (msg.key in selection) selection - msg.key else selection + msg.key)
                 ChatStore.Msg.SelectionCleared -> copy(selection = emptySet())
                 is ChatStore.Msg.SearchChanged -> copy(search = msg.search)
                 is ChatStore.Msg.ReplyChanged -> copy(replyTo = msg.key)
                 is ChatStore.Msg.OriginalShown -> copy(original = msg.key)
-                // Out of the area the composer already says that sending is off.
-                ChatStore.Msg.NotSent -> copy(notSent = !outOfArea)
             }
 
         /** The current match stays while it still matches; otherwise the newest match takes its place. */

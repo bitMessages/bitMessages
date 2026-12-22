@@ -41,8 +41,11 @@
     <!-- Composer -->
     <string name="live_composer_placeholder">Сообщение всем в этой зоне</string>
     <string name="live_send">Отправить всем в этой зоне</string>
-    <string name="live_composer_left">История доступна для чтения. Отправка выключена, пока вы снова не окажетесь в зоне.</string>
-    <string name="live_composer_not_sent">Не отправлено. Сейчас рядом никого нет.</string>
+    <string name="live_nobody_near">Сейчас рядом никого нет.</string>
+    <!-- Under a message that nobody took, with chat_send_again. -->
+    <string name="live_not_sent">Не отправлено</string>
+    <!-- After Send again, when nobody takes it either. -->
+    <string name="live_still_nobody">Рядом по-прежнему никого. Не отправлено.</string>
     <string name="live_counter_hint">Сообщение в зоне рядом помещается в один пакет.</string>
     <string name="live_counter_hint_over">Слишком длинно для зоны рядом. Сократите текст.</string>
 

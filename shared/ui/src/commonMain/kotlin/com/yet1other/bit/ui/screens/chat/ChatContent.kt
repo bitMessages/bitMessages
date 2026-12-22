@@ -412,6 +412,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                 Notice.ReactionFailed -> getString(Res.string.chat_reaction_failed)
                 Notice.DeleteFailed -> getString(Res.string.chat_delete_failed)
                 Notice.SendFailed -> getString(Res.string.chat_send_failed)
+                Notice.StillNobodyNear -> getString(Res.string.live_still_nobody)
                 is Notice.Forwarded -> if (notice.toSavedOnly) {
                     getString(Res.string.saved_forwarded_snackbar)
                 } else {
@@ -587,7 +588,7 @@ private fun MessageList(
                     is Item.Message -> MessageRow(
                         message = item,
                         peerName = peerName,
-                        canReply = model.canReply,
+                        canReply = model.canReply && item.canReply,
                         selecting = selecting,
                         onClick = { coordinates, tap -> onMessageTap(item.key, coordinates, tap) },
                         onLongPress = { component.onMessageLongPressed(item.key) },

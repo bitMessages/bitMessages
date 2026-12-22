@@ -423,6 +423,7 @@ private fun ActionList(actions: List<MessageAction>, onAction: (MessageAction) -
 }
 
 private fun MessageAction.visual(): Pair<DrawableResource, StringResource> = when (this) {
+    MessageAction.SendAgain -> Res.drawable.ic_send to Res.string.chat_send_again
     MessageAction.Reply -> Res.drawable.ic_reply to Res.string.chat_action_reply
     MessageAction.Copy -> Res.drawable.ic_content_copy to Res.string.chat_copy
     MessageAction.Forward -> Res.drawable.ic_forward to Res.string.chat_forward

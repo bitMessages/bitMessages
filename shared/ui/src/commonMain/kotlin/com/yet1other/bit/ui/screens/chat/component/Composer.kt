@@ -95,8 +95,8 @@ import org.jetbrains.compose.resources.stringResource
  * (VoiceRecorder.kt) starts there. With a hardware keyboard, Ctrl+Enter (Cmd+Enter on an iPad) sends when Send
  * could; a plain Enter stays a new line, as on the phone.
  *
- * [words] name whom the text is for. Out of the Live area the field is off and keeps its text ([Composer.outOfArea]); a send
- * nobody took says so above the text ([Composer.notSent]). A chat that takes no voice ([Voice.None]) shows Send at all times.
+ * [words] name whom the text is for. With nobody in the Live area a line above the text says so ([Composer.nobodyNear]);
+ * the field stays on. A chat that takes no voice ([Voice.None]) shows Send at all times.
  *
  * The emoji button at the field's end opens the emoji section ([emojiOpen]) in the keyboard's place; it then shows a
  * keyboard icon that brings the keyboard back. Opening the section takes focus from the field, so a tap on the field
@@ -162,7 +162,6 @@ internal fun ChatComposer(
                 },
                 placeholder = words.hint,
                 accessibilityLabel = words.label,
-                enabled = !composer.outOfArea,
                 textFieldModifier = Modifier
                     .focusRequester(focusRequester)
                     .onFocusChanged { if (it.isFocused) onFocused() }
@@ -171,7 +170,7 @@ internal fun ChatComposer(
                         if (composer.canSend) onSendClick()
                         true
                     },
-                trailing = if (composer.outOfArea && !emojiOpen) null else ({
+                trailing = {
                     EmojiToggle(
                         open = emojiOpen,
                         onClick = {
@@ -186,7 +185,7 @@ internal fun ChatComposer(
                             }
                         },
                     )
-                }),
+                },
                 leading = if (composer.canAttach) {
                     {
                         IconButton(onClick = onAttachClick) {
@@ -200,11 +199,10 @@ internal fun ChatComposer(
                 } else {
                     null
                 },
-                top = if (reply != null || composer.outOfArea || composer.notSent) {
+                top = if (reply != null || composer.nobodyNear) {
                     {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            if (composer.outOfArea) ComposerNote(stringResource(Res.string.live_composer_left), error = false)
-                            if (composer.notSent) ComposerNote(stringResource(Res.string.live_composer_not_sent), error = true)
+                            if (composer.nobodyNear) ComposerNote(stringResource(Res.string.live_nobody_near))
                             if (reply != null) ReplyPreview(reply, peerName, onReplyCancel)
                         }
                     }
@@ -335,12 +333,11 @@ private fun MicButton(voice: Voice, onMicPress: () -> Unit, modifier: Modifier) 
 
 /** A line above the text: why sending is off, or that nobody took it. */
 @Composable
-private fun ComposerNote(text: String, error: Boolean) {
-    val colors = MaterialTheme.colorScheme
+private fun ComposerNote(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
-        color = if (error) colors.error else colors.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }

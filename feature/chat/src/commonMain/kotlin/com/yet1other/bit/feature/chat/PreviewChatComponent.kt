@@ -102,10 +102,10 @@ class PreviewChatComponent(
         /** The Live area (C5): two people called Alex, a peer without a nickname, a reply, "joined the area". */
         Live, LiveEmpty,
 
-        /** Nobody took the last send. */
+        /** Nobody took your last message, and somebody is near again. */
         LiveNotSent,
 
-        /** You left the area with a text in the field. */
+        /** You left the area: a message that was not sent, and the next one in the field. */
         LiveLeft,
     }
 
@@ -123,7 +123,6 @@ class PreviewChatComponent(
     private val kind: ChatKind = kindOf(state)
     private val can = kind.capabilities
     private val inArea: Int? = inAreaOf(state)
-    private val notSent: Boolean = state == State.LiveNotSent
 
     private var entries: List<PreviewEntry> = entriesOf(state)
     private val reach: Reach = reachOf(state)
@@ -214,7 +213,8 @@ class PreviewChatComponent(
             reactions = can.canReact,
             actions = MessageMenuComponent.MessageAction.entries.filter { action ->
                 when (action) {
-                    MessageMenuComponent.MessageAction.Reply -> can.canReply
+                    MessageMenuComponent.MessageAction.SendAgain -> message.note == Note.NotSent
+                    MessageMenuComponent.MessageAction.Reply -> can.canReply && message.note != Note.NotSent
                     MessageMenuComponent.MessageAction.Copy -> true
                     MessageMenuComponent.MessageAction.Forward -> can.canForward
                     MessageMenuComponent.MessageAction.Info -> can.hasDeliveryInfo
@@ -241,7 +241,7 @@ class PreviewChatComponent(
     }
 
     override fun onMessageSwiped(key: MessageKey) {
-        if (messageOf(key) == null || blocked) return
+        if (blocked || messageOf(key)?.let { it.note != Note.NotSent } != true) return
         reply = key
         render()
     }
@@ -271,7 +271,12 @@ class PreviewChatComponent(
     }
 
     override fun onSendAgainClicked(key: MessageKey) =
-        updateMessage(key) { it.copy(status = MessageStatus.Sending, note = null, sendAgain = false) }
+        if (inArea == 0) {
+            noticeEvents.tryEmit(Notice.StillNobodyNear)
+            Unit
+        } else {
+            updateMessage(key) { it.copy(status = MessageStatus.Sending.takeIf { can.hasDeliveryInfo }, note = null, sendAgain = false) }
+        }
 
     override fun onTextChanged(text: String) {
         this.text = text
@@ -301,13 +306,23 @@ class PreviewChatComponent(
 
     override fun onSendClicked() {
         if (!current.value.composer.canSend) return
+        val nobody = inArea == 0
         val sent = PreviewEntry.Message(
             key = MessageKey("p${nextKey++}"),
             mine = true,
             body = Body.Text(text.trim()),
             time = nextTime(),
-            status = if (reach is Reach.OutOfRange) MessageStatus.Queued else MessageStatus.Sending,
-            note = if (reach is Reach.OutOfRange) Note.Queued(failsInHours = 48) else null,
+            status = when {
+                !can.hasDeliveryInfo -> null
+                reach is Reach.OutOfRange -> MessageStatus.Queued
+                else -> MessageStatus.Sending
+            },
+            note = when {
+                nobody -> Note.NotSent
+                can.hasDeliveryInfo && reach is Reach.OutOfRange -> Note.Queued(failsInHours = 48)
+                else -> null
+            },
+            sendAgain = nobody,
             quote = reply,
         )
         entries = entries + sent
@@ -392,6 +407,7 @@ class PreviewChatComponent(
             is MessageMenuComponent.Output.ReactionToggled -> toggleReaction(key, output.reaction.emoji)
             MessageMenuComponent.Output.MoreReactions -> openEmojiPicker(key, query = "")
             is MessageMenuComponent.Output.ActionClicked -> when (output.action) {
+                MessageMenuComponent.MessageAction.SendAgain -> onSendAgainClicked(key)
                 MessageMenuComponent.MessageAction.Reply -> onMessageSwiped(key)
                 MessageMenuComponent.MessageAction.Copy -> noticeEvents.tryEmit(Notice.Copied)
                 MessageMenuComponent.MessageAction.Forward ->
@@ -592,15 +608,14 @@ class PreviewChatComponent(
             items = itemsOf(messages),
             composer = Composer(
                 text = text,
-                canSend = !blocked && inArea != 0 && MessageText.normalize(text, can.maxTextBytes) != null,
+                canSend = !blocked && MessageText.normalize(text, can.maxTextBytes) != null,
                 counter = counterOf(text, can.maxTextBytes),
                 reply = reply?.let { key -> messages.firstOrNull { it.key == key }?.toQuote() },
                 toOutbox = can.hasDeliveryInfo && reach is Reach.OutOfRange,
                 canAttach = can.canAttach,
                 voice = if (kind == ChatKind.Live) Voice.None else voice,
                 blocked = blocked,
-                outOfArea = inArea == 0,
-                notSent = notSent,
+                nobodyNear = inArea == 0,
             ),
             selection = if (selected.isEmpty()) {
                 null
@@ -647,6 +662,7 @@ class PreviewChatComponent(
                     selected = entry.key in selection,
                     highlighted = entry.key == highlighted || entry.key == searchCurrent,
                     sendAgain = entry.sendAgain,
+                    canReply = entry.note != Note.NotSent,
                     forwardedFrom = entry.forwardedFrom,
                     author = entry.author,
                 )
@@ -687,6 +703,9 @@ private sealed interface PreviewEntry {
 
 private fun text(key: String, mine: Boolean, text: String, time: String, status: MessageStatus? = null) =
     PreviewEntry.Message(MessageKey(key), mine, Body.Text(text), time, status)
+
+private fun notSent() =
+    text("n1", mine = true, "Is anyone at the gate?", "14:41").copy(note = Note.NotSent, sendAgain = true)
 
 private fun kindOf(state: PreviewChatComponent.State): ChatKind = when (state) {
     PreviewChatComponent.State.Saved, PreviewChatComponent.State.SavedEmpty -> ChatKind.Saved
@@ -916,8 +935,9 @@ private fun entriesOf(state: PreviewChatComponent.State): List<PreviewEntry> {
             text("s2", mine = true, "Bring the map", "14:05").copy(quote = MessageKey("s1")),
         )
         PreviewChatComponent.State.SavedEmpty, PreviewChatComponent.State.LiveEmpty -> emptyList()
-        PreviewChatComponent.State.Live, PreviewChatComponent.State.LiveNotSent -> live()
-        PreviewChatComponent.State.LiveLeft -> live() + line("left", SystemEvent.LeftArea, "14:40")
+        PreviewChatComponent.State.Live -> live()
+        PreviewChatComponent.State.LiveNotSent -> live() + notSent()
+        PreviewChatComponent.State.LiveLeft -> live() + line("left", SystemEvent.LeftArea, "14:40") + notSent()
         PreviewChatComponent.State.MediaPaused -> base.take(2) + listOf(
             line("out", SystemEvent.WentOutOfRange, "14:12"),
             photoFile(note = Note.Paused, transfer = null),
@@ -950,7 +970,7 @@ private fun textOf(state: PreviewChatComponent.State): String =
         PreviewChatComponent.State.TypingLong ->
             "On my way. I take the path along the river, then past the water point and the first aid tent. " +
                 "If the bridge is closed I go round by the north gate. Wait for me at the tent."
-        PreviewChatComponent.State.LiveNotSent, PreviewChatComponent.State.LiveLeft -> "Is anyone at the gate?"
+        PreviewChatComponent.State.LiveLeft -> "I wait until 15:00"
         PreviewChatComponent.State.LimitNear -> longText(3_784)
         PreviewChatComponent.State.LimitOver -> longText(4_120)
         else -> ""

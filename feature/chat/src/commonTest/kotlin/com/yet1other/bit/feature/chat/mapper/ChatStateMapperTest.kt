@@ -268,7 +268,7 @@ class ChatStateMapperTest {
         val over = state(live, text = "a".repeat(501)).toModel(TimeZone.UTC, NOW).composer
         assertFalse(over.canSend)
         assertEquals(Counter(-1, over = true), over.counter)
-        assertFalse(state(live.copy(inArea = 0), text = "hi").toModel(TimeZone.UTC, NOW).composer.canSend, "nobody is in the area")
+        assertTrue(state(live.copy(inArea = 0), text = "hi").toModel(TimeZone.UTC, NOW).composer.canSend, "it is kept as not sent")
     }
 
     @Test

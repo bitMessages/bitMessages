@@ -313,7 +313,9 @@ internal fun MessageRow(
                 )
             }
             message.note?.let { NoteLine(it, message.body, peerName) }
-            if (message.sendAgain) SendAgainRow(message.body, peerName, onSendAgainClick)
+            if (message.sendAgain) {
+                SendAgainRow(message.body, peerName.takeIf { message.note !is Note.NotSent }, onSendAgainClick)
+            }
         }
     }
 }
@@ -414,33 +416,41 @@ private fun noteText(note: Note, body: Body, peerName: String): String = when (n
         peerName,
     )
     Note.Failed -> stringResource(Res.string.chat_note_failed)
+    Note.NotSent -> stringResource(Res.string.live_not_sent)
     Note.Paused -> stringResource(Res.string.chat_note_paused, peerName)
 }
 
 /** The small line under a bubble; Failed in the error colour. Part of the bubble's label, so hidden here. */
 @Composable
 private fun NoteLine(note: Note, body: Body, peerName: String) {
-    Text(
-        text = noteText(note, body, peerName),
-        style = MaterialTheme.typography.labelMedium,
-        color = if (note is Note.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+    val color = if (note is Note.Failed || note is Note.NotSent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
         modifier = Modifier.padding(horizontal = 4.dp).clearAndSetSemantics { },
-    )
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (note is Note.NotSent) {
+            Icon(painterResource(Res.drawable.ic_error), contentDescription = null, tint = color, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
+        }
+        Text(noteText(note, body, peerName), style = MaterialTheme.typography.labelMedium, color = color)
+    }
 }
 
-/** "Sam is reachable now." and a small text button "Send again" (send icon). */
+/** A small text button "Send again" (send icon), after "Sam is reachable now." where one peer is waited for ([reachable]). */
 @Composable
-private fun SendAgainRow(body: Body, peerName: String, onClick: () -> Unit) {
+private fun SendAgainRow(body: Body, reachable: String?, onClick: () -> Unit) {
     val label = stringResource(Res.string.chat_send_again_label, bodySummary(body))
     FlowRow(
         modifier = Modifier.padding(start = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(
-            stringResource(Res.string.chat_reachable_now, peerName),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (reachable != null) {
+            Text(
+                stringResource(Res.string.chat_reachable_now, reachable),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         TextButton(
             onClick = onClick,
             contentPadding = ButtonDefaults.SmallContentPadding,

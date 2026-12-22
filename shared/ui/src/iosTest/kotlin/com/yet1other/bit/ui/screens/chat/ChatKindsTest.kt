@@ -136,19 +136,45 @@ class ChatKindsTest {
     }
 
     @Test
-    fun outOfTheAreaTheTextStaysAndSendingIsOff() = runComposeUiTest {
-        show(State.LiveLeft)
+    fun withNobodyNearTheFieldSaysSoAndSends() = runComposeUiTest {
+        val chat = show(State.LiveLeft)
 
-        onNodeWithText("Is anyone at the gate?", useUnmergedTree = true).assertExists()
-        onNodeWithText(words(Res.string.live_composer_left), useUnmergedTree = true).assertExists()
-        onNodeWithContentDescription(words(Res.string.live_send)).assertIsNotEnabled()
+        onNodeWithText(words(Res.string.live_nobody_near), useUnmergedTree = true).assertExists()
+        onNodeWithContentDescription(words(Res.string.live_send)).assertIsEnabled().performClick()
+        waitForIdle()
+
+        assertEquals("", chat.model.value.composer.text)
+        onNode(hasContentDescription("I wait until 15:00", substring = true) and hasContentDescription(words(Res.string.live_not_sent), substring = true))
+            .assertExists()
+    }
+
+    /** "Not sent" with Send again under your message; the ones that went have only their time. */
+    @Test
+    fun aMessageNobodyTookSaysNotSentAndCanBeSentAgain() = runComposeUiTest {
+        show(State.LiveNotSent)
+        val again = words(Res.string.chat_send_again_label, "Is anyone at the gate?")
+
+        onAllNodesWithText(words(Res.string.status_sent), substring = true, useUnmergedTree = true).assertCountEquals(0)
+        val row = onNode(hasContentDescription("Is anyone at the gate?", substring = true) and hasContentDescription(words(Res.string.live_not_sent), substring = true))
+        row.assertExists()
+        row.performClick()
+        waitForIdle()
+        onAllNodesWithText(words(Res.string.chat_action_reply)).assertCountEquals(0)
+        onNodeWithText(words(Res.string.chat_copy)).assertExists()
+        onNodeWithText(words(Res.string.chat_send_again)).performClick()
+        waitForIdle()
+
+        onAllNodesWithContentDescription(again).assertCountEquals(0)
+        onAllNodesWithContentDescription(words(Res.string.live_not_sent), substring = true).assertCountEquals(0)
     }
 
     @Test
-    fun aSendNobodyTookSaysSoAndCanBeTriedAgain() = runComposeUiTest {
+    fun sendAgainUnderTheMessageSendsIt() = runComposeUiTest {
         show(State.LiveNotSent)
 
-        onNodeWithText(words(Res.string.live_composer_not_sent), useUnmergedTree = true).assertExists()
-        onNodeWithContentDescription(words(Res.string.live_send)).assertIsEnabled()
+        onNodeWithContentDescription(words(Res.string.chat_send_again_label, "Is anyone at the gate?")).performClick()
+        waitForIdle()
+
+        onAllNodesWithContentDescription(words(Res.string.live_not_sent), substring = true).assertCountEquals(0)
     }
 }
