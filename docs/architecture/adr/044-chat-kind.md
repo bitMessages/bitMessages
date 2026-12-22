@@ -30,7 +30,7 @@ repository had to try Saved messages first, a key of another chat was acted on t
    that reads it, and has no default. The kind is still asked for how a chat looks. Saved messages takes no pin, archive or
    mute (Ruslan, 2026-12-22): it has its own section on Chats.
 
-`Private.peerCode` stays until the peer entity (ADR-055) replaces it.
+`Private.peerCode` stays until the peer entity replaces it (part C of ADR-055).
 
 ## Alternatives
 
@@ -44,7 +44,7 @@ repository had to try Saved messages first, a key of another chat was acted on t
 - A `when` over a result stops compiling when a case is added, which is the point. So does
   `capabilities` when a kind is added. The readers that draw a kind (`is Private`, `== Saved`) are checked by hand.
 
-## Amendment 2026-12-22 (lead): the Live area is a chat kind
+## Amendment 2026-12-22 (accepted by Ruslan): the Live area is a chat kind
 
 Replaces the last sentence of decision 2. Ruslan's order: private chats, Saved messages and the Live area are one screen, and
 only capabilities tell them apart.
@@ -72,6 +72,12 @@ only capabilities tell them apart.
     "You left the area" are entries of the same list, not messages: they cannot be selected, quoted or searched.
 11. The words of a kind (the status in the top bar, the first line, the hint of the composer) are how a chat looks. They are asked
     of the kind, in one place of the UI.
+
+12. **The shared screen brings nothing into the Live area that ADR-046 or ADR-011 closes** (Ruslan): no forward into it, no delete for
+    everyone, no typing, no delivery or read ticks, no attachments or voice, no Outbox, no Block before M5. Each is off by a
+    capability, not hidden by the screen, and the repository refuses it as well. A test goes through the whole list, so a
+    feature added to the chat screen later is off in the Live area until an ADR opens it. Forwarding a Live message out, to a
+    private chat or to Saved messages, stays as ADR-046 §9 has it.
 
 **Rejected: a capability profile beside `ChatKind`,** for a Live component of its own. The two components would share the screen but
 not the store, so selection, search, quotes, the emoji panel and every later feature would be written twice, and the table of
