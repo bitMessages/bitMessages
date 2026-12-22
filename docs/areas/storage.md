@@ -4,7 +4,7 @@ Older notes on schemas 6 to 8 are in `app.md`.
 
 ## Decisions
 - 2026-12-22: Schema 9 (8.sqm, ADR-055 §6): `peer.announce_seq`, `peer.avatar_seed`, `identity.avatar_seed`; `live_message` copied once with `avatar_seed`,
-  `hops` and the status NOT_SENT. Nothing writes the Live columns yet: they are NULL = unknown, never 0 (0 hops is a real value).
+  `hops` and the status NOT_SENT. `avatar_seed` is written since W2; nothing writes `hops` and NOT_SENT yet. NULL = unknown, never 0 (0 hops is a real value).
 - 2026-12-22: `PeerDao` (Peer.sq; the table stays in Chat.sq) reads what the app shows of a peer. `setAnnounced` writes only over an older sequence, says
   whether it wrote, and makes no row. It does not compare the content: "only a change" (ADR-055 §7.1) is the writer's part.
 - 2026-12-22: `PeerMapper.kt` in core:data is the only place that converts the two `PeerId`s, resolves an avatar and makes a stored nickname
@@ -17,8 +17,17 @@ Older notes on schemas 6 to 8 are in `app.md`.
   sequence from no row (`setAnnounced` answers false for both).
 - 2026-12-22: `identity.avatar_seed` is NULL until you choose; the default of the key is never stored. `MyIdentity.avatar` goes through `PeerMapper`, over
   the nickname as others see it, so your own letter is the one they draw.
+- 2026-12-22 (W2, ADR-044 §8): `DefaultChatRepository` hands the Live chat to `LiveChat`, as Saved to `SavedChat`. `LiveChat` has no function for what the
+  area does not do; the repository refuses it: reactions `Invalid`, deletes `Committed(0)`, typing and read marks nothing. Pin, archive and mute are held by
+  `kind = 'PRIVATE'` in Chat.sq. `DefaultLiveRepository` serves both this and the old `LiveRepository`, over one history and one send.
+- 2026-12-22 (W2): The author of a Live row is joined to `peer` in `liveEntries`, on the first 8 bytes and, once a handshake gave the row its 32-byte fingerprint,
+  on the 16 bytes of the sender. Name and avatar come from one place: the peer row if it has an announced name, else the message row.
+- 2026-12-22 (W2): `live_message.sent_at` is the sender's claim (it was the display time); `sort_key` stays min(claim, received). A new `sender_name` is NULL
+  when nothing in it is visible; the code is no longer stored as a name.
+- 2026-12-22 (W2): A Live reply is broadcast with `reply_to` only when it names a stored Live message. The id of a private message must not become public.
 
 ## Pitfalls
+- 2026-12-22: Only the newest schema works with today's DAOs. An older migration's test that reads through a DAO first migrates to `schema.version`.
 - 2026-12-22: SQLDelight queries run again after any write to their tables, also one that changed no row. Every session writes `peer` and `chat`, so a peer
   flow needs `distinctUntilChanged` on the domain type; generated rows with a BLOB never compare equal.
 - 2026-12-22: SQLite before 3.32 (Android 10 and 11) binds at most 999 values. `limit_variable_number` in the JDBC properties gives a host test the same limit.
