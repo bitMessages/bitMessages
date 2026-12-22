@@ -16,6 +16,9 @@ internal interface SettingsStore : Store<SettingsStore.Intent, SettingsStore.Sta
         val theme: ThemeMode = ThemeMode.System,
         val readReceipts: Boolean = true,
         val liveHistory: LiveHistory = LiveHistory.ClearOnLeave,
+        val notificationsAllowed: Boolean = false,
+        val notifyMessages: Boolean = true,
+        val textOnLockScreen: Boolean = false,
         val fingerprintOpen: Boolean = false,
     )
 
@@ -28,6 +31,9 @@ internal interface SettingsStore : Store<SettingsStore.Intent, SettingsStore.Sta
         data class ThemeLoaded(val theme: ThemeMode) : Msg
         data class ReadReceiptsLoaded(val on: Boolean) : Msg
         data class LiveHistoryLoaded(val history: LiveHistory) : Msg
+        data class NotificationPermissionRead(val allowed: Boolean) : Msg
+        data class NotifyMessagesLoaded(val on: Boolean) : Msg
+        data class TextOnLockScreenLoaded(val on: Boolean) : Msg
         data object FingerprintToggled : Msg
     }
 }

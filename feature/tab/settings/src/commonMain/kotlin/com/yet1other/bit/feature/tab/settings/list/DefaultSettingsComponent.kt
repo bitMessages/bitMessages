@@ -11,6 +11,7 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.yet1other.bit.common.decompose.asValue
+import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.feature.tab.settings.dialog.nickname.EditNicknameComponent
 import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent
@@ -26,21 +27,23 @@ import dev.zacsweers.metro.Inject
 import kotlinx.serialization.Serializable
 
 /**
- * The identity card, Privacy and security, Chats and media, Appearance and About. The rows and the photo sheet the Model leaves out are never
- * clicked, so their intents do nothing here.
+ * The identity card, Privacy and security, Notifications, Chats and media, Appearance and About. The rows and the
+ * photo sheet the Model leaves out are never clicked, so their intents do nothing here.
  */
 internal class DefaultSettingsComponent(
     componentContext: ComponentContext,
     storeFactory: SettingsStoreFactory,
     private val dialogs: SettingsDialogFactories,
     settings: SettingsRepository,
+    notifications: NotificationAccess,
     private val onOutput: (Output) -> Unit,
 ) : SettingsComponent, ComponentContext by componentContext {
 
     private val store = instanceKeeper.getStore { storeFactory.create() }
     private val dialogNavigation = SlotNavigation<DialogConfig>()
 
-    override val model: Value<SettingsComponent.Model> = store.asValue().map { it.toModel(settings.about) }
+    override val model: Value<SettingsComponent.Model> =
+        store.asValue().map { it.toModel(settings.about, notifications.controlsLockScreenText) }
 
     override val dialogSlot: Value<ChildSlot<*, Dialog>> = childSlot(
         source = dialogNavigation,
@@ -74,7 +77,7 @@ internal class DefaultSettingsComponent(
 
     override fun onPrivacyClicked() = onOutput(Output.OpenPage(Page.Privacy))
 
-    override fun onNotificationsClicked() = Unit
+    override fun onNotificationsClicked() = onOutput(Output.OpenPage(Page.Notifications))
 
     override fun onNetworkClicked() = Unit
 
@@ -113,7 +116,8 @@ internal class DefaultSettingsComponentFactory(
     private val storeFactory: SettingsStoreFactory,
     private val dialogs: SettingsDialogFactories,
     private val settings: SettingsRepository,
+    private val notifications: NotificationAccess,
 ) : SettingsComponent.Factory {
     override fun invoke(componentContext: ComponentContext, onOutput: (Output) -> Unit): SettingsComponent =
-        DefaultSettingsComponent(componentContext, storeFactory, dialogs, settings, onOutput)
+        DefaultSettingsComponent(componentContext, storeFactory, dialogs, settings, notifications, onOutput)
 }
