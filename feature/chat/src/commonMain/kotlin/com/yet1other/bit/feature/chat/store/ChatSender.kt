@@ -44,11 +44,16 @@ internal class ChatSender(
         val started = Sending(text, replyTo, result)
         sending[chat] = started
         scope.launch {
-            val sent = store(chat, text, replyTo)
-            // What was typed meanwhile is the new draft and stays.
-            if (sent.isStored && drafts[chat] == text) drafts[chat] = ""
-            sending -= chat
-            result.complete(sent)
+            var sent: SendResult? = null
+            try {
+                sent = store(chat, text, replyTo)
+                // What was typed meanwhile is the new draft and stays.
+                if (sent.isStored && drafts[chat] == text) drafts[chat] = ""
+            } finally {
+                // Also when it was cancelled: the chat waits for this and could not send again.
+                sending -= chat
+                result.complete(sent)
+            }
         }
         return started
     }

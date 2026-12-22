@@ -230,6 +230,21 @@ class ChatStoreTest {
         }
     }
 
+    /** The database was closed under it (a wipe), or the call itself was cancelled: Send must not stay off. */
+    @Test
+    fun aCancelledSendKeepsTheTextAndCanBeSentAgain() {
+        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.accept(ChatStore.Intent.Send)
+        commit.completeExceptionally(CancellationException())
+
+        assertEquals("hello", store.state.text)
+        assertTrue(store.state.canSend)
+        store.dispose()
+        store = storeFor(ChatId(1))
+        assertEquals("hello", store.state.text)
+        assertTrue(store.state.canSend)
+    }
+
     @Test
     fun aFailedCommitKeepsTheDraftForNextTime() {
         store.accept(ChatStore.Intent.ChangeText("hello"))
