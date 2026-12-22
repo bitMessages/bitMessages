@@ -59,10 +59,10 @@ internal class CupertinoTransition(private val isMotionReduced: () -> Boolean) {
 
     fun isPushRunning(): Boolean = push != null
 
-    fun backParams(backHandler: PageBackHandler, onBack: () -> Unit): PredictiveBackParams =
+    fun backParams(backHandler: PageBackHandler): PredictiveBackParams =
         PredictiveBackParams(
             backHandler = backHandler,
-            onBack = { backHandler.close(onBack) },
+            onBack = backHandler::onPageLeft,
             animatable = { event ->
                 CupertinoPredictiveBackAnimatable(event, start = push?.value ?: 0f, reduceMotion = isMotionReduced())
             },

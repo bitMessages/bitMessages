@@ -16,7 +16,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -31,9 +30,11 @@ import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.panels.ChildPanels
 import com.arkivanov.decompose.value.MutableValue
+import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackEvent
 import com.yet1other.bit.resources.AppTheme
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -48,6 +49,17 @@ class AppChildPanelsTest {
     private val back = BackDispatcher()
     private var listClicks = 0
     private var closes = 0
+    private val places = PagePlaces()
+
+    /** What is under the host: the tab, a page below, the system. */
+    private var outerBacks = 0
+    private val outer = BackCallback { outerBacks++ }
+
+    /** The component's own, as Decompose's childPanels registers it. */
+    private val component = BackCallback(isEnabled = false) { close() }
+
+    /** Closes that came with no page open: a press that belonged to [outer]. */
+    private var emptyCloses = 0
     private var hostShown by mutableStateOf(true)
 
     /** Counts the lists that started without a saved state. */
@@ -226,17 +238,17 @@ class AppChildPanelsTest {
 
     private fun ComposeUiTest.assertTurnsAround(press: () -> Unit) {
         val width = onRoot().fetchSemanticsNode().size.width
-        var last = x("page")
+        var last = places.x("page")
         assertTrue(last > 0.02f * width && last < 0.9f * width, "not part way: $last")
         press()
         var frames = 0
-        while (count("page") > 0) {
+        while (places.isShown("page")) {
             frames(1)
             frames++
-            assertEquals(1, count("list"), "frame $frames: nothing under the page")
-            val page = if (count("page") > 0) x("page") else width.toFloat()
+            assertTrue(places.isShown("list"), "frame $frames: nothing under the page")
+            val page = if (places.isShown("page")) places.x("page") else width.toFloat()
             assertTrue(page >= last - 1f && page - last < 0.25f * width, "frame $frames: from $last to $page")
-            assertEquals(-0.25f * (width - page), x("list"), absoluteTolerance = 2f, message = "frame $frames: apart")
+            assertEquals(-0.25f * (width - page), places.x("list"), absoluteTolerance = 2f, message = "frame $frames: apart")
             last = page
         }
         assertTrue(frames <= 31, "longer than a pop: $frames frames")
@@ -260,6 +272,139 @@ class AppChildPanelsTest {
         assertEquals(0, count("page") + count("second level"))
     }
 
+    /** Decompose replaces its callback after the first frame of a page. */
+    @Test
+    fun backInTheFirstFramesOfAPageClosesIt() = runPanels {
+        for (count in 1..5) {
+            closes = 0
+            listClicks = 0
+            open()
+            frames(count)
+            back.back()
+            frames(120)
+            assertEquals(1, closes, "after $count frames")
+            assertEquals(0f, x("list"), "after $count frames")
+            onRoot().performTouchInput { click(Offset(20f, 20f)) }
+            frames(2)
+            assertEquals(1, listClicks, "after $count frames the list is dead")
+        }
+    }
+
+    @Test
+    fun backAfterAPageWasReplacedDuringItsPushClosesTheNewOne() = runPanels {
+        for (count in listOf(1, 5, 20, 29, 32)) {
+            closes = 0
+            open()
+            frames(count)
+            open("second")
+            frames(5)
+            back.back()
+            frames(120)
+            assertEquals(1, closes, "replaced after $count frames")
+            assertEquals(0, count("page") + count("second"))
+            assertEquals(0f, x("list"), "replaced after $count frames")
+
+            open()
+            frames(60)
+            back.back()
+            frames(120)
+            assertEquals(2, closes, "Back is dead after a replacement at $count frames")
+        }
+    }
+
+    @Test
+    fun theSecondQuickBackGoesToWhatIsUnderTheHost() = runPanels {
+        for (between in listOf(0, 1, 2, 10)) {
+            closes = 0
+            outerBacks = 0
+            open()
+            frames(4)
+            back.back()
+            frames(between)
+            back.back()
+            frames(120)
+            assertEquals(1, closes, "$between frames between")
+            assertEquals(1, outerBacks, "$between frames between")
+            assertEquals(0f, x("list"))
+        }
+    }
+
+    @Test
+    fun aBackAfterAFinishedGestureIsNotLost() = runPanels {
+        open()
+        frames(60)
+        back.startPredictiveBack(BackEvent(progress = 0f))
+        back.progressPredictiveBack(BackEvent(progress = 0.5f))
+        frames(2)
+        back.back()
+        frames(3)
+        back.back()
+        frames(120)
+        assertEquals(1, closes)
+        assertEquals(1, outerBacks)
+        assertEquals(0f, x("list"))
+    }
+
+    /** Opens, replacements, presses and gestures at any moment; then Back has to close exactly the top page. */
+    @Test
+    fun afterAnyMixOfStepsBackClosesTheTopPage() = runPanels {
+        val random = Random(20261222)
+        repeat(25) { run ->
+            closes = 0
+            outerBacks = 0
+            var presses = 0
+            val steps = mutableListOf<String>()
+            repeat(12) {
+                val step = random.nextInt(7)
+                when (step) {
+                    // A tap opens a page only when nothing moves; a page can take the place of another at any time.
+                    0, 1 -> {
+                        if (panels.value.details == null) frames(60)
+                        open(if (random.nextBoolean()) "page" else "second")
+                    }
+                    2 -> if (panels.value.details != null) {
+                        frames(60)
+                        openSecondLevel()
+                    }
+                    3, 4 -> { back.back(); presses++ }
+                    else -> {
+                        back.startPredictiveBack(BackEvent(progress = 0f))
+                        back.progressPredictiveBack(BackEvent(progress = 0.3f))
+                        frames(random.nextInt(4))
+                        if (step == 5) { back.back(); presses++ } else back.cancelPredictiveBack()
+                    }
+                }
+                val wait = random.nextInt(40)
+                steps += "$step+$wait"
+                frames(wait)
+            }
+            frames(150)
+            assertEquals(presses, closes + outerBacks, "run $run, a press is lost: $steps")
+            assertEquals(0, emptyCloses, "run $run, a press closed nothing: $steps")
+            assertShown("run $run: $steps")
+            while (panels.value.details != null) {
+                val before = closes
+                back.back()
+                frames(120)
+                assertEquals(before + 1, closes, "run $run: $steps")
+                assertShown("run $run, after Back: $steps")
+            }
+        }
+    }
+
+    private fun ComposeUiTest.assertShown(message: String) {
+        val top = (panels.value.extra ?: panels.value.details ?: panels.value.main).instance as String
+        assertEquals(1, count(top), message)
+        assertEquals(0f, x(top), message)
+    }
+
+    private fun close() {
+        closes++
+        val open = panels.value
+        if (open.details == null) emptyCloses++
+        panels.value = if (open.extra != null) open.copy(extra = null) else open.copy(details = null)
+    }
+
     private fun openSecondLevel() {
         panels.value = panels.value.copy(extra = Child.Created("second level", "second level"))
     }
@@ -280,6 +425,9 @@ class AppChildPanelsTest {
         test: ComposeUiTest.() -> Unit,
     ) = runComposeUiTest {
         mainClock.autoAdvance = false
+        back.register(outer)
+        back.register(component)
+        panels.subscribe { component.isEnabled = it.details != null }
         setContent {
             val hosts = rememberSaveableStateHolder()
             AppTheme(darkTheme = false, reduceMotion = reduceMotion) {
@@ -289,21 +437,16 @@ class AppChildPanelsTest {
                             AppChildPanels(
                                 panels = panels,
                                 backHandler = back,
-                                onBack = {
-                                    closes++
-                                    panels.value =
-                                        if (panels.value.extra != null) panels.value.copy(extra = null)
-                                        else panels.value.copy(details = null)
-                                },
+                                onBack = ::close,
                                 mainChild = {
                                     rememberSaveable { ++listsMade }
                                     Box(
-                                        Modifier.fillMaxSize().testTag("list").background(Color.White)
+                                        Modifier.fillMaxSize().then(places.page("list")).background(Color.White)
                                             .clickable { listClicks++ },
                                     )
                                 },
-                                detailsChild = { Box(Modifier.fillMaxSize().testTag(it.instance).background(Color.Red)) },
-                                extraChild = { Box(Modifier.fillMaxSize().testTag(it.instance).background(Color.Green)) },
+                                detailsChild = { Box(Modifier.fillMaxSize().then(places.page(it.instance)).background(Color.Red)) },
+                                extraChild = { Box(Modifier.fillMaxSize().then(places.page(it.instance)).background(Color.Green)) },
                             )
                         }
                     }

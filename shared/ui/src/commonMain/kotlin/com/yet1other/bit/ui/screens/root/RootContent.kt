@@ -23,6 +23,7 @@ import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.waiting_blocked
 import com.yet1other.bit.ui.common.rememberCupertinoTransition
 import com.yet1other.bit.ui.common.rememberPageBackHandler
+import com.yet1other.bit.ui.common.shown
 import com.yet1other.bit.ui.screens.onboarding.OnboardingContent
 import com.yet1other.bit.ui.screens.tab.main.MainTabContent
 import com.yet1other.bit.ui.screens.wipe.WipeContent
@@ -43,12 +44,12 @@ fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
 @Composable
 private fun Stack(component: RootComponent, childStack: ChildStack<*, Child>) {
     val transition = rememberCupertinoTransition()
-    val pageBack = rememberPageBackHandler(component.backHandler, transition)
+    val pageBack = rememberPageBackHandler(component.backHandler, transition, onBack = component::onBackClicked)
     AnimatedChildStack(
-        stack = childStack,
+        stack = pageBack.shown(childStack),
         modifier = Modifier.fillMaxSize(),
         animation = stackAnimation(
-            predictiveBackParams = { transition.backParams(pageBack, component::onBackClicked) },
+            predictiveBackParams = { transition.backParams(pageBack) },
             selector = { child, other, direction, _ ->
                 val (from, to) = if (direction.isExit) child to other else other to child
                 // Only a finished onboarding is a push. A launch goes from the blank page to its screen at once, and

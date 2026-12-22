@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -39,7 +38,9 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class AppPageSlotTest {
 
-    private val back = BackDispatcher()
+    private var outerBacks = 0
+    private val back = BackDispatcher().apply { register(BackCallback { outerBacks++ }) }
+    private val places = PagePlaces()
     private var twoPanes by mutableStateOf(false)
     private val owner = Owner(DefaultComponentContext(LifecycleRegistry().apply { resume() }, backHandler = back))
 
@@ -81,7 +82,9 @@ class AppPageSlotTest {
 
         gesture(0.5f)
         back.back()
-        assertEquals(0, owner.destroyed, "destroyed while it still moves out")
+        assertEquals(1, owner.closed, "the component must not wait for the picture")
+        frames(2)
+        assertTrue(places.isShown("page") && places.x("page") >= 0.5f * width(), "the page is gone at once")
         frames(60)
         assertEquals(1, owner.closed)
         assertEquals(1, owner.destroyed)
@@ -170,6 +173,33 @@ class AppPageSlotTest {
         assertEquals(0f, x("content"))
     }
 
+    @Test
+    fun backInTheFirstFramesOfAPageClosesIt() = runSlot {
+        for (count in 1..5) {
+            owner.destroyed = 0
+            owner.navigation.activate("page")
+            frames(count)
+            back.back()
+            frames(120)
+            assertEquals(1, owner.destroyed, "after $count frames")
+            assertEquals(0f, x("content"), "after $count frames")
+            assertEquals(0, outerBacks)
+        }
+    }
+
+    @Test
+    fun theSecondQuickBackGoesToWhatIsUnderThePage() = runSlot {
+        owner.navigation.activate("page")
+        frames(4)
+        back.back()
+        frames(2)
+        back.back()
+        frames(120)
+        assertEquals(1, owner.destroyed)
+        assertEquals(1, outerBacks)
+        assertEquals(0f, x("content"))
+    }
+
     /** Back in the middle of a push: both pages turn around where they are, frame by frame. */
     @Test
     fun backDuringThePushTurnsItAround() = runSlot {
@@ -210,17 +240,17 @@ class AppPageSlotTest {
 
     private fun ComposeUiTest.assertTurnsAround(press: () -> Unit) {
         val width = onRoot().fetchSemanticsNode().size.width
-        var last = x("page")
+        var last = places.x("page")
         assertTrue(last > 0.02f * width && last < 0.9f * width, "not part way: $last")
         press()
         var frames = 0
-        while (count("page") > 0) {
+        while (places.isShown("page")) {
             frames(1)
             frames++
-            assertEquals(1, count("content"), "frame $frames: nothing under the page")
-            val page = if (count("page") > 0) x("page") else width.toFloat()
+            assertTrue(places.isShown("content"), "frame $frames: nothing under the page")
+            val page = if (places.isShown("page")) places.x("page") else width.toFloat()
             assertTrue(page >= last - 1f && page - last < 0.25f * width, "frame $frames: from $last to $page")
-            assertEquals(-0.25f * (width - page), x("content"), absoluteTolerance = 2f, message = "frame $frames: apart")
+            assertEquals(-0.25f * (width - page), places.x("content"), absoluteTolerance = 2f, message = "frame $frames: apart")
             last = page
         }
         assertTrue(frames <= 31, "longer than a pop: $frames frames")
@@ -259,10 +289,10 @@ class AppPageSlotTest {
                         slot = owner.slot,
                         backHandler = owner.backHandler,
                         onBack = { owner.close() },
-                        page = { Box(Modifier.fillMaxSize().testTag("page").background(Color.Red)) },
+                        page = { Box(Modifier.fillMaxSize().then(places.page("page")).background(Color.Red)) },
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        Box(Modifier.fillMaxSize().testTag("content").background(Color.White))
+                        Box(Modifier.fillMaxSize().then(places.page("content")).background(Color.White))
                     }
                 }
             }
