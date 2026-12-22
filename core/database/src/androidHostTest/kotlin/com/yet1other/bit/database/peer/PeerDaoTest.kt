@@ -121,6 +121,27 @@ class PeerDaoTest {
         assertEquals("Alex" to 2L, dao.shown(), "the next session changes nothing")
     }
 
+    private fun keys(): String? = driver.executeQuery(null, "SELECT hex(fingerprint) || hex(noise_key) || hex(signing_key) FROM peer", { cursor ->
+        QueryResult.Value(if (cursor.next().value) cursor.getString(0) else null)
+    }, 0).value
+
+    /** The keys of a row are proven once. A second key with the same first 8 bytes never takes it, whatever it proves. */
+    @Test
+    fun aHandshakeOfAnotherKeyNeverTakesAProvenRow() = runTest {
+        val dao = dao()
+        val whole = alex.copyOf(32)
+        val mallory = alex.copyOf(32).also { it[31] = 9 }
+        chats().recordPeer(ProvenPeer(alex, whole, ByteArray(32) { 1 }, ByteArray(32) { 2 }), nowMs = 1)
+        dao.setAnnounced(AnnouncedPeer(whole, "Alex", 1, sequence = 5))
+        val before = keys()
+
+        chats().recordPeer(ProvenPeer(alex, mallory, ByteArray(32) { 3 }, ByteArray(32) { 4 }), nowMs = 2)
+
+        assertEquals(before, keys())
+        assertEquals("Alex" to 1L, dao.shown())
+        assertEquals(AnnounceWrite.OtherKey, dao.setAnnounced(AnnouncedPeer(mallory, "Mallory", 2, sequence = 9)))
+    }
+
     @Test
     fun aHandshakeKeepsWhatTheSameKeyAnnounced() = runTest {
         val dao = dao()
@@ -130,10 +151,7 @@ class PeerDaoTest {
 
         assertEquals("Alex" to 2L, dao.shown())
         assertEquals(AnnounceWrite.OldSequence, dao.setAnnounced(announced("Old", 1, sequence = 4)))
-        val keys = driver.executeQuery(null, "SELECT hex(noise_key) || hex(signing_key) FROM peer", { cursor ->
-            QueryResult.Value(if (cursor.next().value) cursor.getString(0) else null)
-        }, 0).value
-        assertEquals("01".repeat(32) + "02".repeat(32), keys, "the proven keys are stored")
+        assertEquals("01".repeat(32) + "02".repeat(32), keys()?.drop(64), "the proven keys are stored")
     }
 
     @Test

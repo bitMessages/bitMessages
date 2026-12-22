@@ -248,6 +248,15 @@ class PeerWriterTest {
         assertEquals("Alex 2" to 5L, shown(alex))
     }
 
+    /** For a stranger no row can refuse it. */
+    @Test
+    fun anOlderAnnounceOfAStrangerDoesNotReplaceTheNewerOneInMemory() = writer {
+        hear(alex, "Alex", 5)
+        hear(alex, "Old", 4)
+        handshake(alex)
+        assertEquals("Alex" to 1L, shown(alex))
+    }
+
     @Test
     fun strangersAreNeverStoredAndTheLast256AreRemembered() = writer {
         val strangers = (1..300).map { seededKeys(1_000 + it) }
