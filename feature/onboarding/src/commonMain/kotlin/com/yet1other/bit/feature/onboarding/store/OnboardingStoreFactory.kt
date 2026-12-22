@@ -7,6 +7,8 @@ import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.device.NotificationAccess
+import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.Nickname
 import com.yet1other.bit.domain.identity.NicknameCheck
@@ -19,6 +21,7 @@ internal class OnboardingStoreFactory(
     private val storeFactory: StoreFactory,
     private val identity: IdentityRepository,
     private val bluetooth: BluetoothAccess,
+    private val notifications: NotificationAccess,
 ) {
     fun create(): OnboardingStore =
         object : OnboardingStore, Store<OnboardingStore.Intent, OnboardingStore.State, Nothing> by storeFactory.create(
@@ -74,6 +77,7 @@ internal class OnboardingStoreFactory(
             dispatch(OnboardingStore.Msg.Busy(true))
             scope.launch {
                 val result = bluetooth.request()
+                if (result == BluetoothPermission.Granted) askNotifications()
                 dispatch(OnboardingStore.Msg.Busy(false))
                 when (result) {
                     BluetoothPermission.Granted -> toIdentity()
@@ -81,6 +85,11 @@ internal class OnboardingStoreFactory(
                     BluetoothPermission.Denied, BluetoothPermission.NotAsked -> dispatch(OnboardingStore.Msg.StepChanged(Step.BluetoothRefused))
                 }
             }
+        }
+
+        /** Optional, so once and with no step of its own: a refusal is changed on the Notifications page (ADR-058). */
+        private suspend fun askNotifications() {
+            if (notifications.permission.value == NotificationPermission.NotAsked) notifications.request()
         }
 
         /** Step 4 shows the colour of the key, so the keys are made when it opens (ADR-005: only here). */

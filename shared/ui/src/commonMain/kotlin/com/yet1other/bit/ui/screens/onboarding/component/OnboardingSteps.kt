@@ -37,6 +37,7 @@ import com.yet1other.bit.resources.fingerprint
 import com.yet1other.bit.resources.ic_add
 import com.yet1other.bit.resources.ic_bluetooth
 import com.yet1other.bit.resources.ic_info
+import com.yet1other.bit.resources.ic_notifications
 import com.yet1other.bit.resources.ic_outbox
 import com.yet1other.bit.resources.ic_route
 import com.yet1other.bit.resources.ob_how_android
@@ -54,6 +55,8 @@ import com.yet1other.bit.resources.ob_perm_body
 import com.yet1other.bit.resources.ob_perm_bt_android
 import com.yet1other.bit.resources.ob_perm_bt_ios
 import com.yet1other.bit.resources.ob_perm_bt_why
+import com.yet1other.bit.resources.ob_perm_notif_why
+import com.yet1other.bit.resources.ob_perm_optional
 import com.yet1other.bit.resources.ob_perm_required
 import com.yet1other.bit.resources.ob_perm_title
 import com.yet1other.bit.resources.ob_qr_body
@@ -63,7 +66,7 @@ import com.yet1other.bit.resources.onboarding_add_photo
 import com.yet1other.bit.resources.onboarding_avatar_label
 import com.yet1other.bit.resources.onboarding_fingerprint_label
 import com.yet1other.bit.resources.onboarding_perm_note_android
-import com.yet1other.bit.resources.onboarding_required_label
+import com.yet1other.bit.resources.settings_notifications
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.FingerprintBlock
 import com.yet1other.bit.ui.common.IdentityAvatar
@@ -130,8 +133,8 @@ private fun HowRow(icon: DrawableResource, text: StringResource) {
 }
 
 /**
- * Permissions: the hero, then one item per permission the app asks for now (Bluetooth / Nearby devices, required)
- * and the Android 11 location note. Wi-Fi and notifications join with their features.
+ * Permissions: the hero, then one item per permission the app asks for now (Bluetooth / Nearby devices, required;
+ * notifications, optional) and the Android 11 location note. Wi-Fi joins with its feature.
  */
 @Composable
 internal fun PermissionsStep() {
@@ -142,6 +145,12 @@ internal fun PermissionsStep() {
             name = stringResource(if (isApplePlatform) Res.string.ob_perm_bt_ios else Res.string.ob_perm_bt_android),
             need = stringResource(Res.string.ob_perm_required),
             why = stringResource(Res.string.ob_perm_bt_why),
+        )
+        PermissionItem(
+            icon = Res.drawable.ic_notifications,
+            name = stringResource(Res.string.settings_notifications),
+            need = stringResource(Res.string.ob_perm_optional),
+            why = stringResource(Res.string.ob_perm_notif_why),
         )
         if (!isApplePlatform) {
             Text(
@@ -156,7 +165,7 @@ internal fun PermissionsStep() {
 /** 40 dp icon circle; the name in title-medium with "· Required" in label-medium; why in body-medium. One node. */
 @Composable
 private fun PermissionItem(icon: DrawableResource, name: String, need: String, why: String) {
-    val label = stringResource(Res.string.onboarding_required_label, name) + ". " + why
+    val label = "$name. $need. $why"
     Row(
         modifier = Modifier
             .fillMaxWidth()
