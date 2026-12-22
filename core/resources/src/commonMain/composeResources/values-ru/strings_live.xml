@@ -1,9 +1,6 @@
 <resources>
-    <!-- C5 Live area in shared/ui screens/live: top bar, banner, messages, composer, nickname menu, message menu,
-         Block. -->
+    <!-- C5 Live area, drawn by the chat screen (ChatKindWords.kt); the rest of its words are in strings_chat.xml. -->
 
-    <!-- Top bar -->
-    <string name="live_back">Назад к чатам</string>
     <string name="live_title">Зона рядом</string>
     <plurals name="live_in_area">
         <item quantity="one">%1$d в этой зоне · Общий</item>
@@ -12,8 +9,6 @@
         <item quantity="other">%1$d в этой зоне · Общий</item>
     </plurals>
     <string name="live_out_of_range">Вне зоны</string>
-    <!-- The title pill as read. 1: live_in_area_description or live_out_of_range. -->
-    <string name="live_pill_description">Зона рядом. %1$s</string>
     <plurals name="live_in_area_description">
         <item quantity="one">%1$d в этой зоне, общий чат</item>
         <item quantity="few">%1$d в этой зоне, общий чат</item>
@@ -21,40 +16,17 @@
         <item quantity="other">%1$d в этой зоне, общий чат</item>
     </plurals>
 
-    <!-- Banner -->
+    <!-- The first line of the list. -->
     <string name="live_banner_public">Общий чат. Без шифрования. Его может прочитать любой в этой зоне.</string>
-    <string name="live_banner_left">Вы больше не в этой зоне.</string>
 
-    <!-- Messages -->
-    <string name="live_you">Вы</string>
     <!-- The nickname button as read. 1: nickname. -->
     <string name="live_nickname_verified">%1$s, проверен(а)</string>
     <!-- 1: nickname (or live_nickname_verified), 2: the fingerprint suffix without "#" ("B71C"). -->
     <string name="live_nickname_fingerprint">%1$s, отпечаток начинается с %2$s</string>
     <string name="live_nickname_options">Открыть действия</string>
-    <!-- Menu titles: nickname and suffix, "Alex #B71C". -->
-    <string name="live_nickname_with_suffix">%1$s %2$s</string>
-    <!-- A peer's message, read after its nickname. 1: text, 2: time. -->
-    <string name="live_message_incoming_description">%1$s. %2$s</string>
-    <!-- 1: text, 2: time. -->
-    <string name="live_message_own_description">Вы: %1$s. %2$s. Отправлено</string>
-    <!-- Under your own message: "14:13 · Sent". 1: time. -->
-    <string name="live_message_sent">%1$s · Отправлено</string>
-    <!-- 1: who, 2: quoted text. -->
-    <string name="live_quote_description">Ответ для %1$s: %2$s</string>
-    <string name="live_message_actions">Действия с сообщением</string>
-    <string name="live_message_reply">Ответить</string>
-    <string name="live_scroll_latest">К последнему сообщению</string>
 
     <!-- System lines -->
     <string name="live_event_joined">%1$s теперь в зоне</string>
-    <!-- 1: nickname, 2: hops. -->
-    <plurals name="live_event_hops">
-        <item quantity="one">%1$s теперь через %2$d узел</item>
-        <item quantity="few">%1$s теперь через %2$d узла</item>
-        <item quantity="many">%1$s теперь через %2$d узлов</item>
-        <item quantity="other">%1$s теперь через %2$d узла</item>
-    </plurals>
     <string name="live_event_you_left">Вы покинули зону в %1$s</string>
 
     <!-- Empty state -->
@@ -71,29 +43,9 @@
     <string name="live_send">Отправить всем в этой зоне</string>
     <string name="live_composer_left">История доступна для чтения. Отправка выключена, пока вы снова не окажетесь в зоне.</string>
     <string name="live_composer_not_sent">Не отправлено. Сейчас рядом никого нет.</string>
-    <string name="live_reply_cancel">Отменить ответ</string>
-    <string name="live_counter_left">Осталось %1$d</string>
-    <string name="live_counter_over">−%1$d</string>
-    <plurals name="live_counter_over_description">
-        <item quantity="one">Лимит превышен на %1$d символ</item>
-        <item quantity="few">Лимит превышен на %1$d символа</item>
-        <item quantity="many">Лимит превышен на %1$d символов</item>
-        <item quantity="other">Лимит превышен на %1$d символа</item>
-    </plurals>
     <string name="live_counter_hint">Сообщение в зоне рядом помещается в один пакет.</string>
     <string name="live_counter_hint_over">Слишком длинно для зоны рядом. Сократите текст.</string>
 
-    <!-- Nickname menu and message menu -->
-    <string name="live_menu_close">Закрыть действия с сообщением</string>
-    <string name="live_action_reply">Ответить</string>
-    <string name="live_action_copy">Копировать</string>
     <string name="live_action_message_privately">Написать лично</string>
-    <string name="live_action_view_profile">Открыть профиль</string>
-    <string name="live_action_block">Заблокировать</string>
 
-    <!-- Block. 1: nickname with the suffix when the menu showed one ("Alex #B71C"). -->
-    <string name="live_block_title">Заблокировать: %1$s?</string>
-    <!-- 1: nickname. -->
-    <string name="live_block_body">%1$s не сможет отправлять вам сообщения. Разблокировать можно в Настройках, раздел «Конфиденциальность».</string>
-    <string name="live_block_confirm">Заблокировать</string>
 </resources>

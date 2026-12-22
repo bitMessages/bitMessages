@@ -16,7 +16,7 @@ import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackEvent
 import com.arkivanov.essenty.backhandler.BackHandler
 import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.feature.live.PreviewLiveComponent
+import com.yet1other.bit.feature.chat.PreviewChatComponent
 import com.yet1other.bit.feature.profile.PreviewProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
@@ -223,15 +223,14 @@ class PanelTransitionTest {
         override val search = PreviewSearchComponent()
         override val backHandler: BackHandler = back
         override val list = paneTitle("Chats")
-        override val page = hasContentDescriptionExactly("Live area. 12 in this area, public")
+        override val page = hasContentDescriptionExactly("Live area. 12 in this area, public.")
 
         override fun setMode(mode: ChildPanelsMode) {
             panels.value = panels.value.copy(mode = mode)
         }
 
-        override fun open() = openLiveArea()
-        override fun openLiveArea() {
-            val live = ChatsPanelComponent.Details.Live(PreviewLiveComponent())
+        override fun open() {
+            val live = ChatsPanelComponent.Details(ChatId(1), PreviewChatComponent(PreviewChatComponent.State.Live))
             panels.value = panels.value.copy(details = Child.Created("live", live))
         }
 

@@ -11,7 +11,6 @@ kotlin {
             api(projects.feature.tab.settings)
             api(projects.feature.chat)
             api(projects.feature.profile)
-            api(projects.feature.live)
         }
     }
 }
