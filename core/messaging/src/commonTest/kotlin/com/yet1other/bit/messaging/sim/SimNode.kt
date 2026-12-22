@@ -215,6 +215,8 @@ class SimNode(
 
     suspend fun rename(nickname: String) = daos.identities.setNickname(nickname)
 
+    suspend fun chooseAvatar(seed: Int) = check(daos.identities.setAvatarSeed(seed))
+
     /** The process dies: memory, timers and links are gone; the database and the vault stay. */
     fun kill() {
         job?.cancel()

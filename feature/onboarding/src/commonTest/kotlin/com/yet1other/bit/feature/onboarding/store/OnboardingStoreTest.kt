@@ -7,6 +7,7 @@ import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 import com.yet1other.bit.feature.onboarding.mapper.toModel
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +48,7 @@ class OnboardingStoreTest {
         }
         override suspend fun finish(nickname: String) = finished.add(nickname)
         override suspend fun rename(nickname: String) = true
+        override suspend fun setAvatar(avatar: Avatar) = true
     }
 
     private fun store() = OnboardingStoreFactory(DefaultStoreFactory(), identity, bluetooth).create()

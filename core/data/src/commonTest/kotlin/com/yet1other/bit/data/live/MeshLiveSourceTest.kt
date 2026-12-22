@@ -6,6 +6,7 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.identity.DefaultIdentityRepository
 import com.yet1other.bit.data.settings.FakeSettingsRepository
 import com.yet1other.bit.database.identity.IdentityDao
+import com.yet1other.bit.database.identity.OwnProfile
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.live.LiveEntry
@@ -55,7 +56,7 @@ class MeshLiveSourceTest {
     private val stream = FakeLiveStream()
     private val source = MeshLiveSource(stream)
     private val dao = FakeLiveDao()
-    private val alex = MeshLiveSender(PeerId(7), ByteArray(16) { 0xB7.toByte() }, "Alex")
+    private val alex = MeshLiveSender(PeerId(7), ByteArray(16) { 0xB7.toByte() }, "Alex", avatarSeed = null)
 
     private fun id(n: Int) = ByteArray(16) { n.toByte() }
 
@@ -132,9 +133,10 @@ class MeshLiveSourceTest {
         }
         val identities = object : IdentityDao {
             override suspend fun exists() = true
-            override fun nickname(): Flow<String?> = MutableStateFlow("Me")
+            override fun own(): Flow<OwnProfile?> = MutableStateFlow(OwnProfile("Me", null))
             override suspend fun create(nickname: String, nowMs: Long) = Unit
             override suspend fun setNickname(nickname: String) = Unit
+            override suspend fun setAvatarSeed(seed: Int) = true
         }
         val bluetooth = object : BluetoothAccess {
             override val permission = MutableStateFlow(BluetoothPermission.Granted)

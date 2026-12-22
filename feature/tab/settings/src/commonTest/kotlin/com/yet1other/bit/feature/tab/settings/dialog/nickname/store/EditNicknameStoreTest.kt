@@ -7,6 +7,7 @@ import com.yet1other.bit.feature.tab.settings.dialog.nickname.mapper.toModel
 import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
+import com.yet1other.bit.domain.peer.Avatar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +37,7 @@ class EditNicknameStoreTest {
             renamed += nickname
             return renameSucceeds
         }
+        override suspend fun setAvatar(avatar: Avatar) = true
     }
 
     private val dispatcher = UnconfinedTestDispatcher()

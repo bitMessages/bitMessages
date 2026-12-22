@@ -1,12 +1,18 @@
 package com.yet1other.bit.domain.identity
 
+import com.yet1other.bit.domain.peer.Avatar
 import kotlinx.coroutines.flow.StateFlow
 
 /**
  * This phone's identity as people see it (C1, C10). [fingerprint]: 8 groups of 4 hex digits (ADR-018);
  * [colorIndex]: the identity colour, first fingerprint byte mod 8, the same on every phone.
  */
-data class MyIdentity(val nickname: String, val keys: IdentityKeysView)
+data class MyIdentity(
+    val nickname: String,
+    val keys: IdentityKeysView,
+    /** Always one that can be drawn: your choice, else the default of your key (ADR-055 §3). */
+    val avatar: Avatar,
+)
 
 /** What the keys show: fingerprint, colour and the QR text (a fingerprint placeholder until M5 verification). */
 data class IdentityKeysView(val fingerprint: String, val colorIndex: Int, val qrText: String)
@@ -36,4 +42,7 @@ interface IdentityRepository {
     suspend fun finish(nickname: String): Boolean
 
     suspend fun rename(nickname: String): Boolean
+
+    /** Stores your avatar; the mesh announces it at once. False before onboarding ended: there is no identity to change. */
+    suspend fun setAvatar(avatar: Avatar): Boolean
 }
