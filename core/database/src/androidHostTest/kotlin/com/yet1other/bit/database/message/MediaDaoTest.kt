@@ -1,0 +1,161 @@
+package com.yet1other.bit.database.message
+
+import app.cash.sqldelight.async.coroutines.synchronous
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.chat.DefaultChatDao
+import com.yet1other.bit.database.foreignKeysOn
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import java.security.MessageDigest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Content in parts (draft ADR-040 amendment 1): a voice note's message, its parts and their Outbox entries. */
+class MediaDaoTest {
+
+    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
+        AppDatabase.Schema.synchronous().create(it)
+    }
+    private val database = AppDatabase(driver)
+    private val peer = ByteArray(8) { 7 }
+    private val other = ByteArray(8) { 8 }
+
+    private fun TestScope.daos(): Pair<DefaultChatDao, DefaultMessageDao> {
+        val dispatchers = AppDispatchers(io = StandardTestDispatcher(testScheduler))
+        return DefaultChatDao(database, dispatchers) to DefaultMessageDao(database, dispatchers)
+    }
+
+    private fun id(n: Int) = ByteArray(16) { n.toByte() }
+    private fun sha256(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
+    private fun List<ByteArray>.asLists() = map { it.toList() }
+
+
+    /** Two parts: 8 192 bytes and 808. */
+    private val content = ByteArray(9000) { (it % 251).toByte() }
+    private val chunks = listOf(content.copyOfRange(0, 8192), content.copyOfRange(8192, 9000))
+    private fun voice(sha: ByteArray = sha256(content)) =
+        NewMedia("audio/opus", content.size, parts = 2, sha256 = sha, codec = 2, durationMs = 6000, waveform = byteArrayOf(1, 2, 3))
+
+    private suspend fun DefaultMessageDao.incomingVoice(chat: Long, media: NewMedia = voice()) = insertIncomingMedia(
+        NewIncoming(id(1), chat, peer, senderSeq = 1, sentAtMs = 10, receivedAtMs = 11, body = "", hops = 1),
+        media,
+    ) { previous -> maxOf(10, previous ?: Long.MIN_VALUE) }
+
+    private fun part(index: Int, sender: ByteArray = peer, data: ByteArray = chunks[index]) =
+        PeerPart(partId = id(0x40 + index), messageId = id(1), sender = sender, index = index, data = data, receivedAtMs = 12)
+
+    @Test
+    fun anOutgoingNoteQueuesItsMessageAndEachPartAsEvents() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        val parts = chunks.mapIndexed { i, data -> NewPart(i, id(0x40 + i), data) }
+
+        val seq = messages.insertOutgoingMedia(
+            NewOutgoing(id(1), chat, peer, "", 10, 999, MessageStatus.SENDING),
+            voice(),
+            parts,
+            encodeMessage = { s -> byteArrayOf(0x13, s.toByte()) },
+            encodePart = { p -> byteArrayOf(0x14, p.index.toByte()) },
+        )
+
+        assertEquals(1, seq)
+        assertEquals(listOf(id(1), id(0x40), id(0x41)).asLists(), messages.openOutbox().map { it.message_id }.asLists())
+        assertContentEquals(byteArrayOf(0x13, 1), messages.eventToSend(id(1))?.payload)
+        assertContentEquals(byteArrayOf(0x14, 1), messages.eventToSend(id(0x41))?.payload)
+        assertEquals(MediaState.COMPLETE, messages.media(id(1))?.state)
+        assertContentEquals(content, messages.mediaContent(id(1)))
+        assertEquals(listOf(""), messages.messages(chat).first().map { it.body })
+    }
+
+    @Test
+    fun deletingAnOwnNoteClosesTheEntriesOfItsParts() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.insertOutgoingMedia(
+            NewOutgoing(id(1), chat, peer, "", 10, 999, MessageStatus.QUEUED),
+            voice(),
+            chunks.mapIndexed { i, data -> NewPart(i, id(0x40 + i), data) },
+            encodeMessage = { byteArrayOf(0x13) },
+            encodePart = { byteArrayOf(0x14) },
+        )
+
+        messages.deleteOnThisPhone(listOf(id(1)), nowMs = 100)
+
+        assertEquals(emptyList(), messages.openOutbox())
+        assertNull(messages.media(id(1)))
+    }
+
+    @Test
+    fun partsInAnyOrderMakeTheNoteWholeOnceAndEachIsOwedAnAck() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        assertTrue(messages.incomingVoice(chat))
+        assertEquals(MediaState.RECEIVING, messages.media(id(1))?.state)
+        assertNull(messages.mediaContent(id(1)))
+
+        assertEquals(PartResult.Stored, messages.applyPeerPart(part(1), ::sha256))
+        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(1), ::sha256), "a resent copy")
+        assertEquals(PartResult.Complete, messages.applyPeerPart(part(0), ::sha256))
+        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0), ::sha256), "a copy after the end")
+
+        assertEquals(MediaState.COMPLETE, messages.media(id(1))?.state)
+        assertContentEquals(content, messages.mediaContent(id(1)))
+        assertEquals(setOf(id(1), id(0x40), id(0x41)).map { it.toList() }.toSet(), messages.pendingAcks(peer).map { it.toList() }.toSet())
+    }
+
+    @Test
+    fun aPartBeforeItsMessageIsNotAckedSoItComesAgain() = runTest {
+        val (chats, messages) = daos()
+        chats.ensurePrivateChat(peer, 1)
+
+        assertEquals(PartResult.NoMessage, messages.applyPeerPart(part(0), ::sha256))
+
+        assertEquals(emptyList(), messages.pendingAcks(peer))
+    }
+
+    @Test
+    fun aPartOfADeletedNoteIsAckedAndDropped() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.incomingVoice(chat)
+        messages.deleteOnThisPhone(listOf(id(1)), nowMs = 100)
+        messages.deletePendingAcks(peer, messages.pendingAcks(peer))
+
+        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0), ::sha256))
+
+        assertEquals(listOf(id(0x40)).asLists(), messages.pendingAcks(peer).asLists())
+    }
+
+    @Test
+    fun contentThatDoesNotMatchItsHashIsBrokenAndItsPartsGo() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.incomingVoice(chat, voice(sha = ByteArray(32)))
+
+        messages.applyPeerPart(part(0), ::sha256)
+        assertEquals(PartResult.Broken, messages.applyPeerPart(part(1), ::sha256))
+
+        assertEquals(MediaState.BROKEN, messages.media(id(1))?.state)
+        assertNull(messages.mediaContent(id(1)))
+        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0), ::sha256), "nothing more is stored")
+    }
+
+    @Test
+    fun aPartFromSomeoneElseOrOutOfRangeIsIgnored() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        chats.ensurePrivateChat(other, 1)
+        messages.incomingVoice(chat)
+
+        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0, sender = other), ::sha256))
+        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0).let { PeerPart(it.partId, it.messageId, peer, 5, it.data, 12) }, ::sha256))
+        assertEquals(MediaState.RECEIVING, messages.media(id(1))?.state)
+    }
+}
