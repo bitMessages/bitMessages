@@ -2,10 +2,13 @@ package com.yet1other.bit.feature.tab.main.panel
 
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.decompose.router.panels.ChildPanelsMode
+import com.arkivanov.decompose.router.panels.Panels
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.statekeeper.SerializableContainer
+import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent
@@ -17,6 +20,10 @@ import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.DefaultChatsPanelComponentFactory
 import com.yet1other.bit.feature.tab.main.search.FakeSearchComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -34,7 +41,7 @@ class ChatsPanelComponentTest {
     /** Stands for a back callback of the list itself, like the open Archived page or a selection. */
     private var listBack: BackCallback? = null
 
-    private fun panel(): ChatsPanelComponent =
+    private fun panel(saved: SerializableContainer? = null): ChatsPanelComponent =
         DefaultChatsPanelComponentFactory(
             chats = { context, onOutput ->
                 chatsOutput = onOutput
@@ -44,7 +51,7 @@ class ChatsPanelComponentTest {
             chat = { _, _, onOutput -> chatOutput = onOutput; PreviewChatComponent() },
             profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
             search = searches,
-        )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, backHandler = back))
+        )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, StateKeeperDispatcher(saved), backHandler = back))
 
     private fun ChatsPanelComponent.chat() = panels.value.details?.instance?.id
 
@@ -176,6 +183,24 @@ class ChatsPanelComponentTest {
         assertNull(panel.panels.value.details)
     }
 
+    /** An update from a version whose Live area had a page of its own. */
+    @Test
+    fun aSavedLivePageOpensOnTheList() {
+        val panels = Panels(Unit, OldDetails.Live, ProfileMirror(chatId = 5), ChildPanelsMode.DUAL)
+        val panelsSerializer = Panels.serializer(Unit.serializer(), OldDetails.serializer(), ProfileMirror.serializer())
+        val old = StateKeeperDispatcher()
+        old.register("DefaultChildPanels", OldNavigation.serializer()) {
+            OldNavigation(navState = SerializableContainer(panels, panelsSerializer), childState = listOf(OldChild("list", null), OldChild("live", null), OldChild("profile", null)))
+        }
+        // Through its text, so it is read by the types of today.
+        val text = Json.encodeToString(SerializableContainer.serializer(), old.save())
+
+        val restored = panel(Json.decodeFromString(SerializableContainer.serializer(), text)).panels.value
+        assertEquals(ChildPanelsMode.DUAL, restored.mode, "the saved state was read")
+        assertNull(restored.details)
+        assertNull(restored.extra)
+    }
+
     @Test
     fun theTabOwnsAChatsSearchThatStartsClosed() {
         val panel = panel()
@@ -223,4 +248,21 @@ class ChatsPanelComponentTest {
         assertEquals(ChatId(6), dual.chat())
         assertTrue(dual.search.model.value.active)
     }
+
+    /** The saved form of that version: its serial names and fields, and Decompose's own wrapper. */
+    @Serializable
+    private sealed interface OldDetails {
+        @Serializable
+        @SerialName("com.yet1other.bit.feature.tab.main.panel.chats.DefaultChatsPanelComponent.DetailsConfig.Live")
+        data object Live : OldDetails
+    }
+
+    @Serializable
+    private data class ProfileMirror(val chatId: Long)
+
+    @Serializable
+    private class OldNavigation(val navState: SerializableContainer, val childState: List<OldChild>)
+
+    @Serializable
+    private class OldChild(val key: String, val savedState: SerializableContainer?)
 }

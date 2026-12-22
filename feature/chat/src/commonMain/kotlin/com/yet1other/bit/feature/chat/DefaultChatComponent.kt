@@ -406,9 +406,8 @@ internal class DefaultChatComponent(
         store.accept(ChatStore.Intent.ShowOriginal(original))
     }
 
-    override fun onReactionClicked(key: MessageKey, emoji: String) {
-        if (can { it.canReact }) store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
-    }
+    /** The store checks that the chat has reactions, for every way in. */
+    override fun onReactionClicked(key: MessageKey, emoji: String) = store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
 
     override fun onMoreReactionsClicked(key: MessageKey) {
         if (!selecting() && can { it.canReact }) sheetNavigation.activate(SheetConfig.Reactions(key.value))

@@ -1047,6 +1047,56 @@ class ChatComponentTest {
         assertEquals(emptyList(), outputs)
     }
 
+    /** The menu's snapshot can be older than the header: what it offers is checked again. */
+    @Test
+    fun forwardAndDeleteOfAnOpenMenuDoNothingOnceTheChatForbidsThem() {
+        val private = ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true)
+        val header = MutableStateFlow<ChatHeader?>(private)
+        headerLate = header
+        val chat = chat()
+
+        fun chosen(action: MessageMenuComponent.MessageAction, kind: ChatKind) {
+            header.value = private
+            chat.onMessageClicked(MessageKey("b"))
+            header.value = private.copy(kind = kind)
+            chat.messageMenu().onActionClicked(action)
+        }
+
+        chosen(MessageMenuComponent.MessageAction.Forward, ChatKind.Live)
+        assertNull(chat.sheetSlot.value.child)
+        chosen(MessageMenuComponent.MessageAction.Delete, ChatKind.Live)
+        assertNull(chat.dialogSlot.value.child)
+
+        chosen(MessageMenuComponent.MessageAction.Forward, private.kind)
+        assertIs<ChatComponent.Sheet.Forward>(chat.sheetSlot.value.child?.instance)
+        chosen(MessageMenuComponent.MessageAction.Delete, private.kind)
+        chat.deleteDialog()
+    }
+
+    /** The capability decides, not that the message has an author. */
+    @Test
+    fun aChatThatShowsNoAuthorsHasNoAuthorMenu() {
+        liveChat = true
+        headerLate = MutableStateFlow(ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true))
+        val chat = chat()
+
+        chat.onAuthorClicked(MessageKey("a"))
+        assertNull(chat.menuSlot.value.child)
+    }
+
+    /** No request and no "You can add 0 reactions" either. */
+    @Test
+    fun aReactionChipInTheLiveAreaDoesNothing() {
+        liveChat = true
+        val chat = chat()
+        val notices = noticesOf(chat)
+
+        chat.onReactionClicked(MessageKey("a"), "👍")
+
+        assertEquals(emptyList(), reacted)
+        assertEquals(emptyList(), notices)
+    }
+
     @Test
     fun theLiveMenuHasReplyAndCopy() {
         liveChat = true
