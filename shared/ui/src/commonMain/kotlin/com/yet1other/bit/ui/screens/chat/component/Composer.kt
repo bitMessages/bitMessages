@@ -331,7 +331,7 @@ private fun MicButton(voice: Voice, onMicPress: () -> Unit, modifier: Modifier) 
     }
 }
 
-/** A line above the text: why sending is off, or that nobody took it. */
+/** A line above the text: nobody is near right now. Sending stays on. */
 @Composable
 private fun ComposerNote(text: String) {
     Text(

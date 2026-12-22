@@ -31,6 +31,8 @@
 - 2026-12-22: The Live row asks LiveAreaRepository.chat() in ChatsStore and leaves as Output.OpenChat, so the panel knows only chats. DetailsConfig.Live stays for saved states from before that day; they open on the list.
 - 2026-12-22: Live, not sent (ADR-046 §7): the field stays on with nobody near; OutOfArea means stored, so the composer clears and the row says "Not sent" with Send again. ChatStore keeps the keys on their way, and NotAllowed after a quick second tap is silent: the message went already.
 - 2026-12-22: The author menu names its message (Menu.Author.message): the dropdown is drawn in that row, at the name.
+- 2026-12-22: A text lives in ChatSender (app scope) from Send on, and stays the draft until it is stored; a chat opened again meanwhile follows that send. Nothing else may clear a draft.
+- 2026-12-22: A menu drawn at a message closes when the message leaves the list (author menu); the message menu keeps its own snapshot and stays.
 
 ## Pitfalls
 - 2026-12-22: Decompose's ChildPanels breaks Back when a details page is replaced by another on one pane (first press does nothing, a gesture ends on a blank screen): its two stacks then hold different broadcast handlers. AppChildPanels gives the list a new key on such a replacement and keeps the list's saved state itself. The same would happen if the extra page were replaced over the same details page; nothing does that today.
@@ -58,6 +60,6 @@
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.
-- 2026-12-11: Open: Live nickname menu and Block need a PeerKey -> ChatId way (domain) and PeerRepository.block (M5); the Default keeps them closed.
+- 2026-12-11: Open: Block in the Live nickname menu needs PeerRepository.block (M5). Message privately works since 2026-12-22 (ChatRepository.privateChat).
 - 2026-12-04: Open: TabComponent needs openChat(id) (bring Chats to front and open details) for People and for notifications in M8.
 - 2026-12-04: Open: architecture tests (Konsist) for the component-tree rules in .claude/agents/app-engineer.md. Needs a lead decision to add the dependency.
