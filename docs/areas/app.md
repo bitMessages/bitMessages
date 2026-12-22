@@ -29,6 +29,7 @@
 - 2026-12-16: Big emoji: 1 to 3 clusters, each one valid for ReactionEmoji, no line break. They use the system emoji font on both platforms. A tap plays the Noto animation once, a long press opens the menu.
 - 2026-12-17: RadioStateReporter (shared/logic androidMain, host-tested) tells the radio foreground or background; MeshServiceHost feeds it. The one DefaultPowerProfiles lives in AndroidWipe, outside the radio generations, and is attached in startAndroidApp only with a graph, before it is built. A start without an activity calls startedBySystem() before it reads app.start; any new path that does so must too.
 - 2026-12-22: One page transition for the app: CupertinoTransition (ui/common/CupertinoPredictiveBack), push, pop and gesture with one look. Tabs use it through AppChildPanels, RootContent directly. Root slides only Onboarding -> Tab; a launch and a wiped identity change at once, so erased chats never slide by.
+- 2026-12-22: A full page kept in a ChildSlot (Archived, Verify, group members) goes through AppPageSlot, which shows the slot as a two-entry stack: same transition, no navigation change. The owning component exposes its backHandler (BackHandlerOwner) for the gesture. LocalTwoPanes (set by AppChildPanels) makes it change at once.
 
 ## Pitfalls
 - 2026-12-22: Decompose's ChildPanels has no animation unless `animators` is passed, gesture or not: open panels through AppChildPanels.
