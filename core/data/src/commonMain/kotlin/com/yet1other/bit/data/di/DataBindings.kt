@@ -6,6 +6,7 @@ import com.yet1other.bit.data.live.DefaultLiveRepository
 import com.yet1other.bit.data.live.LiveRecording
 import com.yet1other.bit.data.live.LiveSource
 import com.yet1other.bit.data.live.MeshLiveSource
+import com.yet1other.bit.data.peer.DefaultPeerRepository
 import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
 import com.yet1other.bit.data.saved.SavedChat
 import com.yet1other.bit.data.saved.SavedRestore
@@ -14,6 +15,7 @@ import com.yet1other.bit.data.settings.DefaultSettingsRepository
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.live.LiveRepository
+import com.yet1other.bit.domain.peer.PeerRepository
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.settings.AppearanceRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
@@ -30,6 +32,9 @@ abstract class DataBindings {
 
     @Binds
     internal abstract val DefaultIdentityRepository.bindIdentityRepository: IdentityRepository
+
+    @Binds
+    internal abstract val DefaultPeerRepository.bindPeerRepository: PeerRepository
 
     @Binds
     internal abstract val DefaultSettingsRepository.bindSettingsRepository: SettingsRepository
