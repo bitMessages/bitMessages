@@ -30,6 +30,8 @@ import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.SendTextResult
+import com.yet1other.bit.messaging.SendVoiceResult
+import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.SetReactionsResult
 import com.yet1other.bit.messaging.inner.InnerPayload
@@ -230,6 +232,17 @@ class SimNode(
         check(result is SendTextResult.Committed)
         return result.id
     }
+
+    suspend fun sendVoice(chat: Long, frames: ByteArray, durationMs: Long = 60_000L): MessageId {
+        val result = runtime.sendVoice(chat, VoiceNote(frames, durationMs, List(32) { it * 8 }))
+        check(result is SendVoiceResult.Committed) { "$name: $result" }
+        return result.id
+    }
+
+    /** The voice note's state here (RECEIVING, COMPLETE, BROKEN), and its content once whole. */
+    suspend fun mediaState(id: MessageId): String? = daos.messages.media(id.toBytes())?.state
+
+    suspend fun mediaContent(id: MessageId): ByteArray? = daos.messages.mediaContent(id.toBytes())
 
     suspend fun react(target: MessageId, vararg emoji: String) {
         val result = runtime.setReactions(target, emoji.toList())
