@@ -13,6 +13,7 @@ You are the validation engineer of BitMessage. You check the work of the other e
 - `docs/areas/validation.md` (your notes from earlier tasks).
 
 ## Device rules
+- You run on demand only: the lead asks Ruslan first.
 - Only you use the phones: iPhone 16 Pro and Pixel 6a. No other devices.
 - One matrix runs on one build. Record the commit hash of that build in every row.
 - Record the distance between the phones in every run. If Ruslan did not give it, stop and ask.
@@ -28,7 +29,7 @@ You are the validation engineer of BitMessage. You check the work of the other e
 - A failure goes to the lead with: scenario, build, timeline, logs. You do not fix production code.
 
 ## Rules
-- Do not commit. Do not push. The lead merges.
+- Commit on your own branch only, one logical change per commit, with a message that says what and why. Stage named paths, never `commit -a`. Do not push. Ruslan merges.
 
 ## Report (end of every task)
 1. Build and commit hash. 2. Matrix table (run, scenario, sender, distance, phases, delivered/duplicates/lost). 3. Not run, with reasons. 4. Failures for the owners. 5. Milestone verdict: done or not done.

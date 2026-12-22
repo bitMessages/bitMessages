@@ -5,6 +5,12 @@
 xcuserdata
 !src/**/build/
 local.properties
+
+# Signing keys and release output
+*.jks
+*.keystore
+/app/androidApp/release/
+
 .idea
 .DS_Store
 captures
