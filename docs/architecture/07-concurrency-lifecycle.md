@@ -48,6 +48,7 @@ flowchart TB
 |---|---|---|
 | Foreground service | `MeshService`, `foregroundServiceType="connectedDevice"`, permission `FOREGROUND_SERVICE_CONNECTED_DEVICE`; started when the runtime leaves `Stopped`, stopped by Bluetooth mesh off or wipe | <https://developer.android.com/develop/background-work/services/fgs/service-types#connected-device> |
 | Notification | ongoing, low importance: "Bluetooth mesh is on", nothing else (no names, messages, peers or counts); tap opens C2 | same, ADR-054 |
+| Message notifications | one per chat, channel "Messages"; no text while the phone is locked unless "Text on lock screen" is on; tap opens the chat | ADR-058, ADR-057 |
 | Start without an activity | sticky restart after a kill, `BOOT_COMPLETED` after the first unlock, `MY_PACKAGE_REPLACED`; each only through the launch and with permission, identity and the mesh setting (ADR-054) | <https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start> |
 | Screen-off scans | always with a `ScanFilter` on the service UUID; unfiltered scans stop while the screen is off | AOSP `ScanManager` (screen-off handling), not verified in official docs |
 | Scan restarts | at most 4 `startScan` per 30 s per app (AOSP limit is 5; more are silently ignored) | AOSP `GattService`/`AppScanStats` (excessive scanning), not verified in official docs |
@@ -69,7 +70,7 @@ flowchart TB
 | Before first unlock | runtime `Locked` (§3.8): Keychain `AfterFirstUnlock` items and class C files are unavailable | KSafe `SECURITY_MODEL.md` (default accessibility after first unlock); <https://developer.apple.com/documentation/foundation/nsfileprotectioncompleteuntilfirstuserauthentication> |
 | Quick action | static `UIApplicationShortcutItems` "Emergency wipe" → C11 | design Wipe-entry board |
 | Link to a chat | `openLink` from inside the app (ADR-057); a release build ignores chat links in `openUrl` | ADR-057 |
-| Local notifications | new message while in background; no push | design C1 permission "Tells you about new messages" |
+| Local notifications | one per chat, while the process runs; no push; what the lock screen shows follows the system's "Show Previews"; tap opens the chat | ADR-058, ADR-057 |
 
 ## 7.5 What happens on each lifecycle event
 
@@ -81,4 +82,5 @@ flowchart TB
 | Bluetooth off | links → Closed; runtime keeps DB; messages go to Queued; C2 "Bluetooth is off" |
 | Low battery / OS power saver | power profile Saver regardless of setting (§8.6) |
 | Process kill | nothing to do: all durable state is committed; on restart sessions start at None, links at scan |
-| Wipe | runtime → `Wiping`, see §3.7. From the hold on no UI state is saved; after the wipe only the new root's state is |
+| New message | the chat list changes and `MessageNotifier` shows, redraws or removes that chat's notification (ADR-058) |
+| Wipe | runtime → `Wiping`, see §3.7. `MessageNotifier` stops when the erasing starts. From the hold on no UI state is saved; after the wipe only the new root's state is |
