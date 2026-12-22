@@ -63,7 +63,7 @@ sealed interface ChatKind {
                 canDeleteForEveryone = true, hasDeliveryInfo = true, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = true, canAttach = true, showsTyping = true,
                 canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
-                canPin = true, canMute = true, canArchive = true, canDelete = true,
+                canPin = true, canMute = true, canArchive = true, canDelete = true, sendsVoice = true,
             )
             Saved -> ChatCapabilities(
                 hasProfile = false, showsAuthors = false, canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
@@ -143,6 +143,8 @@ data class ChatCapabilities(
     val canMute: Boolean,
     val canArchive: Boolean,
     val canDelete: Boolean,
+    /** Voice notes are recorded and sent here (draft ADR-040 amendment 1): a private chat only. */
+    val sendsVoice: Boolean = false,
 ) {
     val canReact: Boolean
         get() = reactionsPerPerson > 0
