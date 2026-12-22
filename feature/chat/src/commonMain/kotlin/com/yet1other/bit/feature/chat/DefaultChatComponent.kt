@@ -160,6 +160,7 @@ internal class DefaultChatComponent(
         val watch = store.asValue().subscribe {
             searchBack.isEnabled = it.search != null
             selectionBack.isEnabled = it.selection.isNotEmpty()
+            closeAuthorMenuWithoutMessage(it)
         }
         lifecycle.doOnDestroy(watch::cancel)
         scope.launch { store.labels.collect { if (it is ChatStore.Label.OpenChat) onOutput(Output.OpenChat(it.chat)) } }
@@ -168,6 +169,12 @@ internal class DefaultChatComponent(
             onResume = { store.accept(ChatStore.Intent.Visible(true)) },
             onPause = { store.accept(ChatStore.Intent.Visible(false)) },
         )
+    }
+
+    /** The author menu is drawn at its message: without it nothing is on screen, and Back would close nothing visible. */
+    private fun closeAuthorMenuWithoutMessage(state: ChatStore.State) {
+        val open = menuSlot.value.child?.configuration as? MenuConfig.Author ?: return
+        if (state.loaded && state.messages.none { it.key.value == open.key }) menuNavigation.dismiss()
     }
 
     /** The field's cursor or selection, as the UI last told it; null is the end of the text (a restored draft). */

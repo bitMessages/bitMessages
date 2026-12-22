@@ -214,6 +214,7 @@ internal class ChatStoreFactory(
                     val keys = messages.mapTo(HashSet()) { it.key }
                     copy(
                         entries = msg.entries,
+                        loaded = true,
                         selection = selection.filterTo(LinkedHashSet()) { it in keys },
                         search = search?.followed(messages),
                         // A reply to a message that is gone (deleted) is no reply.

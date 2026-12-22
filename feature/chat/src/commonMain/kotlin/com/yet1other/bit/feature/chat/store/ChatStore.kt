@@ -71,6 +71,8 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         val header: ChatHeader? = null,
         /** The lines of the chat, oldest first: messages, and in the Live area the notes between them. */
         val entries: List<ChatEntry> = emptyList(),
+        /** [entries] are the chat's, not the empty start. */
+        val loaded: Boolean = false,
         val text: String = "",
         /** A send waits for its commit; the draft stays until then (architecture §8.3). */
         val committing: Boolean = false,

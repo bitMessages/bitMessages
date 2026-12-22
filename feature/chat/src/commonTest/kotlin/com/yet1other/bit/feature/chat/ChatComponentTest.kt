@@ -59,6 +59,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.launchIn
@@ -88,7 +89,7 @@ class ChatComponentTest {
         override fun chat(id: ChatId): Flow<ChatHeader?> = headerLate ?: MutableStateFlow(
             if (liveChat) ChatHeader(id, ChatKind.Live, nearby = false, inArea = 12) else if (savedChat) ChatHeader(id, ChatKind.Saved, nearby = false) else ChatHeader(id, ChatKind.Private("3F2A"), nearby = true),
         )
-        override fun entries(id: ChatId): Flow<List<ChatEntry>> = if (!liveChat) messages(id) else MutableStateFlow(
+        override fun entries(id: ChatId): Flow<List<ChatEntry>> = if (!liveChat) messages(id) else liveLines ?: MutableStateFlow(
             listOfNotNull(
                 ChatMessage(MessageKey("a"), "Is the water point open?", mine = false, status = null, at = at, author = alex),
                 ChatNote.Joined(MessageKey("j"), at, alex),
@@ -188,6 +189,9 @@ class ChatComponentTest {
 
     /** The header's flow when a test loads it later than the messages. */
     private var headerLate: MutableStateFlow<ChatHeader?>? = null
+
+    /** The lines of the Live area when a test changes them or loads them late. */
+    private var liveLines: Flow<List<ChatEntry>>? = null
 
     /** Your reactions on "b"; a test sets it before [chat]. */
     private var mineOnB = listOf("👍")
@@ -1087,6 +1091,36 @@ class ChatComponentTest {
         assertNull(chat.menuSlot.value.child)
         assertEquals(emptyList(), outputs)
         assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.NoPrivateChat), notices)
+    }
+
+    /** "Clear on leave" or the 1-day rule: the menu has no row to be drawn at, so Back must not go to it. */
+    @Test
+    fun theAuthorMenuClosesWithItsMessage() {
+        liveChat = true
+        val first = ChatMessage(MessageKey("a"), "Is the water point open?", mine = false, status = null, at = at, author = alex)
+        val lines = MutableStateFlow<List<ChatEntry>>(listOf(first, first.copy(key = MessageKey("c"))))
+        liveLines = lines
+        val chat = chat()
+        chat.onAuthorClicked(MessageKey("a"))
+
+        lines.value = listOf(first)
+        chat.authorMenu()
+        lines.value = emptyList()
+        assertNull(chat.menuSlot.value.child)
+    }
+
+    @Test
+    fun aRestoredAuthorMenuWaitsForTheMessagesAndClosesWithoutItsOwn() {
+        liveChat = true
+        val state = StateKeeperDispatcher()
+        chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher())).onAuthorClicked(MessageKey("a"))
+        val lines = MutableSharedFlow<List<ChatEntry>>(extraBufferCapacity = 1)
+        liveLines = lines
+
+        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), BackDispatcher()))
+        again.authorMenu()
+        assertTrue(lines.tryEmit(emptyList()))
+        assertNull(again.menuSlot.value.child)
     }
 
     @Test
