@@ -65,9 +65,8 @@ class NativeDatabaseFilesTest {
         driver.execute(null, "INSERT INTO chat(kind, peer_id, unread, last_activity) VALUES ('SAVED', NULL, 0, 1)", 0)
         driver.execute(
             null,
-            "INSERT INTO message(message_id, chat_id, sender, sender_seq, sent_at, sort_key, kind, body, status, sender_name) " +
-                "SELECT X'01', chat_id, NULL, 0, 1, 1, 'TEXT', 'Привет 👋', 'SAVED', '3F2A' FROM chat " +
-                "UNION ALL SELECT X'02', chat_id, NULL, 0, 2, 2, 'TEXT', 'mine', 'SAVED', NULL FROM chat",
+            "INSERT INTO saved_message(message_id, chat_id, sent_at, sort_key, body, forwarded_from) " +
+                "SELECT X'01', chat_id, 1, 1, 'Привет 👋', '3F2A' FROM chat UNION ALL SELECT X'02', chat_id, 2, 2, 'mine', NULL FROM chat",
             0,
         )
         assertNull(readSavedToKeep(path), "no choice: erase")

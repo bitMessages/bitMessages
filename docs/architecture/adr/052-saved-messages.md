@@ -9,8 +9,9 @@ messages". With it off, an emergency wipe must keep them, while ADR-039 requires
 the secret store. PR 18 puts the kept copy in that same store, so both cannot hold.
 
 ## Decision: the chat
-- One `chat` row of kind `SAVED` with no peer, made on first use. No schema change.
-- Nothing in it is ever sent. Every mesh query filters on `kind = 'PRIVATE'`; a new query that feeds the mesh must too.
+- One `chat` row of kind `SAVED` with no peer, made on first use.
+- Nothing in it is ever sent. Since schema 8 ([ADR-045](045-message-tables.md)) its rows are in `saved_message`, and a mesh
+  query reads `private_message` only; a new query that feeds the mesh must too.
 - A forwarded copy keeps the text and the author's label ("3F2A"), not the id, the time or the reply. A forward to a
   person is a new message of the user's own, with nothing about its origin.
 - Forward reports success only after the text is stored (Saved) or in the Outbox (a person), and says so when it failed.

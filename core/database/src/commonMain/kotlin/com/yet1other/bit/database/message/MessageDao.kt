@@ -17,7 +17,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
-/** Status values in the `message` table (architecture §4.3, M1 states). */
+/** Status values in the `private_message` table (architecture §4.3, M1 states). */
 object MessageStatus {
     const val QUEUED = "QUEUED"
     const val SENDING = "SENDING"

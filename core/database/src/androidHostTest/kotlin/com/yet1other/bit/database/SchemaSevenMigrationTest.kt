@@ -6,8 +6,6 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.chat.DefaultChatDao
-import com.yet1other.bit.database.live.DefaultLiveDao
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import java.io.File
@@ -19,8 +17,7 @@ import kotlin.test.assertTrue
 
 /**
  * 6 -> 7 (pin, archive, mute): from the committed schema 1 file, migrated to 6 by the fixed migrations and filled
- * with real rows, private chats with and without `user_wrote`, the Live row and Saved messages among them. As the
- * newest migration's test it also checks that the migrated file ends as a fresh install.
+ * with real rows, private chats with and without `user_wrote`, the Live row and Saved messages among them.
  */
 class SchemaSevenMigrationTest {
 
@@ -48,13 +45,6 @@ class SchemaSevenMigrationTest {
         },
         0,
     ).value
-
-    private fun SqlDriver.columns(table: String): List<String> =
-        rows("SELECT name || ' ' || type || ' ' || \"notnull\" || ' ' || coalesce(dflt_value, '') || ' ' || pk FROM pragma_table_info('$table') ORDER BY cid")
-            .filterNotNull()
-
-    private fun SqlDriver.names(type: String): List<String> =
-        rows("SELECT name FROM sqlite_master WHERE type = '$type' AND name NOT LIKE 'sqlite_%' ORDER BY name").filterNotNull()
 
     private fun fill() {
         listOf(
@@ -85,7 +75,7 @@ class SchemaSevenMigrationTest {
     ).map { old.rows(it) }
 
     @Test
-    fun schemaSixKeepsEveryRowAndEndsAsAFreshInstall() = runTest {
+    fun schemaSixKeepsEveryRow() = runTest {
         schema.migrate(old, 1, 6)
         fill()
         val before = content()
@@ -102,12 +92,5 @@ class SchemaSevenMigrationTest {
         val dispatchers = AppDispatchers(io = StandardTestDispatcher(testScheduler))
         val database = AppDatabase(old)
         assertEquals(listOf(List(8) { 1.toByte() }), DefaultChatDao(database, dispatchers).peersUserWroteTo().map { it.toList() })
-        assertEquals(listOf("in the area"), DefaultLiveDao(database, dispatchers).entries().first().map { it.body })
-
-        val fresh = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { schema.create(it) }
-        assertEquals(7, schema.version)
-        assertEquals(fresh.names("table"), old.names("table"))
-        assertEquals(fresh.names("index"), old.names("index"))
-        for (table in fresh.names("table")) assertEquals(fresh.columns(table), old.columns(table), table)
     }
 }

@@ -251,7 +251,7 @@ def main():
     # Throughput on a synthetic database: TPa1 complete, TPa2 with one text not delivered, TPa3 complete.
     with tempfile.TemporaryDirectory() as d:
         snd, rcv = os.path.join(d, "a.db"), os.path.join(d, "i.db")
-        schema = "CREATE TABLE message (body TEXT, status TEXT, sender BLOB, sent_at INT, delivered_at INT, received_at INT)"
+        schema = "CREATE TABLE private_message (body TEXT, status TEXT, sender BLOB, sent_at INT, delivered_at INT, received_at INT)"
         body = lambda tag: (tag + " " + "x" * 4096)[:4096]
         s, r = sqlite3.connect(snd), sqlite3.connect(rcv)
         s.execute(schema)
@@ -266,10 +266,10 @@ def main():
                 undelivered = b == 2 and k == 5
                 rows.append((body(f"TPa{b}-{k}"), "SENT" if undelivered else "DELIVERED", sent,
                              None if undelivered else acked))
-        s.executemany("INSERT INTO message VALUES (?, ?, NULL, ?, ?, NULL)", rows)
-        s.execute("INSERT INTO message VALUES (?, 'DELIVERED', NULL, 1, 2, NULL)", (body("R1 1/100"),))  # not a TP text
+        s.executemany("INSERT INTO private_message VALUES (?, ?, NULL, ?, ?, NULL)", rows)
+        s.execute("INSERT INTO private_message VALUES (?, 'DELIVERED', NULL, 1, 2, NULL)", (body("R1 1/100"),))  # not a TP text
         got = [body(f"TPa{b}-{k}") for b in (1, 2, 3) for k in range(1, 6) if (b, k) != (2, 5)] + [body("TPa1-3")]
-        r.executemany("INSERT INTO message VALUES (?, 'RECEIVED', x'01', NULL, NULL, 5)", [(g,) for g in got])
+        r.executemany("INSERT INTO private_message VALUES (?, 'RECEIVED', x'01', NULL, NULL, 5)", [(g,) for g in got])
         s.commit()
         r.commit()
         s.close()
@@ -292,7 +292,7 @@ def main():
               in out.stdout, out.stdout + out.stderr)
         print("    " + out.stdout.strip().replace("\n", "\n    "))
         s = sqlite3.connect(snd)
-        s.execute("UPDATE message SET status = 'DELIVERED', delivered_at = 62200 WHERE body LIKE 'TPa2-5 %'")
+        s.execute("UPDATE private_message SET status = 'DELIVERED', delivered_at = 62200 WHERE body LIKE 'TPa2-5 %'")
         s.commit()
         s.close()
         full = report.throughput(snd, "TPa", 5)
@@ -451,12 +451,12 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         db = os.path.join(d, "app.db")
         c = sqlite3.connect(db)
-        c.execute("CREATE TABLE message (body TEXT, status TEXT, sender BLOB, sent_at INT, delivered_at INT, received_at INT)")
-        c.executemany("INSERT INTO message VALUES (?, ?, NULL, 0, 1, NULL)",
+        c.execute("CREATE TABLE private_message (body TEXT, status TEXT, sender BLOB, sent_at INT, delivered_at INT, received_at INT)")
+        c.executemany("INSERT INTO private_message VALUES (?, ?, NULL, 0, 1, NULL)",
                       [(f"T {i}/3", "DELIVERED" if i < 3 else "SENT") for i in range(1, 4)])
         c.commit()
         check("delivered: 2 of 3 is not done", not report.delivered(db, "T", 3))
-        c.execute("UPDATE message SET status = 'DELIVERED'")
+        c.execute("UPDATE private_message SET status = 'DELIVERED'")
         c.commit()
         check("delivered: 3 of 3 is done", report.delivered(db, "T", 3))
         c.close()

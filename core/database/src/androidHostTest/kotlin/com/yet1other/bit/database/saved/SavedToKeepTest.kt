@@ -2,6 +2,7 @@ package com.yet1other.bit.database.saved
 
 import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
@@ -12,6 +13,8 @@ import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.database.setting.DefaultSettingDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import java.io.File
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -26,7 +29,7 @@ class SavedToKeepTest {
     private val dispatchers = AppDispatchers(io = Dispatchers.Unconfined)
     private val settings = DefaultSettingDao(AppDatabase(driver), dispatchers)
 
-    private fun rows(): (String) -> List<List<String?>> = { sql ->
+    private fun rows(driver: SqlDriver = this.driver): (String) -> List<List<String?>> = { sql ->
         val columns = if (sql.startsWith("SELECT m.body")) 2 else 1
         driver.executeQuery(
             null,
@@ -59,6 +62,29 @@ class SavedToKeepTest {
 
         settings.put(EraseSavedOnWipe.KEY, EraseSavedOnWipe.ON)
         assertNull(savedToKeep(rows()))
+    }
+
+    /** A wipe can start on a file this build never opened: the update came and the app was not started since. */
+    @Test
+    fun theSameFromTheTableOfSchemasSixAndSeven() {
+        for (version in 6L..7L) {
+            val file = Files.createTempFile("schema", ".db").toFile()
+            File("src/commonMain/sqldelight/databases/1.db").copyTo(file, overwrite = true)
+            JdbcSqliteDriver("jdbc:sqlite:${file.path}").use { old ->
+                AppDatabase.Schema.synchronous().migrate(old, 1, version)
+                listOf(
+                    "INSERT INTO chat(chat_id, kind, peer_id, unread, last_activity) VALUES (1, 'SAVED', NULL, 0, 2), (2, 'LIVE', NULL, 0, 3)",
+                    "INSERT INTO message(message_id, chat_id, sender, sender_seq, sent_at, sort_key, kind, body, status, sender_name) VALUES " +
+                        "(X'02', 1, NULL, 0, 2, 2, 'TEXT', 'second', 'SAVED', NULL), (X'01', 1, NULL, 0, 1, 1, 'TEXT', 'first', 'SAVED', '3F2A'), " +
+                        "(X'03', 2, NULL, 0, 3, 3, 'TEXT', 'live', 'SENT', NULL)",
+                    "INSERT INTO setting(key, value) VALUES ('${EraseSavedOnWipe.KEY}', '${EraseSavedOnWipe.OFF}')",
+                    "PRAGMA user_version = $version",
+                ).forEach { old.execute(null, it, 0) }
+
+                assertEquals(listOf(SavedToKeep("first", "3F2A"), SavedToKeep("second", null)), savedToKeep(rows(old)), "schema $version")
+            }
+            file.delete()
+        }
     }
 
     /** 5 had no Saved messages; a newer one may mean something else by the same names. */

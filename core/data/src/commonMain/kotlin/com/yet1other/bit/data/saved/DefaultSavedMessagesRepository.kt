@@ -105,5 +105,5 @@ private fun SavedMessages.toDomain(): ChatMessage = ChatMessage(
     mine = true,
     status = null,
     at = Instant.fromEpochMilliseconds(sort_key),
-    forwardedFrom = sender_name,
+    forwardedFrom = forwarded_from,
 )

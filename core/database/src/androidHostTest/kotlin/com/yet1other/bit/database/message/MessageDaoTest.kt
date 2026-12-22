@@ -190,7 +190,7 @@ class MessageDaoTest {
 
         val replyTo = old.executeQuery(
             null,
-            "SELECT body, reply_to FROM message",
+            "SELECT body, reply_to FROM private_message",
             { cursor ->
                 cursor.next()
                 app.cash.sqldelight.db.QueryResult.Value(cursor.getString(0) to cursor.getBytes(1))
@@ -546,6 +546,18 @@ class MessageDaoTest {
         messages.deleteOnThisPhone(listOf(id(1)), nowMs = 20)
         assertEquals(emptyList(), messages.messages(chat).first())
         assertEquals(listOf(peer.toList()), chats.peersUserWroteTo().map { it.toList() })
+    }
+
+    @Test
+    fun aLiveMessageWithTheIdOfAPrivateOneIsNotStored() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.insertOutgoing(NewOutgoing(id(1), chat, peer, "private", 10, 999, MessageStatus.SENT))
+        val live = DefaultLiveDao(database, AppDispatchers(io = StandardTestDispatcher(testScheduler)))
+
+        assertFalse(live.insert(NewLiveEntry(id(1), ByteArray(16) { 7 }, "Alex", LiveKind.TEXT, "live", null, 11, 11), 11))
+
+        assertEquals(listOf("private"), database.messageQueries.allMessages().executeAsList().map { it.body })
     }
 
     // Live message ids are public: a private peer can name one of mine (review 2026-12-11 M3 1.4, finding 9).
