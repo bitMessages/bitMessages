@@ -28,8 +28,16 @@
 - 2026-12-16: Emoji section: panelSlot is created before the menu, sheet and dialog slots, so Back closes those first. The component holds the cursor (null = the end); every emoji typed or deleted goes through EmojiText.Edit.
 - 2026-12-16: Big emoji: 1 to 3 clusters, each one valid for ReactionEmoji, no line break. They use the system emoji font on both platforms. A tap plays the Noto animation once, a long press opens the menu.
 - 2026-12-17: RadioStateReporter (shared/logic androidMain, host-tested) tells the radio foreground or background; MeshServiceHost feeds it. The one DefaultPowerProfiles lives in AndroidWipe, outside the radio generations, and is attached in startAndroidApp only with a graph, before it is built. A start without an activity calls startedBySystem() before it reads app.start; any new path that does so must too.
+- 2026-12-22: One page transition for the app: CupertinoTransition (ui/common/CupertinoPredictiveBack), push, pop and gesture with one look. Tabs use it through AppChildPanels, RootContent directly. Root slides only Onboarding -> Tab; a launch and a wiped identity change at once, so erased chats never slide by.
+- 2026-12-22: A full page kept in a ChildSlot (Archived, Verify, group members) goes through AppPageSlot, which shows the slot as a two-entry stack: same transition, no navigation change. The owning component exposes its backHandler (BackHandlerOwner) for the gesture. LocalTwoPanes (set by AppChildPanels) makes it change at once.
 
 ## Pitfalls
+- 2026-12-22: Decompose's ChildPanels breaks Back when a details page is replaced by another on one pane (first press does nothing, a gesture ends on a blank screen): its two stacks then hold different broadcast handlers. AppChildPanels gives the list a new key on such a replacement and keeps the list's saved state itself. The same would happen if the extra page were replaced over the same details page; nothing does that today.
+- 2026-12-22: Decompose reads predictiveBackParams once per set of stack keys. What can change while a page is open (window mode, reduce motion) must be read later, through a handler or a lambda.
+- 2026-12-22: rememberSaveable finds its value by its place in the composition, `key(...)` values included. Under a changed key it starts anew even in a SaveableStateHolder; movableContentOf makes the place independent.
+- 2026-12-22: Decompose's ChildPanels has no animation unless `animators` is passed, gesture or not: open panels through AppChildPanels.
+- 2026-12-22: A StackAnimator must start an animation on `transition` for both pages, also for one that stays still. A page without one leaves the composition at once and the background shows.
+- 2026-12-22: ChildPanels does not clip. A page that slides would show over the navigation rail; AppChildPanels clips.
 - 2026-12-16: StateKeeperDispatcher.save() writes again what was restored and never consumed. A state that must go has to be consumed, not ignored.
 - 2026-12-16: Do not use retainedComponent's discardSavedState or isStateSavingAllowed to drop state: without its saved marker a rotation destroys the retained tree and makes a new one.
 - 2026-12-16: AboutLibraries merges an artifact and its -android variant only when their license and description are equal: add a libraries/<name>-android.json too, or the export lists the variant with a bare "MIT" and LibrariesTest fails.
@@ -49,6 +57,7 @@
 - 2026-12-22: The build copies XML drawables without parsing them; a malformed one crashes Android when it is first drawn. DrawableXmlTest (core:resources) parses them all.
 
 ## Open items
+- 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.
 - 2026-12-11: Open: Live nickname menu and Block need a PeerKey -> ChatId way (domain) and PeerRepository.block (M5); the Default keeps them closed.
 - 2026-12-04: Open: TabComponent needs openChat(id) (bring Chats to front and open details) for People and for notifications in M8.
 - 2026-12-04: Open: architecture tests (Konsist) for the component-tree rules in .claude/agents/app-engineer.md. Needs a lead decision to add the dependency.

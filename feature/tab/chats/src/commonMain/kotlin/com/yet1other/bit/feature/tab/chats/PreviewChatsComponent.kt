@@ -4,6 +4,7 @@ import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
@@ -21,6 +22,7 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent.Sheet
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Snackbar
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Status
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Time
+import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.PreviewArchiveComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.PreviewNetworkSheetComponent
 import kotlinx.datetime.DayOfWeek
@@ -31,6 +33,8 @@ import kotlinx.datetime.DayOfWeek
  * The swipe offsets of [State.Swipe] are UI state; the Model only says which swipes exist ([Model.actions]).
  */
 class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
+    /** For tests: a `BackDispatcher`, which can play a gesture. */
+    override val backHandler: BackDispatcher = BackDispatcher()
 
     enum class State {
         Normal, Network, Swipe, Select, Deleted,
@@ -211,7 +215,11 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
         ChildSlot(Child.Created(configuration = "network", instance = Sheet.Network(PreviewNetworkSheetComponent())))
 
     private fun archivePage(): ChildSlot<Any, Page> =
-        ChildSlot(Child.Created(configuration = "archive", instance = Page.Archive(PreviewArchiveComponent())))
+        ChildSlot(Child.Created(configuration = "archive", instance = Page.Archive(PreviewArchiveComponent(onOutput = ::onArchiveOutput))))
+
+    private fun onArchiveOutput(output: ArchiveComponent.Output) {
+        if (output == ArchiveComponent.Output.Back) mutablePageSlot.value = ChildSlot()
+    }
 
     private companion object {
         val MARIAM = ChatId(1)
