@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.groupchat
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.groupchat.GroupComponent.Banner
@@ -36,6 +37,8 @@ class PreviewGroupComponent(
     state: State = State.Normal,
     private val onOutput: (Output) -> Unit = {},
 ) : GroupComponent {
+    /** For tests: a `BackDispatcher`, which can play a gesture. */
+    override val backHandler: BackDispatcher = BackDispatcher()
 
     /** The design's states (Group.dc.html `state`). */
     enum class State {

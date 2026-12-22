@@ -6,7 +6,8 @@ package com.yet1other.bit.domain.audio
  * without asking the system: on iOS, asking without the usage text would end the app.
  */
 interface MicrophoneAccess {
-    fun current(): MicrophonePermission
+    /** Suspends because the system is asked through Grant (ADR-056); it answers at once on the main thread. */
+    suspend fun current(): MicrophonePermission
 
     /** Asks the system when it has not been asked yet; otherwise returns [current]. */
     suspend fun request(): MicrophonePermission

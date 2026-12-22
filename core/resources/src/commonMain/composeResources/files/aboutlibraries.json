@@ -813,30 +813,36 @@
         },
         {
             "uniqueId": "androidx.fragment:fragment",
-            "artifactVersion": "1.6.2",
-            "name": "Support fragment",
+            "artifactVersion": "1.8.9",
+            "name": "fragment",
             "description": "The Support Library is a static library that you can add to your Android application in order to use APIs that are either not available for older platform versions or utility APIs that aren't a part of the framework APIs. Compatible on devices running API 14 or later.",
-            "website": "https://developer.android.com/jetpack/androidx/releases/fragment#1.6.2",
+            "website": "https://developer.android.com/jetpack/androidx/releases/fragment#1.8.9",
             "developers": [
                 {
                     "name": "The Android Open Source Project"
                 }
             ],
+            "organization": {
+                "name": "The Android Open Source Project"
+            },
             "licenses": [
                 "Apache-2.0"
             ]
         },
         {
             "uniqueId": "androidx.fragment:fragment-ktx",
-            "artifactVersion": "1.6.2",
+            "artifactVersion": "1.8.9",
             "name": "Fragment Kotlin Extensions",
             "description": "Kotlin extensions for 'fragment' artifact",
-            "website": "https://developer.android.com/jetpack/androidx/releases/fragment#1.6.2",
+            "website": "https://developer.android.com/jetpack/androidx/releases/fragment#1.8.9",
             "developers": [
                 {
                     "name": "The Android Open Source Project"
                 }
             ],
+            "organization": {
+                "name": "The Android Open Source Project"
+            },
             "licenses": [
                 "Apache-2.0"
             ]
@@ -1914,6 +1920,51 @@
             "developers": [
                 {
                     "name": "Andrew Reed"
+                }
+            ],
+            "licenses": [
+                "Apache-2.0"
+            ]
+        },
+        {
+            "uniqueId": "dev.brewkits:grant-bluetooth",
+            "artifactVersion": "3.0.0",
+            "name": "KMP Grant Bluetooth",
+            "description": "Bluetooth permission handler for KMP Grant",
+            "website": "https://github.com/brewkits/grant",
+            "developers": [
+                {
+                    "name": "Brewkits"
+                }
+            ],
+            "licenses": [
+                "Apache-2.0"
+            ]
+        },
+        {
+            "uniqueId": "dev.brewkits:grant-camera",
+            "artifactVersion": "3.0.0",
+            "name": "KMP Grant Camera",
+            "description": "Camera and microphone permission handler for KMP Grant (isolates AVFoundation on iOS)",
+            "website": "https://github.com/brewkits/grant",
+            "developers": [
+                {
+                    "name": "Brewkits"
+                }
+            ],
+            "licenses": [
+                "Apache-2.0"
+            ]
+        },
+        {
+            "uniqueId": "dev.brewkits:grant-core",
+            "artifactVersion": "3.0.0",
+            "name": "KMP Grant",
+            "description": "A clean, wrapper-based grant management library for Kotlin Multiplatform",
+            "website": "https://github.com/brewkits/grant",
+            "developers": [
+                {
+                    "name": "Brewkits"
                 }
             ],
             "licenses": [

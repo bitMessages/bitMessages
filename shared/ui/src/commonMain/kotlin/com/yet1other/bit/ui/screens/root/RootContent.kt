@@ -12,14 +12,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.arkivanov.decompose.extensions.compose.stack.Children
-import com.arkivanov.decompose.router.stack.ChildStack
-import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.materialPredictiveBackAnimatable
-import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.predictiveBackAnimation
+import com.arkivanov.decompose.extensions.compose.experimental.stack.ChildStack as AnimatedChildStack
+import com.arkivanov.decompose.extensions.compose.experimental.stack.animation.stackAnimation
+import com.arkivanov.decompose.extensions.compose.stack.animation.isExit
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import com.arkivanov.decompose.router.stack.ChildStack
 import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.feature.root.RootComponent.Child
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.waiting_blocked
+import com.yet1other.bit.ui.common.rememberCupertinoTransition
 import com.yet1other.bit.ui.screens.onboarding.OnboardingContent
 import com.yet1other.bit.ui.screens.tab.main.MainTabContent
 import com.yet1other.bit.ui.screens.wipe.WipeContent
@@ -38,24 +40,25 @@ fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Stack(component: RootComponent, childStack: ChildStack<*, RootComponent.Child>) {
-    Children(
+private fun Stack(component: RootComponent, childStack: ChildStack<*, Child>) {
+    val transition = rememberCupertinoTransition()
+    AnimatedChildStack(
         stack = childStack,
         modifier = Modifier.fillMaxSize(),
-        animation = predictiveBackAnimation(
-            backHandler = component.backHandler,
-            selector = { backEvent, _, _ ->
-                materialPredictiveBackAnimatable(
-                    initialBackEvent = backEvent,
-                )
+        animation = stackAnimation(
+            predictiveBackParams = { transition.backParams(component.backHandler, component::onBackClicked) },
+            selector = { child, other, direction, _ ->
+                val (from, to) = if (direction.isExit) child to other else other to child
+                // Only a finished onboarding is a push. A launch goes from the blank page to its screen at once, and
+                // a wiped identity leaves the tabs at once: they must not stay visible while they slide away.
+                if (from.instance is Child.Onboarding && to.instance is Child.Tab) transition.animator else null
             },
-            onBack = component::onBackClicked,
         ),
     ) { child ->
         when (val instance = child.instance) {
-            is RootComponent.Child.Waiting -> Waiting(instance.blocked)
-            is RootComponent.Child.Onboarding -> OnboardingContent(instance.component)
-            is RootComponent.Child.Tab -> MainTabContent(instance.component)
+            is Child.Waiting -> Waiting(instance.blocked)
+            is Child.Onboarding -> OnboardingContent(instance.component)
+            is Child.Tab -> MainTabContent(instance.component)
         }
     }
 }
