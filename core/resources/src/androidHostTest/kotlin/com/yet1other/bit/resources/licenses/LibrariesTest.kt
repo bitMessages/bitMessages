@@ -78,6 +78,7 @@ class LibrariesTest {
             "kotlin-test-annotations",
             "kotlinx-coroutines-test",
             "turbine",
+            "grant-testing", // Grant's fakes for host and iOS tests
             "compose-uiTest", // iOS simulator tests of :sharedUI
             "android-gradlePlugin",
             "kotlin-gradlePlugin",

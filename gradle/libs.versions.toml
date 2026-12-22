@@ -29,6 +29,8 @@ mvi = "4.4.0"
 sqldelight = "2.4.1"
 kermit = "2.2.1"
 blueFalcon = "3.8.2"
+# Runtime permissions from common code, Android + iOS (Apache-2.0, ADR-056).
+grant = "3.0.0"
 
 kotlinx-io = "0.9.3"
 ksafe = "3.3.2"
@@ -109,6 +111,12 @@ blueFalcon-core = { module = "dev.bluefalcon:blue-falcon-core", version.ref = "b
 blueFalcon-peripheral = { module = "dev.bluefalcon:blue-falcon-peripheral", version.ref = "blueFalcon" }
 blueFalcon-engine-android = { module = "dev.bluefalcon:blue-falcon-engine-android", version.ref = "blueFalcon" }
 blueFalcon-engine-ios = { module = "dev.bluefalcon:blue-falcon-engine-ios", version.ref = "blueFalcon" }
+
+#grant (ADR-056): permission checks and requests from common code
+grant-core = { module = "dev.brewkits:grant-core", version.ref = "grant" }
+grant-bluetooth = { module = "dev.brewkits:grant-bluetooth", version.ref = "grant" }
+grant-camera = { module = "dev.brewkits:grant-camera", version.ref = "grant" }
+grant-testing = { module = "dev.brewkits:grant-testing", version.ref = "grant" }
 
 #test
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
