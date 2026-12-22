@@ -3,6 +3,12 @@ package com.yet1other.bit.data.live
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.turbine.test
+import com.yet1other.bit.testing.MemorySecretStore
+import com.yet1other.bit.database.message.NewIncoming
+import com.yet1other.bit.database.chat.ProvenPeer
+import com.yet1other.bit.vault.KeyVaultResult
+import com.yet1other.bit.vault.DefaultKeyVault
+import com.yet1other.bit.data.peer.toDomain
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.RandomBytes
@@ -38,6 +44,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -85,6 +93,7 @@ class LiveChatTest {
         val chats: DefaultChatRepository,
         val live: ChatId,
         private val driver: SqlDriver,
+        val self: ByteArray,
     ) {
         /** pinned + archived + muted + unread of the Live row itself: the Chats list would hide a wrong one. */
         fun flags(): Long? = driver.executeQuery(
@@ -114,11 +123,13 @@ class LiveChatTest {
         val wall = WallClock { now }
         val area = DefaultLiveRepository(daos.live, source, LiveRetention(daos.live, daos.settings), wall, random, dispatchers)
         try {
+            val vault = DefaultKeyVault(MemorySecretStore())
+            val self = (vault.createIdentity() as KeyVaultResult.Present).value.peerId
             val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
-            val chats = DefaultChatRepository(daos.chats, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area)
+            val chats = DefaultChatRepository(daos.chats, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, vault, wall)
             area.start()
             runCurrent()
-            val fixture = Fixture(this, source, daos, area, chats, area.chat(), driver)
+            val fixture = Fixture(this, source, daos, area, chats, area.chat(), driver, self)
             if (inArea > 0) fixture.receive(LiveEvent.AreaChanged(inArea))
             fixture.block()
         } finally {
@@ -340,6 +351,76 @@ class LiveChatTest {
         chats.setPinned(setOf(live, private), true)
         assertTrue(chats.chats().first().single().pinned, "the others of a selection are changed")
         assertEquals(1, messages().size)
+    }
+
+    private fun peerId(bytes: ByteArray) = PeerId.of(bytes.copyOf(8)).toDomain()
+
+    @Test
+    fun aPrivateChatWithAStrangerIsMadeOnceAndDoesNotMakeThemKnown() = live {
+        receive(text(1))
+        val seen = now
+        now += 60_000
+        val stranger = messages().single().author!!
+
+        val chat = checkNotNull(chats.privateChat(stranger.id))
+
+        assertEquals(chat, chats.privateChat(stranger.id))
+        assertEquals(ChatKind.Private("3F2A"), chats.chat(chat).first()?.kind)
+        assertEquals(emptyList(), chats.chats().first(), "no row before a message")
+        assertEquals(emptyList(), daos.chats.peersUserWroteTo().map { it.toHex() })
+        val author = messages().single().author!!
+        assertEquals("Alex", author.nickname, "the name stays")
+        assertEquals(false to at(seen), author.known to author.lastSeen, "seen with their message, not by opening the chat")
+    }
+
+    @Test
+    fun aMessageBringsTheChatToChatsAndDeletingItKeepsItThere() = live {
+        val chat = checkNotNull(chats.privateChat(peerId(alex)))
+        daos.messages.insertOutgoing(NewOutgoing(id(9), chat.value, alex.copyOf(8), "hello", 10, 999, MessageStatus.QUEUED))
+        assertEquals(listOf(chat), chats.chats().first().map { it.id })
+        assertEquals(1, daos.chats.peersUserWroteTo().size, "known now")
+
+        daos.messages.deleteOnThisPhone(listOf(id(9)), 11)
+        assertEquals(listOf(chat), chats.chats().first().map { it.id })
+    }
+
+    /** The sender's clock may say 1970: the message must still be found. */
+    @Test
+    fun aFirstMessageOfThePeerShowsTheChatWhateverItsClockSays() = live {
+        val chat = checkNotNull(chats.privateChat(peerId(alex)))
+        daos.messages.insertIncoming(NewIncoming(id(9), chat.value, alex.copyOf(8), 1, sentAtMs = 0, receivedAtMs = now, body = "hi", hops = 0)) { 0 }
+        assertEquals(listOf(chat), chats.chats().first().map { it.id })
+    }
+
+    /** One transaction each and one row per peer, whichever comes first. */
+    @Test
+    fun aHandshakeAtTheSameTimeGivesOneChat() = live {
+        for ((n, askFirst) in listOf(10 to true, 11 to false)) {
+            val whole = ByteArray(32) { n.toByte() }
+            val ids = mutableListOf<Long>()
+            val ask: suspend () -> Unit = { ids += checkNotNull(chats.privateChat(peerId(whole))).value }
+            val handshake: suspend () -> Unit = {
+                ids += daos.chats.recordPeer(ProvenPeer(whole.copyOf(8), whole, ByteArray(32), ByteArray(32)), nowMs = now)
+            }
+            val both = if (askFirst) listOf(ask, handshake) else listOf(handshake, ask)
+            both.map { step -> scope.launch { step() } }.joinAll()
+            assertEquals(2, ids.size)
+            assertEquals(1, ids.distinct().size)
+        }
+    }
+
+    @Test
+    fun aChatThatAHandshakeMadeStaysOnChats() = live {
+        val whole = ByteArray(32) { 12 }
+        val chat = ChatId(daos.chats.recordPeer(ProvenPeer(whole.copyOf(8), whole, ByteArray(32), ByteArray(32)), nowMs = 5))
+        assertEquals(chat, chats.privateChat(peerId(whole)))
+        assertEquals(listOf(chat), chats.chats().first().map { it.id })
+    }
+
+    @Test
+    fun thereIsNoPrivateChatWithYourself() = live {
+        assertNull(chats.privateChat(peerId(self)))
+        assertNull(daos.peers.peer(self).first())
     }
 
     @Test

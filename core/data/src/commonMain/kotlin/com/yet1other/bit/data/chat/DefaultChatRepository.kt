@@ -2,7 +2,9 @@ package com.yet1other.bit.data.chat
 
 import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
+import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.live.LiveChat
+import com.yet1other.bit.data.peer.toTransport
 import com.yet1other.bit.data.saved.SavedChat
 import com.yet1other.bit.database.ChatById
 import com.yet1other.bit.database.ChatSummaries
@@ -18,6 +20,7 @@ import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.peer.PeerId as DomainPeerId
 import com.yet1other.bit.domain.chat.DeleteMessagesResult as DomainDeleteMessagesResult
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.LastMessage
@@ -34,6 +37,8 @@ import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.SendTextResult
 import com.yet1other.bit.messaging.SetReactionsResult
 import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.vault.KeyVault
+import com.yet1other.bit.vault.KeyVaultResult
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -57,6 +62,8 @@ internal class DefaultChatRepository(
     private val settings: SettingsRepository,
     private val saved: SavedChat,
     private val live: LiveChat,
+    private val vault: KeyVault,
+    private val wall: WallClock,
 ) : ChatRepository {
 
     override fun chats(): Flow<List<ChatSummary>> =
@@ -78,6 +85,14 @@ internal class DefaultChatRepository(
                 row?.toDomain(nearby, if (on) typing else emptySet())
             },
         )
+    }
+
+    /** Also null while the keys cannot be read: then this phone cannot tell whether [peer] is you, nor send anything. */
+    override suspend fun privateChat(peer: DomainPeerId): ChatId? {
+        val own = (vault.identity() as? KeyVaultResult.Present)?.value ?: return null
+        val id = peer.toTransport()
+        if (id == PeerId.of(own.peerId)) return null
+        return ChatId(chats.openPrivateChat(id.toBytes(), wall.nowEpochMs()))
     }
 
     override fun messages(id: ChatId): Flow<List<ChatMessage>> = flow {

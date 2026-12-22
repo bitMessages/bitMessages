@@ -1,5 +1,8 @@
 package com.yet1other.bit.data.live
 
+import com.yet1other.bit.vault.IdentityKeys
+import com.yet1other.bit.vault.KeyVaultResult
+import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.database.LiveDetails
 import com.yet1other.bit.database.LiveEntries
 import com.yet1other.bit.database.live.LiveDao
@@ -23,6 +26,12 @@ internal object NoLiveChat : LiveChat {
     override fun lines(): Flow<List<ChatEntry>> = error("not asked")
     override suspend fun messageDetails(key: MessageKey): MessageDetails? = error("not asked")
     override suspend fun sendText(text: String, replyTo: MessageKey?): SendResult = error("not asked")
+}
+
+/** For a test that never asks who this phone is. */
+internal object NoVault : KeyVault {
+    override suspend fun identity(): KeyVaultResult<IdentityKeys> = error("not asked")
+    override suspend fun createIdentity(): KeyVaultResult<IdentityKeys> = error("not asked")
 }
 
 /** The Live rows in memory, in the order of Live.sq (sort key, then id). */

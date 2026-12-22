@@ -1,5 +1,7 @@
 package com.yet1other.bit.data.live
 
+import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.data.peer.toDomain
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.live.LiveAreaRepository
 import com.yet1other.bit.domain.chat.SendResult
@@ -55,6 +57,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import com.yet1other.bit.transport.PeerId as TransportPeerId
 
 /** The Live area from one phone's repository to the other's: the real stack and databases on the simulated air. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -108,7 +111,7 @@ class LiveTwoPhonesTest {
         repository.start()
         messaging.start()
         val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
-        val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, repository)
+        val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, repository, vault, wall)
         return Phone(repository, keys.fingerprint, chats, daos)
     }
 
@@ -218,6 +221,37 @@ class LiveTwoPhonesTest {
             assertIs<ChatNote.YouLeft>(a.lines(atA).last())
             assertEquals(SendResult.OutOfArea, a.chats.sendText(atA, "lost?"))
             assertEquals(2, a.messages(atA).size, "nothing kept")
+        } finally {
+            a.repository.close()
+            b.repository.close()
+        }
+    }
+
+    /** "Message privately" (ADR-046 §10) to somebody this phone never had a session with. */
+    @Test
+    fun aFirstPrivateMessageWaitsForASession() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, seed = 7) { testScheduler.currentTime }
+        air.setInRange("A", "B", false)
+        val a = phone("A", "Alex", air, seed = 21)
+        val b = phone("B", "Nino", air, seed = 22)
+        try {
+            val nino = TransportPeerId.of(b.fingerprint.copyOf(TransportPeerId.SIZE)).toDomain()
+            val chat = checkNotNull(a.chats.privateChat(nino))
+            assertEquals(emptyList(), a.chats.chats().first())
+            assertEquals(SendResult.Committed, a.chats.sendText(chat, "hello"))
+            advanceTimeBy(60_000)
+            runCurrent()
+            assertEquals(DeliveryStatus.Queued, a.chats.messages(chat).first().single().status)
+            assertEquals(1, a.daos.messages.openOutbox().size)
+            assertEquals(listOf(chat), a.chats.chats().first().map { it.id }, "it has a message now")
+
+            air.setInRange("A", "B", true)
+            await("the message arrived") { a.chats.messages(chat).first().single().status == DeliveryStatus.Delivered }
+            val atB = b.chats.chats().first().single()
+            assertEquals("hello", b.chats.messages(atB.id).first().single().text)
+            assertEquals(chat, a.chats.privateChat(nino), "the session made no second chat")
+            assertEquals(1, a.chats.chats().first().size)
+            assertEquals(0, a.daos.messages.openOutbox().size)
         } finally {
             a.repository.close()
             b.repository.close()

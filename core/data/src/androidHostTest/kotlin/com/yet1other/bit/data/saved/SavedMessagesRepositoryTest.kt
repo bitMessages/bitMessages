@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.saved
 
+import com.yet1other.bit.data.live.NoVault
 import com.yet1other.bit.data.live.NoLiveChat
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.hexToBytes
@@ -66,6 +67,8 @@ class SavedMessagesRepositoryTest {
         settings = forbidden<SettingsRepository>(),
         saved = saved,
         live = NoLiveChat,
+        vault = NoVault,
+        wall = WallClock { 0 },
     )
 
     @Test
