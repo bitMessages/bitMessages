@@ -18,6 +18,7 @@ import com.yet1other.bit.feature.tab.chats.store.listedFor
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /** What a Home row can do (C2). Delete chat and its Undo come later (they touch the Outbox and the known-peer rule). */
@@ -130,10 +131,22 @@ internal fun ChatSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Ro
     muted = muted,
     unread = unread,
     preview = lastMessage?.let {
-        ChatsComponent.Preview.Message(text = it.text, mine = it.mine, sender = null, status = it.status?.toStatus())
+        ChatsComponent.Preview.Message(
+            text = it.text,
+            mine = it.mine,
+            sender = null,
+            status = it.status?.toStatus(),
+            voice = it.voice?.let(::voiceLength),
+        )
     },
     time = (lastMessage?.at ?: lastActivity).toTime(zone, now),
 )
+
+/** "0:12": a voice note's length, whole seconds rounded up so a short note never reads 0:00. */
+internal fun voiceLength(length: Duration): String {
+    val seconds = (length.inWholeMilliseconds + 999) / 1000
+    return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+}
 
 /**
  * The identity colour is the first fingerprint byte mod 8 (Identity.kt). The peer code is the first two bytes of the

@@ -43,6 +43,8 @@ data class LastMessage(
     /** Null for a message from the peer. */
     val status: DeliveryStatus?,
     val at: Instant,
+    /** The length of a voice note ([text] is empty then); null for a text. */
+    val voice: Duration? = null,
 )
 
 /**

@@ -24,6 +24,7 @@ import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.mapper.toModel
+import com.yet1other.bit.feature.tab.chats.mapper.voiceLength
 import com.yet1other.bit.feature.tab.chats.mapper.toNetworkSheetModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,6 +41,7 @@ import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Instant
@@ -179,6 +181,14 @@ class ChatsStoreTest {
         assertEquals(ChatsComponent.Time.Today("14:04"), rows[0].time)
         assertNull(rows[1].preview)
         assertNull(model.empty)
+    }
+
+    @Test
+    fun aVoiceNoteShowsItsLengthRoundedUp() {
+        chats.value = listOf(summary(1, "3F2A", "").let { it.copy(lastMessage = it.lastMessage?.copy(voice = 12_400.milliseconds)) })
+
+        assertEquals("0:13", (rows().single().preview as ChatsComponent.Preview.Message).voice)
+        assertEquals(listOf("0:01", "1:00", "1:01"), listOf(1, 60_000, 60_001).map { voiceLength(it.milliseconds) })
     }
 
     @Test

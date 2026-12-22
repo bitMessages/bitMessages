@@ -245,6 +245,7 @@ internal fun ChatSummaries.toDomain(nearby: Set<PeerId>, showRead: Boolean = tru
                 mine = mine,
                 status = if (mine) last_status?.toDeliveryStatus(showRead) else null,
                 at = Instant.fromEpochMilliseconds(last_at ?: last_activity),
+                voice = last_voice_ms?.milliseconds,
             )
         },
         lastActivity = Instant.fromEpochMilliseconds(last_activity),
