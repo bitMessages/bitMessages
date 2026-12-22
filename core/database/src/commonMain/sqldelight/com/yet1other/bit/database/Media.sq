@@ -1,0 +1,63 @@
+-- Content that comes in parts (draft ADR-040 amendment 1): a voice note now, a picture later. One row per private
+-- message that has it; the message's body is empty. Schema 10 (provisional number, see 9.sqm).
+-- state: RECEIVING (parts missing), COMPLETE (every part in, sizes and SHA-256 match), BROKEN (they did not: parts gone).
+-- codec, duration_ms and waveform are set for audio only, all three or none.
+CREATE TABLE media_message (
+    message_id BLOB NOT NULL PRIMARY KEY REFERENCES private_message(message_id) ON DELETE CASCADE,
+    mime TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    parts INTEGER NOT NULL,
+    sha256 BLOB NOT NULL,
+    codec INTEGER,
+    duration_ms INTEGER,
+    waveform BLOB,
+    state TEXT NOT NULL,
+    CHECK (state IN ('RECEIVING', 'COMPLETE', 'BROKEN')),
+    CHECK (parts BETWEEN 1 AND 16),
+    CHECK (size BETWEEN parts AND parts * 8192),
+    CHECK (length(sha256) = 32),
+    CHECK ((codec IS NULL) = (duration_ms IS NULL) AND (codec IS NULL) = (waveform IS NULL))
+);
+
+-- One part of the content, bytes [part_index × 8 192, …). part_id is the part's Outbox event: on the sender, so a
+-- delete closes it; on the receiver, the id it came with.
+CREATE TABLE media_part (
+    message_id BLOB NOT NULL REFERENCES media_message(message_id) ON DELETE CASCADE,
+    part_index INTEGER NOT NULL,
+    part_id BLOB NOT NULL,
+    data BLOB NOT NULL,
+    PRIMARY KEY (message_id, part_index),
+    CHECK (part_index BETWEEN 0 AND 15),
+    CHECK (length(data) BETWEEN 1 AND 8192)
+);
+
+insertMedia:
+INSERT INTO media_message(message_id, mime, size, parts, sha256, codec, duration_ms, waveform, state)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+insertPart:
+INSERT OR IGNORE INTO media_part(message_id, part_index, part_id, data) VALUES (?, ?, ?, ?);
+
+-- The media of a message and who sent it (null: this phone), with the peer of its chat.
+mediaOf:
+SELECT mm.message_id, mm.mime, mm.size, mm.parts, mm.sha256, mm.codec, mm.duration_ms, mm.waveform, mm.state,
+       m.sender, c.peer_id
+FROM media_message mm JOIN private_message m ON m.message_id = mm.message_id JOIN chat c ON c.chat_id = m.chat_id
+WHERE mm.message_id = ?;
+
+partCount:
+SELECT count(*) FROM media_part WHERE message_id = ?;
+
+-- The parts in order, for the player and the completeness check.
+partsOf:
+SELECT part_index, data FROM media_part WHERE message_id = ? ORDER BY part_index;
+
+-- This phone's part events of a message, to close their Outbox entries when the message is deleted.
+partEventsOf:
+SELECT part_id FROM media_part WHERE message_id = ?;
+
+setState:
+UPDATE media_message SET state = ? WHERE message_id = ?;
+
+deleteParts:
+DELETE FROM media_part WHERE message_id = ?;

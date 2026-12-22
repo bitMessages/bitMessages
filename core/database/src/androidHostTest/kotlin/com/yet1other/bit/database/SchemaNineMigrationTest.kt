@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 
 /**
  * 8 -> 9 (ADR-055 §6: the announce of a peer, the avatars, and `live_message` copied for its new columns and CHECKs),
- * with foreign keys on, as the app's drivers do. As the newest migration's test it also checks that the migrated file
+ * with foreign keys on, as the app's drivers do. It also checks that the file migrated on to the newest schema
  * ends as a fresh install, from every schema with Live rows.
  */
 class SchemaNineMigrationTest {
@@ -48,7 +48,7 @@ class SchemaNineMigrationTest {
         0,
     ).value
 
-    /** The committed schema 1 file at [version] with [statements], then migrated to 9 by a driver of its own. */
+    /** The committed schema 1 file at [version] with [statements], then migrated to the newest schema by a driver of its own. */
     private fun migrate(version: Long, statements: List<String>): JdbcSqliteDriver {
         File("src/commonMain/sqldelight/databases/1.db").copyTo(file, overwrite = true)
         JdbcSqliteDriver(url, Properties()).use { old ->
@@ -59,7 +59,7 @@ class SchemaNineMigrationTest {
         return JdbcSqliteDriver(url, foreignKeysOn()).also {
             migrated = it
             assertEquals(listOf<String?>("1"), it.rows("PRAGMA foreign_keys"), "the migration runs with foreign keys on")
-            schema.migrate(it, version, 9)
+            schema.migrate(it, version, schema.version)
         }
     }
 
@@ -147,7 +147,6 @@ class SchemaNineMigrationTest {
 
     @Test
     fun theMigratedFileEndsAsAFreshInstall() {
-        assertEquals(9, schema.version)
         assertSameAsFresh(migrate(8, rowsOfEight))
     }
 
