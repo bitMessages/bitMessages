@@ -40,7 +40,7 @@ class MessageMenuCapabilitiesTest {
 
     @Test
     fun withoutReactionsTheRowIsGoneAndAStrayTapDoesNothing() {
-        val menu = menu(everything.copy(canReact = false))
+        val menu = menu(everything.copy(reactionsPerPerson = 0))
 
         assertEquals(emptyList(), menu.model.value.reactions)
         assertFalse(menu.model.value.moreReactions)

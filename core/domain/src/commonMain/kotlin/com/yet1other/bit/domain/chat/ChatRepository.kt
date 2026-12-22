@@ -1,6 +1,7 @@
 package com.yet1other.bit.domain.chat
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 interface ChatRepository {
     /** Home rows, most recent activity first; emits again after every change. */
@@ -11,12 +12,16 @@ interface ChatRepository {
     /** Messages of one chat in display order (architecture §6.3). */
     fun messages(id: ChatId): Flow<List<ChatMessage>>
 
-    /** The stored times and hop count of one message of a private chat; null when it is not there (or [chat] is not private). */
+    /** [messages] with the notes between them (the Live area). [messages] goes when nothing reads it any more. */
+    fun entries(id: ChatId): Flow<List<ChatEntry>> = messages(id)
+
+    /** The stored times and hop count of one message of a private chat; null when it is not there (or [chat] is of another kind). */
     suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails?
 
     /**
      * Returns once the message is committed (it is in [messages] then); delivery goes on in the background.
      * [replyTo] quotes a message of the same chat. In Saved messages the text is a note: stored, never sent.
+     * In the Live area it goes to everybody near, at once or not at all ([SendResult.OutOfArea]), never through the Outbox.
      */
     suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey? = null): SendResult
 
@@ -62,6 +67,21 @@ sealed interface SendResult {
     data object Committed : SendResult
     data object Invalid : SendResult
     data object NoSuchChat : SendResult
+
+    /** The Live area: nobody is near, nothing was stored or sent. */
+    data object OutOfArea : SendResult
+
+    /** [forwardText] into a chat that takes none. */
+    data object NotAllowed : SendResult
+}
+
+/**
+ * Sends a copy of a message to [chat]. Every forward goes through here and not through [ChatRepository.sendText], so the
+ * rule of [ChatCapabilities.acceptsForwards] holds whatever a screen offers (ADR-044 §12).
+ */
+suspend fun ChatRepository.forwardText(chat: ChatId, text: String): SendResult {
+    val kind = chat(chat).first()?.kind ?: return SendResult.NoSuchChat
+    return if (kind.capabilities.acceptsForwards) sendText(chat, text) else SendResult.NotAllowed
 }
 
 /** The outcome of [ChatRepository.setReactions]. */

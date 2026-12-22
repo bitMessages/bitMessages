@@ -1,5 +1,6 @@
 package com.yet1other.bit.domain.live
 
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
 import kotlin.jvm.JvmInline
 import kotlin.time.Instant
@@ -56,6 +57,19 @@ sealed interface LiveEntry {
 
 /** [inArea]: other phones in the area now (M3 phase 1: direct links only). 0 = out of the area, sending off. */
 data class LiveArea(val inArea: Int)
+
+/**
+ * The Live area beside its chat, as [com.yet1other.bit.domain.saved.SavedMessagesRepository] for Saved messages. Its lines
+ * and sending go through [com.yet1other.bit.domain.chat.ChatRepository] with [chat]'s id (ADR-044 §8). It replaces
+ * [LiveRepository], [LiveEntry], [LiveAuthor] and [PeerKey], which go with `feature:live`.
+ */
+interface LiveAreaRepository {
+    /** The Live area's chat; made on first use. */
+    suspend fun chat(): ChatId
+
+    /** For the row on Chats. */
+    val area: Flow<LiveArea>
+}
 
 sealed interface LiveSendResult {
     /** Signed and handed to the mesh; it is in [LiveRepository.entries] then. Never in the Outbox (ADR-011). */
