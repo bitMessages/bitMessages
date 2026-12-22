@@ -336,6 +336,30 @@ class AppChildPanelsTest {
         }
     }
 
+    /** Every frame has a page or the list in it, up to the edge: nothing but them is ever on screen. */
+    @Test
+    fun backAfterAPageWasReplacedDuringItsPushLeavesNoBlankFrame() = runPanels {
+        for (count in listOf(1, 5, 20, 29, 32)) {
+            open()
+            frames(count)
+            open("second")
+            frames(5)
+            back.back()
+            repeat(60) { frame ->
+                frames(1)
+                val shown = listOf("list", "page", "second").filter(places::isShown)
+                val width = onRoot().fetchSemanticsNode().size.width
+                assertTrue(shown.any { places.x(it) < width - 1f }, "replaced after $count frames, frame $frame after Back: $shown")
+                for (x in listOf(2, width / 2, width - 3)) {
+                    val pixel = pixel(x)
+                    assertTrue(pixel != Color.Blue, "replaced after $count frames, frame $frame after Back: a hole at $x of $width")
+                }
+            }
+            frames(60)
+            assertEquals(0f, x("list"))
+        }
+    }
+
     @Test
     fun theSecondQuickBackGoesToWhatIsUnderTheHost() = runPanels {
         for (between in listOf(0, 1, 2, 10)) {

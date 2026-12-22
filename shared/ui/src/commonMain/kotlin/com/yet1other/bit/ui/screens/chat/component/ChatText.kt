@@ -1,7 +1,6 @@
 package com.yet1other.bit.ui.screens.chat.component
 
 import androidx.compose.runtime.Composable
-import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Reach
 import com.yet1other.bit.feature.chat.ChatComponent.Transport
@@ -19,10 +18,6 @@ import kotlin.math.roundToLong
  * Words the chat screen builds from the Model: names, sizes, days, statuses and the short summary of a body
  * (quotes, reply preview, screen reader labels). Formatting lives in the UI because it follows the app language.
  */
-
-/** The nickname, else "Peer 7C41". */
-@Composable
-internal fun peerNameText(name: PeerName): String = name.nickname ?: stringResource(Res.string.peer_name, name.code)
 
 /** "840 KB", "2.4 MB", "18 MB" (decimal units, one decimal below 10). */
 @Composable

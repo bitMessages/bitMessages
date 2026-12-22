@@ -8,7 +8,9 @@ import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.feature.chat.ChatComponent.Author
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Dialog
@@ -34,8 +36,13 @@ import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.dialog.delete.PreviewDeleteMessagesComponent
 import com.yet1other.bit.feature.chat.mapper.counterOf
+import com.yet1other.bit.feature.chat.mapper.firstLineOf
+import com.yet1other.bit.feature.chat.mapper.hasMenu
+import com.yet1other.bit.feature.chat.mapper.initialOf
 import com.yet1other.bit.feature.chat.mapper.joinRuns
 import com.yet1other.bit.feature.chat.mapper.reactionsOf
+import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
+import com.yet1other.bit.feature.chat.menu.author.PreviewAuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.PreviewChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
@@ -88,6 +95,18 @@ class PreviewChatComponent(
         /** The mic is on (after the beta) with a received and a playing voice message. */
         Voice,
         Albums, AlbumTiles, AlbumQueued, QueuedMedia, MediaTransfer, MediaPaused,
+
+        /** Saved messages (C16): your note, a forwarded copy and a reply to it. */
+        Saved, SavedEmpty,
+
+        /** The Live area (C5): two people called Alex, a peer without a nickname, a reply, "joined the area". */
+        Live, LiveEmpty,
+
+        /** Nobody took your last message, and somebody is near again. */
+        LiveNotSent,
+
+        /** You left the area: a message that was not sent, and the next one in the field. */
+        LiveLeft,
     }
 
     /** What opens over the frame. */
@@ -96,7 +115,14 @@ class PreviewChatComponent(
         AttachFull, AttachPartial, AttachNone, AttachBluetooth, AttachOriginal, Forward, ForwardPhoto,
         DeleteOne, DeleteMany, RecorderHold, RecorderRecording, RecorderSlideCancel, RecorderLocked, RecorderReview,
         EmojiPanel,
+
+        /** The Live area: the menu of the first author. */
+        AuthorMenu,
     }
+
+    private val kind: ChatKind = kindOf(state)
+    private val can = kind.capabilities
+    private val inArea: Int? = inAreaOf(state)
 
     private var entries: List<PreviewEntry> = entriesOf(state)
     private val reach: Reach = reachOf(state)
@@ -163,15 +189,19 @@ class PreviewChatComponent(
             Overlay.RecorderLocked -> openRecorder(VoiceRecorderComponent.Phase.Locked)
             Overlay.RecorderReview -> openRecorder(VoiceRecorderComponent.Phase.Review)
             Overlay.EmojiPanel -> onEmojiPanelClicked()
+            Overlay.AuthorMenu -> onAuthorClicked(entries.firstNotNullOf { (it as? PreviewEntry.Message)?.takeIf { m -> m.author != null }?.key })
         }
     }
 
     override fun onBackClicked() = onOutput(Output.Back)
 
-    override fun onTitleClicked() = onOutput(Output.OpenProfile(CHAT))
+    override fun onTitleClicked() {
+        if (can.hasProfile) onOutput(Output.OpenProfile(CHAT))
+    }
 
     override fun onMoreClicked() {
-        menus.value = previewSlot(Menu.Chat(PreviewChatMenuComponent(muted = muted, onOutput = ::onChatMenuOutput)))
+        if (!can.hasMenu) return
+        menus.value = previewSlot(Menu.Chat(PreviewChatMenuComponent(muted = muted, searchOnly = !can.hasProfile, onOutput = ::onChatMenuOutput)))
     }
 
     override fun onMessageClicked(key: MessageKey) {
@@ -180,15 +210,38 @@ class PreviewChatComponent(
         val menu = PreviewMessageMenuComponent(
             bubble = MessageMenuComponent.Bubble(message.body, message.time, message.mine),
             mine = message.mineRx.mapNotNull { QuickReaction.of(it) }.toSet(),
+            reactions = can.canReact,
+            actions = MessageMenuComponent.MessageAction.entries.filter { action ->
+                when (action) {
+                    MessageMenuComponent.MessageAction.SendAgain -> message.note == Note.NotSent
+                    MessageMenuComponent.MessageAction.Reply -> can.canReply && message.note != Note.NotSent
+                    MessageMenuComponent.MessageAction.Copy -> true
+                    MessageMenuComponent.MessageAction.Forward -> can.canForward
+                    MessageMenuComponent.MessageAction.Info -> can.hasDeliveryInfo
+                    MessageMenuComponent.MessageAction.Select -> can.canSelect
+                    MessageMenuComponent.MessageAction.Delete -> can.canDeleteMessages
+                }
+            },
             onOutput = { onMessageMenuOutput(key, it) },
         )
         menus.value = previewSlot(Menu.Message(menu))
     }
 
-    override fun onMessageLongPressed(key: MessageKey) = toggleSelection(key)
+    override fun onMessageLongPressed(key: MessageKey) {
+        if (can.canSelect) toggleSelection(key)
+    }
+
+    override fun onAuthorClicked(key: MessageKey) {
+        val author = messageOf(key)?.author ?: return
+        val menu = PreviewAuthorMenuComponent(author.name) { output ->
+            closeMenu()
+            if (output == AuthorMenuComponent.Output.MessagePrivately) onOutput(Output.OpenChat(CHAT))
+        }
+        menus.value = previewSlot(Menu.Author(key, menu))
+    }
 
     override fun onMessageSwiped(key: MessageKey) {
-        if (messageOf(key) == null || blocked) return
+        if (blocked || messageOf(key)?.let { it.note != Note.NotSent } != true) return
         reply = key
         render()
     }
@@ -218,7 +271,12 @@ class PreviewChatComponent(
     }
 
     override fun onSendAgainClicked(key: MessageKey) =
-        updateMessage(key) { it.copy(status = MessageStatus.Sending, note = null, sendAgain = false) }
+        if (inArea == 0) {
+            noticeEvents.tryEmit(Notice.StillNobodyNear)
+            Unit
+        } else {
+            updateMessage(key) { it.copy(status = MessageStatus.Sending.takeIf { can.hasDeliveryInfo }, note = null, sendAgain = false) }
+        }
 
     override fun onTextChanged(text: String) {
         this.text = text
@@ -248,13 +306,23 @@ class PreviewChatComponent(
 
     override fun onSendClicked() {
         if (!current.value.composer.canSend) return
+        val nobody = inArea == 0
         val sent = PreviewEntry.Message(
             key = MessageKey("p${nextKey++}"),
             mine = true,
             body = Body.Text(text.trim()),
             time = nextTime(),
-            status = if (reach is Reach.OutOfRange) MessageStatus.Queued else MessageStatus.Sending,
-            note = if (reach is Reach.OutOfRange) Note.Queued(failsInHours = 48) else null,
+            status = when {
+                !can.hasDeliveryInfo -> null
+                reach is Reach.OutOfRange -> MessageStatus.Queued
+                else -> MessageStatus.Sending
+            },
+            note = when {
+                nobody -> Note.NotSent
+                can.hasDeliveryInfo && reach is Reach.OutOfRange -> Note.Queued(failsInHours = 48)
+                else -> null
+            },
+            sendAgain = nobody,
             quote = reply,
         )
         entries = entries + sent
@@ -339,6 +407,7 @@ class PreviewChatComponent(
             is MessageMenuComponent.Output.ReactionToggled -> toggleReaction(key, output.reaction.emoji)
             MessageMenuComponent.Output.MoreReactions -> openEmojiPicker(key, query = "")
             is MessageMenuComponent.Output.ActionClicked -> when (output.action) {
+                MessageMenuComponent.MessageAction.SendAgain -> onSendAgainClicked(key)
                 MessageMenuComponent.MessageAction.Reply -> onMessageSwiped(key)
                 MessageMenuComponent.MessageAction.Copy -> noticeEvents.tryEmit(Notice.Copied)
                 MessageMenuComponent.MessageAction.Forward ->
@@ -527,22 +596,26 @@ class PreviewChatComponent(
         val messages = entries.filterIsInstance<PreviewEntry.Message>()
         val selected = messages.filter { it.key in selection }
         return Model(
-            kind = ChatKind.Private(SAM.code),
+            kind = kind,
             peer = Peer(name = SAM, initial = "S", colorIndex = 5, verified = true, favorite = true, muted = muted),
             reach = reach,
             transport = transport,
             noPeers = noPeers,
-            canReply = !blocked,
+            inArea = inArea,
+            hasMenu = can.hasMenu,
+            canSelect = can.canSelect,
+            canReply = !blocked && can.canReply,
             items = itemsOf(messages),
             composer = Composer(
                 text = text,
-                canSend = !blocked && MessageText.normalize(text) != null,
-                counter = counterOf(text),
-                reply = reply?.let { key -> messages.firstOrNull { it.key == key }?.let { Quote(it.key, it.mine, it.body) } },
-                toOutbox = reach is Reach.OutOfRange,
-                canAttach = true,
-                voice = voice,
+                canSend = !blocked && MessageText.normalize(text, can.maxTextBytes) != null,
+                counter = counterOf(text, can.maxTextBytes),
+                reply = reply?.let { key -> messages.firstOrNull { it.key == key }?.toQuote() },
+                toOutbox = can.hasDeliveryInfo && reach is Reach.OutOfRange,
+                canAttach = can.canAttach,
+                voice = if (kind == ChatKind.Live) Voice.None else voice,
                 blocked = blocked,
+                nobodyNear = inArea == 0,
             ),
             selection = if (selected.isEmpty()) {
                 null
@@ -569,7 +642,8 @@ class PreviewChatComponent(
 
     private fun itemsOf(messages: List<PreviewEntry.Message>): List<Item> {
         if (entries.isEmpty()) return emptyList()
-        val items = ArrayList<Item>(entries.size + 1)
+        val items = ArrayList<Item>(entries.size + 2)
+        firstLineOf(kind)?.let { items += it }
         items += Item.Day(DayLabel.Today)
         for (entry in entries) {
             items += when (entry) {
@@ -582,12 +656,15 @@ class PreviewChatComponent(
                     status = entry.status,
                     note = entry.note,
                     quote = entry.quote?.let { key ->
-                        messages.firstOrNull { it.key == key }?.let { Quote(it.key, it.mine, it.body) }
+                        messages.firstOrNull { it.key == key }?.toQuote()
                     },
                     reactions = reactionsOf(entry.peerRx, entry.mineRx, entry.pendingRx),
                     selected = entry.key in selection,
                     highlighted = entry.key == highlighted || entry.key == searchCurrent,
                     sendAgain = entry.sendAgain,
+                    canReply = entry.note != Note.NotSent,
+                    forwardedFrom = entry.forwardedFrom,
+                    author = entry.author,
                 )
             }
         }
@@ -617,11 +694,54 @@ private sealed interface PreviewEntry {
         val mineRx: List<String> = emptyList(),
         val pendingRx: Set<String> = emptySet(),
         val sendAgain: Boolean = false,
-    ) : PreviewEntry
+        val forwardedFrom: String? = null,
+        val author: Author? = null,
+    ) : PreviewEntry {
+        fun toQuote() = Quote(key, mine && forwardedFrom == null, body, forwardedFrom, author?.name)
+    }
 }
 
 private fun text(key: String, mine: Boolean, text: String, time: String, status: MessageStatus? = null) =
     PreviewEntry.Message(MessageKey(key), mine, Body.Text(text), time, status)
+
+private fun notSent() =
+    text("n1", mine = true, "Is anyone at the gate?", "14:41").copy(note = Note.NotSent, sendAgain = true)
+
+private fun kindOf(state: PreviewChatComponent.State): ChatKind = when (state) {
+    PreviewChatComponent.State.Saved, PreviewChatComponent.State.SavedEmpty -> ChatKind.Saved
+    PreviewChatComponent.State.Live,
+    PreviewChatComponent.State.LiveEmpty,
+    PreviewChatComponent.State.LiveNotSent,
+    PreviewChatComponent.State.LiveLeft,
+    -> ChatKind.Live
+    else -> ChatKind.Private(SAM.code)
+}
+
+private fun inAreaOf(state: PreviewChatComponent.State): Int? = when {
+    kindOf(state) != ChatKind.Live -> null
+    state == PreviewChatComponent.State.LiveLeft -> 0
+    else -> 12
+}
+
+private fun author(id: Long, nickname: String?, verified: Boolean = false): Author {
+    val peer = PeerId(id)
+    return Author(peer, PeerName(nickname, peer.code), initialOf(nickname ?: peer.code), peer.colorIndex, verified)
+}
+
+private val ALEX = author(0x371C_0000_0000_0001, "Alex")
+private val OTHER_ALEX = author(0x50E0_0000_0000_0002, "Alex")
+private val NINO = author(0x62A4_0000_0000_0003, "Nino", verified = true)
+private val NAMELESS = author(0x19D3_0000_0000_0004, null)
+
+private fun live(): List<PreviewEntry> = listOf(
+    text("l1", mine = false, "Does anyone have a power bank?", "14:10").copy(author = ALEX),
+    text("l2", mine = false, "Mine is at 5%", "14:10").copy(author = ALEX),
+    text("l3", mine = false, "Yes, at tent 4", "14:11").copy(author = NINO, quote = MessageKey("l1")),
+    PreviewEntry.Line(Item.System("l4", SystemEvent.JoinedArea, null, OTHER_ALEX.name)),
+    text("l5", mine = false, "Is the water point open?", "14:12").copy(author = OTHER_ALEX),
+    text("l6", mine = false, "Until 20:00", "14:13").copy(author = NAMELESS),
+    text("l7", mine = true, "Thanks, I am on my way", "14:14"),
+)
 
 private fun line(id: String, event: SystemEvent, time: String?) = PreviewEntry.Line(Item.System(id, event, time))
 
@@ -810,6 +930,14 @@ private fun entriesOf(state: PreviewChatComponent.State): List<PreviewEntry> {
                 cancellable = true,
             ),
         )
+        PreviewChatComponent.State.Saved -> listOf(
+            text("s1", mine = true, "Meet at the north gate at 18:00", "14:02").copy(forwardedFrom = "3F2A"),
+            text("s2", mine = true, "Bring the map", "14:05").copy(quote = MessageKey("s1")),
+        )
+        PreviewChatComponent.State.SavedEmpty, PreviewChatComponent.State.LiveEmpty -> emptyList()
+        PreviewChatComponent.State.Live -> live()
+        PreviewChatComponent.State.LiveNotSent -> live() + notSent()
+        PreviewChatComponent.State.LiveLeft -> live() + line("left", SystemEvent.LeftArea, "14:40") + notSent()
         PreviewChatComponent.State.MediaPaused -> base.take(2) + listOf(
             line("out", SystemEvent.WentOutOfRange, "14:12"),
             photoFile(note = Note.Paused, transfer = null),
@@ -842,6 +970,7 @@ private fun textOf(state: PreviewChatComponent.State): String =
         PreviewChatComponent.State.TypingLong ->
             "On my way. I take the path along the river, then past the water point and the first aid tent. " +
                 "If the bridge is closed I go round by the north gate. Wait for me at the tent."
+        PreviewChatComponent.State.LiveLeft -> "I wait until 15:00"
         PreviewChatComponent.State.LimitNear -> longText(3_784)
         PreviewChatComponent.State.LimitOver -> longText(4_120)
         else -> ""

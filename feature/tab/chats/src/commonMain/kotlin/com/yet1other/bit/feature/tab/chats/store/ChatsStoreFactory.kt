@@ -10,7 +10,7 @@ import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
-import com.yet1other.bit.domain.live.LiveRepository
+import com.yet1other.bit.domain.live.LiveAreaRepository
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import dev.zacsweers.metro.Inject
@@ -21,11 +21,11 @@ internal class ChatsStoreFactory(
     private val storeFactory: StoreFactory,
     private val chats: ChatRepository,
     private val bluetooth: BluetoothAccess,
-    private val live: LiveRepository,
+    private val live: LiveAreaRepository,
     private val saved: SavedMessagesRepository,
 ) {
     fun create(): ChatsStore =
-        object : ChatsStore, Store<ChatsStore.Intent, ChatsStore.State, Nothing> by storeFactory.create(
+        object : ChatsStore, Store<ChatsStore.Intent, ChatsStore.State, ChatsStore.Label> by storeFactory.create(
             name = "ChatsStore",
             initialState = ChatsStore.State(permission = bluetooth.permission.value),
             bootstrapper = SimpleBootstrapper(
@@ -39,7 +39,7 @@ internal class ChatsStoreFactory(
         ) {}
 
     private inner class ExecutorImpl :
-        CoroutineExecutor<ChatsStore.Intent, ChatsStore.Action, ChatsStore.State, ChatsStore.Msg, Nothing>() {
+        CoroutineExecutor<ChatsStore.Intent, ChatsStore.Action, ChatsStore.State, ChatsStore.Msg, ChatsStore.Label>() {
 
         override fun executeAction(action: ChatsStore.Action) {
             when (action) {
@@ -62,6 +62,7 @@ internal class ChatsStoreFactory(
                 is ChatsStore.Intent.Search -> dispatch(ChatsStore.Msg.QueryChanged(intent.query))
                 is ChatsStore.Intent.ToggleSection -> dispatch(ChatsStore.Msg.SectionToggled(intent.kind))
                 ChatsStore.Intent.FixBluetooth -> fixBluetooth()
+                ChatsStore.Intent.OpenLiveArea -> scope.launch { publish(ChatsStore.Label.OpenChat(live.chat())) }
                 is ChatsStore.Intent.ToggleSelected -> toggleSelected(intent.id)
                 ChatsStore.Intent.ClearSelection -> dispatch(ChatsStore.Msg.SelectionChanged(emptySet()))
                 is ChatsStore.Intent.Act -> act(setOf(intent.id), intent.action)

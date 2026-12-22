@@ -54,7 +54,7 @@ import com.yet1other.bit.ui.common.IdentityAvatar
 import com.yet1other.bit.ui.common.focusRing
 import com.yet1other.bit.ui.screens.chat.sheet.SheetQuote
 import com.yet1other.bit.ui.screens.chat.sheet.sheetButtonShapes
-import com.yet1other.bit.ui.screens.chat.sheet.sheetPeerName
+import com.yet1other.bit.ui.common.peerNameText
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -115,7 +115,7 @@ private fun ReactionsBody(component: ReactionsComponent) {
 @Composable
 private fun ReactionRow(row: ReactionsComponent.Row, onRemove: (String) -> Unit) {
     val you = stringResource(Res.string.chatsheet_reactions_you)
-    val name = if (row.mine) you else row.name?.let { sheetPeerName(it) } ?: you
+    val name = if (row.mine) you else row.name?.let { peerNameText(it) } ?: you
     val groupLabel = pluralStringResource(Res.plurals.chatsheet_reactions_row, row.emoji.size, name, row.emoji.size)
     Row(
         modifier = Modifier

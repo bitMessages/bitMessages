@@ -4,6 +4,7 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.forwardText
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import dev.zacsweers.metro.AppScope
@@ -26,9 +27,9 @@ data class ForwardResult(val chats: Int, val asked: Int, val stored: Int, val to
  * Owns a Forward once Send is pressed (handoff task 5). It lives for the app process, not for the sheet or the chat:
  * the sheet closes at once and the chat may close too, and the rest must still go. Each target is one coroutine of
  * its own; inside a target the texts go one after another, in list order. A chat that is gone (`NoSuchChat`), a text
- * that is refused (`Invalid`) or a write that fails stops nothing else; it only counts as not stored.
+ * that is refused (`Invalid`), a chat that takes no forwards (`NotAllowed`: the Live area) or a write that fails stops nothing else; it only counts as not stored.
  *
- * A private chat gets each text as a new message of yours, sent with `sendText`: no reply, reactions, original time
+ * A private chat gets each text as a new message of yours, sent with [forwardText]: no reply, reactions, original time
  * or author, so the recipient cannot see that it was forwarded. Saved messages gets the copies, each with its author
  * label ([SavedItem.from]); nothing of it leaves the phone.
  */
@@ -63,7 +64,7 @@ internal class ForwardSender(
         if (toSaved) {
             saved.save(listOf(item))
         } else {
-            chats.sendText(target, item.text, replyTo = null) == SendResult.Committed
+            chats.forwardText(target, item.text) == SendResult.Committed
         }
     } catch (e: CancellationException) {
         throw e

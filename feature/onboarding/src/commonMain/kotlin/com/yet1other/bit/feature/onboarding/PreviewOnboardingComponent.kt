@@ -11,7 +11,7 @@ class PreviewOnboardingComponent(step: OnboardingComponent.Step = OnboardingComp
             stepNumber = 1,
             canGoBack = step != OnboardingComponent.Step.Welcome,
             nickname = "Ruslan",
-            nicknameError = false,
+            nicknameError = null,
             initial = "R",
             colorIndex = 4,
             fingerprint = "3F2A 9C1E 77B0 D45A 0E8C 21F7 B9A3 6D0C",

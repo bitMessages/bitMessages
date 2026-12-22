@@ -17,30 +17,40 @@ class MessageMenuCapabilitiesTest {
     private val everything = ChatKind.Private("3F2A").capabilities
     private val outputs = mutableListOf<MessageMenuComponent.Output>()
 
-    private fun menu(can: ChatCapabilities) = DefaultMessageMenuComponent(
+    private fun menu(can: ChatCapabilities, notSent: Boolean = false) = DefaultMessageMenuComponent(
         DefaultComponentContext(LifecycleRegistry()),
         MessageMenuComponent.Bubble(ChatComponent.Body.Text("hi"), "14:03", mine = true),
         mine = emptySet(),
         can = can,
+        notSent = notSent,
         onOutput = outputs::add,
     )
 
     @Test
     fun eachCapabilityTakesAwayItsOwnPartOnly() {
         assertTrue(menu(everything).model.value.moreReactions)
-        assertEquals(MessageAction.entries, menu(everything).model.value.actions.sorted())
+        val all = MessageAction.entries - MessageAction.SendAgain
+        assertEquals(all, menu(everything).model.value.actions.sorted())
 
         val noReply = menu(everything.copy(canReply = false)).model.value
-        assertEquals(MessageAction.entries - MessageAction.Reply, noReply.actions.sorted())
+        assertEquals(all - MessageAction.Reply, noReply.actions.sorted())
         assertTrue(noReply.reactions.isNotEmpty())
 
         val noInfo = menu(everything.copy(hasDeliveryInfo = false)).model.value
-        assertEquals(MessageAction.entries - MessageAction.Info, noInfo.actions.sorted())
+        assertEquals(all - MessageAction.Info, noInfo.actions.sorted())
+    }
+
+    @Test
+    fun aMessageNobodyTookHasSendAgainInPlaceOfReply() {
+        val actions = menu(everything, notSent = true).model.value.actions
+        assertEquals(MessageAction.SendAgain, actions.first())
+        assertFalse(MessageAction.Reply in actions)
+        assertTrue(MessageAction.Copy in actions)
     }
 
     @Test
     fun withoutReactionsTheRowIsGoneAndAStrayTapDoesNothing() {
-        val menu = menu(everything.copy(canReact = false))
+        val menu = menu(everything.copy(reactionsPerPerson = 0))
 
         assertEquals(emptyList(), menu.model.value.reactions)
         assertFalse(menu.model.value.moreReactions)

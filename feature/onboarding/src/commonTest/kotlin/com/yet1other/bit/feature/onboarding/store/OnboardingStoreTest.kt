@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.onboarding.store
 
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.yet1other.bit.domain.identity.NicknameCheck
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.IdentityKeysView
@@ -20,7 +21,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -97,12 +98,26 @@ class OnboardingStoreTest {
         repeat(3) { store.accept(OnboardingStore.Intent.Primary) }
 
         store.accept(OnboardingStore.Intent.Primary)
-        assertTrue(store.state.nicknameError)
+        assertEquals(NicknameCheck.Empty, store.state.nicknameError)
         assertEquals("?", store.state.toModel().initial)
         assertTrue(finished.isEmpty())
 
         store.accept(OnboardingStore.Intent.ChangeNickname("S"))
-        assertFalse(store.state.nicknameError)
+        assertNull(store.state.nicknameError)
+    }
+
+    @Test
+    fun aNumberSignIsNamedAsTheReasonUntilItIsGone() {
+        val store = store()
+        repeat(3) { store.accept(OnboardingStore.Intent.Primary) }
+        store.accept(OnboardingStore.Intent.ChangeNickname("C#"))
+
+        store.accept(OnboardingStore.Intent.Primary)
+        assertEquals(NicknameCheck.HasNumberSign, store.state.toModel().nicknameError)
+        assertTrue(finished.isEmpty())
+
+        store.accept(OnboardingStore.Intent.ChangeNickname("C"))
+        assertNull(store.state.nicknameError)
     }
 
     @Test

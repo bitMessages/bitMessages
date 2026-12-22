@@ -212,7 +212,8 @@ internal fun FloatingTopBar(
 /**
  * The title pill: 40 dp high (grows with large text), 48 dp touch target, surface-container-high, level 2.
  * It fills the width it gets (in [FloatingTopBar]: what the circles leave). [avatar] is a 32 dp
- * IdentityAvatar. [titleIcons] are 16 dp icons after the name (verified, favourite, muted). [status] is the
+ * IdentityAvatar. [titleIcons] are 16 dp icons after the name (verified, favourite, muted). [titleContent] draws the title itself (a name with
+ * its code), in the style it is given. [status] is the
  * status line ([FloatingTitlePillDefaults] has its pieces); at Android 200% / iOS AX2+ text [compactStatus]
  * (one reachability icon) replaces it when given.
  *
@@ -228,6 +229,7 @@ internal fun FloatingTitlePill(
     contentDescription: String? = null,
     avatar: (@Composable () -> Unit)? = null,
     titleIcons: (@Composable RowScope.() -> Unit)? = null,
+    titleContent: (@Composable RowScope.(TextStyle) -> Unit)? = null,
     status: (@Composable RowScope.() -> Unit)? = null,
     compactStatus: (@Composable RowScope.() -> Unit)? = null,
     interactionSource: MutableInteractionSource? = null,
@@ -277,13 +279,18 @@ internal fun FloatingTitlePill(
                 avatar?.invoke()
                 Column(Modifier.weight(1f)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = title,
-                            style = if (status == null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
+                        val style = if (status == null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall
+                        if (titleContent != null) {
+                            titleContent(style)
+                        } else {
+                            Text(
+                                text = title,
+                                style = style,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                        }
                         if (titleIcons != null) {
                             CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) { titleIcons() }
                         }

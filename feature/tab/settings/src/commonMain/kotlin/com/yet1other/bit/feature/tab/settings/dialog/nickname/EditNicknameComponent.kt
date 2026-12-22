@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.tab.settings.dialog.nickname
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.domain.identity.NicknameCheck
 
 /**
  * C10 Edit nickname dialog: a text field with the counter, Save and Cancel. The field stops at 32 bytes (a paste is
@@ -19,8 +20,8 @@ interface EditNicknameComponent {
 
     data class Model(
         val text: String,
-        /** The text is not a valid nickname (shown after Save). */
-        val error: Boolean,
+        /** Why the text cannot be saved (shown after Save); null while there is nothing to say. */
+        val error: NicknameCheck?,
         /** "2 left": characters that still fit; null below 80% of the limit (no counter). */
         val left: Int?,
     )

@@ -18,9 +18,7 @@ import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.live.LiveArea
-import com.yet1other.bit.domain.live.LiveEntry
-import com.yet1other.bit.domain.live.LiveRepository
-import com.yet1other.bit.domain.live.LiveSendResult
+import com.yet1other.bit.domain.live.LiveAreaRepository
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
@@ -99,10 +97,9 @@ class ChatsStoreTest {
     }
 
     private val liveArea = MutableStateFlow(LiveArea(inArea = 4))
-    private val live = object : LiveRepository {
+    private val live = object : LiveAreaRepository {
         override val area: Flow<LiveArea> = liveArea
-        override fun entries(): Flow<List<LiveEntry>> = emptyFlow()
-        override suspend fun send(text: String, replyTo: MessageKey?) = LiveSendResult.OutOfArea
+        override suspend fun chat() = ChatId(77)
     }
 
     /** Null: the Saved row has not loaded, so the tests about private chats see only them. */

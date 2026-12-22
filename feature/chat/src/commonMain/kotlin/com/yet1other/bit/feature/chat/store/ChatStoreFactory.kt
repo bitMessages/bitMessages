@@ -10,8 +10,6 @@ import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.chat.MessageReactions
-import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import dev.zacsweers.metro.Inject
@@ -23,6 +21,7 @@ internal class ChatStoreFactory(
     private val storeFactory: StoreFactory,
     private val chats: ChatRepository,
     private val drafts: ChatDrafts,
+    private val sender: ChatSender,
 ) {
     fun create(chat: ChatId): ChatStore =
         object : ChatStore, Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> by storeFactory.create(
@@ -47,11 +46,12 @@ internal class ChatStoreFactory(
         override fun executeAction(action: ChatStore.Action) {
             when (action) {
                 ChatStore.Action.Observe -> {
+                    sender.sending(chat)?.let(::follow)
                     scope.launch { chats.chat(chat).collect { dispatch(ChatStore.Msg.HeaderLoaded(it)) } }
                     scope.launch { for (typing in typingChanges) chats.setTyping(chat, typing) }
                     scope.launch {
-                        chats.messages(chat).collect {
-                            dispatch(ChatStore.Msg.MessagesLoaded(it))
+                        chats.entries(chat).collect {
+                            dispatch(ChatStore.Msg.EntriesLoaded(it))
                             markRead()
                         }
                     }
@@ -75,12 +75,18 @@ internal class ChatStoreFactory(
                 ChatStore.Intent.SearchNewer -> stepSearch(+1)
                 ChatStore.Intent.CloseSearch -> dispatch(ChatStore.Msg.SearchChanged(null))
                 is ChatStore.Intent.StartReply ->
-                    if (state().messages.any { it.key == intent.key }) dispatch(ChatStore.Msg.ReplyChanged(intent.key))
+                    if (state().messages.any { it.key == intent.key && !it.notSent }) dispatch(ChatStore.Msg.ReplyChanged(intent.key))
                 ChatStore.Intent.CancelReply -> dispatch(ChatStore.Msg.ReplyChanged(null))
                 is ChatStore.Intent.ShowOriginal ->
                     if (state().messages.any { it.key == intent.key }) dispatch(ChatStore.Msg.OriginalShown(intent.key))
                 is ChatStore.Intent.ToggleReaction -> toggleReaction(intent.key, intent.emoji)
                 is ChatStore.Intent.Delete -> delete(intent.keys, intent.forEveryone)
+                is ChatStore.Intent.SendAgain -> sendAgain(intent.key)
+                is ChatStore.Intent.MessagePrivately -> scope.launch {
+                    // Null: the keys cannot be read, or the peer is you.
+                    val private = chats.privateChat(intent.peer)
+                    publish(if (private != null) ChatStore.Label.OpenChat(private) else ChatStore.Label.NoPrivateChat)
+                }
                 is ChatStore.Intent.Visible -> {
                     visible = intent.visible
                     if (visible) markRead() else typingChanges.trySend(false)
@@ -111,10 +117,12 @@ internal class ChatStoreFactory(
          * emoji past the limit is refused, and the chat is told why: a silent tap looks broken.
          */
         private fun toggleReaction(key: MessageKey, emoji: String) {
+            val most = state().can?.reactionsPerPerson ?: return
+            if (most == 0) return
             val mine = state().messages.firstOrNull { it.key == key }?.reactions?.mine ?: return
             val next = when {
                 emoji in mine -> mine - emoji
-                mine.size < MessageReactions.MAX_PER_PERSON -> mine + emoji
+                mine.size < most -> mine + emoji
                 else -> {
                     publish(ChatStore.Label.ReactionLimitReached)
                     return
@@ -134,7 +142,7 @@ internal class ChatStoreFactory(
             drafts[chat] = text
             dispatch(ChatStore.Msg.TextChanged(text))
             // Every change: messaging sends a start at most every 10 s, and a stop only after a start.
-            typingChanges.trySend(text.isNotBlank())
+            if (state().can?.showsTyping == true) typingChanges.trySend(text.isNotBlank())
         }
 
         /** Telegram: the newest match is shown first. */
@@ -156,23 +164,42 @@ internal class ChatStoreFactory(
 
         private fun send() {
             val state = state()
-            if (state.committing || MessageText.normalize(state.text) == null) return
-            val draft = state.text
-            val replyTo = state.replyTo
+            if (!state.canSend) return
+            follow(sender.send(chat, state.text, state.replyTo))
+        }
+
+        /** The composer waits for [sending], also for one that was started before this chat was closed and opened again. */
+        private fun follow(sending: ChatSender.Sending) {
             dispatch(ChatStore.Msg.Committing(true))
-            // The kept draft goes now: leaving the chat mid-commit cancels this scope, and the sent text must not
-            // come back as a draft. A failed commit puts it back below.
-            drafts[chat] = ""
             scope.launch {
-                val result = chats.sendText(chat, draft, replyTo)
+                val result = sending.result.await()
                 // The composer clears only after the commit, and only if nobody typed meanwhile.
-                if (result == SendResult.Committed) {
-                    if (state().text == draft) dispatch(ChatStore.Msg.TextChanged(""))
-                    if (state().replyTo == replyTo) dispatch(ChatStore.Msg.ReplyChanged(null))
-                } else {
-                    drafts[chat] = state().text
+                if (result.isStored) {
+                    if (state().text == sending.text) dispatch(ChatStore.Msg.TextChanged(""))
+                    if (state().replyTo == sending.replyTo) dispatch(ChatStore.Msg.ReplyChanged(null))
                 }
                 dispatch(ChatStore.Msg.Committing(false))
+                when (result) {
+                    SendResult.Committed, SendResult.OutOfArea -> Unit
+                    SendResult.Invalid, SendResult.NoSuchChat, SendResult.NotAllowed, null -> publish(ChatStore.Label.SendRefused)
+                }
+            }
+        }
+
+        /** Messages on their way again: a second tap waits for the first. */
+        private val sendingAgain = mutableSetOf<MessageKey>()
+
+        private fun sendAgain(key: MessageKey) {
+            if (state().messages.none { it.key == key && it.notSent } || !sendingAgain.add(key)) return
+            scope.launch {
+                val result = chats.sendAgain(chat, key)
+                sendingAgain -= key
+                when (result) {
+                    SendResult.Committed -> Unit
+                    SendResult.OutOfArea -> publish(ChatStore.Label.StillNobodyNear)
+                    // It is not waiting any more: sent by a tap before the list followed, or gone with the history.
+                    SendResult.NotAllowed, SendResult.Invalid, SendResult.NoSuchChat -> Unit
+                }
             }
         }
     }
@@ -181,13 +208,15 @@ internal class ChatStoreFactory(
         override fun ChatStore.State.reduce(msg: ChatStore.Msg): ChatStore.State =
             when (msg) {
                 is ChatStore.Msg.HeaderLoaded -> copy(header = msg.header)
-                is ChatStore.Msg.MessagesLoaded -> {
+                is ChatStore.Msg.EntriesLoaded -> {
                     // A selected message that is gone leaves the selection.
-                    val keys = msg.messages.mapTo(HashSet()) { it.key }
+                    val messages = msg.entries.filterIsInstance<ChatMessage>()
+                    val keys = messages.mapTo(HashSet()) { it.key }
                     copy(
-                        messages = msg.messages,
+                        entries = msg.entries,
+                        loaded = true,
                         selection = selection.filterTo(LinkedHashSet()) { it in keys },
-                        search = search?.followed(msg.messages),
+                        search = search?.followed(messages),
                         // A reply to a message that is gone (deleted) is no reply.
                         replyTo = replyTo?.takeIf { it in keys },
                         original = original?.takeIf { it in keys },

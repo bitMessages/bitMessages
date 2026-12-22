@@ -8,7 +8,7 @@ import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.SectionKind
 
-internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Nothing> {
+internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, ChatsStore.Label> {
 
     sealed interface Intent {
         data class Search(val query: String) : Intent
@@ -17,6 +17,9 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Nothi
 
         /** The Bluetooth card's button: ask for the permission, or open the system page that fixes it. */
         data object FixBluetooth : Intent
+
+        /** The Live area's row: [Label.OpenChat] with its chat. */
+        data object OpenLiveArea : Intent
 
         /** Long press, or a tap while selecting: adds or removes a private chat; the last one out ends selection. */
         data class ToggleSelected(val id: ChatId) : Intent
@@ -43,6 +46,10 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Nothi
         /** Selected private chats; empty when not selecting. */
         val selection: Set<ChatId> = emptySet(),
     )
+
+    sealed interface Label {
+        data class OpenChat(val id: ChatId) : Label
+    }
 
     sealed interface Action {
         data object ObserveChats : Action

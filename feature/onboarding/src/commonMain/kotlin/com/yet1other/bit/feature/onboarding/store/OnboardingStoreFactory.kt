@@ -9,6 +9,7 @@ import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.Nickname
+import com.yet1other.bit.domain.identity.NicknameCheck
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
@@ -50,8 +51,8 @@ internal class OnboardingStoreFactory(
             when (intent) {
                 is OnboardingStore.Intent.ChangeNickname -> {
                     dispatch(OnboardingStore.Msg.NicknameChanged(intent.text))
-                    if (state.nicknameError && Nickname.normalize(intent.text) != null) {
-                        dispatch(OnboardingStore.Msg.NicknameError(false))
+                    if (state.nicknameError != null && Nickname.check(intent.text) is NicknameCheck.Valid) {
+                        dispatch(OnboardingStore.Msg.NicknameError(null))
                     }
                 }
                 OnboardingStore.Intent.Primary -> when (state.step) {
@@ -95,8 +96,9 @@ internal class OnboardingStoreFactory(
 
         private fun start() {
             val state = state()
-            if (Nickname.normalize(state.nickname) == null) {
-                dispatch(OnboardingStore.Msg.NicknameError(true))
+            val check = Nickname.check(state.nickname)
+            if (check !is NicknameCheck.Valid) {
+                dispatch(OnboardingStore.Msg.NicknameError(check))
                 if (state.step == Step.MyQrCode) dispatch(OnboardingStore.Msg.StepChanged(Step.Identity))
                 return
             }
@@ -121,7 +123,7 @@ internal class OnboardingStoreFactory(
             when (msg) {
                 is OnboardingStore.Msg.StepChanged -> copy(step = msg.step)
                 is OnboardingStore.Msg.NicknameChanged -> copy(nickname = msg.text)
-                is OnboardingStore.Msg.NicknameError -> copy(nicknameError = msg.on)
+                is OnboardingStore.Msg.NicknameError -> copy(nicknameError = msg.reason)
                 is OnboardingStore.Msg.KeysReady -> copy(keys = msg.keys)
                 is OnboardingStore.Msg.Busy -> copy(busy = msg.on)
             }
