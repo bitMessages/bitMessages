@@ -43,6 +43,18 @@ class PeerWriterReducerTest {
         assertEquals(listOf(false, true), listOf(0, 2).map { peer(it) in state.peers }, "its write is done: it is the oldest")
     }
 
+    @Test
+    fun aPeerWhoseRowWasDeletedIsWrittenAgainWhenItComesBack() {
+        send(PeerWriterEvent.Rows(setOf(peer(0))))
+        send(PeerWriterEvent.Done(hear(0).single(), AnnounceWrite.Written))
+        assertEquals(emptyList(), hear(0), "nothing new")
+
+        send(PeerWriterEvent.Rows(emptySet()))
+        send(PeerWriterEvent.Rows(setOf(peer(0))))
+
+        assertEquals(1, hear(0).size)
+    }
+
     /** One write per peer fits the channel of the writes only while no more are followed. */
     @Test
     fun withAWriteOnItsWayForEveryoneANewPeerIsNotTaken() {

@@ -83,7 +83,8 @@ internal class PeerWriterReducer : Reducer<PeerWriterState, PeerWriterEvent, Pee
     }
 
     private fun rows(state: PeerWriterState, rows: Set<PeerId>): Next<PeerWriterState, PeerWriterEffect> {
-        var next = state.copy(rows = rows, strangers = state.strangers - rows)
+        // A row that was deleted: when that peer comes back it is new, and its row empty again.
+        var next = state.copy(rows = rows, peers = state.peers.filterKeys { it in rows }, strangers = state.strangers - rows)
         val effects = mutableListOf<PeerWriterEffect>()
         for ((peer, heard) in state.strangers) {
             if (peer !in rows) continue
