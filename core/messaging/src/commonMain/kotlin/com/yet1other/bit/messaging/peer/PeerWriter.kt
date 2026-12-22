@@ -19,9 +19,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
 
@@ -48,7 +48,7 @@ internal class PeerWriter(
     var dropped = 0L
         private set
 
-    /** Writes that failed. The peer's next announce tries again. */
+    /** Writes that failed (the peer's next announce tries again) and reads of the peer ids that did (read again after a pause). */
     @Volatile
     var failed = 0L
         private set
@@ -71,10 +71,12 @@ internal class PeerWriter(
         scope.launch {
             // Whatever made a row, a handshake or the user, this sees it.
             peers.ids().map { ids -> ids.mapTo(HashSet<PeerId>()) { PeerId.of(it) } }.distinctUntilChanged()
-                .catch { e ->
-                    if (e is CancellationException) throw e
+                .retryWhen { e, attempt ->
+                    if (e is CancellationException) return@retryWhen false
                     failed++
-                    Log.w(TAG, "the peers cannot be read")
+                    Log.w(TAG, "the peers cannot be read: ${e::class.simpleName}")
+                    delay(readAgainMs(attempt))
+                    true
                 }
                 .collect { submit(PeerWriterEvent.Rows(it)) }
         }
@@ -127,5 +129,9 @@ internal class PeerWriter(
     private companion object {
         const val TAG = "Peers"
         const val RETRY_MS = 50L
+        const val MAX_READ_PAUSE_MS = 60_000L
+
+        /** 1 s, 2 s, 4 s ... [MAX_READ_PAUSE_MS]. */
+        fun readAgainMs(attempt: Long): Long = minOf(1_000L shl attempt.coerceAtMost(6).toInt(), MAX_READ_PAUSE_MS)
     }
 }

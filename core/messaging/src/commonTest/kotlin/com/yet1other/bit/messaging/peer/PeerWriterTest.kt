@@ -307,6 +307,42 @@ class PeerWriterTest {
         assertEquals("Alex" to 1L, shown(alex))
     }
 
+    /** Review of W3 C, finding 1: else nobody new gets a name before the next start of the app. */
+    @Test
+    fun aFailedReadOfTheRowsIsTriedAgain() = writer {
+        job.cancel()
+        peers.failReads = 1
+        start()
+        assertEquals(1, writer.failed)
+        hear(alex, "Alex", 1)
+        handshake(alex)
+        assertEquals(null to null, shown(alex))
+
+        pass(1_000)
+
+        assertEquals("Alex" to 1L, shown(alex))
+        val later = seededKeys(2)
+        handshake(later)
+        hear(later, "Nino", 1)
+        assertEquals("Nino" to 1L, shown(later))
+    }
+
+    @Test
+    fun aReadThatKeepsFailingIsTriedLessOftenAndEndsWithTheStop() = writer {
+        job.cancel()
+        peers.failReads = Int.MAX_VALUE
+        peers.reads = 0
+        start()
+        pass(60 * 60_000)
+        // 1 + 2 + 4 + 8 + 16 + 32 s, then once a minute.
+        assertTrue(peers.reads in 60..70, "${peers.reads}")
+
+        job.cancel()
+        val before = peers.reads
+        pass(60 * 60_000)
+        assertEquals(before, peers.reads)
+    }
+
     @Test
     fun aStopInTheMiddleOfAWriteLeavesTheRowWhole() = writer {
         handshake(alex)
