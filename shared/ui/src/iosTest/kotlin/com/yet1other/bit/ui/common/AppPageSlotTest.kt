@@ -1,0 +1,164 @@
+package com.yet1other.bit.ui.common
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.runComposeUiTest
+import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.decompose.router.slot.SlotNavigation
+import com.arkivanov.decompose.router.slot.activate
+import com.arkivanov.decompose.router.slot.childSlot
+import com.arkivanov.decompose.router.slot.dismiss
+import com.arkivanov.essenty.backhandler.BackDispatcher
+import com.arkivanov.essenty.backhandler.BackEvent
+import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.doOnDestroy
+import com.arkivanov.essenty.lifecycle.resume
+import com.yet1other.bit.resources.AppTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** A page in a real Decompose slot that also handles Back itself: a red page over white content. */
+@OptIn(ExperimentalTestApi::class)
+class AppPageSlotTest {
+
+    private val back = BackDispatcher()
+    private val owner = Owner(DefaultComponentContext(LifecycleRegistry().apply { resume() }, backHandler = back))
+
+    @Test
+    fun aClosedPageIsDrawnUntilItHasLeftButNotOfferedToScreenReaders() = runSlot {
+        owner.navigation.activate("page")
+        frames(3)
+        val opening = x("page")
+        assertTrue(opening > 0f && opening < width(), "opening at $opening")
+        assertTrue(x("content") < 0f)
+        frames(60)
+        assertEquals(0f, x("page"))
+        assertEquals(0, count("content"))
+
+        owner.navigation.dismiss()
+        frames(2)
+        assertEquals(1, owner.destroyed)
+        assertEquals(Color.Red, pixel(width() - 5), "the page is not drawn on its way out")
+        assertTrue(x("content") < 0f)
+        assertEquals(0, count("page"), "a screen reader can still act on a destroyed page")
+        frames(60)
+        assertEquals(Color.White, pixel(width() - 5))
+        assertEquals(0f, x("content"))
+    }
+
+    @Test
+    fun theGestureWinsOverTheSlotsOwnBackAndClosesOnce() = runSlot {
+        owner.navigation.activate("page")
+        frames(60)
+
+        gesture(0.4f)
+        assertEquals(0.4f * width(), x("page"), absoluteTolerance = 1f)
+        assertEquals(-0.6f * 0.25f * width(), x("content"), absoluteTolerance = 1f)
+        back.cancelPredictiveBack()
+        frames(60)
+        assertEquals(0f, x("page"))
+        assertEquals(0, count("content"))
+        assertEquals(0, owner.closed)
+
+        gesture(0.5f)
+        back.back()
+        assertEquals(0, owner.destroyed, "destroyed while it still moves out")
+        frames(60)
+        assertEquals(1, owner.closed)
+        assertEquals(1, owner.destroyed)
+        assertEquals(0, count("page"))
+        assertEquals(0f, x("content"))
+    }
+
+    @Test
+    fun aBackPressSlidesThePageOut() = runSlot {
+        owner.navigation.activate("page")
+        frames(60)
+        back.back()
+        frames(3)
+        assertEquals(1, owner.closed)
+        assertTrue(x("content") < 0f)
+    }
+
+    @Test
+    fun onTwoPanesThePageChangesAtOnceAndBackClosesIt() = runSlot(twoPanes = true) {
+        owner.navigation.activate("page")
+        frames(3)
+        assertEquals(0f, x("page"))
+        assertEquals(0, count("content"))
+
+        gesture(0.5f)
+        assertEquals(0f, x("page"))
+        back.back()
+        frames(3)
+        assertEquals(1, owner.destroyed)
+        assertEquals(0f, x("content"))
+        assertEquals(0, count("page"))
+    }
+
+    private class Owner(context: ComponentContext) : ComponentContext by context {
+        val navigation = SlotNavigation<String>()
+        var closed = 0
+        var destroyed = 0
+        val slot = childSlot(source = navigation, serializer = null, handleBackButton = true) { name, child ->
+            child.lifecycle.doOnDestroy { destroyed++ }
+            name
+        }
+
+        fun close() {
+            closed++
+            navigation.dismiss()
+        }
+    }
+
+    private fun runSlot(twoPanes: Boolean = false, test: ComposeUiTest.() -> Unit) = runComposeUiTest {
+        mainClock.autoAdvance = false
+        setContent {
+            AppTheme(darkTheme = false) {
+                CompositionLocalProvider(LocalTwoPanes provides twoPanes) {
+                    AppPageSlot(
+                        slot = owner.slot,
+                        backHandler = owner.backHandler,
+                        onBack = { owner.close() },
+                        page = { Box(Modifier.fillMaxSize().testTag("page").background(Color.Red)) },
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        Box(Modifier.fillMaxSize().testTag("content").background(Color.White))
+                    }
+                }
+            }
+        }
+        frames(5)
+        test()
+    }
+
+    private fun ComposeUiTest.gesture(progress: Float) {
+        back.startPredictiveBack(BackEvent(progress = 0f))
+        back.progressPredictiveBack(BackEvent(progress = progress))
+        frames(2)
+    }
+
+    private fun ComposeUiTest.frames(count: Int) = repeat(count) { mainClock.advanceTimeByFrame() }
+
+    private fun ComposeUiTest.x(tag: String): Float = onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.x
+
+    private fun ComposeUiTest.count(tag: String): Int = onAllNodesWithTag(tag).fetchSemanticsNodes().size
+
+    private fun ComposeUiTest.width(): Int = onRoot().fetchSemanticsNode().size.width
+
+    private fun ComposeUiTest.pixel(x: Int): Color = onRoot().captureToImage().toPixelMap().let { it[x, it.height / 2] }
+}

@@ -1,6 +1,7 @@
 package com.yet1other.bit.ui.common
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -9,6 +10,7 @@ import com.arkivanov.decompose.extensions.compose.experimental.panels.ChildPanel
 import com.arkivanov.decompose.extensions.compose.experimental.panels.HorizontalChildPanelsLayout
 import com.arkivanov.decompose.extensions.compose.experimental.stack.animation.StackAnimationScope
 import com.arkivanov.decompose.extensions.compose.stack.animation.Direction
+import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.arkivanov.decompose.router.panels.ChildPanels
 import com.arkivanov.decompose.router.panels.ChildPanelsMode
 import com.arkivanov.decompose.value.Value
@@ -32,26 +34,29 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
     secondPanelPlaceholder: @Composable StackAnimationScope.() -> Unit = {},
 ) {
     val transition = rememberCupertinoTransition()
+    val twoPanes = panels.subscribeAsState().value.mode != ChildPanelsMode.SINGLE
 
-    DecomposeChildPanels(
-        panels = panels,
-        mainChild = mainChild,
-        detailsChild = detailsChild,
-        extraChild = extraChild,
-        // A page on its way must not show over the navigation rail beside the panels.
-        modifier = modifier.clipToBounds(),
-        secondPanelPlaceholder = secondPanelPlaceholder,
-        layout = remember { HorizontalChildPanelsLayout(dualWeights = 0.4f to 0.6f) },
-        // Without animators Decompose shows and removes a page at once.
-        animators = remember(transition) {
-            val single = { _: Any, mode: ChildPanelsMode, _: Direction, _: Boolean ->
-                transition.animator.takeIf { mode == ChildPanelsMode.SINGLE }
-            }
-            ChildPanelsAnimators(main = single, details = single, extra = single)
-        },
-        // Decompose follows the gesture on one pane only.
-        predictiveBackParams = { state ->
-            if (state.details != null || state.extra != null) transition.backParams(backHandler, onBack) else null
-        },
-    )
+    CompositionLocalProvider(LocalTwoPanes provides twoPanes) {
+        DecomposeChildPanels(
+            panels = panels,
+            mainChild = mainChild,
+            detailsChild = detailsChild,
+            extraChild = extraChild,
+            // A page on its way must not show over the navigation rail beside the panels.
+            modifier = modifier.clipToBounds(),
+            secondPanelPlaceholder = secondPanelPlaceholder,
+            layout = remember { HorizontalChildPanelsLayout(dualWeights = 0.4f to 0.6f) },
+            // Without animators Decompose shows and removes a page at once.
+            animators = remember(transition) {
+                val single = { _: Any, mode: ChildPanelsMode, _: Direction, _: Boolean ->
+                    transition.animator.takeIf { mode == ChildPanelsMode.SINGLE }
+                }
+                ChildPanelsAnimators(main = single, details = single, extra = single)
+            },
+            // Decompose follows the gesture on one pane only.
+            predictiveBackParams = { state ->
+                if (state.details != null || state.extra != null) transition.backParams(backHandler, onBack) else null
+            },
+        )
+    }
 }
