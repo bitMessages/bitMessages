@@ -5,7 +5,19 @@ import com.arkivanov.decompose.router.panels.ChildPanelsMode
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
+import com.arkivanov.essenty.lifecycle.resume
+import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.DeleteMessagesResult
+import com.yet1other.bit.domain.chat.MessageDetails
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
@@ -21,6 +33,7 @@ import com.yet1other.bit.domain.settings.MessageTextSize
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
+import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.tab.outbox.PreviewOutboxComponent
 import com.yet1other.bit.domain.wipe.WipeService
@@ -30,8 +43,12 @@ import com.yet1other.bit.feature.wipe.PreviewWipeComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -105,17 +122,48 @@ class RootComponentTest {
         override fun holdReleased() = Unit
     }
 
+    /** Chats 1 and 2 exist. A test may hold the answer back with [chatRead]. */
+    private var chatRead = CompletableDeferred(Unit)
+    private val chats = object : ChatRepository {
+        override fun chats(): Flow<List<ChatSummary>> = flowOf(emptyList())
+        override fun chat(id: ChatId): Flow<ChatHeader?> = flow {
+            chatRead.await()
+            emit(if (id.value in 1L..2L) ChatHeader(id, ChatKind.Private("3F2A"), nearby = false) else null)
+        }
+        override fun messages(id: ChatId): Flow<List<ChatMessage>> = emptyFlow()
+        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = SendResult.NoSuchChat
+        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult =
+            SetReactionsResult.NoSuchMessage
+        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult =
+            DeleteMessagesResult.Committed(0)
+        override suspend fun markRead(chat: ChatId) = Unit
+        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
+    }
+
+    private val opened = mutableListOf<ChatId>()
+    private val lifecycle = LifecycleRegistry().apply { resume() }
+
+    private val ready =
+        IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr"), Avatar.Shape(0, 0)))
+
+    private fun link(chat: Long) = AppLink.Chat(ChatId(chat))
+
     private fun root() = DefaultRootComponentFactory(
         factories = RootFactories(
             onboarding = { PreviewOnboardingComponent() },
-            tab = { _, onOutput -> tabsCreated++; tabOutput = onOutput; FakeTabComponent() },
+            tab = { _, onOutput -> tabsCreated++; tabOutput = onOutput; FakeTabComponent(opened) },
             wipe = { _, onOutput -> wipeOutput = onOutput; PreviewWipeComponent() },
         ),
         identity = identity,
         settings = settings,
         appearance = appearance,
+        chats = chats,
         wipe = wipe,
-    )(DefaultComponentContext(LifecycleRegistry()))
+    )(DefaultComponentContext(lifecycle))
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -202,7 +250,111 @@ class RootComponentTest {
         assertEquals(chosen, root.appearance.value)
     }
 
-    private class FakeTabComponent : TabComponent {
+    @Test
+    fun aLinkOpensItsChatInTheTabs() {
+        identityState.value = ready
+        val root = root()
+
+        root.openLink(link(1))
+        root.openLink(link(2))
+
+        assertEquals(listOf(ChatId(1), ChatId(2)), opened)
+    }
+
+    @Test
+    fun onAColdStartTheNewestLinkWaitsForTheTabsAndOpensOnce() {
+        val root = root()
+        root.openLink(link(1))
+        root.openLink(link(2))
+        assertEquals(emptyList(), opened)
+
+        identityState.value = ready
+        assertEquals(listOf(ChatId(2)), opened)
+
+        identityState.value = ready.copy(identity = ready.identity.copy(nickname = "Sam"))
+        assertEquals(listOf(ChatId(2)), opened, "a rename opens nothing again")
+    }
+
+    @Test
+    fun aLinkWaitsWhileThePhoneIsLocked() {
+        val root = root()
+        root.openLink(link(1))
+        identityState.value = IdentityState.Locked
+        assertEquals(emptyList(), opened)
+
+        identityState.value = ready
+        assertEquals(listOf(ChatId(1)), opened)
+    }
+
+    @Test
+    fun onboardingDropsALink() {
+        val root = root()
+        root.openLink(link(1))
+        identityState.value = IdentityState.NeedsOnboarding
+        identityState.value = ready
+
+        assertEquals(emptyList(), opened)
+    }
+
+    @Test
+    fun aLinkToAChatThatIsGoneOpensNothing() {
+        identityState.value = ready
+        root().openLink(link(7))
+        assertEquals(emptyList(), opened)
+    }
+
+    @Test
+    fun aNewerLinkReplacesOneStillBeingRead() {
+        identityState.value = ready
+        chatRead = CompletableDeferred()
+        val root = root()
+        root.openLink(link(1))
+        root.openLink(link(2))
+
+        chatRead.complete(Unit)
+
+        assertEquals(listOf(ChatId(2)), opened)
+    }
+
+    @Test
+    fun aLinkUnderC11OpensItsChatAndLeavesC11OnTop() {
+        identityState.value = ready
+        val root = root()
+        root.openWipe()
+
+        root.openLink(link(1))
+
+        assertEquals(listOf(ChatId(1)), opened)
+        assertNotNull(root.wipeSlot.value.child)
+    }
+
+    @Test
+    fun aStartedWipeStopsLinks() {
+        identityState.value = ready
+        val root = root()
+        chatRead = CompletableDeferred()
+        root.openLink(link(1))
+        wipeState.value = WipeState.Erasing(WipeStep.Keys)
+        chatRead.complete(Unit)
+        assertEquals(emptyList(), opened, "asked for before the wipe, read after its start")
+
+        root.openLink(link(2))
+        assertEquals(emptyList(), opened)
+    }
+
+    @Test
+    fun aDestroyedRootOpensNothing() {
+        identityState.value = ready
+        chatRead = CompletableDeferred()
+        root().openLink(link(1))
+        lifecycle.destroy()
+
+        chatRead.complete(Unit)
+
+        assertEquals(emptyList(), opened)
+    }
+
+    private class FakeTabComponent(private val opened: MutableList<ChatId>) : TabComponent {
         override val childStack = MutableValue(
             ChildStack(configuration = Unit, instance = TabComponent.MainChild.OutboxChild(PreviewOutboxComponent())),
         )
@@ -211,7 +363,9 @@ class RootComponentTest {
         override fun openPeople() = Unit
         override fun openOutbox() = Unit
         override fun openSettings() = Unit
-        override fun openChat(id: ChatId) = Unit
+        override fun openChat(id: ChatId) {
+            opened += id
+        }
         override fun setPanelsMode(mode: ChildPanelsMode) = Unit
         override val model = MutableValue(TabComponent.Model(outboxFailed = 0))
     }

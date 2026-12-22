@@ -35,7 +35,7 @@ interface TabComponent {
 
     fun openSettings()
 
-    /** Shows the Chats tab with this chat open (from a profile in People; later a notification or a share). */
+    /** Shows the Chats tab with this chat open (from a profile in People, or a link: a tap on a notification). */
     fun openChat(id: ChatId)
 
     /**

@@ -10,8 +10,10 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.yet1other.bit.domain.wipe.WipeState
+import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.feature.root.launch.LaunchComponent.Child
 import com.yet1other.bit.feature.root.launch.LaunchComponent.Start
+import com.yet1other.bit.feature.root.link.AppLink
 import kotlinx.serialization.Serializable
 
 internal class DefaultLaunchComponent(
@@ -59,8 +61,14 @@ internal class DefaultLaunchComponent(
     )
 
     override fun openWipe() {
-        (stack.value.active.instance as? Child.Main)?.root?.openWipe()
+        root()?.openWipe()
     }
+
+    override fun openLink(link: AppLink) {
+        root()?.openLink(link)
+    }
+
+    private fun root(): RootComponent? = (stack.value.active.instance as? Child.Main)?.root
 
     override fun showApp(app: Start.Ready) {
         this.app = app

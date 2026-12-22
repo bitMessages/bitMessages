@@ -97,7 +97,7 @@ internal class DefaultChatsPanelComponent(
     /**
      * One pane: an open search closes under the chat, so it does not keep focus and the keyboard behind it, and back
      * from the chat lands on the list. Two panes: the chat opens beside the results, which stay. Every way in takes
-     * this path: a search result, a row, another tab, later a notification.
+     * this path: a search result, a row, another tab, a link.
      */
     override fun openChat(id: ChatId) {
         if (panels.value.mode == ChildPanelsMode.SINGLE) search.onCloseClicked()

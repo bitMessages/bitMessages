@@ -14,6 +14,7 @@ import com.arkivanov.decompose.router.stack.replaceAll
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.common.decompose.coroutineScope
+import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.settings.Appearance
@@ -23,9 +24,12 @@ import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
+import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -35,9 +39,11 @@ internal class DefaultRootComponent(
     identity: IdentityRepository,
     settings: SettingsRepository,
     appearance: AppearanceRepository,
-    wipe: WipeService,
+    private val chats: ChatRepository,
+    private val wipe: WipeService,
 ) : RootComponent, ComponentContext by componentContext {
 
+    private val scope = coroutineScope()
     private val navigation = StackNavigation<Config>()
     private val mutableTheme = MutableValue(ThemeMode.System)
     private val mutableAppearance = MutableValue(Appearance())
@@ -77,8 +83,34 @@ internal class DefaultRootComponent(
 
     override fun onBackClicked() = navigation.pop()
 
+    /** The newest link asked for before the tabs were there: on a cold start the identity is read first. */
+    private var waitingLink: AppLink? = null
+    private var opening: Job? = null
+
+    override fun openLink(link: AppLink) {
+        if (wipe.state.value != WipeState.Idle) return
+        opening?.cancel()
+        waitingLink = link
+        openWaitingLink()
+    }
+
+    private fun openWaitingLink() {
+        val link = waitingLink ?: return
+        if (tabs() == null) return
+        waitingLink = null
+        opening = scope.launch {
+            when (link) {
+                is AppLink.Chat -> {
+                    if (chats.chat(link.id).first() == null || wipe.state.value != WipeState.Idle) return@launch
+                    tabs()?.openChat(link.id)
+                }
+            }
+        }
+    }
+
+    private fun tabs(): TabComponent? = (stack.value.active.instance as? RootComponent.Child.Tab)?.component
+
     init {
-        val scope = coroutineScope()
         scope.launch { identity.state.collect(::onIdentity) }
         scope.launch { settings.theme.collect { mutableTheme.value = it } }
         scope.launch { appearance.appearance.collect { mutableAppearance.value = it } }
@@ -89,8 +121,14 @@ internal class DefaultRootComponent(
         val top = stack.value.active.configuration
         when (state) {
             IdentityState.Loading -> Unit
-            IdentityState.NeedsOnboarding -> if (top != Config.Onboarding) navigation.replaceAll(Config.Onboarding)
-            is IdentityState.Ready -> if (top != Config.Tab) navigation.replaceAll(Config.Tab)
+            IdentityState.NeedsOnboarding -> {
+                waitingLink = null
+                if (top != Config.Onboarding) navigation.replaceAll(Config.Onboarding)
+            }
+            is IdentityState.Ready -> {
+                if (top != Config.Tab) navigation.replaceAll(Config.Tab)
+                openWaitingLink()
+            }
             IdentityState.Locked, IdentityState.Failed -> navigation.replaceAll(Config.Waiting(blocked = true))
         }
     }
@@ -138,8 +176,9 @@ internal class DefaultRootComponentFactory(
     private val identity: IdentityRepository,
     private val settings: SettingsRepository,
     private val appearance: AppearanceRepository,
+    private val chats: ChatRepository,
     private val wipe: WipeService,
 ) : RootComponent.Factory {
     override fun invoke(componentContext: ComponentContext): RootComponent =
-        DefaultRootComponent(componentContext, factories, identity, settings, appearance, wipe)
+        DefaultRootComponent(componentContext, factories, identity, settings, appearance, chats, wipe)
 }

@@ -11,6 +11,7 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.settings.Appearance
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeState
@@ -18,6 +19,7 @@ import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.feature.root.launch.LaunchComponent.Child
 import com.yet1other.bit.feature.root.launch.LaunchComponent.Start
+import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.wipe.PreviewWipeComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
 import kotlin.test.Test
@@ -54,6 +56,21 @@ class LaunchComponentTest {
         assertSame(roots.single(), main.root)
         launch.openWipe()
         assertEquals(1, roots.single().wipesOpened)
+    }
+
+    @Test
+    fun aLinkReachesTheAppsRootAndNoOtherScreen() {
+        val link = AppLink.Chat(ChatId(1))
+
+        launch(Start.DatabaseNewer).openLink(link)
+        val launch = launch(Start.WipeUnfinished(wipeFactory))
+        launch.openLink(link)
+        assertTrue(roots.isEmpty())
+
+        launch.showApp(ready())
+        assertEquals(emptyList(), roots.single().links, "a link asked for before the wipe finished is gone")
+        launch.openLink(link)
+        assertEquals(listOf<AppLink>(link), roots.single().links)
     }
 
     @Test
@@ -201,6 +218,7 @@ class LaunchComponentTest {
 
     private class FakeRoot(context: ComponentContext) : RootComponent, ComponentContext by context {
         var wipesOpened = 0
+        val links = mutableListOf<AppLink>()
 
         /** Stands for the navigation below the root: restored, and saved with it. */
         var screens: String? = stateKeeper.consume("screens", String.serializer())
@@ -217,6 +235,9 @@ class LaunchComponentTest {
         override fun onBackClicked() = Unit
         override fun openWipe() {
             wipesOpened++
+        }
+        override fun openLink(link: AppLink) {
+            links += link
         }
     }
 }
