@@ -59,19 +59,22 @@ sealed interface ChatKind {
                 hasProfile = true, showsAuthors = false, canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
                 canDeleteForEveryone = true, hasDeliveryInfo = true, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = true, canAttach = true, showsTyping = true,
+                canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
                 canPin = true, canMute = true, canArchive = true, canDelete = true,
             )
             Saved -> ChatCapabilities(
                 hasProfile = false, showsAuthors = false, canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
                 canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = true, canAttach = true, showsTyping = false,
+                canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
                 canPin = false, canMute = false, canArchive = false, canDelete = false,
             )
-            // What ADR-046 does not name stays off here (ADR-044 §12). Reactions come with their packet (W5).
+            // What ADR-046 does not name stays off here (ADR-044 §12). Reactions, selection, forward and search come with W5.
             Live -> ChatCapabilities(
                 hasProfile = false, showsAuthors = true, canReply = true, reactionsPerPerson = 0,
                 canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = LiveText.MAX_BYTES,
                 acceptsForwards = false, canAttach = false, showsTyping = false,
+                canSelect = false, canForward = false, canSearch = false, canDeleteMessages = false,
                 canPin = false, canMute = false, canArchive = false, canDelete = false,
             )
             // Only its row on Chats is there; the group chat (C4) sets the rest when it comes.
@@ -79,6 +82,7 @@ sealed interface ChatKind {
                 hasProfile = false, showsAuthors = false, canReply = false, reactionsPerPerson = 0,
                 canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = false, canAttach = false, showsTyping = false,
+                canSelect = false, canForward = false, canSearch = false, canDeleteMessages = false,
                 canPin = true, canMute = true, canArchive = true, canDelete = true,
             )
         }
@@ -119,11 +123,19 @@ data class ChatCapabilities(
     val maxTextBytes: Int,
     /** Offered as a target of Forward. Off where a private message would become public ([forwardText] refuses it too). */
     val acceptsForwards: Boolean,
+    /** Several messages can be selected, for the actions below and Copy. */
+    val canSelect: Boolean,
+    /** A copy of a message may leave for another chat. */
+    val canForward: Boolean,
+    /** Search in this chat. */
+    val canSearch: Boolean,
+    /** Messages can be deleted from this phone. */
+    val canDeleteMessages: Boolean,
     /** The attach and the voice button. */
     val canAttach: Boolean,
     /** "typing" is told and shown. */
     val showsTyping: Boolean,
-    /** The actions of its row on Chats (C2). */
+    /** The actions of its row on Chats (C2); [canDelete] is the whole chat. */
     val canPin: Boolean,
     val canMute: Boolean,
     val canArchive: Boolean,

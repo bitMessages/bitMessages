@@ -15,6 +15,10 @@ class ChatCapabilitiesTest {
             if (canDeleteForEveryone) add("delete for everyone")
             if (hasDeliveryInfo) add("info")
             if (acceptsForwards) add("forward into")
+            if (canSelect) add("select")
+            if (canForward) add("forward")
+            if (canSearch) add("search")
+            if (canDeleteMessages) add("delete messages")
             if (canAttach) add("attach")
             if (showsTyping) add("typing")
             if (canPin) add("pin")
@@ -27,7 +31,8 @@ class ChatCapabilitiesTest {
     @Test
     fun aPrivateChatCanDoEverything() = assertEquals(
         setOf(
-            "profile", "reply", "react 8", "delete for everyone", "info", "forward into", "attach", "typing",
+            "profile", "reply", "react 8", "delete for everyone", "info", "forward into", "select", "forward",
+            "search", "delete messages", "attach", "typing",
             "pin", "mute", "archive", "delete chat",
         ),
         of(ChatKind.Private("3F2A")),
@@ -35,7 +40,7 @@ class ChatCapabilitiesTest {
 
     @Test
     fun savedMessagesHasNobodyToTellAndStaysInItsPlace() = assertEquals(
-        setOf("reply", "react 8", "forward into", "attach"),
+        setOf("reply", "react 8", "forward into", "select", "forward", "search", "delete messages", "attach"),
         of(ChatKind.Saved),
     )
 
@@ -60,7 +65,8 @@ class ChatCapabilitiesTest {
     private companion object {
         val FLAGS = listOf(
             "hasProfile", "showsAuthors", "canReply", "reactionsPerPerson", "canDeleteForEveryone", "hasDeliveryInfo",
-            "maxTextBytes", "acceptsForwards", "canAttach", "showsTyping", "canPin", "canMute", "canArchive", "canDelete",
+            "maxTextBytes", "acceptsForwards", "canSelect", "canForward", "canSearch", "canDeleteMessages", "canAttach",
+            "showsTyping", "canPin", "canMute", "canArchive", "canDelete",
         )
     }
 
