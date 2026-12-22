@@ -350,6 +350,8 @@ class Inbox(
                 hops = payload.hops,
                 replyTo = message.replyTo?.toBytes(),
             ),
+            // §6.3: min(sent_at, received_at), never before an earlier message of the same sender.
+            sortKey = { previous -> maxOf(minOf(message.sentAtMs, now), previous ?: Long.MIN_VALUE) },
         )
         mutableCounters.update {
             if (inserted) it.copy(messagesReceived = it.messagesReceived + 1)

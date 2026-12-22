@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -34,7 +35,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertNotNull
-import kotlinx.coroutines.flow.first
 
 /**
  * Owed DELIVERY_ACKs and link losses (P2): sent again when the link that carried them is gone, rows kept until
@@ -122,6 +122,24 @@ class InboxTest {
         deliver(f)
         assertEquals(listOf(listOf(message)), f.session.sentAcks)
         return f
+    }
+
+    /** §6.3: min(sent_at, received_at), never before an earlier message of the same sender. */
+    @Test
+    fun aLaterMessageWithAnEarlierClockStaysAfterTheOneBeforeIt() = runTest {
+        val f = Fixture(this)
+        runCurrent()
+        val sent = listOf("first" to 1_800_000_000_000L, "clock went back" to 1_799_999_000_000L, "clock ahead" to 1_900_000_000_000L)
+        sent.forEachIndexed { i, (text, at) ->
+            val inner = InnerPayload.encode(InnerPayload.PrivateMessage(MessageId(1, i + 1L), senderSeq = i + 1L, sentAtMs = at, text = text))
+            f.session.inbound.emit(InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = inner))
+            runCurrent()
+        }
+
+        val rows = f.daos.messages.messages(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)).first()
+        assertEquals(sent.map { it.first }, rows.map { it.body })
+        assertEquals(1_800_000_000_000L, rows[1].sort_key, "the sort key of the message before it")
+        assertEquals(1_800_000_000_000L + testScheduler.currentTime, rows[2].sort_key, "not later than its arrival")
     }
 
     private suspend fun Fixture.owed() = daos.messages.pendingAcks(peer.toBytes()).size

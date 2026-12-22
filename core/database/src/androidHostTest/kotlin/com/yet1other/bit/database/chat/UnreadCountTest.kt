@@ -36,6 +36,10 @@ class UnreadCountTest {
     private fun incoming(chat: Long, n: Int, from: ByteArray = peer) =
         NewIncoming(id(n), chat, from, senderSeq = n.toLong(), sentAtMs = 10L + n, receivedAtMs = 10L + n, body = "in $n", hops = 0)
 
+    /** The caller's rule (§6.3) as Inbox gives it; InboxTest tests the rule itself. */
+    private suspend fun DefaultMessageDao.insertIncoming(message: NewIncoming) =
+        insertIncoming(message) { previous -> maxOf(minOf(message.sentAtMs, message.receivedAtMs), previous ?: Long.MIN_VALUE) }
+
     private suspend fun DefaultChatDao.unread(chat: Long): Long = chatSummaries().first().single { it.chat_id == chat }.unread
 
     @Test

@@ -35,6 +35,13 @@ class MessageDaoTest {
 
     private fun id(n: Int) = ByteArray(16) { n.toByte() }
 
+    /** The caller's rule (§6.3) as Inbox gives it; InboxTest tests the rule itself. */
+    private suspend fun DefaultMessageDao.insertIncoming(message: NewIncoming) =
+        insertIncoming(message) { previous -> maxOf(minOf(message.sentAtMs, message.receivedAtMs), previous ?: Long.MIN_VALUE) }
+
+    private suspend fun DefaultMessageDao.setOwnReactions(set: OwnReactions, encode: (Long) -> ByteArray) =
+        setOwnReactions(set, { last -> maxOf(set.nowMs, (last ?: 0) + 1) }, encode)
+
     @Test
     fun aPeerHasOnePrivateChat() = runTest {
         val (chats, _) = daos()

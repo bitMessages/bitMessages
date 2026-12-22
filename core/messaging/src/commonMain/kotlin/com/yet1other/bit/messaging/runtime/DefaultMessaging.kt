@@ -406,6 +406,7 @@ class DefaultMessaging(
         val now = wall.nowEpochMs()
         val result = messages.setOwnReactions(
             OwnReactions(eventId.toBytes(), target.toBytes(), emoji, now, expiresAtMs = now + OUTBOX_PERIOD_MS),
+            nextVersion = { last -> maxOf(now, (last ?: 0) + 1) },
         ) { version -> InnerPayload.encode(InnerPayload.Reactions(eventId, target, version, emoji)) }
         return when (result) {
             is OwnReactionsResult.Committed -> {
