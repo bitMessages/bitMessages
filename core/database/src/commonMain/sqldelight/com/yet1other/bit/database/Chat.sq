@@ -43,9 +43,15 @@ INSERT OR IGNORE INTO peer(peer_id, nickname, first_seen, last_seen) VALUES (?, 
 touchPeer:
 UPDATE peer SET last_seen = max(last_seen, ?) WHERE peer_id = ?;
 
--- The keys a handshake proved. They derive the peer_id, so they never change for a row: set once.
+-- The keys a handshake proved. They derive the peer_id, so they never change for a row: set once. They win over a
+-- fingerprint from an announce (Peer.sq), and what another key announced goes.
 setPeerKeys:
-UPDATE peer SET fingerprint = ?, noise_key = ?, signing_key = ? WHERE peer_id = ? AND fingerprint IS NULL;
+UPDATE peer SET
+    nickname = CASE WHEN fingerprint = :fingerprint THEN nickname END,
+    avatar_seed = CASE WHEN fingerprint = :fingerprint THEN avatar_seed END,
+    announce_seq = CASE WHEN fingerprint = :fingerprint THEN announce_seq END,
+    fingerprint = :fingerprint, noise_key = :noise_key, signing_key = :signing_key
+WHERE peer_id = :peer_id AND noise_key IS NULL;
 
 insertPrivateChat:
 INSERT OR IGNORE INTO chat(kind, peer_id, unread, last_activity) VALUES ('PRIVATE', ?, 0, ?);

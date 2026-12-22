@@ -13,8 +13,12 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-22: `DisplayText` (was `LiveDisplayText`) is for message text only. A received name goes through `Nickname.shown`, your own announced one through
   `Nickname.announced`; `Nickname.normalize` is for typed text, as it refuses a "#" that an older build may have stored. `live_message.sender_name` is cleaned on
   the write, so a row of an older build shows its old name until it expires (1 day).
-- 2026-12-22: Open for ADR-055 part C (review W3 A, finding 4): a DAO call that stores `last_seen` with the highest sequence, and a result that tells an old
-  sequence from no row (`setAnnounced` answers false for both).
+- 2026-12-22 (W3 C, ADR-055 §7): `PeerDao.setAnnounced` (a new name or avatar) and `setSeen` (the same plus `last_seen`) are written by `PeerWriter` in
+  core:messaging only. Both answer `Written`, `OldSequence`, `OtherKey` or `NoRow` from one transaction. `setSeen` stores the whole announce, so the
+  sequence never stands beside the name of an older one.
+- 2026-12-22 (W3 C): `peer.fingerprint` (32 B) comes from the first announce or from a handshake; `noise_key` and `signing_key` only from a handshake, so
+  "proven" is `noise_key IS NOT NULL`, not the fingerprint. A handshake wins: with another fingerprint it clears name, avatar and sequence. Before
+  a fingerprint is known the row has no name to lend to another key with the same 8 bytes.
 - 2026-12-22: `identity.avatar_seed` is NULL until you choose; the default of the key is never stored. `MyIdentity.avatar` goes through `PeerMapper`, over
   the nickname as others see it, so your own letter is the one they draw.
 - 2026-12-22 (W2, ADR-044 §8): `DefaultChatRepository` hands the Live chat to `LiveChat`, as Saved to `SavedChat`. `LiveChat` has no function for what the
