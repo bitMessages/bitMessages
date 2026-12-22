@@ -3,6 +3,7 @@ package com.yet1other.bit.ui.common
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -42,7 +43,8 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
     val open = panels.subscribeAsState().value
     val state = pageBack.shown(open)
     val twoPanes = state.mode != ChildPanelsMode.SINGLE
-    val listKey = rememberListKey(state)
+    val replacements = rememberReplacements(state, transition)
+    val listKey = "${state.main.key}#${replacements.all}"
     val shownPanels = remember(state, listKey) {
         state.copy(main = Child.Created(state.main.configuration, state.main.instance, listKey))
     }
@@ -57,50 +59,61 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
     }
 
     CompositionLocalProvider(LocalTwoPanes provides twoPanes) {
-        DecomposeChildPanels(
-            panels = shownPanels,
-            mainChild = { list(this, it) },
-            detailsChild = { page ->
-                LeavingPage(closed = open.details?.instance !== page.instance) { detailsChild(page) }
-            },
-            extraChild = { page ->
-                LeavingPage(closed = open.extra?.instance !== page.instance) { extraChild(page) }
-            },
-            // A page on its way must not show over the navigation rail beside the panels.
-            modifier = modifier.clipToBounds(),
-            secondPanelPlaceholder = secondPanelPlaceholder,
-            layout = remember { HorizontalChildPanelsLayout(dualWeights = 0.4f to 0.6f) },
-            // Without animators Decompose shows and removes a page at once.
-            animators = remember(transition) {
-                val single = { _: Any, mode: ChildPanelsMode, _: Direction, _: Boolean ->
-                    transition.animator.takeIf { mode == ChildPanelsMode.SINGLE }
-                }
-                ChildPanelsAnimators(main = single, details = single, extra = single)
-            },
-            // Decompose follows the gesture on one pane only.
-            predictiveBackParams = { shown ->
-                if (shown.details != null || shown.extra != null) transition.backParams(pageBack) else null
-            },
-        )
+        // A page replaced during its push: Decompose would queue the new one behind the push and lose a Back meanwhile.
+        key(replacements.duringPush) {
+            DecomposeChildPanels(
+                panels = shownPanels,
+                mainChild = { list(this, it) },
+                detailsChild = { page ->
+                    LeavingPage(closed = open.details?.instance !== page.instance) { detailsChild(page) }
+                },
+                extraChild = { page ->
+                    LeavingPage(closed = open.extra?.instance !== page.instance) { extraChild(page) }
+                },
+                // A page on its way must not show over the navigation rail beside the panels.
+                modifier = modifier.clipToBounds(),
+                secondPanelPlaceholder = secondPanelPlaceholder,
+                layout = remember { HorizontalChildPanelsLayout(dualWeights = 0.4f to 0.6f) },
+                // Without animators Decompose shows and removes a page at once.
+                animators = remember(transition) {
+                    val single = { _: Any, mode: ChildPanelsMode, _: Direction, _: Boolean ->
+                        transition.animator.takeIf { mode == ChildPanelsMode.SINGLE }
+                    }
+                    ChildPanelsAnimators(main = single, details = single, extra = single)
+                },
+                // Decompose follows the gesture on one pane only.
+                predictiveBackParams = { shown ->
+                    if (shown.details != null || shown.extra != null) transition.backParams(pageBack) else null
+                },
+            )
+        }
     }
 }
 
 /**
- * The list's key for Decompose: a new one each time a page takes the place of another on one pane.
+ * Counts the pages that took the place of another on one pane.
  *
- * Decompose closes a page when the list's stack and the page's stack have both answered Back, through a handler it
- * makes anew for every state of the panels. Each stack takes the new handler only when its own keys change. After a
- * replacement that is the page's stack alone: Back was answered by one of two, and a gesture ended on a blank screen.
- * The list is covered then, so its key can change unseen; it stays the same when a page opens or closes.
+ * [Replacements.all] makes the list's key for Decompose a new one each time. Decompose closes a page when the list's
+ * stack and the page's stack have both answered Back, through a handler it makes anew for every state of the panels.
+ * Each stack takes the new handler only when its own keys change. After a replacement that is the page's stack alone:
+ * Back was answered by one of two, and a gesture ended on a blank screen. The list is covered then, so its key can
+ * change unseen; it stays the same when a page opens or closes.
+ *
+ * [Replacements.duringPush] makes the host start anew: the new page is in place at once, without a push of its own.
+ * Decompose would let the first push end before it even shows the new page, and a Back until then left a blank screen.
+ * Touch is blocked during a push, so only the app itself can replace a page there.
  */
 @Composable
-private fun rememberListKey(panels: ChildPanels<*, *, *, *, *, *>): String {
-    val last = remember { LastDetails() }
+private fun rememberReplacements(panels: ChildPanels<*, *, *, *, *, *>, transition: CupertinoTransition): Replacements {
+    val last = remember { Replacements() }
     val details = panels.details?.key
-    val replaced = last.key != null && details != null && details != last.key
-    if (replaced && panels.mode == ChildPanelsMode.SINGLE) last.replacements++
-    last.key = details
-    return "${panels.main.key}#${last.replacements}"
+    val replaced = last.details != null && details != null && details != last.details
+    if (replaced && panels.mode == ChildPanelsMode.SINGLE) {
+        last.all++
+        if (transition.isPushRunning()) last.duringPush++
+    }
+    last.details = details
+    return last
 }
 
-private class LastDetails(var key: String? = null, var replacements: Int = 0)
+private class Replacements(var details: Any? = null, var all: Int = 0, var duringPush: Int = 0)
