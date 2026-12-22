@@ -4,6 +4,7 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.data.peer.PeerRetention
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.domain.chat.ChatMessage
@@ -54,6 +55,7 @@ class DefaultLiveAreaRepositoryTest {
         live = dao,
         source = source,
         retention = LiveRetention(dao, settings),
+        strangers = PeerRetention(NoPeers, NoMessaging(), FakeSettingDao()),
         wall = WallClock { now },
         random = RandomBytes { size -> ByteArray(size) { (++nextId).toByte() } },
         dispatchers = AppDispatchers(default = StandardTestDispatcher(testScheduler)),

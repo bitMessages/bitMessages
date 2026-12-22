@@ -1,5 +1,6 @@
 package com.yet1other.bit.database.peer
 
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
@@ -7,13 +8,18 @@ import app.cash.turbine.test
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toBytes
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.PeersByIds
 import com.yet1other.bit.database.chat.DefaultChatDao
 import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.foreignKeysOn
+import com.yet1other.bit.database.live.DefaultLiveDao
 import com.yet1other.bit.database.message.DefaultMessageDao
 import com.yet1other.bit.database.message.MessageStatus
+import com.yet1other.bit.database.message.NewIncoming
 import com.yet1other.bit.database.message.NewOutgoing
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -163,6 +169,123 @@ class PeerDaoTest {
 
         assertNull(dao.peer(2L.toBytes()).first())
         assertEquals(null to null, dao.shown())
+    }
+
+    // The sweep (ADR-055 §7.6). A session made each of these rows; the peer was last seen at 100.
+
+    private suspend fun TestScope.met(n: Long): Long {
+        val id = n.toBytes()
+        return chats().recordPeer(ProvenPeer(id, id.copyOf(32), ByteArray(32), ByteArray(32)), nowMs = 100)
+    }
+
+    private suspend fun TestScope.swept(seenBefore: Long = 101, stays: (PeersByIds) -> Boolean = { false }): List<Long> {
+        val dao = dao()
+        val before = dao.ids().first().map { it.toLong() }.toSet()
+        val count = dao.deleteUntouched(seenBefore, stays)
+        val gone = before - dao.ids().first().map { it.toLong() }.toSet()
+        assertEquals(gone.size, count)
+        assertEquals(emptyList(), violations(), "foreign keys")
+        return gone.sorted()
+    }
+
+    private fun violations(): List<String?> = driver.executeQuery(null, "PRAGMA foreign_key_check", { cursor ->
+        QueryResult.Value(buildList { while (cursor.next().value) add(cursor.getString(0)) })
+    }, 0).value
+
+    private fun ByteArray.toLong() = fold(0L) { all, byte -> (all shl 8) or (byte.toLong() and 0xFF) }
+
+    @Test
+    fun aStrangerGoesWithItsChatOnceItWasNotSeenForLongEnough() = runTest {
+        met(1)
+        chats().ensurePrivateChat(2L.toBytes(), nowMs = 101)
+        assertEquals(emptyList(), swept(seenBefore = 100))
+        DefaultLiveDao(database, dispatchers()).ensureChat(1) // untouched for ever, and no peer's
+        assertEquals(listOf(1L), swept(seenBefore = 101))
+        assertEquals(1, database.chatQueries.liveChatId().awaitAsList().size)
+        assertEquals(1, chats().chatSummaries().first().size)
+    }
+
+    @Test
+    fun whateverTheUserTouchedStays() = runTest {
+        val chats = chats()
+        val messages = DefaultMessageDao(database, dispatchers())
+        val made = (1L..11L).associateWith { if (it == 2L) 0L else met(it) }
+        chats.openPrivateChat(1L.toBytes(), nowMs = 100) // after the session made the row
+        chats.openPrivateChat(2L.toBytes(), nowMs = 100) // before the session
+        met(2)
+        chats.markOpened(made.getValue(3))
+        fun mine(n: Int, chat: Long) = NewOutgoing(ByteArray(16) { n.toByte() }, chat, n.toLong().toBytes(), "hi", 10, 999, MessageStatus.QUEUED)
+        messages.insertOutgoing(mine(4, made.getValue(4)))
+        messages.deleteOnThisPhone(listOf(ByteArray(16) { 4 }), 11)
+        messages.insertIncoming(NewIncoming(ByteArray(16) { 5 }, made.getValue(5), 5L.toBytes(), 1, 0, 0, "hi", 0)) { 0 }
+        messages.deleteOnThisPhone(listOf(ByteArray(16) { 5 }), 11)
+        for (on in listOf(true, false)) { // undone is still touched
+            chats.setPinned(listOf(made.getValue(6)), on)
+            chats.setArchived(listOf(made.getValue(7)), on)
+            chats.setMuted(listOf(made.getValue(8)), on)
+        }
+        chats.setMuted(listOf(made.getValue(9)), false)
+
+        assertEquals(listOf(10L, 11L), swept())
+    }
+
+    /** M5 fills `verified`, `favorite` and `blocked` in the mapper; the rule over them must be the only way out. */
+    @Test
+    fun nobodyGoesWithoutTheRule() = runTest {
+        (1L..3L).forEach { met(it) }
+        val asked = mutableListOf<Long>()
+        assertEquals(listOf(1L, 3L), swept { row -> asked += row.peer_id.toLong(); row.peer_id.toLong() == 2L })
+        assertEquals(listOf(1L, 2L, 3L), asked.sorted())
+        assertEquals(emptyList(), swept { true })
+    }
+
+    @Test
+    fun aSweepOfMoreThanTheBindLimit() = runTest {
+        val connection = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn().apply { put("limit_variable_number", "999") })
+        AppDatabase.Schema.synchronous().create(connection)
+        val limited = AppDatabase(connection)
+        limited.transaction {
+            for (id in (1L..2_500L).map { it.toBytes() }) {
+                limited.chatQueries.insertPeer(id, 1, 1)
+                limited.chatQueries.insertPrivateChat(id, 1)
+            }
+        }
+        assertEquals(2_500, DefaultPeerDao(limited, dispatchers()).deleteUntouched(2) { false })
+    }
+
+    /** The message after a session needs its chat, whichever came first. */
+    @Test
+    fun aSessionAtTheMomentOfTheSweepWins() = runTest {
+        val messages = DefaultMessageDao(database, dispatchers())
+        val whole = alex.copyOf(32)
+        for (sweepFirst in listOf(true, false)) {
+            met(1)
+            var chat = 0L
+            val sweep: suspend () -> Unit = { dao().deleteUntouched(seenBeforeMs = 500) { false } }
+            val session: suspend () -> Unit = { chat = chats().recordPeer(ProvenPeer(alex, whole, ByteArray(32), ByteArray(32)), nowMs = 1_000) }
+            (if (sweepFirst) listOf(sweep, session) else listOf(session, sweep)).map { launch { it() } }.joinAll()
+
+            assertEquals(1_000L, dao().peer(alex).first()?.last_seen, "$sweepFirst")
+            val id = ByteArray(16) { if (sweepFirst) 1 else 2 }
+            assertEquals(true, messages.insertIncoming(NewIncoming(id, chat, alex, 1, 5, 5, "hi", 0)) { 5 })
+            database.peerQueries.deleteChatOfPeer(alex)
+            database.peerQueries.deletePeer(alex)
+        }
+    }
+
+    /** Every list is read again after a write, and a screen may call this each time it is shown. */
+    @Test
+    fun openingWritesOnce() = runTest {
+        val chat = met(1)
+        chats().chatSummaries().test {
+            awaitItem()
+            chats().markOpened(chat)
+            awaitItem()
+            chats().markOpened(chat)
+            chats().markOpened(999)
+            testScheduler.advanceUntilIdle()
+            expectNoEvents()
+        }
     }
 
     @Test

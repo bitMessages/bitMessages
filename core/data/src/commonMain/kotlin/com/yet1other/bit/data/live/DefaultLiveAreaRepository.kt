@@ -4,6 +4,7 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.data.peer.PeerRetention
 import com.yet1other.bit.data.text.DisplayText
 import com.yet1other.bit.domain.identity.Nickname
 import com.yet1other.bit.database.live.LiveDao
@@ -54,6 +55,7 @@ internal class DefaultLiveAreaRepository(
     private val live: LiveDao,
     private val source: LiveSource,
     private val retention: LiveRetention,
+    private val strangers: PeerRetention,
     private val wall: WallClock,
     private val random: RandomBytes,
     private val dispatchers: AppDispatchers,
@@ -90,7 +92,9 @@ internal class DefaultLiveAreaRepository(
         }
         scope.launch {
             while (true) {
+                // The one sweep job of the app (§6.4).
                 retention.sweep(wall.nowEpochMs())
+                strangers.sweep(wall.nowEpochMs())
                 delay(LiveRetention.SWEEP_EVERY_MS)
             }
         }
