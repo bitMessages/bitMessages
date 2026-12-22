@@ -1,7 +1,5 @@
 package com.yet1other.bit.ui.common
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -9,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.extensions.compose.experimental.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
@@ -68,10 +65,7 @@ internal fun <T : Any> AppPageSlot(
         if (shown == null) {
             content()
         } else {
-            // A closed page is only a picture on its way out: its component is destroyed. The transition blocks touch,
-            // this blocks the actions of a screen reader.
-            val closed = open?.instance !== shown
-            Box(Modifier.fillMaxSize().then(if (closed) Modifier.clearAndSetSemantics { } else Modifier)) { page(shown) }
+            LeavingPage(closed = open?.instance !== shown) { page(shown) }
         }
     }
 }

@@ -8,6 +8,8 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -18,6 +20,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
 import com.arkivanov.decompose.extensions.compose.experimental.stack.animation.PredictiveBackParams
 import com.arkivanov.decompose.extensions.compose.experimental.stack.animation.StackAnimationScope
@@ -59,6 +62,15 @@ internal fun rememberCupertinoTransition(): CupertinoTransition {
     // Read when a transition starts: Decompose keeps the back params for as long as a page is open.
     val reduceMotion by rememberUpdatedState(LocalReduceMotion.current)
     return remember { CupertinoTransition { reduceMotion } }
+}
+
+/**
+ * A page of the transition. Once [closed] it is only a picture on its way out: its component is destroyed. The
+ * transition blocks touch, this blocks the actions of a screen reader.
+ */
+@Composable
+internal fun LeavingPage(closed: Boolean, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().then(if (closed) Modifier.clearAndSetSemantics { } else Modifier)) { content() }
 }
 
 /** Can't be anonymous: https://github.com/JetBrains/compose-jb/issues/2688 */

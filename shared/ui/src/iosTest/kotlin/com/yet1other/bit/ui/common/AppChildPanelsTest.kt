@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -16,6 +21,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -41,6 +47,11 @@ class AppChildPanelsTest {
     )
     private val back = BackDispatcher()
     private var listClicks = 0
+    private var closes = 0
+    private var hostShown by mutableStateOf(true)
+
+    /** Counts the lists that started without a saved state. */
+    private var listsMade = 0
 
     @Test
     fun thePageUnderDimsInAPushAndInAGesture() = runPanels {
@@ -106,13 +117,36 @@ class AppChildPanelsTest {
         assertEquals(Color.Red, pixel(10))
     }
 
+    @Test
+    fun aClosedPageIsDrawnUntilItHasLeftButNotOfferedToScreenReaders() = runPanels {
+        open()
+        frames(60)
+        back.back()
+        frames(2)
+        assertEquals(Color.Red, pixel(onRoot().fetchSemanticsNode().size.width - 5))
+        assertEquals(0, count("page"))
+        frames(60)
+        assertEquals(0f, x("list"))
+    }
+
+    @Test
+    fun backDuringThePushClosesThePage() = runPanels {
+        open()
+        frames(3)
+        back.back()
+        frames(120)
+        assertEquals(1, closes)
+        assertEquals(0, count("page"))
+        assertEquals(0f, x("list"))
+    }
+
     private fun assertDimmed(color: Color) = assertTrue(
         color.red < 0.99f && color.red > 0.7f && color.red == color.green,
         "the list is not dimmed: $color",
     )
 
-    private fun open() {
-        panels.value = panels.value.copy(details = Child.Created("page", "page"))
+    private fun open(page: String = "page") {
+        panels.value = panels.value.copy(details = Child.Created(page, page))
     }
 
     private fun runPanels(
@@ -123,21 +157,28 @@ class AppChildPanelsTest {
     ) = runComposeUiTest {
         mainClock.autoAdvance = false
         setContent {
+            val hosts = rememberSaveableStateHolder()
             AppTheme(darkTheme = false, reduceMotion = reduceMotion) {
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
                     Box(Modifier.fillMaxSize().background(Color.Blue).padding(start = if (inset) INSET.dp else 0.dp)) {
-                        AppChildPanels(
-                            panels = panels,
-                            backHandler = back,
-                            onBack = { panels.value = panels.value.copy(details = null) },
-                            mainChild = {
-                                Box(
-                                    Modifier.fillMaxSize().testTag("list").background(Color.White)
-                                        .clickable { listClicks++ },
-                                )
-                            },
-                            detailsChild = { Box(Modifier.fillMaxSize().testTag("page").background(Color.Red)) },
-                        )
+                        if (hostShown) hosts.SaveableStateProvider("host") {
+                            AppChildPanels(
+                                panels = panels,
+                                backHandler = back,
+                                onBack = {
+                                    closes++
+                                    panels.value = panels.value.copy(details = null)
+                                },
+                                mainChild = {
+                                    rememberSaveable { ++listsMade }
+                                    Box(
+                                        Modifier.fillMaxSize().testTag("list").background(Color.White)
+                                            .clickable { listClicks++ },
+                                    )
+                                },
+                                detailsChild = { Box(Modifier.fillMaxSize().testTag(it.instance).background(Color.Red)) },
+                            )
+                        }
                     }
                 }
             }
@@ -149,6 +190,8 @@ class AppChildPanelsTest {
     private fun ComposeUiTest.frames(count: Int) = repeat(count) { mainClock.advanceTimeByFrame() }
 
     private fun ComposeUiTest.x(tag: String): Float = onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.x
+
+    private fun ComposeUiTest.count(tag: String): Int = onAllNodesWithTag(tag).fetchSemanticsNodes().size
 
     /** The colour on screen [x] px from the left, half way down. */
     private fun ComposeUiTest.pixel(x: Int): Color =

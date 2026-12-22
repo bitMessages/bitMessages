@@ -34,14 +34,19 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
     secondPanelPlaceholder: @Composable StackAnimationScope.() -> Unit = {},
 ) {
     val transition = rememberCupertinoTransition()
-    val twoPanes = panels.subscribeAsState().value.mode != ChildPanelsMode.SINGLE
+    val state = panels.subscribeAsState().value
+    val twoPanes = state.mode != ChildPanelsMode.SINGLE
 
     CompositionLocalProvider(LocalTwoPanes provides twoPanes) {
         DecomposeChildPanels(
-            panels = panels,
+            panels = state,
             mainChild = mainChild,
-            detailsChild = detailsChild,
-            extraChild = extraChild,
+            detailsChild = { page ->
+                LeavingPage(closed = state.details?.instance !== page.instance) { detailsChild(page) }
+            },
+            extraChild = { page ->
+                LeavingPage(closed = state.extra?.instance !== page.instance) { extraChild(page) }
+            },
             // A page on its way must not show over the navigation rail beside the panels.
             modifier = modifier.clipToBounds(),
             secondPanelPlaceholder = secondPanelPlaceholder,
@@ -54,8 +59,8 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
                 ChildPanelsAnimators(main = single, details = single, extra = single)
             },
             // Decompose follows the gesture on one pane only.
-            predictiveBackParams = { state ->
-                if (state.details != null || state.extra != null) transition.backParams(backHandler, onBack) else null
+            predictiveBackParams = { shown ->
+                if (shown.details != null || shown.extra != null) transition.backParams(backHandler, onBack) else null
             },
         )
     }

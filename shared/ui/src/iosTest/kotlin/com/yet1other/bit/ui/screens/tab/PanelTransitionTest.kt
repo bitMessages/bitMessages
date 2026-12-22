@@ -68,7 +68,8 @@ class PanelTransitionTest {
 
         host.pop()
         frames(MID)
-        assertTrue(x(LICENSES) > 0f && x(host.page) < aboutX, "no way back to About")
+        assertTrue(x(host.page) < aboutX, "no way back to About")
+        assertEquals(0, count(LICENSES), "a second Back on the leaving licenses would close About")
         settle()
         assertEquals(aboutX, x(host.page))
         assertEquals(0, count(LICENSES))
@@ -169,7 +170,7 @@ class PanelTransitionTest {
 
         host.pop()
         frames(MID)
-        assertTrue(x(host.page) > atRest, "the page does not slide out")
+        assertEquals(0, count(host.page), "a screen reader can still act on a destroyed page")
         assertTrue(x(host.list) < 0f, "the list does not come back from the side")
         settle()
         assertEquals(0, count(host.page))
