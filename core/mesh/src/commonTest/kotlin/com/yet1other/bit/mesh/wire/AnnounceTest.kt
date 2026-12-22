@@ -93,7 +93,7 @@ class AnnounceTest {
 
     @Test
     fun unknownOptionalTypesAreSkippedAndUnknownCriticalOnesRejected() {
-        val optional = announce.encode() + Tlv.Writer().put(0x05, byteArrayOf(1, 2)).toByteArray()
+        val optional = announce.encode() + Tlv.Writer().put(0x06, byteArrayOf(1, 2)).toByteArray()
         val critical = announce.encode() + Tlv.Writer().put(0x84, byteArrayOf(1)).toByteArray()
 
         assertEquals(announce, (decode(optional) as Decoded.Ok).value)
