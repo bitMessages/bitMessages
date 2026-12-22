@@ -6,6 +6,7 @@ import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.Nickname
+import com.yet1other.bit.domain.identity.NicknameCheck
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
@@ -37,8 +38,9 @@ internal class EditNicknameStoreFactory(
 
         private fun save() {
             val text = state().text
-            if (Nickname.normalize(text) == null) {
-                dispatch(EditNicknameStore.Msg.Invalid)
+            val check = Nickname.check(text)
+            if (check !is NicknameCheck.Valid) {
+                dispatch(EditNicknameStore.Msg.Invalid(check))
                 return
             }
             scope.launch {
@@ -50,8 +52,8 @@ internal class EditNicknameStoreFactory(
     private object ReducerImpl : Reducer<EditNicknameStore.State, EditNicknameStore.Msg> {
         override fun EditNicknameStore.State.reduce(msg: EditNicknameStore.Msg): EditNicknameStore.State =
             when (msg) {
-                is EditNicknameStore.Msg.TextChanged -> copy(text = msg.text, error = false)
-                EditNicknameStore.Msg.Invalid -> copy(error = true)
+                is EditNicknameStore.Msg.TextChanged -> copy(text = msg.text, error = null)
+                is EditNicknameStore.Msg.Invalid -> copy(error = msg.reason)
             }
     }
 }

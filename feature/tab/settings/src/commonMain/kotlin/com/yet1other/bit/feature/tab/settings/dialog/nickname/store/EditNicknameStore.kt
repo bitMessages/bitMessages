@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.tab.settings.dialog.nickname.store
 
 import com.arkivanov.mvikotlin.core.store.Store
+import com.yet1other.bit.domain.identity.NicknameCheck
 
 internal interface EditNicknameStore :
     Store<EditNicknameStore.Intent, EditNicknameStore.State, EditNicknameStore.Label> {
@@ -13,12 +14,12 @@ internal interface EditNicknameStore :
 
     data class State(
         val text: String,
-        val error: Boolean = false,
+        val error: NicknameCheck? = null,
     )
 
     sealed interface Msg {
         data class TextChanged(val text: String) : Msg
-        data object Invalid : Msg
+        data class Invalid(val reason: NicknameCheck) : Msg
     }
 
     sealed interface Label {
