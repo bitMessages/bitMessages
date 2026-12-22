@@ -162,7 +162,7 @@ interface ChatComponent {
          *
          * Saved messages (C16, ADR-052): notes and forwarded copies on this phone only. The header reads
          * "Saved messages · Only on this phone" with no reach, typing, transport or profile; messages have no
-         * status, reactions or reply; the composer says "Note to yourself"; the list opens with "Only on this phone.
+         * status, and the reactions are yours only; the composer says "Note to yourself"; the list opens with "Only on this phone.
          * Nothing here is sent."
          */
         val kind: ChatKind?,
@@ -379,8 +379,11 @@ interface ChatComponent {
         data object Paused : Note
     }
 
-    /** A quoted message: in a bubble, and as the reply draft above the composer. */
-    data class Quote(val key: MessageKey, val mine: Boolean, val body: Body)
+    /**
+     * A quoted message: in a bubble, and as the reply draft above the composer. [from] is the author of a forwarded copy
+     * in Saved messages, shown in place of "You" or the peer's name.
+     */
+    data class Quote(val key: MessageKey, val mine: Boolean, val body: Body, val from: String? = null)
 
     /** Up to 5 chips, else 4 chips and [more] ("+N", opens who reacted). The peer's emoji first, then yours. */
     data class Reactions(val chips: List<ReactionChip>, val more: Int)

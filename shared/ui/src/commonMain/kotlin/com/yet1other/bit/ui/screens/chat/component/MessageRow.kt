@@ -431,6 +431,10 @@ private fun SendAgainRow(body: Body, peerName: String, onClick: () -> Unit) {
     }
 }
 
+/** Who wrote the quoted message: the author of a forwarded copy, you, or the peer. */
+@Composable
+internal fun Quote.who(peerName: String): String = from ?: if (mine) stringResource(Res.string.chat_you) else peerName
+
 /**
  * The quote above a reply: reply icon, who and one line of the original on surface-container-highest,
  * 48 dp minimum height. A tap shows the original ([onClick]); the list scrolls to it.
@@ -438,7 +442,7 @@ private fun SendAgainRow(body: Body, peerName: String, onClick: () -> Unit) {
 @Composable
 internal fun QuoteBlock(quote: Quote, peerName: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val who = if (quote.mine) stringResource(Res.string.chat_you) else peerName
+    val who = quote.who(peerName)
     val text = bodySummary(quote.body)
     val label = stringResource(Res.string.chat_quote_label, who, text)
     val interactions = remember { MutableInteractionSource() }

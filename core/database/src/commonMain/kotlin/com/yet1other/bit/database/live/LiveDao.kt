@@ -37,7 +37,7 @@ class NewLiveEntry(
     val receivedAtMs: Long?,
 )
 
-/** The Live area history: the `message` rows of the one LIVE chat. */
+/** The Live area history: the `live_message` rows. */
 interface LiveDao {
     /** Oldest first; emits again after every change. */
     fun entries(): Flow<List<LiveEntries>>
@@ -70,7 +70,7 @@ internal class DefaultLiveDao(
     override suspend fun insert(entry: NewLiveEntry, seenAtMs: Long): Boolean = withContext(dispatchers.io) {
         database.transactionWithResult {
             if (live.countSeen(entry.messageId).awaitAsOne() > 0) return@transactionWithResult false
-            if (live.countEntry(entry.messageId).awaitAsOne() > 0) return@transactionWithResult false
+            if (database.messageQueries.countById(entry.messageId).awaitAsOne() > 0) return@transactionWithResult false
             live.insertSeen(entry.messageId, seenAtMs)
             database.chatQueries.insertLiveChat(entry.atMs)
             live.insertEntry(

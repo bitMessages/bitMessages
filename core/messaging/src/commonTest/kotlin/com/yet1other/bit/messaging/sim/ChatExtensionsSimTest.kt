@@ -71,6 +71,22 @@ class ChatExtensionsSimTest {
         assertEquals(0, p.a.owedAcks(p.b), "every event acked")
     }
 
+    /** The version rule: max(now, last + 1). With the clock alone the peer would drop the second set as older. */
+    @Test
+    fun aReactionSetAfterTheClockStepsBackStillReplacesTheOneBefore() = runTest(timeout = 5.minutes) {
+        val p = linkedPair(seed = 113)
+        val atA = p.a.chatWith(p.b)
+        val lunch = p.a.send(atA, "lunch at 1?")
+        awaitUntil("the message is delivered") { p.a.sentStatus()["lunch at 1?"] == "DELIVERED" }
+        p.b.react(lunch, "👍")
+        awaitUntil("A has the first set") { p.a.reactions(atA) == listOf("peer:👍") }
+
+        p.b.wallShiftMs = -60_000 // within what the mesh accepts between two phones
+        p.b.react(lunch, "🔥")
+
+        awaitUntil("A has the second set") { p.a.reactions(atA) == listOf("peer:🔥") }
+    }
+
     /** A newer build's emoji: the set is applied without it and acked, and the sender is done (ADR-035 amendment). */
     @Test
     fun anUnknownEmojiIsLeftOutAndTheSetIsAcked() = runTest(timeout = 5.minutes) {

@@ -81,7 +81,11 @@ class ChatComponentTest {
             if (savedChat) ChatHeader(id, ChatKind.Saved, nearby = false) else ChatHeader(id, ChatKind.Private("3F2A"), nearby = true),
         )
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = MutableStateFlow(
-            listOf(
+            // As the repository gives them: a note is yours and has no status.
+            if (savedChat) listOf(
+                ChatMessage(MessageKey("a"), "from the gate", mine = true, status = null, at = at, forwardedFrom = "3F2A"),
+                ChatMessage(MessageKey("b"), "a note", mine = true, status = null, at = at),
+            ) else listOf(
                 ChatMessage(MessageKey("a"), "Are you at the gate?", mine = false, status = null, at = at),
                 ChatMessage(
                     MessageKey("b"),
@@ -897,17 +901,18 @@ class ChatComponentTest {
     }
 
     @Test
-    fun savedMessagesHasNoProfileReactionsOrReplyAndDeletesOnThisPhoneOnly() {
+    fun savedMessagesHasNoProfileOrInfoAndDeletesOnThisPhoneOnly() {
         savedChat = true
         val chat = chat()
 
         val model = chat.model.value
         assertEquals(ChatKind.Saved, model.kind)
         assertTrue(model.composer.note, "Note to yourself")
-        assertFalse(model.canReply)
+        assertTrue(model.canReply)
         assertEquals(ChatComponent.SystemEvent.OnlyOnThisPhone, (model.items.first() as ChatComponent.Item.System).event)
         val messages = model.items.filterIsInstance<ChatComponent.Item.Message>()
-        assertTrue(messages.all { it.mine && it.status == null && it.reactions == null }, "a note has no status or reactions")
+        assertTrue(messages.all { it.mine && it.status == null }, "a note has no status")
+        assertEquals(listOf("3F2A", null), messages.map { it.forwardedFrom })
 
         chat.onTitleClicked()
         assertEquals(emptyList(), outputs, "Saved messages has no profile")
@@ -920,6 +925,7 @@ class ChatComponentTest {
         val menu = chat.messageMenu().model.value
         assertEquals(
             listOf(
+                MessageMenuComponent.MessageAction.Reply,
                 MessageMenuComponent.MessageAction.Copy,
                 MessageMenuComponent.MessageAction.Forward,
                 MessageMenuComponent.MessageAction.Select,
@@ -927,13 +933,29 @@ class ChatComponentTest {
             ),
             menu.actions,
         )
-        assertEquals(emptyList(), menu.reactions)
-        assertFalse(menu.moreReactions)
+        assertTrue(menu.reactions.isNotEmpty() && menu.moreReactions)
+        chat.onReactionClicked(MessageKey("b"), "👍")
+        assertEquals(listOf(MessageKey("b") to listOf("👍")), reacted)
 
         chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Delete)
         val dialog = chat.deleteDialog()
         assertFalse(dialog.model.value.forEveryoneOffered, "nothing in Saved messages was ever sent")
         dialog.onDeleteClicked()
         assertEquals(listOf(listOf(MessageKey("b")) to false), deleted)
+    }
+
+    /** A forwarded copy is not yours: the reply names its author, not "You". */
+    @Test
+    fun aReplyInSavedMessagesNamesTheAuthorOfAForwardedCopy() {
+        savedChat = true
+        val chat = chat()
+
+        chat.onMessageSwiped(MessageKey("a"))
+        val copy = chat.model.value.composer.reply
+        assertEquals("3F2A" to false, copy?.from to copy?.mine)
+
+        chat.onMessageSwiped(MessageKey("b"))
+        val note = chat.model.value.composer.reply
+        assertEquals(null to true, note?.from to note?.mine)
     }
 }

@@ -48,7 +48,7 @@ interface ChatMenuComponent {
     }
 
     fun interface Factory {
-        /** [saved]: Saved messages has no profile, so its menu is Search only. */
-        operator fun invoke(componentContext: ComponentContext, saved: Boolean, onOutput: (Output) -> Unit): ChatMenuComponent
+        /** [hasProfile]: the chat has a profile to view (ChatCapabilities). */
+        operator fun invoke(componentContext: ComponentContext, hasProfile: Boolean, onOutput: (Output) -> Unit): ChatMenuComponent
     }
 }

@@ -38,7 +38,7 @@ import kotlinx.coroutines.withContext
 import kotlin.time.Instant
 
 /**
- * The Live area (C5, ADR-011) over the `message` rows of the LIVE chat and a [LiveSource]. Once [start]ed (with the
+ * The Live area (C5, ADR-011) over the `live_message` rows and a [LiveSource]. Once [start]ed (with the
  * mesh runtime) it records what the source receives, adds "You left the area" when the in-area count falls to 0,
  * and applies [LiveRetention]. It records from the source's one ordered event stream, one event at a time, so a clear on
  * entering an area never removes a message of the new area.

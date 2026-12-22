@@ -16,14 +16,14 @@ interface ChatRepository {
 
     /**
      * Returns once the message is committed (it is in [messages] then); delivery goes on in the background.
-     * [replyTo] quotes a message of the same chat.
+     * [replyTo] quotes a message of the same chat. In Saved messages the text is a note: stored, never sent.
      */
     suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey? = null): SendResult
 
     /**
      * Replaces your reactions on [key] of [chat] with [emoji] (empty removes them); committed when this returns, sent
-     * to the peer in the background. [SetReactionsResult.NoSuchMessage] when [chat] has no such message (any more), and
-     * always in Saved messages, which carry no reactions.
+     * to the peer in the background, or kept on this phone in Saved messages. [SetReactionsResult.NoSuchMessage] when [chat]
+     * has no such message (any more).
      */
     suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult
 

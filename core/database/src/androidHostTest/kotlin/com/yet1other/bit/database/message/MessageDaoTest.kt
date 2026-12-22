@@ -6,6 +6,7 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.DefaultChatDao
+import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.live.DefaultLiveDao
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
@@ -22,7 +23,7 @@ import kotlin.test.assertTrue
 
 class MessageDaoTest {
 
-    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also {
+    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
         AppDatabase.Schema.synchronous().create(it)
     }
     private val database = AppDatabase(driver)
@@ -34,6 +35,13 @@ class MessageDaoTest {
     }
 
     private fun id(n: Int) = ByteArray(16) { n.toByte() }
+
+    /** The caller's rule (§6.3) as Inbox gives it; InboxTest tests the rule itself. */
+    private suspend fun DefaultMessageDao.insertIncoming(message: NewIncoming) =
+        insertIncoming(message) { previous -> maxOf(minOf(message.sentAtMs, message.receivedAtMs), previous ?: Long.MIN_VALUE) }
+
+    private suspend fun DefaultMessageDao.setOwnReactions(set: OwnReactions, encode: (Long) -> ByteArray) =
+        setOwnReactions(set, { last -> maxOf(set.nowMs, (last ?: 0) + 1) }, encode)
 
     @Test
     fun aPeerHasOnePrivateChat() = runTest {
@@ -182,7 +190,7 @@ class MessageDaoTest {
 
         val replyTo = old.executeQuery(
             null,
-            "SELECT body, reply_to FROM message",
+            "SELECT body, reply_to FROM private_message",
             { cursor ->
                 cursor.next()
                 app.cash.sqldelight.db.QueryResult.Value(cursor.getString(0) to cursor.getBytes(1))
@@ -538,6 +546,18 @@ class MessageDaoTest {
         messages.deleteOnThisPhone(listOf(id(1)), nowMs = 20)
         assertEquals(emptyList(), messages.messages(chat).first())
         assertEquals(listOf(peer.toList()), chats.peersUserWroteTo().map { it.toList() })
+    }
+
+    @Test
+    fun aLiveMessageWithTheIdOfAPrivateOneIsNotStored() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.insertOutgoing(NewOutgoing(id(1), chat, peer, "private", 10, 999, MessageStatus.SENT))
+        val live = DefaultLiveDao(database, AppDispatchers(io = StandardTestDispatcher(testScheduler)))
+
+        assertFalse(live.insert(NewLiveEntry(id(1), ByteArray(16) { 7 }, "Alex", LiveKind.TEXT, "live", null, 11, 11), 11))
+
+        assertEquals(listOf("private"), database.messageQueries.allMessages().executeAsList().map { it.body })
     }
 
     // Live message ids are public: a private peer can name one of mine (review 2026-12-11 M3 1.4, finding 9).

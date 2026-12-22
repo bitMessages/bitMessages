@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.chat.menu.message
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.domain.chat.ChatCapabilities
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.QuickReaction
 
@@ -82,8 +83,8 @@ interface MessageMenuComponent {
             bubble: Bubble,
             /** Your reactions on the message (the pressed quick choices). */
             mine: Set<String>,
-            /** Saved messages (C16): no reaction row, Reply or Info; the message stays on this phone. */
-            saved: Boolean,
+            /** Decides the reaction row, Reply and Info. */
+            can: ChatCapabilities,
             onOutput: (Output) -> Unit,
         ): MessageMenuComponent
     }

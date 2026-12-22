@@ -90,7 +90,10 @@ class SimNode(
     private val random = Random(seed)
     private val bytes = RandomBytes { random.nextBytes(it) }
     private val clock = MonotonicClock { test.testScheduler.currentTime }
-    private val wall = WallClock { 1_800_000_000_000L + test.testScheduler.currentTime }
+
+    /** Moves this phone's wall clock, as the user or the network can; negative is back in time. */
+    var wallShiftMs = 0L
+    private val wall = WallClock { 1_800_000_000_000L + test.testScheduler.currentTime + wallShiftMs }
 
     /** Changes a packet for this phone after the mesh took it and before the session layer sees it. */
     var tamper: (ReceivedPacket) -> ReceivedPacket = { it }
@@ -248,7 +251,10 @@ class SimNode(
 
     private suspend fun storeEvent(target: MessageId, encode: (event: ByteArray, version: Long) -> ByteArray) {
         val set = OwnReactions(bytes.next(16), target.toBytes(), listOf("👍"), wall.nowEpochMs(), Long.MAX_VALUE)
-        val result = daos.messages.setOwnReactions(set) { version -> encode(set.eventId, version) }
+        val result = daos.messages.setOwnReactions(
+            set,
+            nextVersion = { last -> maxOf(set.nowMs, (last ?: 0) + 1) },
+        ) { version -> encode(set.eventId, version) }
         check(result is OwnReactionsResult.Committed)
     }
 

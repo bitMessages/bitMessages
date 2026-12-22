@@ -6,10 +6,6 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.chat.DefaultChatDao
-import com.yet1other.bit.database.live.DefaultLiveDao
-import com.yet1other.bit.database.live.LiveKind
-import com.yet1other.bit.database.live.NewLiveEntry
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import java.io.File
@@ -99,9 +95,6 @@ class SchemaSixMigrationTest {
             "not the chat with only the peer's messages, nor the empty one",
         )
 
-        val live = DefaultLiveDao(database, dispatchers)
-        assertTrue(live.insert(NewLiveEntry(ByteArray(16) { 9 }, ByteArray(16) { 4 }, "Alex", LiveKind.TEXT, "hi", null, 50, 50), 50))
-        assertEquals("Alex", live.entries().first().single().sender_name)
         assertEquals(listOf("3"), old.rows("SELECT count(*) FROM chat WHERE kind = 'PRIVATE'"))
     }
 }

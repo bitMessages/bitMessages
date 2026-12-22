@@ -100,7 +100,8 @@ class ChatRepositoryRoutingTest {
         for (key in listOf(KEY_B, MessageKey("no id"), MessageKey("7f".repeat(16)))) {
             assertEquals(SetReactionsResult.NoSuchMessage, f.repository.setReactions(f.chatA, key, listOf("👍")))
         }
-        assertEquals(SetReactionsResult.NoSuchMessage, f.repository.setReactions(SAVED, KEY_A, listOf("👍")))
+        assertEquals(SetReactionsResult.Committed, f.repository.setReactions(SAVED, KEY_A, listOf("👍")))
+        assertEquals(listOf(KEY_A to listOf("👍")), saved.reactions)
         assertEquals(emptyList(), messaging.reactions, "none of them reaches messaging")
 
         assertEquals(SetReactionsResult.Unchanged, f.repository.setReactions(f.chatA, KEY_A, listOf("👍")))
@@ -127,7 +128,13 @@ class ChatRepositoryRoutingTest {
         override suspend fun isSaved(chat: ChatId) = chat == SAVED
         override fun header(chat: ChatId): ChatHeader = error("not asked")
         override fun messages(): Flow<List<ChatMessage>> = emptyFlow()
-        override suspend fun note(text: String): SendResult = error("not asked")
+        override suspend fun note(text: String, replyTo: MessageKey?): SendResult = error("not asked")
+
+        val reactions = mutableListOf<Pair<MessageKey, List<String>>>()
+        override suspend fun setReactions(key: MessageKey, emoji: List<String>): SetReactionsResult {
+            reactions += key to emoji
+            return SetReactionsResult.Committed
+        }
 
         /** One of them was already gone. */
         override suspend fun delete(keys: List<MessageKey>): Int {

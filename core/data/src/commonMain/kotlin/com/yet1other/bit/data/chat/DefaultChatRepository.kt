@@ -104,8 +104,7 @@ internal class DefaultChatRepository(
     }
 
     override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): DomainSetReactionsResult {
-        // Saved messages carry no reactions, and their rows are not messaging's.
-        if (saved.isSaved(chat)) return DomainSetReactionsResult.NoSuchMessage
+        if (saved.isSaved(chat)) return saved.setReactions(key, emoji)
         val id = key.toMessageId()?.takeIf { it.isIn(chat) } ?: return DomainSetReactionsResult.NoSuchMessage
         return when (messaging.setReactions(id, emoji)) {
             is SetReactionsResult.Committed -> DomainSetReactionsResult.Committed
@@ -152,9 +151,9 @@ internal class DefaultChatRepository(
 
     override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = this.chats.setMuted(chats.map { it.value }, on)
 
-    /** In Saved messages the text is a note: stored at once with no reply, never sent. */
+    /** In Saved messages the text is a note: stored at once, never sent. */
     override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
-        if (saved.isSaved(chat)) return saved.note(text)
+        if (saved.isSaved(chat)) return saved.note(text, replyTo)
         return when (messaging.sendText(chat.value, text, replyTo?.toMessageId())) {
             is SendTextResult.Committed -> SendResult.Committed
             SendTextResult.Invalid -> SendResult.Invalid

@@ -14,13 +14,18 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.chat.QuotedMessage
+import com.yet1other.bit.domain.chat.ReactionEmoji
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.emitAll
@@ -78,23 +83,39 @@ internal class DefaultSavedMessagesRepository(
 
     override fun header(chat: ChatId): ChatHeader = ChatHeader(chat, ChatKind.Saved, nearby = false)
 
-    override fun messages(): Flow<List<ChatMessage>> = saved.messages().map { rows -> rows.map { it.toDomain() } }
+    override fun messages(): Flow<List<ChatMessage>> = combine(saved.messages(), saved.reactions()) { rows, reactions ->
+        val mine = reactions.groupBy({ it.message_id.toHex() }, { it.emoji })
+        rows.map { row ->
+            val message = row.toDomain()
+            mine[message.key.value]?.let { message.copy(reactions = MessageReactions(emptyList(), it, emptySet())) } ?: message
+        }
+    }
 
     /** A note to yourself: stored at once, never sent. */
-    override suspend fun note(text: String): SendResult {
+    override suspend fun note(text: String, replyTo: MessageKey?): SendResult {
         val body = MessageText.normalize(text) ?: return SendResult.Invalid
-        saved.insert(listOf(NewSaved(newId(), body, wall.nowEpochMs(), from = null)))
+        saved.insert(listOf(NewSaved(newId(), body, wall.nowEpochMs(), from = null, replyTo = replyTo?.toId())))
         return SendResult.Committed
+    }
+
+    override suspend fun setReactions(key: MessageKey, emoji: List<String>): SetReactionsResult {
+        // The rules a private chat takes from its wire format.
+        val valid = emoji.size <= MessageReactions.MAX_PER_PERSON && emoji.distinct().size == emoji.size && emoji.all(ReactionEmoji::isValid)
+        if (!valid) return SetReactionsResult.Invalid
+        val id = key.toId() ?: return SetReactionsResult.NoSuchMessage
+        return if (saved.setReactions(id, emoji)) SetReactionsResult.Committed else SetReactionsResult.NoSuchMessage
     }
 
     /** How many of [keys] were Saved messages rows (now deleted). */
     override suspend fun delete(keys: List<MessageKey>): Int =
-        saved.delete(keys.mapNotNull { key -> runCatching { key.value.hexToBytes() }.getOrNull() })
+        saved.delete(keys.mapNotNull { it.toId() })
 
     private fun newId(): ByteArray = random.next(ID_SIZE)
 
+    private fun MessageKey.toId(): ByteArray? = runCatching { value.hexToBytes() }.getOrNull()?.takeIf { it.size == ID_SIZE }
+
     private companion object {
-        /** As a message id (16 B): the `message` table's key is shared by every chat. */
+        /** As every message id (16 B): an id is in one message table only (ADR-045). */
         const val ID_SIZE = 16
     }
 }
@@ -105,5 +126,8 @@ private fun SavedMessages.toDomain(): ChatMessage = ChatMessage(
     mine = true,
     status = null,
     at = Instant.fromEpochMilliseconds(sort_key),
-    forwardedFrom = sender_name,
+    replyTo = reply_to?.let { id ->
+        QuotedMessage(MessageKey(id.toHex()), reply_body, mine = (reply_from == null).takeIf { reply_body != null }, from = reply_from)
+    },
+    forwardedFrom = forwarded_from,
 )
