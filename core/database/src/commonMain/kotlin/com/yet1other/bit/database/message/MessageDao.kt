@@ -27,6 +27,12 @@ object MessageStatus {
 
     /** The peer's read mark reached it (schema 5). Never goes back. */
     const val READ = "READ"
+
+    /**
+     * Not delivered within the Outbox period (ADR-025, 72 h): its open entries were closed. Final. Voice notes only for
+     * now; texts get it with the Outbox expiry of M4.
+     */
+    const val FAILED = "FAILED"
     const val RECEIVED = "RECEIVED"
 }
 
@@ -242,6 +248,13 @@ interface MessageDao {
      * here yet. With the last part in, checks the content against its message with [sha256].
      */
     suspend fun applyPeerPart(part: PeerPart, sha256: (ByteArray) -> ByteArray): PartResult
+
+    /**
+     * Closes this phone's voice notes that are not delivered at [nowMs], their expiry (draft ADR-040 amendment 1): the
+     * open entries of the message and of its parts are EXPIRED and the note is [MessageStatus.FAILED]. Returns the
+     * entries closed; delivery must drop them.
+     */
+    suspend fun expireOwnMedia(nowMs: Long): List<ByteArray>
 
     /** The media of [messageId], with who sent it; null for a message without media. */
     suspend fun media(messageId: ByteArray): MediaOf?
@@ -461,6 +474,17 @@ internal class DefaultMessageDao(
                 media.deleteParts(part.messageId)
                 media.setState(MediaState.BROKEN, part.messageId)
                 PartResult.Broken
+            }
+        }
+    }
+
+    override suspend fun expireOwnMedia(nowMs: Long): List<ByteArray> = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            mediaRows.expiredOwnMedia(nowMs).awaitAsList().flatMap { message ->
+                val open = mediaRows.openEntriesOf(message).awaitAsList()
+                open.forEach { outbox.markExpired(it) }
+                messages.setFailed(message)
+                open
             }
         }
     }
@@ -713,7 +737,7 @@ internal class DefaultMessageDao(
     private suspend fun remove(messageId: ByteArray): List<ByteArray> {
         val entries = listOfNotNull(messageId, reactions.ownEventOf(messageId).awaitAsOneOrNull()) +
             mediaRows.partEventsOf(messageId).awaitAsList()
-        val open = entries.filter { (outbox.stateOf(it).awaitAsOneOrNull() ?: "DONE") != "DONE" }
+        val open = entries.filter { outbox.stateOf(it).awaitAsOneOrNull() in OPEN }
         open.forEach { outbox.markDone(it) }
         reactions.deleteReactionsOfMessage(messageId)
         reactions.deleteSetsOfMessage(messageId)
@@ -736,5 +760,8 @@ internal class DefaultMessageDao(
         const val KIND_DELETE = "DELETE"
         const val KIND_MEDIA_MESSAGE = "MEDIA_MESSAGE"
         const val KIND_MEDIA_PART = "MEDIA_PART"
+
+        /** Outbox states of an entry still to send. */
+        val OPEN = setOf("PENDING", "IN_FLIGHT")
     }
 }

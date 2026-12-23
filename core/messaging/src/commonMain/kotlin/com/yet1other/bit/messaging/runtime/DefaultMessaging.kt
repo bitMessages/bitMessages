@@ -66,6 +66,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -291,6 +292,8 @@ class DefaultMessaging(
         val announces = AnnounceSchedule(keys, mesh, links.links, identities.own(), AnnounceSequence(settings, wall))
         stack = Stack(self, links, mesh, session, delivery, inbox, announces)
         messages.purgeDeleted(beforeMs = wall.nowEpochMs() - DELETED_KEPT_MS)
+        // Before the Outbox is read, so a note that expired while the app was closed is not sent again.
+        expireVoiceNotes(delivery)
 
         val open = messages.openOutbox().map { row ->
             RestoredEntry(
@@ -376,7 +379,19 @@ class DefaultMessaging(
         liveFeed.start(scope, ownerDispatcher(), mesh, links.links)
         announces.start(CoroutineScope(scope.coroutineContext + ownerDispatcher()))
         scope.launch { known.load() }
+        scope.launch {
+            while (true) {
+                delay(VoiceParts.EXPIRY_CHECK_MS)
+                expireVoiceNotes(delivery)
+            }
+        }
         links.start()
+    }
+
+    /** Closes the voice notes past their period (draft ADR-040 amendment 1): delivery drops their open entries. */
+    private suspend fun expireVoiceNotes(delivery: DeliveryEngine) {
+        val closed = messages.expireOwnMedia(wall.nowEpochMs())
+        if (closed.isNotEmpty()) delivery.offer(DeliveryEvent.Cancelled(closed.map(MessageId::of)))
     }
 
     override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendTextResult {
@@ -425,7 +440,7 @@ class DefaultMessaging(
                 recipient = peerBytes,
                 body = "",
                 nowMs = now,
-                expiresAtMs = now + OUTBOX_PERIOD_MS,
+                expiresAtMs = now + VoiceParts.PERIOD_MS,
                 status = if (path) MessageStatus.SENDING else MessageStatus.QUEUED,
                 replyTo = replyTo?.toBytes(),
             ),
@@ -541,7 +556,7 @@ class DefaultMessaging(
         /** How long the peer shows a start without a renewal (the Inbox's typing timeout). */
         const val PEER_TYPING_TIMEOUT_MS = 15_000L
 
-        /** ADR-025 default (72 h). Not enforced before M4. */
+        /** ADR-025 default (72 h). Enforced for voice notes only ([VoiceParts.PERIOD_MS]); for the rest with M4. */
         const val OUTBOX_PERIOD_MS = 72 * 60 * 60_000L
 
         /** A deleted message is remembered for the Outbox period and a day more: no resend of it outlives that. */

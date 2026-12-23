@@ -147,6 +147,54 @@ class MediaDaoTest {
     }
 
     @Test
+    fun aNoteStillOpenAtItsExpiryIsFailedAndItsOpenEntriesClose() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat, expiresAtMs = 1_000)
+        messages.insertOutgoing(NewOutgoing(id(9), chat, peer, "a text", 20, 1_000, MessageStatus.QUEUED))
+        messages.markDelivered(id(1), atMs = 20)
+        messages.markDelivered(id(0x40), atMs = 21)
+
+        assertEquals(emptyList(), messages.expireOwnMedia(nowMs = 999), "not yet")
+        val closed = messages.expireOwnMedia(nowMs = 1_000)
+
+        assertEquals(listOf(id(0x41)).asLists(), closed.asLists())
+        assertEquals(MessageStatus.FAILED, messages.messages(chat).first().single { it.body == "" }.status)
+        assertEquals(listOf(id(9)).asLists(), messages.openOutbox().map { it.message_id }.asLists(), "texts do not expire yet")
+        assertEquals(listOf<String?>("EXPIRED 1"), driver.rows("SELECT state || ' ' || (payload IS NULL) FROM outbox WHERE message_id = X'${"41".repeat(16)}'"))
+        assertEquals(emptyList(), messages.expireOwnMedia(nowMs = 5_000), "once")
+    }
+
+    @Test
+    fun aFailedNoteStaysFailedWhateverComesLate() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat, expiresAtMs = 1_000)
+        messages.expireOwnMedia(nowMs = 1_000)
+
+        messages.markInFlight(id(0x40), packetId = 7)
+        messages.markPending(id(1), MessageStatus.QUEUED)
+        messages.markDelivered(id(1), atMs = 1_001)
+        messages.markDelivered(id(0x40), atMs = 1_001)
+        messages.markDelivered(id(0x41), atMs = 1_001)
+
+        assertEquals(MessageStatus.FAILED, messages.statusIn(chat))
+        assertEquals(emptyList(), messages.openOutbox(), "a write under way does not open an entry again")
+        assertEquals(listOf<String?>(null), driver.rows("SELECT delivered_at FROM private_message"))
+    }
+
+    @Test
+    fun aDeliveredNoteDoesNotExpire() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat, expiresAtMs = 1_000)
+        listOf(id(1), id(0x40), id(0x41)).forEach { messages.markDelivered(it, atMs = 20) }
+
+        assertEquals(emptyList(), messages.expireOwnMedia(nowMs = 2_000))
+        assertEquals(MessageStatus.DELIVERED, messages.statusIn(chat))
+    }
+
+    @Test
     fun deletingAnOwnNoteClosesTheEntriesOfItsParts() = runTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)

@@ -69,6 +69,20 @@ unackedEntriesOf:
 SELECT count(*) FROM outbox
 WHERE state <> 'DONE' AND (message_id = :id OR message_id IN (SELECT part_id FROM media_part WHERE message_id = :id));
 
+-- Own voice notes with an entry (the message or a part) still open at its expiry.
+expiredOwnMedia:
+SELECT mm.message_id FROM media_message mm JOIN private_message m ON m.message_id = mm.message_id
+WHERE m.sender IS NULL AND EXISTS (
+    SELECT 1 FROM outbox o
+    WHERE o.state IN ('PENDING', 'IN_FLIGHT') AND o.expires_at <= :now
+      AND (o.message_id = mm.message_id OR o.message_id IN (SELECT part_id FROM media_part WHERE message_id = mm.message_id))
+);
+
+-- The open Outbox entries of an own message and of its parts.
+openEntriesOf:
+SELECT message_id FROM outbox
+WHERE state IN ('PENDING', 'IN_FLIGHT') AND (message_id = :id OR message_id IN (SELECT part_id FROM media_part WHERE message_id = :id));
+
 setState:
 UPDATE media_message SET state = ? WHERE message_id = ?;
 
