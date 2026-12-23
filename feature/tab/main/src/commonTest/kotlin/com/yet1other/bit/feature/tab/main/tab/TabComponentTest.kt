@@ -36,7 +36,7 @@ class TabComponentTest {
         val lifecycle = LifecycleRegistry().apply { resume() }
         return DefaultTabComponentFactory(
             TabFactories(
-                chats = { FakeChats(openedChats, chatsSearch) { modes["chats"] = it } },
+                chats = { _, _ -> FakeChats(openedChats, chatsSearch) { modes["chats"] = it } },
                 people = { _, onOutput ->
                     peopleOutput = onOutput
                     FakePeople(peopleSearch) { modes["people"] = it }

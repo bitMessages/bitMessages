@@ -46,7 +46,7 @@ internal class DefaultTabComponent(
 
     private fun child(config: Config, context: ComponentContext): MainChild =
         when (config) {
-            Config.Chats -> MainChild.ChatsChild(factories.chats(context))
+            Config.Chats -> MainChild.ChatsChild(factories.chats(context, null))
             Config.People -> MainChild.PeopleChild(factories.people(context, ::onPeopleOutput))
             Config.Outbox -> MainChild.OutboxChild(factories.outbox(context))
             Config.Settings -> MainChild.SettingsChild(factories.settings(context, ::onSettingsOutput))
