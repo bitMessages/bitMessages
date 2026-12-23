@@ -4,9 +4,9 @@ import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.domain.peer.Avatar
 import dev.zacsweers.metro.Inject
 
-/** Shuffle in the picker and in the first launch: another picture of the same kind in another colour. */
+/** Shuffle in the picker: another picture of the same kind in another colour. */
 @Inject
-class AvatarShuffler(private val randomBytes: RandomBytes) {
+internal class AvatarShuffler(private val randomBytes: RandomBytes) {
 
     /** For a letter only the colour changes: the letter is the nickname's. */
     fun shuffled(now: Avatar): Avatar {

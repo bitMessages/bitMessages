@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
@@ -169,7 +170,9 @@ private fun OnboardingIdentityPreview() {
 @Preview
 @Composable
 private fun OnboardingIdentityDarkPreview() {
-    AppTheme(darkTheme = true) { OnboardingContent(PreviewOnboardingComponent(Step.Identity)) }
+    AppTheme(darkTheme = true) {
+        OnboardingContent(PreviewOnboardingComponent(Step.Identity, avatar = Avatar.Emoji(index = 5, color = 27)))
+    }
 }
 
 @Preview

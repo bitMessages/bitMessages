@@ -16,7 +16,6 @@ internal interface OnboardingStore : Store<OnboardingStore.Intent, OnboardingSto
 
         /** Chosen in the picker. */
         data class ChooseAvatar(val avatar: Avatar) : Intent
-        data object ShuffleAvatar : Intent
     }
 
     data class State(

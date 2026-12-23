@@ -11,7 +11,6 @@ import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.feature.avatar.AvatarShuffler
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 import com.yet1other.bit.feature.onboarding.mapper.toModel
 import kotlinx.coroutines.Dispatchers
@@ -24,8 +23,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -71,9 +68,7 @@ class OnboardingStoreTest {
         override suspend fun setAvatar(avatar: Avatar) = true
     }
 
-    private val shuffler = AvatarShuffler { size -> ByteArray(size) }
-
-    private fun store() = OnboardingStoreFactory(DefaultStoreFactory(), identity, bluetooth, notifications, shuffler).create()
+    private fun store() = OnboardingStoreFactory(DefaultStoreFactory(), identity, bluetooth, notifications).create()
 
     private fun atIdentity() = store().also { store -> repeat(3) { store.accept(OnboardingStore.Intent.Primary) } }
 
@@ -118,11 +113,8 @@ class OnboardingStoreTest {
     @Test
     fun theChosenAvatarIsFinishedWithTheNickname() {
         val store = atIdentity()
-        assertTrue(store.state.toModel().isDefaultAvatar)
-
         store.accept(OnboardingStore.Intent.ChooseAvatar(Avatar.Emoji(index = 5, color = 27)))
         assertEquals(Avatar.Emoji(index = 5, color = 27), store.state.toModel().avatar)
-        assertFalse(store.state.toModel().isDefaultAvatar)
 
         store.accept(OnboardingStore.Intent.ChangeNickname("Ruslan"))
         store.accept(OnboardingStore.Intent.Primary)
@@ -135,21 +127,10 @@ class OnboardingStoreTest {
         store.accept(OnboardingStore.Intent.ChooseAvatar(Avatar.Letter(2)))
         store.accept(OnboardingStore.Intent.ChooseAvatar(fromKey))
 
-        assertNull(store.state.avatar)
-        assertTrue(store.state.toModel().isDefaultAvatar)
-    }
-
-    @Test
-    fun eachShuffleChangesTheAvatar() {
-        val store = atIdentity()
-
-        store.accept(OnboardingStore.Intent.ShuffleAvatar)
-        val first = store.state.toModel().avatar
-        assertNotEquals<Avatar?>(fromKey, first)
-
-        store.accept(OnboardingStore.Intent.ShuffleAvatar)
-        assertNotEquals(first, store.state.toModel().avatar)
-        assertEquals(1, prepared)
+        assertEquals(fromKey, store.state.toModel().avatar)
+        store.accept(OnboardingStore.Intent.ChangeNickname("Ruslan"))
+        store.accept(OnboardingStore.Intent.Primary)
+        assertEquals(listOf<Pair<String, Avatar?>>("Ruslan" to null), finished)
     }
 
     @Test

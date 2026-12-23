@@ -16,7 +16,6 @@ import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
-import com.yet1other.bit.feature.avatar.AvatarShuffler
 import com.yet1other.bit.feature.avatar.PreviewAvatarPickerComponent
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 import com.yet1other.bit.feature.onboarding.store.OnboardingStoreFactory
@@ -111,7 +110,7 @@ class OnboardingAvatarTest {
 
     private fun onboarding(stateKeeper: StateKeeperDispatcher = StateKeeperDispatcher()): OnboardingComponent {
         val factory = DefaultOnboardingComponentFactory(
-            OnboardingStoreFactory(DefaultStoreFactory(), identity, bluetooth, notifications, AvatarShuffler { ByteArray(it) }),
+            OnboardingStoreFactory(DefaultStoreFactory(), identity, bluetooth, notifications),
             avatarPicker = { _, start, onOutput ->
                 this.start = start
                 pickerOutput = onOutput

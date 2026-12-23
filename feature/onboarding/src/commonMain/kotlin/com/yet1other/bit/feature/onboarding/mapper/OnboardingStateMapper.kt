@@ -18,7 +18,6 @@ internal fun OnboardingStore.State.toModel() = OnboardingComponent.Model(
     nicknameError = nicknameError,
     initial = avatarInitial(nickname),
     avatar = avatar ?: keys?.defaultAvatar,
-    isDefaultAvatar = avatar == null,
     fingerprint = keys?.fingerprint.orEmpty(),
     qrText = keys?.qrText.orEmpty(),
     busy = busy,

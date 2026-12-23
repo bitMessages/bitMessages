@@ -13,7 +13,6 @@ import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.Nickname
 import com.yet1other.bit.domain.identity.NicknameCheck
 import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.feature.avatar.AvatarShuffler
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
@@ -24,7 +23,6 @@ internal class OnboardingStoreFactory(
     private val identity: IdentityRepository,
     private val bluetooth: BluetoothAccess,
     private val notifications: NotificationAccess,
-    private val shuffler: AvatarShuffler,
 ) {
     fun create(): OnboardingStore =
         object : OnboardingStore, Store<OnboardingStore.Intent, OnboardingStore.State, Nothing> by storeFactory.create(
@@ -62,8 +60,6 @@ internal class OnboardingStoreFactory(
                     }
                 }
                 is OnboardingStore.Intent.ChooseAvatar -> choose(intent.avatar)
-                OnboardingStore.Intent.ShuffleAvatar ->
-                    (state.avatar ?: state.keys?.defaultAvatar)?.let { choose(shuffler.shuffled(it)) }
                 OnboardingStore.Intent.Primary -> when (state.step) {
                     Step.Welcome -> dispatch(OnboardingStore.Msg.StepChanged(Step.HowItWorks))
                     Step.HowItWorks -> dispatch(OnboardingStore.Msg.StepChanged(Step.Permissions))

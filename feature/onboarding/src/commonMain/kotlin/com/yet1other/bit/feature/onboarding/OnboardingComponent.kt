@@ -24,11 +24,8 @@ interface OnboardingComponent {
 
     fun onNicknameChanged(text: String)
 
-    /** "Change" next to the avatar on the identity step: opens the avatar picker. */
+    /** The avatar on the identity step: opens the avatar picker. */
     fun onAvatarClicked()
-
-    /** "Shuffle" next to the avatar: another picture and colour at once, without the picker. */
-    fun onShuffleClicked()
 
     /** [LocationOff]: Android 10 and 11, the permission is granted but location services are off. */
     enum class Step { Welcome, HowItWorks, Permissions, BluetoothRefused, LocationOff, Identity, MyQrCode }
@@ -46,8 +43,6 @@ interface OnboardingComponent {
         val initial: String,
         /** The chosen avatar, or the one made from the key; null until the keys exist. */
         val avatar: Avatar?,
-        /** Nothing was chosen: [avatar] is the one made from the key. */
-        val isDefaultAvatar: Boolean,
         val fingerprint: String,
         val qrText: String,
         /** Waiting for the system prompt or the vault. */

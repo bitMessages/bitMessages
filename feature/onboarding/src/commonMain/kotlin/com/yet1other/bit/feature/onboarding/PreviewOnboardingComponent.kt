@@ -9,7 +9,6 @@ import com.yet1other.bit.domain.peer.Avatar
 class PreviewOnboardingComponent(
     step: OnboardingComponent.Step = OnboardingComponent.Step.Welcome,
     avatar: Avatar = Avatar.Shape(index = 19, color = 15),
-    isDefaultAvatar: Boolean = true,
 ) : OnboardingComponent {
     override val model: Value<OnboardingComponent.Model> = MutableValue(
         OnboardingComponent.Model(
@@ -20,7 +19,6 @@ class PreviewOnboardingComponent(
             nicknameError = null,
             initial = "R",
             avatar = avatar,
-            isDefaultAvatar = isDefaultAvatar,
             fingerprint = "3F2A 9C1E 77B0 D45A 0E8C 21F7 B9A3 6D0C",
             qrText = "bitmessage:fp:3f2a9c1e77b0d45a0e8c21f7b9a36d0c",
             busy = false,
@@ -34,5 +32,4 @@ class PreviewOnboardingComponent(
     override fun onBackClicked() = Unit
     override fun onNicknameChanged(text: String) = Unit
     override fun onAvatarClicked() = Unit
-    override fun onShuffleClicked() = Unit
 }

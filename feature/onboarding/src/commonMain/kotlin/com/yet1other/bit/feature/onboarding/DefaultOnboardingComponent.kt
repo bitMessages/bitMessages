@@ -62,8 +62,6 @@ internal class DefaultOnboardingComponent(
         sheetNavigation.activate(SheetConfig.AvatarPicker(start))
     }
 
-    override fun onShuffleClicked() = store.accept(OnboardingStore.Intent.ShuffleAvatar)
-
     private sealed interface SheetConfig {
         data class AvatarPicker(val start: AvatarPickerComponent.Start) : SheetConfig
     }
