@@ -13,7 +13,9 @@ import com.yet1other.bit.database.MessageForDelete
 import com.yet1other.bit.database.MessagesOfChat
 import com.yet1other.bit.database.OpenEntries
 import com.yet1other.bit.database.EventToSend
+import com.yet1other.bit.database.OutboxItems
 import com.yet1other.bit.database.OutgoingForSend
+import com.yet1other.bit.database.OwnMessage
 import com.yet1other.bit.database.ReactionsOfChat
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
@@ -30,8 +32,8 @@ object MessageStatus {
     const val READ = "READ"
 
     /**
-     * Not delivered within the Outbox period (ADR-025, 72 h): its open entries were closed. Final. Voice notes only for
-     * now; texts get it with the Outbox expiry of M4.
+     * Not delivered within the Outbox period (ADR-025, 72 h): its open entries were closed. Only
+     * [MessageDao.sendAgain] leaves it.
      */
     const val FAILED = "FAILED"
     const val RECEIVED = "RECEIVED"
@@ -78,6 +80,9 @@ class NewMedia(
 
 /** One part of this phone's own content, with the id of its Outbox event. */
 class NewPart(val index: Int, val partId: ByteArray, val data: ByteArray)
+
+/** What [MessageDao.sendAgain] left to send: the message first, then its parts in order. */
+class SentAgain(val recipient: ByteArray, val entries: List<ByteArray>)
 
 /** A part as received from [sender]. */
 class PeerPart(
@@ -261,11 +266,28 @@ interface MessageDao {
     suspend fun expirePeerMedia(receivedUpToMs: Long): Int
 
     /**
-     * Closes this phone's voice notes that are not delivered at [nowMs], their expiry (draft ADR-040 amendment 1): the
-     * open entries of the message and of its parts are EXPIRED and the note is [MessageStatus.FAILED]. Returns the
-     * entries closed; delivery must drop them.
+     * Closes this phone's texts and voice notes that are not delivered at [nowMs], their expiry (ADR-025): the open entries of
+     * the message and of its parts are EXPIRED and the message is [MessageStatus.FAILED], in one transaction. Reactions, read
+     * marks and deletes do not expire. Returns the entries closed; delivery must drop them.
      */
-    suspend fun expireOwnMedia(nowMs: Long): List<ByteArray>
+    suspend fun expireOwn(nowMs: Long): List<ByteArray>
+
+    /** Own private messages waiting or failed, oldest first, of all chats. Emits again after every write to a message. */
+    fun outboxItems(): Flow<List<OutboxItems>>
+
+    /**
+     * Send again: a [MessageStatus.FAILED] message waits anew, in one transaction, with its entries that have no ack and
+     * [expiresAtMs]. It keeps its id, sequence, time and place. A message that waits already is left as it is. [encodeMessage] and
+     * [encodePart] make a voice note's payloads again. Null: no own message of [chatId] that is waiting or failed.
+     */
+    suspend fun sendAgain(
+        chatId: Long,
+        messageId: ByteArray,
+        expiresAtMs: Long,
+        status: (recipient: ByteArray) -> String,
+        encodeMessage: (OwnMessage, MediaOf) -> ByteArray,
+        encodePart: (NewPart) -> ByteArray,
+    ): SentAgain?
 
     /** The media of [messageId], with who sent it; null for a message without media. */
     suspend fun media(messageId: ByteArray): MediaOf?
@@ -512,14 +534,48 @@ internal class DefaultMessageDao(
         mediaRows.setState(MediaState.BROKEN, messageId)
     }
 
-    override suspend fun expireOwnMedia(nowMs: Long): List<ByteArray> = withContext(dispatchers.io) {
+    override suspend fun expireOwn(nowMs: Long): List<ByteArray> = withContext(dispatchers.io) {
         database.transactionWithResult {
-            mediaRows.expiredOwnMedia(nowMs).awaitAsList().flatMap { message ->
+            val messageIds = outbox.expiredTexts(nowMs).awaitAsList() + mediaRows.expiredOwnMedia(nowMs).awaitAsList()
+            messageIds.flatMap { message ->
                 val open = mediaRows.openEntriesOf(message).awaitAsList()
                 open.forEach { outbox.markExpired(it) }
                 messages.setFailed(message)
                 open
             }
+        }
+    }
+
+    override fun outboxItems(): Flow<List<OutboxItems>> = outbox.outboxItems().asFlow().mapToList(dispatchers.io)
+
+    override suspend fun sendAgain(
+        chatId: Long,
+        messageId: ByteArray,
+        expiresAtMs: Long,
+        status: (recipient: ByteArray) -> String,
+        encodeMessage: (OwnMessage, MediaOf) -> ByteArray,
+        encodePart: (NewPart) -> ByteArray,
+    ): SentAgain? = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            val message = messages.ownMessage(messageId, chatId).awaitAsOneOrNull() ?: return@transactionWithResult null
+            val recipient = message.peer_id ?: return@transactionWithResult null
+            if (message.status == MessageStatus.DELIVERED || message.status == MessageStatus.READ) return@transactionWithResult null
+            val failed = message.status == MessageStatus.FAILED
+            val left = outbox.entriesOf(messageId).awaitAsList().filter { if (failed) it.state == EXPIRED else it.state in OPEN }
+            if (left.isEmpty()) return@transactionWithResult null
+            if (failed) {
+                for (entry in left) {
+                    val payload = when (entry.kind) {
+                        KIND_MEDIA_MESSAGE -> encodeMessage(message, mediaRows.mediaOf(messageId).awaitAsOne())
+                        KIND_MEDIA_PART -> mediaRows.partData(messageId, entry.message_id).awaitAsOne()
+                            .let { encodePart(NewPart(it.part_index.toInt(), entry.message_id, it.data_)) }
+                        else -> null
+                    }
+                    outbox.reopen(expiresAtMs, payload, entry.message_id)
+                }
+                messages.queuedAgain(status(recipient), messageId)
+            }
+            SentAgain(recipient, left.map { it.message_id })
         }
     }
 
@@ -824,5 +880,6 @@ internal class DefaultMessageDao(
 
         /** Outbox states of an entry still to send. */
         val OPEN = setOf("PENDING", "IN_FLIGHT")
+        const val EXPIRED = "EXPIRED"
     }
 }

@@ -62,6 +62,15 @@ interface Messaging {
     suspend fun chatWith(peer: PeerId): Long
 }
 
+/** The Outbox: what the user does with a message that waits or failed. */
+interface OutboxControl {
+    /**
+     * A failed own message waits again, as the same message with a new time limit; one that waits goes now, without its backoff.
+     * Committed when this returns. False: [id] is no own message of [chatId] that waits or failed; nothing changed.
+     */
+    suspend fun sendAgain(chatId: Long, id: MessageId): Boolean
+}
+
 sealed interface SendTextResult {
     data class Committed(val id: MessageId) : SendTextResult
     data object NoSuchChat : SendTextResult

@@ -271,6 +271,8 @@ class SimNode(
         return result.id
     }
 
+    suspend fun sendAgain(chat: Long, id: MessageId): Boolean = runtime.sendAgain(chat, id)
+
     /** The voice note's state here (RECEIVING, COMPLETE, BROKEN), and its content once whole. */
     suspend fun mediaState(id: MessageId): String? = daos.messages.media(id.toBytes())?.state
 

@@ -54,6 +54,9 @@ SELECT count(*) FROM media_part WHERE message_id = ?;
 partsOf:
 SELECT part_index, data FROM media_part WHERE message_id = ? ORDER BY part_index;
 
+partData:
+SELECT part_index, data FROM media_part WHERE message_id = ? AND part_id = ?;
+
 -- This phone's part events of its own message, to close their Outbox entries when the message is deleted. None for
 -- a peer's message: its part ids are the peer's and may equal an id of this phone's Outbox.
 partEventsOf:
