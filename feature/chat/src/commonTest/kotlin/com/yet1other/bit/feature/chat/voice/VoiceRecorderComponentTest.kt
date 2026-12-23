@@ -490,6 +490,28 @@ class VoiceRecorderComponentTest {
         assertTrue(outputs.isEmpty())
     }
 
+    /** The system's question takes the touch away; whatever the finger did, the first hold records nothing. */
+    @Test
+    fun the_first_hold_records_nothing_however_it_ends() {
+        microphone.permission = MicrophonePermission.NotAsked
+        microphone.answer = MicrophonePermission.Granted
+        microphone.answersAfterMs = 300
+        recorder().onHoldCancelled()
+        pass(500)
+        microphone.permission = MicrophonePermission.NotAsked
+        recorder().onLocked()
+        pass(500)
+        microphone.permission = MicrophonePermission.NotAsked
+        recorder()
+        pass(500)
+        assertEquals(listOf<Output>(Output.Cancelled, Output.Cancelled, Output.Cancelled), outputs)
+        assertEquals(0, recorder.starts)
+        assertTrue(folder.files.isEmpty())
+        recorder()
+        pass(500)
+        assertEquals(1, recorder.starts, "the next hold records")
+    }
+
     @Test
     fun a_failed_start_says_so_and_leaves_no_file() {
         recorder.startSucceeds = false
