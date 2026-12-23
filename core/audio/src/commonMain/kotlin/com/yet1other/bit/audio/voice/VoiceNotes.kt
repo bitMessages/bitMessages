@@ -30,14 +30,13 @@ class VoiceNotes(
 ) : VoiceNoteFiles {
 
     /**
-     * The note in the draft at [draft]; null when it is not a 16 kHz WAV, is empty, is too long or does not encode. A
-     * recording stops at [VoiceFormat.MAX_MS] a little late, so a draft up to [SLACK_MS] past it is cut to
-     * [VoiceFormat.MAX_MS]: a note that reached the limit is sent, not lost.
+     * The note in the draft at [draft]; null when it is not a 16 kHz WAV, is empty or does not encode. A draft longer
+     * than [VoiceFormat.MAX_MS] (a recording stops at the limit a little late, or later when the phone was busy) is cut
+     * to [VoiceFormat.MAX_MS]: a note that reached the limit is sent, never lost for its length.
      */
     override suspend fun encode(draft: String): EncodedVoice? = withContext(dispatcher) {
         val whole = runCatching { read(draft) }.getOrNull()?.let(Wav::read) ?: return@withContext null
         if (whole.sampleRate != SpeechFormat.SAMPLE_RATE || whole.samples.isEmpty()) return@withContext null
-        if (whole.durationMs > VoiceFormat.MAX_MS + SLACK_MS) return@withContext null
         val pcm = whole.cutTo(VoiceFormat.MAX_MS)
         val frames = codec.encode(pcm.samples) ?: return@withContext null
         if (frames.isEmpty() || frames.any { it.isEmpty() || it.size > MAX_FRAME_BYTES }) return@withContext null
@@ -54,15 +53,16 @@ class VoiceNotes(
     /**
      * Writes the samples of [content], or of its first whole frames, as a WAV file at [target]. False on any failure,
      * and when [content] holds more frames than a note of [durationMs] (the length its message claims, at most
-     * [VoiceFormat.MAX_MS]) has, or decodes to more samples than it lasts: 128 KB of 2 B frames from a peer would
-     * otherwise be about 22 minutes of sound in memory.
+     * [VoiceFormat.MAX_MS]) has, or decodes to more samples than it lasts, each with a margin of [FRAME_MARGIN] frames:
+     * 128 KB of 2 B frames from a peer would otherwise be about 22 minutes of sound in memory.
      */
     override suspend fun decode(content: ByteArray, target: String, durationMs: Long): Boolean =
         withContext(dispatcher) {
             val lasts = durationMs.coerceIn(0, VoiceFormat.MAX_MS)
-            val frames = frames(content, maxFrames = framesIn(lasts)) ?: return@withContext false
+            val most = framesIn(lasts) + FRAME_MARGIN
+            val frames = frames(content, maxFrames = most) ?: return@withContext false
             val samples = codec.decode(frames) ?: return@withContext false
-            if (samples.size > framesIn(lasts) * SpeechFormat.FRAME_SAMPLES) return@withContext false
+            if (samples.size > most * SpeechFormat.FRAME_SAMPLES) return@withContext false
             runCatching {
                 files.sink(Path(target)).buffered().use { it.write(Wav.of(samples, SpeechFormat.SAMPLE_RATE)) }
             }.isSuccess
@@ -79,7 +79,14 @@ class VoiceNotes(
         /** The bars of the bubble, as the MEDIA_MESSAGE carries them (1..64, each 0..255). */
         const val MAX_BARS = 64
         private const val MAX_FRAME_BYTES = 255
-        private const val SLACK_MS = 1_000L
+
+        /**
+         * Frames a note may have past its duration. Apple's Opus encoder gives one packet more than the 20 ms frames it
+         * was fed (its look-ahead: 1 s is 51 packets, 16 280 samples when decoded), and that packet carries the end of
+         * the sound, so it is kept; two leaves room for another encoder doing the same. Content past this margin is
+         * still refused before it is decoded.
+         */
+        const val FRAME_MARGIN = 2
         private const val RANGE_DB = 60.0
 
         /** Frames a note of [durationMs] is made of: one per 20 ms, the last one padded. */

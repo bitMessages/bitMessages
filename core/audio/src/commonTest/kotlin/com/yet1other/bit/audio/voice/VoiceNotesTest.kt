@@ -6,6 +6,7 @@ import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.SpeechFormat
 import com.yet1other.bit.domain.audio.VoiceFormat
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -61,10 +62,26 @@ class VoiceNotesTest {
     }
 
     @Test
-    fun aDraftMoreThanASecondPastSixtySecondsIsNotEncoded() = runTest {
-        val notes = VoiceNotes(codec, dispatcher = StandardTestDispatcher(testScheduler))
+    fun aDraftOfSixtyOneAndAHalfSecondsIsCutToSixtySeconds() = runTest {
+        assertCutToSixtySeconds(16_000 * 615 / 10)
+    }
 
-        assertNull(notes.encode(write("long.wav", Wav.of(ShortArray(16_000 * 62), 16_000))))
+    @Test
+    fun aDraftOfSixtyFiveSecondsIsCutToSixtySecondsNotRefused() = runTest {
+        assertCutToSixtySeconds(16_000 * 65)
+    }
+
+    private suspend fun TestScope.assertCutToSixtySeconds(samples: Int) {
+        val notes = VoiceNotes(codec, dispatcher = StandardTestDispatcher(testScheduler))
+        // The first minute is 1, what comes after it 2: only 1 may reach the note.
+        val draft = ShortArray(samples) { if (it < 16_000 * 60) 1 else 2 }
+
+        val note = assertNotNull(notes.encode(write("long-$samples.wav", Wav.of(draft, 16_000))))
+
+        assertEquals(VoiceFormat.MAX_MS, note.durationMs)
+        val frames = assertNotNull(VoiceNotes.frames(note.content))
+        assertEquals((VoiceFormat.MAX_MS / SpeechFormat.FRAME_MS).toInt(), frames.size)
+        assertTrue(frames.all { it[0].toInt() == 1 }, "nothing past the minute")
     }
 
     @Test
@@ -124,6 +141,41 @@ class VoiceNotesTest {
     }
 
     @Test
+    fun aNoteWhoseEncoderGaveOneFrameMoreDecodesWholeWithItsTail() = runTest {
+        val notes = VoiceNotes(codec, dispatcher = StandardTestDispatcher(testScheduler))
+        codec.extraFrames = 1 // Apple's encoder: 51 packets for one second
+        val tail: Short = 777
+        codec.lastFrameSample = tail
+        val note = assertNotNull(notes.encode(write("draft.wav", Wav.of(ShortArray(16_000) { 100 }, 16_000))))
+        val target = Path(folder, "apple.wav").toString()
+
+        assertEquals(51, assertNotNull(VoiceNotes.frames(note.content)).size)
+        assertEquals(1_000L, note.durationMs, "the note still lasts what was recorded")
+        assertTrue(notes.decode(note.content, target, durationMs = 1_000))
+        val samples = assertNotNull(Wav.read(read(target))).samples
+        assertEquals(51 * SpeechFormat.FRAME_SAMPLES, samples.size)
+        assertEquals(tail, samples.last(), "the extra frame is the end of the sound and plays")
+    }
+
+    @Test
+    fun aSixtySecondNoteWithTheExtraFrameDecodesAndTwoFramesPastTheMarginDoNot() = runTest {
+        val notes = VoiceNotes(codec, dispatcher = StandardTestDispatcher(testScheduler))
+        val draft = write("minute.wav", Wav.of(ShortArray(16_000 * 60), 16_000))
+        val target = Path(folder, "minute-out.wav").toString()
+
+        codec.extraFrames = 1
+        val apple = assertNotNull(notes.encode(draft))
+        assertEquals(3_001, assertNotNull(VoiceNotes.frames(apple.content, maxFrames = 4_000)).size)
+        assertTrue(notes.decode(apple.content, target, durationMs = apple.durationMs))
+
+        codec.extraFrames = VoiceNotes.FRAME_MARGIN + 1
+        val flood = assertNotNull(notes.encode(draft))
+        val decodedBefore = codec.decoded
+        assertFalse(notes.decode(flood.content, target, durationMs = flood.durationMs))
+        assertEquals(decodedBefore, codec.decoded, "refused before it reached the decoder")
+    }
+
+    @Test
     fun theFirstPartsAloneDecodeToTheStartOfTheNote() = runTest {
         val notes = VoiceNotes(codec, dispatcher = StandardTestDispatcher(testScheduler))
         val note = assertNotNull(notes.encode(write("draft.wav", Wav.of(ShortArray(16_000), 16_000))))
@@ -174,11 +226,15 @@ class VoiceNotesTest {
     private class FakeCodec : SpeechCodec {
         var fails = false
 
+        /** Packets past the 20 ms frames, as an encoder with look-ahead gives; they hold [lastFrameSample]. */
+        var extraFrames = 0
+        var lastFrameSample: Short = 0
+
         override suspend fun encode(pcm: ShortArray): List<ByteArray>? {
             if (fails) return null
             val count = (pcm.size + SpeechFormat.FRAME_SAMPLES - 1) / SpeechFormat.FRAME_SAMPLES
-            return List(count) { frame ->
-                val sample = pcm[frame * SpeechFormat.FRAME_SAMPLES].toInt()
+            return List(count + extraFrames) { frame ->
+                val sample = if (frame < count) pcm[frame * SpeechFormat.FRAME_SAMPLES].toInt() else lastFrameSample.toInt()
                 ByteArray(30).also { it[0] = sample.toByte(); it[1] = (sample shr 8).toByte() }
             }
         }
