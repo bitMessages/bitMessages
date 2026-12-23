@@ -30,11 +30,16 @@ class VoiceNotes(
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
 
-    /** The note in the draft at [path]; null when it is not a 16 kHz WAV, is empty, is too long or does not encode. */
+    /**
+     * The note in the draft at [path]; null when it is not a 16 kHz WAV, is empty, is too long or does not encode. A
+     * recording stops at [VoiceFormat.MAX_MS] a little late, so a draft up to [SLACK_MS] past it is cut to
+     * [VoiceFormat.MAX_MS]: a note that reached the limit is sent, not lost.
+     */
     suspend fun encode(path: String): EncodedVoice? = withContext(dispatcher) {
-        val pcm = runCatching { read(path) }.getOrNull()?.let(Wav::read) ?: return@withContext null
-        if (pcm.sampleRate != SpeechFormat.SAMPLE_RATE || pcm.samples.isEmpty()) return@withContext null
-        if (pcm.durationMs > VoiceFormat.MAX_MS + SLACK_MS) return@withContext null
+        val whole = runCatching { read(path) }.getOrNull()?.let(Wav::read) ?: return@withContext null
+        if (whole.sampleRate != SpeechFormat.SAMPLE_RATE || whole.samples.isEmpty()) return@withContext null
+        if (whole.durationMs > VoiceFormat.MAX_MS + SLACK_MS) return@withContext null
+        val pcm = whole.cutTo(VoiceFormat.MAX_MS)
         val frames = codec.encode(pcm.samples) ?: return@withContext null
         if (frames.isEmpty() || frames.any { it.isEmpty() || it.size > MAX_FRAME_BYTES }) return@withContext null
         val content = ByteArray(frames.sumOf { it.size + 1 })
@@ -54,6 +59,11 @@ class VoiceNotes(
         runCatching {
             files.sink(Path(target)).buffered().use { it.write(Wav.of(samples, SpeechFormat.SAMPLE_RATE)) }
         }.isSuccess
+    }
+
+    private fun Pcm.cutTo(ms: Long): Pcm {
+        val max = (ms * sampleRate / 1_000).toInt()
+        return if (samples.size <= max) this else Pcm(samples.copyOf(max), sampleRate)
     }
 
     private fun read(path: String): ByteArray = files.source(Path(path)).buffered().use { it.readByteArray() }

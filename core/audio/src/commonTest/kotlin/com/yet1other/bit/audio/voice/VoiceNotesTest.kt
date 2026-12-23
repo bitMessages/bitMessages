@@ -4,6 +4,7 @@ import com.yet1other.bit.audio.wav.Pcm
 import com.yet1other.bit.audio.wav.Wav
 import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.SpeechFormat
+import com.yet1other.bit.domain.audio.VoiceFormat
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
@@ -60,10 +61,20 @@ class VoiceNotesTest {
     }
 
     @Test
-    fun aDraftLongerThanSixtySecondsIsNotEncoded() = runTest {
+    fun aDraftMoreThanASecondPastSixtySecondsIsNotEncoded() = runTest {
         val notes = VoiceNotes(codec, dispatcher = StandardTestDispatcher(testScheduler))
 
         assertNull(notes.encode(write("long.wav", Wav.of(ShortArray(16_000 * 62), 16_000))))
+    }
+
+    @Test
+    fun aDraftThatStoppedJustPastSixtySecondsIsCutToSixtySeconds() = runTest {
+        val notes = VoiceNotes(codec, dispatcher = StandardTestDispatcher(testScheduler))
+
+        val note = assertNotNull(notes.encode(write("limit.wav", Wav.of(ShortArray(16_000 * 604 / 10), 16_000))))
+
+        assertEquals(VoiceFormat.MAX_MS, note.durationMs)
+        assertEquals((VoiceFormat.MAX_MS / SpeechFormat.FRAME_MS).toInt() * 31, note.content.size, "3 000 frames of 30 B")
     }
 
     @Test
