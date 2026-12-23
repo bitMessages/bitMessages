@@ -144,8 +144,10 @@ closed PR 40.
    near would stay for good, now with a name and an avatar. 30 days after `last_seen` the peer goes together with the chat, when
    the user never touched that chat: `chat.touched` (schema 11, `10.sqm`) is set for good when the user opens it, with any message
    in or out, and by pin, archive and mute. Chats from before that schema count as touched when they hold or held a message or are
-   pinned, archived or muted. The others are taken as untouched, and their 30 days begin with the date of the update;
-   `last_seen` itself is not changed.
+   pinned, archived or muted. The others are taken as untouched, and their 30 days begin with the update;
+   `last_seen` itself is not changed. No date is stored for that, because a phone with a wrong clock would delete too early: the
+   sweep counts the days on which the app ran, and deletes nobody, new strangers included, before that wait is over. So after
+   the update it can take longer than 30 days, never shorter.
    A peer that is near stays. So does one whose key the user has verified, and a contact (both come with M5), also without a
    message; and a blocked one, or the block would end. A handshake is not "verified" here. Who comes back later is new.
 
