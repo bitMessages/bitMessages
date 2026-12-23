@@ -53,7 +53,6 @@
     <string name="ob_refused_android">The app cannot work without Nearby devices. Allow it for this app in Settings.</string>
     <string name="ob_refused_ios">The app cannot work without Bluetooth. Allow Bluetooth for this app in Settings.</string>
     <string name="ob_identity_title">Create your identity</string>
-    <string name="ob_identity_color">Your color comes from your identity key.</string>
     <string name="ob_nickname">Nickname</string>
     <string name="ob_nickname_help">People nearby see this name. It does not need to be unique.</string>
     <string name="ob_nickname_error">Enter a nickname</string>

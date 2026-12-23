@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,12 +20,16 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -33,20 +38,21 @@ import androidx.compose.ui.unit.dp
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.avatar_shuffle
 import com.yet1other.bit.resources.fingerprint
-import com.yet1other.bit.resources.ic_add
 import com.yet1other.bit.resources.ic_bluetooth
+import com.yet1other.bit.resources.ic_edit
 import com.yet1other.bit.resources.ic_info
 import com.yet1other.bit.resources.ic_notifications
 import com.yet1other.bit.resources.ic_outbox
 import com.yet1other.bit.resources.ic_route
+import com.yet1other.bit.resources.ic_shuffle
 import com.yet1other.bit.resources.ob_how_android
 import com.yet1other.bit.resources.ob_how_body
 import com.yet1other.bit.resources.ob_how_hops
 import com.yet1other.bit.resources.ob_how_ios
 import com.yet1other.bit.resources.ob_how_outbox
 import com.yet1other.bit.resources.ob_how_title
-import com.yet1other.bit.resources.ob_identity_color
 import com.yet1other.bit.resources.ob_identity_title
 import com.yet1other.bit.resources.ob_nickname
 import com.yet1other.bit.resources.ob_nickname_help
@@ -62,17 +68,20 @@ import com.yet1other.bit.resources.ob_perm_title
 import com.yet1other.bit.resources.ob_qr_body
 import com.yet1other.bit.resources.ob_qr_label
 import com.yet1other.bit.resources.ob_qr_title
-import com.yet1other.bit.resources.onboarding_add_photo
-import com.yet1other.bit.resources.onboarding_avatar_label
+import com.yet1other.bit.resources.onboarding_avatar_change
+import com.yet1other.bit.resources.onboarding_avatar_chosen_note
+import com.yet1other.bit.resources.onboarding_avatar_default_label
+import com.yet1other.bit.resources.onboarding_avatar_default_note
 import com.yet1other.bit.resources.onboarding_fingerprint_label
 import com.yet1other.bit.resources.onboarding_perm_note_android
 import com.yet1other.bit.resources.settings_notifications
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.FingerprintBlock
-import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.PeerAvatar
 import com.yet1other.bit.ui.common.QrTile
 import com.yet1other.bit.ui.common.isApplePlatform
 import com.yet1other.bit.ui.common.nicknameErrorText
+import com.yet1other.bit.ui.screens.avatar.avatarLabel
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -198,51 +207,11 @@ private fun PermissionItem(icon: DrawableResource, name: String, need: String, w
     }
 }
 
-/**
- * Create your identity: the 72 dp avatar in the identity colour with "Your color comes from your identity key." and
- * Add photo (only when the Model allows it), the nickname field, and the "no recovery" card.
- */
+/** Create your identity: the avatar with Change and Shuffle, the nickname field, and the "no recovery" card. */
 @Composable
 internal fun IdentityStep(model: OnboardingComponent.Model, component: OnboardingComponent) {
-    val avatarLabel = stringResource(Res.string.onboarding_avatar_label)
     OnboardingTitle(Res.string.ob_identity_title)
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        // Outer to the avatar's own clearAndSetSemantics, so the label stays; the colour line below says the same.
-        IdentityAvatar(
-            initial = model.initial,
-            colorIndex = model.colorIndex,
-            size = AvatarSize.ExtraLarge,
-            modifier = Modifier.semantics { contentDescription = avatarLabel },
-        )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.Start,
-        ) {
-            Text(
-                text = stringResource(Res.string.ob_identity_color),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.clearAndSetSemantics { },
-            )
-            if (model.canAddPhoto) {
-                OutlinedButton(
-                    onClick = component::onAddPhotoClicked,
-                    shapes = onboardingButtonShapes(ButtonDefaults.MinHeight),
-                    enabled = !model.busy,
-                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight, hasStartIcon = true),
-                ) {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_add),
-                        contentDescription = null,
-                        modifier = Modifier.size(ButtonDefaults.SmallIconSize),
-                    )
-                    Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(ButtonDefaults.MinHeight)))
-                    Text(stringResource(Res.string.onboarding_add_photo))
-                }
-            }
-        }
-    }
+    AvatarRow(model, component)
     TextField(
         value = model.nickname,
         onValueChange = component::onNicknameChanged,
@@ -271,6 +240,66 @@ internal fun IdentityStep(model: OnboardingComponent.Model, component: Onboardin
             )
         }
     }
+}
+
+/** The 72 dp avatar, made from the key until the person picks one, with where to change it, Change and Shuffle. */
+@Composable
+private fun AvatarRow(model: OnboardingComponent.Model, component: OnboardingComponent) {
+    val default = model.isDefaultAvatar
+    val label = model.avatar?.takeIf { !default }?.let { avatarLabel(it, model.initial) }
+        ?: stringResource(Res.string.onboarding_avatar_default_label)
+    val enabled = !model.busy && model.avatar != null
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(AvatarSize.ExtraLarge).semantics {
+                contentDescription = label
+                // Shuffle changes only the picture: say which one came.
+                liveRegion = LiveRegionMode.Polite
+            },
+        ) {
+            // Empty for the moment in which the keys are made.
+            model.avatar?.let { PeerAvatar(it, model.initial, AvatarSize.ExtraLarge) }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AvatarNote(default)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = component::onAvatarClicked,
+                    shapes = onboardingButtonShapes(ButtonDefaults.MinHeight),
+                    enabled = enabled,
+                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight, hasStartIcon = true),
+                ) { AvatarButtonContent(Res.drawable.ic_edit, Res.string.onboarding_avatar_change) }
+                TextButton(
+                    onClick = component::onShuffleClicked,
+                    shapes = onboardingButtonShapes(ButtonDefaults.MinHeight),
+                    enabled = enabled,
+                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight, hasStartIcon = true),
+                ) { AvatarButtonContent(Res.drawable.ic_shuffle, Res.string.avatar_shuffle) }
+            }
+        }
+    }
+}
+
+/** Takes the room of the longer text of the two, so Shuffle stays under the finger after the first tap. */
+@Composable
+private fun AvatarNote(default: Boolean) {
+    Box(contentAlignment = Alignment.CenterStart) {
+        listOf(true to Res.string.onboarding_avatar_default_note, false to Res.string.onboarding_avatar_chosen_note).forEach { (forDefault, text) ->
+            Text(
+                text = stringResource(text),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = if (forDefault == default) Modifier else Modifier.alpha(0f).clearAndSetSemantics { },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AvatarButtonContent(icon: DrawableResource, text: StringResource) {
+    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
+    Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(ButtonDefaults.MinHeight)))
+    Text(stringResource(text))
 }
 
 /** Your QR code: title, body, the QR tile and the fingerprint (title-medium mono; spelled for screen readers). */

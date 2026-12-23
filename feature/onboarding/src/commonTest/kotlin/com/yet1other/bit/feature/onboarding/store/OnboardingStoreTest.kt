@@ -11,6 +11,7 @@ import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.feature.avatar.AvatarShuffler
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 import com.yet1other.bit.feature.onboarding.mapper.toModel
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -33,7 +36,8 @@ class OnboardingStoreTest {
     private var answer = BluetoothPermission.Granted
     private var settingsOpened = 0
     private var prepared = 0
-    private val finished = mutableListOf<String>()
+    private val finished = mutableListOf<Pair<String, Avatar?>>()
+    private val fromKey = Avatar.Shape(index = 3, color = 9)
 
     private val bluetooth = object : BluetoothAccess {
         override val permission = this@OnboardingStoreTest.permission
@@ -60,14 +64,18 @@ class OnboardingStoreTest {
         override val state = MutableStateFlow<IdentityState>(IdentityState.NeedsOnboarding)
         override suspend fun prepare(): IdentityKeysView {
             prepared++
-            return IdentityKeysView("3F2A 9C1E", colorIndex = 5, qrText = "qr", Avatar.Shape(0, 0))
+            return IdentityKeysView("3F2A 9C1E", colorIndex = 5, qrText = "qr", defaultAvatar = fromKey)
         }
-        override suspend fun finish(nickname: String, avatar: Avatar?) = finished.add(nickname)
+        override suspend fun finish(nickname: String, avatar: Avatar?) = finished.add(nickname to avatar)
         override suspend fun rename(nickname: String) = true
         override suspend fun setAvatar(avatar: Avatar) = true
     }
 
-    private fun store() = OnboardingStoreFactory(DefaultStoreFactory(), identity, bluetooth, notifications).create()
+    private val shuffler = AvatarShuffler { size -> ByteArray(size) }
+
+    private fun store() = OnboardingStoreFactory(DefaultStoreFactory(), identity, bluetooth, notifications, shuffler).create()
+
+    private fun atIdentity() = store().also { store -> repeat(3) { store.accept(OnboardingStore.Intent.Primary) } }
 
     @BeforeTest
     fun setUp() {
@@ -82,7 +90,7 @@ class OnboardingStoreTest {
     }
 
     @Test
-    fun theStepsLeadToTheIdentityWithTheKeyColourAndStart() {
+    fun theStepsLeadToTheIdentityWithTheKeyAvatarAndStart() {
         val store = store()
         assertEquals(Step.Welcome, store.state.step)
         store.accept(OnboardingStore.Intent.Primary)
@@ -92,7 +100,7 @@ class OnboardingStoreTest {
 
         store.accept(OnboardingStore.Intent.Primary)
         assertEquals(Step.Identity, store.state.step)
-        assertEquals(5, store.state.toModel().colorIndex)
+        assertEquals(fromKey, store.state.toModel().avatar)
         assertEquals(1, prepared)
 
         store.accept(OnboardingStore.Intent.Secondary)
@@ -104,7 +112,44 @@ class OnboardingStoreTest {
         store.accept(OnboardingStore.Intent.ChangeNickname("  Ruslan "))
         assertEquals("R", store.state.toModel().initial)
         store.accept(OnboardingStore.Intent.Primary)
-        assertEquals(listOf("  Ruslan "), finished)
+        assertEquals(listOf<Pair<String, Avatar?>>("  Ruslan " to null), finished, "nothing chosen, so nothing is stored")
+    }
+
+    @Test
+    fun theChosenAvatarIsFinishedWithTheNickname() {
+        val store = atIdentity()
+        assertTrue(store.state.toModel().isDefaultAvatar)
+
+        store.accept(OnboardingStore.Intent.ChooseAvatar(Avatar.Emoji(index = 5, color = 27)))
+        assertEquals(Avatar.Emoji(index = 5, color = 27), store.state.toModel().avatar)
+        assertFalse(store.state.toModel().isDefaultAvatar)
+
+        store.accept(OnboardingStore.Intent.ChangeNickname("Ruslan"))
+        store.accept(OnboardingStore.Intent.Primary)
+        assertEquals(listOf<Pair<String, Avatar?>>("Ruslan" to Avatar.Emoji(index = 5, color = 27)), finished)
+    }
+
+    @Test
+    fun backToTheDefaultIsNothingChosen() {
+        val store = atIdentity()
+        store.accept(OnboardingStore.Intent.ChooseAvatar(Avatar.Letter(2)))
+        store.accept(OnboardingStore.Intent.ChooseAvatar(fromKey))
+
+        assertNull(store.state.avatar)
+        assertTrue(store.state.toModel().isDefaultAvatar)
+    }
+
+    @Test
+    fun eachShuffleChangesTheAvatar() {
+        val store = atIdentity()
+
+        store.accept(OnboardingStore.Intent.ShuffleAvatar)
+        val first = store.state.toModel().avatar
+        assertNotEquals<Avatar?>(fromKey, first)
+
+        store.accept(OnboardingStore.Intent.ShuffleAvatar)
+        assertNotEquals(first, store.state.toModel().avatar)
+        assertEquals(1, prepared)
     }
 
     @Test

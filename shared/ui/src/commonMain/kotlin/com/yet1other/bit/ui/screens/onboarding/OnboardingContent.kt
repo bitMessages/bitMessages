@@ -43,6 +43,7 @@ import com.yet1other.bit.resources.ob_welcome_title
 import com.yet1other.bit.resources.onboarding_location_body
 import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.isApplePlatform
+import com.yet1other.bit.ui.screens.avatar.AvatarPickerSheet
 import com.yet1other.bit.ui.screens.onboarding.component.HowItWorksStep
 import com.yet1other.bit.ui.screens.onboarding.component.IdentityStep
 import com.yet1other.bit.ui.screens.onboarding.component.MyQrCodeStep
@@ -114,6 +115,12 @@ fun OnboardingContent(component: OnboardingComponent, modifier: Modifier = Modif
             }
             OnboardingButtons(model, component)
         }
+    }
+
+    val sheet by component.sheetSlot.subscribeAsState()
+    when (val instance = sheet.child?.instance) {
+        is OnboardingComponent.Sheet.AvatarPicker -> AvatarPickerSheet(instance.component)
+        null -> Unit
     }
 }
 
