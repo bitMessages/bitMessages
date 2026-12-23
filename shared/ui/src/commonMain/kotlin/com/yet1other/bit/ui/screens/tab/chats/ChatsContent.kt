@@ -1171,3 +1171,9 @@ private fun HomeMutedArchivePreview() {
 private fun HomeArchivedDarkPreview() {
     AppTheme(darkTheme = true) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.Archived)) }
 }
+
+@Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
+@Composable
+private fun HomeEmptySmallLargeTextPreview() {
+    AppTheme(darkTheme = false) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.Empty)) }
+}

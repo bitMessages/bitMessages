@@ -431,3 +431,9 @@ private fun PeopleEmptyPreview() {
 private fun PeopleEmptyDarkPreview() {
     AppTheme(darkTheme = true) { PeopleContent(PreviewPeopleComponent(PreviewPeopleComponent.State.Empty)) }
 }
+
+@Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
+@Composable
+private fun PeopleEmptySmallLargeTextPreview() {
+    AppTheme(darkTheme = false) { PeopleContent(PreviewPeopleComponent(PreviewPeopleComponent.State.Empty)) }
+}

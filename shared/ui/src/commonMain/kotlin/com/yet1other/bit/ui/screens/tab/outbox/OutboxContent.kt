@@ -473,3 +473,9 @@ private fun OutboxTodayPreview() {
 private fun OutboxTodayDarkPreview() {
     AppTheme(darkTheme = true) { OutboxContent(PreviewOutboxComponent(PreviewOutboxComponent.State.Today)) }
 }
+
+@Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
+@Composable
+private fun OutboxEmptySmallLargeTextPreview() {
+    AppTheme(darkTheme = false) { OutboxContent(PreviewOutboxComponent(PreviewOutboxComponent.State.Empty)) }
+}
