@@ -70,7 +70,7 @@ sealed interface ChatKind {
                 canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = true, canAttach = true, showsTyping = false,
                 canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
-                canPin = false, canMute = false, canArchive = false, canDelete = false,
+                canPin = false, canMute = false, canArchive = false, canDelete = false, sendsVoice = false,
             )
             // What ADR-046 does not name stays off here (ADR-044 §12). Reactions, selection, forward and search come with W5.
             Live -> ChatCapabilities(
@@ -78,7 +78,7 @@ sealed interface ChatKind {
                 canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = LiveText.MAX_BYTES,
                 acceptsForwards = false, canAttach = false, showsTyping = false,
                 canSelect = false, canForward = false, canSearch = false, canDeleteMessages = false,
-                canPin = false, canMute = false, canArchive = false, canDelete = false,
+                canPin = false, canMute = false, canArchive = false, canDelete = false, sendsVoice = false,
             )
             // Only its row on Chats is there; the group chat (C4) sets the rest when it comes.
             Group -> ChatCapabilities(
@@ -86,7 +86,7 @@ sealed interface ChatKind {
                 canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = false, canAttach = false, showsTyping = false,
                 canSelect = false, canForward = false, canSearch = false, canDeleteMessages = false,
-                canPin = true, canMute = true, canArchive = true, canDelete = true,
+                canPin = true, canMute = true, canArchive = true, canDelete = true, sendsVoice = false,
             )
         }
 
@@ -144,7 +144,7 @@ data class ChatCapabilities(
     val canArchive: Boolean,
     val canDelete: Boolean,
     /** Voice notes are recorded and sent here (draft ADR-040 amendment 1): a private chat only. */
-    val sendsVoice: Boolean = false,
+    val sendsVoice: Boolean,
 ) {
     val canReact: Boolean
         get() = reactionsPerPerson > 0
