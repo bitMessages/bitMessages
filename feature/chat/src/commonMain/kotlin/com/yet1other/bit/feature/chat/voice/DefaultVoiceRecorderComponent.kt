@@ -101,6 +101,15 @@ internal class DefaultVoiceRecorderComponent(
         }
     }
 
+    override fun onHoldCancelled() {
+        if (waitingToStart()) endedBeforeStart = true
+        if (recording == null || joining != null) return
+        when (state.value.phase) {
+            Phase.Holding, Phase.Recording, Phase.SlideToCancel -> discard()
+            Phase.Locked, Phase.Review -> Unit
+        }
+    }
+
     override fun onCancelArmed(armed: Boolean) {
         val phase = state.value.phase
         if (phase == Phase.Recording && armed) render(Phase.SlideToCancel)

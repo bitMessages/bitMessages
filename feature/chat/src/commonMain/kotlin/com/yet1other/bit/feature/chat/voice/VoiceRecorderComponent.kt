@@ -20,6 +20,12 @@ interface VoiceRecorderComponent {
     /** The finger is up: sends while [Phase.Recording]; cancels while [Phase.SlideToCancel]. */
     fun onReleased()
 
+    /**
+     * The system took the touch away before the finger was up (a system gesture, a call, another view taking the
+     * touch): nothing is sent; a recording that was not locked is thrown away.
+     */
+    fun onHoldCancelled()
+
     /** The finger crossed 120 dp to the left ([armed]) or came back. */
     fun onCancelArmed(armed: Boolean)
 

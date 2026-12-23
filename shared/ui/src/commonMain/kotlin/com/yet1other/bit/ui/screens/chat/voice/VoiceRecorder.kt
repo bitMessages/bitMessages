@@ -118,7 +118,8 @@ internal fun Modifier.voiceHoldStart(state: VoiceHoldState, onPress: () -> Unit)
 
 /**
  * On the bottom area: follows the finger [VoiceHoldState] marked. 120 dp toward the start arms cancel
- * (a tick; coming back disarms), 80 dp up locks (a tick, then hands free), lifting the finger releases.
+ * (a tick; coming back disarms), 80 dp up locks (a tick, then hands free), lifting the finger releases. A touch the
+ * system cancels (it arrives as an up already consumed) cancels the hold, and so does the gesture ending some other way.
  * [recorder] must read the slot directly (Decompose `Value.value`), so a quick tap still reaches it.
  */
 internal fun Modifier.voiceHoldTracking(
@@ -136,11 +137,13 @@ internal fun Modifier.voiceHoldTracking(
         while (true) {
             val event = awaitPointerEvent()
             val change = event.changes.firstOrNull { it.id == down.id } ?: break
-            change.consume()
             if (!change.pressed) {
-                recorder()?.onReleased()
+                // An up that comes consumed is the system cancelling the touch, not the finger: never a send.
+                if (change.isConsumed) recorder()?.onHoldCancelled() else recorder()?.onReleased()
+                change.consume()
                 break
             }
+            change.consume()
             val dx = (change.position.x - down.position.x).let { if (rtl) -it else it }
             val dy = change.position.y - down.position.y
             state.dragX = dx.coerceAtMost(0f)
