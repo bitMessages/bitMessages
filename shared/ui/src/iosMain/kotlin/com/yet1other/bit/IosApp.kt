@@ -5,6 +5,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
 import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.PredictiveBackGestureOverlay
 import com.arkivanov.essenty.lifecycle.ApplicationLifecycle
+import com.yet1other.bit.background.IosBackgroundTime
+import com.yet1other.bit.background.deliverInBackground
 import com.yet1other.bit.notifications.NativeMessageNotifications
 import com.yet1other.bit.notifications.notifyAboutMessages
 import com.yet1other.bit.permissions.nativeBluetoothAccess
@@ -38,6 +40,7 @@ class IosApp {
             graph.notifyAboutMessages(messageNotifications, locked = flowOf(false)) {
                 getString(Res.string.notification_new_message)
             }
+            graph.deliverInBackground(lifecycle, IosBackgroundTime())
         },
     )
 
