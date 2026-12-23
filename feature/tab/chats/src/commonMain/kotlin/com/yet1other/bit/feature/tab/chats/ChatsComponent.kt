@@ -21,6 +21,9 @@ import kotlinx.datetime.LocalDate
  * private chats, search, the network chip, the Live area row, and pin, mute and archive with the Archived page;
  * Delete chat, groups (M6) and the FAB items (New chat M3, New group M6, Scan QR code M5) come later.
  * [PreviewChatsComponent] draws every state of the design.
+ *
+ * A long press on the title starts the emergency wipe's countdown (ADR-039, amendment of 2026-12-22), which
+ * [wipeCountdown] shows in a snackbar. The countdown itself runs in `WipeService`.
  */
 interface ChatsComponent : BackHandlerOwner {
     val model: Value<Model>
@@ -28,6 +31,8 @@ interface ChatsComponent : BackHandlerOwner {
     val sheetSlot: Value<ChildSlot<*, Sheet>>
 
     val pageSlot: Value<ChildSlot<*, Page>>
+
+    val wipeCountdown: Value<WipeCountdown>
 
     fun onSearchChanged(query: String)
 
@@ -64,6 +69,15 @@ interface ChatsComponent : BackHandlerOwner {
 
     /** Scrim tap or swipe down on the sheet. */
     fun onSheetDismissed()
+
+    /** The title was pressed for half a second: the countdown to the wipe starts. The finger may lift. */
+    fun onTitleLongPressed()
+
+    /** Cancel on the countdown's snackbar, or a swipe on it: nothing is erased. */
+    fun onWipeCancelled()
+
+    /** "Nothing erased" was read or swiped away. */
+    fun onWipeNoticeDismissed()
 
     data class Model(
         val query: String,
@@ -194,6 +208,20 @@ interface ChatsComponent : BackHandlerOwner {
 
         /** "You left the area. 2 groups are out of range." Shown once. */
         data class LeftArea(val groups: Int) : Snackbar
+    }
+
+    sealed interface WipeCountdown {
+        data object Hidden : WipeCountdown
+
+        /**
+         * "Erasing all data in 4 s" with Cancel; the count started at [seconds]. [keepsSaved]: "Also erase Saved
+         * messages" is off in Settings, so the wipe tries to keep them (ADR-052) and the text must not say that
+         * everything goes.
+         */
+        data class Running(val secondsLeft: Int, val seconds: Int, val keepsSaved: Boolean) : WipeCountdown
+
+        /** "Nothing erased". [leftScreen]: not the user's Cancel, the list left the screen (a dark screen, another app). */
+        data class Stopped(val leftScreen: Boolean) : WipeCountdown
     }
 
     sealed interface Sheet {

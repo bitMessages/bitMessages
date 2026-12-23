@@ -54,6 +54,9 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
 
         /** The Archived page over the list. */
         Archived,
+
+        /** The countdown to the wipe, 4 seconds left. */
+        WipeCountdown,
     }
 
     /** Every row, found or not: a search works on these. */
@@ -102,6 +105,29 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
         if (state == State.Archived) archivePage() else ChildSlot<Any, Page>(),
     )
     override val pageSlot: Value<ChildSlot<*, Page>> = mutablePageSlot
+
+    /** For tests: they play the countdown, as `WipeService` does in the app. */
+    val countdown = MutableValue<ChatsComponent.WipeCountdown>(
+        if (state == State.WipeCountdown) {
+            ChatsComponent.WipeCountdown.Running(secondsLeft = 4, seconds = 5, keepsSaved = false)
+        } else {
+            ChatsComponent.WipeCountdown.Hidden
+        },
+    )
+    override val wipeCountdown: Value<ChatsComponent.WipeCountdown> = countdown
+
+    override fun onTitleLongPressed() {
+        countdown.value = ChatsComponent.WipeCountdown.Running(secondsLeft = 5, seconds = 5, keepsSaved = false)
+    }
+
+    override fun onWipeCancelled() {
+        if (countdown.value !is ChatsComponent.WipeCountdown.Running) return
+        countdown.value = ChatsComponent.WipeCountdown.Stopped(leftScreen = false)
+    }
+
+    override fun onWipeNoticeDismissed() {
+        countdown.value = ChatsComponent.WipeCountdown.Hidden
+    }
 
     override fun onSearchChanged(query: String) = refresh(query)
 

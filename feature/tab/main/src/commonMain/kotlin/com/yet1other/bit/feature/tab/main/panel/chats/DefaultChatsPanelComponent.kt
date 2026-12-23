@@ -62,6 +62,12 @@ internal class DefaultChatsPanelComponent(
             },
         )
 
+    init {
+        // An open search takes the title away and its keyboard covers the countdown to the wipe that the title started:
+        // one that nobody sees must not run (ADR-039).
+        this.search.model.subscribe { if (it.active) panels.value.main.instance.onWipeCancelled() }
+    }
+
     private fun onChatsOutput(output: ChatsComponent.Output) {
         when (output) {
             is ChatsComponent.Output.OpenChat -> openChat(output.id)

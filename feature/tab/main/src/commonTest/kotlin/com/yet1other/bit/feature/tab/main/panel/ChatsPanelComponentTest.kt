@@ -29,6 +29,7 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -308,6 +309,19 @@ class ChatsPanelComponentTest {
         dual.openChat(ChatId(6))
         assertEquals(ChatId(6), dual.chat())
         assertTrue(dual.search.model.value.active)
+    }
+
+    /** The keyboard of the search would cover the countdown and its Cancel. */
+    @Test
+    fun anOpenedSearchStopsTheCountdownToTheWipe() {
+        val panel = panel()
+        val list = panel.panels.value.main.instance
+        list.onTitleLongPressed()
+        assertIs<ChatsComponent.WipeCountdown.Running>(list.wipeCountdown.value)
+
+        panel.search.onOpen()
+
+        assertEquals(ChatsComponent.WipeCountdown.Stopped(leftScreen = false), list.wipeCountdown.value)
     }
 
     /** The saved form of that version: its serial names and fields, and Decompose's own wrapper. */
