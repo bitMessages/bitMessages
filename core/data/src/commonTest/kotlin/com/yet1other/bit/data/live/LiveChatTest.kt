@@ -594,8 +594,11 @@ class LiveChatTest {
         chats.markOpened(tapped)
         chats.markOpened(live) // no such mark there, and no harm
 
-        now += PeerRetention.KEEP_MS
-        scope.advanceTimeBy(LiveRetention.SWEEP_EVERY_MS + 1)
+        repeat(PeerRetention.KEEP_MS.floorDiv(LiveRetention.SWEEP_EVERY_MS).toInt()) {
+            now += LiveRetention.SWEEP_EVERY_MS
+            scope.advanceTimeBy(LiveRetention.SWEEP_EVERY_MS)
+            scope.runCurrent()
+        }
         assertEquals(setOf(stranger, tapped), chats.chats().first().map { it.id }.toSet(), "exactly 30 days")
         now++
         scope.advanceTimeBy(LiveRetention.SWEEP_EVERY_MS)

@@ -91,28 +91,102 @@ class PeerRetentionTest {
         assertEquals(1, sweep.sweep(400 * day + day / 4))
     }
 
-    /** Else one wrong hour of the clock ends 30 days for everybody. */
+    private suspend fun DatabaseDaos.waitLeft() = settings.value(PeerRetention.WAIT_KEY).first()
+
+    /** Sweeps every 6 h for [days], the first one 6 h after [startMs]. */
+    private suspend fun PeerRetention.every6h(startMs: Long, days: Int) {
+        for (n in 1..days * 4) sweep(startMs + n * day / 4)
+    }
+
+    /**
+     * ADR-055 §7.6: a jump makes every last_seen from before it worthless, so the wait of the update starts again. Skipping one
+     * sweep only moved the deletion to the next one.
+     */
     @Test
-    fun aClockThatJumpsDeletesNobody() = runTest {
+    fun aClockSetAheadThatStaysThereDeletesNobodyForThirtyDays() = runTest {
         val daos = daos()
         val sweep = PeerRetention(daos.peers, messaging, daos.settings)
         sweep.sweep(400 * day)
         for (n in 1L..3L) daos.chats.ensurePrivateChat(n.toBytes(), nowMs = 400 * day)
-        daos.chats.ensurePrivateChat(4L.toBytes(), nowMs = 0) // met while the clock said 1970
+        val ahead = 431 * day
 
-        assertEquals(0, sweep.sweep(431 * day), "31 days ahead")
-        assertEquals(0, sweep.sweep(400 * day + 1), "and back")
-        assertEquals(1, sweep.sweep(400 * day + day / 4), "a steady clock again")
+        assertEquals(0, sweep.sweep(ahead))
+        assertEquals(0, PeerRetention(daos.peers, messaging, daos.settings).sweep(ahead + 60_000), "a restart a minute later")
+        sweep.every6h(ahead, days = 30)
+        assertEquals(listOf(1L, 2L, 3L), daos.left(), "30 days later")
+        sweep.every6h(ahead + 30 * day, days = 1)
+        assertEquals(emptyList(), daos.left())
+    }
+
+    @Test
+    fun aClockThatWasBehindAndIsCorrectedDeletesNobodyForThirtyDays() = runTest {
+        val daos = daos()
+        val sweep = PeerRetention(daos.peers, messaging, daos.settings)
+        sweep.sweep(300 * day)
+        for (n in 1L..3L) daos.chats.ensurePrivateChat(n.toBytes(), nowMs = 300 * day)
+
+        val corrected = 400 * day
+        sweep.sweep(corrected)
+        sweep.every6h(corrected, days = 30)
         assertEquals(listOf(1L, 2L, 3L), daos.left())
+        sweep.every6h(corrected + 30 * day, days = 1)
+        assertEquals(emptyList(), daos.left())
+    }
+
+    /** Also when the clock was only wrong for an hour. */
+    @Test
+    fun aJumpAheadAndBackStartsTheWaitTwice() = runTest {
+        val daos = daos()
+        val sweep = PeerRetention(daos.peers, messaging, daos.settings)
+        sweep.sweep(400 * day)
+        sweep.sweep(431 * day)
+        assertEquals("31@431", daos.waitLeft())
+        sweep.sweep(400 * day + 1)
+        assertEquals("31@400", daos.waitLeft())
+    }
+
+    /** Off for 60 days looks as a clock set ahead: later than 30 days is allowed, sooner never. */
+    @Test
+    fun aPhoneThatWasOffForSixtyDaysWaitsAgain() = runTest {
+        val daos = daos()
+        val sweep = PeerRetention(daos.peers, messaging, daos.settings)
+        sweep.sweep(400 * day)
+        daos.chats.ensurePrivateChat(1L.toBytes(), nowMs = 400 * day)
+
+        for (minutes in 0..3) assertEquals(0, PeerRetention(daos.peers, messaging, daos.settings).sweep(460 * day + minutes * 60_000))
+        assertEquals("31@460", daos.waitLeft())
+        assertEquals(listOf(1L), daos.left())
+    }
+
+    @Test
+    fun aJumpInTheMiddleOfTheWaitStartsItAnew() = runTest {
+        for (jump in listOf(3 * day, -3 * day, 31 * day)) {
+            val daos = daos()
+            daos.chats.ensurePrivateChat(1L.toBytes(), nowMs = 30 * day)
+            daos.updated()
+            val sweep = PeerRetention(daos.peers, messaging, daos.settings)
+            sweep.run(from = 0, to = 20)
+            assertEquals("11@420", daos.waitLeft())
+
+            val at = 420 * day + jump
+            sweep.sweep(at)
+            assertEquals("31@${at / day}", daos.waitLeft(), "$jump")
+            sweep.every6h(at, days = 30)
+            assertEquals(listOf(1L), daos.left(), "$jump")
+            sweep.every6h(at + 30 * day, days = 1)
+            assertEquals(emptyList(), daos.left(), "$jump")
+        }
     }
 
     @Test
     fun twoDaysAreNoJump() = runTest {
-        val daos = daos()
         for ((step, deleted) in listOf(2 * day to 1, 2 * day + 1 to 0, -2 * day to 1, -2 * day - 1 to 0)) {
+            val daos = daos()
             daos.chats.ensurePrivateChat(1L.toBytes(), nowMs = 0)
             daos.settings.put(PeerRetention.LAST_KEY, "${400 * day}")
-            assertEquals(deleted, PeerRetention(daos.peers, messaging, daos.settings).sweep(400 * day + step), "$step")
+            val sweep = PeerRetention(daos.peers, messaging, daos.settings)
+            assertEquals(deleted, sweep.sweep(400 * day + step), "$step")
+            assertEquals(0, sweep.sweep(400 * day + step), "$step, the next one")
         }
     }
 

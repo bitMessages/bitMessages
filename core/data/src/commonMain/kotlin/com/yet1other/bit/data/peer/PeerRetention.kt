@@ -20,8 +20,11 @@ internal class PeerRetention(
     private val settings: SettingDao,
 ) {
     suspend fun sweep(nowMs: Long, stays: (Peer) -> Boolean = Peer::staysForGood): Int {
-        val steady = steady(nowMs)
-        if (waits(nowMs) || !steady) return 0
+        val first = settings.value(LAST_KEY).first() == null
+        if (!steady(nowMs)) settings.put(WAIT_KEY, "$WAIT_DAYS@${nowMs / DAY_MS}")
+        // After the wait, so that a kill in between sees the jump again.
+        settings.put(LAST_KEY, nowMs.toString())
+        if (waits(nowMs) || first) return 0
         // A session made from now on marks its peer as seen, so the DAO's transaction does not take that one either.
         val connected = messaging.connected
         return peers.deleteUntouched(seenBeforeMs = nowMs - KEEP_MS) { row ->
@@ -31,7 +34,8 @@ internal class PeerRetention(
     }
 
     /**
-     * After the update that brought `chat.touched` nobody goes for 30 days: strangers from before have an old `last_seen`. It counts
+     * After the update that brought `chat.touched`, and after every jump of the clock ([steady]), nobody goes for 30 days: until then a
+     * `last_seen` from before says nothing. It counts
      * the sweeps on a later day than the last one counted, so days on which the app never ran do not count. A clock that went back
      * counts nothing; when it is more than [STEADY_MS] behind the last day counted, that day was wrong, and the wait starts anew.
      * Only a clock that jumps ahead again and again, and never back, could end it early.
@@ -55,13 +59,14 @@ internal class PeerRetention(
     }
 
     /**
-     * Whether the clock moved by at most [STEADY_MS], forward or back, since the last sweep. After a jump, and at the first sweep of
-     * all or when the stored time cannot be read, `last_seen` cannot be compared with the clock, so nobody goes. The sweep after that takes the clock as it is.
+     * Whether the clock moved by at most [STEADY_MS], forward or back, since the last sweep. More is a jump: the clock was wrong before
+     * or is wrong now, and `last_seen` cannot be compared with it, however long it then stays. A phone that was off as long looks the
+     * same. So does a stored time that cannot be read. The first sweep of all has nothing to compare: there is nobody from before.
      */
     private suspend fun steady(nowMs: Long): Boolean {
-        val last = settings.value(LAST_KEY).first()?.toLongOrNull()
-        settings.put(LAST_KEY, nowMs.toString())
-        return last != null && last in nowMs - STEADY_MS..nowMs + STEADY_MS
+        val stored = settings.value(LAST_KEY).first() ?: return true
+        val last = stored.toLongOrNull() ?: return false
+        return last in nowMs - STEADY_MS..nowMs + STEADY_MS
     }
 
     companion object {
