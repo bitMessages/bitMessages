@@ -287,7 +287,7 @@ private fun OutboxCard(
                         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                     }
                     InfoLine(
-                        icon = if (item.failed) Res.drawable.ic_error else Res.drawable.ic_outbox,
+                        icon = if (item.failed) Res.drawable.ic_schedule else Res.drawable.ic_outbox,
                         text = timeLeft.text(),
                         color = colors.onSurfaceVariant,
                     )
