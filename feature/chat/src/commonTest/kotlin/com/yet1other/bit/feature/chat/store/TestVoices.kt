@@ -6,6 +6,7 @@ import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.audio.VoiceDrafts
 import com.yet1other.bit.domain.audio.VoiceNoteFiles
 import com.yet1other.bit.domain.chat.ChatRepository
+import kotlinx.coroutines.CompletableDeferred
 
 /** Voice notes for tests of the chat: drafts encode to [encoded], content decodes to a file of [decodedMs]. */
 internal class TestVoiceNotes(
@@ -15,9 +16,13 @@ internal class TestVoiceNotes(
     val decoded = ArrayList<ByteArray>()
     val decodedFor = ArrayList<Long>()
 
+    /** When set, a decode waits for it, as a slow one would. */
+    var decodeGate: CompletableDeferred<Unit>? = null
+
     override suspend fun encode(draft: String): EncodedVoice? = encoded
 
     override suspend fun decode(content: ByteArray, target: String, durationMs: Long): Boolean {
+        decodeGate?.await()
         decoded += content
         decodedFor += durationMs
         return decodes

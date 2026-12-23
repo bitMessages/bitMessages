@@ -835,6 +835,49 @@ class ChatStoreTest {
         assertEquals(setOf("draft-0", "draft-1"), voiceDrafts.deleted.toSet())
     }
 
+    @Test
+    fun theMoveToNewPartsStartsWhereTheNoteIsOnceTheirDecodeEnds() {
+        val key = MessageKey("v")
+        voiceBytes[key] = byteArrayOf(9)
+        player.length = 2_000
+        messages.value = listOf(voiceMessage("v", partsHere = 1, parts = 3))
+        store.accept(ChatStore.Intent.ToggleVoice(key))
+
+        val gate = CompletableDeferred<Unit>()
+        voiceNotes.decodeGate = gate
+        messages.value = listOf(voiceMessage("v", partsHere = 2, parts = 3))
+        player.length = 3_000
+        player.position = 1_700
+        tick()
+        player.position = 1_900
+        gate.complete(Unit)
+
+        assertEquals(listOf("draft-0", "draft-1"), player.started)
+        assertEquals(1_900, player.from, "the note played on during the decode")
+    }
+
+    @Test
+    fun aNoteThatPlaysOutDuringTheDecodeGoesOnFromTheEndOfWhatWasHere() {
+        val key = MessageKey("v")
+        voiceBytes[key] = byteArrayOf(9)
+        player.length = 2_000
+        messages.value = listOf(voiceMessage("v", partsHere = 1, parts = 3))
+        store.accept(ChatStore.Intent.ToggleVoice(key))
+
+        val gate = CompletableDeferred<Unit>()
+        voiceNotes.decodeGate = gate
+        messages.value = listOf(voiceMessage("v", partsHere = 2, parts = 3))
+        player.position = 1_700
+        tick()
+        // Played out: a stopped player tells no useful position.
+        player.playing = null
+        player.position = 0
+        gate.complete(Unit)
+
+        assertEquals(listOf("draft-0", "draft-1"), player.started)
+        assertEquals(2_000, player.from)
+    }
+
     /** One step of the player's clock. */
     private fun tick() {
         main.scheduler.advanceTimeBy(200)

@@ -92,9 +92,10 @@ internal class ChatVoicePlayer(
             delay(TICK_MS)
             val playing = file ?: return stop()
             val more = voiceOf(key)?.takeIf { it.state != VoiceState.Broken && it.partsHere > playing.parts }
+            if (more != null && player.isPlaying()) prepareNext(key, more)
+            // After the decode: where the note is now, or it played out meanwhile.
             if (player.isPlaying()) {
                 val position = player.positionMs()
-                if (more != null) prepareNext(key, more)
                 val ready = next
                 if (ready != null && playing.ms - position <= MOVE_MS) {
                     next = null
