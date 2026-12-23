@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
@@ -76,7 +77,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -94,6 +97,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.lerp
+import androidx.compose.ui.zIndex
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.LocalDarkTheme
 import com.yet1other.bit.resources.Res
@@ -490,8 +494,11 @@ private fun TabBarRow(
     val selectedTint = if (platformApple) colors.onSurface else colors.onSecondaryContainer
     val idleTint = colors.onSurface.copy(alpha = UnselectedIconAlpha)
 
+    val bubbleShown = bubble.currentState || bubble.targetState
     Box(
         modifier
+            // The bubble stands where the search field is, which is drawn after the tabs.
+            .zIndex(if (bubbleShown) 1f else 0f)
             .width(FloatingTabBarDefaults.SlotWidth * tabs.size + FloatingTabBarDefaults.Padding * 2)
             .height(FloatingTabBarDefaults.Height)
             .padding(FloatingTabBarDefaults.Padding)
@@ -538,7 +545,7 @@ private fun TabBarRow(
                 )
             }
         }
-        if (bubble.currentState || bubble.targetState) {
+        if (bubbleShown) {
             val shownIndex = if (lensIndex >= 0) lensIndex else selectedIndex
             NameBubble(
                 visibleState = bubble,
@@ -829,7 +836,7 @@ private fun TabSlot(
 
 /**
  * The tab name above the lens (design N1, "Name bubble"): title small on inverse surface, 32 dp tall, 10 dp above
- * the lens and moving with it. In: scale 0.85 to 1 and a 6 dp rise on fast spatial; out: a 100 ms fade. Screen
+ * the lens and moving with it, but never closer than 8 dp to the window's sides. In: scale 0.85 to 1 and a 6 dp rise on fast spatial; out: a 100 ms fade. Screen
  * readers skip it: the tab already says its name.
  */
 @Composable
@@ -855,15 +862,27 @@ private fun NameBubble(visibleState: MutableTransitionState<Boolean>, label: Str
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
                 layout(0, 0) {
-                    val x = (centerX() - placeable.width / 2f).roundToInt()
+                    val center = if (layoutDirection == LayoutDirection.Rtl) -centerX() else centerX()
+                    val here = coordinates
+                    val x = if (here == null) {
+                        center - placeable.width / 2f
+                    } else {
+                        bubbleLeft(
+                            center = center,
+                            width = placeable.width,
+                            origin = here.positionInRoot().x,
+                            windowWidth = here.findRootCoordinates().size.width,
+                            margin = AppTokens.Spacing.space100.toPx(),
+                        )
+                    }
                     val y = (lensTop - 10.dp).roundToPx() - placeable.height
-                    placeable.placeRelative(x, y)
+                    placeable.place(x.roundToInt(), y)
                 }
             },
     ) {
         Box(
             Modifier
-                .height(32.dp)
+                .heightIn(min = 32.dp)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.inverseSurface)
                 .padding(horizontal = 12.dp),
@@ -880,6 +899,16 @@ private fun NameBubble(visibleState: MutableTransitionState<Boolean>, label: Str
 }
 
 private const val BubbleFadeOutMillis = 100
+
+/**
+ * The left edge of a bubble [width] px wide over [center], moved inwards where it would come closer than [margin] to a
+ * side of the window. [center] and the result count from [origin], a place in the window. A bubble too wide for the
+ * window keeps its left side in it.
+ */
+internal fun bubbleLeft(center: Float, width: Int, origin: Float, windowWidth: Int, margin: Float): Float {
+    val left = origin + center - width / 2f
+    return left.coerceAtMost(windowWidth - margin - width).coerceAtLeast(margin) - origin
+}
 
 /**
  * How far the search field is open (1) or folded back into the tabs (0): the open animation times what is left of a
