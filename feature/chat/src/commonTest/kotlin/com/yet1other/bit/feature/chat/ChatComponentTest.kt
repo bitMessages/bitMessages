@@ -166,10 +166,10 @@ class ChatComponentTest {
     }
     private val identity = object : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(
-            IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("fingerprint", colorIndex = 4, qrText = "qr"), Avatar.Shape(0, 0))),
+            IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("fingerprint", colorIndex = 4, qrText = "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0))),
         )
         override suspend fun prepare(): IdentityKeysView? = null
-        override suspend fun finish(nickname: String) = true
+        override suspend fun finish(nickname: String, avatar: Avatar?) = true
         override suspend fun rename(nickname: String) = true
         override suspend fun setAvatar(avatar: Avatar) = true
     }

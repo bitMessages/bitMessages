@@ -23,7 +23,8 @@ interface IdentityDao {
     /** Null before onboarding finished. A write of both fields is one emission. */
     fun own(): Flow<OwnProfile?>
 
-    suspend fun create(nickname: String, nowMs: Long)
+    /** Writes the row with both fields, so nobody sees the nickname without the avatar. [avatarSeed] as for [setAvatarSeed]; null: nothing chosen. */
+    suspend fun create(nickname: String, avatarSeed: Int?, nowMs: Long)
 
     suspend fun setNickname(nickname: String)
 
@@ -45,9 +46,9 @@ internal class DefaultIdentityDao(
             row?.nickname?.let { OwnProfile(it, row.avatar_seed?.toInt()) }
         }
 
-    override suspend fun create(nickname: String, nowMs: Long) = withContext(dispatchers.io) {
-        database.identityQueries.insert(nickname, nowMs)
-        Unit
+    override suspend fun create(nickname: String, avatarSeed: Int?, nowMs: Long) {
+        avatarSeed?.let(::requireSeed)
+        withContext(dispatchers.io) { database.identityQueries.insert(nickname, nowMs, avatarSeed?.toLong()) }
     }
 
     override suspend fun setNickname(nickname: String) = withContext(dispatchers.io) {
@@ -56,9 +57,11 @@ internal class DefaultIdentityDao(
     }
 
     override suspend fun setAvatarSeed(seed: Int): Boolean {
-        require(seed in 0..MAX_SEED) { "an avatar seed is 3 bytes" }
+        requireSeed(seed)
         return withContext(dispatchers.io) { database.identityQueries.setAvatarSeed(seed.toLong()) > 0 }
     }
+
+    private fun requireSeed(seed: Int) = require(seed in 0..MAX_SEED) { "an avatar seed is 3 bytes" }
 
     private companion object {
         const val MAX_SEED = 0xFFFFFF

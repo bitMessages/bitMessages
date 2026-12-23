@@ -135,7 +135,7 @@ class MeshLiveSourceTest {
         val identities = object : IdentityDao {
             override suspend fun exists() = true
             override fun own(): Flow<OwnProfile?> = MutableStateFlow(OwnProfile("Me", null))
-            override suspend fun create(nickname: String, nowMs: Long) = Unit
+            override suspend fun create(nickname: String, avatarSeed: Int?, nowMs: Long) = Unit
             override suspend fun setNickname(nickname: String) = Unit
             override suspend fun setAvatarSeed(seed: Int) = true
         }
