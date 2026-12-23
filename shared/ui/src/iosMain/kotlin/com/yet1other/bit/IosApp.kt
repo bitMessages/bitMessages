@@ -10,6 +10,7 @@ import com.yet1other.bit.notifications.notifyAboutMessages
 import com.yet1other.bit.permissions.nativeBluetoothAccess
 import com.yet1other.bit.permissions.nativeNotificationAccess
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.home_preview_voice
 import com.yet1other.bit.resources.notification_new_message
 import com.yet1other.bit.transport.ble.appleBleRadio
 import com.yet1other.bit.ui.screens.root.launch.LaunchContent
@@ -35,7 +36,11 @@ class IosApp {
         notifications = { nativeNotificationAccess(lifecycle) },
         graphStarted = { graph ->
             // Never locked here: the system hides the text itself ("Show Previews").
-            graph.notifyAboutMessages(messageNotifications, locked = flowOf(false)) {
+            graph.notifyAboutMessages(
+                messageNotifications,
+                locked = flowOf(false),
+                voiceMessage = { length -> getString(Res.string.home_preview_voice, length) },
+            ) {
                 getString(Res.string.notification_new_message)
             }
         },

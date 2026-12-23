@@ -16,6 +16,9 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 private val SAM = ChatId(1)
@@ -37,6 +40,7 @@ class MessageNotifierTest {
             wipe = wipe,
             presenter = presenter,
             newMessage = { label.await() },
+            voiceMessage = { length -> "Voice message, $length" },
             scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()),
         ).start()
     }
@@ -47,11 +51,12 @@ class MessageNotifierTest {
         text: String = "hello",
         mine: Boolean = false,
         muted: Boolean = false,
+        voice: Duration? = null,
     ) = ChatSummary(
         id = id,
         peerCode = "3F2A",
         nearby = true,
-        lastMessage = LastMessage(text = text, mine = mine, status = null, at = AT),
+        lastMessage = LastMessage(text = text, mine = mine, status = null, at = AT, voice = voice),
         lastActivity = AT,
         muted = muted,
         unread = unread,
@@ -206,6 +211,36 @@ class MessageNotifierTest {
 
         inputs.update { it.copy(locked = false) }
         assertEquals("secret too" to false, presenter.log.last().let { it.text to it.alert })
+    }
+
+    @Test
+    fun aVoiceNoteReadsAsInTheChatList() = runTest {
+        start(chat())
+
+        chats(chat(unread = 1, text = "", voice = 11_200.milliseconds))
+        chats(chat(unread = 2, text = "", voice = 300.milliseconds))
+
+        assertEquals(listOf("Voice message, 0:12", "Voice message, 0:01"), presenter.log.map { it.text })
+    }
+
+    @Test
+    fun aVoiceNoteIsInNoNotificationOfALockedPhoneEither() = runTest {
+        start(chat())
+        inputs.update { it.copy(locked = true) }
+
+        chats(chat(unread = 1, text = "", voice = 12.seconds))
+
+        assertNull(presenter.log.single().text)
+    }
+
+    @Test
+    fun aTextAfterAVoiceNoteShowsTheText() = runTest {
+        start(chat())
+
+        chats(chat(unread = 1, text = "", voice = 12.seconds))
+        chats(chat(unread = 2, text = "and this"))
+
+        assertEquals(listOf("Voice message, 0:12", "and this"), presenter.log.map { it.text })
     }
 
     @Test

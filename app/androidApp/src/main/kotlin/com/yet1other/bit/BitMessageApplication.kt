@@ -9,6 +9,7 @@ import com.yet1other.bit.notifications.notifyAboutMessages
 import com.yet1other.bit.permissions.androidBluetoothAccess
 import com.yet1other.bit.permissions.androidNotificationAccess
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.home_preview_voice
 import com.yet1other.bit.resources.notification_new_message
 import org.jetbrains.compose.resources.getString
 
@@ -36,7 +37,11 @@ class BitMessageApplication : Application() {
                     // A launch that finished an interrupted wipe stopped the service on the way; the new graph may run it again.
                     meshService.launchReady()
                     // Here, not in the activity: the system may start the process with none (MeshRestartReceiver).
-                    it.graph.notifyAboutMessages(messageNotifications, locked = phoneLocked()) {
+                    it.graph.notifyAboutMessages(
+                        messageNotifications,
+                        locked = phoneLocked(),
+                        voiceMessage = { length -> getString(Res.string.home_preview_voice, length) },
+                    ) {
                         getString(Res.string.notification_new_message)
                     }
                 }
