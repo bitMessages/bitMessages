@@ -19,18 +19,24 @@ import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -60,6 +66,7 @@ class InboxTest {
         var link = LinkId(1)
         var refuse: SessionSendResult? = null
         var gate: CompletableDeferred<Unit>? = null
+        var failure: Exception? = null
         private var nextPacket = 1L
 
         override suspend fun send(to: PeerId, inner: ByteArray): SessionSendResult {
@@ -67,6 +74,7 @@ class InboxTest {
             val on = link // the mesh picks the link when the send is queued
             if (on !in ready()) return SessionSendResult.NoRoute
             gate?.await()
+            failure?.let { throw it }
             refuse?.let { return it }
             val payload = (InnerPayload.decode(inner) as Decoded.Ok).value
             if (payload is InnerPayload.Read) {
@@ -88,7 +96,7 @@ class InboxTest {
         override val counters: StateFlow<SessionCounters> = MutableStateFlow(SessionCounters())
     }
 
-    private class Fixture(test: TestScope) {
+    private class Fixture(val test: TestScope, context: CoroutineContext = EmptyCoroutineContext) {
         val dispatcher = StandardTestDispatcher(test.testScheduler)
         val driver = (inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver
         val daos = DatabaseDaos.create(
@@ -99,7 +107,7 @@ class InboxTest {
         var ready = setOf(LinkId(1))
         val session = FakeSession { ready }
         val inbox = Inbox(
-            CoroutineScope(test.backgroundScope.coroutineContext + dispatcher),
+            CoroutineScope(test.backgroundScope.coroutineContext + dispatcher + context),
             session,
             daos.chats,
             daos.messages,
@@ -116,8 +124,8 @@ class InboxTest {
     }
 
     /** The peer's message arrives and its ack goes out on link 1 (packet 1). */
-    private suspend fun TestScope.received(): Fixture {
-        val f = Fixture(this)
+    private suspend fun TestScope.received(context: CoroutineContext = EmptyCoroutineContext): Fixture {
+        val f = Fixture(this, context)
         runCurrent()
         deliver(f)
         assertEquals(listOf(listOf(message)), f.session.sentAcks)
@@ -223,6 +231,188 @@ class InboxTest {
         f.inbox.sessionEstablished(peer, epoch = 3)
         runCurrent()
         assertEquals(2, f.session.sentReads.size, "hop-acked: done")
+    }
+
+    /** [message] is read, and its READ waits for the session owner until the gate opens. */
+    private suspend fun TestScope.readHeld(context: CoroutineContext = EmptyCoroutineContext): Pair<Fixture, CompletableDeferred<Unit>> {
+        val f = received(context)
+        f.inbox.onHopAck(listOf(1), epoch = 1) // only the read mark is owed from here on
+        runCurrent()
+        f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
+        runCurrent()
+        val gate = CompletableDeferred<Unit>()
+        f.session.gate = gate
+        f.read()
+        return f to gate
+    }
+
+    /** The chat is read, and the read timer fires. */
+    private suspend fun Fixture.read() {
+        daos.messages.markChatRead(daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        inbox.readMarked(peer)
+        test.advanceTimeBy(500)
+        test.runCurrent()
+    }
+
+    private suspend fun Fixture.owedRead() = daos.messages.owedReadMark(peer.toBytes())?.let(MessageId::of)
+
+    @Test
+    fun aReadHeldInItsSendIsNotSentTwice() = runTest {
+        val (f, gate) = readHeld()
+        f.inbox.readMarked(peer)
+        advanceTimeBy(500)
+        f.inbox.peerReachable(peer)
+        runCurrent()
+        f.session.gate = null
+        gate.complete(Unit)
+        advanceTimeBy(1_000)
+
+        assertEquals(listOf(message), f.session.sentReads)
+        f.inbox.onHopAck(listOf(2), epoch = 1)
+        runCurrent()
+        assertNull(f.owedRead())
+    }
+
+    /** The peer came back while the send waited, and nothing asks for the mark after it. */
+    @Test
+    fun aReadWhoseSendFailedAfterAPathCameGoesAtOnce() = runTest {
+        val (f, gate) = readHeld()
+        f.inbox.peerReachable(peer)
+        runCurrent()
+        f.session.gate = null
+        f.session.refuse = SessionSendResult.NoSession
+        backgroundScope.launch(f.dispatcher) {
+            gate.await()
+            f.session.refuse = null
+        }
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(1, f.inbox.counters.value.acksNotSentNoSession)
+        assertEquals(listOf(message), f.session.sentReads)
+    }
+
+    @Test
+    fun aReadWhoseSendFailedStaysOwedAndGoesWithTheNextPath() = runTest {
+        for (refusal in listOf(SessionSendResult.Backpressure, SessionSendResult.NoRoute, SessionSendResult.NoSession)) {
+            val (f, gate) = readHeld()
+            f.session.refuse = refusal
+            gate.complete(Unit)
+            advanceTimeBy(60_000)
+            assertEquals(1L, f.inbox.counters.value.let { it.acksNotSentBackpressure + it.acksNotSentNoRoute + it.acksNotSentNoSession }, "$refusal: one try")
+            assertEquals(message, f.owedRead())
+
+            f.session.refuse = null
+            f.inbox.peerReachable(peer)
+            runCurrent()
+            assertEquals(listOf(message), f.session.sentReads, "$refusal")
+        }
+    }
+
+    @Test
+    fun aReadHeldWhileItsLinkOrSessionWentGoesAgainOnce() = runTest {
+        for (sessionToo in listOf(false, true)) {
+            val (f, gate) = readHeld()
+            f.session.link = LinkId(2)
+            f.ready = setOf(LinkId(2)) + if (sessionToo) setOf(LinkId(1)) else emptySet()
+            if (sessionToo) {
+                f.session.epoch = 2
+                f.inbox.sessionEstablished(peer, epoch = 2)
+            } else {
+                f.inbox.linksChanged()
+            }
+            runCurrent()
+            f.session.gate = null
+            gate.complete(Unit)
+            runCurrent()
+            assertEquals(2, f.session.sentReads.size, "the lost one and the one after it, session: $sessionToo")
+            f.inbox.onHopAck(listOf(3), epoch = f.session.epoch)
+            runCurrent()
+            assertNull(f.owedRead())
+        }
+    }
+
+    @Test
+    fun aNewerMarkDuringTheSendGoesAndIsNotTakenBackWithTheOldOne() = runTest {
+        for (failed in listOf(false, true)) {
+            val (f, gate) = readHeld()
+            val newer = MessageId(1, 9)
+            f.session.gate = null
+            f.session.inbound.emit(
+                InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = InnerPayload.encode(InnerPayload.PrivateMessage(newer, senderSeq = 2, sentAtMs = 1_800_000_000_001L, text = "two"))),
+            )
+            runCurrent()
+            f.read() // its mark rides on the ack or goes as a READ
+            fun sentNewer() = f.session.sentReads.count { it == newer } + f.session.sentAckReads.count { it == newer }
+            assertEquals(1, sentNewer(), "it does not wait for the old one")
+
+            if (failed) f.session.refuse = SessionSendResult.NoRoute
+            gate.complete(Unit)
+            runCurrent()
+            f.session.refuse = null
+            f.inbox.readMarked(peer)
+            advanceTimeBy(1_000)
+            assertEquals(1, sentNewer(), "still on the way, old one failed: $failed")
+            assertEquals(newer, f.owedRead())
+        }
+    }
+
+    /** ADR-030 amendment 2, item 8: once in each new session, also when the old session's send was still held. */
+    @Test
+    fun aGivenUpReadHeldWhileANewSessionCameGoesInThatSession() = runTest {
+        val f = received()
+        givenUpRead(f)
+        val gate = CompletableDeferred<Unit>()
+        f.session.gate = gate
+        f.session.epoch = 2
+        f.inbox.sessionEstablished(peer, epoch = 2)
+        runCurrent()
+        f.session.epoch = 3
+        f.inbox.sessionEstablished(peer, epoch = 3)
+        runCurrent()
+        f.session.gate = null
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(5, f.session.sentReads.size, "three before, the held one, and the one of the third session")
+    }
+
+    @Test
+    fun aReadWhoseSendThrewIsOwedAndGoesLater() = runTest {
+        val thrown = mutableListOf<Throwable>()
+        val job = SupervisorJob()
+        val (f, gate) = readHeld(job + CoroutineExceptionHandler { _, e -> thrown += e })
+        f.session.failure = IllegalStateException("test")
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(1, thrown.size)
+        assertEquals(message, f.owedRead())
+
+        f.session.failure = null
+        f.inbox.peerReachable(peer)
+        runCurrent()
+        assertEquals(listOf(message), f.session.sentReads)
+        f.inbox.onHopAck(listOf(2), epoch = 1)
+        runCurrent()
+        job.cancel()
+    }
+
+    @Test
+    fun aReadCancelledInItsSendIsOwedForTheNextRun() = runTest {
+        val job = Job()
+        val (f, _) = readHeld(job)
+        job.cancel()
+        runCurrent()
+        assertEquals(message, f.owedRead())
+        assertEquals(emptyList(), f.session.sentReads)
+
+        f.session.gate = null
+        val again = Inbox(
+            CoroutineScope(backgroundScope.coroutineContext + f.dispatcher), f.session, f.daos.chats, f.daos.messages,
+            WallClock { 1_800_000_000_000L + testScheduler.currentTime }, readyLinks = { f.ready },
+        ) {}
+        again.peerReachable(peer)
+        runCurrent()
+        assertEquals(listOf(message), f.session.sentReads)
     }
 
     @Test

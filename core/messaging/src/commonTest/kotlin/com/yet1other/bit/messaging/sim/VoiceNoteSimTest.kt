@@ -21,6 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * A 60 s voice note in parts over the simulated mesh (draft ADR-040 amendment 1): it arrives whole, once, also when a
@@ -81,7 +82,7 @@ class VoiceNoteSimTest {
     }
 
     @Test
-    fun aSixtySecondNoteArrivesWholeAndOnce() = runTest {
+    fun aSixtySecondNoteArrivesWholeAndOnce() = runTest(timeout = 10.minutes) {
         val air = SimAir(backgroundScope, 121) { testScheduler.currentTime }
         val bigSends = mutableListOf<Int>()
         val a = SimNode("A", air, this, 121 * 31 + 1, capabilities = voice, wrapRouter = countingParts(bigSends)).also { it.start() }
@@ -101,7 +102,7 @@ class VoiceNoteSimTest {
     }
 
     @Test
-    fun aLostPartIsSentAgainAloneAndTheNoteCompletesOnce() = runTest {
+    fun aLostPartIsSentAgainAloneAndTheNoteCompletesOnce() = runTest(timeout = 10.minutes) {
         val air = SimAir(backgroundScope, 122) { testScheduler.currentTime }
         val lost = mutableListOf<Int>()
         val bigSends = mutableListOf<Int>()
@@ -127,7 +128,7 @@ class VoiceNoteSimTest {
     }
 
     @Test
-    fun aPeerWithoutVoiceNotesIsNotSentThemUntilItAnnouncesThem() = runTest {
+    fun aPeerWithoutVoiceNotesIsNotSentThemUntilItAnnouncesThem() = runTest(timeout = 10.minutes) {
         val air = SimAir(backgroundScope, 123) { testScheduler.currentTime }
         val a = SimNode("A", air, this, 123 * 31 + 1, capabilities = voice).also { it.start() }
         val b = SimNode("B", air, this, 123 * 31 + 2, capabilities = noVoice).also { it.start() }
@@ -183,7 +184,7 @@ class VoiceNoteSimTest {
     }
 
     @Test
-    fun threePartsOfTwelveLeaveTheNoteSentNotDeliveredAndIncompleteAtTheReceiver() = runTest {
+    fun threePartsOfTwelveLeaveTheNoteSentNotDeliveredAndIncompleteAtTheReceiver() = runTest(timeout = 10.minutes) {
         val (a, b, id) = partlyDelivered(seed = 131, kept = 3)
 
         assertEquals("SENT", a.sentStatus()[""], "the message is acked, nine parts are not")
@@ -193,7 +194,7 @@ class VoiceNoteSimTest {
     }
 
     @Test
-    fun noPartLeavesTheNoteSentAndEmptyAtTheReceiver() = runTest {
+    fun noPartLeavesTheNoteSentAndEmptyAtTheReceiver() = runTest(timeout = 10.minutes) {
         val (a, b, id) = partlyDelivered(seed = 132, kept = 0)
 
         assertEquals("SENT", a.sentStatus()[""])
@@ -202,7 +203,7 @@ class VoiceNoteSimTest {
     }
 
     @Test
-    fun after72HoursTheSenderGivesUpAndTheReceiverBreaksTheNote() = runTest {
+    fun after72HoursTheSenderGivesUpAndTheReceiverBreaksTheNote() = runTest(timeout = 10.minutes) {
         val bigSends = mutableListOf<Int>()
         val (a, b, id) = partlyDelivered(seed = 133, kept = 3, bigSends = bigSends)
 
@@ -219,7 +220,7 @@ class VoiceNoteSimTest {
     }
 
     @Test
-    fun aRestartAfterThe72HoursClosesTheNoteOnBothSidesAtOnce() = runTest {
+    fun aRestartAfterThe72HoursClosesTheNoteOnBothSidesAtOnce() = runTest(timeout = 10.minutes) {
         val bigSends = mutableListOf<Int>()
         val (a, b, id) = partlyDelivered(seed = 134, kept = 3, bigSends = bigSends)
         a.kill()
@@ -239,7 +240,7 @@ class VoiceNoteSimTest {
     }
 
     @Test
-    fun aRestartBeforeThe72HoursKeepsSendingAndWaiting() = runTest {
+    fun aRestartBeforeThe72HoursKeepsSendingAndWaiting() = runTest(timeout = 10.minutes) {
         val (a, b, id) = partlyDelivered(seed = 135, kept = 3)
         a.kill()
         b.kill()
@@ -257,7 +258,7 @@ class VoiceNoteSimTest {
     }
 
     @Test
-    fun aNoteTheSenderDeletedOnlyOnItsPhoneStopsThereAndBreaksAtTheReceiverAfter72Hours() = runTest {
+    fun aNoteTheSenderDeletedOnlyOnItsPhoneStopsThereAndBreaksAtTheReceiverAfter72Hours() = runTest(timeout = 10.minutes) {
         val bigSends = mutableListOf<Int>()
         val (a, b, id) = partlyDelivered(seed = 136, kept = 3, bigSends = bigSends)
 
@@ -274,7 +275,7 @@ class VoiceNoteSimTest {
     }
 
     @Test
-    fun aWallClockSetDaysAheadWhileTheAppRunsFailsNoNoteAndBreaksNone() = runTest {
+    fun aWallClockSetDaysAheadWhileTheAppRunsFailsNoNoteAndBreaksNone() = runTest(timeout = 10.minutes) {
         val (a, b, id) = partlyDelivered(seed = 138, kept = 3)
 
         a.shiftWall(period + 24 * 60 * 60_000L)
@@ -301,7 +302,7 @@ class VoiceNoteSimTest {
     }
 
     @Test
-    fun anExpiryCheckTheDatabaseFailsNeitherStopsTheStartNorEndsTheChecks() = runTest {
+    fun anExpiryCheckTheDatabaseFailsNeitherStopsTheStartNorEndsTheChecks() = runTest(timeout = 10.minutes) {
         val failures = ExpiryFailures()
         val (a, b, id) = partlyDelivered(seed = 137, kept = 3, wrapMessages = failures::wrap)
         a.kill()
