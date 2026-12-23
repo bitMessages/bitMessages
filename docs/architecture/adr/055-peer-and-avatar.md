@@ -1,7 +1,7 @@
 # ADR-055: One peer entity, a generated avatar, and the name "nick #CODE"
 
-Status: **Decided** 2026-12-22 (Ruslan). Parts A (types, storage) and B (the avatar in the
-announce) are implemented; nothing stores or shows what others announce yet. Amends [ADR-016](016-avatar-sharing.md),
+Status: **Decided** 2026-12-22 (Ruslan). Parts A (types, storage), B (the avatar in the
+announce) and C (one writer stores what others announce) are implemented; no screen shows it yet. Amends [ADR-016](016-avatar-sharing.md),
 [ADR-018](018-peer-id-and-announce-privacy.md) and §5.5 ([05-wire-format.md](../05-wire-format.md)).
 
 ## Context
