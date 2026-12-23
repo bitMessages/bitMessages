@@ -31,8 +31,6 @@
     <string name="home_chip_location_off">Location is off.</string>
 
     <!-- The words on the network chip. Not allowed and Location off are the network sheet's. -->
-    <string name="home_chip_short_nearby">%1$d nearby</string>
-    <string name="home_chip_short_nobody">No one nearby</string>
     <string name="home_chip_short_bluetooth_off">Bluetooth off</string>
 
     <!-- The card above the list when the mesh cannot run. -->

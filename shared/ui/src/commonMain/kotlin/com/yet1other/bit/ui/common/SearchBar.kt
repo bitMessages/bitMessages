@@ -35,7 +35,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
@@ -124,9 +126,20 @@ internal fun AppSearchBar(
     }
 }
 
+internal object NetworkChipDefaults {
+    val Padding = 12.dp
+    val Gap = 4.dp
+
+    val textStyle: TextStyle
+        @Composable get() = MaterialTheme.typography.labelLarge
+
+    /** The whole chip with a text [text] wide. */
+    fun width(text: Dp): Dp = Padding * 2 + AppTokens.Size.iconMedium + Gap + text
+}
+
 /**
  * The network chip at the end of the Chats top row: a 20 dp [icon] in [iconTint] and a short [text] in [textColor]
- * (hidden at the largest text sizes). 48 dp min, surface-container-highest, or [glass] over a blurred band (N6 top
+ * (none: the icon alone). 48 dp min, surface-container-highest, or [glass] over a blurred band (N6 top
  * row). [contentDescription] is the whole spoken state ("12 in this area. Bluetooth mesh and fast transfer on.");
  * the click hint is "Open network details".
  */
@@ -145,7 +158,6 @@ internal fun NetworkChip(
     val interactions = interactionSource ?: remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
-    val hideText = isHugeText
     Row(
         modifier = modifier
             .sizeIn(minWidth = AppTokens.Size.touchTarget, minHeight = AppTokens.Size.touchTarget)
@@ -159,8 +171,8 @@ internal fun NetworkChip(
                 onClick = onClick,
             )
             .semantics { this.contentDescription = contentDescription }
-            .padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+            .padding(horizontal = NetworkChipDefaults.Padding),
+        horizontalArrangement = Arrangement.spacedBy(NetworkChipDefaults.Gap, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -169,10 +181,10 @@ internal fun NetworkChip(
             tint = iconTint,
             modifier = Modifier.size(AppTokens.Size.iconMedium).clearAndSetSemantics { },
         )
-        if (text != null && !hideText) {
+        if (text != null) {
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelLarge,
+                style = NetworkChipDefaults.textStyle,
                 color = textColor,
                 maxLines = 1,
                 modifier = Modifier.clearAndSetSemantics { },

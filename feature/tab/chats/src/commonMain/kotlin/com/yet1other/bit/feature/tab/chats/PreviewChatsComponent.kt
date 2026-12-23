@@ -29,8 +29,12 @@ import kotlinx.datetime.DayOfWeek
  * For Compose previews and UI tests: every Home state of the design. Interactive: search filters the rows, long
  * press selects, the chip opens the network sheet, Archived opens the page.
  * The swipe offsets of [State.Swipe] are UI state; the Model only says which swipes exist ([Model.actions]).
+ * [network] takes the place of what the state says about the radio.
  */
-class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
+class PreviewChatsComponent(
+    state: State = State.Normal,
+    network: ChatsComponent.NetworkChip? = null,
+) : ChatsComponent {
     /** For tests: a `BackDispatcher`, which can play a gesture. */
     override val backHandler: BackDispatcher = BackDispatcher()
 
@@ -69,7 +73,7 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
     private val mutableModel = MutableValue(
         Model(
             query = "",
-            network = when (state) {
+            network = network ?: when (state) {
                 State.Empty -> ChatsComponent.NetworkChip(Bluetooth.On, inArea = 3)
                 State.NoPeers -> ChatsComponent.NetworkChip(Bluetooth.On, inArea = 0)
                 State.Error -> ChatsComponent.NetworkChip(Bluetooth.Off, inArea = null)

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
@@ -35,8 +36,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,12 +56,16 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
@@ -98,7 +105,10 @@ internal fun WipeTitle(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val style = MaterialTheme.typography.titleLargeEmphasized
+    val style = WipeTitleStyle
+    // A title is never cut: with the largest text sizes it goes only as big as its room allows.
+    val autoSize = TextAutoSize.StepBased(minFontSize = 4.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp)
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val title = stringResource(Res.string.home_title)
     val label = stringResource(Res.string.home_title_label)
     val pressed by rememberUpdatedState(onLongPressed)
@@ -109,6 +119,7 @@ internal fun WipeTitle(
             .clearAndSetSemantics {
                 contentDescription = label
                 heading()
+                getTextLayoutResult { results -> layout?.let(results::add) ?: false }
                 onLongClick {
                     pressed()
                     true
@@ -133,12 +144,21 @@ internal fun WipeTitle(
             },
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(title, style = style, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            text = title,
+            style = style,
+            color = colors.onSurface,
+            autoSize = autoSize,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { layout = it },
+        )
         if (countdown is WipeCountdown.Running) {
             Text(
                 text = title,
                 style = style,
                 color = colors.error,
+                autoSize = autoSize,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.drawWithContent {
@@ -148,6 +168,9 @@ internal fun WipeTitle(
         }
     }
 }
+
+internal val WipeTitleStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.titleLargeEmphasized
 
 /** What Chats2 waits for before the countdown starts; not the platform's long press, which the user can change. */
 private const val LONG_PRESS_MILLIS = 500L

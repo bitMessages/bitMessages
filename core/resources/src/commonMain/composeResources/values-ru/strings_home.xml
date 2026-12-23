@@ -29,8 +29,6 @@
     <string name="home_chip_bluetooth_not_allowed">Доступ к Bluetooth не разрешён.</string>
     <string name="home_chip_location_off">Геолокация выключена.</string>
 
-    <string name="home_chip_short_nearby">%1$d рядом</string>
-    <string name="home_chip_short_nobody">Никого рядом</string>
     <string name="home_chip_short_bluetooth_off">Bluetooth выкл.</string>
 
     <string name="home_bt_off_title">Bluetooth выключен</string>
