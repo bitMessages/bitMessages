@@ -43,6 +43,7 @@
     </plurals>
 
     <string name="home_row_group">группа</string>
+    <string name="home_row_pinned">закреплён</string>
     <string name="home_row_muted">без звука</string>
     <plurals name="home_row_hops">
         <item quantity="one">Через %1$d узел</item>

@@ -41,8 +41,9 @@
         <item quantity="other">Live area, public chat. %1$d peers in this area</item>
     </plurals>
 
-    <!-- Chat rows. The row is read as "Sam K., group, muted. Nearby. You: text, delivered. 14:20. 2 unread". -->
+    <!-- Chat rows. The row is read as "Sam K., group, pinned, muted. Nearby. You: text, delivered. 14:20. 2 unread". -->
     <string name="home_row_group">group</string>
+    <string name="home_row_pinned">pinned</string>
     <string name="home_row_muted">muted</string>
     <plurals name="home_row_hops">
         <item quantity="one">Via %1$d hop</item>
