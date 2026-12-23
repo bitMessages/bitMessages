@@ -18,6 +18,12 @@ interface ChatRepository {
      */
     suspend fun privateChat(peer: PeerId): ChatId? = null
 
+    /**
+     * The user opened [chat]. A private chat that they never opened, wrote in, got a message in, pinned, archived or muted goes
+     * 30 days after its peer was last seen, together with the peer (ADR-055 §7.6). Nothing is told to the peer.
+     */
+    suspend fun markOpened(chat: ChatId) = Unit
+
     /** Messages of one chat in display order (architecture §6.3). */
     fun messages(id: ChatId): Flow<List<ChatMessage>>
 

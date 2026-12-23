@@ -27,3 +27,16 @@ WHERE peer_id = :peer_id AND (fingerprint IS NULL OR fingerprint = :fingerprint)
 -- Why a write above changed nothing.
 sameKey:
 SELECT fingerprint IS NULL OR fingerprint = :fingerprint FROM peer WHERE peer_id = :peer_id;
+
+-- The sweep of ADR-055 §7.6. Every maker of a peer row makes its chat in the same transaction. A chat with
+-- a message stays whatever its flag says: the delete would take the message along.
+untouchedPeers:
+SELECT p.peer_id FROM peer p
+WHERE p.last_seen < :seen_before AND NOT EXISTS (SELECT 1 FROM chat c WHERE c.peer_id = p.peer_id
+    AND (c.touched = 1 OR EXISTS (SELECT 1 FROM private_message m WHERE m.chat_id = c.chat_id)));
+
+deleteChatOfPeer:
+DELETE FROM chat WHERE peer_id = ?;
+
+deletePeer:
+DELETE FROM peer WHERE peer_id = ?;

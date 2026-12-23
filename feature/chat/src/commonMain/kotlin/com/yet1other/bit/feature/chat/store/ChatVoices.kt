@@ -15,6 +15,7 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 
@@ -45,14 +46,18 @@ internal class ChatVoices(
         played += key
     }
 
-    /** Null: the draft did not encode or the note was not stored. Never logs the draft's path. */
-    fun send(chat: ChatId, draft: String, replyTo: MessageKey?): Deferred<SendResult?> = scope.async {
+    /**
+     * The note is stored once [after] has ended. Null: the draft did not encode or the note was not stored. Never logs
+     * the draft's path.
+     */
+    fun send(chat: ChatId, draft: String, replyTo: MessageKey?, after: Job): Deferred<SendResult?> = scope.async {
         try {
             val voice = notes.encode(draft)
             if (voice == null) {
                 Log.w(TAG, "voice note did not encode")
                 null
             } else {
+                after.join()
                 chats.sendVoice(chat, voice, replyTo)
             }
         } catch (e: CancellationException) {

@@ -53,6 +53,13 @@ class ChatStoreTest {
     private val messages = MutableStateFlow(emptyList<ChatMessage>())
     private var commit = CompletableDeferred<SendResult>()
     private val sent = mutableListOf<String>()
+
+    /** Asked to mark as opened, and done with it. */
+    private val opened = mutableListOf<ChatId>()
+    private val marked = mutableListOf<ChatId>()
+
+    /** Holds every markOpened call until completed, as a busy database does. */
+    private var openGate: CompletableDeferred<Unit>? = null
     private val cancelled = mutableListOf<String>()
     private val sentReplyTo = mutableListOf<MessageKey?>()
     private val reacted = mutableListOf<Pair<MessageKey, List<String>>>()
@@ -90,6 +97,12 @@ class ChatStoreTest {
                 throw e
             }
         }
+        override suspend fun markOpened(chat: ChatId) {
+            opened += chat
+            openGate?.await()
+            marked += chat
+        }
+
         override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult {
             askedIn += chat
             reacted += key to emoji
@@ -230,6 +243,64 @@ class ChatStoreTest {
 
         assertEquals("to one", drafts[ChatId(1)])
         assertEquals("to two", drafts[ChatId(2)])
+    }
+
+    @Test
+    fun aChatIsMarkedAsOpenedEachTimeItOpens() {
+        assertEquals(listOf(ChatId(1)), marked)
+        store.dispose()
+        store = storeFor(ChatId(2))
+        assertEquals(listOf(ChatId(1), ChatId(2)), marked)
+    }
+
+    @Test
+    fun aChatClosedAtOnceIsMarkedAsOpenedAllTheSame() {
+        store.dispose()
+        val gate = CompletableDeferred<Unit>().also { openGate = it }
+        store = storeFor(ChatId(2))
+        store.dispose()
+
+        gate.complete(Unit)
+        assertEquals(listOf(ChatId(1), ChatId(2)), marked)
+    }
+
+    /** The clean-up of strangers must not take the chat away between the tap on Send and the store of the text. */
+    @Test
+    fun whatIsSentWaitsForTheMarkAndTheComposerDoesNot() {
+        store.dispose()
+        val gate = CompletableDeferred<Unit>().also { openGate = it }
+        store = storeFor(ChatId(2))
+        store.accept(ChatStore.Intent.ChangeText("hello"))
+        assertEquals("hello", store.state.text)
+        assertTrue(store.state.canSend)
+
+        store.accept(ChatStore.Intent.Send)
+        store.accept(ChatStore.Intent.SendVoice("draft-x"))
+        assertEquals(emptyList(), sent)
+        assertEquals(emptyList(), voicesSent)
+
+        gate.complete(Unit)
+        assertEquals(ChatId(2), marked.last())
+        assertEquals(listOf("hello"), sent)
+        assertEquals(1, voicesSent.size)
+    }
+
+    @Test
+    fun aMarkThatFailsDoesNotLockTheChat() {
+        store.dispose()
+        val gate = CompletableDeferred<Unit>().also { openGate = it }
+        store = storeFor(ChatId(2))
+        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.accept(ChatStore.Intent.Send)
+        gate.completeExceptionally(IllegalStateException("disk full"))
+
+        assertEquals(listOf("hello"), sent)
+        commit.complete(SendResult.Committed)
+        assertEquals("", store.state.text)
+
+        store.dispose()
+        store = storeFor(ChatId(2))
+        assertEquals(3, opened.size, "the next open tries again")
     }
 
     /** The text is the draft or in the history at every moment, and goes once. */
@@ -466,7 +537,7 @@ class ChatStoreTest {
         assertNull(store.state.search)
     }
 
-    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts, sender, voices, ChatClearer(repository, AppDispatchers())).create(chat)
+    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts, sender, voices, ChatClearer(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers())).create(chat)
 
     @Test
     fun thePeersMessagesAreMarkedReadOnlyWhileTheChatIsOnScreen() {

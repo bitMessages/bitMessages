@@ -1,5 +1,6 @@
 package com.yet1other.bit.database.peer
 
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
@@ -59,6 +60,12 @@ interface PeerDao {
      * equal. `last_seen` never goes back. It never makes a row.
      */
     suspend fun setSeen(announced: AnnouncedPeer, seenAtMs: Long): AnnounceWrite
+
+    /**
+     * Deletes the peers last seen before [seenBeforeMs] whose private chat nobody touched, with that chat, except those that
+     * [stays] keeps. All in one transaction, so none of them can change in between. Returns how many went.
+     */
+    suspend fun deleteUntouched(seenBeforeMs: Long, stays: (PeersByIds) -> Boolean): Int
 }
 
 @Inject
@@ -98,6 +105,19 @@ internal class DefaultPeerDao(
             peer_id = announced.peerId,
             fingerprint = announced.fingerprint,
         )
+    }
+
+    override suspend fun deleteUntouched(seenBeforeMs: Long, stays: (PeersByIds) -> Boolean): Int = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            val gone = database.peerQueries.untouchedPeers(seenBeforeMs).awaitAsList()
+                .chunked(MAX_BOUND_IDS).flatMap { database.peerQueries.peersByIds(it).awaitAsList() }
+                .filterNot(stays)
+            for (peer in gone) {
+                database.peerQueries.deleteChatOfPeer(peer.peer_id)
+                database.peerQueries.deletePeer(peer.peer_id)
+            }
+            gone.size
+        }
     }
 
     /** One transaction, so the reason of a refusal is the one of that moment. */

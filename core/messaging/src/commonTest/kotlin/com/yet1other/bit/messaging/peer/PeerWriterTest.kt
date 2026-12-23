@@ -248,6 +248,20 @@ class PeerWriterTest {
         assertEquals("Alex 2" to 5L, shown(alex))
     }
 
+    /** ADR-055 §7.6. */
+    @Test
+    fun aPeerThatComesBackAfterTheSweepIsNewAndGetsItsName() = writer {
+        handshake(alex)
+        hear(alex, "Alex", 1)
+        daos.peers.deleteUntouched(Long.MAX_VALUE) { false }
+        test.runCurrent()
+        assertNull(row(alex))
+
+        handshake(alex)
+        hear(alex, "Alex", 2)
+        assertEquals("Alex" to 1L, shown(alex))
+    }
+
     /** For a stranger no row can refuse it. */
     @Test
     fun anOlderAnnounceOfAStrangerDoesNotReplaceTheNewerOneInMemory() = writer {
