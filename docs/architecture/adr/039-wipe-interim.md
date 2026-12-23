@@ -83,5 +83,7 @@ press while it counts; the hold screen opened during a countdown. On the phones:
   that are pinned already. The wipe gesture on the title is not reachable this way.
 - **The hold button takes no touch through another app's window** (Ruslan, 2026-12-22), as `filterTouchesWhenObscured` does for a View:
   `refuseCoveredTouches`. C11 then says why, because a screen dimmer covers it too. A window elsewhere on the screen does not count.
-  Close and Cancel always work. The wipe gesture on the title uses the same guard. Android may mark a window that appears in the
-  middle of a hold only at the next touch (not checked on a phone).
+  Close and Cancel always work. The wipe gesture on the title uses the same guard. While C11 is
+  shown on Android 12 and newer, other apps' windows are hidden altogether (`setHideOverlayWindows`, the normal permission
+  `HIDE_OVERLAY_WINDOWS`, no prompt). On Android 10 and 11 a window that appears in the middle of a hold may be marked only
+  at the next touch. Not checked on a phone.
