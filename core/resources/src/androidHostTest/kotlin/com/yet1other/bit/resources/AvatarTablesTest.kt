@@ -2,14 +2,51 @@ package com.yet1other.bit.resources
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.PathNode
+import androidx.compose.ui.graphics.vector.PathParser
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Pins the tables of ADR-055 §8. Their indexes travel in ANNOUNCE, so a failure here means that phones would draw
  * different avatars for one person: put the entry back. Only new entries at the end change the lists below.
  */
 class AvatarTablesTest {
+    @Test
+    fun theShapesKeepTheirPlaces() {
+        val names = listOf(
+            "Pebble", "Diamond", "Peak", "Hexagon", "Drop", "Leaf", "Heart", "Crescent",
+            "Sparkle", "Star", "Burst", "Sun", "Asterisk", "Hourglass", "Pinwheel", "Compass",
+            "Trefoil", "Flower", "Bloom", "Rosette", "Blossom", "Ring", "Target", "Planet",
+            "Stripes", "Waves", "Zigzag", "Chevrons", "Rainbow", "Signal", "Equalizer", "Bolt",
+            "Five", "Triad", "Halo", "Cluster", "Checker", "Tiles", "Pixel heart", "Quilt",
+            "Smile", "Wink", "Ghost", "Cat", "Bot", "Sprout", "Mountain", "Fish",
+            "Cloud", "Snowflake", "Pine", "Mushroom", "Flame", "Cactus", "Paw", "Feather",
+            "Crown", "Gem", "Key", "Anchor", "Umbrella", "Bell", "Mug", "Kite",
+            "Cube", "Spiral", "Infinity", "Hash", "Half", "Quarters", "Cycle", "Links",
+            "Owl", "Bird", "Bunny", "Bear", "Frog", "Fox", "Butterfly", "Snail",
+        )
+        assertEquals(80, names.size)
+        assertEquals(names, AvatarShapes.all.map { it.name })
+    }
+
+    @Test
+    fun theEmojiKeepTheirPlaces() {
+        val emoji = listOf(
+            "😀", "😎", "🤓", "🥳", "😺", "🦊", "🐻", "🐼", "🐨", "🐯",
+            "🦁", "🐸", "🐵", "🐧", "🦉", "🐙", "🦋", "🐝", "🐢", "🦖",
+            "🐳", "🐬", "🦄", "🐲", "🌵", "🌲", "🍀", "🌻", "🌸", "🍄",
+            "🌙", "⭐", "🌈", "🔥", "❄️", "🌊", "⛰️", "🌋", "🍉", "🍋",
+            "🍒", "🥑", "🍕", "🍩", "🧁", "☕", "🚀", "🛸", "⚓", "🎈",
+            "🎧", "🎸", "🎲", "🧩", "🔭", "💡", "🔑", "🧭", "📡", "🛰️",
+            "🎯", "🪁", "👾", "🤖", "🐶", "🐰", "🐹", "🦔", "🦩", "🦜",
+            "🐞", "🦀", "🌴", "🌷", "🍓", "🍑", "🥨", "🎨", "🪐", "🏕️",
+        )
+        assertEquals(80, emoji.size)
+        assertEquals(emoji, AvatarEmoji.all)
+    }
+
     @Test
     fun theColoursKeepTheirPlaces() {
         // The circle and the glyph on it.
@@ -32,5 +69,28 @@ class AvatarTablesTest {
         assertEquals((8..15).toList() + listOf(18, 19) + (24..27), deep)
     }
 
+    @Test
+    fun everyShapeIsDrawnWithinTheGrid() {
+        AvatarShapes.all.forEach { shape ->
+            assertTrue(shape.paths.size in 1..4, shape.name)
+            assertEquals(AvatarInk.Glyph, shape.paths.first().ink, "${shape.name}: a cut needs something below it")
+            shape.paths.forEach { path ->
+                val nodes = PathParser().parsePathString(path.data).toNodes()
+                assertTrue(nodes.first() is PathNode.MoveTo, shape.name)
+                assertTrue(nodes.flatMap { it.points() }.all { it in 0f..AvatarShapes.GRID }, shape.name)
+            }
+        }
+    }
+
     private fun Color.hex() = (toArgb() and 0xFFFFFF).toString(16).padStart(6, '0')
+
+    private fun PathNode.points(): List<Float> = when (this) {
+        is PathNode.MoveTo -> listOf(x, y)
+        is PathNode.LineTo -> listOf(x, y)
+        is PathNode.QuadTo -> listOf(x1, y1, x2, y2)
+        is PathNode.CurveTo -> listOf(x1, y1, x2, y2, x3, y3)
+        is PathNode.ArcTo -> listOf(arcStartX, arcStartY)
+        PathNode.Close -> emptyList()
+        else -> error("$this: the tables use absolute M, L, Q, C, A and Z only")
+    }
 }
