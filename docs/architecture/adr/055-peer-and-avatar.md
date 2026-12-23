@@ -141,7 +141,7 @@ closed PR 40.
    key until the app starts again, so the name of the second one comes only then; it takes about 2^64 tries to get there.
 6. **Strangers go** (Ruslan, 2026-12-22). Every session makes a row and a chat (ADR-029), so without a rule everybody who was ever
    near would stay for good, now with a name and an avatar. 30 days after `last_seen` the peer goes together with the chat, when
-   the user never touched that chat: `chat.touched` (schema 10, `9.sqm`) is set for good when the user opens it, with any message
+   the user never touched that chat: `chat.touched` (schema 11, `10.sqm`) is set for good when the user opens it, with any message
    in or out, and by pin, archive and mute. Chats from before that schema count as touched when they hold or held a message or are
    pinned, archived or muted. The others are taken as untouched, and their 30 days begin with the date of the update;
    `last_seen` itself is not changed.
