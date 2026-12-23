@@ -23,6 +23,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -344,6 +345,30 @@ class VoiceRecorderComponentTest {
     }
 
     @Test
+    fun a_finger_up_before_the_microphone_answers_records_nothing() {
+        microphone.answersAfterMs = 300
+        val component = recorder()
+        pass(100)
+        component.onReleased()
+        pass(500)
+        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+        assertEquals(0, recorder.starts)
+        assertFalse(recorder.running)
+        assertTrue(folder.files.isEmpty())
+    }
+
+    @Test
+    fun the_app_going_away_before_the_microphone_answers_records_nothing() {
+        microphone.answersAfterMs = 300
+        recorder()
+        lifecycles.last().stop()
+        pass(500)
+        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+        assertEquals(0, recorder.starts)
+        assertFalse(recorder.running)
+    }
+
+    @Test
     fun a_refused_microphone_records_nothing() {
         microphone.permission = MicrophonePermission.Denied
         recorder()
@@ -487,7 +512,13 @@ class VoiceRecorderComponentTest {
         var answer = MicrophonePermission.Granted
         var asked = 0
 
-        override suspend fun current(): MicrophonePermission = permission
+        /** How long the platform takes to say whether the microphone may be used. */
+        var answersAfterMs = 0L
+
+        override suspend fun current(): MicrophonePermission {
+            delay(answersAfterMs)
+            return permission
+        }
 
         override suspend fun request(): MicrophonePermission {
             asked++
