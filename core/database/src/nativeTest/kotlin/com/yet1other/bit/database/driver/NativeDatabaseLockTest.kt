@@ -45,6 +45,7 @@ class NativeDatabaseLockTest {
 
     private fun databaseWithAChat() {
         val driver = nativeDriver(dir)
+        driver.execute(null, "INSERT INTO peer(peer_id, first_seen, last_seen) VALUES (x'0102030405060708', 1, 42)", 0)
         driver.execute(null, "INSERT INTO chat(kind, peer_id, unread, last_activity) VALUES ('PRIVATE', x'0102030405060708', 3, 42)", 0)
         driver.close()
     }
