@@ -18,7 +18,8 @@ class AudioGateTest {
 
     private val player = FakePlayer()
     private val recorder = FakeRecorder()
-    private val gate = AudioGate(player, recorder)
+    private val writes = DraftWrites()
+    private val gate = AudioGate(player, recorder, writes)
 
     @Test
     fun untilTheStopEveryCallGoesThrough() {
@@ -76,6 +77,18 @@ class AudioGateTest {
         assertFalse(recorder.recording)
         assertFalse(gate.player.play("a", 0))
         assertFalse(gate.recorder.start("c"))
+        assertFalse(writes.write {}, "no file is written either")
+    }
+
+    @Test
+    fun noFileIsWrittenAfterTheStop() {
+        var files = 0
+        assertTrue(writes.write { files++ })
+
+        gate.shutDown()
+
+        assertFalse(writes.write { files++ })
+        assertEquals(1, files)
     }
 
     private class FakePlayer : AudioPlayer {

@@ -11,7 +11,12 @@ import kotlinx.coroutines.flow.merge
  * The graph's one [player] and one [recorder], made from the platform's, behind the wipe's [AudioShutdown]. Until
  * [shutDown] they only pass every call on. Main thread, as the platform parts.
  */
-internal class AudioGate(private val platformPlayer: AudioPlayer, private val platformRecorder: AudioRecorder) : AudioShutdown {
+internal class AudioGate(
+    private val platformPlayer: AudioPlayer,
+    private val platformRecorder: AudioRecorder,
+    /** The files the notes write beside the recorder: a decode that runs at [shutDown] writes none after it. */
+    private val writes: DraftWrites,
+) : AudioShutdown {
 
     private var shut = false
 
@@ -53,6 +58,8 @@ internal class AudioGate(private val platformPlayer: AudioPlayer, private val pl
                 stopped.tryEmit(Unit)
             }
         }
+        // Last, as it may wait for a file being written: the sound and the microphone are off by then.
+        writes.shutDown()
         (played.exceptionOrNull() ?: recorded.exceptionOrNull())?.let { throw it }
     }
 }
