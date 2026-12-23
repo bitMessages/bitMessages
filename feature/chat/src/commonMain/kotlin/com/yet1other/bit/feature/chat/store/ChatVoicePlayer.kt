@@ -62,6 +62,8 @@ internal class ChatVoicePlayer(
         }
         val from = if (now?.key == key) now.positionMs else 0L
         job?.cancel()
+        // Another note is tapped: the one that plays goes silent now, not when the new one is decoded.
+        if (file?.key != key && player.isPlaying()) player.pause()
         // Pause shows at once; a note that cannot play takes it back with its label.
         set(ChatStore.Playback(key, from, playing = true))
         val tapped = TimeSource.Monotonic.markNow()
@@ -97,7 +99,12 @@ internal class ChatVoicePlayer(
         job?.cancel()
         job = null
         player.pause()
-        current?.let { set(it.copy(positionMs = player.positionMs(), playing = false)) }
+        // The player's place is this note's only when it has this note's file: a note tapped while another one played
+        // keeps its own place until its file starts.
+        current?.let { now ->
+            val at = if (file?.key == now.key) player.positionMs() else now.positionMs
+            set(now.copy(positionMs = at, playing = false))
+        }
     }
 
     private suspend fun play(key: MessageKey, fromMs: Long, tapped: TimeMark) {

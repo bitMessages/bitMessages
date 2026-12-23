@@ -1026,6 +1026,32 @@ class ChatStoreTest {
     }
 
     @Test
+    fun aNoteTappedWhileAnotherPlaysSilencesItAndAPauseBeforeItsDecodeKeepsItsOwnPlace() {
+        voiceBytes[MessageKey("a")] = byteArrayOf(9)
+        voiceBytes[MessageKey("b")] = byteArrayOf(8)
+        messages.value = listOf(voiceMessage("a", partsHere = 2, parts = 2), voiceMessage("b", partsHere = 2, parts = 2))
+        store.accept(ChatStore.Intent.ToggleVoice(MessageKey("a")))
+        player.position = 2_000
+        voiceNotes.decodeGate = CompletableDeferred()
+
+        store.accept(ChatStore.Intent.ToggleVoice(MessageKey("b")))
+
+        assertFalse(player.isPlaying(), "a is silent from the tap on b")
+        assertEquals(ChatStore.Playback(MessageKey("b"), 0, playing = true), store.state.playback)
+
+        store.accept(ChatStore.Intent.ToggleVoice(MessageKey("b")))
+
+        assertEquals(ChatStore.Playback(MessageKey("b"), 0, playing = false), store.state.playback, "not a's place")
+
+        voiceNotes.decodeGate = null
+        store.accept(ChatStore.Intent.ToggleVoice(MessageKey("b")))
+
+        assertEquals(0, player.from, "b starts from its own start")
+        assertEquals(ChatStore.Playback(MessageKey("b"), 0, playing = true), store.state.playback)
+        assertEquals(listOf(byteArrayOf(9).toList(), byteArrayOf(8).toList()), voiceNotes.decoded.map { it.toList() })
+    }
+
+    @Test
     fun aNotePausedOnItsFirstSecondsPlaysOnFromThatFile() {
         val key = MessageKey("v")
         voiceBytes[key] = byteArrayOf(9)
