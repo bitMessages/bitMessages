@@ -1,6 +1,7 @@
 package com.yet1other.bit.messaging.runtime
 
 import com.yet1other.bit.common.Log
+import kotlin.coroutines.cancellation.CancellationException
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
@@ -401,14 +402,21 @@ class DefaultMessaging(
 
     /**
      * Closes the voice notes past their period (draft ADR-040 amendment 1): own ones not delivered (delivery drops their
-     * open entries), and peers' ones still missing parts.
+     * open entries), and peers' ones still missing parts. A check the database fails (full, busy) is logged and the
+     * next one tries again: it neither stops the runtime at its start nor ends the checks.
      */
     private suspend fun expireVoiceNotes(delivery: DeliveryEngine) {
-        val now = wall.nowEpochMs()
-        val closed = messages.expireOwnMedia(now)
-        if (closed.isNotEmpty()) delivery.offer(DeliveryEvent.Cancelled(closed.map(MessageId::of)))
-        val broken = messages.expirePeerMedia(receivedUpToMs = now - VoiceParts.PERIOD_MS)
-        if (broken > 0) Log.i(TAG, "$broken incomplete voice notes past their wait")
+        try {
+            val now = wall.nowEpochMs()
+            val closed = messages.expireOwnMedia(now)
+            if (closed.isNotEmpty()) delivery.offer(DeliveryEvent.Cancelled(closed.map(MessageId::of)))
+            val broken = messages.expirePeerMedia(receivedUpToMs = now - VoiceParts.PERIOD_MS)
+            if (broken > 0) Log.i(TAG, "$broken incomplete voice notes past their wait")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "voice-note expiry check failed (${e::class.simpleName}); next in ${VoiceParts.EXPIRY_CHECK_MS / 60_000} min")
+        }
     }
 
     override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendTextResult {
