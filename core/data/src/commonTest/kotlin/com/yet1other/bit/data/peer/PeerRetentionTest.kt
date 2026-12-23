@@ -170,6 +170,18 @@ class PeerRetentionTest {
         assertEquals("4@426", daos.settings.value(PeerRetention.WAIT_KEY).first())
     }
 
+    /** A small correction of the clock costs a day or two, not the wait. */
+    @Test
+    fun aClockTwoDaysBackKeepsTheCountAndThreeStartAnew() = runTest {
+        val daos = daos()
+        val sweep = PeerRetention(daos.peers, messaging, daos.settings)
+        for ((now, stored) in listOf(398 to "9@400", 397 to "31@397")) {
+            daos.settings.put(PeerRetention.WAIT_KEY, "9@400")
+            sweep.sweep(now * day)
+            assertEquals(stored, daos.settings.value(PeerRetention.WAIT_KEY).first())
+        }
+    }
+
     /** Changes of the day alone would be over after 8 days. */
     @Test
     fun aClockThatGoesBackAndForthDoesNotEndTheWait() = runTest {
