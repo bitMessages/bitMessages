@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 internal interface SearchStore : Store<SearchStore.Intent, SearchStore.State, Nothing> {
 
     sealed interface Intent {
-        /** The search button: the field opens and the list switches to its search state. */
+        /** The closed field, or the button in the rail's top row: the field opens and the list switches to its search state. */
         data object Open : Intent
 
         /** Close: back to the list, the query dropped. */

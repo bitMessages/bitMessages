@@ -35,6 +35,16 @@ Older notes on schemas 6 to 8 are in `app.md`.
   id is in `live_seen` since the first try. The mutex in `sendAgain` holds from the check to the write, so two taps send once. "Clear on leave"
   (`clearHistory`) keeps it, as it clears just when somebody comes near; the 1-day rule and the wipe remove it. Its quote keeps the id when the original is
   cleared, and Send again sends that id: it named a Live message when it was written.
+- 2026-12-22 (ADR-055 §7.6): Schema 11 (10.sqm): `chat.touched`. A new way to touch a private chat must set it in the same transaction (`touchChat` does it for
+  every message). `PeerRetention` sweeps next to `LiveRetention.sweep`: `PeerDao.deleteUntouched` finds and deletes in one transaction and asks
+  `Peer.staysForGood()` for each row, so a verified peer, a contact and a blocked one stay as soon as the mapper fills those fields (M5). A session or a message
+  marks its peer as seen first, so whichever comes first, the row is there afterwards. A chat that is only tapped needs `ChatRepository.markOpened`
+  from the screen.
+- 2026-12-22 (ADR-055 §7.6): Its migration leaves old empty chats untouched and stores no date (a wrong clock would end their 30 days early): `stranger_sweep_wait` in
+  `setting` makes `PeerRetention` count 31 changes of the day before its first deletion. A new database has no such row.
+- 2026-12-23 (ADR-055 §7.6): `stranger_sweep_last` is the time of the last sweep. The first sweep deletes nobody, so a test of the sweep needs one before
+  it. More than 2 days between two sweeps, forward or back, is a jump and starts the wait of 31 counted days again: a test that sets the clock a month
+  ahead sweeps every 6 h up to then.
 - 2026-12-23 (ADR-007): On iOS `openNativeDatabase` marks the folder `Application Support/databases` as excluded from backups before it opens the driver,
   every time. Keep new storage files in that folder, or mark their own folder. A wipe removes files, never this folder.
 - 2026-12-23 (R3): `outbox.expires_at` is applied to texts and voice notes (`MessageDao.expireOwn`), not to events. FAILED leaves only through `sendAgain`, which
@@ -51,5 +61,5 @@ Older notes on schemas 6 to 8 are in `app.md`.
   flow needs `distinctUntilChanged` on the domain type; generated rows with a BLOB never compare equal.
 - 2026-12-22: SQLite before 3.32 (Android 10 and 11) binds at most 999 values. `limit_variable_number` in the JDBC properties gives a host test the same limit.
 - 2026-12-22: The newest migration's test compares the end of the chain with a fresh install; move that part along with each new schema
-  (now `SchemaNineMigrationTest`). Hand-made old files (`MessageDaoTest`, `NativeMigrationTest`) need every table a later migration alters.
+  (now `ChatTouchedMigrationTest`). Hand-made old files (`MessageDaoTest`, `NativeMigrationTest`) need every table a later migration alters.
 - 2026-12-22: SavedToKeep takes its upper bound from `AppDatabase.Schema.version`, so a new schema is accepted by itself. Check that its SQL still fits.

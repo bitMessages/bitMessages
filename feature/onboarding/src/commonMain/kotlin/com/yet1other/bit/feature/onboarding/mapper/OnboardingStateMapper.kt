@@ -1,5 +1,6 @@
 package com.yet1other.bit.feature.onboarding.mapper
 
+import com.yet1other.bit.feature.avatar.avatarInitial
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 import com.yet1other.bit.feature.onboarding.store.OnboardingStore
@@ -15,10 +16,9 @@ internal fun OnboardingStore.State.toModel() = OnboardingComponent.Model(
     canGoBack = step != Step.Welcome,
     nickname = nickname,
     nicknameError = nicknameError,
-    initial = nickname.trim().firstOrNull()?.uppercase() ?: "?",
-    colorIndex = keys?.colorIndex,
+    initial = avatarInitial(nickname),
+    avatar = avatar ?: keys?.defaultAvatar,
     fingerprint = keys?.fingerprint.orEmpty(),
     qrText = keys?.qrText.orEmpty(),
     busy = busy,
-    canAddPhoto = false,
 )

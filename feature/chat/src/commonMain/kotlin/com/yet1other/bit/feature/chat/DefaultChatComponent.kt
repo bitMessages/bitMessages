@@ -162,7 +162,7 @@ internal class DefaultChatComponent(
         serializer = null,
         key = "RecorderSlot",
         handleBackButton = true,
-        childFactory = { _, context -> recorder(context, chat, ::onRecorderOutput) },
+        childFactory = { config, context -> recorder(context, chat, config.handsFree, ::onRecorderOutput) },
     )
 
     /** Back closes the search before it leaves the chat. */
@@ -473,12 +473,16 @@ internal class DefaultChatComponent(
 
     override fun onAttachClicked() = Unit
 
+    override fun onMicPressed() = openRecorder(handsFree = false)
+
+    override fun onMicClicked() = openRecorder(handsFree = true)
+
     /** Only where the chat sends voice: a playing note stops, and the recorder takes the composer row. */
-    override fun onMicPressed() {
+    private fun openRecorder(handsFree: Boolean) {
         if (selecting() || !can { it.sendsVoice } || recorderSlot.value.child != null) return
         store.accept(ChatStore.Intent.StopVoice)
         panelNavigation.dismiss()
-        recorderNavigation.activate(RecorderConfig)
+        recorderNavigation.activate(RecorderConfig(handsFree))
     }
 
     private fun onRecorderOutput(output: VoiceRecorderComponent.Output) {
@@ -487,6 +491,7 @@ internal class DefaultChatComponent(
             // From here the store owns the file and deletes it once the note is stored or refused.
             is VoiceRecorderComponent.Output.Sent -> store.accept(ChatStore.Intent.SendVoice(output.file))
             VoiceRecorderComponent.Output.Cancelled -> Unit
+            VoiceRecorderComponent.Output.TooShort -> ownNotices.tryEmit(Notice.HoldToRecord)
             is VoiceRecorderComponent.Output.Unavailable -> ownNotices.tryEmit(Notice.VoiceUnavailable(output.reason))
         }
     }
@@ -564,7 +569,7 @@ internal class DefaultChatComponent(
         data class Author(val key: String, val peer: PeerId, val nickname: String?) : MenuConfig
     }
 
-    private data object RecorderConfig
+    private data class RecorderConfig(val handsFree: Boolean)
 
     @Serializable
     private sealed interface PanelConfig {

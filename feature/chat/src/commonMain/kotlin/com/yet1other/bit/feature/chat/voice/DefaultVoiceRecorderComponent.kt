@@ -27,7 +27,8 @@ import kotlinx.coroutines.launch
 /**
  * One voice note, from the press of the mic to Send, Delete or leaving the screen. Created on the press: it starts
  * recording at once, so the first word is kept, and throws the recording away if the finger is up within
- * [HOLD_TICKS] (a tap is never a recording).
+ * [HOLD_TICKS] (a tap is never a recording: [Output.TooShort]). [handsFree] (a screen reader, a keyboard): no finger holds it, so it
+ * starts in [Phase.Locked], with Delete, Pause and Send from the first moment.
  *
  * Time is counted in 100 ms ticks of a coroutine, one level per tick, so tests run on virtual time. 60 s stops into
  * review; nothing is ever sent without Send or the release of a held recording. Record more records a new part and
@@ -41,11 +42,14 @@ internal class DefaultVoiceRecorderComponent(
     private val joiner: AudioJoiner,
     private val microphone: MicrophoneAccess,
     private val drafts: VoiceDrafts,
+    private val handsFree: Boolean,
     private val onOutput: (Output) -> Unit,
 ) : VoiceRecorderComponent, ComponentContext by componentContext {
 
     private val scope = coroutineScope()
-    private val state = MutableValue(Model(Phase.Holding, elapsedOf(0), emptyList(), false, false, 0f))
+    private val state = MutableValue(
+        Model(if (handsFree) Phase.Locked else Phase.Holding, elapsedOf(0), emptyList(), false, false, 0f),
+    )
     override val model: Value<Model> = state
 
     /** Finished parts, oldest first. One file whenever the phase is [Phase.Review]. */
@@ -71,6 +75,12 @@ internal class DefaultVoiceRecorderComponent(
      */
     private var endedBeforeStart = false
 
+    /** The finger that ended the hold before the start was lifted, not slid away or cancelled: a tap. */
+    private var tapped = false
+
+    /** [begin] still waits for the microphone's answer. */
+    private var waiting = true
+
     init {
         lifecycle.doOnStop { onBackground() }
         lifecycle.doOnDestroy { release() }
@@ -80,46 +90,50 @@ internal class DefaultVoiceRecorderComponent(
     }
 
     private suspend fun begin() {
-        when (microphone.current()) {
-            MicrophonePermission.Granted -> if (endedBeforeStart) finish(Output.Cancelled) else startPart()
-            MicrophonePermission.Denied -> finish(Output.Unavailable(Reason.MicrophoneDenied))
-            // The system dialog ends the hold: the first hold only asks, the next one records.
-            MicrophonePermission.NotAsked -> when (microphone.request()) {
-                MicrophonePermission.Granted -> finish(Output.Cancelled)
-                MicrophonePermission.NotAsked, MicrophonePermission.Denied -> finish(Output.Unavailable(Reason.MicrophoneDenied))
-            }
+        val permission = microphone.current()
+        val answer = if (permission == MicrophonePermission.NotAsked && !finished) microphone.request() else permission
+        waiting = false
+        // Delete while hands free, before the answer: nothing to start.
+        if (finished) return
+        when {
+            answer != MicrophonePermission.Granted -> finish(Output.Unavailable(Reason.MicrophoneDenied))
+            endedBeforeStart -> finish(if (tapped) Output.TooShort else Output.Cancelled)
+            // The system dialog ends the hold: the first hold only asks, the next one records. Hands free nothing is
+            // held, so it records once allowed.
+            permission == MicrophonePermission.NotAsked && !handsFree -> finish(Output.Cancelled)
+            else -> startPart()
         }
     }
 
     override fun onReleased() {
-        if (waitingToStart()) endedBeforeStart = true
+        if (holdingBeforeStart() && !endedBeforeStart) {
+            endedBeforeStart = true
+            tapped = true
+        }
         if (recording == null || joining != null) return
         when (state.value.phase) {
-            Phase.Holding, Phase.SlideToCancel -> discard()
+            Phase.Holding -> finish(Output.TooShort)
             Phase.Recording -> send()
             Phase.Locked, Phase.Review -> Unit
         }
     }
 
     override fun onHoldCancelled() {
-        if (waitingToStart()) endedBeforeStart = true
+        if (holdingBeforeStart()) endedBeforeStart = true
         if (recording == null || joining != null) return
         when (state.value.phase) {
-            Phase.Holding, Phase.Recording, Phase.SlideToCancel -> discard()
+            Phase.Holding, Phase.Recording -> discard()
             Phase.Locked, Phase.Review -> Unit
         }
     }
 
-    override fun onCancelArmed(armed: Boolean) {
-        val phase = state.value.phase
-        if (phase == Phase.Recording && armed) render(Phase.SlideToCancel)
-        if (phase == Phase.SlideToCancel && !armed) render(Phase.Recording)
-    }
-
     override fun onLocked() {
-        if (recording == null) return
         val phase = state.value.phase
-        if (phase == Phase.Holding || phase == Phase.Recording) render(Phase.Locked)
+        if (phase != Phase.Holding && phase != Phase.Recording) return
+        // Before the microphone's answer too: the finger has gone, so the note starts locked, with its buttons, and
+        // never records with neither a finger nor a button to end it.
+        if (recording == null && !waitingToStart()) return
+        render(Phase.Locked)
     }
 
     override fun onStopClicked() {
@@ -157,7 +171,7 @@ internal class DefaultVoiceRecorderComponent(
                 stopPlayback()
                 finish(Output.Sent(elapsedOf(ticks), levels.toList(), parts.single()))
             }
-            Phase.Holding, Phase.Recording, Phase.SlideToCancel -> Unit
+            Phase.Holding, Phase.Recording -> Unit
         }
     }
 
@@ -310,8 +324,10 @@ internal class DefaultVoiceRecorderComponent(
     }
 
     /** Pressed, and the first part has not started: [begin] still waits for the microphone. */
-    private fun waitingToStart(): Boolean =
-        !finished && recording == null && parts.isEmpty() && state.value.phase == Phase.Holding
+    private fun waitingToStart(): Boolean = waiting && !finished
+
+    /** As [waitingToStart], with a finger on the mic: a locked note no longer depends on the finger. */
+    private fun holdingBeforeStart(): Boolean = waitingToStart() && state.value.phase == Phase.Holding
 
     private fun discard() {
         joining?.cancel()
@@ -389,7 +405,8 @@ internal class DefaultVoiceRecorderComponentFactory(
     override fun invoke(
         componentContext: ComponentContext,
         chat: ChatId,
+        handsFree: Boolean,
         onOutput: (Output) -> Unit,
     ): VoiceRecorderComponent =
-        DefaultVoiceRecorderComponent(componentContext, recorder, player, joiner, microphone, drafts, onOutput)
+        DefaultVoiceRecorderComponent(componentContext, recorder, player, joiner, microphone, drafts, handsFree, onOutput)
 }

@@ -15,7 +15,6 @@ import kotlin.test.assertTrue
 
 /**
  * 9 -> 10 (draft ADR-040 amendment 1): the tables of content in parts, with foreign keys on, as the app's drivers do.
- * The number is provisional (see 9.sqm); the test follows the file, not the number.
  */
 class SchemaTenMigrationTest {
 

@@ -60,7 +60,6 @@ internal class ChatsStoreFactory(
         override fun executeIntent(intent: ChatsStore.Intent) {
             when (intent) {
                 is ChatsStore.Intent.Search -> dispatch(ChatsStore.Msg.QueryChanged(intent.query))
-                is ChatsStore.Intent.ToggleSection -> dispatch(ChatsStore.Msg.SectionToggled(intent.kind))
                 ChatsStore.Intent.FixBluetooth -> fixBluetooth()
                 ChatsStore.Intent.OpenLiveArea -> scope.launch { publish(ChatsStore.Label.OpenChat(live.chat())) }
                 is ChatsStore.Intent.ToggleSelected -> toggleSelected(intent.id)
@@ -117,8 +116,6 @@ internal class ChatsStoreFactory(
                 is ChatsStore.Msg.ChatsLoaded -> copy(chats = msg.chats).keepListedSelection()
                 is ChatsStore.Msg.PermissionChanged -> copy(permission = msg.permission)
                 is ChatsStore.Msg.QueryChanged -> copy(query = msg.query).keepListedSelection()
-                is ChatsStore.Msg.SectionToggled ->
-                    copy(collapsed = if (msg.kind in collapsed) collapsed - msg.kind else collapsed + msg.kind)
                 is ChatsStore.Msg.LiveAreaChanged -> copy(liveInArea = msg.inArea)
                 is ChatsStore.Msg.SavedLoaded -> copy(saved = msg.saved)
                 is ChatsStore.Msg.SelectionChanged -> copy(selection = msg.selection)

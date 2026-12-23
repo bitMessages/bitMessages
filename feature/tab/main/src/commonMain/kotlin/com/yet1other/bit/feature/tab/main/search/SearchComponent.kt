@@ -7,8 +7,8 @@ import com.yet1other.bit.domain.chat.ChatKind
 import kotlinx.serialization.Serializable
 
 /**
- * N3 v3 search: a state of the Chats or People tab, not a page over it. The bar's search button opens it
- * ([onOpen]), the field in the bar types into it, and the tab's own list shows its results in place. Each searchable
+ * N3 v3 search: a state of the Chats or People tab, not a page over it. A tap on the field over the bar opens it
+ * ([onOpen]), the field types into it, and the tab's own list shows its results in place. Each searchable
  * tab owns one, kept while the tab lives; [origin] is that tab and sets the scope and the placeholder. Everything
  * runs on this phone, nothing goes over the radio.
  */
@@ -25,7 +25,7 @@ interface SearchComponent {
      */
     val backProgress: Value<Float>
 
-    /** The search button in the bar. */
+    /** A tap on the closed field over the bar, or on the search button in the rail's top row. */
     fun onOpen()
 
     fun onQueryChanged(query: String)
@@ -50,7 +50,7 @@ interface SearchComponent {
     enum class Origin { Chats, People }
 
     data class Model(
-        /** The field is open in the bar and the tab's list is in its search state. */
+        /** The field is open and the tab's list is in its search state. */
         val active: Boolean,
         val query: String,
         /** Nothing typed: up to five queries of this tab, newest first. */

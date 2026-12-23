@@ -1,5 +1,5 @@
 -- Content that comes in parts (draft ADR-040 amendment 1): a voice note now, a picture later. One row per private
--- message that has it; the message's body is empty. Schema 10 (provisional number, see 9.sqm).
+-- message that has it; the message's body is empty. Schema 10 (9.sqm).
 -- state: RECEIVING (parts missing), COMPLETE (every part in, sizes and SHA-256 match), BROKEN (they did not, or parts
 -- were still missing 72 h after the message came: parts gone, until the sender sends the note again).
 -- codec, duration_ms and waveform are set for audio only, all three or none.

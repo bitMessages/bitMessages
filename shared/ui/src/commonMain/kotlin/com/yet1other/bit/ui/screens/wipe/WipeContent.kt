@@ -113,6 +113,9 @@ import org.jetbrains.compose.resources.stringResource
  * button) [WipeComponent.onHoldReleased]. One strong haptic when erasing starts; the corner morph is dropped
  * under reduce motion, the progress bar stays.
  *
+ * Opened while the countdown of the bitMessages title runs (ADR-039, amendment of 2026-12-22), the screen shows that
+ * countdown: the hold button is off, and Close, Cancel and Back stop it.
+ *
  * A touch on the hold button through another app's window erases nothing, and a line over the button says why
  * ([refuseCoveredTouches]). Close and Cancel work under any window. From Android 12 no such window is shown over this
  * screen at all ([HideOtherWindows]).
@@ -167,17 +170,17 @@ fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                if (state is State.Holding || erasing) {
-                    HoldProgress(
-                        progress = (state as? State.Holding)?.progress ?: 1f,
-                        holdMillis = model.holdMillis,
-                        erasing = erasing,
-                    )
+                when (state) {
+                    State.Ready, State.Failed -> Unit
+                    is State.Holding -> WipeProgress(state.progress, secondsLeft(state.progress, model.holdMillis))
+                    is State.CountingDown ->
+                        WipeProgress(1f - state.secondsLeft.toFloat() / state.seconds, state.secondsLeft)
+                    State.Erasing -> WipeProgress(progress = 1f, secondsLeft = null)
                 }
                 if (touchRefused) CoveredLine()
                 HoldButton(
                     holding = state is State.Holding || erasing,
-                    enabled = !erasing,
+                    enabled = !erasing && state !is State.CountingDown,
                     holdMillis = model.holdMillis,
                     keepsSaved = model.keepsSaved,
                     onHoldStarted = {
@@ -252,21 +255,24 @@ private fun WipeMessage(failed: Boolean, keepsSaved: Boolean, modifier: Modifier
     }
 }
 
+private fun secondsLeft(progress: Float, holdMillis: Long): Int =
+    ceil((1f - progress.coerceIn(0f, 1f)) * holdMillis / 1000.0).toInt().coerceAtLeast(1)
+
 /**
- * The hold progress ("Wipe hold progress"), with "Erasing in 2 seconds" said as it changes. The value comes from
- * the component; it keeps running under reduce motion (a flat bar instead of the wave).
+ * The progress of the hold or of the countdown ("Wipe hold progress"), with "Erasing in 2 seconds" said as it changes;
+ * [secondsLeft] is null once erasing has started. The value comes from the component; it keeps running under reduce
+ * motion (a flat bar instead of the wave).
  */
 @Composable
-private fun HoldProgress(progress: Float, holdMillis: Long, erasing: Boolean) {
+private fun WipeProgress(progress: Float, secondsLeft: Int?) {
     val motion = rememberAppMotion()
     val label = stringResource(Res.string.wipe_progress)
-    val secondsLeft = ceil((1f - progress.coerceIn(0f, 1f)) * holdMillis / 1000.0).toInt().coerceAtLeast(1)
-    val left = pluralStringResource(Res.plurals.wipe_progress_left, secondsLeft, secondsLeft)
+    val left = secondsLeft?.let { pluralStringResource(Res.plurals.wipe_progress_left, it, it) }
     val barModifier = Modifier
         .fillMaxWidth()
         .semantics {
             contentDescription = label
-            if (!erasing) stateDescription = left
+            if (left != null) stateDescription = left
             liveRegion = LiveRegionMode.Assertive
         }
     if (motion.reduceMotion) {

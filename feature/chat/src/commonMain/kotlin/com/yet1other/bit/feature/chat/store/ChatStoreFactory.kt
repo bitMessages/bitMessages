@@ -28,6 +28,7 @@ internal class ChatStoreFactory(
     private val sender: ChatSender,
     private val voices: ChatVoices,
     private val clearer: ChatClearer,
+    private val opener: ChatOpener,
     private val outbox: OutboxRepository,
 ) {
     fun create(chat: ChatId): ChatStore =
@@ -43,6 +44,12 @@ internal class ChatStoreFactory(
         CoroutineExecutor<ChatStore.Intent, ChatStore.Action, ChatStore.State, ChatStore.Msg, ChatStore.Label>() {
 
         private var visible = false
+
+        /**
+         * Here and not at the callers: every way into a chat makes this store (a row, search, a profile, a link, a
+         * notification, a restored screen). What the user sends waits for it, the composer does not.
+         */
+        private val opening = opener.open(chat)
 
         /**
          * Composer changes for messaging, one call at a time and only the newest waiting: a coroutine per keystroke
@@ -126,7 +133,7 @@ internal class ChatStoreFactory(
         }
 
         override fun dispose() {
-            voicePlayer.stop()
+            voicePlayer.close()
             super.dispose()
         }
 
@@ -147,7 +154,7 @@ internal class ChatStoreFactory(
                 return
             }
             val replyTo = state().replyTo
-            val sending = voices.send(chat, draft, replyTo)
+            val sending = voices.send(chat, draft, replyTo, after = opening)
             scope.launch {
                 val result = sending.await()
                 if (result == SendResult.Committed && state().replyTo == replyTo) dispatch(ChatStore.Msg.ReplyChanged(null))
@@ -235,7 +242,7 @@ internal class ChatStoreFactory(
         private fun send() {
             val state = state()
             if (!state.canSend) return
-            follow(sender.send(chat, state.text, state.replyTo))
+            follow(sender.send(chat, state.text, state.replyTo, after = opening))
         }
 
         /** The composer waits for [sending], also for one that was started before this chat was closed and opened again. */

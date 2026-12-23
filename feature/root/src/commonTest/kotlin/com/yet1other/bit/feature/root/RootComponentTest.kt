@@ -126,6 +126,8 @@ class RootComponentTest {
         override val state = wipeState
         override fun holdStarted() = Unit
         override fun holdReleased() = Unit
+        override fun countdownStarted() = Unit
+        override fun countdownCancelled() = Unit
     }
 
     /** Chats 1 and 2 exist. A test may hold the answer back with [chatRead]. */
@@ -222,6 +224,34 @@ class RootComponentTest {
     fun aWipeTheLastLaunchCouldNotFinishOpensC11AtStart() {
         wipeState.value = WipeState.Failed(WipeStep.Database)
         assertNotNull(root().wipeSlot.value.child)
+    }
+
+    /** ADR-039, amendment of 2026-12-22: the countdown of the title runs without C11, its wipe does not. */
+    @Test
+    fun aCountdownOpensC11AtZeroAndNotBefore() {
+        identityState.value = ready
+        val root = root()
+
+        wipeState.value = WipeState.CountingDown(1)
+        assertNull(root.wipeSlot.value.child)
+
+        wipeState.value = WipeState.Erasing(WipeStep.Marker)
+        assertNotNull(root.wipeSlot.value.child)
+
+        wipeOutput!!(WipeComponent.Output.Wiped)
+        wipeState.value = WipeState.Idle
+        assertNull(root.wipeSlot.value.child)
+    }
+
+    @Test
+    fun aWipeOfTheCountdownThatFailsAtOnceStillShowsC11() {
+        identityState.value = ready
+        val root = root()
+
+        wipeState.value = WipeState.CountingDown(1)
+        wipeState.value = WipeState.Failed(WipeStep.Marker)
+
+        assertNotNull(root.wipeSlot.value.child)
     }
 
     @Test

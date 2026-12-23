@@ -178,6 +178,7 @@ class DefaultMessaging(
 
     override val mode: StateFlow<RuntimeMode> = mutableMode.asStateFlow()
     override val nearby: StateFlow<Set<PeerId>> = mutableNearby.asStateFlow()
+    override val connected: Set<PeerId> get() = stack?.let { it.mesh.neighbors.value + it.session.established.value }.orEmpty()
 
     private val mutableDelivering = MutableStateFlow(false)
     override val delivering: StateFlow<Boolean> = mutableDelivering.asStateFlow()

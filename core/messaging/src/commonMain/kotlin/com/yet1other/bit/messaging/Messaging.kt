@@ -11,6 +11,9 @@ interface Messaging {
      */
     val nearby: StateFlow<Set<PeerId>>
 
+    /** The peers with a direct link or a session now, also one over relays. */
+    val connected: Set<PeerId> get() = nearby.value
+
     /**
      * Commits the message and its Outbox entry in one transaction (ADR-009); the UI shows it only after this
      * returns. Delivery continues in the background, also across restarts. [replyTo] quotes an earlier message

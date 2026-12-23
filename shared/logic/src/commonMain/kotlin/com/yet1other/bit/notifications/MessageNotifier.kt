@@ -146,7 +146,10 @@ internal class MessageNotifier(
     }
 
     /** [WipeState.Done] too: right after a wipe on iOS a new graph starts before the state goes back to Idle. */
-    private fun WipeState.mayNotify() = this is WipeState.Idle || this is WipeState.Holding || this is WipeState.Done
+    private fun WipeState.mayNotify() = when (this) {
+        WipeState.Idle, is WipeState.Holding, is WipeState.CountingDown, WipeState.Done -> true
+        is WipeState.Erasing, is WipeState.Failed -> false
+    }
 }
 
 /** "0:12": a voice note's length as the chat list shows it, whole seconds rounded up so a short note never reads 0:00. */

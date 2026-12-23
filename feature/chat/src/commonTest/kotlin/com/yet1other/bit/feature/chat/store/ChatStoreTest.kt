@@ -56,6 +56,13 @@ class ChatStoreTest {
     private val messages = MutableStateFlow(emptyList<ChatMessage>())
     private var commit = CompletableDeferred<SendResult>()
     private val sent = mutableListOf<String>()
+
+    /** Asked to mark as opened, and done with it. */
+    private val opened = mutableListOf<ChatId>()
+    private val marked = mutableListOf<ChatId>()
+
+    /** Holds every markOpened call until completed, as a busy database does. */
+    private var openGate: CompletableDeferred<Unit>? = null
     private val cancelled = mutableListOf<String>()
     private val sentReplyTo = mutableListOf<MessageKey?>()
     private val reacted = mutableListOf<Pair<MessageKey, List<String>>>()
@@ -93,6 +100,12 @@ class ChatStoreTest {
                 throw e
             }
         }
+        override suspend fun markOpened(chat: ChatId) {
+            opened += chat
+            openGate?.await()
+            marked += chat
+        }
+
         override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult {
             askedIn += chat
             reacted += key to emoji
@@ -237,6 +250,64 @@ class ChatStoreTest {
 
         assertEquals("to one", drafts[ChatId(1)])
         assertEquals("to two", drafts[ChatId(2)])
+    }
+
+    @Test
+    fun aChatIsMarkedAsOpenedEachTimeItOpens() {
+        assertEquals(listOf(ChatId(1)), marked)
+        store.dispose()
+        store = storeFor(ChatId(2))
+        assertEquals(listOf(ChatId(1), ChatId(2)), marked)
+    }
+
+    @Test
+    fun aChatClosedAtOnceIsMarkedAsOpenedAllTheSame() {
+        store.dispose()
+        val gate = CompletableDeferred<Unit>().also { openGate = it }
+        store = storeFor(ChatId(2))
+        store.dispose()
+
+        gate.complete(Unit)
+        assertEquals(listOf(ChatId(1), ChatId(2)), marked)
+    }
+
+    /** The clean-up of strangers must not take the chat away between the tap on Send and the store of the text. */
+    @Test
+    fun whatIsSentWaitsForTheMarkAndTheComposerDoesNot() {
+        store.dispose()
+        val gate = CompletableDeferred<Unit>().also { openGate = it }
+        store = storeFor(ChatId(2))
+        store.accept(ChatStore.Intent.ChangeText("hello"))
+        assertEquals("hello", store.state.text)
+        assertTrue(store.state.canSend)
+
+        store.accept(ChatStore.Intent.Send)
+        store.accept(ChatStore.Intent.SendVoice("draft-x"))
+        assertEquals(emptyList(), sent)
+        assertEquals(emptyList(), voicesSent)
+
+        gate.complete(Unit)
+        assertEquals(ChatId(2), marked.last())
+        assertEquals(listOf("hello"), sent)
+        assertEquals(1, voicesSent.size)
+    }
+
+    @Test
+    fun aMarkThatFailsDoesNotLockTheChat() {
+        store.dispose()
+        val gate = CompletableDeferred<Unit>().also { openGate = it }
+        store = storeFor(ChatId(2))
+        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.accept(ChatStore.Intent.Send)
+        gate.completeExceptionally(IllegalStateException("disk full"))
+
+        assertEquals(listOf("hello"), sent)
+        commit.complete(SendResult.Committed)
+        assertEquals("", store.state.text)
+
+        store.dispose()
+        store = storeFor(ChatId(2))
+        assertEquals(3, opened.size, "the next open tries again")
     }
 
     /** The text is the draft or in the history at every moment, and goes once. */
@@ -473,7 +544,7 @@ class ChatStoreTest {
         assertNull(store.state.search)
     }
 
-    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts, sender, voices, ChatClearer(repository, AppDispatchers()), outbox).create(chat)
+    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts, sender, voices, ChatClearer(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox).create(chat)
 
     @Test
     fun thePeersMessagesAreMarkedReadOnlyWhileTheChatIsOnScreen() {
@@ -904,6 +975,204 @@ class ChatStoreTest {
     }
 
     @Test
+    fun theCircleShowsPauseAsSoonAsItIsTappedAndBeforeTheDecodeEnds() {
+        val key = MessageKey("v")
+        voiceBytes[key] = byteArrayOf(9)
+        messages.value = listOf(voiceMessage("v", partsHere = 2, parts = 2))
+        val gate = CompletableDeferred<Unit>()
+        voiceNotes.decodeGate = gate
+
+        store.accept(ChatStore.Intent.ToggleVoice(key))
+
+        assertEquals(ChatStore.Playback(key, 0, playing = true), store.state.playback)
+        assertTrue(player.started.isEmpty(), "still decoding")
+        gate.complete(Unit)
+        assertEquals(listOf("draft-0"), player.started)
+    }
+
+    @Test
+    fun aTapThatCannotPlayTakesThePauseBack() {
+        val key = MessageKey("v")
+        voiceBytes[key] = byteArrayOf(9)
+        voiceNotes.decodes = false
+        messages.value = listOf(voiceMessage("v", partsHere = 2, parts = 2))
+        val labels = labelsOf(store)
+
+        store.accept(ChatStore.Intent.ToggleVoice(key))
+
+        assertNull(store.state.playback)
+        assertEquals(listOf<ChatStore.Label>(ChatStore.Label.VoiceNotPlayable), labels)
+    }
+
+    @Test
+    fun aLongNoteStartsOnItsFirstSecondsAndMovesToTheWholeNoteAtTheSamePlace() {
+        val key = MessageKey("v")
+        voiceBytes[key] = byteArrayOf(9)
+        messages.value = listOf(voiceMessage("v", partsHere = 4, parts = 4, seconds = 60))
+        player.length = 3_000
+
+        store.accept(ChatStore.Intent.ToggleVoice(key))
+
+        assertEquals(listOf("draft-0"), player.started)
+        assertEquals(listOf<Long?>(3_000), voiceNotes.decodedFirst, "only the first 3 s before the start")
+
+        player.length = 60_000
+        player.position = 1_000
+        tick()
+        assertEquals(listOf<Long?>(3_000, null), voiceNotes.decodedFirst, "the whole note while the start plays")
+        assertEquals(listOf("draft-0"), player.started, "the first file plays on while far from its end")
+
+        player.position = 2_700
+        tick()
+        assertEquals(listOf("draft-0", "draft-1"), player.started)
+        assertEquals(2_700, player.from, "at the same place")
+        assertEquals(0, player.lettings, "no stop or pause between the files")
+        assertEquals(listOf("draft-0"), voiceDrafts.deleted, "the first file goes once the player is off it")
+
+        tick()
+        assertEquals(2, voiceNotes.decoded.size, "the whole note decodes once")
+    }
+
+    @Test
+    fun aLongNoteWhoseStartPlayedOutBeforeTheWholeDecodeGoesOnFromTheEndOfTheStart() {
+        val key = MessageKey("v")
+        voiceBytes[key] = byteArrayOf(9)
+        messages.value = listOf(voiceMessage("v", partsHere = 4, parts = 4, seconds = 60))
+        player.length = 3_000
+        store.accept(ChatStore.Intent.ToggleVoice(key))
+
+        val gate = CompletableDeferred<Unit>()
+        voiceNotes.decodeGate = gate
+        player.position = 1_000
+        tick()
+        player.playing = null
+        player.position = 0
+        player.length = 60_000
+        gate.complete(Unit)
+
+        assertEquals(listOf("draft-0", "draft-1"), player.started)
+        assertEquals(3_000, player.from)
+    }
+
+    @Test
+    fun aShortNoteIsDecodedWholeAtOnce() {
+        val key = MessageKey("v")
+        voiceBytes[key] = byteArrayOf(9)
+        messages.value = listOf(voiceMessage("v", partsHere = 2, parts = 2, seconds = 6))
+
+        store.accept(ChatStore.Intent.ToggleVoice(key))
+
+        assertEquals(listOf<Long?>(null), voiceNotes.decodedFirst)
+    }
+
+    @Test
+    fun aNotePlayedAgainWhileTheChatIsOpenStartsFromItsKeptFileWithoutADecode() {
+        val key = MessageKey("v")
+        voiceBytes[key] = byteArrayOf(9)
+        messages.value = listOf(voiceMessage("v", partsHere = 2, parts = 2))
+        store.accept(ChatStore.Intent.ToggleVoice(key))
+        player.finish()
+        tick()
+        assertNull(store.state.playback, "played out")
+        assertTrue(voiceDrafts.deleted.isEmpty(), "its file stays while the chat is open")
+
+        store.accept(ChatStore.Intent.ToggleVoice(key))
+
+        assertEquals(1, voiceNotes.decoded.size, "no second decode")
+        assertEquals(listOf("draft-0", "draft-0"), player.started)
+        assertEquals(0, player.from)
+    }
+
+    @Test
+    fun anotherNoteThatPlaysKeepsTheFirstNotesFileAndClosingTheChatDeletesBoth() {
+        voiceBytes[MessageKey("a")] = byteArrayOf(9)
+        voiceBytes[MessageKey("b")] = byteArrayOf(8)
+        messages.value = listOf(voiceMessage("a", partsHere = 2, parts = 2), voiceMessage("b", partsHere = 2, parts = 2))
+        store.accept(ChatStore.Intent.ToggleVoice(MessageKey("a")))
+        store.accept(ChatStore.Intent.ToggleVoice(MessageKey("b")))
+        assertEquals(listOf("draft-0", "draft-1"), player.started)
+        assertTrue(voiceDrafts.deleted.isEmpty())
+
+        store.accept(ChatStore.Intent.ToggleVoice(MessageKey("a")))
+        assertEquals(listOf("draft-0", "draft-1", "draft-0"), player.started, "a's kept file")
+        assertEquals(2, voiceNotes.decoded.size)
+
+        store.dispose()
+        assertEquals(setOf("draft-0", "draft-1"), voiceDrafts.deleted.toSet(), "the chat closed")
+        assertFalse(player.isPlaying())
+        store = storeFor(ChatId(1))
+    }
+
+    @Test
+    fun aNoteTappedWhileAnotherPlaysSilencesItAndAPauseBeforeItsDecodeKeepsItsOwnPlace() {
+        voiceBytes[MessageKey("a")] = byteArrayOf(9)
+        voiceBytes[MessageKey("b")] = byteArrayOf(8)
+        messages.value = listOf(voiceMessage("a", partsHere = 2, parts = 2), voiceMessage("b", partsHere = 2, parts = 2))
+        store.accept(ChatStore.Intent.ToggleVoice(MessageKey("a")))
+        player.position = 2_000
+        voiceNotes.decodeGate = CompletableDeferred()
+
+        store.accept(ChatStore.Intent.ToggleVoice(MessageKey("b")))
+
+        assertFalse(player.isPlaying(), "a is silent from the tap on b")
+        assertEquals(ChatStore.Playback(MessageKey("b"), 0, playing = true), store.state.playback)
+
+        store.accept(ChatStore.Intent.ToggleVoice(MessageKey("b")))
+
+        assertEquals(ChatStore.Playback(MessageKey("b"), 0, playing = false), store.state.playback, "not a's place")
+
+        voiceNotes.decodeGate = null
+        store.accept(ChatStore.Intent.ToggleVoice(MessageKey("b")))
+
+        assertEquals(0, player.from, "b starts from its own start")
+        assertEquals(ChatStore.Playback(MessageKey("b"), 0, playing = true), store.state.playback)
+        assertEquals(listOf(byteArrayOf(9).toList(), byteArrayOf(8).toList()), voiceNotes.decoded.map { it.toList() })
+    }
+
+    @Test
+    fun onlyTheLastThreeNotesPlayedKeepTheirFiles() {
+        val keys = listOf("a", "b", "c", "d")
+        keys.forEachIndexed { i, k -> voiceBytes[MessageKey(k)] = byteArrayOf(i.toByte()) }
+        messages.value = keys.map { voiceMessage(it, partsHere = 2, parts = 2) }
+        fun play(key: String) = store.accept(ChatStore.Intent.ToggleVoice(MessageKey(key)))
+
+        play("a")
+        play("b")
+        play("c")
+        play("a")
+        assertEquals(3, voiceNotes.decoded.size, "a played again from its kept file")
+        assertTrue(voiceDrafts.deleted.isEmpty())
+
+        play("d")
+
+        assertEquals(listOf("draft-1"), voiceDrafts.deleted, "b, played longest ago, lets go of its file")
+        play("b")
+        assertEquals(5, voiceNotes.decoded.size, "b is decoded again")
+        assertEquals(listOf("draft-1", "draft-2"), voiceDrafts.deleted, "then c is the oldest of the last three")
+
+        store.dispose()
+        assertEquals(setOf("draft-0", "draft-1", "draft-2", "draft-3", "draft-4"), voiceDrafts.deleted.toSet())
+        store = storeFor(ChatId(1))
+    }
+
+    @Test
+    fun aNotePausedOnItsFirstSecondsPlaysOnFromThatFile() {
+        val key = MessageKey("v")
+        voiceBytes[key] = byteArrayOf(9)
+        messages.value = listOf(voiceMessage("v", partsHere = 4, parts = 4, seconds = 60))
+        player.length = 3_000
+        store.accept(ChatStore.Intent.ToggleVoice(key))
+        player.position = 1_200
+        store.accept(ChatStore.Intent.ToggleVoice(key))
+
+        store.accept(ChatStore.Intent.ToggleVoice(key))
+
+        assertEquals(listOf("draft-0", "draft-0"), player.started)
+        assertEquals(1_200, player.from)
+        assertEquals(1, voiceNotes.decoded.size)
+    }
+
+    @Test
     fun aDecodeCutShortByAPauseLeavesNoFile() {
         val key = MessageKey("v")
         voiceBytes[key] = byteArrayOf(9)
@@ -926,11 +1195,16 @@ class ChatStoreTest {
         main.scheduler.runCurrent()
     }
 
-    private fun voiceMessage(key: String, partsHere: Int, parts: Int, state: VoiceState = VoiceState.Receiving) =
-        ChatMessage(
-            MessageKey(key), "", mine = false, status = null, at = NOW,
-            voice = MessageVoice(4.seconds, listOf(0, 128, 255), if (partsHere == parts) VoiceState.Complete else state, partsHere, parts),
-        )
+    private fun voiceMessage(
+        key: String,
+        partsHere: Int,
+        parts: Int,
+        state: VoiceState = VoiceState.Receiving,
+        seconds: Int = 4,
+    ) = ChatMessage(
+        MessageKey(key), "", mine = false, status = null, at = NOW,
+        voice = MessageVoice(seconds.seconds, listOf(0, 128, 255), if (partsHere == parts) VoiceState.Complete else state, partsHere, parts),
+    )
 
     private fun labelsOf(store: ChatStore): List<ChatStore.Label> {
         val labels = mutableListOf<ChatStore.Label>()

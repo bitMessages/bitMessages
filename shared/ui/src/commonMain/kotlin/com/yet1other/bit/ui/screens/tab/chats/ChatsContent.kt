@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -43,6 +45,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
@@ -73,19 +76,24 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatCapabilities
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.FabAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Model
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.SectionKind
+import com.yet1other.bit.feature.tab.chats.ChatsComponent.WipeCountdown
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
+import com.yet1other.bit.feature.tab.main.search.PreviewSearchComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
@@ -117,6 +125,7 @@ import com.yet1other.bit.resources.home_chip_bluetooth_on
 import com.yet1other.bit.resources.home_chip_in_area
 import com.yet1other.bit.resources.home_chip_location_off
 import com.yet1other.bit.resources.home_chip_no_peers
+import com.yet1other.bit.resources.home_chip_short_bluetooth_off
 import com.yet1other.bit.resources.home_empty_body
 import com.yet1other.bit.resources.home_empty_open_live
 import com.yet1other.bit.resources.home_empty_peers
@@ -128,23 +137,25 @@ import com.yet1other.bit.resources.home_fab_new_chat
 import com.yet1other.bit.resources.home_fab_new_group
 import com.yet1other.bit.resources.home_fab_scan
 import com.yet1other.bit.resources.home_live_area
+import com.yet1other.bit.resources.home_live_area_bluetooth_off
 import com.yet1other.bit.resources.home_live_area_label
+import com.yet1other.bit.resources.home_live_area_label_state
+import com.yet1other.bit.resources.home_live_area_location_off
+import com.yet1other.bit.resources.home_live_area_nobody
+import com.yet1other.bit.resources.home_live_area_not_allowed
 import com.yet1other.bit.resources.home_live_area_sub
 import com.yet1other.bit.resources.home_location_off_body
 import com.yet1other.bit.resources.home_location_off_title
+import com.yet1other.bit.resources.home_network_location_off
+import com.yet1other.bit.resources.home_network_not_allowed
 import com.yet1other.bit.resources.home_no_results_body
 import com.yet1other.bit.resources.home_no_results_title
 import com.yet1other.bit.resources.home_row_unread
-import com.yet1other.bit.resources.home_section_count
-import com.yet1other.bit.resources.home_section_groups
-import com.yet1other.bit.resources.saved_section
-import com.yet1other.bit.resources.home_section_pinned
-import com.yet1other.bit.resources.home_section_private
-import com.yet1other.bit.resources.home_section_recent
 import com.yet1other.bit.resources.home_selected
 import com.yet1other.bit.resources.home_snackbar_deleted
 import com.yet1other.bit.resources.home_snackbar_left_area
 import com.yet1other.bit.resources.home_snackbar_undo
+import com.yet1other.bit.resources.home_title
 import com.yet1other.bit.resources.ic_add
 import com.yet1other.bit.resources.ic_archive
 import com.yet1other.bit.resources.ic_bluetooth
@@ -153,8 +164,6 @@ import com.yet1other.bit.resources.ic_chat
 import com.yet1other.bit.resources.ic_chevron_right
 import com.yet1other.bit.resources.ic_close
 import com.yet1other.bit.resources.ic_delete
-import com.yet1other.bit.resources.ic_expand_less
-import com.yet1other.bit.resources.ic_expand_more
 import com.yet1other.bit.resources.ic_group
 import com.yet1other.bit.resources.ic_location_off
 import com.yet1other.bit.resources.ic_notifications_off
@@ -172,12 +181,16 @@ import com.yet1other.bit.ui.common.EmptyState
 import com.yet1other.bit.ui.common.EmptyStateDefaults
 import com.yet1other.bit.ui.common.LocalFloatingBarInsets
 import com.yet1other.bit.ui.common.NetworkChip
-import com.yet1other.bit.ui.common.SectionHeader
+import com.yet1other.bit.ui.common.NetworkChipDefaults
 import com.yet1other.bit.ui.common.frostedBar
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.tab.chats.component.ChatRow
 import com.yet1other.bit.ui.screens.tab.chats.component.SwipeAction
 import com.yet1other.bit.ui.screens.tab.chats.component.UnreadBadge
+import com.yet1other.bit.ui.screens.tab.chats.component.WindowFocusLostEffect
+import com.yet1other.bit.ui.screens.tab.chats.component.WipeSnackbar
+import com.yet1other.bit.ui.screens.tab.chats.component.WipeTitle
+import com.yet1other.bit.ui.screens.tab.chats.component.WipeTitleStyle
 import com.yet1other.bit.ui.screens.tab.chats.component.rowAnimation
 import com.yet1other.bit.ui.screens.tab.chats.page.archive.ArchiveContent
 import com.yet1other.bit.ui.screens.tab.chats.sheet.network.NetworkSheet
@@ -194,11 +207,12 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C2 Home, the Chats tab's list: the top row with the network chip (N3; on the rail also the search circle), the
- * Bluetooth card when the mesh cannot run, the Live area row, the chats in sections, the Archived row, the FAB menu
- * and the snackbars. The list scrolls under the top row and the status bar, which stay in place behind a frosted
- * band. Long press starts the selection; its bar takes the top row's place. The Archived page slides over
- * the list ([AppPageSlot]) and the network details open as a sheet.
+ * C2 Home, the Chats tab's list: the top row with the title and the network chip (on the rail also the search
+ * circle), the Bluetooth card when the mesh cannot run, the Live area row, the chats in one flat list, the Archived
+ * row, the FAB menu and the snackbars. The list scrolls under the top row and the status bar, which stay in place
+ * behind a frosted band. Long press starts the selection; its bar takes the top row's place. The Archived page slides
+ * over the list ([AppPageSlot]) and the network details open as a sheet. A long press on the title starts the countdown
+ * to the emergency wipe ([WipeTitle], [WipeSnackbar]).
  *
  * [selected] is the chat open in the other pane (two panes): its row is marked and shows no unread badge.
  *
@@ -245,6 +259,9 @@ fun ChatsContent(
 /** Room under the last row for the FAB (56 dp) and its 16 dp margin. */
 private val FabRoom = 88.dp
 
+/** Above the tab bar the content fades into a blur (40 dp): a snackbar with no button under it stands clear of that. */
+private val BlurAboveBar = 24.dp
+
 @Composable
 private fun HomeScreen(
     component: ChatsComponent,
@@ -253,6 +270,8 @@ private fun HomeScreen(
     search: SearchComponent?,
 ) {
     val model by component.model.subscribeAsState()
+    val countdown by component.wipeCountdown.subscribeAsState()
+    var touchRefused by remember { mutableStateOf(false) }
     val searching = search?.model?.subscribeAsState()?.value?.active == true
     val searchInTopRow = LocalSearchInTopRow.current
     val motion = rememberAppMotion()
@@ -261,9 +280,12 @@ private fun HomeScreen(
     val layoutDirection = LocalLayoutDirection.current
     val snackbarHostState = remember { SnackbarHostState() }
     SnackbarEffect(model.snackbar, snackbarHostState, component)
+    WindowFocusLostEffect(component::onWindowFocusLost)
 
     val selecting = model.selection != null
-    val showFab = model.fab.isNotEmpty() && !selecting && !searching
+    val hasFab = model.fab.isNotEmpty() && !selecting && !searching
+    // The countdown takes the button's place; the list keeps its room, so that it doesn't move.
+    val showFab = hasFab && countdown !is WipeCountdown.Running
     var fabExpanded by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showFab) { if (!showFab) fabExpanded = false }
 
@@ -314,7 +336,7 @@ private fun HomeScreen(
                         state = listState,
                         contentPadding = PaddingValues(
                             top = top + barHeightDp,
-                            bottom = bottom + barInsets.room + if (showFab) FabRoom else AppTokens.Spacing.space200,
+                            bottom = bottom + barInsets.room + if (hasFab) FabRoom else AppTokens.Spacing.space200,
                         ),
                         modifier = Modifier.fillMaxSize().hazeSource(hazeState),
                     )
@@ -347,7 +369,14 @@ private fun HomeScreen(
                         enter = fadeIn(motion.fastEffects()) + expandVertically(motion.defaultSpatial()),
                         exit = fadeOut(motion.fastEffects()) + shrinkVertically(motion.defaultSpatial()),
                     ) {
-                        HomeTopRow(model, component, search.takeIf { searchInTopRow }, searching)
+                        HomeTopRow(
+                            model = model,
+                            countdown = countdown,
+                            component = component,
+                            search = search.takeIf { searchInTopRow },
+                            searching = searching,
+                            onTouchRefused = { touchRefused = true },
+                        )
                     }
                 }
             }
@@ -360,14 +389,25 @@ private fun HomeScreen(
                         .clearAndSetSemantics { },
                 )
             }
-            SnackbarHost(
-                hostState = snackbarHostState,
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = bottom + barInsets.current + if (showFab) FabRoom else 0.dp)
+                    .padding(bottom = bottom + barInsets.current + if (showFab) FabRoom else BlurAboveBar)
                     .semantics { traversalIndex = 1f },
-                snackbar = { data -> Snackbar(data, modifier = Modifier.padding(AppTokens.Spacing.space200)) },
-            )
+            ) {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    snackbar = { data -> Snackbar(data, modifier = Modifier.padding(AppTokens.Spacing.space200)) },
+                )
+                // Also while rows are selected: a selection that began meanwhile leaves the countdown running.
+                WipeSnackbar(
+                    countdown = countdown,
+                    touchRefused = touchRefused,
+                    onCancel = component::onWipeCancelled,
+                    onNoticeDismissed = component::onWipeNoticeDismissed,
+                    onRefusalDismissed = { touchRefused = false },
+                )
+            }
             if (showFab) {
                 HomeFab(
                     actions = model.fab,
@@ -405,18 +445,13 @@ private fun HomeList(
         }
         model.liveArea?.let { live ->
             item(key = "live", contentType = "live") {
-                LiveAreaRow(live, onClick = component::onLiveAreaClicked)
+                LiveAreaRow(live, model.network.bluetooth, onClick = component::onLiveAreaClicked)
             }
         }
-        model.sections.forEach { section ->
-            item(key = "s-${section.kind.name}", contentType = "header") {
-                HomeSectionHeader(section, onToggle = { component.onSectionClicked(section.kind) })
-            }
-            items(section.rows, key = { "r-${it.id.value}" }, contentType = { "row" }) { row ->
-                HomeRow(row, model, selected, component, rowAnimation())
-            }
+        items(model.rows, key = { "r-${it.id.value}" }, contentType = { "row" }) { row ->
+            HomeRow(row, model, selected, component, rowAnimation())
         }
-        // After the sections: Saved messages (On this phone) stays on top even with no private chat yet.
+        // After the rows: Saved messages stays on top even with no private chat yet.
         model.empty?.let { empty ->
             item(key = "empty", contentType = "empty") {
                 Box(
@@ -439,37 +474,92 @@ private fun HomeList(
 private const val EmptyHeightFraction = 0.7f
 
 /**
- * N3 top row: the network chip on the left. With the floating bar that is all, since search is in the bar; on the
- * rail the search circle sits on the right and widens across the row while open, the chip gone.
+ * The 64 dp top row: the app's title on the left and the network chip on the right. The title is always whole: the chip
+ * is an icon and the number of people in the area, and says what is off only where that leaves the title its room. On
+ * the rail the search circle follows the chip and widens across the row while open, the title and the chip gone.
  */
 @Composable
-private fun HomeTopRow(model: Model, component: ChatsComponent, search: SearchComponent?, searching: Boolean) {
+private fun HomeTopRow(
+    model: Model,
+    countdown: WipeCountdown,
+    component: ChatsComponent,
+    search: SearchComponent?,
+    searching: Boolean,
+    onTouchRefused: () -> Unit,
+) {
     val chip = model.network
     val colors = MaterialTheme.colorScheme
     val error = chip.bluetooth != Bluetooth.On
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(AppSearchBarDefaults.OuterPadding),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (!searching) {
-            NetworkChip(
-                icon = painterResource(
-                    when (chip.bluetooth) {
-                        Bluetooth.On -> Res.drawable.ic_radar
-                        Bluetooth.Off, Bluetooth.NotAllowed -> Res.drawable.ic_bluetooth_disabled
-                        Bluetooth.LocationOff -> Res.drawable.ic_location_off
-                    },
-                ),
-                contentDescription = chipLabel(chip),
-                onClick = component::onNetworkClicked,
-                count = if (error) null else chip.inArea?.toString(),
-                iconTint = if (error) colors.error else colors.onSurfaceVariant,
-                glass = true,
+    val textMeasurer = rememberTextMeasurer()
+    val titleWidth = textMeasurer.widthOf(stringResource(Res.string.home_title), WipeTitleStyle)
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(AppSearchBarDefaults.OuterPadding)) {
+        val errorText = chipErrorText(chip.bluetooth)?.takeIf { text ->
+            chipTextFits(
+                row = maxWidth,
+                title = titleWidth,
+                chipText = textMeasurer.widthOf(text, NetworkChipDefaults.textStyle),
+                withSearch = search != null,
             )
         }
-        if (search != null) TopRowSearch(search, Modifier.weight(1f))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = AppTokens.Size.touchTarget),
+            horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space100),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (!searching) {
+                Box(Modifier.weight(1f)) {
+                    WipeTitle(countdown, onLongPressed = component::onTitleLongPressed, onTouchRefused = onTouchRefused)
+                }
+                NetworkChip(
+                    icon = painterResource(
+                        when (chip.bluetooth) {
+                            Bluetooth.On -> Res.drawable.ic_radar
+                            Bluetooth.Off, Bluetooth.NotAllowed -> Res.drawable.ic_bluetooth_disabled
+                            Bluetooth.LocationOff -> Res.drawable.ic_location_off
+                        },
+                    ),
+                    contentDescription = chipLabel(chip),
+                    onClick = component::onNetworkClicked,
+                    text = if (error) errorText else chip.inArea?.toString(),
+                    iconTint = when {
+                        error -> colors.error
+                        (chip.inArea ?: 0) > 0 -> colors.primary
+                        else -> colors.onSurfaceVariant
+                    },
+                    textColor = if (error) colors.error else colors.onSurface,
+                    glass = true,
+                )
+            }
+            if (search != null) {
+                TopRowSearch(search, if (searching) Modifier.weight(1f) else Modifier.width(AppTokens.Size.touchTarget))
+            }
+        }
     }
+}
+
+@Composable
+private fun TextMeasurer.widthOf(text: String, style: TextStyle): Dp =
+    with(LocalDensity.current) { measure(text, style, softWrap = false, maxLines = 1).size.width.toDp() }
+
+/**
+ * Whether the network chip can say [chipText] in a top row [row] wide and leave the title its whole width. With
+ * [withSearch] the search circle follows the chip.
+ */
+internal fun chipTextFits(row: Dp, title: Dp, chipText: Dp, withSearch: Boolean): Boolean {
+    val gap = AppTokens.Spacing.space100
+    val search = if (withSearch) gap + AppTokens.Size.touchTarget else 0.dp
+    return title + gap + NetworkChipDefaults.width(chipText) + search <= row
+}
+
+/** What is off, in the chip's few words; null while Bluetooth is on and the chip counts the people in the area. */
+@Composable
+private fun chipErrorText(bluetooth: Bluetooth): String? = when (bluetooth) {
+    Bluetooth.On -> null
+    Bluetooth.Off -> stringResource(Res.string.home_chip_short_bluetooth_off)
+    Bluetooth.NotAllowed -> stringResource(Res.string.home_network_not_allowed)
+    Bluetooth.LocationOff -> stringResource(Res.string.home_network_location_off)
 }
 
 /** "12 peers in this area. Bluetooth mesh on." or "Bluetooth is off." */
@@ -493,7 +583,7 @@ private fun chipLabel(chip: ChatsComponent.NetworkChip): String {
 private fun SelectionBar(model: Model, selection: ChatsComponent.Selection, component: ChatsComponent) {
     val colors = MaterialTheme.colorScheme
     val count = selection.ids.size
-    val rows = model.sections.flatMap { it.rows }.filter { it.id in selection.ids }
+    val rows = model.rows.filter { it.id in selection.ids }
     val allPinned = rows.isNotEmpty() && rows.all { it.pinned }
     val allMuted = rows.isNotEmpty() && rows.all { it.muted }
     Row(
@@ -627,110 +717,61 @@ private class CardText(
     val actionIcon: DrawableResource?,
 )
 
-/** "Live area · 12 in this area · Public": the public chat of everyone in range. */
+/**
+ * "Live area · 12 in this area · Public": the public chat of everyone in range, always the first row. While the mesh
+ * cannot run it says what to turn on to join.
+ */
 @Composable
-private fun LiveAreaRow(live: ChatsComponent.LiveArea, onClick: () -> Unit) {
+private fun LiveAreaRow(live: ChatsComponent.LiveArea, bluetooth: Bluetooth, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val label = pluralStringResource(Res.plurals.home_live_area_label, live.inArea, live.inArea)
+    val title = stringResource(Res.string.home_live_area)
+    val toJoin = when (bluetooth) {
+        Bluetooth.On -> if (live.inArea == 0) Res.string.home_live_area_nobody else null
+        Bluetooth.Off -> Res.string.home_live_area_bluetooth_off
+        Bluetooth.NotAllowed -> Res.string.home_live_area_not_allowed
+        Bluetooth.LocationOff -> Res.string.home_live_area_location_off
+    }?.let { stringResource(it) }
+    val sub = toJoin ?: pluralStringResource(Res.plurals.home_live_area_sub, live.inArea, live.inArea)
+    val label = if (toJoin != null) {
+        stringResource(Res.string.home_live_area_label_state, toJoin)
+    } else {
+        pluralStringResource(Res.plurals.home_live_area_label, live.inArea, live.inArea)
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = label }
-            .heightIn(min = AppTokens.Spacing.space800)
+            .heightIn(min = AppTokens.Spacing.space900)
             .padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space100),
         horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(AvatarSize.Medium).clip(CircleShape).background(colors.surfaceContainerHighest),
+            modifier = Modifier.size(AvatarSize.Medium).clip(CircleShape).background(colors.secondaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(Res.drawable.ic_public),
                 contentDescription = null,
-                tint = colors.onSurfaceVariant,
+                tint = colors.onSecondaryContainer,
                 modifier = Modifier.size(AppTokens.Size.icon),
             )
         }
         Column(Modifier.weight(1f)) {
             Text(
-                text = stringResource(Res.string.home_live_area),
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = colors.onSurface,
             )
             Text(
-                text = pluralStringResource(Res.plurals.home_live_area_sub, live.inArea, live.inArea),
+                text = sub,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
             )
         }
-        Icon(
-            painter = painterResource(Res.drawable.ic_chevron_right),
-            contentDescription = null,
-            tint = colors.onSurfaceVariant,
-            modifier = Modifier.size(AppTokens.Size.icon),
-        )
     }
 }
-
-/**
- * A 48 dp section title. The collapsible one ("Recent / Out of range") shows its count and a chevron and reads
- * "Recent / Out of range, 1 chat" with the expanded state.
- */
-@Composable
-private fun HomeSectionHeader(section: ChatsComponent.Section, onToggle: () -> Unit) {
-    val title = stringResource(section.kind.title)
-    if (!section.collapsible) {
-        Box(
-            modifier = Modifier.fillMaxWidth().heightIn(min = AppTokens.Size.touchTarget),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            SectionHeader(title)
-        }
-        return
-    }
-    val colors = MaterialTheme.colorScheme
-    val count = pluralStringResource(Res.plurals.home_section_count, section.count, section.count)
-    val state = stringResource(if (section.expanded) Res.string.common_expanded else Res.string.common_collapsed)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = AppTokens.Size.touchTarget)
-            .clickable(role = Role.Button, onClick = onToggle)
-            .clearAndSetSemantics {
-                heading()
-                contentDescription = "$title, $count"
-                stateDescription = state
-            }
-            .padding(horizontal = AppTokens.Spacing.space200),
-        horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space100),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        Text(text = section.count.toString(), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-        Icon(
-            painter = painterResource(if (section.expanded) Res.drawable.ic_expand_less else Res.drawable.ic_expand_more),
-            contentDescription = null,
-            tint = colors.onSurfaceVariant,
-            modifier = Modifier.size(AppTokens.Size.iconMedium),
-        )
-    }
-}
-
-private val SectionKind.title: StringResource
-    get() = when (this) {
-        SectionKind.OnThisPhone -> Res.string.saved_section
-        SectionKind.Pinned -> Res.string.home_section_pinned
-        SectionKind.Private -> Res.string.home_section_private
-        SectionKind.LocalGroups -> Res.string.home_section_groups
-        SectionKind.Recent -> Res.string.home_section_recent
-    }
 
 @Composable
 private fun HomeRow(
@@ -827,12 +868,15 @@ private fun ArchivedRow(count: Int, unread: Int, onClick: () -> Unit) {
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = label }
-            .heightIn(min = AppTokens.Spacing.space700)
+            .heightIn(min = AppTokens.Spacing.space800)
             .padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space100),
         horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(AvatarSize.Medium), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.size(AvatarSize.Medium).clip(CircleShape).background(colors.surfaceContainerHighest),
+            contentAlignment = Alignment.Center,
+        ) {
             Icon(
                 painter = painterResource(Res.drawable.ic_archive),
                 contentDescription = null,
@@ -997,7 +1041,7 @@ private fun SnackbarEffect(
         is ChatsComponent.Snackbar.Deleted ->
             pluralStringResource(Res.plurals.home_snackbar_deleted, snackbar.count, snackbar.count)
         is ChatsComponent.Snackbar.LeftArea ->
-            pluralStringResource(Res.plurals.home_snackbar_left_area, snackbar.groupsMoved, snackbar.groupsMoved)
+            pluralStringResource(Res.plurals.home_snackbar_left_area, snackbar.groups, snackbar.groups)
     }
     val undo = if (snackbar is ChatsComponent.Snackbar.Deleted) stringResource(Res.string.home_snackbar_undo) else null
     LaunchedEffect(snackbar, message) {
@@ -1031,6 +1075,55 @@ private fun HomeDarkPreview() {
 @Composable
 private fun HomeBluetoothOffPreview() {
     AppTheme(darkTheme = false) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.Error)) }
+}
+
+/** The smallest phone, 320 dp: nobody in the area, then each thing that can be off. */
+@Preview(widthDp = 320)
+@Composable
+private fun HomeTopRowNarrowPhonePreview() = HomeTopRowPreview(rail = false)
+
+/** The list pane of an open fold, with the search circle of the rail. */
+@Preview(widthDp = 300)
+@Composable
+private fun HomeTopRowFoldPanePreview() = HomeTopRowPreview(rail = true)
+
+@Composable
+private fun HomeTopRowPreview(rail: Boolean) {
+    AppTheme(darkTheme = false) {
+        Surface {
+            Column {
+                listOf(
+                    ChatsComponent.NetworkChip(Bluetooth.On, inArea = 0),
+                    ChatsComponent.NetworkChip(Bluetooth.On, inArea = 128),
+                    ChatsComponent.NetworkChip(Bluetooth.Off, inArea = null),
+                    ChatsComponent.NetworkChip(Bluetooth.NotAllowed, inArea = null),
+                    ChatsComponent.NetworkChip(Bluetooth.LocationOff, inArea = null),
+                ).forEach { chip ->
+                    val chats = PreviewChatsComponent(network = chip)
+                    HomeTopRow(
+                        model = chats.model.value,
+                        countdown = WipeCountdown.Hidden,
+                        component = chats,
+                        search = if (rail) PreviewSearchComponent() else null,
+                        searching = false,
+                        onTouchRefused = {},
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun HomeWipeCountdownPreview() {
+    AppTheme(darkTheme = false) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.WipeCountdown)) }
+}
+
+@Preview
+@Composable
+private fun HomeWipeCountdownDarkPreview() {
+    AppTheme(darkTheme = true) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.WipeCountdown)) }
 }
 
 @Preview

@@ -15,6 +15,7 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 
@@ -45,14 +46,18 @@ internal class ChatVoices(
         played += key
     }
 
-    /** Null: the draft did not encode or the note was not stored. Never logs the draft's path. */
-    fun send(chat: ChatId, draft: String, replyTo: MessageKey?): Deferred<SendResult?> = scope.async {
+    /**
+     * The note is stored once [after] has ended. Null: the draft did not encode or the note was not stored. Never logs
+     * the draft's path.
+     */
+    fun send(chat: ChatId, draft: String, replyTo: MessageKey?, after: Job): Deferred<SendResult?> = scope.async {
         try {
             val voice = notes.encode(draft)
             if (voice == null) {
                 Log.w(TAG, "voice note did not encode")
                 null
             } else {
+                after.join()
                 chats.sendVoice(chat, voice, replyTo)
             }
         } catch (e: CancellationException) {
@@ -68,12 +73,13 @@ internal class ChatVoices(
     /**
      * A new file in the drafts folder with what can be played of a note, for [player]; null when nothing decodes. The
      * caller deletes it with [deleteFile]; one left by a kill goes with the drafts at the next start. [durationMs]: the
-     * length the note's message gives; content longer than that does not decode.
+     * length the note's message gives; content longer than that does not decode. With [firstMs], only the note's first
+     * [firstMs] go to the file.
      */
-    suspend fun fileOf(content: ByteArray, durationMs: Long): String? {
+    suspend fun fileOf(content: ByteArray, durationMs: Long, firstMs: Long? = null): String? {
         val path = drafts.newPath()
         val written = try {
-            notes.decode(content, path, durationMs)
+            notes.decode(content, path, durationMs, firstMs)
         } catch (e: CancellationException) {
             drafts.delete(path)
             throw e
