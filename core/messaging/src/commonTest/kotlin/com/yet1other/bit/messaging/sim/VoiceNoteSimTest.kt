@@ -1,5 +1,6 @@
 package com.yet1other.bit.messaging.sim
 
+import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshSendResult
 import com.yet1other.bit.mesh.ReceivedPacket
@@ -147,9 +148,15 @@ class VoiceNoteSimTest {
     private val period = VoiceParts.PERIOD_MS
 
     /** A sends the 60 s note to B, which takes only the first [kept] parts; both wait until nothing more arrives. */
-    private suspend fun TestScope.partlyDelivered(seed: Long, kept: Int, bigSends: MutableList<Int> = mutableListOf()): Triple<SimNode, SimNode, MessageId> {
+    private suspend fun TestScope.partlyDelivered(
+        seed: Long,
+        kept: Int,
+        bigSends: MutableList<Int> = mutableListOf(),
+        wrapMessages: (MessageDao) -> MessageDao = { it },
+    ): Triple<SimNode, SimNode, MessageId> {
         val air = SimAir(backgroundScope, seed) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, seed * 31 + 1, capabilities = voice, wrapRouter = countingParts(bigSends)).also { it.start() }
+        val a = SimNode("A", air, this, seed * 31 + 1, capabilities = voice, wrapRouter = countingParts(bigSends), wrapMessages = wrapMessages)
+            .also { it.start() }
         val b = SimNode("B", air, this, seed * 31 + 2, capabilities = voice, wrapRouter = keepingOnly(kept)).also { it.start() }
         linked(a, b)
         val id = a.sendVoice(a.chatWith(b), frames)
@@ -159,6 +166,21 @@ class VoiceNoteSimTest {
     }
 
     private fun SimNode.shiftWall(ms: Long) { wallShiftMs += ms }
+
+    /**
+     * [ms] of wall time pass on [nodes] in steps of 20 h with an expiry check after each, as a phone asleep with the
+     * app running sees them: each step is less than a jump ([com.yet1other.bit.messaging.voice.VoiceClock.JUMP_MS]),
+     * and the monotonic clock moves only by the checks. 72 h of resends in the simulation take too long to run.
+     */
+    private fun TestScope.hoursPass(nodes: List<SimNode>, ms: Long) {
+        var left = ms
+        while (left > 0) {
+            val step = minOf(left, 20 * 60 * 60_000L)
+            nodes.forEach { it.shiftWall(step) }
+            advanceTimeBy(VoiceParts.EXPIRY_CHECK_MS + 1_000)
+            left -= step
+        }
+    }
 
     @Test
     fun threePartsOfTwelveLeaveTheNoteSentNotDeliveredAndIncompleteAtTheReceiver() = runTest {
@@ -184,9 +206,7 @@ class VoiceNoteSimTest {
         val bigSends = mutableListOf<Int>()
         val (a, b, id) = partlyDelivered(seed = 133, kept = 3, bigSends = bigSends)
 
-        a.shiftWall(period)
-        b.shiftWall(period)
-        advanceTimeBy(VoiceParts.EXPIRY_CHECK_MS + 1_000)
+        hoursPass(listOf(a, b), period)
 
         assertEquals("FAILED", a.sentStatus()[""])
         assertEquals(0, a.runtime.diagnostics().openDeliveries)
@@ -248,10 +268,57 @@ class VoiceNoteSimTest {
         assertEquals(0, a.runtime.diagnostics().openDeliveries)
         assertEquals(sends, bigSends.size, "no part goes after the delete")
         assertEquals("RECEIVING", b.mediaState(id), "the receiver cannot know yet")
-        b.shiftWall(period)
-        a.shiftWall(period) // the mesh drops packets from a clock this far off: both move
-        advanceTimeBy(VoiceParts.EXPIRY_CHECK_MS + 1_000)
+        hoursPass(listOf(a, b), period)
         assertEquals("BROKEN", b.mediaState(id))
         assertEquals(0, b.mediaParts(id))
+    }
+
+    @Test
+    fun aWallClockSetDaysAheadWhileTheAppRunsFailsNoNoteAndBreaksNone() = runTest {
+        val (a, b, id) = partlyDelivered(seed = 138, kept = 3)
+
+        a.shiftWall(period + 24 * 60 * 60_000L)
+        b.shiftWall(period + 24 * 60 * 60_000L)
+        advanceTimeBy(3 * VoiceParts.EXPIRY_CHECK_MS)
+
+        assertEquals("SENT", a.sentStatus()[""])
+        assertEquals(9, a.runtime.diagnostics().openDeliveries)
+        assertEquals("RECEIVING", b.mediaState(id))
+        assertEquals(3, b.mediaParts(id))
+    }
+
+    /** Voice-note expiry checks to fail, as a full or busy database does. */
+    private class ExpiryFailures(var left: Int = 0) {
+        fun wrap(dao: MessageDao): MessageDao = object : MessageDao by dao {
+            override suspend fun expireOwnMedia(nowMs: Long): List<ByteArray> {
+                if (left > 0) {
+                    left--
+                    error("disk I/O error")
+                }
+                return dao.expireOwnMedia(nowMs)
+            }
+        }
+    }
+
+    @Test
+    fun anExpiryCheckTheDatabaseFailsNeitherStopsTheStartNorEndsTheChecks() = runTest {
+        val failures = ExpiryFailures()
+        val (a, b, id) = partlyDelivered(seed = 137, kept = 3, wrapMessages = failures::wrap)
+        a.kill()
+        b.kill()
+        a.shiftWall(period)
+        b.shiftWall(period)
+        failures.left = 2
+
+        a.start() // the check at the start fails: the runtime still starts (start() checks Foreground)
+        b.start()
+        assertEquals("SENT", a.sentStatus()[""], "not closed by the failed check")
+        advanceTimeBy(VoiceParts.EXPIRY_CHECK_MS + 1_000) // fails again
+        assertEquals("SENT", a.sentStatus()[""])
+
+        advanceTimeBy(VoiceParts.EXPIRY_CHECK_MS)
+        assertEquals("FAILED", a.sentStatus()[""], "the next check closes it")
+        assertEquals(0, a.runtime.diagnostics().openDeliveries)
+        assertEquals("BROKEN", b.mediaState(id))
     }
 }

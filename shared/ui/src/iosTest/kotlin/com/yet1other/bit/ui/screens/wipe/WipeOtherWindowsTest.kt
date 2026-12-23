@@ -17,6 +17,7 @@ import com.yet1other.bit.domain.settings.Appearance
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.feature.root.launch.LaunchComponent
+import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.wipe.PreviewWipeComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
 import com.yet1other.bit.ui.common.LocalOtherWindows
@@ -96,6 +97,7 @@ class WipeOtherWindowsTest {
         }
 
         override fun openWipe() = Unit
+        override fun openLink(link: AppLink) = Unit
         override fun showApp(app: LaunchComponent.Start.Ready) = Unit
     }
 
@@ -109,5 +111,6 @@ class WipeOtherWindowsTest {
         override val wipeSlot = MutableValue<ChildSlot<*, WipeComponent>>(ChildSlot<Any, WipeComponent>())
         override fun onBackClicked() = Unit
         override fun openWipe() = Unit
+        override fun openLink(link: AppLink) = Unit
     }
 }

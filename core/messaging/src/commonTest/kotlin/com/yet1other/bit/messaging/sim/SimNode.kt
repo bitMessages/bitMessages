@@ -1,6 +1,7 @@
 package com.yet1other.bit.messaging.sim
 
 import com.yet1other.bit.database.peer.PeerDao
+import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.driver.DatabaseGate
 import com.yet1other.bit.database.PeersByIds
 import com.yet1other.bit.protocol.LinkPeerDirectory
@@ -90,6 +91,8 @@ class SimNode(
     var capabilities: PeerCapabilities = PeerCapabilities.SUPPORTED,
     /** Wraps the peer rows of this phone, to count or hold the writes. */
     wrapPeers: (PeerDao) -> PeerDao = { it },
+    /** Wraps the message rows of this phone, to make a write fail. */
+    wrapMessages: (MessageDao) -> MessageDao = { it },
 ) {
     private val dispatcher = StandardTestDispatcher(test.testScheduler)
     private val store = MemorySecretStore()
@@ -101,6 +104,7 @@ class SimNode(
     private val onDisk = AppDatabase(driver)
     private val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
     private val peers = wrapPeers(daos.peers)
+    private val messageRows = wrapMessages(daos.messages)
     private val random = Random(seed)
     private val bytes = RandomBytes { random.nextBytes(it) }
     private val clock = MonotonicClock { test.testScheduler.currentTime }
@@ -144,7 +148,7 @@ class SimNode(
             identities = daos.identities,
             chats = daos.chats,
             peers = peers,
-            messages = daos.messages,
+            messages = messageRows,
             settings = daos.settings,
             linkManagers = LinkManagerFactory { self, s ->
                 wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, bytes)).also { links = it }
