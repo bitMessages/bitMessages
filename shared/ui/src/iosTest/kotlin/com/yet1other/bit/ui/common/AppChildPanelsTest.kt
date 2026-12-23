@@ -501,6 +501,31 @@ class AppChildPanelsTest {
         }
     }
 
+    @Test
+    fun probeReduced() = probe(true)
+
+    @Test
+    fun probeNormal() = probe(false)
+
+    private fun probe(reduce: Boolean) = runPanels(reduceMotion = reduce) {
+        for (between in listOf(1, 3, 6, 12, 20)) for (wait in listOf(0, 4, 9)) for (gap in listOf(1, 2, 3, 6)) for (settled in listOf(true, false)) for (deep in listOf(true, false)) {
+            panels.value = panels.value.copy(details = null, extra = null)
+            frames(80)
+            open(); if (settled) frames(60) else frames(1)
+            if (settled) { openSecondLevel(); frames(20) }
+            back.back(); frames(between)
+            if (settled) back.back()
+            frames(wait)
+            open("second"); frames(gap)
+            if (deep) openSecondLevel()
+            frames(200)
+            val top = (panels.value.extra ?: panels.value.details)!!.instance
+            val on = pagesOnScreen()
+            if (on != listOf(top)) println("PROBE reduce=$reduce settled=$settled between=$between wait=$wait gap=$gap deep=$deep top=$top on=$on")
+        }
+        println("PROBE done")
+    }
+
     private fun pagesOnScreen() = listOf("list", "page", "second", "second level").filter(places::isShown)
 
     /** The pages on screen cover it from edge to edge. */

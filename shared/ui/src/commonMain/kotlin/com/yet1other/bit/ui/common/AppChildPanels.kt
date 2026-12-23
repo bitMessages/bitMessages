@@ -46,7 +46,8 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
     val transition = rememberCupertinoTransition()
     val pageBack = rememberPageBackHandler(backHandler, transition, onBack = onBack)
     val open = panels.subscribeAsState().value
-    val state = pageBack.shown(open).oneByOne(isHeld = pageBack.isPictureHeld)
+    val anew = rememberOpenedDuringBack(open, transition, pageBack)
+    val state = key(anew) { pageBack.shown(open).oneByOne(isHeld = pageBack.isPictureHeld) }
     val twoPanes = state.mode != ChildPanelsMode.SINGLE
     val replacements = rememberReplacements(state, transition)
     val listKey = "${state.main.key}#${replacements.all}"
@@ -65,7 +66,8 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
 
     CompositionLocalProvider(LocalTwoPanes provides twoPanes) {
         // A page replaced during its push: Decompose would queue the new one behind the push and lose a Back meanwhile.
-        key(replacements.duringPush) {
+        // The same for a page opened while a Back still moves the ones before it.
+        key(replacements.duringPush, anew) {
             DecomposeChildPanels(
                 panels = shownPanels,
                 mainChild = { list(this, it) },
@@ -123,6 +125,35 @@ private class LastPanels<MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : 
     var panels: ChildPanels<MC, MT, DC, DT, EC, ET>,
     var isHeld: Boolean,
 )
+
+/**
+ * Counts the pages opened while a Back still moves others, by a notification for example. Touch is blocked then.
+ * The host starts anew for such a page, which is in place at once. Decompose has half of the old move left otherwise:
+ * a page that was covered stays composed, and readable for a screen reader, under the new one, or the screen is blank.
+ */
+@Composable
+private fun rememberOpenedDuringBack(
+    open: ChildPanels<*, *, *, *, *, *>,
+    transition: CupertinoTransition,
+    pageBack: PageBackHandler,
+): Int {
+    // Saved for the same reason as [Replacements.duringPush].
+    val last = rememberSaveable(saver = OpenPages.Saver) { OpenPages() }
+    val pages = listOfNotNull(open.details?.key, open.extra?.key)
+    val isOpened = pages.any { it !in last.pages }
+    if (isOpened && open.mode == ChildPanelsMode.SINGLE && (transition.isPopRunning() || pageBack.isPictureHeld)) {
+        pageBack.onPageLeft()
+        last.duringBack++
+    }
+    last.pages = pages
+    return last.duringBack
+}
+
+private class OpenPages(var pages: List<Any> = emptyList(), var duringBack: Int = 0) {
+    companion object {
+        val Saver = Saver<OpenPages, Int>(save = { it.duringBack }, restore = { OpenPages(duringBack = it) })
+    }
+}
 
 /**
  * Counts the pages that took the place of another on one pane.
