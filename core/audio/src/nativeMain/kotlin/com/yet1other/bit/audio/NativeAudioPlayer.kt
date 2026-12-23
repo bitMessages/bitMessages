@@ -1,10 +1,12 @@
 package com.yet1other.bit.audio
 
+import com.yet1other.bit.common.Log
 import com.yet1other.bit.domain.audio.AudioPlayer
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVFAudio.*
 import platform.Foundation.NSURL
 import platform.darwin.NSObject
+import kotlin.time.TimeSource
 
 /**
  * AVAudioPlayer for one file. The system pauses it on an interruption; it stays where it was. The audio session is
@@ -28,17 +30,21 @@ internal class NativeAudioPlayer(
     override fun play(path: String, fromMs: Long): Boolean {
         drop()
         if (!hold.take()) return false
-        val created = open(path)
+        val prepareStart = TimeSource.Monotonic.markNow()
+        val created = open(path)?.takeIf { it.prepareToPlay() }
+        val prepared = prepareStart.elapsedNow()
         if (created == null) {
             hold.giveBack()
             return false
         }
         created.currentTime = fromMs / MS_PER_SECOND
         created.delegate = finished
+        val start = TimeSource.Monotonic.markNow()
         if (!created.play()) {
             hold.giveBack()
             return false
         }
+        Log.d(TAG, "voice play: prepare ${prepared.inWholeMilliseconds} ms, start ${start.elapsedNow().inWholeMilliseconds} ms")
         player = created
         return true
     }
@@ -72,6 +78,7 @@ internal class NativeAudioPlayer(
 
     private companion object {
         const val MS_PER_SECOND = 1_000.0
+        const val TAG = "Voice"
     }
 }
 

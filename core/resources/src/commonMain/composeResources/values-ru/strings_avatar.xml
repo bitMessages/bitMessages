@@ -1,0 +1,134 @@
+<resources>
+    <!-- The avatar picker (shared/ui screens/avatar, ADR-055 §8). -->
+    <string name="avatar_title">Выберите аватар</string>
+    <string name="avatar_close_label">Закрыть без сохранения</string>
+    <string name="avatar_preview_label">Ваш аватар: %1$s, %2$s</string>
+    <string name="avatar_caption_default">По умолчанию, создан из вашего ключа</string>
+    <string name="avatar_caption_chosen">Люди рядом скоро его увидят</string>
+    <string name="avatar_shuffle">Случайный</string>
+    <string name="avatar_kind_shapes">Фигуры</string>
+    <string name="avatar_kind_emoji">Эмодзи</string>
+    <string name="avatar_kind_letter">Буква</string>
+    <string name="avatar_color">Цвет</string>
+    <string name="avatar_emoji_label">Эмодзи %1$s</string>
+    <string name="avatar_letter_label">Буква %1$s</string>
+    <string name="avatar_letter_text">Первая буква вашего имени на выбранном цвете. Она меняется вместе с именем.</string>
+    <string name="avatar_use_default">По умолчанию</string>
+    <string name="avatar_change_label">Сменить аватар</string>
+
+    <!-- In the order of AvatarShapes. -->
+    <string-array name="avatar_shape_names">
+        <item>Галька</item>
+        <item>Ромб</item>
+        <item>Вершина</item>
+        <item>Шестиугольник</item>
+        <item>Капля</item>
+        <item>Лист</item>
+        <item>Сердце</item>
+        <item>Полумесяц</item>
+        <item>Искра</item>
+        <item>Звезда</item>
+        <item>Вспышка</item>
+        <item>Солнце</item>
+        <item>Звёздочка</item>
+        <item>Песочные часы</item>
+        <item>Вертушка</item>
+        <item>Компас</item>
+        <item>Трилистник</item>
+        <item>Цветок</item>
+        <item>Соцветие</item>
+        <item>Розетка</item>
+        <item>Цветок с лепестками</item>
+        <item>Кольцо</item>
+        <item>Мишень</item>
+        <item>Планета</item>
+        <item>Полосы</item>
+        <item>Волны</item>
+        <item>Зигзаг</item>
+        <item>Шевроны</item>
+        <item>Радуга</item>
+        <item>Сигнал</item>
+        <item>Эквалайзер</item>
+        <item>Молния</item>
+        <item>Пятёрка</item>
+        <item>Триада</item>
+        <item>Ореол</item>
+        <item>Гроздь</item>
+        <item>Шахматная доска</item>
+        <item>Плитка</item>
+        <item>Пиксельное сердце</item>
+        <item>Лоскуты</item>
+        <item>Улыбка</item>
+        <item>Подмигивание</item>
+        <item>Призрак</item>
+        <item>Кот</item>
+        <item>Робот</item>
+        <item>Росток</item>
+        <item>Гора</item>
+        <item>Рыба</item>
+        <item>Облако</item>
+        <item>Снежинка</item>
+        <item>Ель</item>
+        <item>Гриб</item>
+        <item>Пламя</item>
+        <item>Кактус</item>
+        <item>Лапа</item>
+        <item>Перо</item>
+        <item>Корона</item>
+        <item>Самоцвет</item>
+        <item>Ключ</item>
+        <item>Якорь</item>
+        <item>Зонт</item>
+        <item>Колокольчик</item>
+        <item>Кружка</item>
+        <item>Воздушный змей</item>
+        <item>Куб</item>
+        <item>Спираль</item>
+        <item>Бесконечность</item>
+        <item>Решётка</item>
+        <item>Половинки</item>
+        <item>Четверти</item>
+        <item>Цикл</item>
+        <item>Звенья</item>
+        <item>Сова</item>
+        <item>Птица</item>
+        <item>Кролик</item>
+        <item>Медведь</item>
+        <item>Лягушка</item>
+        <item>Лиса</item>
+        <item>Бабочка</item>
+        <item>Улитка</item>
+    </string-array>
+
+    <!-- In the order of AvatarPalette. -->
+    <string-array name="avatar_color_names">
+        <item>Светло-розовый</item>
+        <item>Светло-абрикосовый</item>
+        <item>Светло-горчичный</item>
+        <item>Светло-моховой</item>
+        <item>Светло-бирюзовый</item>
+        <item>Светло-голубой</item>
+        <item>Светло-васильковый</item>
+        <item>Светло-сиреневый</item>
+        <item>Тёмно-розовый</item>
+        <item>Тёмно-абрикосовый</item>
+        <item>Тёмно-горчичный</item>
+        <item>Тёмно-моховой</item>
+        <item>Тёмно-бирюзовый</item>
+        <item>Тёмно-голубой</item>
+        <item>Тёмно-васильковый</item>
+        <item>Тёмно-сиреневый</item>
+        <item>Каменный</item>
+        <item>Туманный</item>
+        <item>Графитовый</item>
+        <item>Умбра</item>
+        <item>Светло-коралловый</item>
+        <item>Светло-лаймовый</item>
+        <item>Светло-лазурный</item>
+        <item>Светло-фиолетовый</item>
+        <item>Тёмно-коралловый</item>
+        <item>Тёмно-лаймовый</item>
+        <item>Тёмно-лазурный</item>
+        <item>Тёмно-фиолетовый</item>
+    </string-array>
+</resources>

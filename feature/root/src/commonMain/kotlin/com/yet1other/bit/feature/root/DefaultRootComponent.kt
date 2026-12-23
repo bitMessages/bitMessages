@@ -115,8 +115,13 @@ internal class DefaultRootComponent(
         lifecycle.doOnDestroy(watch::cancel)
     }
 
-    /** Onboarding until Ready; restored tabs stay as they are. The stack always holds one destination. */
+    /**
+     * Onboarding until Ready; restored tabs stay as they are. The stack always holds one destination. The countdown
+     * of the title of Chats has no wipe screen of its own: from its zero on, C11 shows the steps and a failed one
+     * with its second try (ADR-039, amendment of 2026-12-22). The hold has C11 open already.
+     */
     private fun follow(state: RootStore.State) {
+        if (state.wipe is WipeState.Erasing || state.wipe is WipeState.Failed) openWipe()
         val top = top()
         val next = when (state.identity) {
             IdentityState.Loading -> top

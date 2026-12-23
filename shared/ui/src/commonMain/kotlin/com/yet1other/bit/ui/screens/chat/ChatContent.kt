@@ -286,7 +286,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                 onTextChange = component::onTextChanged,
                                 onSendClick = component::onSendClicked,
                                 onAttachClick = component::onAttachClicked,
-                                onMicPress = component::onMicPressed,
+                                onMicClick = component::onMicClicked,
                                 onReplyCancel = component::onReplyCancelled,
                                 micModifier = Modifier.voiceHoldStart(holdState, component::onMicPressed),
                                 emojiOpen = emojiPanel != null,
@@ -408,7 +408,8 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
             if (notice is Notice.Copied && systemShowsCopiedNotice) return@collect
             if (showing?.isActive == true) {
                 if (notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed &&
-                    notice !is Notice.NoPrivateChat && notice !is Notice.VoiceSendFailed && notice !is Notice.VoiceUnavailable
+                    notice !is Notice.NoPrivateChat && notice !is Notice.VoiceSendFailed && notice !is Notice.VoiceUnavailable &&
+                    notice !is Notice.HoldToRecord
                 ) return@collect
                 showing?.cancel()
             }
@@ -437,6 +438,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                 Notice.VoiceNotHereYet -> getString(Res.string.chat_voice_not_here)
                 Notice.VoiceNotPlayable -> getString(Res.string.chat_voice_not_playable)
                 is Notice.VoiceUnavailable -> getString(notice.reason.message)
+                Notice.HoldToRecord -> getString(Res.string.chat_rec_hold_hint)
             }
             showing = launch { hostState.showSnackbar(message, duration = SnackbarDuration.Short) }
         }
@@ -1034,11 +1036,6 @@ private fun ChatRecorderHoldPreview() =
 @Composable
 private fun ChatRecorderRecordingPreview() =
     ChatPreview(PreviewChatComponent.State.Voice, PreviewChatComponent.Overlay.RecorderRecording)
-
-@Preview
-@Composable
-private fun ChatRecorderSlideCancelPreview() =
-    ChatPreview(PreviewChatComponent.State.Voice, PreviewChatComponent.Overlay.RecorderSlideCancel)
 
 @Preview
 @Composable

@@ -1,0 +1,34 @@
+package com.yet1other.bit.resources
+
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** The picker names shapes and colours by their index, so each language needs a name for every entry of the tables. */
+class AvatarNamesTest {
+    @Test
+    fun everyShapeAndColourHasANameOfItsOwn() {
+        listOf("values", "values-ru").forEach { folder ->
+            assertNames(folder, "avatar_shape_names", AvatarShapes.all.size)
+            assertNames(folder, "avatar_color_names", AvatarPalette.colors.size)
+        }
+        assertEquals(AvatarShapes.all.map { it.name }, names("values", "avatar_shape_names"))
+    }
+
+    private fun assertNames(folder: String, array: String, count: Int) {
+        val names = names(folder, array)
+        assertEquals(count, names.size, "$folder/$array")
+        assertEquals(count, names.toSet().size, "$folder/$array has a name twice")
+        assertTrue(names.none { it.isBlank() }, "$folder/$array")
+    }
+
+    private fun names(folder: String, array: String): List<String> {
+        val file = File("src/commonMain/composeResources/$folder/strings_avatar.xml")
+        val arrays = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string-array")
+        val element = (0 until arrays.length).map { arrays.item(it) }.single { it.attributes.getNamedItem("name").nodeValue == array }
+        val children = (0 until element.childNodes.length).map { element.childNodes.item(it) }
+        return children.filter { it.nodeName == "item" }.map { it.textContent }
+    }
+}

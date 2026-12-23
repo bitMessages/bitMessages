@@ -19,7 +19,7 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-22 (W3 C): `peer.fingerprint` (32 B) comes from the first announce or from a handshake; `noise_key` and `signing_key` only from a handshake, so
   "proven" is `noise_key IS NOT NULL`, not the fingerprint. A handshake wins: with another fingerprint it clears name, avatar and sequence. Before
   a fingerprint is known the row has no name to lend to another key with the same 8 bytes.
-- 2026-12-22: `identity.avatar_seed` is NULL until you choose; the default of the key is never stored. `MyIdentity.avatar` goes through `PeerMapper`, over
+- 2026-12-22: `identity.avatar_seed` is NULL until you choose; the default of the key is never stored. A choice at the first launch is in the INSERT with the nickname. `MyIdentity.avatar` goes through `PeerMapper`, over
   the nickname as others see it, so your own letter is the one they draw.
 - 2026-12-22 (W2, ADR-044 §8): `DefaultChatRepository` hands the Live chat to `LiveChat`, as Saved to `SavedChat`. `LiveChat` has no function for what the
   area does not do; the repository refuses it: reactions `Invalid`, deletes `Committed(0)`, typing and read marks nothing. Pin, archive and mute are held by

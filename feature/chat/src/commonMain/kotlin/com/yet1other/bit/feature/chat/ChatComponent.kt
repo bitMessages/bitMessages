@@ -146,6 +146,13 @@ interface ChatComponent {
      */
     fun onMicPressed()
 
+    /**
+     * The mic is activated with no finger held on it: a screen reader's double tap, a keyboard, a mouse click. As
+     * [onMicPressed], but the recorder opens hands free ([VoiceRecorderComponent.Phase.Locked]): Delete, Pause and Send
+     * from the start, nothing to hold.
+     */
+    fun onMicClicked()
+
     fun onReplyCancelled()
 
     /** Unblock in place of the composer ([Composer.blocked]). */
@@ -592,6 +599,9 @@ interface ChatComponent {
 
         /** The hold recorded nothing ([com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent.Output.Unavailable]). */
         data class VoiceUnavailable(val reason: VoiceRecorderComponent.Reason) : Notice
+
+        /** A tap on the mic records nothing: "Hold to record" ([VoiceRecorderComponent.Output.TooShort]). */
+        data object HoldToRecord : Notice
 
         /**
          * "Forwarded to 2 chats", or "Saved to Saved messages" when [toSavedOnly]: every text is stored there or in the

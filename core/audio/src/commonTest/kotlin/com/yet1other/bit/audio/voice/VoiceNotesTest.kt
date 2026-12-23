@@ -189,6 +189,24 @@ class VoiceNotesTest {
     }
 
     @Test
+    fun theFirstSecondsAloneGoToTheFileAndTheWholeNoteIsStillChecked() = runTest {
+        val notes = VoiceNotes(codec, dispatcher = StandardTestDispatcher(testScheduler))
+        // 3 s: 150 frames.
+        val note = assertNotNull(notes.encode(write("draft.wav", Wav.of(ShortArray(16_000 * 3) { 200 }, 16_000))))
+        val target = Path(folder, "first.wav").toString()
+
+        assertTrue(notes.decode(note.content, target, durationMs = 3_000, firstMs = 1_000))
+        assertEquals(50 * SpeechFormat.FRAME_SAMPLES, assertNotNull(Wav.read(read(target))).samples.size, "1 s of 3")
+
+        assertTrue(notes.decode(note.content, target, durationMs = 3_000, firstMs = 10_000))
+        assertEquals(150 * SpeechFormat.FRAME_SAMPLES, assertNotNull(Wav.read(read(target))).samples.size, "all of it")
+
+        val decodedBefore = codec.decoded
+        assertFalse(notes.decode(note.content, target, durationMs = 1_000, firstMs = 500), "150 frames for a 1 s note")
+        assertEquals(decodedBefore, codec.decoded, "refused before it reached the decoder")
+    }
+
+    @Test
     fun contentWithoutAWholeFrameOrWithAZeroLengthDoesNotDecode() = runTest {
         val notes = VoiceNotes(codec, dispatcher = StandardTestDispatcher(testScheduler))
         val target = Path(folder, "x.wav").toString()

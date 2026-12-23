@@ -1,23 +1,21 @@
 package com.yet1other.bit.feature.tab.settings.list.mapper
 
 import com.yet1other.bit.domain.settings.AboutInfo
+import com.yet1other.bit.feature.avatar.avatarInitial
 import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore
 
 /**
- * Only the rows whose dialog or page exists (Privacy, Notifications, Chats and media, Appearance, About); no status or
- * photo yet.
+ * Only the rows whose dialog or page exists (Privacy, Notifications, Chats and media, Appearance, About); no status yet.
  */
 internal fun SettingsStore.State.toModel(about: AboutInfo, controlsLockScreenText: Boolean) = SettingsComponent.Model(
     nickname = identity?.nickname.orEmpty(),
-    initial = initial(),
-    colorIndex = identity?.keys?.colorIndex,
+    initial = avatarInitial(identity?.nickname.orEmpty()),
+    avatar = identity?.avatar,
     fingerprint = identity?.keys?.fingerprint.orEmpty(),
     fingerprintOpen = fingerprintOpen,
     status = null,
-    hasPhoto = false,
-    canEditPhoto = false,
     canShowMyQrCode = identity != null,
     rows = listOf(
         // Blocking and verification come with M5.
@@ -39,10 +37,8 @@ internal fun SettingsStore.State.toModel(about: AboutInfo, controlsLockScreenTex
 
 internal fun SettingsStore.State.toQrModel() = MyQrCodeComponent.Model(
     nickname = identity?.nickname.orEmpty(),
-    initial = initial(),
-    colorIndex = identity?.keys?.colorIndex,
+    initial = avatarInitial(identity?.nickname.orEmpty()),
+    avatar = identity?.avatar,
     fingerprint = identity?.keys?.fingerprint.orEmpty(),
     qrText = identity?.keys?.qrText.orEmpty(),
 )
-
-private fun SettingsStore.State.initial(): String = identity?.nickname?.firstOrNull()?.uppercase() ?: "?"

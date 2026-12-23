@@ -117,7 +117,7 @@ class WipeStepsTest {
         val before = graph()
         before.identityRepository.state.first { it != IdentityState.Loading }
         before.identityRepository.prepare()
-        assertEquals(true, before.identityRepository.finish("Ruslan"))
+        assertEquals(true, before.identityRepository.finish("Ruslan", avatar = null))
         before.identityRepository.state.filter { it is IdentityState.Ready }.first()
         before.settingsRepository.setTheme(ThemeMode.Dark)
         assertIs<KeyVaultResult.Present<*>>(DefaultKeyVault(secrets).identity())
@@ -614,6 +614,8 @@ internal interface WipeTestGraph : AppGraph, HostAudio {
         override val state = MutableStateFlow<WipeState>(WipeState.Idle)
         override fun holdStarted() = Unit
         override fun holdReleased() = Unit
+        override fun countdownStarted() = Unit
+        override fun countdownCancelled() = Unit
     }
 
     @DependencyGraph.Factory

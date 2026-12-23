@@ -167,10 +167,10 @@ class ChatComponentTest {
     }
     private val identity = object : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(
-            IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("fingerprint", colorIndex = 4, qrText = "qr"), Avatar.Shape(0, 0))),
+            IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("fingerprint", colorIndex = 4, qrText = "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0))),
         )
         override suspend fun prepare(): IdentityKeysView? = null
-        override suspend fun finish(nickname: String) = true
+        override suspend fun finish(nickname: String, avatar: Avatar?) = true
         override suspend fun rename(nickname: String) = true
         override suspend fun setAvatar(avatar: Avatar) = true
     }
@@ -253,6 +253,7 @@ class ChatComponentTest {
 
     /** What the open recorder hands to the chat. */
     private var recorderOutput: ((VoiceRecorderComponent.Output) -> Unit)? = null
+    private val recorderHandsFree = mutableListOf<Boolean>()
 
     private fun chat(
         context: ComponentContext = DefaultComponentContext(lifecycle, backHandler = back),
@@ -274,7 +275,8 @@ class ChatComponentTest {
             deleteMessages = DefaultDeleteMessagesComponentFactory(),
             clearHistory = DefaultClearHistoryComponentFactory(),
             forward = DefaultForwardComponentFactory(repository, saved, ForwardSender(repository, saved, AppDispatchers(default = Dispatchers.Unconfined))),
-            recorder = VoiceRecorderComponent.Factory { _, _, onOutput ->
+            recorder = VoiceRecorderComponent.Factory { _, _, handsFree, onOutput ->
+                recorderHandsFree += handsFree
                 recorderOutput = onOutput
                 PreviewVoiceRecorderComponent(onOutput = onOutput)
             },
@@ -834,6 +836,19 @@ class ChatComponentTest {
         assertNull(chat.recorderSlot.value.child)
     }
 
+    /** A screen reader's double tap or a keyboard: no finger holds the mic, so the recorder opens hands free. */
+    @Test
+    fun aClickOnTheMicOpensTheRecorderHandsFreeAndAPressDoesNot() {
+        val chat = chat()
+
+        chat.onMicClicked()
+        assertNotNull(chat.recorderSlot.value.child)
+        recorderOutput!!(VoiceRecorderComponent.Output.Cancelled)
+        chat.onMicPressed()
+
+        assertEquals(listOf(true, false), recorderHandsFree)
+    }
+
     @Test
     fun aNoteDoesNotPlayWhileTheRecorderIsOpen() {
         voiceIn = true
@@ -858,6 +873,18 @@ class ChatComponentTest {
 
         assertNull(chat.recorderSlot.value.child)
         assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.VoiceUnavailable(VoiceRecorderComponent.Reason.MicrophoneDenied)), notices)
+    }
+
+    @Test
+    fun aTapOnTheMicSaysToHoldIt() {
+        val chat = chat()
+        val notices = noticesOf(chat)
+
+        chat.onMicPressed()
+        recorderOutput!!(VoiceRecorderComponent.Output.TooShort)
+
+        assertNull(chat.recorderSlot.value.child)
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.HoldToRecord), notices)
     }
 
     @Test

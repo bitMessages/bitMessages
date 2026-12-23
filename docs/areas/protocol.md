@@ -88,6 +88,11 @@
   counted drop, the next announce makes up for it); rows, neighbours, timers and write results wait for room. One write per peer in flight, so the
   write channel is bounded by the 1 024 followed peers. It learns of new rows from a query of the peer ids, whoever made them. `last_seen` is the time of the last
   verified announce or Live message, not of a link. A refused or failed write waits for something newer. A sealed database ends it.
+- 2026-12-23 (R2b): each queue of `SessionManager` has one written policy (the table in its KDoc). Timers, the newest links and doubts have their own
+  way to the owner, so a full command queue cannot lose them. A payload that the inbox has no room for gets no hop ack: before, it was acked and lost.
+  New sessions wait as the newest per peer. Drops are in `SessionCounters`. `PausingDispatcher` (SessionChannelsTest) holds the owner still to fill a queue.
+- 2026-12-23: `Inbox.readsInFlight` is written before `session.send`, which can wait for the session owner, and taken back when the send did not put the mark
+  on the way. A path or a session that comes meanwhile skips the mark and does not ask again, so a failed send then sends it once more (`readsSkipped`).
 
 ## Pitfalls
 - A READ has no timer and no sender to repeat it: whatever is sealed in a session the peer gave up must go again when the

@@ -128,7 +128,7 @@ internal class ChatStoreFactory(
         }
 
         override fun dispose() {
-            voicePlayer.stop()
+            voicePlayer.close()
             super.dispose()
         }
 

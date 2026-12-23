@@ -2,6 +2,7 @@ package com.yet1other.bit.database.identity
 
 import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import app.cash.turbine.test
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.foreignKeysOn
@@ -26,7 +27,7 @@ class IdentityDaoTest {
         assertFalse(dao.setAvatarSeed(0x100501), "before onboarding ended")
         assertNull(dao.own().first())
 
-        dao.create("Kim", nowMs = 1)
+        dao.create("Kim", avatarSeed = null, nowMs = 1)
         assertEquals(OwnProfile("Kim", avatarSeed = null), dao.own().first(), "nothing chosen")
 
         assertTrue(dao.setAvatarSeed(0x100501))
@@ -38,13 +39,26 @@ class IdentityDaoTest {
     @Test
     fun aSeedThatIsNotThreeBytesIsRefused() = runTest {
         val dao = DefaultIdentityDao(database, AppDispatchers(io = StandardTestDispatcher(testScheduler)))
-        dao.create("Kim", nowMs = 1)
+        dao.create("Kim", avatarSeed = null, nowMs = 1)
         for (seed in listOf(0x1000000, -1)) assertFailsWith<IllegalArgumentException>("$seed") { dao.setAvatarSeed(seed) }
         assertNull(dao.own().first()?.avatarSeed)
 
         for (seed in listOf(0xFFFFFF, 0)) {
             assertTrue(dao.setAvatarSeed(seed))
             assertEquals(seed, dao.own().first()?.avatarSeed)
+        }
+    }
+
+    @Test
+    fun theFirstRowHasTheChosenAvatarWithTheNickname() = runTest {
+        val dao = DefaultIdentityDao(database, AppDispatchers(io = StandardTestDispatcher(testScheduler)))
+        for (seed in listOf(0x1000000, -1)) assertFailsWith<IllegalArgumentException>("$seed") { dao.create("Kim", seed, nowMs = 1) }
+        assertNull(dao.own().first())
+
+        dao.own().test {
+            assertNull(awaitItem())
+            dao.create("Kim", 0x100501, nowMs = 1)
+            assertEquals(OwnProfile("Kim", 0x100501), awaitItem())
         }
     }
 }
