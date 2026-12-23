@@ -151,8 +151,16 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
             if (peripheral.toldOfCentralDisconnect && c.peripheralReported) peripheral.deliver(RadioEvent.Disconnected(sessionRef))
         }
 
+        /** A sleeping phone: the delay of each write, in turn, instead of [writeMs]. */
+        var wakeDelays: List<Long>? = null
+
+        /** Segments this side wrote. */
+        var writes = 0
+            private set
+
         override suspend fun write(ref: RadioDeviceRef, segment: ByteArray): WriteResult {
-            delay(writeMs) // one connection event per write
+            writes++
+            delay(wakeDelays?.let { it[writes % it.size] } ?: writeMs) // one connection event per write
             val c = connection?.takeIf { it.open }
                 ?: return if (!isCentral && !toldOfCentralDisconnect) WriteResult.Sent else WriteResult.Disconnected
             val arrival: Long
@@ -182,8 +190,8 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
     }
 
     /** A phone: [radio] under a link manager, with what it received. */
-    inner class Phone(val radio: Radio, self: PeerId) {
-        val links = DefaultLinkManager(self, radio, scope, MonotonicClock(now), RandomBytes { ByteArray(it) { 0x40 } }.counting())
+    inner class Phone(val radio: Radio, self: PeerId, limits: LinkLimits = LinkLimits()) {
+        val links = DefaultLinkManager(self, radio, scope, MonotonicClock(now), RandomBytes { ByteArray(it) { 0x40 } }.counting(), limits, bootClock = MonotonicClock(now))
         val inbound = ArrayList<Pair<Long, InboundFrame>>()
 
         init {
