@@ -137,7 +137,7 @@ internal class DefaultRootComponent(
         when (config) {
             is Config.Waiting -> RootComponent.Child.Waiting(config.blocked)
             Config.Onboarding -> RootComponent.Child.Onboarding(factories.onboarding(context))
-            Config.Tab -> RootComponent.Child.Tab(factories.tab(context, ::onTabOutput))
+            Config.Tab -> RootComponent.Child.Tab(factories.tab(context, null, ::onTabOutput))
         }
 
     private fun onTabOutput(output: TabComponent.Output) {

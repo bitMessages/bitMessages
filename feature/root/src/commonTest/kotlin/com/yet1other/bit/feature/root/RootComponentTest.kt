@@ -155,7 +155,7 @@ class RootComponentTest {
     private fun root() = DefaultRootComponentFactory(
         factories = RootFactories(
             onboarding = { PreviewOnboardingComponent() },
-            tab = { _, onOutput -> tabsCreated++; tabOutput = onOutput; FakeTabComponent(opened) },
+            tab = { _, _, onOutput -> tabsCreated++; tabOutput = onOutput; FakeTabComponent(opened) },
             wipe = { _, onOutput -> wipeOutput = onOutput; PreviewWipeComponent() },
         ),
         identity = identity,

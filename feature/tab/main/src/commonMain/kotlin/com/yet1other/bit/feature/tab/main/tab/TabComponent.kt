@@ -35,7 +35,7 @@ interface TabComponent {
 
     fun openSettings()
 
-    /** Shows the Chats tab with this chat open (from a profile in People, or a link: a tap on a notification). */
+    /** Shows the Chats tab with this chat open (from a profile in People, or a link in a running app). */
     fun openChat(id: ChatId)
 
     /**
@@ -64,7 +64,12 @@ interface TabComponent {
         data object EmergencyWipe : Output
     }
 
+    /** [startChat] is open in the Chats tab from the start (a link, ADR-057); null starts on the chat list. */
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, onOutput: (Output) -> Unit): TabComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            startChat: ChatId?,
+            onOutput: (Output) -> Unit,
+        ): TabComponent
     }
 }
