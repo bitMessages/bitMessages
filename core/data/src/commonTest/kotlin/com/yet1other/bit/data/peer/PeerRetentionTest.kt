@@ -43,11 +43,15 @@ class PeerRetentionTest {
         assertTrue(stranger.copy(blocked = true).staysForGood())
     }
 
+    /** A sweep ran 6 h before [nowMs], so the one at [nowMs] may delete. */
+    private suspend fun DatabaseDaos.sweptBefore(nowMs: Long) = settings.put(PeerRetention.LAST_KEY, "${nowMs - day / 4}")
+
     @Test
     fun aRowGoesOnlyThroughTheRule() = runTest {
         val daos = daos()
         for (n in 1L..3L) daos.chats.ensurePrivateChat(n.toBytes(), nowMs = 0)
         val sweep = PeerRetention(daos.peers, messaging, daos.settings)
+        daos.sweptBefore(40 * day)
 
         assertEquals(0, sweep.sweep(40 * day) { it.copy(verified = true).staysForGood() })
         assertEquals(1, sweep.sweep(40 * day) { it.copy(favorite = it.id.value != 2L).staysForGood() })
@@ -60,6 +64,7 @@ class PeerRetentionTest {
         val daos = daos()
         for (n in 1L..2L) daos.chats.ensurePrivateChat(n.toBytes(), nowMs = 0)
         connected = setOf(PeerId(1))
+        daos.sweptBefore(40 * day)
 
         assertEquals(1, PeerRetention(daos.peers, messaging, daos.settings).sweep(40 * day))
 
@@ -72,8 +77,43 @@ class PeerRetentionTest {
         daos.chats.ensurePrivateChat(1L.toBytes(), nowMs = 0)
         daos.chats.ensurePrivateChat(1L.toBytes(), nowMs = 5 * day)
         val sweep = PeerRetention(daos.peers, messaging, daos.settings)
+        daos.sweptBefore(35 * day)
         assertEquals(0, sweep.sweep(35 * day))
         assertEquals(1, sweep.sweep(35 * day + 1))
+    }
+
+    @Test
+    fun theFirstSweepOfAnInstallationDeletesNobody() = runTest {
+        val daos = daos()
+        daos.chats.ensurePrivateChat(1L.toBytes(), nowMs = 0)
+        val sweep = PeerRetention(daos.peers, messaging, daos.settings)
+        assertEquals(0, sweep.sweep(400 * day))
+        assertEquals(1, sweep.sweep(400 * day + day / 4))
+    }
+
+    /** Else one wrong hour of the clock ends 30 days for everybody. */
+    @Test
+    fun aClockThatJumpsDeletesNobody() = runTest {
+        val daos = daos()
+        val sweep = PeerRetention(daos.peers, messaging, daos.settings)
+        sweep.sweep(400 * day)
+        for (n in 1L..3L) daos.chats.ensurePrivateChat(n.toBytes(), nowMs = 400 * day)
+        daos.chats.ensurePrivateChat(4L.toBytes(), nowMs = 0) // met while the clock said 1970
+
+        assertEquals(0, sweep.sweep(431 * day), "31 days ahead")
+        assertEquals(0, sweep.sweep(400 * day + 1), "and back")
+        assertEquals(1, sweep.sweep(400 * day + day / 4), "a steady clock again")
+        assertEquals(listOf(1L, 2L, 3L), daos.left())
+    }
+
+    @Test
+    fun twoDaysAreNoJump() = runTest {
+        val daos = daos()
+        for ((step, deleted) in listOf(2 * day to 1, 2 * day + 1 to 0, -2 * day to 1, -2 * day - 1 to 0)) {
+            daos.chats.ensurePrivateChat(1L.toBytes(), nowMs = 0)
+            daos.settings.put(PeerRetention.LAST_KEY, "${400 * day}")
+            assertEquals(deleted, PeerRetention(daos.peers, messaging, daos.settings).sweep(400 * day + step), "$step")
+        }
     }
 
     // After the update that brought chat.touched; the migration is tested in core:database (ChatTouchedMigrationTest).
@@ -137,6 +177,7 @@ class PeerRetentionTest {
         daos.updated()
         for (n in 0..31) PeerRetention(daos.peers, messaging, daos.settings).run(from = n, to = n)
         daos.chats.ensurePrivateChat(2L.toBytes(), nowMs = 432 * day)
+        daos.sweptBefore(462 * day)
         assertEquals(1, PeerRetention(daos.peers, messaging, daos.settings).sweep(462 * day + 1))
     }
 }

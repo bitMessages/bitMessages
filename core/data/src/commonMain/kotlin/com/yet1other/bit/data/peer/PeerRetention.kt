@@ -20,7 +20,8 @@ internal class PeerRetention(
     private val settings: SettingDao,
 ) {
     suspend fun sweep(nowMs: Long, stays: (Peer) -> Boolean = Peer::staysForGood): Int {
-        if (waits(nowMs)) return 0
+        val steady = steady(nowMs)
+        if (waits(nowMs) || !steady) return 0
         // A session made from now on marks its peer as seen, so the DAO's transaction does not take that one either.
         val connected = messaging.connected
         return peers.deleteUntouched(seenBeforeMs = nowMs - KEEP_MS) { row ->
@@ -46,9 +47,23 @@ internal class PeerRetention(
         return now > 0
     }
 
+    /**
+     * Whether the clock moved by at most [STEADY_MS], forward or back, since the last sweep. After a jump, and at the first sweep of
+     * all, `last_seen` cannot be compared with the clock, so nobody goes. The sweep after that takes the clock as it is.
+     */
+    private suspend fun steady(nowMs: Long): Boolean {
+        val last = settings.value(LAST_KEY).first()?.toLongOrNull()
+        settings.put(LAST_KEY, nowMs.toString())
+        return last != null && last in nowMs - STEADY_MS..nowMs + STEADY_MS
+    }
+
     companion object {
         private const val DAY_MS = 24L * 60 * 60 * 1000
         const val KEEP_MS = 30 * DAY_MS
+        const val STEADY_MS = 2 * DAY_MS
+
+        /** When the last sweep was, epoch ms. */
+        const val LAST_KEY = "stranger_sweep_last"
 
         /** "days left" or "days left@day of the last sweep", days since 1970. Written first by that migration. */
         const val WAIT_KEY = "stranger_sweep_wait"

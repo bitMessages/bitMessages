@@ -147,7 +147,8 @@ closed PR 40.
    pinned, archived or muted. The others are taken as untouched, and their 30 days begin with the update;
    `last_seen` itself is not changed. No date is stored for that, because a phone with a wrong clock would delete too early: the
    sweep counts the days on which the app ran, and deletes nobody, new strangers included, before that wait is over. So after
-   the update it can take longer than 30 days, never shorter.
+   the update it can take longer than 30 days, never shorter. A sweep also deletes nobody when it is the first one or when the
+   clock moved more than 2 days, forward or back, since the last one, so a clock that jumps does not end 30 days for everybody.
    A peer that is near stays. So does one whose key the user has verified, and a contact (both come with M5), also without a
    message; and a blocked one, or the block would end. A handshake is not "verified" here. Who comes back later is new.
 
