@@ -151,8 +151,15 @@ class LaunchComponentTest {
         return Json.encodeToString(SerializableContainer.serializer(), keeper.save())
     }
 
-    /** What the system holds after a process that saved nothing of the tree. */
-    private val nothingSaved = process(null, Start.DatabaseNewer)
+    /**
+     * [saved] holds nothing of a tree: the next launch's root starts with no screens. Compared by what a new process
+     * restores, not as text: on the JVM the saved state is zipped with the time of the save (2 s steps).
+     */
+    private fun assertNothingSavedIn(saved: String, message: String? = null) {
+        wipeState.value = WipeState.Idle
+        process(saved, ready())
+        assertNull(roots.last().screens, message)
+    }
 
     private fun savedApp(screens: String): String = process(null, ready()) { roots.last().screens = screens }
 
@@ -227,8 +234,8 @@ class LaunchComponentTest {
     fun aLaunchWithoutAGraphDropsTheOldStateAndSavesNone() {
         val old = savedApp("old")
 
-        assertEquals(nothingSaved, process(old, Start.WipeUnfinished(wipeFactory)))
-        assertEquals(nothingSaved, process(old, Start.DatabaseNewer))
+        assertNothingSavedIn(process(old, Start.WipeUnfinished(wipeFactory)), "no graph")
+        assertNothingSavedIn(process(old, Start.DatabaseNewer), "a newer database")
     }
 
     @Test
@@ -262,7 +269,7 @@ class LaunchComponentTest {
 
         for (state in listOf(WipeState.Erasing(WipeStep.Keys), WipeState.Failed(WipeStep.Files), WipeState.Done)) {
             wipeState.value = WipeState.Idle
-            assertEquals(nothingSaved, process(old, ready()) { wipeState.value = state }, "$state")
+            assertNothingSavedIn(process(old, ready()) { wipeState.value = state }, "$state")
         }
     }
 
