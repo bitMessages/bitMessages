@@ -6,7 +6,7 @@ import com.yet1other.bit.domain.chat.ChatId
 
 /**
  * The voice recorder that replaces the composer row while the mic is held (Voice-recorder.dc.html, phases 2-6).
- * Hold to record and release to send; slide left past 120 dp to cancel; slide up 80 dp to lock (Delete, Pause,
+ * Hold to record and release to send; slide left 120 dp to cancel at once; slide up 80 dp to lock (Delete, Pause,
  * Send); Pause or 60 s stops into review (play, Delete, record more, Send). Never sends by itself. Screen readers
  * start straight in [Phase.Locked].
  *
@@ -17,18 +17,15 @@ import com.yet1other.bit.domain.chat.ChatId
 interface VoiceRecorderComponent {
     val model: Value<Model>
 
-    /** The finger is up: sends while [Phase.Recording]; cancels while [Phase.SlideToCancel]. */
+    /** The finger is up: sends while [Phase.Recording], too short in [Phase.Holding]. */
     fun onReleased()
 
     /**
-     * The hold ended without the finger being lifted: the system took the touch away (a system gesture, a call,
+     * The hold ended without the finger being lifted: it slid 120 dp to the left, the system took the touch away (a system gesture, a call,
      * another view taking the touch) or the gesture ended some other way (the bottom area left the screen). Nothing is
      * sent; a recording that was not locked is stopped and thrown away.
      */
     fun onHoldCancelled()
-
-    /** The finger crossed 120 dp to the left ([armed]) or came back. */
-    fun onCancelArmed(armed: Boolean)
 
     /** The finger went 80 dp up: hands free. */
     fun onLocked()
@@ -70,9 +67,6 @@ interface VoiceRecorderComponent {
 
         /** Red dot, timer, live waveform, "‹ Cancel" and the lock pill. */
         Recording,
-
-        /** Past 120 dp: trash, timer and mic in the error colour; release cancels. */
-        SlideToCancel,
 
         /** Hands free: two rows with Delete, Pause and Send. */
         Locked,

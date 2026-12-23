@@ -104,7 +104,7 @@ class VoiceRecorderComponentTest {
     fun a_quick_slide_to_cancel_is_no_tap() {
         val component = recorder()
         pass(100)
-        component.onCancelArmed(true)
+        component.onHoldCancelled()
         component.onReleased()
         assertEquals(listOf<Output>(Output.Cancelled), outputs)
         assertTrue(folder.files.isEmpty())
@@ -167,17 +167,21 @@ class VoiceRecorderComponentTest {
     }
 
     @Test
-    fun sliding_left_and_releasing_cancels_and_deletes() {
+    fun sliding_left_cancels_at_once_and_the_next_recording_works() {
         val component = recorder()
         pass(1_000)
-        component.onCancelArmed(true)
-        assertEquals(Phase.SlideToCancel, component.now.phase)
-        component.onCancelArmed(false)
-        assertEquals(Phase.Recording, component.now.phase)
-        component.onCancelArmed(true)
-        component.onReleased()
-        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+        component.onHoldCancelled()
+        assertEquals(listOf<Output>(Output.Cancelled), outputs, "before the finger is up")
+        assertFalse(recorder.running)
         assertTrue(folder.files.isEmpty())
+        component.onReleased()
+        pass(1_000)
+        assertEquals(1, outputs.size, "the lift sends nothing")
+
+        val next = recorder()
+        pass(1_000)
+        next.onReleased()
+        assertEquals(setOf(assertIs<Output.Sent>(outputs.last()).file), folder.files)
     }
 
     @Test
@@ -309,7 +313,6 @@ class VoiceRecorderComponentTest {
     fun a_call_stops_recording_into_review_and_keeps_it() {
         val component = recorder()
         pass(3_000)
-        component.onCancelArmed(true)
         recorder.interrupt()
         scheduler.runCurrent()
         assertEquals(Phase.Review, component.now.phase)
@@ -382,9 +385,11 @@ class VoiceRecorderComponentTest {
         microphone.answersAfterMs = 300
         val component = recorder()
         component.onHoldCancelled()
+        component.onReleased()
         pass(500)
-        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+        assertEquals(listOf<Output>(Output.Cancelled), outputs, "not a tap")
         assertEquals(0, recorder.starts)
+        assertTrue(folder.files.isEmpty())
     }
 
     @Test

@@ -1039,11 +1039,6 @@ private fun ChatRecorderRecordingPreview() =
 
 @Preview
 @Composable
-private fun ChatRecorderSlideCancelPreview() =
-    ChatPreview(PreviewChatComponent.State.Voice, PreviewChatComponent.Overlay.RecorderSlideCancel)
-
-@Preview
-@Composable
 private fun ChatRecorderLockedPreview() =
     ChatPreview(PreviewChatComponent.State.Voice, PreviewChatComponent.Overlay.RecorderLocked)
 
