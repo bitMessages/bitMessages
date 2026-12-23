@@ -1,0 +1,308 @@
+package com.yet1other.bit.notifications
+
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.LastMessage
+import com.yet1other.bit.domain.wipe.WipeState
+import com.yet1other.bit.domain.wipe.WipeStep
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Instant
+
+private val SAM = ChatId(1)
+private val ALEX = ChatId(2)
+private val AT = Instant.fromEpochSeconds(1_000)
+
+class MessageNotifierTest {
+    private val inputs = MutableStateFlow(
+        MessageNotifier.Inputs(chats = emptyList(), messagesOn = true, textOnLockScreen = false, onScreen = null, locked = false),
+    )
+    private val wipe = MutableStateFlow<WipeState>(WipeState.Idle)
+    private val presenter = FakePresenter()
+    private var label = CompletableDeferred("New message")
+
+    private fun TestScope.start(vararg chats: ChatSummary) {
+        inputs.update { it.copy(chats = chats.toList()) }
+        MessageNotifier(
+            inputs = inputs,
+            wipe = wipe,
+            presenter = presenter,
+            newMessage = { label.await() },
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()),
+        ).start()
+    }
+
+    private fun chat(
+        id: ChatId = SAM,
+        unread: Int = 0,
+        text: String = "hello",
+        mine: Boolean = false,
+        muted: Boolean = false,
+    ) = ChatSummary(
+        id = id,
+        peerCode = "3F2A",
+        nearby = true,
+        lastMessage = LastMessage(text = text, mine = mine, status = null, at = AT),
+        lastActivity = AT,
+        muted = muted,
+        unread = unread,
+    )
+
+    private fun chats(vararg chats: ChatSummary) = inputs.update { it.copy(chats = chats.toList()) }
+
+    @Test
+    fun aNewMessageAlerts() = runTest {
+        start(chat())
+
+        chats(chat(unread = 1, text = "one"))
+
+        val shown = presenter.log.single()
+        assertEquals(SAM, shown.chat)
+        assertEquals("3F2A", shown.name)
+        assertEquals("one", shown.text)
+        assertEquals("New message", shown.label)
+        assertEquals(1, shown.unread)
+        assertEquals(true, shown.alert)
+    }
+
+    @Test
+    fun theNextMessageOfTheChatReplacesItAndAlertsAgain() = runTest {
+        start(chat())
+
+        chats(chat(unread = 1, text = "one"))
+        chats(chat(unread = 2, text = "two"))
+
+        assertEquals(listOf("one" to true, "two" to true), presenter.log.map { it.text to it.alert })
+        assertEquals(setOf(SAM), presenter.onPhone.keys)
+    }
+
+    @Test
+    fun aChatThatDidNotExistAlertsWithItsFirstMessage() = runTest {
+        start()
+
+        chats(chat(ALEX, unread = 1))
+
+        assertEquals(ALEX, presenter.log.single().chat)
+    }
+
+    @Test
+    fun whatWasUnreadWhenTheAppStartedIsSilent() = runTest {
+        start(chat(unread = 3))
+        assertEquals(emptyList(), presenter.log)
+
+        chats(chat(unread = 3), chat(ALEX, unread = 1))
+        assertEquals(listOf(ALEX), presenter.log.map { it.chat }, "another chat says nothing about this one")
+    }
+
+    @Test
+    fun theOpenChatIsSilentAlsoAfterItIsLeft() = runTest {
+        start(chat())
+        inputs.update { it.copy(onScreen = SAM) }
+
+        chats(chat(unread = 1))
+        inputs.update { it.copy(onScreen = null) }
+
+        assertEquals(emptyList(), presenter.log)
+    }
+
+    @Test
+    fun aMutedChatIsSilentAndUnmutingDoesNotAnnounceOldMessages() = runTest {
+        start(chat(muted = true))
+
+        chats(chat(unread = 1, muted = true))
+        chats(chat(unread = 1))
+        assertEquals(emptyList(), presenter.log)
+
+        chats(chat(unread = 2))
+        assertEquals(1, presenter.log.size)
+    }
+
+    @Test
+    fun switchedOffNothingIsShownAndSwitchingOnDoesNotAnnounceOldMessages() = runTest {
+        start(chat())
+        inputs.update { it.copy(messagesOn = false) }
+
+        chats(chat(unread = 1))
+        inputs.update { it.copy(messagesOn = true) }
+
+        assertEquals(emptyList(), presenter.log)
+    }
+
+    @Test
+    fun itGoesAwayWhenTheChatIsReadOpenedMutedDeletedOrMessagesAreSwitchedOff() = runTest {
+        val reasons = mapOf<String, (MessageNotifier.Inputs) -> MessageNotifier.Inputs>(
+            "read" to { it.copy(chats = listOf(chat())) },
+            "opened" to { it.copy(onScreen = SAM) },
+            "muted" to { it.copy(chats = listOf(chat(unread = 1, muted = true))) },
+            "deleted" to { it.copy(chats = emptyList()) },
+            "switched off" to { it.copy(messagesOn = false) },
+        )
+        val clean = inputs.value.copy(chats = listOf(chat()))
+        start(chat())
+
+        for ((reason, change) in reasons) {
+            inputs.value = clean
+            chats(chat(unread = 1))
+            assertEquals(setOf(SAM), presenter.onPhone.keys, reason)
+
+            inputs.update(change)
+            assertEquals(emptySet(), presenter.onPhone.keys, reason)
+        }
+    }
+
+    @Test
+    fun oneLeftByAnEarlierProcessGoesAwayWhenItsChatIsReadAlready() = runTest {
+        presenter.onPhone[SAM] = null
+        presenter.onPhone[ALEX] = null
+
+        start(chat(), chat(ALEX, unread = 1))
+
+        assertEquals(setOf(ALEX), presenter.onPhone.keys)
+        assertEquals(listOf(false), presenter.log.map { it.alert }, "the other one is brought up to date silently")
+    }
+
+    @Test
+    fun aMessageDeletedByItsAuthorLeavesTheNotificationSilently() = runTest {
+        start(chat())
+        chats(chat(unread = 2, text = "secret"))
+
+        chats(chat(unread = 1, text = "before it"))
+
+        assertEquals("before it" to false, presenter.log.last().let { it.text to it.alert })
+    }
+
+    @Test
+    fun oneTheUserSwipedAwayStaysAwayUntilTheNextMessage() = runTest {
+        start(chat())
+        chats(chat(unread = 1))
+        presenter.onPhone.clear()
+
+        inputs.update { it.copy(locked = true) }
+        assertEquals(1, presenter.log.size)
+
+        chats(chat(unread = 2))
+        assertEquals(2, presenter.log.size)
+    }
+
+    @Test
+    fun theTextIsInNoNotificationOfALockedPhone() = runTest {
+        start(chat())
+        chats(chat(unread = 1, text = "secret"))
+
+        inputs.update { it.copy(locked = true) }
+        assertEquals(null to false, presenter.log.last().let { it.text to it.alert })
+
+        chats(chat(unread = 2, text = "secret too"))
+        assertEquals(null to true, presenter.log.last().let { it.text to it.alert })
+
+        inputs.update { it.copy(locked = false) }
+        assertEquals("secret too" to false, presenter.log.last().let { it.text to it.alert })
+    }
+
+    @Test
+    fun theUserMayLetTheTextShowWhileLocked() = runTest {
+        start(chat())
+        inputs.update { it.copy(locked = true, textOnLockScreen = true) }
+
+        chats(chat(unread = 1, text = "hello"))
+
+        assertEquals("hello" to true, presenter.log.single().let { it.text to it.textOnLockScreen })
+    }
+
+    @Test
+    fun yourOwnLastMessageIsNotShownAsTheirs() = runTest {
+        start(chat())
+        chats(chat(unread = 1))
+
+        chats(chat(unread = 1, text = "mine", mine = true))
+
+        assertNull(presenter.log.last().text)
+    }
+
+    @Test
+    fun aChangeOfTheListThatChangesNoNotificationDrawsNothing() = runTest {
+        start(chat())
+        chats(chat(unread = 1))
+
+        chats(chat(unread = 1).copy(nearby = false))
+
+        assertEquals(1, presenter.log.size)
+    }
+
+    @Test
+    fun aChatOpenedBeforeTheNotificationWasReadyIsNotAnnounced() = runTest {
+        start(chat())
+        label = CompletableDeferred()
+        chats(chat(unread = 1))
+
+        inputs.update { it.copy(onScreen = SAM) }
+        label.complete("New message")
+
+        assertEquals(emptyList(), presenter.log)
+    }
+
+    @Test
+    fun nothingAppearsOnceTheErasingHasStarted() = runTest {
+        start(chat())
+        label = CompletableDeferred()
+        chats(chat(unread = 1))
+
+        wipe.value = WipeState.Erasing(WipeStep.Marker)
+        label.complete("New message")
+        wipe.value = WipeState.Done
+        wipe.value = WipeState.Idle
+        chats(chat(unread = 2))
+
+        assertEquals(emptyList(), presenter.log)
+    }
+
+    @Test
+    fun aReleasedHoldChangesNothingAndAFailedWipeStaysSilent() = runTest {
+        start(chat())
+        wipe.value = WipeState.Holding(0.5f)
+        wipe.value = WipeState.Idle
+        chats(chat(unread = 1))
+        assertEquals(1, presenter.log.size)
+
+        wipe.value = WipeState.Failed(WipeStep.Database)
+        chats(chat(unread = 2))
+        assertEquals(1, presenter.log.size)
+    }
+
+    @Test
+    fun theNewGraphAfterAWipeNotifies() = runTest {
+        wipe.value = WipeState.Done
+        start()
+        wipe.value = WipeState.Idle
+
+        chats(chat(unread = 1))
+
+        assertEquals(1, presenter.log.size)
+    }
+}
+
+private class FakePresenter : MessageNotificationPresenter {
+    /** Null: left there by an earlier process. */
+    val onPhone = LinkedHashMap<ChatId, MessageNotification?>()
+    val log = ArrayList<MessageNotification>()
+
+    override fun show(notification: MessageNotification) {
+        onPhone[notification.chat] = notification
+        log += notification
+    }
+
+    override fun clear(chat: ChatId) {
+        onPhone.remove(chat)
+    }
+
+    override suspend fun shown(): Set<ChatId> = onPhone.keys.toSet()
+}

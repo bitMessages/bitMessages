@@ -9,6 +9,7 @@ import com.yet1other.bit.database.driver.nativeDatabaseVersionCheck
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.di.createNativeAppGraph
 import com.yet1other.bit.domain.device.BluetoothAccess
+import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.root.launch.launchComponent
 import com.yet1other.bit.feature.root.link.AppLink
@@ -30,9 +31,10 @@ import platform.Foundation.NSCoder
 
 /**
  * The graph, the top of the component tree and its saved state for an Apple app. The platform entry point passes the
- * app's [lifecycle] (iOS: `ApplicationLifecycle()`), how to make its [radio] and [bluetooth], calls [start] at launch,
- * forwards the system's state restoration to [saveState] / [restoreState] and renders [launch] once the UI is
- * created. The UI drives [backDispatcher] with its back gesture; Apple platforms have no system back of their own.
+ * app's [lifecycle] (iOS: `ApplicationLifecycle()`), how to make its [radio], [bluetooth] and [notifications], calls
+ * [start] at launch, forwards the system's state restoration to [saveState] / [restoreState] and renders [launch] once
+ * the UI is created. [graphStarted] gets each graph once it runs (the notifications about messages). The UI drives
+ * [backDispatcher] with its back gesture; Apple platforms have no system back of their own.
  *
  * An unfinished emergency wipe is finished first (architecture §7.5), then the database check runs (package A). When
  * the wipe fails again, or the file was saved by a newer build, no graph, radio or Bluetooth access is made, [start],
@@ -48,7 +50,13 @@ import platform.Foundation.NSCoder
  * process ends, cut off from the radio and from every database file, the new `app.db` included: a call they make
  * ends with a cancellation (review of PR 13, finding 1). Interim until `MeshRuntime.stop()` exists.
  */
-class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private val bluetooth: () -> BluetoothAccess) {
+class AppRoot(
+    private val lifecycle: Lifecycle,
+    radio: () -> BleRadio,
+    private val bluetooth: () -> BluetoothAccess,
+    private val notifications: () -> NotificationAccess,
+    private val graphStarted: (AppGraph) -> Unit,
+) {
 
     private val secrets: SecretStore = nativeSecretStore()
     private val radios = RadioSwitch(radio, CoroutineScope(SupervisorJob() + Dispatchers.Default))
@@ -89,7 +97,7 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
 
     /** Reads the identity; the mesh starts once it exists and Bluetooth is allowed (foreground only until M8). */
     fun start() {
-        graph?.identityRepository
+        graph?.let(::startGraph)
     }
 
     /**
@@ -123,6 +131,7 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
     private fun newGraph(): AppGraph = createNativeAppGraph(
         radio = radios.current(),
         bluetooth = bluetooth(),
+        notifications = notifications(),
         database = databases.current(nativeDatabaseDriverFactory()),
         secrets = secrets,
         wipe = wipe,
@@ -141,7 +150,12 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
         debugLinks = BuildMode.debugLinks(fresh)
         // The old root is destroyed with its saved state; the new one starts on C1 and is the one saved from now on.
         launch.showApp(ready.launch)
-        fresh.identityRepository
+        startGraph(fresh)
+    }
+
+    private fun startGraph(graph: AppGraph) {
+        graph.identityRepository
+        graphStarted(graph)
     }
 }
 

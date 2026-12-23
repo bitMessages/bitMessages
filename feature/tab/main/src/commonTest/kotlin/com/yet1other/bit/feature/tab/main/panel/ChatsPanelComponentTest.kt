@@ -6,6 +6,7 @@ import com.arkivanov.decompose.router.panels.Panels
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.pause
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
@@ -16,6 +17,7 @@ import com.yet1other.bit.feature.profile.PreviewProfileComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
+import com.yet1other.bit.feature.tab.main.panel.chats.ChatOnScreen
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.DefaultChatsPanelComponentFactory
 import com.yet1other.bit.feature.tab.main.search.FakeSearchComponent
@@ -37,6 +39,8 @@ class ChatsPanelComponentTest {
     private var chatOutput: ((ChatComponent.Output) -> Unit)? = null
     private var profileOutput: ((ProfileComponent.Output) -> Unit)? = null
     private val searches = FakeSearchComponent.Factory()
+    private val chatOnScreen = ChatOnScreen()
+    private val lifecycle = LifecycleRegistry()
 
     /** Stands for a back callback of the list itself, like the open Archived page or a selection. */
     private var listBack: BackCallback? = null
@@ -54,7 +58,8 @@ class ChatsPanelComponentTest {
             chat = { _, _, onOutput -> chatOutput = onOutput; PreviewChatComponent() },
             profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
             search = searches,
-        )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, keeper, backHandler = back), startChat)
+            chatOnScreen = chatOnScreen,
+        )(DefaultComponentContext(lifecycle.apply { resume() }, keeper, backHandler = back), startChat)
     }
 
     private fun ChatsPanelComponent.chat() = panels.value.details?.instance?.id
@@ -120,6 +125,40 @@ class ChatsPanelComponentTest {
 
         assertTrue(back.back())
         assertEquals(1, pageClosed)
+    }
+
+    @Test
+    fun theOpenChatIsOnScreenOnlyWhileItIsInFront() {
+        val panel = panel()
+        assertNull(chatOnScreen.chat.value, "the list is no chat")
+
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5)))
+        assertEquals(ChatId(5), chatOnScreen.chat.value)
+
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(7)))
+        assertEquals(ChatId(7), chatOnScreen.chat.value, "another chat replaces the open one")
+
+        lifecycle.pause()
+        assertNull(chatOnScreen.chat.value, "the app is in the background")
+        lifecycle.resume()
+        assertEquals(ChatId(7), chatOnScreen.chat.value)
+
+        panel.openProfile(ChatId(7))
+        assertNull(chatOnScreen.chat.value, "the profile covers it")
+        panel.onBackClicked()
+        assertEquals(ChatId(7), chatOnScreen.chat.value)
+
+        panel.onBackClicked()
+        assertNull(chatOnScreen.chat.value)
+    }
+
+    @Test
+    fun besideTheListTheChatIsOnScreen() {
+        val panel = panel()
+        panel.setMode(ChildPanelsMode.DUAL)
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5)))
+
+        assertEquals(ChatId(5), chatOnScreen.chat.value)
     }
 
     @Test

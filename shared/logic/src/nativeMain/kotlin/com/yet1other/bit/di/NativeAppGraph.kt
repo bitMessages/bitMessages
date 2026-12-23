@@ -3,6 +3,7 @@ package com.yet1other.bit.di
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.domain.audio.VoiceDrafts
 import com.yet1other.bit.domain.device.BluetoothAccess
+import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.transport.radio.BleRadio
@@ -32,6 +33,7 @@ internal interface NativeAppGraph : AppGraph {
         fun create(
             @Provides radio: BleRadio,
             @Provides bluetooth: BluetoothAccess,
+            @Provides notifications: NotificationAccess,
             @Provides database: DatabaseDriverFactory,
             @Provides secrets: SecretStore,
             @Provides wipe: WipeService,
@@ -40,16 +42,17 @@ internal interface NativeAppGraph : AppGraph {
 }
 
 /**
- * [radio] and [bluetooth] are platform parts (CoreBluetooth on iOS). [radio], [database], [secrets] and [wipe] come
- * from [AppRoot]: after an emergency wipe it builds a new graph over the same store, a new radio generation and a new
- * database gate.
+ * [radio], [bluetooth] and [notifications] are platform parts (CoreBluetooth and UserNotifications on iOS). [radio],
+ * [database], [secrets] and [wipe] come from [AppRoot]: after an emergency wipe it builds a new graph over the same
+ * store, a new radio generation and a new database gate.
  */
 internal fun createNativeAppGraph(
     radio: BleRadio,
     bluetooth: BluetoothAccess,
+    notifications: NotificationAccess,
     database: DatabaseDriverFactory,
     secrets: SecretStore,
     wipe: WipeService,
 ): AppGraph =
-    createGraphFactory<NativeAppGraph.Factory>().create(radio, bluetooth, database, secrets, wipe)
+    createGraphFactory<NativeAppGraph.Factory>().create(radio, bluetooth, notifications, database, secrets, wipe)
         .also { it.voiceDrafts.clean() }

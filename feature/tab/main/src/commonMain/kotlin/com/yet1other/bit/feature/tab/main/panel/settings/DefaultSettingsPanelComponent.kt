@@ -17,6 +17,7 @@ import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Page
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
 import com.yet1other.bit.feature.tab.settings.page.licenses.LicensesComponent
+import com.yet1other.bit.feature.tab.settings.page.notifications.NotificationsComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.Serializable
@@ -26,6 +27,7 @@ internal class DefaultSettingsPanelComponent(
     componentContext: ComponentContext,
     private val settings: SettingsComponent.Factory,
     private val privacy: PrivacyComponent.Factory,
+    private val notifications: NotificationsComponent.Factory,
     private val chatsAndMedia: ChatsAndMediaComponent.Factory,
     private val appearance: AppearanceComponent.Factory,
     private val about: AboutComponent.Factory,
@@ -47,6 +49,13 @@ internal class DefaultSettingsPanelComponent(
             detailsFactory = { page, context ->
                 when (page) {
                     Page.Privacy -> Details.Privacy(privacy(context, ::onPrivacyOutput))
+                    Page.Notifications -> Details.Notifications(
+                        notifications(context) { output ->
+                            when (output) {
+                                NotificationsComponent.Output.Back -> onBackClicked()
+                            }
+                        },
+                    )
                     Page.ChatsAndMedia -> Details.ChatsAndMedia(
                         chatsAndMedia(context) { output ->
                             when (output) {
@@ -123,6 +132,7 @@ internal class DefaultSettingsPanelComponent(
 internal class DefaultSettingsPanelComponentFactory(
     private val settings: SettingsComponent.Factory,
     private val privacy: PrivacyComponent.Factory,
+    private val notifications: NotificationsComponent.Factory,
     private val chatsAndMedia: ChatsAndMediaComponent.Factory,
     private val appearance: AppearanceComponent.Factory,
     private val about: AboutComponent.Factory,
@@ -134,6 +144,7 @@ internal class DefaultSettingsPanelComponentFactory(
         onOutput: (SettingsPanelComponent.Output) -> Unit,
     ): SettingsPanelComponent =
         DefaultSettingsPanelComponent(
-            componentContext, settings, privacy, chatsAndMedia, appearance, about, licenses, backgrounds, onOutput,
+            componentContext, settings, privacy, notifications, chatsAndMedia, appearance, about, licenses, backgrounds,
+            onOutput,
         )
 }

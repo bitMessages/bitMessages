@@ -94,6 +94,8 @@
     <string name="settings_done">Готово</string>
 
     <!-- Notifications -->
+    <string name="settings_notif_allow">Разрешить уведомления</string>
+    <string name="settings_notif_allow_summary">В системе они выключены: новые сообщения приходят без уведомлений.</string>
     <string name="settings_notif_messages">Сообщения</string>
     <string name="settings_notif_messages_summary">Личные чаты</string>
     <string name="settings_notif_groups">Группы</string>
@@ -111,8 +113,8 @@
     <string name="settings_notif_system_ios">Настройки уведомлений iPhone</string>
     <string name="settings_notif_system_ios_summary">Звуки, баннеры и фокусирование</string>
     <string name="settings_notif_note_muted">Чаты без звука и Зона рядом никогда не уведомляют. Отключить звук чата можно в его меню.</string>
-    <string name="settings_notif_note_android">Пока Bluetooth-сеть включена, Android показывает тихое уведомление «Bluetooth-сеть включена · 12 в этой зоне». Оно не даёт доставке остановиться.</string>
-    <string name="settings_notif_note_ios">Когда приложение не открыто, доставка медленнее: iPhone лишь иногда будит приложение.</string>
+    <string name="settings_notif_note_android">Пока Bluetooth-сеть включена, Android показывает тихое уведомление «Bluetooth-сеть включена». Оно не даёт доставке остановиться.</string>
+    <string name="settings_notif_note_ios">Уведомления приходят, пока приложение работает. iPhone останавливает его через некоторое время после выхода.</string>
 
     <!-- Network -->
     <string name="settings_mesh">Bluetooth-сеть</string>

@@ -497,10 +497,11 @@ private const val Separator = " · "
 private val SettingsRow.page: SettingsComponent.Page?
     get() = when (this) {
         is SettingsRow.Privacy -> SettingsComponent.Page.Privacy
+        is SettingsRow.Notifications -> SettingsComponent.Page.Notifications
         is SettingsRow.ChatsAndMedia -> SettingsComponent.Page.ChatsAndMedia
         is SettingsRow.Appearance -> SettingsComponent.Page.Appearance
         is SettingsRow.About -> SettingsComponent.Page.About
-        is SettingsRow.Notifications, is SettingsRow.Network -> null
+        is SettingsRow.Network -> null
     }
 
 /** "History 7 days · Outbox 72 h"; while neither exists, the Live area history alone. */
