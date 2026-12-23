@@ -85,6 +85,7 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.FabAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Model
+import com.yet1other.bit.feature.tab.chats.ChatsComponent.WipeCountdown
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.resources.AppTheme
@@ -149,7 +150,6 @@ import com.yet1other.bit.resources.home_selected
 import com.yet1other.bit.resources.home_snackbar_deleted
 import com.yet1other.bit.resources.home_snackbar_left_area
 import com.yet1other.bit.resources.home_snackbar_undo
-import com.yet1other.bit.resources.home_title
 import com.yet1other.bit.resources.ic_add
 import com.yet1other.bit.resources.ic_archive
 import com.yet1other.bit.resources.ic_bluetooth
@@ -181,6 +181,8 @@ import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.tab.chats.component.ChatRow
 import com.yet1other.bit.ui.screens.tab.chats.component.SwipeAction
 import com.yet1other.bit.ui.screens.tab.chats.component.UnreadBadge
+import com.yet1other.bit.ui.screens.tab.chats.component.WipeSnackbar
+import com.yet1other.bit.ui.screens.tab.chats.component.WipeTitle
 import com.yet1other.bit.ui.screens.tab.chats.component.rowAnimation
 import com.yet1other.bit.ui.screens.tab.chats.page.archive.ArchiveContent
 import com.yet1other.bit.ui.screens.tab.chats.sheet.network.NetworkSheet
@@ -200,8 +202,9 @@ import org.jetbrains.compose.resources.stringResource
  * C2 Home, the Chats tab's list: the top row with the title and the network chip (on the rail also the search
  * circle), the Bluetooth card when the mesh cannot run, the Live area row, the chats in one flat list, the Archived
  * row, the FAB menu and the snackbars. The list scrolls under the top row and the status bar, which stay in place
- * behind a frosted band. Long press starts the selection; its bar takes the top row's place. The Archived page slides over
- * the list ([AppPageSlot]) and the network details open as a sheet.
+ * behind a frosted band. Long press starts the selection; its bar takes the top row's place. The Archived page slides
+ * over the list ([AppPageSlot]) and the network details open as a sheet. A long press on the title starts the countdown
+ * to the emergency wipe ([WipeTitle], [WipeSnackbar]).
  *
  * [selected] is the chat open in the other pane (two panes): its row is marked and shows no unread badge.
  *
@@ -248,6 +251,9 @@ fun ChatsContent(
 /** Room under the last row for the FAB (56 dp) and its 16 dp margin. */
 private val FabRoom = 88.dp
 
+/** Above the tab bar the content fades into a blur (40 dp): a snackbar with no button under it stands clear of that. */
+private val BlurAboveBar = 24.dp
+
 @Composable
 private fun HomeScreen(
     component: ChatsComponent,
@@ -256,6 +262,8 @@ private fun HomeScreen(
     search: SearchComponent?,
 ) {
     val model by component.model.subscribeAsState()
+    val countdown by component.wipeCountdown.subscribeAsState()
+    var touchRefused by remember { mutableStateOf(false) }
     val searching = search?.model?.subscribeAsState()?.value?.active == true
     val searchInTopRow = LocalSearchInTopRow.current
     val motion = rememberAppMotion()
@@ -266,7 +274,9 @@ private fun HomeScreen(
     SnackbarEffect(model.snackbar, snackbarHostState, component)
 
     val selecting = model.selection != null
-    val showFab = model.fab.isNotEmpty() && !selecting && !searching
+    val hasFab = model.fab.isNotEmpty() && !selecting && !searching
+    // The countdown takes the button's place; the list keeps its room, so that it doesn't move.
+    val showFab = hasFab && countdown !is WipeCountdown.Running
     var fabExpanded by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showFab) { if (!showFab) fabExpanded = false }
 
@@ -317,7 +327,7 @@ private fun HomeScreen(
                         state = listState,
                         contentPadding = PaddingValues(
                             top = top + barHeightDp,
-                            bottom = bottom + barInsets.room + if (showFab) FabRoom else AppTokens.Spacing.space200,
+                            bottom = bottom + barInsets.room + if (hasFab) FabRoom else AppTokens.Spacing.space200,
                         ),
                         modifier = Modifier.fillMaxSize().hazeSource(hazeState),
                     )
@@ -350,7 +360,14 @@ private fun HomeScreen(
                         enter = fadeIn(motion.fastEffects()) + expandVertically(motion.defaultSpatial()),
                         exit = fadeOut(motion.fastEffects()) + shrinkVertically(motion.defaultSpatial()),
                     ) {
-                        HomeTopRow(model, component, search.takeIf { searchInTopRow }, searching)
+                        HomeTopRow(
+                            model = model,
+                            countdown = countdown,
+                            component = component,
+                            search = search.takeIf { searchInTopRow },
+                            searching = searching,
+                            onTouchRefused = { touchRefused = true },
+                        )
                     }
                 }
             }
@@ -363,14 +380,25 @@ private fun HomeScreen(
                         .clearAndSetSemantics { },
                 )
             }
-            SnackbarHost(
-                hostState = snackbarHostState,
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = bottom + barInsets.current + if (showFab) FabRoom else 0.dp)
+                    .padding(bottom = bottom + barInsets.current + if (showFab) FabRoom else BlurAboveBar)
                     .semantics { traversalIndex = 1f },
-                snackbar = { data -> Snackbar(data, modifier = Modifier.padding(AppTokens.Spacing.space200)) },
-            )
+            ) {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    snackbar = { data -> Snackbar(data, modifier = Modifier.padding(AppTokens.Spacing.space200)) },
+                )
+                // Also while rows are selected: a selection that began meanwhile leaves the countdown running.
+                WipeSnackbar(
+                    countdown = countdown,
+                    touchRefused = touchRefused,
+                    onCancel = component::onWipeCancelled,
+                    onNoticeDismissed = component::onWipeNoticeDismissed,
+                    onRefusalDismissed = { touchRefused = false },
+                )
+            }
             if (showFab) {
                 HomeFab(
                     actions = model.fab,
@@ -441,7 +469,14 @@ private const val EmptyHeightFraction = 0.7f
  * follows the chip and widens across the row while open, the title and the chip gone.
  */
 @Composable
-private fun HomeTopRow(model: Model, component: ChatsComponent, search: SearchComponent?, searching: Boolean) {
+private fun HomeTopRow(
+    model: Model,
+    countdown: WipeCountdown,
+    component: ChatsComponent,
+    search: SearchComponent?,
+    searching: Boolean,
+    onTouchRefused: () -> Unit,
+) {
     val chip = model.network
     val colors = MaterialTheme.colorScheme
     val error = chip.bluetooth != Bluetooth.On
@@ -454,14 +489,9 @@ private fun HomeTopRow(model: Model, component: ChatsComponent, search: SearchCo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!searching) {
-            Text(
-                text = stringResource(Res.string.home_title),
-                style = MaterialTheme.typography.titleLargeEmphasized,
-                color = colors.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+            Box(Modifier.weight(1f)) {
+                WipeTitle(countdown, onLongPressed = component::onTitleLongPressed, onTouchRefused = onTouchRefused)
+            }
             NetworkChip(
                 icon = painterResource(
                     when (chip.bluetooth) {
@@ -1021,6 +1051,18 @@ private fun HomeDarkPreview() {
 @Composable
 private fun HomeBluetoothOffPreview() {
     AppTheme(darkTheme = false) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.Error)) }
+}
+
+@Preview
+@Composable
+private fun HomeWipeCountdownPreview() {
+    AppTheme(darkTheme = false) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.WipeCountdown)) }
+}
+
+@Preview
+@Composable
+private fun HomeWipeCountdownDarkPreview() {
+    AppTheme(darkTheme = true) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.WipeCountdown)) }
 }
 
 @Preview

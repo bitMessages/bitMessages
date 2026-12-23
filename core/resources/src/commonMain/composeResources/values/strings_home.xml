@@ -2,6 +2,20 @@
     <!-- C2 Home (the Chats tab), the network sheet and the Archived page. shared/ui screens/tab/chats. -->
     <!-- The title in the top bar, spelled the same in every language. -->
     <string name="home_title">bitMessages</string>
+    <!-- The title as read: it has no hint on screen. -->
+    <string name="home_title_label">bitMessages. Long press to start the emergency wipe</string>
+
+    <!-- The countdown to the wipe, started from the title (ADR-039). 1: seconds left. -->
+    <string name="home_wipe_counting">Erasing all data in %1$d s</string>
+    <string name="home_wipe_body">Chats, keys and contacts on this phone. Screen off stops it</string>
+    <!-- With "Also erase Saved messages" off (ADR-052). -->
+    <string name="home_wipe_counting_keep_saved">Erasing chats and your identity in %1$d s</string>
+    <string name="home_wipe_body_keep_saved">Saved messages usually stay. Screen off stops it</string>
+    <!-- Cancel as read. -->
+    <string name="home_wipe_cancel_label">Cancel. Nothing will be erased</string>
+    <string name="home_wipe_stopped">Nothing erased</string>
+    <!-- The list went off the screen while the countdown ran: a dark screen, another app, another tab. -->
+    <string name="home_wipe_stopped_left">Stopped when you left this screen. Nothing erased</string>
 
     <string name="home_search">Search chats</string>
 

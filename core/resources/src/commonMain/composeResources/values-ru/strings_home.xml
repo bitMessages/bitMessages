@@ -1,6 +1,20 @@
 <resources>
     <!-- C2 Home (the Chats tab), the network sheet and the Archived page. shared/ui screens/tab/chats. -->
     <string name="home_title">bitMessages</string>
+    <!-- The title as read: it has no hint on screen. -->
+    <string name="home_title_label">bitMessages. Долгое нажатие запускает экстренное удаление</string>
+
+    <!-- The countdown to the wipe, started from the title (ADR-039). 1: seconds left. -->
+    <string name="home_wipe_counting">Все данные будут стёрты через %1$d с</string>
+    <string name="home_wipe_body">Чаты, ключи и контакты на этом телефоне. Погасите экран, и удаление остановится</string>
+    <!-- With "Also erase Saved messages" off (ADR-052). -->
+    <string name="home_wipe_counting_keep_saved">Чаты и ваша личность будут стёрты через %1$d с</string>
+    <string name="home_wipe_body_keep_saved">Избранное обычно остаётся. Погасите экран, и удаление остановится</string>
+    <!-- Cancel as read. -->
+    <string name="home_wipe_cancel_label">Отмена. Ничего не будет стёрто</string>
+    <string name="home_wipe_stopped">Ничего не стёрто</string>
+    <!-- The list went off the screen while the countdown ran: a dark screen, another app, another tab. -->
+    <string name="home_wipe_stopped_left">Остановлено, когда вы ушли с этого экрана. Ничего не стёрто</string>
     <string name="home_search">Поиск по чатам</string>
 
     <plurals name="home_chip_in_area">

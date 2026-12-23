@@ -10,7 +10,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
@@ -28,7 +27,7 @@ import com.yet1other.bit.resources.home_live_area_label
 import com.yet1other.bit.resources.home_live_area_label_state
 import com.yet1other.bit.resources.home_live_area_nobody
 import com.yet1other.bit.resources.home_row_pinned
-import com.yet1other.bit.resources.home_title
+import com.yet1other.bit.resources.home_title_label
 import com.yet1other.bit.resources.saved_title
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.PluralStringResource
@@ -58,7 +57,7 @@ class ChatsListTest {
 
     private val SemanticsNodeInteraction.bounds: Rect get() = fetchSemanticsNode().boundsInRoot
 
-    private val ComposeUiTest.title get() = onNodeWithText(words(Res.string.home_title))
+    private val ComposeUiTest.title get() = onNodeWithContentDescription(words(Res.string.home_title_label))
 
     private fun ComposeUiTest.row(part: String) = onNodeWithContentDescription(part, substring = true)
 
