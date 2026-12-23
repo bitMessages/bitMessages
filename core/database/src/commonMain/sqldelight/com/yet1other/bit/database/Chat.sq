@@ -84,7 +84,7 @@ chatIdForPeer:
 SELECT chat_id FROM chat WHERE peer_id = ?;
 
 chatById:
-SELECT chat_id, peer_id FROM chat WHERE chat_id = ? AND kind = 'PRIVATE';
+SELECT chat_id, peer_id, muted FROM chat WHERE chat_id = ? AND kind = 'PRIVATE';
 
 -- At least 1: a message may carry the time 0 of a wrong clock, and 0 means that nothing happened yet (insertOpenedChat).
 touchChat:

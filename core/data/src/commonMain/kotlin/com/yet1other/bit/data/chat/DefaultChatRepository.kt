@@ -240,6 +240,7 @@ internal fun ChatById.toDomain(nearby: Set<PeerId>, typing: Set<PeerId> = emptyS
         ChatKind.Private(peer?.shortCode().orEmpty()),
         nearby = peer != null && peer in nearby,
         typing = peer != null && peer in typing,
+        muted = muted == 1L,
     )
 }
 
