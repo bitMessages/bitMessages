@@ -23,6 +23,7 @@ class MessageMenuCapabilitiesTest {
         mine = emptySet(),
         can = can,
         notSent = notSent,
+        failed = false,
         onOutput = outputs::add,
     )
 

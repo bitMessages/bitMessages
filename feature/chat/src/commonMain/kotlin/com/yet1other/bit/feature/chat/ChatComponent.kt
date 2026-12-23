@@ -112,7 +112,7 @@ interface ChatComponent {
     fun onMoreReactionsClicked(key: MessageKey)
 
     /**
-     * "Send again" under a message that failed or that nobody in the Live area took ([Item.Message.sendAgain]).
+     * "Send again" for a message that failed (in its menu) or that nobody in the Live area took ([Item.Message.sendAgain]).
      * [Notice.StillNobodyNear] when nobody takes it now either.
      */
     fun onSendAgainClicked(key: MessageKey)
@@ -577,6 +577,9 @@ interface ChatComponent {
 
         /** Send again: nobody is near now either; the message stays as not sent. */
         data object StillNobodyNear : Notice
+
+        /** A failed message could not be sent again; it is still there. */
+        data object SendAgainFailed : Notice
 
         /** Message privately: the private chat could not be opened. */
         data object NoPrivateChat : Notice

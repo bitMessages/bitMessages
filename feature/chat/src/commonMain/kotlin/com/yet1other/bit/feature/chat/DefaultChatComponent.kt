@@ -45,6 +45,7 @@ import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.store.ChatStore
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
+import com.yet1other.bit.feature.chat.store.failed
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import dev.zacsweers.metro.Inject
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
@@ -140,6 +141,7 @@ internal class DefaultChatComponent(
                 ChatStore.Label.DeleteRefused -> Notice.DeleteFailed
                 ChatStore.Label.SendRefused -> Notice.SendFailed
                 ChatStore.Label.StillNobodyNear -> Notice.StillNobodyNear
+                ChatStore.Label.NotQueuedAgain -> Notice.SendAgainFailed
                 ChatStore.Label.NoPrivateChat -> Notice.NoPrivateChat
                 ChatStore.Label.VoiceSendRefused -> Notice.VoiceSendFailed
                 ChatStore.Label.VoiceNotHereYet -> Notice.VoiceNotHereYet
@@ -221,7 +223,11 @@ internal class DefaultChatComponent(
                     ChatComponent.Body.Voice(voiceClock(ms), config.voiceLevels, played = true, position = null, progress = null)
                 } ?: ChatComponent.Body.Text(config.text)
                 val bubble = MessageMenuComponent.Bubble(body, config.time, config.mine)
-                Menu.Message(messageMenu(context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live), config.notSent) { onMessageMenuOutput(key, it) })
+                Menu.Message(
+                    messageMenu(
+                        context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live), config.notSent, config.failed,
+                    ) { onMessageMenuOutput(key, it) },
+                )
             }
             is MenuConfig.Chat -> Menu.Chat(chatMenu(context, capabilities(config.saved, config.live), config.muted, ::onChatMenuOutput))
             is MenuConfig.Author -> Menu.Author(
@@ -414,6 +420,7 @@ internal class DefaultChatComponent(
                 saved = kind == ChatKind.Saved,
                 live = kind == ChatKind.Live,
                 notSent = message.notSent,
+                failed = message.failed,
                 voiceMs = message.voice?.duration?.inWholeMilliseconds,
                 voiceLevels = message.voice?.waveform?.map { it / 255f }.orEmpty(),
                 needsUpdate = message.needsUpdate,
@@ -539,6 +546,8 @@ internal class DefaultChatComponent(
             val live: Boolean = false,
             /** Nobody took it when the menu opened: Send again, and no Reply. */
             val notSent: Boolean = false,
+            /** Failed when the menu opened: Send again. */
+            val failed: Boolean = false,
             /** A voice message's length; null for a text. The menu shows the note's bubble, not its empty text. */
             val voiceMs: Long? = null,
             val voiceLevels: List<Float> = emptyList(),

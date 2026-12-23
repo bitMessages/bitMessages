@@ -20,6 +20,9 @@ import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.outbox.OutboxItem
+import com.yet1other.bit.domain.outbox.OutboxRepository
+import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.mapper.toModel
@@ -119,6 +122,10 @@ class ChatStoreTest {
             deleted += keys to forEveryone
             return if (refuseDelete) DeleteMessagesResult.NotOwn else DeleteMessagesResult.Committed(keys.size)
         }
+    }
+    private val outbox = object : OutboxRepository {
+        override val items: Flow<List<OutboxItem>> = emptyFlow()
+        override suspend fun sendAgain(chat: ChatId, key: MessageKey) = SendAgainResult.NotInOutbox
     }
     private val drafts = ChatDrafts()
     private lateinit var sender: ChatSender
@@ -466,7 +473,7 @@ class ChatStoreTest {
         assertNull(store.state.search)
     }
 
-    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts, sender, voices, ChatClearer(repository, AppDispatchers())).create(chat)
+    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts, sender, voices, ChatClearer(repository, AppDispatchers()), outbox).create(chat)
 
     @Test
     fun thePeersMessagesAreMarkedReadOnlyWhileTheChatIsOnScreen() {

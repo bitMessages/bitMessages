@@ -5,6 +5,7 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.common.Log
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
@@ -12,7 +13,10 @@ import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.outbox.OutboxRepository
+import com.yet1other.bit.domain.outbox.SendAgainResult
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
@@ -24,6 +28,7 @@ internal class ChatStoreFactory(
     private val sender: ChatSender,
     private val voices: ChatVoices,
     private val clearer: ChatClearer,
+    private val outbox: OutboxRepository,
 ) {
     fun create(chat: ChatId): ChatStore =
         object : ChatStore, Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> by storeFactory.create(
@@ -255,7 +260,36 @@ internal class ChatStoreFactory(
         private val sendingAgain = mutableSetOf<MessageKey>()
 
         private fun sendAgain(key: MessageKey) {
-            if (state().messages.none { it.key == key && it.notSent } || !sendingAgain.add(key)) return
+            val message = state().messages.firstOrNull { it.key == key } ?: return
+            when {
+                message.notSent -> sendAgainNow(key)
+                message.failed -> queueAgain(key)
+            }
+        }
+
+        /** Back to the Outbox with a new time limit; it stays in its place in the chat. */
+        private fun queueAgain(key: MessageKey) {
+            if (!sendingAgain.add(key)) return
+            scope.launch {
+                try {
+                    when (outbox.sendAgain(chat, key)) {
+                        // Not there: delivered meanwhile or deleted, and the list shows it.
+                        SendAgainResult.Queued, SendAgainResult.NotInOutbox -> Unit
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "message not queued again (${e::class.simpleName})")
+                    publish(ChatStore.Label.NotQueuedAgain)
+                } finally {
+                    sendingAgain -= key
+                }
+            }
+        }
+
+        /** In the Live area it goes at once or not at all. */
+        private fun sendAgainNow(key: MessageKey) {
+            if (!sendingAgain.add(key)) return
             scope.launch {
                 val result = chats.sendAgain(chat, key)
                 sendingAgain -= key
@@ -304,5 +338,9 @@ internal class ChatStoreFactory(
             val matches = searchMatches(messages, query)
             return if (current != null && current in matches) this else copy(current = matches.lastOrNull())
         }
+    }
+
+    private companion object {
+        const val TAG = "Chat"
     }
 }

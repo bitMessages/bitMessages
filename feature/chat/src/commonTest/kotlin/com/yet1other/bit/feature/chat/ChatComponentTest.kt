@@ -32,6 +32,9 @@ import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.identity.MyIdentity
+import com.yet1other.bit.domain.outbox.OutboxItem
+import com.yet1other.bit.domain.outbox.OutboxRepository
+import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.saved.SavedItem
@@ -125,7 +128,7 @@ class ChatComponentTest {
                     MessageKey("b"),
                     "On my way",
                     mine = true,
-                    status = DeliveryStatus.Sent,
+                    status = statusOfB,
                     at = at,
                     reactions = com.yet1other.bit.domain.chat.MessageReactions(listOf("🔥"), mineOnB, emptySet()),
                 ),
@@ -207,6 +210,19 @@ class ChatComponentTest {
     private val askedPrivate = mutableListOf<PeerId>()
     private var sendResult: SendResult = SendResult.Committed
 
+    /** Your message "b" of the private chat; a test sets it before [chat]. */
+    private var statusOfB = DeliveryStatus.Sent
+    private var outboxFails = false
+    private val queuedAgain = mutableListOf<Pair<ChatId, MessageKey>>()
+    private val outbox = object : OutboxRepository {
+        override val items: Flow<List<OutboxItem>> = emptyFlow()
+        override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendAgainResult {
+            queuedAgain += chat to key
+            check(!outboxFails) { "disk full" }
+            return SendAgainResult.Queued
+        }
+    }
+
     /** The Live area has your message "n" that nobody took. */
     private var notSent = false
     private var againResult: SendResult = SendResult.Committed
@@ -261,7 +277,7 @@ class ChatComponentTest {
         val wallClock = WallClock { Instant.parse("2026-11-27T15:00:00Z").toEpochMilliseconds() }
         lifecycle.resume()
         return DefaultChatComponentFactory(
-            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(repository, AppDispatchers())),
+            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(repository, AppDispatchers()), outbox),
             wallClock = wallClock,
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),
@@ -1391,6 +1407,44 @@ class ChatComponentTest {
 
         assertNull(chat.menuSlot.value.child)
         assertEquals(listOf(MessageKey("n"), MessageKey("n")), sentAgain)
+    }
+
+    @Test
+    fun aFailedMessageGoesBackToTheOutboxFromItsMenu() {
+        statusOfB = DeliveryStatus.Failed
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("b"))
+        val menu = chat.messageMenu()
+        assertEquals(MessageMenuComponent.MessageAction.SendAgain, menu.model.value.actions.first())
+        assertTrue(MessageMenuComponent.MessageAction.Reply in menu.model.value.actions, "it is in the chat like any other")
+
+        menu.onActionClicked(MessageMenuComponent.MessageAction.SendAgain)
+
+        assertNull(chat.menuSlot.value.child)
+        assertEquals(listOf(ChatId(1) to MessageKey("b")), queuedAgain)
+        assertEquals(emptyList(), sentAgain, "not the Live area's way")
+    }
+
+    @Test
+    fun aFailedMessageThatCannotBeQueuedSaysSoAndCanBeTriedAgain() {
+        statusOfB = DeliveryStatus.Failed
+        outboxFails = true
+        val chat = chat()
+        val notices = noticesOf(chat)
+        chat.onSendAgainClicked(MessageKey("b"))
+        chat.onSendAgainClicked(MessageKey("b"))
+
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.SendAgainFailed, ChatComponent.Notice.SendAgainFailed), notices)
+    }
+
+    @Test
+    fun onlyAFailedMessageHasSendAgainInAPrivateChat() {
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("b"))
+        assertFalse(MessageMenuComponent.MessageAction.SendAgain in chat.messageMenu().model.value.actions)
+
+        chat.onSendAgainClicked(MessageKey("b"))
+        assertEquals(emptyList(), queuedAgain)
     }
 
     @Test
