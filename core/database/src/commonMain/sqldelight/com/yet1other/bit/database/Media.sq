@@ -1,6 +1,7 @@
 -- Content that comes in parts (draft ADR-040 amendment 1): a voice note now, a picture later. One row per private
 -- message that has it; the message's body is empty. Schema 10 (provisional number, see 9.sqm).
--- state: RECEIVING (parts missing), COMPLETE (every part in, sizes and SHA-256 match), BROKEN (they did not: parts gone).
+-- state: RECEIVING (parts missing), COMPLETE (every part in, sizes and SHA-256 match), BROKEN (they did not, or parts
+-- were still missing 72 h after the message came: parts gone, final).
 -- codec, duration_ms and waveform are set for audio only, all three or none.
 CREATE TABLE media_message (
     message_id BLOB NOT NULL PRIMARY KEY REFERENCES private_message(message_id) ON DELETE CASCADE,
@@ -39,10 +40,10 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 insertPart:
 INSERT OR IGNORE INTO media_part(message_id, part_index, part_id, data) VALUES (?, ?, ?, ?);
 
--- The media of a message and who sent it (null: this phone), with the peer of its chat.
+-- The media of a message, who sent it (null: this phone) and when it came, with the peer of its chat.
 mediaOf:
 SELECT mm.message_id, mm.mime, mm.size, mm.parts, mm.sha256, mm.codec, mm.duration_ms, mm.waveform, mm.state,
-       m.sender, c.peer_id
+       m.sender, c.peer_id, m.received_at
 FROM media_message mm JOIN private_message m ON m.message_id = mm.message_id JOIN chat c ON c.chat_id = m.chat_id
 WHERE mm.message_id = ?;
 
@@ -82,6 +83,11 @@ WHERE m.sender IS NULL AND EXISTS (
 openEntriesOf:
 SELECT message_id FROM outbox
 WHERE state IN ('PENDING', 'IN_FLIGHT') AND (message_id = :id OR message_id IN (SELECT part_id FROM media_part WHERE message_id = :id));
+
+-- Peers' notes still missing parts that came at or before :upTo: their wait is over.
+staleReceiving:
+SELECT mm.message_id FROM media_message mm JOIN private_message m ON m.message_id = mm.message_id
+WHERE mm.state = 'RECEIVING' AND m.sender IS NOT NULL AND m.received_at <= :upTo;
 
 setState:
 UPDATE media_message SET state = ? WHERE message_id = ?;

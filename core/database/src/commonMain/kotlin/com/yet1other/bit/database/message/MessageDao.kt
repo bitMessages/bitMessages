@@ -102,6 +102,9 @@ enum class PartResult {
     /** A copy of a part already here, one of a whole or broken note, or one that does not fit its message. */
     Ignored,
 
+    /** The note's wait was over: it is broken now, its parts gone, and this part is not stored. */
+    Late,
+
     /** Its message is not here (yet): not acked, so the sender sends it again. */
     NoMessage,
 }
@@ -245,9 +248,16 @@ interface MessageDao {
 
     /**
      * Stores a peer's part of a message it sent, and owes the ack in the same transaction unless the message is not
-     * here yet. With the last part in, checks the content against its message with [sha256].
+     * here yet. With the last part in, checks the content against its message with [sha256]. A note whose message came
+     * at or before [staleUpToMs] waited long enough: it is broken instead, and the part only acked.
      */
-    suspend fun applyPeerPart(part: PeerPart, sha256: (ByteArray) -> ByteArray): PartResult
+    suspend fun applyPeerPart(part: PeerPart, sha256: (ByteArray) -> ByteArray, staleUpToMs: Long): PartResult
+
+    /**
+     * Peers' notes still missing parts whose message came at or before [receivedUpToMs]: they are BROKEN, their parts
+     * deleted (final). Returns how many.
+     */
+    suspend fun expirePeerMedia(receivedUpToMs: Long): Int
 
     /**
      * Closes this phone's voice notes that are not delivered at [nowMs], their expiry (draft ADR-040 amendment 1): the
@@ -444,7 +454,7 @@ internal class DefaultMessageDao(
             }
         }
 
-    override suspend fun applyPeerPart(part: PeerPart, sha256: (ByteArray) -> ByteArray): PartResult = withContext(dispatchers.io) {
+    override suspend fun applyPeerPart(part: PeerPart, sha256: (ByteArray) -> ByteArray, staleUpToMs: Long): PartResult = withContext(dispatchers.io) {
         database.transactionWithResult {
             val row = mediaRows.mediaOf(part.messageId).awaitAsOneOrNull()
             if (row == null) {
@@ -460,6 +470,10 @@ internal class DefaultMessageDao(
             if (!fromItsSender || part.index >= row.parts || row.state != MediaState.RECEIVING) {
                 return@transactionWithResult PartResult.Ignored
             }
+            if ((row.received_at ?: Long.MAX_VALUE) <= staleUpToMs) {
+                breakMedia(part.messageId)
+                return@transactionWithResult PartResult.Late
+            }
             val media = mediaRows
             val before = media.partCount(part.messageId).awaitAsOne()
             media.insertPart(part.messageId, part.index.toLong(), part.partId, part.data)
@@ -471,11 +485,23 @@ internal class DefaultMessageDao(
                 media.setState(MediaState.COMPLETE, part.messageId)
                 PartResult.Complete
             } else {
-                media.deleteParts(part.messageId)
-                media.setState(MediaState.BROKEN, part.messageId)
+                breakMedia(part.messageId)
                 PartResult.Broken
             }
         }
+    }
+
+    override suspend fun expirePeerMedia(receivedUpToMs: Long): Int = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            val stale = mediaRows.staleReceiving(receivedUpToMs).awaitAsList()
+            stale.forEach { breakMedia(it) }
+            stale.size
+        }
+    }
+
+    private suspend fun breakMedia(messageId: ByteArray) {
+        mediaRows.deleteParts(messageId)
+        mediaRows.setState(MediaState.BROKEN, messageId)
     }
 
     override suspend fun expireOwnMedia(nowMs: Long): List<ByteArray> = withContext(dispatchers.io) {

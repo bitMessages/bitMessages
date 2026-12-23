@@ -388,10 +388,16 @@ class DefaultMessaging(
         links.start()
     }
 
-    /** Closes the voice notes past their period (draft ADR-040 amendment 1): delivery drops their open entries. */
+    /**
+     * Closes the voice notes past their period (draft ADR-040 amendment 1): own ones not delivered (delivery drops their
+     * open entries), and peers' ones still missing parts.
+     */
     private suspend fun expireVoiceNotes(delivery: DeliveryEngine) {
-        val closed = messages.expireOwnMedia(wall.nowEpochMs())
+        val now = wall.nowEpochMs()
+        val closed = messages.expireOwnMedia(now)
         if (closed.isNotEmpty()) delivery.offer(DeliveryEvent.Cancelled(closed.map(MessageId::of)))
+        val broken = messages.expirePeerMedia(receivedUpToMs = now - VoiceParts.PERIOD_MS)
+        if (broken > 0) Log.i(TAG, "$broken incomplete voice notes past their wait")
     }
 
     override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendTextResult {
