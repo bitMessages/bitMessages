@@ -22,10 +22,13 @@ import com.yet1other.bit.resources.ic_bluetooth
 import com.yet1other.bit.resources.ic_chat
 import com.yet1other.bit.resources.ic_group
 import com.yet1other.bit.resources.ic_lock
+import com.yet1other.bit.resources.ic_notifications
 import com.yet1other.bit.resources.ic_notifications_off
 import com.yet1other.bit.resources.ic_open_in_new
 import com.yet1other.bit.resources.ic_schedule
 import com.yet1other.bit.resources.ic_tune
+import com.yet1other.bit.resources.settings_notif_allow
+import com.yet1other.bit.resources.settings_notif_allow_summary
 import com.yet1other.bit.resources.settings_notif_groups
 import com.yet1other.bit.resources.settings_notif_groups_summary
 import com.yet1other.bit.resources.settings_notif_lock
@@ -57,7 +60,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C10 Notifications: Messages, Groups and Reactions; Privacy: Text on lock screen (Android switch) or "Previews on
+ * C10 Notifications: a row that offers to allow them while the system does not; Messages, Groups and Reactions (a
+ * null one has no row); Privacy: Text on lock screen (Android switch) or "Previews on
  * lock screen, set by iPhone"; the system notification settings; the notes on muted chats and background delivery.
  * The Model marks iPhone with a null [NotificationsComponent.Model.textOnLockScreen], so the page's iPhone wording
  * follows it. [showBack]: false when the page sits beside the settings list.
@@ -78,34 +82,54 @@ internal fun NotificationsContent(
         onBack = if (showBack) component::onBackClicked else null,
         modifier = modifier,
     ) {
+        if (!model.allowed) {
+            GroupedListSection {
+                GroupedListItem(
+                    index = 0,
+                    count = 1,
+                    onClick = component::onAllowClicked,
+                    modifier = rowModifier,
+                    leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_notifications)) },
+                    supportingContent = { Text(stringResource(Res.string.settings_notif_allow_summary)) },
+                ) { Text(stringResource(Res.string.settings_notif_allow)) }
+            }
+        }
+
+        val groups = model.groups
+        val reactions = model.reactions
+        val kindCount = 1 + listOfNotNull(groups, reactions).size
         GroupedListSection {
             GroupedSwitchListItem(
                 index = 0,
-                count = 3,
+                count = kindCount,
                 checked = model.messages,
                 onCheckedChange = { component.onMessagesToggled() },
                 modifier = rowModifier,
                 leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_chat)) },
                 supportingContent = { Text(stringResource(Res.string.settings_notif_messages_summary)) },
             ) { Text(stringResource(Res.string.settings_notif_messages)) }
-            GroupedSwitchListItem(
-                index = 1,
-                count = 3,
-                checked = model.groups,
-                onCheckedChange = { component.onGroupsToggled() },
-                modifier = rowModifier,
-                leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_group)) },
-                supportingContent = { Text(stringResource(Res.string.settings_notif_groups_summary)) },
-            ) { Text(stringResource(Res.string.settings_notif_groups)) }
-            GroupedSwitchListItem(
-                index = 2,
-                count = 3,
-                checked = model.reactions,
-                onCheckedChange = { component.onReactionsToggled() },
-                modifier = rowModifier,
-                leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_add_reaction)) },
-                supportingContent = { Text(stringResource(Res.string.settings_notif_reactions_summary)) },
-            ) { Text(stringResource(Res.string.settings_notif_reactions)) }
+            if (groups != null) {
+                GroupedSwitchListItem(
+                    index = 1,
+                    count = kindCount,
+                    checked = groups,
+                    onCheckedChange = { component.onGroupsToggled() },
+                    modifier = rowModifier,
+                    leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_group)) },
+                    supportingContent = { Text(stringResource(Res.string.settings_notif_groups_summary)) },
+                ) { Text(stringResource(Res.string.settings_notif_groups)) }
+            }
+            if (reactions != null) {
+                GroupedSwitchListItem(
+                    index = kindCount - 1,
+                    count = kindCount,
+                    checked = reactions,
+                    onCheckedChange = { component.onReactionsToggled() },
+                    modifier = rowModifier,
+                    leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_add_reaction)) },
+                    supportingContent = { Text(stringResource(Res.string.settings_notif_reactions_summary)) },
+                ) { Text(stringResource(Res.string.settings_notif_reactions)) }
+            }
         }
 
         val privacyCount = if (model.canOpenSystemSettings) 2 else 1
@@ -197,6 +221,12 @@ private fun NotificationsLightPreview() {
 @Composable
 private fun NotificationsDarkPreview() {
     AppTheme(darkTheme = true) { NotificationsContent(PreviewNotificationsComponent(textOnLockScreen = true)) }
+}
+
+@Preview
+@Composable
+private fun NotificationsNotAllowedPreview() {
+    AppTheme(darkTheme = false) { NotificationsContent(PreviewNotificationsComponent(allowed = false)) }
 }
 
 @Preview

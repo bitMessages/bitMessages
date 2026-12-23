@@ -188,4 +188,9 @@
     </plurals>
     <string name="chatsheet_delete_everyone_one_body">Оно удалится и с телефона %1$s, когда этот телефон будет рядом. Это нельзя отменить.</string>
     <string name="chatsheet_delete_everyone_many_body">Они удалятся и с телефона %1$s, когда этот телефон будет рядом. Это нельзя отменить.</string>
+
+    <!-- Очистить историю на этом телефоне -->
+    <string name="chatsheet_clear_history_title">Очистить историю на этом телефоне?</string>
+    <string name="chatsheet_clear_history_body">Сообщения останутся на телефоне %1$s. Ваши сообщения, которые ещё не ушли, не отправятся. Это нельзя отменить.</string>
+    <string name="chatsheet_clear_history_confirm">Очистить</string>
 </resources>

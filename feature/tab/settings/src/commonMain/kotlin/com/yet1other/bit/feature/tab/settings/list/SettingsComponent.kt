@@ -16,10 +16,10 @@ import kotlinx.serialization.Serializable
  * phone" note, one group of rows ([Model.rows]) and Emergency wipe in a group of its own.
  *
  * A row is in [Model.rows] only when its page or dialog exists: the Default has Privacy and security (page: read
- * receipts and typing), Chats and media (page: the Live area history), Appearance (page: theme, colour, chat background and
- * text size) and About (page).
- * Notifications and Network have contract and Preview pages (page/notifications, page/network) and join with their
- * milestones; Emergency wipe opens C11 (feature:wipe, M9). [PreviewSettingsComponent] draws every row.
+ * receipts and typing), Notifications (page: messages and the lock screen text), Chats and media (page: the Live area
+ * history), Appearance (page: theme, colour, chat background and text size) and About (page).
+ * Network has a contract and a Preview page (page/network) and joins with its milestone; Emergency wipe opens C11
+ * (feature:wipe, M9). [PreviewSettingsComponent] draws every row.
  *
  * Dialogs live in [dialogSlot], the photo sheet in [sheetSlot]. A subpage ([Page]) leaves through
  * [Output.OpenPage]; the parent shows it over the list on a phone and beside it on a wide window.
@@ -61,7 +61,7 @@ interface SettingsComponent {
 
     /** The settings subpages that have a Default. */
     @Serializable
-    enum class Page { Privacy, ChatsAndMedia, Appearance, About }
+    enum class Page { Privacy, Notifications, ChatsAndMedia, Appearance, About }
 
     data class Model(
         val nickname: String,
@@ -86,7 +86,10 @@ interface SettingsComponent {
         /** "Read receipts on · 1 blocked · 2 verified". */
         data class Privacy(val readReceipts: Boolean, val blocked: Int, val verified: Int) : Row
 
-        /** "Messages, groups, reactions · text hidden when locked"; [textOnLockScreen] null on iPhone. */
+        /**
+         * "Messages, groups, reactions · text hidden when locked": what the phone will notify about, so all false
+         * without the system's permission. [textOnLockScreen] null on iPhone.
+         */
         data class Notifications(
             val messages: Boolean,
             val groups: Boolean,
