@@ -16,7 +16,7 @@ import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackEvent
 import com.arkivanov.essenty.backhandler.BackHandler
 import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.feature.live.PreviewLiveComponent
+import com.yet1other.bit.feature.chat.PreviewChatComponent
 import com.yet1other.bit.feature.profile.PreviewProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
@@ -116,6 +116,26 @@ class PanelTransitionTest {
         }
     }
 
+    /** "Message privately" in Live: the private chat takes Live's place while Live still slides in, then Back at once. */
+    @Test
+    fun backFromThePrivateChatThatReplacedLiveAlwaysShowsTheList() {
+        for (count in listOf(5, 20)) runHost(ChatsHost()) { host ->
+            host.open()
+            frames(count)
+            host.openPrivateChat()
+            frames(5)
+            host.back.back()
+            assertEquals(1, host.pops)
+            repeat(60) { frame ->
+                frames(1)
+                val at = "replaced after $count frames, frame $frame after Back"
+                assertEquals(1, count(host.list), "no list, $at")
+                assertTrue(x(host.list) > -0.25f * width() - 1f, at)
+            }
+            assertEquals(0f, x(host.list))
+        }
+    }
+
     @Test
     fun reduceMotionDoesNotSlide() = runHost(SettingsHost(), reduceMotion = true) { host ->
         host.open()
@@ -131,7 +151,7 @@ class PanelTransitionTest {
         assertEquals(opening, x(host.page), "the page followed the finger")
         host.back.back()
         frames(4)
-        assertEquals(opening, x(host.page))
+        assertEquals(0f, x(host.list))
         settle()
         assertEquals(1, host.pops)
         assertEquals(0, count(host.page))
@@ -223,16 +243,20 @@ class PanelTransitionTest {
         override val search = PreviewSearchComponent()
         override val backHandler: BackHandler = back
         override val list = paneTitle("Chats")
-        override val page = hasContentDescriptionExactly("Live area. 12 in this area, public")
+        override val page = hasContentDescriptionExactly("Live area. 12 in this area, public.")
 
         override fun setMode(mode: ChildPanelsMode) {
             panels.value = panels.value.copy(mode = mode)
         }
 
-        override fun open() = openLiveArea()
-        override fun openLiveArea() {
-            val live = ChatsPanelComponent.Details.Live(PreviewLiveComponent())
+        override fun open() {
+            val live = ChatsPanelComponent.Details(ChatId(1), PreviewChatComponent(PreviewChatComponent.State.Live))
             panels.value = panels.value.copy(details = Child.Created("live", live))
+        }
+
+        fun openPrivateChat() {
+            val chat = ChatsPanelComponent.Details(ChatId(7), PreviewChatComponent())
+            panels.value = panels.value.copy(details = Child.Created("private", chat))
         }
 
         override fun pop() = onBackClicked()

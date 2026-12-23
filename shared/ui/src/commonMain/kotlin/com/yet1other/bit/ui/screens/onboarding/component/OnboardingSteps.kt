@@ -48,7 +48,6 @@ import com.yet1other.bit.resources.ob_how_title
 import com.yet1other.bit.resources.ob_identity_color
 import com.yet1other.bit.resources.ob_identity_title
 import com.yet1other.bit.resources.ob_nickname
-import com.yet1other.bit.resources.ob_nickname_error
 import com.yet1other.bit.resources.ob_nickname_help
 import com.yet1other.bit.resources.ob_no_recovery
 import com.yet1other.bit.resources.ob_perm_body
@@ -70,6 +69,7 @@ import com.yet1other.bit.ui.common.FingerprintBlock
 import com.yet1other.bit.ui.common.IdentityAvatar
 import com.yet1other.bit.ui.common.QrTile
 import com.yet1other.bit.ui.common.isApplePlatform
+import com.yet1other.bit.ui.common.nicknameErrorText
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -240,11 +240,11 @@ internal fun IdentityStep(model: OnboardingComponent.Model, component: Onboardin
         modifier = Modifier.fillMaxWidth(),
         enabled = !model.busy,
         label = { Text(stringResource(Res.string.ob_nickname)) },
-        isError = model.nicknameError,
+        isError = model.nicknameError != null,
         singleLine = true,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
         supportingText = {
-            Text(stringResource(if (model.nicknameError) Res.string.ob_nickname_error else Res.string.ob_nickname_help))
+            Text(model.nicknameError?.let { nicknameErrorText(it) } ?: stringResource(Res.string.ob_nickname_help))
         },
     )
     OutlinedCard(Modifier.fillMaxWidth()) {

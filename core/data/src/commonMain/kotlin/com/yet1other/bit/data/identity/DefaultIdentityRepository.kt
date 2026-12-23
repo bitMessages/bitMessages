@@ -2,8 +2,11 @@ package com.yet1other.bit.data.identity
 
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.crypto.Fingerprint
-import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.data.live.LiveRecording
+import com.yet1other.bit.data.peer.avatarOf
+import com.yet1other.bit.data.peer.toDomain
+import com.yet1other.bit.database.identity.IdentityDao
+import com.yet1other.bit.database.identity.OwnProfile
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.IdentityKeysView
@@ -11,6 +14,8 @@ import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.identity.MyIdentity
 import com.yet1other.bit.domain.identity.Nickname
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.AvatarSeed
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.vault.IdentityKeys
@@ -32,9 +37,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import com.yet1other.bit.transport.PeerId as TransportPeerId
 
 /**
- * The identity of this phone: keys in the vault, nickname in the `identity` row. Onboarding makes the keys
+ * The identity of this phone: keys in the vault, nickname and avatar in the `identity` row. Onboarding makes the keys
  * ([prepare], only when the vault has none, ADR-005) and then the row ([finish]). This class also starts the mesh,
  * once, when the identity is Ready, Bluetooth is allowed and the mesh setting is on, so neither app has to, and with
  * it the Live area's recording. This is the only caller of [MeshRuntime.start]: with the mesh off, opening the app or a
@@ -61,7 +67,7 @@ internal class DefaultIdentityRepository(
 
     init {
         scope.launch {
-            identities.nickname().collect { nickname -> refresh(nickname) }
+            identities.own().collect { own -> refresh(own) }
         }
         scope.launch {
             combine(mutableState, bluetooth.permission, meshOnOrOff()) { state, permission, meshOn ->
@@ -87,14 +93,14 @@ internal class DefaultIdentityRepository(
      */
     private fun meshOnOrOff(): Flow<Boolean> = settings.meshOn.catch { emit(false) }
 
-    private suspend fun refresh(nickname: String?) = lock.withLock {
+    private suspend fun refresh(own: OwnProfile?) = lock.withLock {
         mutableState.value = when (val result = vault.identity()) {
             is KeyVaultResult.Present -> {
                 keys = result.value
-                if (nickname == null) IdentityState.NeedsOnboarding else IdentityState.Ready(MyIdentity(nickname, view(result.value)))
+                if (own == null) IdentityState.NeedsOnboarding else IdentityState.Ready(identity(own, result.value))
             }
             // No keys: onboarding. A row without keys is the runtime's Failed case (ADR-005), never a new identity.
-            KeyVaultResult.Absent -> if (nickname == null) IdentityState.NeedsOnboarding else IdentityState.Failed
+            KeyVaultResult.Absent -> if (own == null) IdentityState.NeedsOnboarding else IdentityState.Failed
             KeyVaultResult.Unavailable -> IdentityState.Locked
             is KeyVaultResult.Failed -> IdentityState.Failed
         }
@@ -124,6 +130,15 @@ internal class DefaultIdentityRepository(
         identities.setNickname(name)
         return true
     }
+
+    override suspend fun setAvatar(avatar: Avatar): Boolean = identities.setAvatarSeed(AvatarSeed.of(avatar).bits)
+
+    private fun identity(own: OwnProfile, keys: IdentityKeys) = MyIdentity(
+        nickname = own.nickname,
+        keys = view(keys),
+        // Over the nickname as others see it, so a letter is the same letter on every phone.
+        avatar = avatarOf(TransportPeerId.of(keys.peerId).toDomain(), own.avatarSeed?.toLong(), Nickname.shown(own.nickname)),
+    )
 
     private fun view(keys: IdentityKeys) = IdentityKeysView(
         fingerprint = Fingerprint.display(keys.fingerprint),

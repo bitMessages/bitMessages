@@ -4,6 +4,7 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.live.LiveRecording
 import com.yet1other.bit.data.settings.FakeSettingsRepository
 import com.yet1other.bit.database.identity.IdentityDao
+import com.yet1other.bit.database.identity.OwnProfile
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.IdentityState
@@ -39,9 +40,10 @@ class MeshStartTest {
     }
     private val identities = object : IdentityDao {
         override suspend fun exists() = true
-        override fun nickname(): Flow<String?> = MutableStateFlow("Me")
+        override fun own(): Flow<OwnProfile?> = MutableStateFlow(OwnProfile("Me", null))
         override suspend fun create(nickname: String, nowMs: Long) = Unit
         override suspend fun setNickname(nickname: String) = Unit
+        override suspend fun setAvatarSeed(seed: Int) = true
     }
     private val bluetooth = object : BluetoothAccess {
         override val permission = MutableStateFlow(BluetoothPermission.Granted)

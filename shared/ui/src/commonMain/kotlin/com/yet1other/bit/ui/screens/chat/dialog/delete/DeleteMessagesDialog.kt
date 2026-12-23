@@ -21,7 +21,7 @@ import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.ConfirmDialog
-import com.yet1other.bit.ui.screens.chat.sheet.sheetPeerName
+import com.yet1other.bit.ui.common.peerNameText
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -34,7 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun DeleteMessagesDialog(component: DeleteMessagesComponent) {
     val model by component.model.subscribeAsState()
-    val peer = sheetPeerName(model.peer)
+    val peer = peerNameText(model.peer)
     val one = model.count <= 1
     val everyone = model.forEveryone
     ConfirmDialog(

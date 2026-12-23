@@ -1,13 +1,18 @@
 package com.yet1other.bit.feature.chat.mapper
 
+import com.yet1other.bit.domain.chat.ChatCapabilities
+import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.ChatNote
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.peer.Peer as DomainPeer
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
+import com.yet1other.bit.feature.chat.ChatComponent.Author
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
@@ -32,13 +37,14 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * What M2 knows: the peer code and whether the peer is nearby (the only bearer is Bluetooth GATT), text messages with
- * Queued to Delivered, and the draft. [now] names the days (Today, Yesterday, a date).
+ * What the chat's kind and the domain give today: text messages, the draft, and for a private chat the peer's code and whether
+ * they are near (the only bearer is Bluetooth GATT). [now] names the days (Today, Yesterday, a date).
  */
 internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
-    if (header?.kind == ChatKind.Saved) return savedModel(zone, now)
     val code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty()
     val nearby = header?.nearby == true
+    // The search match while searching, else the original of the last tapped quote.
+    val lines = itemsOf(entries, selection, search?.current ?: original, can?.showsAuthors == true, zone, now.toLocalDateTime(zone).date)
     return Model(
         kind = header?.kind,
         peer = Peer(
@@ -50,63 +56,45 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
             muted = false,
         ),
         reach = if (nearby) Reach.Nearby else Reach.OutOfRange(lastSeen = null),
-        typing = nearby && header?.typing == true,
+        typing = nearby && can?.showsTyping == true && header?.typing == true,
         transport = if (nearby) Transport.Bluetooth else null,
         noPeers = false,
-        canReply = header?.kind?.capabilities?.canReply == true,
-        // The search match while searching, else the original of the last tapped quote.
-        items = itemsOf(messages, selection, search?.current ?: original, zone, now.toLocalDateTime(zone).date),
+        inArea = header?.inArea,
+        hasMenu = can?.hasMenu != false,
+        canSelect = can?.canSelect == true,
+        canReply = can?.canReply == true,
+        items = if (lines.isEmpty()) lines else listOfNotNull(firstLineOf(header?.kind)) + lines,
         composer = Composer(
             text = text,
-            canSend = !committing && MessageText.normalize(text) != null,
-            counter = counterOf(text),
+            canSend = canSend,
+            counter = can?.let { counterOf(text, it.maxTextBytes) },
             reply = replyQuote(),
-            toOutbox = header != null && !nearby,
+            // What has a delivery waits in the Outbox for its peer.
+            toOutbox = can?.hasDeliveryInfo == true && !nearby,
             canAttach = false,
-            voice = Voice.NotAvailable,
+            voice = if (can?.canAttach == false) Voice.None else Voice.NotAvailable,
             blocked = false,
+            nobodyNear = nobodyNear,
         ),
-        selection = selectionOf(messages, selection),
+        selection = can?.let { selectionOf(messages, selection, it) },
         search = search?.let { searchOf(messages, it) },
     )
+}
+
+/** The chat menu has an item. */
+internal val ChatCapabilities.hasMenu: Boolean get() = hasProfile || canSearch
+
+/** What the list opens with, once it has a line: who can read what is written here, where it is not one peer. */
+internal fun firstLineOf(kind: ChatKind?): Item.System? = when (kind) {
+    ChatKind.Saved -> Item.System("line:only-here", SystemEvent.OnlyOnThisPhone, null)
+    ChatKind.Live -> Item.System("line:public", SystemEvent.PublicArea, null)
+    is ChatKind.Private, ChatKind.Group, null -> null
 }
 
 private fun ChatStore.State.replyQuote(): Quote? =
-    replyTo?.let { key -> messages.firstOrNull { it.key == key } }
-        ?.let { Quote(it.key, mine = it.mine && it.forwardedFrom == null, Body.Text(it.text), from = it.forwardedFrom) }
-
-/**
- * Saved messages (C16): no peer, reach or typing; your notes and forwarded copies without a status,
- * the peer's copies labelled "Forwarded from …". The system line opens the list once there is a message.
- */
-private fun ChatStore.State.savedModel(zone: TimeZone, now: Instant): Model {
-    val items = itemsOf(messages, selection, search?.current ?: original, zone, now.toLocalDateTime(zone).date)
-    return Model(
-        kind = ChatKind.Saved,
-        peer = Peer(name = PeerName(nickname = null, code = ""), initial = "", colorIndex = null, verified = false,
-            favorite = false, muted = false),
-        reach = Reach.OutOfRange(lastSeen = null),
-        transport = null,
-        noPeers = false,
-        canReply = ChatKind.Saved.capabilities.canReply,
-        items = if (items.isEmpty()) items else listOf(Item.System(SAVED_LINE_ID, SystemEvent.OnlyOnThisPhone, null)) + items,
-        composer = Composer(
-            text = text,
-            canSend = !committing && MessageText.normalize(text) != null,
-            counter = counterOf(text),
-            reply = replyQuote(),
-            toOutbox = false,
-            canAttach = false,
-            voice = Voice.NotAvailable,
-            blocked = false,
-            note = true,
-        ),
-        selection = selectionOf(messages, selection),
-        search = search?.let { searchOf(messages, it) },
-    )
-}
-
-private const val SAVED_LINE_ID = "saved:only-here"
+    replyTo?.let { key -> messages.firstOrNull { it.key == key } }?.let {
+        Quote(it.key, mine = it.mine && it.forwardedFrom == null, Body.Text(it.text), from = it.forwardedFrom, author = it.author?.name)
+    }
 
 /** "1 of 3" counts from the newest match, as Telegram does; up goes to older matches. */
 private fun searchOf(messages: List<ChatMessage>, search: ChatStore.Search): ChatComponent.Search {
@@ -122,23 +110,37 @@ private fun searchOf(messages: List<ChatMessage>, search: ChatStore.Search): Cha
 }
 
 private fun itemsOf(
-    messages: List<ChatMessage>,
+    entries: List<ChatEntry>,
     selection: Set<MessageKey>,
     match: MessageKey?,
+    showsMissingQuotes: Boolean,
     zone: TimeZone,
     today: LocalDate,
 ): List<Item> {
-    val items = ArrayList<Item>(messages.size + 4)
+    val items = ArrayList<Item>(entries.size + 4)
     var day: LocalDate? = null
-    for ((index, message) in messages.withIndex()) {
-        val at = message.at.toLocalDateTime(zone)
+    for ((index, entry) in entries.withIndex()) {
+        val at = entry.at.toLocalDateTime(zone)
         if (at.date != day) {
             day = at.date
             items += Item.Day(dayLabelOf(at.date, today))
         }
-        val next = messages.getOrNull(index + 1)
+        val message = when (entry) {
+            is ChatMessage -> entry
+            is ChatNote.Joined -> {
+                items += Item.System(entry.key.value, SystemEvent.JoinedArea, time = null, name = entry.peer.name)
+                continue
+            }
+            is ChatNote.YouLeft -> {
+                items += Item.System(entry.key.value, SystemEvent.LeftArea, time = clockOf(at))
+                continue
+            }
+        }
+        val next = entries.getOrNull(index + 1) as? ChatMessage
         val quote = message.replyTo?.let { quoted ->
-            quoted.text?.let { Quote(quoted.key, quoted.mine == true, Body.Text(it), quoted.from) }
+            // A message this phone never got, or that is gone: said in the Live area (ADR-046 §6), no quote elsewhere.
+            quoted.text?.let { Quote(quoted.key, quoted.mine == true, Body.Text(it), quoted.from, quoted.author?.name) }
+                ?: Quote(quoted.key, mine = false, Body.Text(""), isHere = false).takeIf { showsMissingQuotes }
         }
         items += Item.Message(
             key = message.key,
@@ -147,11 +149,13 @@ private fun itemsOf(
             time = clockOf(at),
             status = if (message.mine) message.status?.toStatus() else null,
             // Under the last of a run of queued messages (Chat.dc.html "out-of-range", "no-peers").
-            note = Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true },
-            // Only a quote this phone has; a reply to a message it never got (or deleted) shows no quote.
+            note = if (message.notSent) Note.NotSent else Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true },
+            sendAgain = message.notSent,
+            canReply = !message.notSent,
             quote = quote,
             reactions = message.reactions.let { reactionsOf(it.peer, it.mine, it.pending) },
             forwardedFrom = message.forwardedFrom,
+            author = message.author?.toAuthor(),
             selected = message.key in selection,
             // The current search match or a quote's original: outlined, and the list scrolls to it.
             highlighted = message.key == match,
@@ -160,15 +164,21 @@ private fun itemsOf(
     return joinRuns(items)
 }
 
+private fun DomainPeer.toAuthor(): Author =
+    Author(id, name, initialOf(nickname ?: id.code), id.colorIndex, verified)
+
 private fun ChatMessage.isQueued(): Boolean = mine && status == DeliveryStatus.Queued
 
-/** Copy only: Forward and Delete on this phone come with M4. */
-private fun selectionOf(messages: List<ChatMessage>, selection: Set<MessageKey>): Selection? {
+private fun selectionOf(messages: List<ChatMessage>, selection: Set<MessageKey>, can: ChatCapabilities): Selection? {
     if (selection.isEmpty()) return null
     val selected = messages.filter { it.key in selection }
     return Selection(
         count = selected.size,
-        actions = listOf(SelectionAction.Copy, SelectionAction.Forward, SelectionAction.Delete),
+        actions = listOfNotNull(
+            SelectionAction.Copy,
+            SelectionAction.Forward.takeIf { can.canForward },
+            SelectionAction.Delete.takeIf { can.canDeleteMessages },
+        ),
         copyText = selected.joinToString("\n") { it.text },
     )
 }
@@ -216,6 +226,7 @@ internal fun joinRuns(items: List<Item>): List<Item> =
 
 private fun joins(previous: Item.Message, current: Item.Message): Boolean =
     previous.mine == current.mine &&
+        previous.author?.id == current.author?.id &&
         previous.body !is Body.Album &&
         current.body !is Body.Album &&
         current.quote == null &&

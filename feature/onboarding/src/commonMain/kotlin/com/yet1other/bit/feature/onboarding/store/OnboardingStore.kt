@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.onboarding.store
 
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.identity.IdentityKeysView
+import com.yet1other.bit.domain.identity.NicknameCheck
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 
 internal interface OnboardingStore : Store<OnboardingStore.Intent, OnboardingStore.State, Nothing> {
@@ -16,7 +17,7 @@ internal interface OnboardingStore : Store<OnboardingStore.Intent, OnboardingSto
     data class State(
         val step: Step = Step.Welcome,
         val nickname: String = "",
-        val nicknameError: Boolean = false,
+        val nicknameError: NicknameCheck? = null,
         val keys: IdentityKeysView? = null,
         val busy: Boolean = false,
     )
@@ -28,7 +29,7 @@ internal interface OnboardingStore : Store<OnboardingStore.Intent, OnboardingSto
     sealed interface Msg {
         data class StepChanged(val step: Step) : Msg
         data class NicknameChanged(val text: String) : Msg
-        data class NicknameError(val on: Boolean) : Msg
+        data class NicknameError(val reason: NicknameCheck?) : Msg
         data class KeysReady(val keys: IdentityKeysView) : Msg
         data class Busy(val on: Boolean) : Msg
     }

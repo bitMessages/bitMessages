@@ -25,7 +25,8 @@ internal fun liveHistoryOf(value: String?): LiveHistory =
  * [LiveHistory.ClearOnLeave] (the default, Ruslan 2026-12-11) the history also goes when you enter an area after
  * more than [CLEAR_AFTER_OUT_MS] out of one: BLE links drop often, and a short gap must not wipe it. The design keeps
  * it readable while you are out of the area ("You can read this history"), so it is not cleared at the moment you
- * leave. How long the phone was out comes from two persisted marks, never from the history itself (a quiet area
+ * leave. Your messages that nobody took are not cleared with it: Send again is for the moment somebody comes near
+ * (ADR-046 §7). The one-day rule removes them too. How long the phone was out comes from two persisted marks, never from the history itself (a quiet area
  * has no new rows): when the count fell to 0 ([markLeft]) and the last time it was known to be above 0
  * ([markInArea], written at most every [IN_AREA_MARK_EVERY_MS]). After a restart the phone is out of the area until
  * links come back, so the newer of the two marks is when it was last known in the area.
@@ -58,7 +59,7 @@ internal class LiveRetention(
     suspend fun onAreaEntered(nowMs: Long) {
         val outSince = listOfNotNull(mark(LEFT_AT), mark(IN_AREA_AT)).maxOrNull() ?: return
         if (nowMs - outSince <= CLEAR_AFTER_OUT_MS) return
-        if (history.first() == LiveHistory.ClearOnLeave) live.deleteAll()
+        if (history.first() == LiveHistory.ClearOnLeave) live.clearHistory()
     }
 
     private suspend fun mark(key: String): Long? = settings.value(key).first()?.toLongOrNull()

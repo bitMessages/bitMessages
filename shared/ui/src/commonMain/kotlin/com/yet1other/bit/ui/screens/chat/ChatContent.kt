@@ -121,7 +121,12 @@ import com.yet1other.bit.ui.screens.chat.component.NewMessagesDivider
 import com.yet1other.bit.ui.screens.chat.component.NoPeersBanner
 import com.yet1other.bit.ui.screens.chat.component.SelectionBar
 import com.yet1other.bit.ui.screens.chat.component.SystemRow
-import com.yet1other.bit.ui.screens.chat.component.peerNameText
+import com.yet1other.bit.ui.common.peerNameText
+import com.yet1other.bit.ui.screens.chat.component.EmptyWords
+import com.yet1other.bit.ui.screens.chat.component.chatPlace
+import com.yet1other.bit.ui.screens.chat.component.composerWords
+import com.yet1other.bit.ui.screens.chat.component.emptyWords
+import com.yet1other.bit.ui.screens.chat.menu.author.AuthorMenu
 import com.yet1other.bit.ui.screens.chat.dialog.delete.DeleteMessagesDialog
 import com.yet1other.bit.ui.screens.chat.menu.chat.ChatMenu
 import com.yet1other.bit.ui.screens.chat.menu.message.MessageMenu
@@ -174,6 +179,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
     val peerName = peerNameText(model.peer.name)
+    val authorMenu = menuSlot.child?.instance as? Menu.Author
 
     // The message menu sits next to the tapped bubble: its bounds in this screen's coordinates.
     val root = remember { CoordinatesHolder() }
@@ -234,7 +240,8 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                 reach = model.reach,
                                 typing = model.typing,
                                 transport = model.transport,
-                                saved = model.kind == ChatKind.Saved,
+                                place = chatPlace(model),
+                                showMore = model.hasMenu,
                                 showBack = showBack,
                                 onBackClick = component::onBackClicked,
                                 onTitleClick = component::onTitleClicked,
@@ -272,6 +279,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                         else -> Column {
                             ChatComposer(
                                 composer = model.composer,
+                                words = composerWords(model.kind, model.composer, peerName),
                                 peerName = peerName,
                                 onTextChange = component::onTextChanged,
                                 onSendClick = component::onSendClicked,
@@ -308,9 +316,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                 Box(Modifier.fillMaxSize()) {
                     ChatWallpaper(background, Modifier.matchParentSize())
                     ChatEmpty(
-                        peerName = peerName,
-                        nearby = model.reach == Reach.Nearby,
-                        saved = model.kind == ChatKind.Saved,
+                        words = emptyWords(model),
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
                     )
                 }
@@ -326,6 +332,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                             barPadding = padding,
                             motion = motion,
                             component = component,
+                            authorMenu = authorMenu,
                             onMessageTap = { key, coordinates, tap ->
                                 val screen = root.coordinates
                                 if (coordinates != null && coordinates.isAttached && screen != null && screen.isAttached) {
@@ -387,7 +394,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
 
 /**
  * Shows each of the component's notices once, as a short snackbar. A notice that comes while one is showing is
- * dropped, so repeated taps do not queue up several; only a failed Forward or Delete takes its place. The Material host
+ * dropped, so repeated taps do not queue up several; only a failed send, Forward or Delete takes its place. The Material host
  * announces it politely to screen readers and keeps it longer while one is on. "Copied" is left to the system where it shows its own ([systemShowsCopiedNotice]).
  */
 @Composable
@@ -397,13 +404,16 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
         component.notices.collect { notice ->
             if (notice is Notice.Copied && systemShowsCopiedNotice) return@collect
             if (showing?.isActive == true) {
-                if (notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed) return@collect
+                if (notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed && notice !is Notice.NoPrivateChat) return@collect
                 showing?.cancel()
             }
             val message = when (notice) {
                 is Notice.ReactionLimit -> getPluralString(Res.plurals.chat_reaction_limit, notice.max, notice.max)
                 Notice.ReactionFailed -> getString(Res.string.chat_reaction_failed)
                 Notice.DeleteFailed -> getString(Res.string.chat_delete_failed)
+                Notice.SendFailed -> getString(Res.string.chat_send_failed)
+                Notice.StillNobodyNear -> getString(Res.string.live_still_nobody)
+                Notice.NoPrivateChat -> getString(Res.string.live_no_private_chat)
                 is Notice.Forwarded -> if (notice.toSavedOnly) {
                     getString(Res.string.saved_forwarded_snackbar)
                 } else {
@@ -434,22 +444,15 @@ private class CoordinatesHolder {
     var coordinates: LayoutCoordinates? = null
 }
 
-/** "No messages yet" with the lock: messages are end-to-end encrypted, and "Sam is nearby now." while nearby. */
+/** "No messages yet" and who can read what is written here ([emptyWords]). */
 @Composable
-private fun ChatEmpty(peerName: String, nearby: Boolean, saved: Boolean, modifier: Modifier = Modifier) {
-    val encrypted = stringResource(Res.string.chat_empty_body, peerName)
-    val body = when {
-        // Saved messages (C16): what it is for, and that nothing here is sent.
-        saved -> stringResource(Res.string.saved_empty_body)
-        nearby -> encrypted + " " + stringResource(Res.string.chat_empty_nearby, peerName)
-        else -> encrypted
-    }
+private fun ChatEmpty(words: EmptyWords, modifier: Modifier = Modifier) {
     // Scrolls when large text makes it taller than the space between the bars; centred otherwise.
     Column(modifier, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         EmptyState(
-            title = stringResource(if (saved) Res.string.saved_title else Res.string.chat_empty),
-            icon = painterResource(if (saved) Res.drawable.ic_bookmark else Res.drawable.ic_lock),
-            body = body,
+            title = words.title,
+            icon = painterResource(words.icon),
+            body = words.body,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -471,6 +474,7 @@ private fun MessageList(
     barPadding: PaddingValues,
     motion: AppMotion,
     component: ChatComponent,
+    authorMenu: Menu.Author?,
     onMessageTap: (MessageKey, LayoutCoordinates?, Offset?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -581,11 +585,11 @@ private fun MessageList(
                 when (item) {
                     is Item.Day -> DaySeparator(item.day, Modifier.padding(horizontal = 16.dp))
                     is Item.NewMessages -> NewMessagesDivider(item.count, Modifier.padding(horizontal = 16.dp))
-                    is Item.System -> SystemRow(item.event, item.time, peerName, Modifier.padding(horizontal = 16.dp))
+                    is Item.System -> SystemRow(item.event, item.time, peerName, Modifier.padding(horizontal = 16.dp), item.name)
                     is Item.Message -> MessageRow(
                         message = item,
                         peerName = peerName,
-                        canReply = model.canReply,
+                        canReply = model.canReply && item.canReply,
                         selecting = selecting,
                         onClick = { coordinates, tap -> onMessageTap(item.key, coordinates, tap) },
                         onLongPress = { component.onMessageLongPressed(item.key) },
@@ -595,6 +599,11 @@ private fun MessageList(
                         onMoreReactionsClick = { component.onMoreReactionsClicked(item.key) },
                         onSendAgainClick = { component.onSendAgainClicked(item.key) },
                         searchQuery = model.search?.query,
+                        canSelect = model.canSelect,
+                        onAuthorClick = { component.onAuthorClicked(item.key) },
+                        authorMenu = authorMenu?.takeIf { it.message == item.key }?.let { menu ->
+                            { key(menu) { AuthorMenu(menu.component) } }
+                        },
                     )
                 }
             }
@@ -854,6 +863,38 @@ private fun ChatEmptyLightPreview() = ChatPreview(PreviewChatComponent.State.Emp
 @Preview
 @Composable
 private fun ChatEmptyDarkPreview() = ChatPreview(PreviewChatComponent.State.Empty, dark = true)
+
+@Preview
+@Composable
+private fun ChatSavedPreview() = ChatPreview(PreviewChatComponent.State.Saved)
+
+@Preview
+@Composable
+private fun ChatSavedEmptyPreview() = ChatPreview(PreviewChatComponent.State.SavedEmpty)
+
+@Preview
+@Composable
+private fun ChatLivePreview() = ChatPreview(PreviewChatComponent.State.Live)
+
+@Preview
+@Composable
+private fun ChatLiveDarkPreview() = ChatPreview(PreviewChatComponent.State.Live, dark = true)
+
+@Preview
+@Composable
+private fun ChatLiveEmptyPreview() = ChatPreview(PreviewChatComponent.State.LiveEmpty)
+
+@Preview
+@Composable
+private fun ChatLiveNotSentPreview() = ChatPreview(PreviewChatComponent.State.LiveNotSent)
+
+@Preview
+@Composable
+private fun ChatLiveLeftPreview() = ChatPreview(PreviewChatComponent.State.LiveLeft)
+
+@Preview
+@Composable
+private fun ChatLiveAuthorMenuPreview() = ChatPreview(PreviewChatComponent.State.Live, PreviewChatComponent.Overlay.AuthorMenu)
 
 @Preview
 @Composable

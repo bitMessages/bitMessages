@@ -72,7 +72,14 @@ import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.Note
 import com.yet1other.bit.feature.chat.ChatComponent.Quote
 import com.yet1other.bit.feature.chat.ChatComponent.Reactions
+import com.yet1other.bit.feature.chat.ChatComponent.Author
 import com.yet1other.bit.resources.*
+import com.yet1other.bit.ui.common.PeerNameLine
+import com.yet1other.bit.ui.common.peerNameSpoken
+import com.yet1other.bit.ui.screens.groupchat.component.SmallIdentityAvatar
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import com.yet1other.bit.ui.common.ReactionChipItem
 import com.yet1other.bit.ui.common.ReactionChipRow
 import com.yet1other.bit.ui.common.ReactionOverflowChip
@@ -103,6 +110,10 @@ private val SwipeMax = 72.dp
  * time still opens the menu. Screen readers keep "Message actions" as the click, and get Select and one action per
  * emoji that can be played.
  *
+ * Where several people write, their name and code stand above the first bubble of a run ([Item.Message.author]); a tap on
+ * them opens the author's menu ([onAuthorClick], [authorMenu]). Without selection ([canSelect]) a long press opens the
+ * message menu, as a tap does.
+ *
  * Screen readers get the bubble as one element ("Sam: Are you still at the camp? 14:02.") with "Message
  * actions" as the click action, Select as the long-press action and Reply as a custom action; the quote, chips
  * and Send again are their own buttons.
@@ -123,6 +134,9 @@ internal fun MessageRow(
     onSendAgainClick: () -> Unit,
     modifier: Modifier = Modifier,
     searchQuery: String? = null,
+    canSelect: Boolean = true,
+    onAuthorClick: () -> Unit = {},
+    authorMenu: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val motion = rememberAppMotion()
@@ -134,7 +148,7 @@ internal fun MessageRow(
     val currentOnReply by rememberUpdatedState(onReply)
     val swipeEnabled = canReply && !selecting
 
-    val label = messageLabel(message, peerName)
+    val label = messageLabel(message, message.author?.let { peerNameSpoken(it.name, it.verified) } ?: peerName)
     val actionsLabel = stringResource(Res.string.chat_message_actions)
     val selectLabel = stringResource(Res.string.chat_action_select)
     val replyLabel = stringResource(Res.string.chat_action_reply)
@@ -143,6 +157,8 @@ internal fun MessageRow(
     val links = remember(message.body) { (message.body as? Body.Text)?.let { findLinks(it.text) }.orEmpty() }
     val linkLabels = links.map { stringResource(Res.string.chat_action_open_link, it.url) }
     val playback = rememberEmojiPlayback((message.body as? Body.Text)?.bigEmoji.orEmpty())
+    // A tap on big emoji plays them, and a chat without selection has nothing else for a long press: both open the menu.
+    val longPressOpensMenu = playback != null || !canSelect
     val playable = playback?.playableOnce().orEmpty()
     val playLabels = playable.map { stringResource(Res.string.chat_emoji_play, emojiName(playback!!.emoji[it])) }
     val interactions = remember { MutableInteractionSource() }
@@ -217,6 +233,12 @@ internal fun MessageRow(
             horizontalAlignment = if (message.mine) Alignment.End else Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            message.author?.takeUnless { message.joined }?.let { author ->
+                Box {
+                    AuthorLine(author, onAuthorClick)
+                    authorMenu?.invoke()
+                }
+            }
             message.quote?.let { QuoteBlock(it, peerName, onQuoteClick) }
             MessageBubble(
                 body = message.body,
@@ -247,10 +269,10 @@ internal fun MessageRow(
                         interactionSource = interactions,
                         indication = if (playback != null && !selecting) null else ripple(),
                         onClickLabel = if (selecting) null else actionsLabel,
-                        onLongClickLabel = if (selecting) null else if (playback != null) actionsLabel else selectLabel,
+                        onLongClickLabel = if (selecting) null else if (longPressOpensMenu) actionsLabel else selectLabel,
                         onLongClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            if (playback != null && !selecting) onClick(coordinates.value, coordinates.tap) else onLongPress()
+                            if (longPressOpensMenu && !selecting) onClick(coordinates.value, coordinates.tap) else onLongPress()
                             coordinates.tap = null
                         },
                         onClick = {
@@ -268,7 +290,7 @@ internal fun MessageRow(
                             if (swipeEnabled) add(CustomAccessibilityAction(replyLabel) { onReply(); true })
                             if (!selecting) {
                                 if (playback != null) {
-                                    add(CustomAccessibilityAction(selectLabel) { onLongPress(); true })
+                                    if (canSelect) add(CustomAccessibilityAction(selectLabel) { onLongPress(); true })
                                     playable.forEachIndexed { i, emoji ->
                                         add(CustomAccessibilityAction(playLabels[i]) { playback.play(emoji); true })
                                     }
@@ -291,7 +313,9 @@ internal fun MessageRow(
                 )
             }
             message.note?.let { NoteLine(it, message.body, peerName) }
-            if (message.sendAgain) SendAgainRow(message.body, peerName, onSendAgainClick)
+            if (message.sendAgain) {
+                SendAgainRow(message.body, peerName.takeIf { message.note !is Note.NotSent }, onSendAgainClick)
+            }
         }
     }
 }
@@ -392,33 +416,41 @@ private fun noteText(note: Note, body: Body, peerName: String): String = when (n
         peerName,
     )
     Note.Failed -> stringResource(Res.string.chat_note_failed)
+    Note.NotSent -> stringResource(Res.string.live_not_sent)
     Note.Paused -> stringResource(Res.string.chat_note_paused, peerName)
 }
 
 /** The small line under a bubble; Failed in the error colour. Part of the bubble's label, so hidden here. */
 @Composable
 private fun NoteLine(note: Note, body: Body, peerName: String) {
-    Text(
-        text = noteText(note, body, peerName),
-        style = MaterialTheme.typography.labelMedium,
-        color = if (note is Note.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+    val color = if (note is Note.Failed || note is Note.NotSent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
         modifier = Modifier.padding(horizontal = 4.dp).clearAndSetSemantics { },
-    )
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (note is Note.NotSent) {
+            Icon(painterResource(Res.drawable.ic_error), contentDescription = null, tint = color, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
+        }
+        Text(noteText(note, body, peerName), style = MaterialTheme.typography.labelMedium, color = color)
+    }
 }
 
-/** "Sam is reachable now." and a small text button "Send again" (send icon). */
+/** A small text button "Send again" (send icon), after "Sam is reachable now." where one peer is waited for ([reachable]). */
 @Composable
-private fun SendAgainRow(body: Body, peerName: String, onClick: () -> Unit) {
+private fun SendAgainRow(body: Body, reachable: String?, onClick: () -> Unit) {
     val label = stringResource(Res.string.chat_send_again_label, bodySummary(body))
     FlowRow(
         modifier = Modifier.padding(start = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(
-            stringResource(Res.string.chat_reachable_now, peerName),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (reachable != null) {
+            Text(
+                stringResource(Res.string.chat_reachable_now, reachable),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         TextButton(
             onClick = onClick,
             contentPadding = ButtonDefaults.SmallContentPadding,
@@ -431,9 +463,63 @@ private fun SendAgainRow(body: Body, peerName: String, onClick: () -> Unit) {
     }
 }
 
-/** Who wrote the quoted message: the author of a forwarded copy, you, or the peer. */
+/**
+ * Who wrote the messages under it, where several people write: a 48 dp high button with the 24 dp avatar, the name with its
+ * code and the verified icon. Read as "Alex, fingerprint starts B71C" with "Open options".
+ */
 @Composable
-internal fun Quote.who(peerName: String): String = from ?: if (mine) stringResource(Res.string.chat_you) else peerName
+private fun AuthorLine(author: Author, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(AppTokens.Corner.small)
+    val description = peerNameSpoken(author.name, author.verified)
+    val options = stringResource(Res.string.live_nickname_options)
+    Row(
+        modifier = Modifier
+            // The avatar lines up with the bubble; the 4 dp around it are touch area.
+            .offset(x = (-4).dp)
+            .heightIn(min = AppTokens.Size.touchTarget)
+            .focusRing(focused, shape, colors.primary)
+            .clip(shape)
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+                onClick(label = options) {
+                    onClick()
+                    true
+                }
+            }
+            .clickable(interactionSource = interactions, indication = ripple(), onClick = onClick)
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SmallIdentityAvatar(author.initial, author.colorIndex)
+        PeerNameLine(author.name, MaterialTheme.typography.titleSmall, Modifier.weight(1f, fill = false), color = colors.onSurface)
+        if (author.verified) {
+            Icon(
+                painterResource(Res.drawable.ic_verified_filled),
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(AppTokens.Size.iconMedium),
+            )
+        }
+    }
+}
+
+/** Who wrote the quoted message, as said: the author of a forwarded copy, you, the author where several write, or the peer. */
+@Composable
+internal fun Quote.who(peerName: String): String =
+    from ?: if (mine) stringResource(Res.string.chat_you) else author?.let { peerNameSpoken(it) } ?: peerName
+
+/** [Quote.who] as drawn: where several people write, the name with its code. */
+@Composable
+internal fun QuoteWho(quote: Quote, peerName: String, color: Color) {
+    val style = MaterialTheme.typography.titleSmall
+    val author = quote.author.takeIf { quote.from == null && !quote.mine }
+    if (author != null) PeerNameLine(author, style, color = color) else Text(quote.who(peerName), style = style, color = color, maxLines = 1)
+}
 
 /**
  * The quote above a reply: reply icon, who and one line of the original on surface-container-highest,
@@ -441,6 +527,7 @@ internal fun Quote.who(peerName: String): String = from ?: if (mine) stringResou
  */
 @Composable
 internal fun QuoteBlock(quote: Quote, peerName: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    if (!quote.isHere) return MissingQuote(modifier)
     val colors = MaterialTheme.colorScheme
     val who = quote.who(peerName)
     val text = bodySummary(quote.body)
@@ -476,7 +563,7 @@ internal fun QuoteBlock(quote: Quote, peerName: String, onClick: () -> Unit, mod
             modifier = Modifier.size(AppTokens.Size.iconMedium),
         )
         Column(Modifier.weight(1f, fill = false)) {
-            Text(who, style = MaterialTheme.typography.titleSmall, color = colors.onSurface, maxLines = 1)
+            QuoteWho(quote, peerName, colors.onSurface)
             Text(
                 text,
                 style = MaterialTheme.typography.bodySmall,
@@ -486,6 +573,21 @@ internal fun QuoteBlock(quote: Quote, peerName: String, onClick: () -> Unit, mod
             )
         }
     }
+}
+
+/** In place of a quote whose original is not on this phone; there is nothing to go to. */
+@Composable
+private fun MissingQuote(modifier: Modifier) {
+    Text(
+        stringResource(Res.string.chat_quote_missing),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier
+            .widthIn(max = BubbleDefaults.MaxWidth)
+            .clip(RoundedCornerShape(AppTokens.Corner.medium))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    )
 }
 
 /**

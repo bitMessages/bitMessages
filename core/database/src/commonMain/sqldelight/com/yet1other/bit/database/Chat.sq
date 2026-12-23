@@ -50,14 +50,30 @@ UPDATE peer SET fingerprint = ?, noise_key = ?, signing_key = ? WHERE peer_id = 
 insertPrivateChat:
 INSERT OR IGNORE INTO chat(kind, peer_id, unread, last_activity) VALUES ('PRIVATE', ?, 0, ?);
 
+-- "Message privately" to somebody met in the Live area: they were last seen with their newest message there, not now.
+insertPeerFromLive:
+INSERT OR IGNORE INTO peer(peer_id, nickname, first_seen, last_seen)
+SELECT :peer_id, NULL, seen.at, seen.at
+FROM (SELECT coalesce(max(received_at), :now) AS at FROM live_message WHERE substr(sender, 1, 8) = :peer_id) AS seen;
+
+-- last_activity 0: opened by the user, and nothing happened in it yet. The first session (showOpenedChat) or the first
+-- message (touchChat) sets it.
+insertOpenedChat:
+INSERT OR IGNORE INTO chat(kind, peer_id, unread, last_activity) VALUES ('PRIVATE', ?, 0, 0);
+
+-- A handshake puts everybody near on Chats, also somebody whose chat was only opened. No other chat moves.
+showOpenedChat:
+UPDATE chat SET last_activity = :now WHERE peer_id = :peer_id AND last_activity = 0;
+
 chatIdForPeer:
 SELECT chat_id FROM chat WHERE peer_id = ?;
 
 chatById:
 SELECT chat_id, peer_id FROM chat WHERE chat_id = ? AND kind = 'PRIVATE';
 
+-- At least 1: a message may carry the time 0 of a wrong clock, and 0 means that nothing happened yet (insertOpenedChat).
 touchChat:
-UPDATE chat SET last_activity = max(last_activity, ?) WHERE chat_id = ?;
+UPDATE chat SET last_activity = max(last_activity, 1, ?) WHERE chat_id = ?;
 
 setUserWrote:
 UPDATE chat SET user_wrote = 1 WHERE chat_id = ? AND kind = 'PRIVATE' AND user_wrote = 0;
@@ -109,8 +125,12 @@ insertLiveChat:
 INSERT INTO chat(kind, peer_id, unread, last_activity)
 SELECT 'LIVE', NULL, 0, ? WHERE NOT EXISTS (SELECT 1 FROM chat WHERE kind = 'LIVE');
 
+liveChatId:
+SELECT chat_id FROM chat WHERE kind = 'LIVE';
+
 -- The Home rows: every private chat with its newest message (by the display order of §6.3) and its C2 flags; archived
 -- chats too, for the Archived page and search. The Live area has its own row on Home (C2), not a chat row.
+-- A chat that was only opened is left out (last_activity 0, insertOpenedChat).
 chatSummaries:
 SELECT c.chat_id, c.peer_id, c.last_activity, c.pinned, c.archived, c.muted, c.unread,
        m.body AS last_body, m.sender IS NULL AS last_mine, m.status AS last_status, m.sort_key AS last_at
@@ -118,7 +138,7 @@ FROM chat c
 LEFT JOIN private_message m ON m.message_id = (
     SELECT message_id FROM private_message WHERE chat_id = c.chat_id ORDER BY sort_key DESC, sender_seq DESC, message_id DESC LIMIT 1
 )
-WHERE c.kind = 'PRIVATE'
+WHERE c.kind = 'PRIVATE' AND c.last_activity > 0
 ORDER BY c.last_activity DESC, c.chat_id DESC;
 
 -- The newest message from the chat's peer, in display order: the read mark once the chat is on screen.

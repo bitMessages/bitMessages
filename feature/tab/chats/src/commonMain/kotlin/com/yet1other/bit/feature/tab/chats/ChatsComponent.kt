@@ -213,9 +213,6 @@ interface ChatsComponent : BackHandlerOwner {
 
     sealed interface Output {
         data class OpenChat(val id: ChatId) : Output
-
-        /** The Live area row, or "Open live area" on the empty list. */
-        data object OpenLiveArea : Output
     }
 
     fun interface Factory {

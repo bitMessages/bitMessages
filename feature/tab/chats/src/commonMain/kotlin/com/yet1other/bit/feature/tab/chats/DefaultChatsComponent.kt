@@ -1,5 +1,8 @@
 package com.yet1other.bit.feature.tab.chats
 
+import kotlinx.coroutines.launch
+import com.yet1other.bit.common.decompose.coroutineScope
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.router.slot.SlotNavigation
@@ -58,6 +61,13 @@ internal class DefaultChatsComponent(
         backHandler.register(selectionBack)
         val watch = store.asValue().subscribe { selectionBack.isEnabled = it.selection.isNotEmpty() }
         lifecycle.doOnDestroy(watch::cancel)
+        coroutineScope().launch {
+            store.labels.collect { label ->
+                when (label) {
+                    is ChatsStore.Label.OpenChat -> onOutput(Output.OpenChat(label.id))
+                }
+            }
+        }
     }
 
     override val sheetSlot: Value<ChildSlot<*, Sheet>> = childSlot(
@@ -127,7 +137,7 @@ internal class DefaultChatsComponent(
 
     override fun onBluetoothActionClicked() = store.accept(ChatsStore.Intent.FixBluetooth)
 
-    override fun onLiveAreaClicked() = onOutput(Output.OpenLiveArea)
+    override fun onLiveAreaClicked() = store.accept(ChatsStore.Intent.OpenLiveArea)
 
     override fun onArchivedClicked() = pageNavigation.activate(PageConfig.Archive)
 

@@ -16,8 +16,12 @@ INSERT OR IGNORE INTO identity(id, nickname, status_text, avatar_file, created_a
 count:
 SELECT count(*) FROM identity;
 
-nickname:
-SELECT nickname FROM identity WHERE id = 1;
+-- The nickname and the avatar in one row: what an announce says of you comes from one read (ADR-055 §4).
+own:
+SELECT nickname, avatar_seed FROM identity WHERE id = 1;
 
 setNickname:
 UPDATE identity SET nickname = ? WHERE id = 1;
+
+setAvatarSeed:
+UPDATE identity SET avatar_seed = ? WHERE id = 1;

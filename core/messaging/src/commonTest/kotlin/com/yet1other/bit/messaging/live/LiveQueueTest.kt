@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class LiveQueueTest {
-    private fun sender(n: Int) = LiveSender(PeerId(n.toLong()), ByteArray(16), "$n")
+    private fun sender(n: Int) = LiveSender(PeerId(n.toLong()), ByteArray(16), "$n", avatarSeed = null)
     private fun LiveQueue.say(n: Int, text: String) =
         text(LiveStreamEvent.Message(sender(n), ByteArray(16), text, null, 0))
 

@@ -140,6 +140,8 @@ class SchemaEightMigrationTest {
             ),
         )
 
+        // Today's DAOs need today's schema.
+        schema.migrate(db, 8, schema.version)
         val database = AppDatabase(db)
         assertEquals(6, DefaultMessageDao(database, dispatchers()).messages(1).first().size)
         assertEquals(4, DefaultLiveDao(database, dispatchers()).entries().first().size)

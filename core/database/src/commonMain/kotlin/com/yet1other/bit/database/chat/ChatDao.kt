@@ -25,6 +25,13 @@ interface ChatDao {
     /** A peer whose keys a handshake proved (ADR-029): the peer row with its keys and its private chat, in one transaction. */
     suspend fun recordPeer(peer: ProvenPeer, nowMs: Long): Long
 
+    /**
+     * The private chat with [peerId], made with its peer row when there is none (one transaction), because the user asked for
+     * it. The peer is not marked as seen, and [chatSummaries] leaves a new chat out until it has a message or
+     * [recordPeer] its peer.
+     */
+    suspend fun openPrivateChat(peerId: ByteArray, nowMs: Long): Long
+
     fun chatSummaries(): Flow<List<ChatSummaries>>
 
     fun chat(chatId: Long): Flow<ChatById?>
@@ -77,7 +84,16 @@ internal class DefaultChatDao(
             database.chatQueries.touchPeer(nowMs, peer.peerId)
             database.chatQueries.setPeerKeys(peer.fingerprint, peer.noiseKey, peer.signingKey, peer.peerId)
             database.chatQueries.insertPrivateChat(peer.peerId, nowMs)
+            database.chatQueries.showOpenedChat(now = nowMs, peer_id = peer.peerId)
             database.chatQueries.chatIdForPeer(peer.peerId).awaitAsOne()
+        }
+    }
+
+    override suspend fun openPrivateChat(peerId: ByteArray, nowMs: Long): Long = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            database.chatQueries.insertPeerFromLive(peer_id = peerId, now = nowMs)
+            database.chatQueries.insertOpenedChat(peerId)
+            database.chatQueries.chatIdForPeer(peerId).awaitAsOne()
         }
     }
 

@@ -12,13 +12,14 @@ import dev.zacsweers.metro.Inject
 
 /**
  * What the domain can do today: the quick reaction row (yours pressed) with its "+" for the emoji picker, Reply, Copy
- * (text), Forward (text), Info, Select and Delete. The chat's kind decides the reactions, Reply and Info ([can]).
+ * (text), Forward (text), Info, Select and Delete. The chat's kind decides all but Copy (its capabilities, `can`).
  */
 internal class DefaultMessageMenuComponent(
     componentContext: ComponentContext,
     bubble: MessageMenuComponent.Bubble,
     mine: Set<String>,
     can: ChatCapabilities,
+    notSent: Boolean,
     private val onOutput: (Output) -> Unit,
 ) : MessageMenuComponent, ComponentContext by componentContext {
 
@@ -32,12 +33,13 @@ internal class DefaultMessageMenuComponent(
             },
             moreReactions = can.canReact,
             actions = listOfNotNull(
-                MessageAction.Reply.takeIf { can.canReply },
+                MessageAction.SendAgain.takeIf { notSent },
+                MessageAction.Reply.takeIf { can.canReply && !notSent },
                 MessageAction.Copy.takeIf { bubble.body is ChatComponent.Body.Text },
-                MessageAction.Forward.takeIf { bubble.body is ChatComponent.Body.Text },
+                MessageAction.Forward.takeIf { can.canForward && bubble.body is ChatComponent.Body.Text },
                 MessageAction.Info.takeIf { can.hasDeliveryInfo },
-                MessageAction.Select,
-                MessageAction.Delete,
+                MessageAction.Select.takeIf { can.canSelect },
+                MessageAction.Delete.takeIf { can.canDeleteMessages },
             ),
         ),
     )
@@ -64,6 +66,7 @@ internal class DefaultMessageMenuComponentFactory : MessageMenuComponent.Factory
         bubble: MessageMenuComponent.Bubble,
         mine: Set<String>,
         can: ChatCapabilities,
+        notSent: Boolean,
         onOutput: (Output) -> Unit,
-    ): MessageMenuComponent = DefaultMessageMenuComponent(componentContext, bubble, mine, can, onOutput)
+    ): MessageMenuComponent = DefaultMessageMenuComponent(componentContext, bubble, mine, can, notSent, onOutput)
 }

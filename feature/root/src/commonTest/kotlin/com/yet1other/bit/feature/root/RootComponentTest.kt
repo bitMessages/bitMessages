@@ -10,6 +10,7 @@ import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.identity.MyIdentity
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.AboutInfo
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.Appearance
@@ -54,6 +55,7 @@ class RootComponentTest {
         override suspend fun prepare(): IdentityKeysView? = null
         override suspend fun finish(nickname: String) = true
         override suspend fun rename(nickname: String) = true
+        override suspend fun setAvatar(avatar: Avatar) = true
     }
 
     private val settings = object : SettingsRepository {
@@ -124,7 +126,7 @@ class RootComponentTest {
     @Test
     fun emergencyWipeFromSettingsOpensC11OverTheTabsAndCloseDismissesIt() {
         val root = root()
-        identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr")))
+        identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr"), Avatar.Shape(0, 0)))
         assertNull(root.wipeSlot.value.child)
 
         tabOutput!!(TabComponent.Output.EmergencyWipe)
@@ -160,7 +162,7 @@ class RootComponentTest {
         identityState.value = IdentityState.NeedsOnboarding
         assertIs<RootComponent.Child.Onboarding>(root.stack.value.active.instance)
 
-        identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr")))
+        identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr"), Avatar.Shape(0, 0)))
         assertIs<RootComponent.Child.Tab>(root.stack.value.active.instance)
         assertEquals(1, root.stack.value.items.size, "no way back into onboarding")
     }
@@ -174,11 +176,11 @@ class RootComponentTest {
 
     @Test
     fun aReadyIdentityKeepsTheTabs() {
-        identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr")))
+        identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr"), Avatar.Shape(0, 0)))
         val root = root()
         assertIs<RootComponent.Child.Tab>(root.stack.value.active.instance)
 
-        identityState.value = IdentityState.Ready(MyIdentity("Sam", IdentityKeysView("3F2A", 4, "qr")))
+        identityState.value = IdentityState.Ready(MyIdentity("Sam", IdentityKeysView("3F2A", 4, "qr"), Avatar.Shape(0, 0)))
         assertIs<RootComponent.Child.Tab>(root.stack.value.active.instance)
         assertEquals(1, tabsCreated, "a rename does not rebuild the tabs")
     }
