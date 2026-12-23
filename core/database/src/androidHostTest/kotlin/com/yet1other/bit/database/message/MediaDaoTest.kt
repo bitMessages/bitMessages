@@ -16,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -158,7 +159,7 @@ class MediaDaoTest {
 
         messages.applyPeerRead(peer, id(1), atMs = 22)
         assertEquals(MessageStatus.SENT, messages.statusIn(chat), "the peer opened its message, one part is still open")
-        assertEquals(listOf(id(0x41)).asLists(), messages.expireOwnMedia(nowMs = 1_000).asLists(), "its 72 h still fail it")
+        assertEquals(listOf(id(0x41)).asLists(), messages.expireOwn(nowMs = 1_000).asLists(), "its 72 h still fail it")
         assertEquals(MessageStatus.FAILED, messages.statusIn(chat))
     }
 
@@ -222,7 +223,7 @@ class MediaDaoTest {
         messages.textAfterTheNote(chat)
         messages.applyPeerRead(peer, id(2), atMs = 30)
 
-        messages.expireOwnMedia(nowMs = 1_000)
+        messages.expireOwn(nowMs = 1_000)
         messages.markDelivered(id(0x41), atMs = 1_001)
         assertEquals(MessageStatus.FAILED, messages.statusOf(chat, id(1)), "its 72 h are final")
     }
@@ -294,14 +295,13 @@ class MediaDaoTest {
         messages.markDelivered(id(1), atMs = 20)
         messages.markDelivered(id(0x40), atMs = 21)
 
-        assertEquals(emptyList(), messages.expireOwnMedia(nowMs = 999), "not yet")
-        val closed = messages.expireOwnMedia(nowMs = 1_000)
+        assertEquals(emptyList(), messages.expireOwn(nowMs = 999), "not yet")
+        val closed = messages.expireOwn(nowMs = 1_000)
 
-        assertEquals(listOf(id(0x41)).asLists(), closed.asLists())
-        assertEquals(MessageStatus.FAILED, messages.messages(chat).first().single { it.body == "" }.status)
-        assertEquals(listOf(id(9)).asLists(), messages.openOutbox().map { it.message_id }.asLists(), "texts do not expire yet")
+        assertEquals(listOf(id(9), id(0x41)).asLists(), closed.asLists())
+        assertEquals(listOf(MessageStatus.FAILED, MessageStatus.FAILED), messages.messages(chat).first().map { it.status })
         assertEquals(listOf<String?>("EXPIRED 1"), driver.rows("SELECT state || ' ' || (payload IS NULL) FROM outbox WHERE message_id = X'${"41".repeat(16)}'"))
-        assertEquals(emptyList(), messages.expireOwnMedia(nowMs = 5_000), "once")
+        assertEquals(emptyList(), messages.expireOwn(nowMs = 5_000), "once")
     }
 
     @Test
@@ -309,7 +309,7 @@ class MediaDaoTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.outgoingVoice(chat, expiresAtMs = 1_000)
-        messages.expireOwnMedia(nowMs = 1_000)
+        messages.expireOwn(nowMs = 1_000)
 
         messages.markInFlight(id(0x40), packetId = 7)
         messages.markPending(id(1), MessageStatus.QUEUED)
@@ -329,7 +329,7 @@ class MediaDaoTest {
         messages.outgoingVoice(chat, expiresAtMs = 1_000)
         listOf(id(1), id(0x40), id(0x41)).forEach { messages.markDelivered(it, atMs = 20) }
 
-        assertEquals(emptyList(), messages.expireOwnMedia(nowMs = 2_000))
+        assertEquals(emptyList(), messages.expireOwn(nowMs = 2_000))
         assertEquals(MessageStatus.DELIVERED, messages.statusIn(chat))
     }
 
@@ -484,7 +484,9 @@ class MediaDaoTest {
 
         assertEquals(MediaState.BROKEN, messages.media(id(1))?.state)
         assertNull(messages.mediaContent(id(1)))
-        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0), "nothing more is stored")
+        assertEquals(listOf(id(1)).asLists(), messages.pendingAcks(peer).asLists(), "no ack for parts that are gone")
+        assertEquals(PartResult.Late, messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0), "nothing more is stored")
+        assertEquals(1, messages.pendingAcks(peer).size)
     }
 
     @Test
@@ -500,13 +502,78 @@ class MediaDaoTest {
         assertEquals(MediaState.BROKEN, messages.media(id(1))?.state)
         assertEquals(listOf<String?>("0"), driver.rows("SELECT count(*) FROM media_part"))
         assertEquals(0, messages.expirePeerMedia(receivedUpToMs = 1_000), "final")
-        messages.deletePendingAcks(peer, messages.pendingAcks(peer))
-        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0))
-        assertEquals(listOf(id(0x41)).asLists(), messages.pendingAcks(peer).asLists(), "a late part is still acked")
+        assertEquals(emptyList(), messages.pendingAcks(peer), "nothing tells the sender that they are here")
+        assertEquals(PartResult.Late, messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0))
+        assertEquals(emptyList(), messages.pendingAcks(peer))
+    }
+
+    private suspend fun DefaultMessageDao.messageAgain(chat: Long, atMs: Long, sender: ByteArray = peer) = insertIncomingMedia(
+        NewIncoming(id(1), chat, sender, senderSeq = 1, sentAtMs = 10, receivedAtMs = atMs, body = "", hops = 0),
+        voice(),
+    ) { 99 }
+
+    @Test
+    fun theFirstMessageOpensABrokenNoteForAnotherWaitAtItsPlace() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.incomingVoice(chat)
+        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        messages.expirePeerMedia(receivedUpToMs = 11)
+        chats.clearUnread(chat)
+        assertFalse(messages.messageAgain(chats.ensurePrivateChat(other, 1), 100, sender = other))
+        assertEquals(MediaState.BROKEN, messages.media(id(1))?.state, "somebody else's message with its id")
+
+        assertFalse(messages.messageAgain(chat, 100), "no new message")
+
+        assertEquals(MediaState.RECEIVING, messages.media(id(1))?.state)
+        assertEquals(listOf(id(1)).asLists(), messages.pendingAcks(peer).asLists())
+        assertEquals(listOf<String?>("10 0"), driver.rows("SELECT m.sort_key || ' ' || c.unread FROM private_message m JOIN chat c USING (chat_id)"))
+        assertEquals(PartResult.Stored, messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 99))
+        assertEquals(0, messages.expirePeerMedia(receivedUpToMs = 99))
+        assertEquals(PartResult.Complete, messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 99))
+        messages.messageAgain(chat, 200)
+        assertContentEquals(content, messages.mediaContent(id(1)), "a whole one stays whole")
     }
 
     @Test
-    fun aPartAfterItsNotesWaitIsAckedNotStoredAndTheNoteIsBroken() = runTest {
+    fun theFirstMessageAgainKeepsThePartsThatAreHereAndStartsTheWaitAnew() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.incomingVoice(chat)
+        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        messages.messageAgain(chat, 100)
+        assertEquals(0, messages.expirePeerMedia(receivedUpToMs = 99))
+        assertEquals(PartResult.Complete, messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 99))
+    }
+
+    @Test
+    fun aDeletedNoteStaysDeletedWhenItIsSentAgain() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.incomingVoice(chat)
+        messages.expirePeerMedia(receivedUpToMs = 11)
+        messages.deleteOnThisPhone(listOf(id(1)), nowMs = 50)
+
+        assertFalse(messages.messageAgain(chat, 100))
+        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0))
+        assertNull(messages.media(id(1)))
+        assertEquals(emptyList(), messages.messages(chat).first())
+    }
+
+    /** Somebody else may owe an ack by the same id; only this sender's go. */
+    @Test
+    fun aBrokenNoteLeavesTheAcksOwedToOthers() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.insertIncoming(NewIncoming(id(0x40), chats.ensurePrivateChat(other, 1), other, 1, 5, 5, "theirs", 0)) { 5 }
+        messages.incomingVoice(chat)
+        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        messages.expirePeerMedia(receivedUpToMs = 11)
+        assertEquals(listOf(id(0x40)).asLists(), messages.pendingAcks(other).asLists())
+    }
+
+    @Test
+    fun aPartAfterItsNotesWaitIsNeitherStoredNorAckedAndTheNoteIsBroken() = runTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.incomingVoice(chat)
@@ -516,7 +583,7 @@ class MediaDaoTest {
 
         assertEquals(MediaState.BROKEN, messages.media(id(1))?.state)
         assertEquals(listOf<String?>("0"), driver.rows("SELECT count(*) FROM media_part"))
-        assertEquals(listOf(id(0x40)).asLists(), messages.pendingAcks(peer).asLists())
+        assertEquals(emptyList(), messages.pendingAcks(peer))
     }
 
     @Test
@@ -541,14 +608,15 @@ class MediaDaoTest {
     }
 
     @Test
-    fun aPartFromSomeoneElseOrOutOfRangeIsIgnored() = runTest {
+    fun aPartFromSomeoneElseOrOutOfRangeIsNeitherStoredNorAcked() = runTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         chats.ensurePrivateChat(other, 1)
         messages.incomingVoice(chat)
 
-        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0, sender = other), ::sha256, staleUpToMs = 0))
-        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0).let { PeerPart(it.partId, it.messageId, peer, 5, it.data, 12) }, ::sha256, staleUpToMs = 0))
+        assertEquals(PartResult.Refused, messages.applyPeerPart(part(0, sender = other), ::sha256, staleUpToMs = 0))
+        assertEquals(PartResult.Refused, messages.applyPeerPart(part(0).let { PeerPart(it.partId, it.messageId, peer, 5, it.data, 12) }, ::sha256, staleUpToMs = 0))
         assertEquals(MediaState.RECEIVING, messages.media(id(1))?.state)
+        assertEquals(listOf(emptyList(), listOf(id(1)).asLists()), listOf(other, peer).map { messages.pendingAcks(it).asLists() })
     }
 }

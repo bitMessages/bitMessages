@@ -47,6 +47,22 @@ Older notes on schemas 6 to 8 are in `app.md`.
   ahead sweeps every 6 h up to then.
 - 2026-12-23 (ADR-007): On iOS `openNativeDatabase` marks the folder `Application Support/databases` as excluded from backups before it opens the driver,
   every time. Keep new storage files in that folder, or mark their own folder. A wipe removes files, never this folder.
+- 2026-12-23 (R3): `outbox.expires_at` is applied to texts and voice notes (`MessageDao.expireOwn`), not to events. FAILED leaves only through `sendAgain`, which
+  opens the EXPIRED entries again, so an ack that comes after the expiry must not make them DONE. A voice note's payloads are made again from `media_message` and
+  `media_part`. Whoever closes or opens entries of stored messages tells delivery inside `DefaultMessaging.outboxLock`.
+- 2026-12-23 (R3): Send again on a failed voice note reopens all its entries, also the acked ones: the receiver may have dropped the parts since. A broken note is
+  opened only by its first message (`insertIncomingMedia`), never by a part: a part cannot say which try it is from, and one of the old try would complete the
+  sender's acks. A part that is not stored is not acked (`PartResult.acked`; a deleted note is the exception), and breaking a note drops the acks still owed for it.
+  Opening it writes `received_at` (the 72 h count from it), not `sort_key` or `unread`.
+- 2026-12-23: A failed message goes again only while `canSendAgain` holds (30 days from its own `sent_at`), decided inside the `sendAgain` transaction; a waiting
+  one at any age. `deleted_message` keeps ids for 40 days (`DELETED_KEPT_MS`), longer than the last try can take, because a purged id brings a deleted message back.
+  A rule that removes rows of `deleted_message` earlier breaks this. The sweep of unused peers leaves them.
+
+## Known limitations
+- 2026-12-23: A voice note can, rarely, show Delivered while the recipient does not have it whole. All of this must come together: the recipient's phone broke
+  the note off first (its 72 h ended before the sender's), the sender is still on its first attempt, and the ack of the first message was lost while acks of
+  parts arrived. Then the first message goes again and opens the note, the parts acked before are not sent again, and the last open part completes the sender's
+  acks. The packet does not say which attempt it is from; closing this needs a wire change.
 
 ## Pitfalls
 - 2026-12-22: Only the newest schema works with today's DAOs. An older migration's test that reads through a DAO first migrates to `schema.version`.

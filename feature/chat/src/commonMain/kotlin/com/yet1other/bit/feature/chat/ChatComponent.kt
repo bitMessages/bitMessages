@@ -305,7 +305,7 @@ interface ChatComponent {
             val selected: Boolean = false,
             /** The original of a tapped quote, highlighted for a moment (M4). */
             val highlighted: Boolean = false,
-            /** Send again under the message: [Note.NotSent], or a failed one whose peer is reachable (M4). */
+            /** Send again under the message: [Note.NotSent] or [Note.Failed]. */
             val sendAgain: Boolean = false,
             /** False for a message that nobody has: there is nothing to answer. */
             val canReply: Boolean = true,
@@ -456,6 +456,9 @@ interface ChatComponent {
         /** "Not delivered. The Outbox time limit ended." in the error colour (M4). */
         data object Failed : Note
 
+        /** "Not delivered. Too old to send again." in the error colour: failed, and past the limit for Send again. */
+        data object TooOldToSendAgain : Note
+
         /** "Not sent" in the error colour: nobody in the Live area took it. */
         data object NotSent : Note
 
@@ -594,6 +597,12 @@ interface ChatComponent {
 
         /** Send again: nobody is near now either; the message stays as not sent. */
         data object StillNobodyNear : Notice
+
+        /** A failed message could not be sent again; it is still there. */
+        data object SendAgainFailed : Notice
+
+        /** Send again: the message got too old for it while it was on screen; it stays failed. */
+        data object TooOldToSendAgain : Notice
 
         /** Message privately: the private chat could not be opened. */
         data object NoPrivateChat : Notice

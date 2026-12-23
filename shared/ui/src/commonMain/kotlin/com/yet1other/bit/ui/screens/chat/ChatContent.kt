@@ -3,6 +3,8 @@ package com.yet1other.bit.ui.screens.chat
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.resources.saved_title
 import com.yet1other.bit.resources.ic_bookmark
+import com.yet1other.bit.resources.outbox_send_again_failed
+import com.yet1other.bit.resources.outbox_send_again_too_old
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
@@ -407,7 +409,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
             if (notice is Notice.Copied && systemShowsCopiedNotice) return@collect
             if (showing?.isActive == true) {
                 if (notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed && notice !is Notice.GreetingFailed &&
-                    notice !is Notice.NoPrivateChat && notice !is Notice.VoiceSendFailed && notice !is Notice.VoiceUnavailable &&
+                    notice !is Notice.SendAgainFailed && notice !is Notice.TooOldToSendAgain && notice !is Notice.NoPrivateChat && notice !is Notice.VoiceSendFailed && notice !is Notice.VoiceUnavailable &&
                     notice !is Notice.HoldToRecord
                 ) return@collect
                 showing?.cancel()
@@ -418,6 +420,8 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                 Notice.DeleteFailed -> getString(Res.string.chat_delete_failed)
                 Notice.SendFailed -> getString(Res.string.chat_send_failed)
                 Notice.GreetingFailed -> getString(Res.string.chat_greeting_failed)
+                Notice.SendAgainFailed -> getString(Res.string.outbox_send_again_failed)
+                Notice.TooOldToSendAgain -> getString(Res.string.outbox_send_again_too_old)
                 Notice.StillNobodyNear -> getString(Res.string.live_still_nobody)
                 Notice.NoPrivateChat -> getString(Res.string.live_no_private_chat)
                 is Notice.Forwarded -> if (notice.toSavedOnly) {

@@ -24,10 +24,14 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -43,11 +47,13 @@ import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Reason
+import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Recipient
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.TimeLeft
 import com.yet1other.bit.feature.tab.outbox.PreviewOutboxComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.home_preview_voice
 import com.yet1other.bit.resources.ic_error
 import com.yet1other.bit.resources.ic_group
 import com.yet1other.bit.resources.ic_link_off
@@ -59,10 +65,9 @@ import com.yet1other.bit.resources.ic_status_sent
 import com.yet1other.bit.resources.outbox_cancel
 import com.yet1other.bit.resources.outbox_cancel_label
 import com.yet1other.bit.resources.outbox_card_group_label
-import com.yet1other.bit.resources.outbox_card_group_label_no_time
 import com.yet1other.bit.resources.outbox_card_label
-import com.yet1other.bit.resources.outbox_card_label_no_time
 import com.yet1other.bit.resources.outbox_delete
+import com.yet1other.bit.resources.outbox_delete_failed
 import com.yet1other.bit.resources.outbox_delete_label
 import com.yet1other.bit.resources.outbox_failed
 import com.yet1other.bit.resources.outbox_fails_in
@@ -90,12 +95,15 @@ import com.yet1other.bit.resources.outbox_reason_waiting_recipient
 import com.yet1other.bit.resources.outbox_retry
 import com.yet1other.bit.resources.outbox_retry_label
 import com.yet1other.bit.resources.outbox_send_again
+import com.yet1other.bit.resources.outbox_send_again_failed
 import com.yet1other.bit.resources.outbox_send_again_group_label
 import com.yet1other.bit.resources.outbox_send_again_label
+import com.yet1other.bit.resources.outbox_send_again_too_old
 import com.yet1other.bit.resources.outbox_size_kb
 import com.yet1other.bit.resources.outbox_size_mb
 import com.yet1other.bit.resources.outbox_summary
 import com.yet1other.bit.resources.outbox_summary_label
+import com.yet1other.bit.resources.outbox_too_old
 import com.yet1other.bit.resources.outbox_waiting
 import com.yet1other.bit.resources.tab_outbox
 import com.yet1other.bit.ui.common.AvatarSize
@@ -103,11 +111,15 @@ import com.yet1other.bit.ui.common.EmptyPage
 import com.yet1other.bit.ui.common.EmptyState
 import com.yet1other.bit.ui.common.IdentityAvatar
 import com.yet1other.bit.ui.common.LocalFloatingBarInsets
+import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.isApplePlatform
 import com.yet1other.bit.ui.common.isLargeText
+import com.yet1other.bit.ui.common.peerNameText
 import com.yet1other.bit.ui.screens.tab.chats.component.rowAnimation
 import com.yet1other.bit.ui.screens.tab.main.TabHeading
+import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -116,17 +128,19 @@ import org.jetbrains.compose.resources.stringResource
  * C9 Outbox: "Nothing waiting" in the middle of the screen, or the summary ("2 waiting · 1 failed") with one line under it, then an outlined
  * card per message that waits, oldest first: who it goes to, the text or "Photo · 800 KB", why it waits (with the
  * group's progress), the time left, and Cancel / Retry now, or Delete / Send again once it failed. Each card is
- * one stop for screen readers, then its two buttons. Until the domain has them, a card leaves out the time left
- * ([OutboxComponent.Item.timeLeft] null) and the buttons ([OutboxComponent.Model.actions] false).
+ * one stop for screen readers, then its two buttons. What went wrong shows in a snackbar.
  */
 @Composable
 fun OutboxContent(component: OutboxComponent, modifier: Modifier = Modifier) {
     val model by component.model.subscribeAsState()
     val layoutDirection = LocalLayoutDirection.current
+    val snackbar = remember { SnackbarHostState() }
+    NoticeEffect(component, snackbar)
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets.safeDrawing,
+        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = LocalFloatingBarInsets.current.current)) },
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
             TabHeading(stringResource(Res.string.tab_outbox))
@@ -159,13 +173,30 @@ fun OutboxContent(component: OutboxComponent, modifier: Modifier = Modifier) {
                 items(model.items, key = { it.key.value }, contentType = { "card" }) { item ->
                     OutboxCard(
                         item = item,
-                        actions = model.actions,
                         onCancel = { component.onCancelClicked(item.key) },
                         onRetry = { component.onRetryClicked(item.key) },
                         modifier = rowAnimation(),
                     )
                 }
             }
+        }
+    }
+}
+
+/** Shows each notice once; the newest takes the place of one that is showing. */
+@Composable
+private fun NoticeEffect(component: OutboxComponent, host: SnackbarHostState) {
+    LaunchedEffect(component, host) {
+        component.notices.collectLatest { notice ->
+            host.showSnackbar(
+                getString(
+                    when (notice) {
+                        OutboxComponent.Notice.NotDeleted -> Res.string.outbox_delete_failed
+                        OutboxComponent.Notice.NotSentAgain -> Res.string.outbox_send_again_failed
+                        OutboxComponent.Notice.TooOldToSendAgain -> Res.string.outbox_send_again_too_old
+                    },
+                ),
+            )
         }
     }
 }
@@ -201,7 +232,6 @@ private fun Summary(model: OutboxComponent.Model) {
 @Composable
 private fun OutboxCard(
     item: OutboxComponent.Item,
-    actions: Boolean,
     onCancel: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -210,23 +240,15 @@ private fun OutboxCard(
     val reason = item.reason
     val progress = item.progress
     val timeLeft = item.timeLeft
-    val reasonText = reason.text(item.name)
-    val label = if (timeLeft != null) {
-        stringResource(
-            if (item.group) Res.string.outbox_card_group_label else Res.string.outbox_card_label,
-            item.name,
-            item.preview.label(),
-            reasonText.trimEnd('.'),
-            timeLeft.label(),
-        )
-    } else {
-        stringResource(
-            if (item.group) Res.string.outbox_card_group_label_no_time else Res.string.outbox_card_label_no_time,
-            item.name,
-            item.preview.label(),
-            reasonText.trimEnd('.'),
-        )
-    }
+    val name = item.recipient.text()
+    val reasonText = reason.text(name)
+    val label = stringResource(
+        if (item.recipient is Recipient.Group) Res.string.outbox_card_group_label else Res.string.outbox_card_label,
+        name,
+        item.preview.label(),
+        reasonText.trimEnd('.'),
+        timeLeft.label(),
+    )
     OutlinedCard(modifier = modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
         Column(
             modifier = Modifier.padding(AppTokens.Spacing.space200),
@@ -245,13 +267,7 @@ private fun OutboxCard(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space25),
                     ) {
-                        Text(
-                            text = item.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.onSurface,
-                            maxLines = if (isLargeText) 2 else 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        RecipientName(item.recipient)
                         Text(
                             text = item.preview.text(),
                             style = MaterialTheme.typography.bodyMedium,
@@ -270,20 +286,39 @@ private fun OutboxCard(
                     if (progress != null) {
                         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                     }
-                    if (timeLeft != null) {
-                        InfoLine(
-                            icon = if (item.failed) Res.drawable.ic_error else Res.drawable.ic_outbox,
-                            text = timeLeft.text(),
-                            color = colors.onSurfaceVariant,
-                        )
-                    }
+                    InfoLine(
+                        icon = if (item.failed) Res.drawable.ic_error else Res.drawable.ic_outbox,
+                        text = timeLeft.text(),
+                        color = colors.onSurfaceVariant,
+                    )
                 }
             }
-            if (actions) {
-                CardButtons(item = item, onCancel = onCancel, onRetry = onRetry)
-            }
+            CardButtons(item = item, name = name, onCancel = onCancel, onRetry = onRetry)
         }
     }
+}
+
+@Composable
+private fun RecipientName(recipient: Recipient) {
+    val style = MaterialTheme.typography.titleMedium
+    val color = MaterialTheme.colorScheme.onSurface
+    when (recipient) {
+        is Recipient.Person -> PeerNameLine(recipient.name, style, color = color)
+        is Recipient.Group -> Text(
+            text = recipient.title,
+            style = style,
+            color = color,
+            maxLines = if (isLargeText) 2 else 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** The name inside a sentence. */
+@Composable
+private fun Recipient.text(): String = when (this) {
+    is Recipient.Person -> peerNameText(name)
+    is Recipient.Group -> title
 }
 
 /** A body-small line with its 20 dp icon: why it waits, or the time left. */
@@ -303,19 +338,19 @@ private fun InfoLine(icon: DrawableResource, text: String, color: Color) {
     }
 }
 
-/** Cancel / Retry now (tonal) while it waits; Delete / Send again (filled) once it failed. They wrap with large text. */
+/** Cancel / Retry now (tonal) while it waits; Delete / Send again (filled) once it failed, only Delete when it is too old. They wrap with large text. */
 @Composable
-private fun CardButtons(item: OutboxComponent.Item, onCancel: () -> Unit, onRetry: () -> Unit) {
+private fun CardButtons(item: OutboxComponent.Item, name: String, onCancel: () -> Unit, onRetry: () -> Unit) {
     val reason = item.reason
     val cancelLabel = stringResource(
         if (item.failed) Res.string.outbox_delete_label else Res.string.outbox_cancel_label,
-        item.name,
+        name,
     )
     val retryLabel = when {
-        !item.failed -> stringResource(Res.string.outbox_retry_label, item.name)
-        item.group && reason is Reason.NotDeliveredTo ->
-            pluralStringResource(Res.plurals.outbox_send_again_group_label, reason.members, reason.members, item.name)
-        else -> stringResource(Res.string.outbox_send_again_label, item.name)
+        !item.failed -> stringResource(Res.string.outbox_retry_label, name)
+        item.recipient is Recipient.Group && reason is Reason.NotDeliveredTo ->
+            pluralStringResource(Res.plurals.outbox_send_again_group_label, reason.members, reason.members, name)
+        else -> stringResource(Res.string.outbox_send_again_label, name)
     }
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
@@ -329,6 +364,7 @@ private fun CardButtons(item: OutboxComponent.Item, onCancel: () -> Unit, onRetr
         ) {
             Text(stringResource(if (item.failed) Res.string.outbox_delete else Res.string.outbox_cancel))
         }
+        if (!item.canRetry) return@FlowRow
         if (item.failed) {
             Button(
                 onClick = onRetry,
@@ -349,10 +385,11 @@ private fun CardButtons(item: OutboxComponent.Item, onCancel: () -> Unit, onRetr
     }
 }
 
-/** The message text, or "Photo · 800 KB". */
+/** The message text, "Voice message, 0:12" or "Photo · 800 KB". */
 @Composable
 private fun OutboxComponent.Preview.text(): String = when (this) {
     is OutboxComponent.Preview.Text -> text
+    is OutboxComponent.Preview.Voice -> stringResource(Res.string.home_preview_voice, length)
     is OutboxComponent.Preview.Photo -> stringResource(Res.string.outbox_photo, sizeText(bytes))
 }
 
@@ -360,6 +397,7 @@ private fun OutboxComponent.Preview.text(): String = when (this) {
 @Composable
 private fun OutboxComponent.Preview.label(): String = when (this) {
     is OutboxComponent.Preview.Text -> text
+    is OutboxComponent.Preview.Voice -> stringResource(Res.string.home_preview_voice, length)
     is OutboxComponent.Preview.Photo -> stringResource(Res.string.outbox_photo_label, sizeText(bytes))
 }
 
@@ -409,6 +447,7 @@ private fun Reason.icon(): DrawableResource = when (this) {
 private fun TimeLeft.text(): String = when (this) {
     is TimeLeft.FailsIn -> stringResource(Res.string.outbox_fails_in, hours)
     is TimeLeft.NotDeliveredAfter -> stringResource(Res.string.outbox_not_delivered_after, hours)
+    TimeLeft.TooOldToSendAgain -> stringResource(Res.string.outbox_too_old)
     is TimeLeft.PartlyDelivered -> stringResource(Res.string.outbox_partly_delivered, delivered, members)
 }
 
@@ -417,6 +456,7 @@ private fun TimeLeft.text(): String = when (this) {
 private fun TimeLeft.label(): String = when (this) {
     is TimeLeft.FailsIn -> pluralStringResource(Res.plurals.outbox_fails_in_label, hours, hours)
     is TimeLeft.NotDeliveredAfter -> pluralStringResource(Res.plurals.outbox_not_delivered_after_label, hours, hours)
+    TimeLeft.TooOldToSendAgain -> stringResource(Res.string.outbox_too_old)
     is TimeLeft.PartlyDelivered -> stringResource(Res.string.outbox_partly_delivered, delivered, members)
 }
 
@@ -460,18 +500,6 @@ private fun OutboxErrorPreview() {
 @Composable
 private fun OutboxErrorDarkPreview() {
     AppTheme(darkTheme = true) { OutboxContent(PreviewOutboxComponent(PreviewOutboxComponent.State.Error)) }
-}
-
-@Preview
-@Composable
-private fun OutboxTodayPreview() {
-    AppTheme(darkTheme = false) { OutboxContent(PreviewOutboxComponent(PreviewOutboxComponent.State.Today)) }
-}
-
-@Preview
-@Composable
-private fun OutboxTodayDarkPreview() {
-    AppTheme(darkTheme = true) { OutboxContent(PreviewOutboxComponent(PreviewOutboxComponent.State.Today)) }
 }
 
 @Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
