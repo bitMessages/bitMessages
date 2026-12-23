@@ -1,12 +1,14 @@
 package com.yet1other.bit.database.peer
 
 import app.cash.sqldelight.async.coroutines.synchronous
+import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import app.cash.turbine.test
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toBytes
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.DefaultChatDao
+import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.message.DefaultMessageDao
 import com.yet1other.bit.database.message.MessageStatus
@@ -17,15 +19,12 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class PeerDaoTest {
 
-    private val database = AppDatabase(
-        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also { AppDatabase.Schema.synchronous().create(it) },
-    )
+    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also { AppDatabase.Schema.synchronous().create(it) }
+    private val database = AppDatabase(driver)
     private val alex = 1L.toBytes()
 
     private fun TestScope.dispatchers() = AppDispatchers(io = StandardTestDispatcher(testScheduler))
@@ -33,7 +32,7 @@ class PeerDaoTest {
     private fun TestScope.chats() = DefaultChatDao(database, dispatchers())
 
     private fun announced(nickname: String, seed: Int?, sequence: Long, peer: ByteArray = alex) =
-        AnnouncedPeer(peer, nickname, seed, sequence)
+        AnnouncedPeer(peer.copyOf(32), nickname, seed, sequence)
 
     private suspend fun DefaultPeerDao.shown() = peer(alex).first()?.let { it.nickname to it.avatar_seed }
 
@@ -43,14 +42,14 @@ class PeerDaoTest {
         chats().ensurePrivateChat(alex, nowMs = 1)
         assertEquals(null to null, dao.shown())
 
-        assertTrue(dao.setAnnounced(announced("Alex", 0x000C03, sequence = 5)), "the first announce")
-        assertFalse(dao.setAnnounced(announced("Old", 0x000C04, sequence = 4)), "an older one")
-        assertFalse(dao.setAnnounced(announced("Same", 0x000C05, sequence = 5)), "an equal one")
+        assertEquals(AnnounceWrite.Written, dao.setAnnounced(announced("Alex", 0x000C03, sequence = 5)), "the first announce")
+        assertEquals(AnnounceWrite.OldSequence, dao.setAnnounced(announced("Old", 0x000C04, sequence = 4)), "an older one")
+        assertEquals(AnnounceWrite.OldSequence, dao.setAnnounced(announced("Same", 0x000C05, sequence = 5)), "an equal one")
         assertEquals("Alex" to 0x000C03L, dao.shown())
 
         // The whole range of the wire: 4 bytes unsigned.
-        assertTrue(dao.setAnnounced(announced("Sasha", 0xFFFFFF, sequence = 0xFFFF_FFFF)), "a newer one")
-        assertFalse(dao.setAnnounced(announced("Alex", 0x000C03, sequence = 6)), "older than the last one")
+        assertEquals(AnnounceWrite.Written, dao.setAnnounced(announced("Sasha", 0xFFFFFF, sequence = 0xFFFF_FFFF)), "a newer one")
+        assertEquals(AnnounceWrite.OldSequence, dao.setAnnounced(announced("Alex", 0x000C03, sequence = 6)), "older than the last one")
         assertEquals("Sasha" to 0xFFFFFFL, dao.shown())
     }
 
@@ -61,9 +60,98 @@ class PeerDaoTest {
         chats().ensurePrivateChat(alex, nowMs = 1)
         dao.setAnnounced(announced("Alex", 0x100501, sequence = 5))
 
-        assertTrue(dao.setAnnounced(announced("Alex", seed = null, sequence = 6)))
+        assertEquals(AnnounceWrite.Written, dao.setAnnounced(announced("Alex", seed = null, sequence = 6)))
 
         assertEquals("Alex" to null, dao.shown())
+    }
+
+    /** ADR-055 §7.2: `last_seen` always with the highest sequence, else an old name could come back after a restart. */
+    @Test
+    fun beingSeenStoresTheSequenceToo() = runTest {
+        val dao = dao()
+        chats().ensurePrivateChat(alex, nowMs = 100)
+        dao.setAnnounced(announced("Alex", 1, sequence = 10))
+
+        assertEquals(AnnounceWrite.Written, dao.setSeen(announced("Alex", 1, sequence = 30), seenAtMs = 200))
+        assertEquals(AnnounceWrite.OldSequence, dao.setAnnounced(announced("Sasha", 2, sequence = 20)))
+        assertEquals(AnnounceWrite.OldSequence, dao.setSeen(announced("Sasha", 2, sequence = 20), seenAtMs = 300))
+        assertEquals("Alex" to 1L, dao.shown())
+        assertEquals(200L, dao.peer(alex).first()?.last_seen, "an old announce is no sign of life")
+
+        assertEquals(AnnounceWrite.Written, dao.setSeen(announced("Alex", 1, sequence = 30), seenAtMs = 400), "an equal one is")
+        dao.setSeen(announced("Alex", 1, sequence = 31), seenAtMs = 50)
+        assertEquals(400L, dao.peer(alex).first()?.last_seen, "never back, whatever the clock says")
+        assertEquals(AnnounceWrite.NoRow, dao.setSeen(announced("Stranger", 1, 1, peer = 2L.toBytes()), seenAtMs = 1))
+        assertNull(dao.peer(2L.toBytes()).first())
+    }
+
+    /** A peer id is only 8 bytes of the fingerprint. */
+    @Test
+    fun anotherKeyWithTheSamePeerIdChangesNothing() = runTest {
+        val dao = dao()
+        val whole = alex.copyOf(32).also { it[8] = 1; it[20] = 2 }
+        chats().recordPeer(ProvenPeer(alex, whole, ByteArray(32), ByteArray(32)), nowMs = 100)
+
+        assertEquals(AnnounceWrite.OtherKey, dao.setAnnounced(announced("Mallory", 1, sequence = 9)))
+        assertEquals(AnnounceWrite.OtherKey, dao.setSeen(announced("Mallory", 1, sequence = 9), seenAtMs = 900))
+        assertEquals(null to null, dao.shown())
+        assertEquals(100L, dao.peer(alex).first()?.last_seen)
+
+        assertEquals(AnnounceWrite.Written, dao.setAnnounced(AnnouncedPeer(whole, "Alex", 1, sequence = 1)))
+    }
+
+    /** Review of W2, finding 2: a row made by "Message privately" knows no key before somebody announces one. */
+    @Test
+    fun theFirstAnnounceGivesARowItsKeyAndAHandshakeHasTheLastWord() = runTest {
+        val dao = dao()
+        val chats = chats()
+        val mallory = alex.copyOf(32).also { it[31] = 9 }
+        val whole = alex.copyOf(32)
+        chats.openPrivateChat(alex, nowMs = 1)
+        assertEquals(AnnounceWrite.Written, dao.setAnnounced(AnnouncedPeer(mallory, "Mallory", 1, sequence = 9)))
+        assertEquals(AnnounceWrite.OtherKey, dao.setSeen(AnnouncedPeer(whole, "Alex", 2, sequence = 10), seenAtMs = 2))
+        assertEquals("Mallory" to 1L, dao.shown())
+
+        chats.recordPeer(ProvenPeer(alex, whole, ByteArray(32), ByteArray(32)), nowMs = 3)
+        assertEquals(null to null, dao.shown(), "what another key said is gone")
+        assertEquals(AnnounceWrite.OtherKey, dao.setAnnounced(AnnouncedPeer(mallory, "Mallory", 1, sequence = 11)))
+        assertEquals(AnnounceWrite.Written, dao.setAnnounced(AnnouncedPeer(whole, "Alex", 2, sequence = 1)), "its sequence too")
+
+        chats.recordPeer(ProvenPeer(alex, whole, ByteArray(32), ByteArray(32)), nowMs = 4)
+        assertEquals("Alex" to 2L, dao.shown(), "the next session changes nothing")
+    }
+
+    private fun keys(): String? = driver.executeQuery(null, "SELECT hex(fingerprint) || hex(noise_key) || hex(signing_key) FROM peer", { cursor ->
+        QueryResult.Value(if (cursor.next().value) cursor.getString(0) else null)
+    }, 0).value
+
+    /** The keys of a row are proven once. A second key with the same first 8 bytes never takes it, whatever it proves. */
+    @Test
+    fun aHandshakeOfAnotherKeyNeverTakesAProvenRow() = runTest {
+        val dao = dao()
+        val whole = alex.copyOf(32)
+        val mallory = alex.copyOf(32).also { it[31] = 9 }
+        chats().recordPeer(ProvenPeer(alex, whole, ByteArray(32) { 1 }, ByteArray(32) { 2 }), nowMs = 1)
+        dao.setAnnounced(AnnouncedPeer(whole, "Alex", 1, sequence = 5))
+        val before = keys()
+
+        chats().recordPeer(ProvenPeer(alex, mallory, ByteArray(32) { 3 }, ByteArray(32) { 4 }), nowMs = 2)
+
+        assertEquals(before, keys())
+        assertEquals("Alex" to 1L, dao.shown())
+        assertEquals(AnnounceWrite.OtherKey, dao.setAnnounced(AnnouncedPeer(mallory, "Mallory", 2, sequence = 9)))
+    }
+
+    @Test
+    fun aHandshakeKeepsWhatTheSameKeyAnnounced() = runTest {
+        val dao = dao()
+        chats().openPrivateChat(alex, nowMs = 1)
+        dao.setAnnounced(announced("Alex", 2, sequence = 5))
+        chats().recordPeer(ProvenPeer(alex, alex.copyOf(32), ByteArray(32) { 1 }, ByteArray(32) { 2 }), nowMs = 3)
+
+        assertEquals("Alex" to 2L, dao.shown())
+        assertEquals(AnnounceWrite.OldSequence, dao.setAnnounced(announced("Old", 1, sequence = 4)))
+        assertEquals("01".repeat(32) + "02".repeat(32), keys()?.drop(64), "the proven keys are stored")
     }
 
     @Test
@@ -71,7 +159,7 @@ class PeerDaoTest {
         val dao = dao()
         chats().ensurePrivateChat(alex, nowMs = 1)
 
-        assertFalse(dao.setAnnounced(announced("Stranger", 0, sequence = 1, peer = 2L.toBytes())))
+        assertEquals(AnnounceWrite.NoRow, dao.setAnnounced(announced("Stranger", 0, sequence = 1, peer = 2L.toBytes())))
 
         assertNull(dao.peer(2L.toBytes()).first())
         assertEquals(null to null, dao.shown())

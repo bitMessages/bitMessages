@@ -127,6 +127,7 @@ import com.yet1other.bit.ui.screens.chat.component.chatPlace
 import com.yet1other.bit.ui.screens.chat.component.composerWords
 import com.yet1other.bit.ui.screens.chat.component.emptyWords
 import com.yet1other.bit.ui.screens.chat.menu.author.AuthorMenu
+import com.yet1other.bit.ui.screens.chat.dialog.clear.ClearHistoryDialog
 import com.yet1other.bit.ui.screens.chat.dialog.delete.DeleteMessagesDialog
 import com.yet1other.bit.ui.screens.chat.menu.chat.ChatMenu
 import com.yet1other.bit.ui.screens.chat.menu.message.MessageMenu
@@ -388,6 +389,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     }
     when (val dialog = dialogSlot.child?.instance) {
         is Dialog.DeleteMessages -> key(dialog) { DeleteMessagesDialog(dialog.component) }
+        is Dialog.ClearHistory -> key(dialog) { ClearHistoryDialog(dialog.component) }
         null -> Unit
     }
 }

@@ -14,6 +14,8 @@ import com.arkivanov.decompose.router.stack.replaceAll
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.common.decompose.coroutineScope
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.settings.Appearance
@@ -23,21 +25,28 @@ import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
+import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 internal class DefaultRootComponent(
     componentContext: ComponentContext,
+    startLink: AppLink?,
     private val factories: RootFactories,
     identity: IdentityRepository,
     settings: SettingsRepository,
     appearance: AppearanceRepository,
-    wipe: WipeService,
+    private val chats: ChatRepository,
+    private val wipe: WipeService,
 ) : RootComponent, ComponentContext by componentContext {
 
+    private val scope = coroutineScope()
     private val navigation = StackNavigation<Config>()
     private val mutableTheme = MutableValue(ThemeMode.System)
     private val mutableAppearance = MutableValue(Appearance())
@@ -45,7 +54,7 @@ internal class DefaultRootComponent(
     override val stack: Value<ChildStack<*, RootComponent.Child>> = childStack(
         source = navigation,
         serializer = Config.serializer(),
-        initialConfiguration = Config.Waiting(blocked = false),
+        initialConfiguration = Config.Waiting(blocked = false, startChatId = startLink?.chat?.value),
         childFactory = ::child,
     )
 
@@ -77,21 +86,57 @@ internal class DefaultRootComponent(
 
     override fun onBackClicked() = navigation.pop()
 
+    private var opening: Job? = null
+
+    override fun openLink(link: AppLink) {
+        if (wipe.state.value != WipeState.Idle) return
+        when (val top = stack.value.active.configuration) {
+            // The tabs are not made yet: they start on the newest chat asked for.
+            is Config.Waiting -> navigation.replaceAll(top.copy(startChatId = link.chat.value))
+            is Config.Tab -> {
+                opening?.cancel()
+                opening = scope.launch { if (canOpen(link.chat)) tabs()?.openChat(link.chat) }
+            }
+            else -> Unit // Onboarding: without an identity there is no chat.
+        }
+    }
+
+    private val AppLink.chat: ChatId
+        get() = when (this) {
+            is AppLink.Chat -> id
+        }
+
+    private suspend fun canOpen(chat: ChatId): Boolean =
+        chats.chat(chat).first() != null && wipe.state.value == WipeState.Idle
+
+    private fun tabs(): TabComponent? = (stack.value.active.instance as? RootComponent.Child.Tab)?.component
+
+    private fun waitingChatId(): Long? = (stack.value.active.configuration as? Config.Waiting)?.startChatId
+
+    /** The chat the tabs are made on, if there is one to open. A newer link may come while the chat is read. */
+    private suspend fun startChatId(): Long? {
+        while (true) {
+            val asked = waitingChatId() ?: return null
+            val found = canOpen(ChatId(asked))
+            if (asked == waitingChatId()) return asked.takeIf { found }
+        }
+    }
+
     init {
-        val scope = coroutineScope()
-        scope.launch { identity.state.collect(::onIdentity) }
+        scope.launch { identity.state.collectLatest(::onIdentity) }
         scope.launch { settings.theme.collect { mutableTheme.value = it } }
         scope.launch { appearance.appearance.collect { mutableAppearance.value = it } }
     }
 
     /** Onboarding until Ready; restored tabs stay as they are. The stack always holds one destination. */
-    private fun onIdentity(state: IdentityState) {
+    private suspend fun onIdentity(state: IdentityState) {
         val top = stack.value.active.configuration
         when (state) {
             IdentityState.Loading -> Unit
             IdentityState.NeedsOnboarding -> if (top != Config.Onboarding) navigation.replaceAll(Config.Onboarding)
-            is IdentityState.Ready -> if (top != Config.Tab) navigation.replaceAll(Config.Tab)
-            IdentityState.Locked, IdentityState.Failed -> navigation.replaceAll(Config.Waiting(blocked = true))
+            is IdentityState.Ready -> if (top !is Config.Tab) navigation.replaceAll(Config.Tab(startChatId()))
+            IdentityState.Locked, IdentityState.Failed ->
+                navigation.replaceAll(Config.Waiting(blocked = true, startChatId = waitingChatId()))
         }
     }
 
@@ -99,7 +144,8 @@ internal class DefaultRootComponent(
         when (config) {
             is Config.Waiting -> RootComponent.Child.Waiting(config.blocked)
             Config.Onboarding -> RootComponent.Child.Onboarding(factories.onboarding(context))
-            Config.Tab -> RootComponent.Child.Tab(factories.tab(context, ::onTabOutput))
+            is Config.Tab ->
+                RootComponent.Child.Tab(factories.tab(context, config.startChatId?.let(::ChatId), ::onTabOutput))
         }
 
     private fun onTabOutput(output: TabComponent.Output) {
@@ -111,16 +157,20 @@ internal class DefaultRootComponent(
     @Serializable
     private data object WipeConfig
 
+    /**
+     * The chat the app was asked for goes from [Waiting] to [Tab] when the identity is ready. A state saved before
+     * 2026-12-23 has none.
+     */
     @Serializable
     private sealed interface Config {
         @Serializable
-        data class Waiting(val blocked: Boolean) : Config
+        data class Waiting(val blocked: Boolean, val startChatId: Long? = null) : Config
 
         @Serializable
         data object Onboarding : Config
 
         @Serializable
-        data object Tab : Config
+        data class Tab(val startChatId: Long? = null) : Config
     }
 }
 
@@ -138,8 +188,9 @@ internal class DefaultRootComponentFactory(
     private val identity: IdentityRepository,
     private val settings: SettingsRepository,
     private val appearance: AppearanceRepository,
+    private val chats: ChatRepository,
     private val wipe: WipeService,
 ) : RootComponent.Factory {
-    override fun invoke(componentContext: ComponentContext): RootComponent =
-        DefaultRootComponent(componentContext, factories, identity, settings, appearance, wipe)
+    override fun invoke(componentContext: ComponentContext, startLink: AppLink?): RootComponent =
+        DefaultRootComponent(componentContext, startLink, factories, identity, settings, appearance, chats, wipe)
 }

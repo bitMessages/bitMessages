@@ -8,7 +8,7 @@ import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent.ChatMenuItem
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent.Output
 import dev.zacsweers.metro.Inject
 
-/** What works today: View profile, Search and Mute or Unmute, where the chat has them. */
+/** What works today: View profile, Search, Mute or Unmute and Clear history, where the chat has them. */
 internal class DefaultChatMenuComponent(
     componentContext: ComponentContext,
     can: ChatCapabilities,
@@ -22,6 +22,7 @@ internal class DefaultChatMenuComponent(
                 ChatMenuItem.ViewProfile.takeIf { can.hasProfile },
                 ChatMenuItem.Search.takeIf { can.canSearch },
                 (if (muted) ChatMenuItem.Unmute else ChatMenuItem.Mute).takeIf { can.canMute },
+                ChatMenuItem.ClearHistory.takeIf { can.canDelete && can.canDeleteMessages },
             ),
         ),
     )

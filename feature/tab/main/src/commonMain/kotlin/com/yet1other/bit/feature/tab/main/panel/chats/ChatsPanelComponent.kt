@@ -28,7 +28,7 @@ interface ChatsPanelComponent : BackHandlerOwner {
     /** Closes the profile when it is open, else the chat. */
     fun onBackClicked()
 
-    /** Shows the chat over the list (from another tab, a profile, a notification later); closes any profile. */
+    /** Shows the chat over the list (from another tab, a profile, a link in a running app); closes any profile. */
     fun openChat(id: ChatId)
 
     /** Shows the peer's profile over the open chat. */
@@ -40,7 +40,8 @@ interface ChatsPanelComponent : BackHandlerOwner {
     /** The open profile of the peer in [chat]. */
     class Extra(val chat: ChatId, val component: ProfileComponent)
 
+    /** [startChat] is open from the start, over the list (a link, ADR-057); null starts on the list. */
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext): ChatsPanelComponent
+        operator fun invoke(componentContext: ComponentContext, startChat: ChatId?): ChatsPanelComponent
     }
 }

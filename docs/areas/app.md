@@ -37,6 +37,8 @@
 - 2026-12-22: MainActivity answers its intent only for a new start (isNewLaunchRequest, shared/logic androidMain) and in onNewIntent: not after a rotation or a process death, and not from Recents, where the task keeps the shortcut's intent.
 - 2026-12-22: The wipe marker's folder is synced after the marker is made and after it is deleted, best effort: a folder that cannot be opened never stops a wipe.
 - 2026-12-23: Anything used in key(...) above a page is part of where rememberSaveable finds the page's state. If it can change, save it too (AppChildPanels: Replacements.duringPush), or the page loses its scroll on a recreation.
+- 2026-12-22: Modifier.refuseCoveredTouches (ui/common/CoveredTouches) is filterTouchesWhenObscured for one element: put it before the gesture, and the gesture must respect consumption (awaitFirstDown() without requireUnconsumed = false). For C11's hold button and the wipe gesture on the title of Chats. Only FLAG_WINDOW_IS_OBSCURED counts; the system sets it when the finger goes down, so a window that comes later may show only at the next touch.
+- 2026-12-23: C11 also hides other apps' windows while it is composed (HideOtherWindows, Android 12+, HIDE_OVERLAY_WINDOWS in the app manifest; without the permission the system throws). Only C11: the rest of the app leaves bubbles and dimmers alone.
 
 ## Pitfalls
 - 2026-12-22: Decompose's ChildPanels breaks Back when a details page is replaced by another on one pane (first press does nothing, a gesture ends on a blank screen): its two stacks then hold different broadcast handlers. AppChildPanels gives the list a new key on such a replacement and keeps the list's saved state itself. The same would happen if the extra page were replaced over the same details page; nothing does that today.
@@ -62,9 +64,10 @@
 - 2026-12-09: A debug toggle follows the "drop" pattern: a DefaultMessaging method, an AppGraph forwarding fun ((messaging as? DefaultMessaging)?.x()), a DebugTools ctor lambda, and the lambda passed in both debug BuildMode files. Nothing goes in release source sets.
 - 2026-12-12: Never stop a foreground service between startForegroundService and its startForeground: the system crashes the app. MeshServiceHost lets onStartCommand go to the foreground first and stop after.
 - 2026-12-22: The build copies XML drawables without parsing them; a malformed one crashes Android when it is first drawn. DrawableXmlTest (core:resources) parses them all.
+- 2026-12-23 (ADR-057): A link the app starts with goes down as an argument of the component factories (startLink, below the root startChat) and makes each level's initial navigation; a link in a running app, or over a restored tree, goes LaunchComponent.openLink -> RootComponent.openLink -> TabComponent.openChat. Never open a chat from an entry point in another way.
+- 2026-12-22 (ADR-058): Notifications about messages are decided in one place, MessageNotifier (shared:logic), from ChatRepository.chats(). A presenter only draws. Never notify from the mesh or from a component.
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.
 - 2026-12-11: Open: Block in the Live nickname menu needs PeerRepository.block (M5). Message privately works since 2026-12-22 (ChatRepository.privateChat).
-- 2026-12-04: Open: TabComponent needs openChat(id) (bring Chats to front and open details) for People and for notifications in M8.
 - 2026-12-04: Open: architecture tests (Konsist) for the component-tree rules in .claude/agents/app-engineer.md. Needs a lead decision to add the dependency.
