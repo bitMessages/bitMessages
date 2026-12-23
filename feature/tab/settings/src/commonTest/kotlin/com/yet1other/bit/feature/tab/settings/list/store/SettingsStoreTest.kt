@@ -33,14 +33,14 @@ import kotlin.test.assertTrue
 class SettingsStoreTest {
 
     private val identityState = MutableStateFlow<IdentityState>(
-        IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A 9C1E 77B0 D45A", 4, "qr"), Avatar.Shape(0, 0))),
+        IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A 9C1E 77B0 D45A", 4, "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0))),
     )
     private val theme = MutableStateFlow(ThemeMode.System)
 
     private val identity = object : IdentityRepository {
         override val state = identityState
         override suspend fun prepare(): IdentityKeysView? = null
-        override suspend fun finish(nickname: String) = true
+        override suspend fun finish(nickname: String, avatar: Avatar?) = true
         override suspend fun rename(nickname: String) = true
         override suspend fun setAvatar(avatar: Avatar) = true
     }
@@ -96,7 +96,7 @@ class SettingsStoreTest {
         assertEquals(4, model.colorIndex)
         assertEquals("qr", store.state.toQrModel().qrText)
 
-        identityState.value = IdentityState.Ready(MyIdentity("Sam", IdentityKeysView("3F2A 9C1E 77B0 D45A", 4, "qr"), Avatar.Shape(0, 0)))
+        identityState.value = IdentityState.Ready(MyIdentity("Sam", IdentityKeysView("3F2A 9C1E 77B0 D45A", 4, "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
         assertEquals("Sam", store.state.toModel(settings.about, controlsLockScreenText = true).nickname)
     }
 

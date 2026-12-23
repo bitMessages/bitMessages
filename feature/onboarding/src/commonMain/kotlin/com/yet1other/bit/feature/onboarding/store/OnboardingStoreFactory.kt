@@ -114,7 +114,7 @@ internal class OnboardingStoreFactory(
             dispatch(OnboardingStore.Msg.Busy(true))
             scope.launch {
                 // Success moves the identity to Ready and the root leaves onboarding.
-                if (!identity.finish(state.nickname)) dispatch(OnboardingStore.Msg.Busy(false))
+                if (!identity.finish(state.nickname, avatar = null)) dispatch(OnboardingStore.Msg.Busy(false))
             }
         }
 

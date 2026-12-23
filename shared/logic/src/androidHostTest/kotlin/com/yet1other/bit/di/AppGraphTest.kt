@@ -126,7 +126,7 @@ class AppGraphTest {
         assertEquals(IdentityState.NeedsOnboarding, graph.identityRepository.state.filter { it != IdentityState.Loading }.first())
         val keys = graph.identityRepository.prepare()!!
         assertEquals(keys, graph.identityRepository.prepare(), "the keys are made once")
-        assertEquals(true, graph.identityRepository.finish("Ruslan"))
+        assertEquals(true, graph.identityRepository.finish("Ruslan", avatar = null))
         val ready = graph.identityRepository.state.filter { it is IdentityState.Ready }.first() as IdentityState.Ready
         assertEquals("Ruslan", ready.identity.nickname)
         assertEquals(8, ready.identity.keys.fingerprint.split(" ").size)

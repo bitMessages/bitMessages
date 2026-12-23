@@ -14,8 +14,16 @@ data class MyIdentity(
     val avatar: Avatar,
 )
 
-/** What the keys show: fingerprint, colour and the QR text (a fingerprint placeholder until M5 verification). */
-data class IdentityKeysView(val fingerprint: String, val colorIndex: Int, val qrText: String)
+/**
+ * What the keys show: fingerprint, colour, the QR text (a fingerprint placeholder until M5 verification) and
+ * [defaultAvatar], the one everybody sees until you choose another (ADR-055 §3).
+ */
+data class IdentityKeysView(
+    val fingerprint: String,
+    val colorIndex: Int,
+    val qrText: String,
+    val defaultAvatar: Avatar,
+)
 
 sealed interface IdentityState {
     data object Loading : IdentityState
@@ -38,8 +46,11 @@ interface IdentityRepository {
      */
     suspend fun prepare(): IdentityKeysView?
 
-    /** Ends onboarding: stores the nickname; the mesh starts once Bluetooth is allowed. */
-    suspend fun finish(nickname: String): Boolean
+    /**
+     * Ends onboarding: stores the nickname and [avatar] in one write, so the first announce already has both; the mesh
+     * starts once Bluetooth is allowed. [avatar] is null when nothing was chosen: the default of the key stays.
+     */
+    suspend fun finish(nickname: String, avatar: Avatar?): Boolean
 
     suspend fun rename(nickname: String): Boolean
 
