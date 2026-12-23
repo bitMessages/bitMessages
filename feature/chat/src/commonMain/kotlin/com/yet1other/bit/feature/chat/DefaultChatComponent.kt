@@ -484,6 +484,7 @@ internal class DefaultChatComponent(
             // From here the store owns the file and deletes it once the note is stored or refused.
             is VoiceRecorderComponent.Output.Sent -> store.accept(ChatStore.Intent.SendVoice(output.file))
             VoiceRecorderComponent.Output.Cancelled -> Unit
+            VoiceRecorderComponent.Output.TooShort -> ownNotices.tryEmit(Notice.HoldToRecord)
             is VoiceRecorderComponent.Output.Unavailable -> ownNotices.tryEmit(Notice.VoiceUnavailable(output.reason))
         }
     }

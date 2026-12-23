@@ -92,6 +92,12 @@ interface VoiceRecorderComponent {
         /** Cancelled or deleted; the composer comes back. */
         data object Cancelled : Output
 
+        /**
+         * A tap: the finger was up within the first 200 ms ([Phase.Holding]), or before the microphone answered.
+         * Nothing is kept; the composer comes back and the parent says to hold the mic.
+         */
+        data object TooShort : Output
+
         /** Nothing was recorded; the composer comes back and shows [reason] (a snackbar, as for the reaction limit). */
         data class Unavailable(val reason: Reason) : Output
     }

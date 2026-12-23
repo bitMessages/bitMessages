@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performClick
@@ -21,6 +22,8 @@ import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent.Model
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent.Phase
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.screens.chat.ChatContent
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -134,6 +137,7 @@ class MicHoldTest {
         assertEquals(listOf("press", "released"), chat.calls)
         assertEquals(listOf("tap"), chat.outputs)
         mic()
+        onNodeWithText(words(Res.string.chat_rec_hold_hint)).assertExists("the hint to hold")
     }
 
     @Test
@@ -242,6 +246,10 @@ class MicHoldTest {
         private val slot = MutableValue<ChildSlot<Any, VoiceRecorderComponent>>(ChildSlot())
         override val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>> = slot
 
+        /** As the real chat: a tap says to hold. */
+        private val shown = MutableSharedFlow<ChatComponent.Notice>(extraBufferCapacity = 4)
+        override val notices: Flow<ChatComponent.Notice> = shown
+
         override fun onMicPressed() {
             calls += "press"
             open(startPhase)
@@ -256,6 +264,7 @@ class MicHoldTest {
             if (slot.value.child != null) return
             val recorder = ScriptedRecorder(phase, calls) { output ->
                 outputs += output
+                if (output == "tap") shown.tryEmit(ChatComponent.Notice.HoldToRecord)
                 slot.value = ChildSlot()
             }
             slot.value = ChildSlot(Child.Created("recorder", recorder))

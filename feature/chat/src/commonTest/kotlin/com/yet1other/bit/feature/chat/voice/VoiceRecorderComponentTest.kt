@@ -95,9 +95,19 @@ class VoiceRecorderComponentTest {
         val second = recorder()
         pass(100)
         second.onReleased()
-        assertEquals(listOf<Output>(Output.Cancelled, Output.Cancelled), outputs)
+        assertEquals(listOf<Output>(Output.TooShort, Output.TooShort), outputs, "the parent says to hold")
         assertTrue(folder.files.isEmpty())
         assertFalse(recorder.running)
+    }
+
+    @Test
+    fun a_quick_slide_to_cancel_is_no_tap() {
+        val component = recorder()
+        pass(100)
+        component.onCancelArmed(true)
+        component.onReleased()
+        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+        assertTrue(folder.files.isEmpty())
     }
 
     @Test
@@ -384,7 +394,7 @@ class VoiceRecorderComponentTest {
         pass(100)
         component.onReleased()
         pass(500)
-        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+        assertEquals(listOf<Output>(Output.TooShort), outputs, "a tap")
         assertEquals(0, recorder.starts)
         assertFalse(recorder.running)
         assertTrue(folder.files.isEmpty())

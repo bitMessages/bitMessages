@@ -875,6 +875,18 @@ class ChatComponentTest {
     }
 
     @Test
+    fun aTapOnTheMicSaysToHoldIt() {
+        val chat = chat()
+        val notices = noticesOf(chat)
+
+        chat.onMicPressed()
+        recorderOutput!!(VoiceRecorderComponent.Output.TooShort)
+
+        assertNull(chat.recorderSlot.value.child)
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.HoldToRecord), notices)
+    }
+
+    @Test
     fun backClosesTheRecorderAndKeepsTheChat() {
         val chat = chat()
         chat.onMicPressed()
