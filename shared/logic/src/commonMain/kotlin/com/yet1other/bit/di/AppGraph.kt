@@ -1,5 +1,6 @@
 package com.yet1other.bit.di
 
+import com.yet1other.bit.data.identity.UnlockRetry
 import com.yet1other.bit.data.saved.SavedRestore
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.identity.IdentityRepository
@@ -24,6 +25,9 @@ interface AppGraph {
      * runtime itself any more).
      */
     val identityRepository: IdentityRepository
+
+    /** iOS tells it about each unlock of the phone. */
+    val unlockRetry: UnlockRetry
 
     /** Where SavedKeep puts back the Saved messages that a wipe kept. */
     val savedRestore: SavedRestore

@@ -175,6 +175,9 @@ sequenceDiagram
 
 ## 3.8 iOS background launch before the first unlock
 
+Today the app waits before the runtime exists: `UnlockGate` makes the graph at the first unlock (ADR-059, "What the code
+does today"). The diagram is the target for a launch by Bluetooth restoration (step 5 of ADR-059).
+
 ```mermaid
 sequenceDiagram
   participant iOS

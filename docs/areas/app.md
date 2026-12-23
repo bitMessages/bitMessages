@@ -39,6 +39,7 @@
 - 2026-12-23: Anything used in key(...) above a page is part of where rememberSaveable finds the page's state. If it can change, save it too (AppChildPanels: Replacements.duringPush), or the page loses its scroll on a recreation.
 - 2026-12-22: Modifier.refuseCoveredTouches (ui/common/CoveredTouches) is filterTouchesWhenObscured for one element: put it before the gesture, and the gesture must respect consumption (awaitFirstDown() without requireUnconsumed = false). For C11's hold button and the wipe gesture on the title of Chats. Only FLAG_WINDOW_IS_OBSCURED counts; the system sets it when the finger goes down, so a window that comes later may show only at the next touch.
 - 2026-12-23: C11 also hides other apps' windows while it is composed (HideOtherWindows, Android 12+, HIDE_OVERLAY_WINDOWS in the app manifest; without the permission the system throws). Only C11: the rest of the app leaves bubbles and dimmers alone.
+- 2026-12-23 (ADR-059 step 1): On iOS everything that reads the keys or the database hangs off AppRoot, and AppRoot is made by UnlockGate (IosApp) once the files can be opened. Hand it what the system gives early with whenOpen. Never probe the database file after it is open: closing any descriptor of it drops SQLite's locks.
 
 ## Pitfalls
 - 2026-12-23: A spring overshoots. A value from `animateDpAsState` with a spatial spec that ends in a padding, size or shape needs `coerceAtLeast(0.dp)`, or it throws (the floating bar crashed Chats in a window without a bottom inset).
