@@ -320,7 +320,7 @@ internal fun List<ReactionsOfChat>.toDomain(): MessageReactions = MessageReactio
 )
 
 /** A key of this chat's messages (hex of the 16-byte id); null for anything else. */
-private fun MessageKey.toMessageId(): MessageId? =
+internal fun MessageKey.toMessageId(): MessageId? =
     runCatching { value.hexToBytes() }.getOrNull()?.takeIf { it.size == MessageId.SIZE }?.let(MessageId::of)
 
 /** [showRead] false: read receipts are off here, so Read shows as Delivered. */
