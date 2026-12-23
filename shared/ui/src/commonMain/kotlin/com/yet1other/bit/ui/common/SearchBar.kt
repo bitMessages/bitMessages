@@ -125,10 +125,10 @@ internal fun AppSearchBar(
 }
 
 /**
- * The network chip at the end of the search bar: a 20 dp [icon] in [iconTint] and the peer [count]
- * (hidden at the largest text sizes). 48 dp min, surface-container-highest, or [glass] over a blurred band (N6 top row). [contentDescription] is the
- * whole spoken state ("12 in this area. Bluetooth mesh and fast transfer on."); the click hint is
- * "Open network details".
+ * The network chip at the end of the Chats top row: a 20 dp [icon] in [iconTint] and a short [text] in [textColor]
+ * (hidden at the largest text sizes). 48 dp min, surface-container-highest, or [glass] over a blurred band (N6 top
+ * row). [contentDescription] is the whole spoken state ("12 in this area. Bluetooth mesh and fast transfer on.");
+ * the click hint is "Open network details".
  */
 @Composable
 internal fun NetworkChip(
@@ -136,15 +136,16 @@ internal fun NetworkChip(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    count: String? = null,
+    text: String? = null,
     iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    textColor: Color = MaterialTheme.colorScheme.onSurface,
     interactionSource: MutableInteractionSource? = null,
     glass: Boolean = false,
 ) {
     val interactions = interactionSource ?: remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
-    val hideCount = isHugeText
+    val hideText = isHugeText
     Row(
         modifier = modifier
             .sizeIn(minWidth = AppTokens.Size.touchTarget, minHeight = AppTokens.Size.touchTarget)
@@ -168,11 +169,12 @@ internal fun NetworkChip(
             tint = iconTint,
             modifier = Modifier.size(AppTokens.Size.iconMedium).clearAndSetSemantics { },
         )
-        if (count != null && !hideCount) {
+        if (text != null && !hideText) {
             Text(
-                text = count,
+                text = text,
                 style = MaterialTheme.typography.labelLarge,
-                color = colors.onSurface,
+                color = textColor,
+                maxLines = 1,
                 modifier = Modifier.clearAndSetSemantics { },
             )
         }

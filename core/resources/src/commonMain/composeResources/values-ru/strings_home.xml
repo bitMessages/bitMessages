@@ -1,5 +1,6 @@
 <resources>
     <!-- C2 Home (the Chats tab), the network sheet and the Archived page. shared/ui screens/tab/chats. -->
+    <string name="home_title">bitMessages</string>
     <string name="home_search">Поиск по чатам</string>
 
     <plurals name="home_chip_in_area">
@@ -13,6 +14,10 @@
     <string name="home_chip_bluetooth_off">Bluetooth выключен.</string>
     <string name="home_chip_bluetooth_not_allowed">Доступ к Bluetooth не разрешён.</string>
     <string name="home_chip_location_off">Геолокация выключена.</string>
+
+    <string name="home_chip_short_nearby">%1$d рядом</string>
+    <string name="home_chip_short_nobody">Никого рядом</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth выкл.</string>
 
     <string name="home_bt_off_title">Bluetooth выключен</string>
     <string name="home_bt_off_body">Без Bluetooth приложение не может найти собеседников и отправить сообщения.</string>

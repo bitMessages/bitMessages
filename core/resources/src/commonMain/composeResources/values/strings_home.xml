@@ -1,5 +1,8 @@
 <resources>
     <!-- C2 Home (the Chats tab), the network sheet and the Archived page. shared/ui screens/tab/chats. -->
+    <!-- The title in the top bar, spelled the same in every language. -->
+    <string name="home_title">bitMessages</string>
+
     <string name="home_search">Search chats</string>
 
     <!-- The network chip's spoken state; the click hint is common_network_details. -->
@@ -12,6 +15,11 @@
     <string name="home_chip_bluetooth_off">Bluetooth is off.</string>
     <string name="home_chip_bluetooth_not_allowed">Bluetooth is not allowed.</string>
     <string name="home_chip_location_off">Location is off.</string>
+
+    <!-- The words on the network chip. Not allowed and Location off are the network sheet's. -->
+    <string name="home_chip_short_nearby">%1$d nearby</string>
+    <string name="home_chip_short_nobody">No one nearby</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth off</string>
 
     <!-- The card above the list when the mesh cannot run. -->
     <string name="home_bt_off_title">Bluetooth is off</string>

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -117,6 +118,9 @@ import com.yet1other.bit.resources.home_chip_bluetooth_on
 import com.yet1other.bit.resources.home_chip_in_area
 import com.yet1other.bit.resources.home_chip_location_off
 import com.yet1other.bit.resources.home_chip_no_peers
+import com.yet1other.bit.resources.home_chip_short_bluetooth_off
+import com.yet1other.bit.resources.home_chip_short_nearby
+import com.yet1other.bit.resources.home_chip_short_nobody
 import com.yet1other.bit.resources.home_empty_body
 import com.yet1other.bit.resources.home_empty_open_live
 import com.yet1other.bit.resources.home_empty_peers
@@ -132,6 +136,8 @@ import com.yet1other.bit.resources.home_live_area_label
 import com.yet1other.bit.resources.home_live_area_sub
 import com.yet1other.bit.resources.home_location_off_body
 import com.yet1other.bit.resources.home_location_off_title
+import com.yet1other.bit.resources.home_network_location_off
+import com.yet1other.bit.resources.home_network_not_allowed
 import com.yet1other.bit.resources.home_no_results_body
 import com.yet1other.bit.resources.home_no_results_title
 import com.yet1other.bit.resources.home_row_unread
@@ -145,6 +151,7 @@ import com.yet1other.bit.resources.home_selected
 import com.yet1other.bit.resources.home_snackbar_deleted
 import com.yet1other.bit.resources.home_snackbar_left_area
 import com.yet1other.bit.resources.home_snackbar_undo
+import com.yet1other.bit.resources.home_title
 import com.yet1other.bit.resources.ic_add
 import com.yet1other.bit.resources.ic_archive
 import com.yet1other.bit.resources.ic_bluetooth
@@ -174,6 +181,7 @@ import com.yet1other.bit.ui.common.LocalFloatingBarInsets
 import com.yet1other.bit.ui.common.NetworkChip
 import com.yet1other.bit.ui.common.SectionHeader
 import com.yet1other.bit.ui.common.frostedBar
+import com.yet1other.bit.ui.common.isLargeText
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.tab.chats.component.ChatRow
 import com.yet1other.bit.ui.screens.tab.chats.component.SwipeAction
@@ -439,8 +447,8 @@ private fun HomeList(
 private const val EmptyHeightFraction = 0.7f
 
 /**
- * N3 top row: the network chip on the left. With the floating bar that is all, since search is in the bar; on the
- * rail the search circle sits on the right and widens across the row while open, the chip gone.
+ * The 64 dp top row: the app's title on the left and the network chip on the right. On the rail the search circle
+ * follows the chip and widens across the row while open, the title and the chip gone.
  */
 @Composable
 private fun HomeTopRow(model: Model, component: ChatsComponent, search: SearchComponent?, searching: Boolean) {
@@ -448,11 +456,22 @@ private fun HomeTopRow(model: Model, component: ChatsComponent, search: SearchCo
     val colors = MaterialTheme.colorScheme
     val error = chip.bluetooth != Bluetooth.On
     Row(
-        modifier = Modifier.fillMaxWidth().padding(AppSearchBarDefaults.OuterPadding),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = AppTokens.Spacing.space800)
+            .padding(AppSearchBarDefaults.OuterPadding),
+        horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space100),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!searching) {
+            Text(
+                text = stringResource(Res.string.home_title),
+                style = MaterialTheme.typography.titleLargeEmphasized,
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
             NetworkChip(
                 icon = painterResource(
                     when (chip.bluetooth) {
@@ -463,12 +482,39 @@ private fun HomeTopRow(model: Model, component: ChatsComponent, search: SearchCo
                 ),
                 contentDescription = chipLabel(chip),
                 onClick = component::onNetworkClicked,
-                count = if (error) null else chip.inArea?.toString(),
-                iconTint = if (error) colors.error else colors.onSurfaceVariant,
+                text = chipText(chip),
+                iconTint = when {
+                    error -> colors.error
+                    (chip.inArea ?: 0) > 0 -> colors.primary
+                    else -> colors.onSurfaceVariant
+                },
+                textColor = if (error) colors.error else colors.onSurface,
                 glass = true,
             )
         }
-        if (search != null) TopRowSearch(search, Modifier.weight(1f))
+        if (search != null) {
+            TopRowSearch(search, if (searching) Modifier.weight(1f) else Modifier.width(AppTokens.Size.touchTarget))
+        }
+    }
+}
+
+/**
+ * The words on the chip: "12 nearby", "No one nearby" or what is off; null while the count is unknown. At large text
+ * sizes only the number stays, so the title keeps its room; the spoken [chipLabel] says it all.
+ */
+@Composable
+private fun chipText(chip: ChatsComponent.NetworkChip): String? {
+    val inArea = chip.inArea
+    if (isLargeText) return inArea?.takeIf { chip.bluetooth == Bluetooth.On }?.toString()
+    return when (chip.bluetooth) {
+        Bluetooth.On -> when (inArea) {
+            null -> null
+            0 -> stringResource(Res.string.home_chip_short_nobody)
+            else -> stringResource(Res.string.home_chip_short_nearby, inArea)
+        }
+        Bluetooth.Off -> stringResource(Res.string.home_chip_short_bluetooth_off)
+        Bluetooth.NotAllowed -> stringResource(Res.string.home_network_not_allowed)
+        Bluetooth.LocationOff -> stringResource(Res.string.home_network_location_off)
     }
 }
 
