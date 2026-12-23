@@ -147,6 +147,33 @@ class MediaDaoTest {
     }
 
     @Test
+    fun aReadMarkOnANoteWithPartsStillOpenLeavesItSentUntilItsPartsAreAcked() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat, expiresAtMs = 1_000)
+        messages.markSent(id(1))
+        messages.markDelivered(id(1), atMs = 20)
+        messages.markDelivered(id(0x40), atMs = 21)
+
+        messages.applyPeerRead(peer, id(1), atMs = 22)
+        assertEquals(MessageStatus.SENT, messages.statusIn(chat), "the peer opened its message, one part is still open")
+        assertEquals(listOf(id(0x41)).asLists(), messages.expireOwnMedia(nowMs = 1_000).asLists(), "its 72 h still fail it")
+        assertEquals(MessageStatus.FAILED, messages.statusIn(chat))
+    }
+
+    @Test
+    fun aReadMarkOnAWholeNoteMakesItRead() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat)
+        messages.markSent(id(1))
+        listOf(id(1), id(0x40), id(0x41)).forEachIndexed { i, entry -> messages.markDelivered(entry, atMs = 20L + i) }
+
+        messages.applyPeerRead(peer, id(1), atMs = 30)
+        assertEquals(MessageStatus.READ, messages.statusIn(chat))
+    }
+
+    @Test
     fun aNoteStillOpenAtItsExpiryIsFailedAndItsOpenEntriesClose() = runTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
