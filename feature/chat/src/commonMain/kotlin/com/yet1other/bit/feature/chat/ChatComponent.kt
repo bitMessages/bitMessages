@@ -45,8 +45,8 @@ import kotlinx.coroutines.flow.Flow
  *   chats and Saved messages), the
  *   "2 new messages" divider, and Pass 5 reactions (any emoji, several per person: [Sheet.EmojiPicker],
  *   [Sheet.Reactions]).
- * - Voice messages (ADR-040 amendment): private chats record in [recorderSlot] and send the note in parts; Saved
- *   messages show the mic disabled with "Not available yet" ([Voice.NotAvailable]), Live has none.
+ * - Voice messages: private chats record in [recorderSlot] and send the note in parts (ADR-040 amendment); Saved
+ *   messages keep it on this phone (ADR-052 amendment 1), Live has none.
  *
  * Search in the chat ([Model.search]) works on the messages on this phone; it needs nothing from the peer.
  *
@@ -597,7 +597,7 @@ interface ChatComponent {
         /** Message privately: the private chat could not be opened. */
         data object NoPrivateChat : Notice
 
-        /** The recorded voice message could not be sent; the recording is gone. */
+        /** The recorded voice message could not be sent, or in Saved messages not stored; the recording is gone. */
         data object VoiceSendFailed : Notice
 
         /** Nothing of this voice message has arrived yet. */
