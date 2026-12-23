@@ -279,6 +279,7 @@ internal class ChatStoreFactory(
             if (!sendingAgain.add(key)) return
             scope.launch {
                 try {
+                    opening.join()
                     when (outbox.sendAgain(chat, key)) {
                         // Not there: delivered meanwhile or deleted, and the list shows it.
                         SendAgainResult.Queued, SendAgainResult.NotInOutbox -> Unit
