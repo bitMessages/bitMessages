@@ -36,13 +36,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.domain.chat.ChatId
@@ -73,6 +78,7 @@ import com.yet1other.bit.resources.people_section_verified
 import com.yet1other.bit.resources.settings_my_qr
 import com.yet1other.bit.resources.tab_people
 import com.yet1other.bit.ui.common.AppSearchBarDefaults
+import com.yet1other.bit.ui.common.EmptyPage
 import com.yet1other.bit.ui.common.EmptyState
 import com.yet1other.bit.ui.common.LocalFloatingBarInsets
 import com.yet1other.bit.ui.common.SectionHeader
@@ -128,7 +134,8 @@ fun PeopleContent(
             enabled = model.canRefresh,
         ) {
             TabHeading(stringResource(Res.string.tab_people))
-            val bottom = padding.calculateBottomPadding() + LocalFloatingBarInsets.current.room + AppTokens.Spacing.space200
+            val systemBottom = padding.calculateBottomPadding()
+            val below = LocalFloatingBarInsets.current.room + AppTokens.Spacing.space200
             val topRowSearch = search?.takeIf { searchInTopRow }
             // Held above the cross-fade: the list leaves composition while search is open, and coming back must land
             // where the person was, not at the top (PR #7 review, minor 10).
@@ -140,26 +147,27 @@ fun PeopleContent(
                 label = "people-search",
             ) { inSearch ->
                 if (inSearch && search != null) {
+                    var topRow by remember { mutableIntStateOf(0) }
                     Column(Modifier.fillMaxSize()) {
-                        topRowSearch?.let { TopRowSearch(it, Modifier.padding(AppSearchBarDefaults.OuterPadding)) }
+                        topRowSearch?.let {
+                            TopRowSearch(it, Modifier.onSizeChanged { size -> topRow = size.height }.padding(AppSearchBarDefaults.OuterPadding))
+                        }
                         SearchList(
                             component = search,
-                            contentPadding = PaddingValues(
-                                top = if (topRowSearch != null) 0.dp else AppTokens.Spacing.space100,
-                                bottom = bottom,
-                            ),
+                            contentPadding = PaddingValues(bottom = systemBottom),
+                            above = if (topRowSearch != null) 0.dp else AppTokens.Spacing.space100,
+                            below = below,
+                            aboveList = with(LocalDensity.current) { topRow.toDp() },
                             modifier = Modifier.weight(1f),
                         )
                     }
                 } else {
-                    PeopleList(model, selected, component, topRowSearch, listState, PaddingValues(bottom = bottom))
+                    PeopleList(model, selected, component, topRowSearch, listState, systemBottom, below)
                 }
             }
         }
     }
 }
-
-private const val EmptyHeightFraction = 0.7f
 
 /** The People list: the QR buttons, then the sections or "No people yet". */
 @Composable
@@ -169,32 +177,23 @@ private fun PeopleList(
     component: PeopleComponent,
     topRowSearch: SearchComponent?,
     listState: LazyListState,
-    contentPadding: PaddingValues,
+    systemBottom: Dp,
+    below: Dp,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         state = listState,
-        contentPadding = contentPadding,
+        contentPadding = PaddingValues(bottom = systemBottom + below),
     ) {
-        // The rail has no floating bar: the search circle sits alone at the right of the top row.
-        topRowSearch?.let { search ->
-            item(key = "search", contentType = "search") {
-                TopRowSearch(search, Modifier.padding(AppSearchBarDefaults.OuterPadding))
-            }
-        }
-        if (model.canShowMyQrCode || model.canScanQrCode) {
-            item(key = "qr", contentType = "qr") {
-                QrButtons(
-                    onMyQrCode = if (model.canShowMyQrCode) component::onMyQrCodeClicked else null,
-                    onScan = if (model.canScanQrCode) component::onScanQrCodeClicked else null,
-                )
-            }
-        }
         if (model.empty) {
             item(key = "empty", contentType = "empty") {
-                Box(
-                    Modifier.fillParentMaxWidth().fillParentMaxHeight(EmptyHeightFraction),
-                    contentAlignment = Alignment.Center,
+                EmptyPage(
+                    above = 0.dp,
+                    below = below,
+                    before = {
+                        topRowSearch?.let { TopRowSearch(it, Modifier.padding(AppSearchBarDefaults.OuterPadding)) }
+                        PeopleQrButtons(model, component)
+                    },
                 ) {
                     EmptyState(
                         title = stringResource(Res.string.people_empty_title),
@@ -203,10 +202,31 @@ private fun PeopleList(
                     )
                 }
             }
-        } else {
-            peopleSections(model, selected, component)
+            return@LazyColumn
         }
+        // The rail has no floating bar: the search circle sits alone at the right of the top row.
+        topRowSearch?.let { search ->
+            item(key = "search", contentType = "search") {
+                TopRowSearch(search, Modifier.padding(AppSearchBarDefaults.OuterPadding))
+            }
+        }
+        if (model.canShowMyQrCode || model.canScanQrCode) {
+            item(key = "qr", contentType = "qr") {
+                PeopleQrButtons(model, component)
+            }
+        }
+        peopleSections(model, selected, component)
     }
+}
+
+/** Only what the domain can do; nothing until then. */
+@Composable
+private fun PeopleQrButtons(model: PeopleComponent.Model, component: PeopleComponent) {
+    if (!model.canShowMyQrCode && !model.canScanQrCode) return
+    QrButtons(
+        onMyQrCode = if (model.canShowMyQrCode) component::onMyQrCodeClicked else null,
+        onScan = if (model.canScanQrCode) component::onScanQrCodeClicked else null,
+    )
 }
 
 private fun LazyListScope.peopleSections(

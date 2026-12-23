@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
@@ -77,6 +78,7 @@ import com.yet1other.bit.resources.tab_search_people
 import com.yet1other.bit.ui.common.AvatarBadge
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.CompactSearchField
+import com.yet1other.bit.ui.common.EmptyPage
 import com.yet1other.bit.ui.common.EmptyState
 import com.yet1other.bit.ui.common.IdentityAvatar
 import com.yet1other.bit.ui.common.SavedAvatar
@@ -122,12 +124,18 @@ internal fun searchPlaceholder(origin: SearchComponent.Origin): String = stringR
  * (up to five, removable), then the whole list ("All chats" or "Everyone"). Typing: the results grouped under
  * Chats or People with the match marked. No results: what was searched and where search looks. The result count
  * is announced politely once typing stops. A back gesture fades the list to 70 %.
+ *
+ * [contentPadding]: the system bars; [above] and [below]: the app's own bars inside them, which the list scrolls under;
+ * [aboveList]: a top row outside this list.
  */
 @Composable
 internal fun SearchList(
     component: SearchComponent,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    above: Dp = 0.dp,
+    below: Dp = 0.dp,
+    aboveList: Dp = 0.dp,
 ) {
     val model by component.model.subscribeAsState()
     val backProgress by component.rememberBackProgress()
@@ -136,9 +144,12 @@ internal fun SearchList(
         LazyColumn(
             state = rememberLazyListState(),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding,
+            contentPadding = PaddingValues(
+                top = contentPadding.calculateTopPadding() + above,
+                bottom = contentPadding.calculateBottomPadding() + below,
+            ),
         ) {
-            searchItems(model, component, origin)
+            searchItems(model, component, origin, above = above + aboveList, below = below)
         }
         ResultCount(model)
     }
@@ -150,6 +161,8 @@ private fun LazyListScope.searchItems(
     model: SearchComponent.Model,
     component: SearchComponent,
     origin: SearchComponent.Origin,
+    above: Dp,
+    below: Dp,
 ) {
     val results = model.results
     when {
@@ -185,7 +198,9 @@ private fun LazyListScope.searchItems(
             }
         }
         results == null -> Unit
-        results.count == 0 -> item(key = "none", contentType = "none") { NoResults(results.query) }
+        results.count == 0 -> item(key = "none", contentType = "none") {
+            EmptyPage(above, below) { NoResults(results.query) }
+        }
         else -> {
             val hits = results.chats + results.people
             item(key = "group-header", contentType = "header") {
@@ -305,15 +320,12 @@ private fun String.marked(range: IntRange?, style: SpanStyle): AnnotatedString =
 /** Says what was searched and where search looks, so nobody takes it for a fault or a lost message. */
 @Composable
 private fun NoResults(query: String) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        EmptyState(
-            title = stringResource(Res.string.search_no_results, query),
-            icon = painterResource(Res.drawable.ic_search),
-            body = stringResource(Res.string.search_no_results_hint),
-            iconShape = null,
-            modifier = Modifier.padding(top = 48.dp),
-        )
-    }
+    EmptyState(
+        title = stringResource(Res.string.search_no_results, query),
+        icon = painterResource(Res.drawable.ic_search),
+        body = stringResource(Res.string.search_no_results_hint),
+        iconShape = null,
+    )
 }
 
 /** Announced politely once typing stops: "5 results", or the no-results line. Not drawn. */
