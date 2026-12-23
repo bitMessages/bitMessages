@@ -6,6 +6,7 @@ import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.SpeechFormat
 import com.yet1other.bit.domain.audio.VoiceFormat
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -61,10 +62,26 @@ class VoiceNotesTest {
     }
 
     @Test
-    fun aDraftMoreThanASecondPastSixtySecondsIsNotEncoded() = runTest {
-        val notes = VoiceNotes(codec, dispatcher = StandardTestDispatcher(testScheduler))
+    fun aDraftOfSixtyOneAndAHalfSecondsIsCutToSixtySeconds() = runTest {
+        assertCutToSixtySeconds(16_000 * 615 / 10)
+    }
 
-        assertNull(notes.encode(write("long.wav", Wav.of(ShortArray(16_000 * 62), 16_000))))
+    @Test
+    fun aDraftOfSixtyFiveSecondsIsCutToSixtySecondsNotRefused() = runTest {
+        assertCutToSixtySeconds(16_000 * 65)
+    }
+
+    private suspend fun TestScope.assertCutToSixtySeconds(samples: Int) {
+        val notes = VoiceNotes(codec, dispatcher = StandardTestDispatcher(testScheduler))
+        // The first minute is 1, what comes after it 2: only 1 may reach the note.
+        val draft = ShortArray(samples) { if (it < 16_000 * 60) 1 else 2 }
+
+        val note = assertNotNull(notes.encode(write("long-$samples.wav", Wav.of(draft, 16_000))))
+
+        assertEquals(VoiceFormat.MAX_MS, note.durationMs)
+        val frames = assertNotNull(VoiceNotes.frames(note.content))
+        assertEquals((VoiceFormat.MAX_MS / SpeechFormat.FRAME_MS).toInt(), frames.size)
+        assertTrue(frames.all { it[0].toInt() == 1 }, "nothing past the minute")
     }
 
     @Test

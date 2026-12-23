@@ -31,14 +31,13 @@ class VoiceNotes(
 ) {
 
     /**
-     * The note in the draft at [path]; null when it is not a 16 kHz WAV, is empty, is too long or does not encode. A
-     * recording stops at [VoiceFormat.MAX_MS] a little late, so a draft up to [SLACK_MS] past it is cut to
-     * [VoiceFormat.MAX_MS]: a note that reached the limit is sent, not lost.
+     * The note in the draft at [path]; null when it is not a 16 kHz WAV, is empty or does not encode. A draft longer
+     * than [VoiceFormat.MAX_MS] (a recording stops at the limit a little late, or later when the phone was busy) is cut
+     * to [VoiceFormat.MAX_MS]: a note that reached the limit is sent, never lost for its length.
      */
     suspend fun encode(path: String): EncodedVoice? = withContext(dispatcher) {
         val whole = runCatching { read(path) }.getOrNull()?.let(Wav::read) ?: return@withContext null
         if (whole.sampleRate != SpeechFormat.SAMPLE_RATE || whole.samples.isEmpty()) return@withContext null
-        if (whole.durationMs > VoiceFormat.MAX_MS + SLACK_MS) return@withContext null
         val pcm = whole.cutTo(VoiceFormat.MAX_MS)
         val frames = codec.encode(pcm.samples) ?: return@withContext null
         if (frames.isEmpty() || frames.any { it.isEmpty() || it.size > MAX_FRAME_BYTES }) return@withContext null
@@ -81,7 +80,6 @@ class VoiceNotes(
         /** The bars of the bubble, as the MEDIA_MESSAGE carries them (1..64, each 0..255). */
         const val MAX_BARS = 64
         private const val MAX_FRAME_BYTES = 255
-        private const val SLACK_MS = 1_000L
 
         /**
          * Frames a note may have past its duration. Apple's Opus encoder gives one packet more than the 20 ms frames it
