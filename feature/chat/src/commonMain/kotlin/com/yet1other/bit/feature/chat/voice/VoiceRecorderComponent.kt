@@ -21,8 +21,9 @@ interface VoiceRecorderComponent {
     fun onReleased()
 
     /**
-     * The system took the touch away before the finger was up (a system gesture, a call, another view taking the
-     * touch): nothing is sent; a recording that was not locked is thrown away.
+     * The hold ended without the finger being lifted: the system took the touch away (a system gesture, a call,
+     * another view taking the touch) or the gesture ended some other way (the bottom area left the screen). Nothing is
+     * sent; a recording that was not locked is stopped and thrown away.
      */
     fun onHoldCancelled()
 
