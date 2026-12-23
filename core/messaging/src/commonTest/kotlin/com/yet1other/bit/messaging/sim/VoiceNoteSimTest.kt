@@ -290,12 +290,12 @@ class VoiceNoteSimTest {
     /** Voice-note expiry checks to fail, as a full or busy database does. */
     private class ExpiryFailures(var left: Int = 0) {
         fun wrap(dao: MessageDao): MessageDao = object : MessageDao by dao {
-            override suspend fun expireOwnMedia(nowMs: Long): List<ByteArray> {
+            override suspend fun expireOwn(nowMs: Long): List<ByteArray> {
                 if (left > 0) {
                     left--
                     error("disk I/O error")
                 }
-                return dao.expireOwnMedia(nowMs)
+                return dao.expireOwn(nowMs)
             }
         }
     }

@@ -37,6 +37,13 @@ Older notes on schemas 6 to 8 are in `app.md`.
   cleared, and Send again sends that id: it named a Live message when it was written.
 - 2026-12-23 (ADR-007): On iOS `openNativeDatabase` marks the folder `Application Support/databases` as excluded from backups before it opens the driver,
   every time. Keep new storage files in that folder, or mark their own folder. A wipe removes files, never this folder.
+- 2026-12-23 (R3): `outbox.expires_at` is applied to texts and voice notes (`MessageDao.expireOwn`), not to events. FAILED leaves only through `sendAgain`, which
+  opens the EXPIRED entries again, so an ack that comes after the expiry must not make them DONE. A voice note's payloads are made again from `media_message` and
+  `media_part`. Whoever closes or opens entries of stored messages tells delivery inside `DefaultMessaging.outboxLock`.
+- 2026-12-23 (R3): Send again on a failed voice note reopens all its entries, also the acked ones: the receiver may have dropped the parts since. A broken note is
+  opened only by its first message (`insertIncomingMedia`), never by a part: a part cannot say which try it is from, and one of the old try would complete the
+  sender's acks. A part that is not stored is not acked (`PartResult.acked`; a deleted note is the exception), and breaking a note drops the acks still owed for it.
+  Opening it writes `received_at` (the 72 h count from it), not `sort_key` or `unread`.
 
 ## Pitfalls
 - 2026-12-22: Only the newest schema works with today's DAOs. An older migration's test that reads through a DAO first migrates to `schema.version`.

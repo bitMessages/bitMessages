@@ -1,0 +1,117 @@
+package com.yet1other.bit.data.outbox
+
+import app.cash.turbine.test
+import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.common.bytes.toHex
+import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.di.DatabaseDaos
+import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.message.MessageStatus
+import com.yet1other.bit.database.message.NewMedia
+import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.message.NewPart
+import com.yet1other.bit.data.peer.toDomain
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.outbox.OutboxContent
+import com.yet1other.bit.domain.outbox.OutboxItem
+import com.yet1other.bit.domain.outbox.SendAgainResult
+import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.Messaging
+import com.yet1other.bit.messaging.OutboxControl
+import com.yet1other.bit.messaging.VoiceNote
+import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
+import com.yet1other.bit.transport.PeerId
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+/** Over a real database, on the JVM and on iOS. */
+class DefaultOutboxRepositoryTest {
+    private val peer = PeerId(7)
+    private val nearby = MutableStateFlow(emptySet<PeerId>())
+    private val asked = mutableListOf<Pair<Long, MessageId>>()
+    private var waits = true
+
+    private val messaging = object : Messaging {
+        override val nearby = this@DefaultOutboxRepositoryTest.nearby
+        override val typing = MutableStateFlow(emptySet<PeerId>())
+        override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?) = error("sendText")
+        override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?) = error("sendVoice")
+        override suspend fun setReactions(target: MessageId, emoji: List<String>) = error("setReactions")
+        override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean) = error("deleteMessages")
+        override suspend fun markChatRead(chatId: Long) = error("markChatRead")
+        override suspend fun setTyping(chatId: Long, typing: Boolean) = error("setTyping")
+        override suspend fun chatWith(peer: PeerId) = error("chatWith")
+    }
+    private val control = object : OutboxControl {
+        override suspend fun sendAgain(chatId: Long, id: MessageId): Boolean {
+            asked += chatId to id
+            return waits
+        }
+    }
+
+    private fun id(n: Int) = ByteArray(16) { n.toByte() }
+    private fun at(ms: Long) = Instant.fromEpochMilliseconds(ms)
+
+    @Test
+    fun theItemsFollowTheMessagesAndThePeer() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
+        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver), dispatchers)
+        val chat = daos.chats.ensurePrivateChat(peer.toBytes(), 1)
+        DefaultOutboxRepository(daos.messages, messaging, control, dispatchers).items.test {
+            assertEquals(emptyList(), awaitItem())
+
+            daos.messages.insertOutgoing(NewOutgoing(id(1), chat, peer.toBytes(), "hi", 10, 1_000, MessageStatus.QUEUED))
+            val text = OutboxItem(
+                MessageKey(id(1).toHex()), ChatId(chat), peer.toDomain(), nearby = false, OutboxContent.Text("hi"), DeliveryStatus.Queued, at(10), at(1_000),
+            )
+            assertEquals(listOf(text), awaitItem())
+            nearby.value = setOf(peer)
+            assertEquals(listOf(text.copy(nearby = true)), awaitItem())
+
+            daos.messages.insertOutgoingMedia(
+                NewOutgoing(id(2), chat, peer.toBytes(), "", 20, 2_000, MessageStatus.SENDING),
+                NewMedia("audio/opus", 1, 1, ByteArray(32), codec = 2, durationMs = 3_000, waveform = byteArrayOf(1)),
+                listOf(NewPart(0, id(3), byteArrayOf(1))),
+                encodeMessage = { byteArrayOf(1) },
+                encodePart = { byteArrayOf(1) },
+            )
+            val voice = text.copy(
+                key = MessageKey(id(2).toHex()), nearby = true, content = OutboxContent.Voice(3.seconds), status = DeliveryStatus.Sending, sentAt = at(20), expiresAt = at(2_000),
+            )
+            assertEquals(listOf(text.copy(nearby = true), voice), awaitItem())
+
+            daos.messages.markDelivered(id(3), 30) // the part: nothing shown changes
+            daos.chats.setMuted(listOf(chat), true)
+            testScheduler.advanceUntilIdle()
+            expectNoEvents()
+
+            daos.messages.expireOwn(1_000)
+            assertEquals(listOf(DeliveryStatus.Failed, DeliveryStatus.Sending), awaitItem().map { it.status })
+            daos.messages.markDelivered(id(2), 40)
+            assertEquals(listOf("Text(***)"), awaitItem().map { it.content.toString() })
+        }
+    }
+
+    @Test
+    fun sendAgainSaysWhatMessagingSaid() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
+        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver), dispatchers)
+        val repository = DefaultOutboxRepository(daos.messages, messaging, control, dispatchers)
+
+        assertEquals(SendAgainResult.Queued, repository.sendAgain(ChatId(4), MessageKey(id(1).toHex())))
+        waits = false
+        assertEquals(SendAgainResult.NotInOutbox, repository.sendAgain(ChatId(4), MessageKey(id(1).toHex())))
+        assertEquals(SendAgainResult.NotInOutbox, repository.sendAgain(ChatId(4), MessageKey("no id")))
+        assertEquals(List(2) { 4L to MessageId.of(id(1)) }, asked)
+    }
+}

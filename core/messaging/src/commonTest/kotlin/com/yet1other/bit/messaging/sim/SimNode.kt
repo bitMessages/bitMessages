@@ -271,10 +271,20 @@ class SimNode(
         return result.id
     }
 
+    suspend fun sendAgain(chat: Long, id: MessageId): Boolean = runtime.sendAgain(chat, id)
+
     /** The voice note's state here (RECEIVING, COMPLETE, BROKEN), and its content once whole. */
     suspend fun mediaState(id: MessageId): String? = daos.messages.media(id.toBytes())?.state
 
     suspend fun mediaContent(id: MessageId): ByteArray? = daos.messages.mediaContent(id.toBytes())
+
+    /** What the app does when the chat is on screen. */
+    suspend fun look(chat: Long) {
+        daos.chats.clearUnread(chat)
+        runtime.markChatRead(chat)
+    }
+
+    suspend fun unread(chat: Long): Long = database.chatQueries.unreadOfPrivateChat(chat).awaitAsOne()
 
     /** The parts of the voice note stored here. */
     suspend fun mediaParts(id: MessageId): Long = database.mediaQueries.partCount(id.toBytes()).awaitAsOne()

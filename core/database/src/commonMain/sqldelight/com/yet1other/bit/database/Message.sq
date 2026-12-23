@@ -47,6 +47,10 @@ SELECT (SELECT count(*) FROM private_message WHERE message_id = :id)
 receivedAtOf:
 SELECT received_at FROM private_message WHERE message_id = :messageId AND sender = :sender;
 
+-- The first message of a peer's voice note came again: its 72 h start anew. The place in the chat (sort_key) stays.
+setReceivedAt:
+UPDATE private_message SET received_at = :at WHERE message_id = :messageId AND sender = :sender;
+
 nextOwnSeq:
 SELECT CAST(COALESCE(MAX(sender_seq), 0) + 1 AS INTEGER) FROM private_message WHERE sender IS NULL;
 
@@ -84,10 +88,18 @@ UNION ALL
 SELECT message_id, chat_id, 1 AS mine, body, 'SAVED' AS status, sort_key, 0 AS sender_seq FROM saved_message
 ORDER BY sort_key, sender_seq, message_id;
 
+-- A text still to send. A voice note goes as its stored payload (eventToSend), never as this, also when that is gone: the peer
+-- would keep an empty text under the note's id.
 outgoingForSend:
 SELECT m.message_id, m.body, m.sender_seq, m.sent_at, m.reply_to, c.peer_id
+FROM private_message m JOIN chat c ON c.chat_id = m.chat_id JOIN outbox o ON o.message_id = m.message_id
+WHERE m.message_id = ? AND m.sender IS NULL AND o.kind = 'PRIVATE_TEXT' AND o.state IN ('PENDING', 'IN_FLIGHT');
+
+-- An own message of this private chat, for Send again.
+ownMessage:
+SELECT m.status, m.sender_seq, m.sent_at, m.reply_to, c.peer_id
 FROM private_message m JOIN chat c ON c.chat_id = m.chat_id
-WHERE m.message_id = ? AND m.sender IS NULL;
+WHERE m.message_id = ? AND m.chat_id = ? AND m.sender IS NULL AND c.peer_id IS NOT NULL;
 
 setStatus:
 UPDATE private_message SET status = ? WHERE message_id = ? AND sender IS NULL AND status NOT IN ('DELIVERED', 'READ', 'FAILED');
@@ -104,9 +116,12 @@ UPDATE private_message SET status = CASE
        delivered_at = CASE status WHEN 'FAILED' THEN delivered_at ELSE coalesce(delivered_at, ?) END
 WHERE message_id = ? AND sender IS NULL;
 
--- Not delivered within its Outbox period: final.
+-- Not delivered within its Outbox period. Only queuedAgain leaves it.
 setFailed:
 UPDATE private_message SET status = 'FAILED' WHERE message_id = ? AND sender IS NULL AND status NOT IN ('DELIVERED', 'READ');
+
+queuedAgain:
+UPDATE private_message SET status = :status WHERE message_id = :message_id AND sender IS NULL AND status = 'FAILED';
 
 -- An own message named by a peer's read mark, if it is in that peer's private chat.
 ownMessageForRead:

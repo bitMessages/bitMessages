@@ -22,6 +22,7 @@ import com.yet1other.bit.database.message.OwnReactions
 import com.yet1other.bit.database.message.OwnReactionsResult
 import com.yet1other.bit.domain.audio.VoiceCodec
 import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.outbox.OutboxTimeLimit
 import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshRouterFactory
@@ -33,6 +34,7 @@ import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
+import com.yet1other.bit.messaging.OutboxControl
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.SendTextResult
@@ -147,7 +149,7 @@ class DefaultMessaging(
     private val directories: (MeshRouter, CoroutineScope) -> PeerDirectory = { mesh, owner ->
         LinkPeerDirectory(mesh.neighborLinks, owner)
     },
-) : Messaging, MeshRuntime, DeliveryProgress {
+) : Messaging, OutboxControl, MeshRuntime, DeliveryProgress {
 
     private class Stack(
         val self: PeerId,
@@ -186,6 +188,12 @@ class DefaultMessaging(
     /** The last TYPING sent to each peer: whether it was a start, and when (monotonic ms). */
     private val typingSent = HashMap<PeerId, Pair<Boolean, Long>>()
     private val typingLock = Mutex()
+
+    /**
+     * Around a transaction that closes or opens Outbox entries of messages already stored, and its event to delivery: the time limit,
+     * Send again and a delete. Else delivery could hear of them in the other order and drop an entry that waits again.
+     */
+    private val outboxLock = Mutex()
 
     /** The local PeerId once the runtime runs (debug tools only). */
     val self: PeerId? get() = stack?.self
@@ -310,8 +318,8 @@ class DefaultMessaging(
         val writer = PeerWriter(CoroutineScope(scope.coroutineContext + ownerDispatcher()), peers, clock, wall)
         stack = Stack(self, links, mesh, session, delivery, inbox, announces, writer)
         messages.purgeDeleted(beforeMs = wall.nowEpochMs() - DELETED_KEPT_MS)
-        // Before the Outbox is read, so a note that expired while the app was closed is not sent again.
-        expireVoiceNotes(delivery, voiceClock)
+        // Before the Outbox is read, so a message that expired while the app was closed is not sent again.
+        expireOutbox(delivery, voiceClock)
 
         val open = messages.openOutbox().map { row ->
             RestoredEntry(
@@ -402,29 +410,31 @@ class DefaultMessaging(
         scope.launch {
             while (true) {
                 delay(VoiceParts.EXPIRY_CHECK_MS)
-                expireVoiceNotes(delivery, voiceClock)
+                expireOutbox(delivery, voiceClock)
             }
         }
         links.start()
     }
 
     /**
-     * Closes the voice notes past their period (draft ADR-040 amendment 1): own ones not delivered (delivery drops their
-     * open entries), and peers' ones still missing parts, by [VoiceClock], so a clock set ahead fails none. A check the
+     * Closes this phone's texts and voice notes past [OutboxTimeLimit] that are not delivered (delivery drops their open entries),
+     * and peers' notes still missing parts (draft ADR-040 amendment 1), by [VoiceClock], so a clock set ahead fails none. A check the
      * database fails (full, busy) is logged and the next one tries again: it neither stops the runtime at its start
      * nor ends the checks.
      */
-    private suspend fun expireVoiceNotes(delivery: DeliveryEngine, voiceClock: VoiceClock) {
+    private suspend fun expireOutbox(delivery: DeliveryEngine, voiceClock: VoiceClock) {
         try {
             val now = voiceClock.nowMs()
-            val closed = messages.expireOwnMedia(now)
-            if (closed.isNotEmpty()) delivery.offer(DeliveryEvent.Cancelled(closed.map(MessageId::of)))
+            outboxLock.withLock {
+                val closed = messages.expireOwn(now)
+                if (closed.isNotEmpty()) delivery.offer(DeliveryEvent.Cancelled(closed.map(MessageId::of)))
+            }
             val broken = messages.expirePeerMedia(receivedUpToMs = now - VoiceParts.PERIOD_MS)
             if (broken > 0) Log.i(TAG, "$broken incomplete voice notes past their wait")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "voice-note expiry check failed (${e::class.simpleName}); next in ${VoiceParts.EXPIRY_CHECK_MS / 60_000} min")
+            Log.w(TAG, "expiry check failed (${e::class.simpleName}); next in ${VoiceParts.EXPIRY_CHECK_MS / 60_000} min")
         }
     }
 
@@ -443,7 +453,7 @@ class DefaultMessaging(
                 recipient = peerBytes,
                 body = body,
                 nowMs = now,
-                expiresAtMs = now + OUTBOX_PERIOD_MS,
+                expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds,
                 status = if (path) MessageStatus.SENDING else MessageStatus.QUEUED,
                 replyTo = replyTo?.toBytes(),
             ),
@@ -474,7 +484,7 @@ class DefaultMessaging(
                 recipient = peerBytes,
                 body = "",
                 nowMs = now,
-                expiresAtMs = now + VoiceParts.PERIOD_MS,
+                expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds,
                 status = if (path) MessageStatus.SENDING else MessageStatus.QUEUED,
                 replyTo = replyTo?.toBytes(),
             ),
@@ -493,7 +503,7 @@ class DefaultMessaging(
                     InnerPayload.MediaMessage(id, seq, now, InnerPayload.VOICE_MIME, note.frames.size, parts.size, sha256, voice, replyTo),
                 )
             },
-            encodePart = { part -> InnerPayload.encode(InnerPayload.MediaPart(MessageId.of(part.partId), id, part.index, part.data)) },
+            encodePart = { encodePart(id, it) },
         )
         known.sentTo(peer)
         running?.delivery?.let { delivery ->
@@ -504,13 +514,41 @@ class DefaultMessaging(
         return SendVoiceResult.Committed(id)
     }
 
+    private fun encodePart(message: MessageId, part: NewPart): ByteArray =
+        InnerPayload.encode(InnerPayload.MediaPart(MessageId.of(part.partId), message, part.index, part.data))
+
+    override suspend fun sendAgain(chatId: Long, id: MessageId): Boolean = outboxLock.withLock {
+        val running = stack
+        val again = messages.sendAgain(
+            chatId,
+            id.toBytes(),
+            expiresAtMs = wall.nowEpochMs() + OutboxTimeLimit.inWholeMilliseconds,
+            status = { if (running != null && PeerId.of(it) in reachable.value) MessageStatus.SENDING else MessageStatus.QUEUED },
+            // As sendVoice made them.
+            encodeMessage = { message, media ->
+                val voice = media.codec?.let { codec ->
+                    InnerPayload.Voice(codec.toInt(), media.duration_ms ?: 0, (media.waveform ?: ByteArray(0)).map { it.toInt() and 0xFF })
+                }
+                InnerPayload.encode(
+                    InnerPayload.MediaMessage(
+                        id, message.sender_seq, message.sent_at, media.mime, media.size.toInt(), media.parts.toInt(), media.sha256, voice,
+                        message.reply_to?.let(MessageId::of),
+                    ),
+                )
+            },
+            encodePart = { encodePart(id, it) },
+        ) ?: return false
+        running?.delivery?.offer(DeliveryEvent.SendNow(again.entries.map(MessageId::of), PeerId.of(again.recipient)))
+        true
+    }
+
     override suspend fun setReactions(target: MessageId, emoji: List<String>): SetReactionsResult {
         val valid = runCatching { InnerPayload.Reactions(target, target, 0, emoji) }.isSuccess
         if (!valid) return SetReactionsResult.Invalid
         val eventId = MessageId.of(random.next(MessageId.SIZE))
         val now = wall.nowEpochMs()
         val result = messages.setOwnReactions(
-            OwnReactions(eventId.toBytes(), target.toBytes(), emoji, now, expiresAtMs = now + OUTBOX_PERIOD_MS),
+            OwnReactions(eventId.toBytes(), target.toBytes(), emoji, now, expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds),
             nextVersion = { last -> maxOf(now, (last ?: 0) + 1) },
         ) { version -> InnerPayload.encode(InnerPayload.Reactions(eventId, target, version, emoji)) }
         return when (result) {
@@ -525,17 +563,17 @@ class DefaultMessaging(
         }
     }
 
-    override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean): DeleteMessagesResult {
+    override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean): DeleteMessagesResult = outboxLock.withLock {
         val now = wall.nowEpochMs()
         val targets = ids.distinct().map(MessageId::toBytes)
         val result = if (forEveryone) {
             messages.deleteForEveryone(
-                OwnDelete(targets, now, expiresAtMs = now + OUTBOX_PERIOD_MS) { random.next(MessageId.SIZE) },
+                OwnDelete(targets, now, expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds) { random.next(MessageId.SIZE) },
             ) { event, chunk -> InnerPayload.encode(InnerPayload.Delete(MessageId.of(event), chunk.map(MessageId::of))) }
         } else {
             messages.deleteOnThisPhone(targets, now)
         }
-        return when (result) {
+        when (result) {
             is DeleteResult.Committed -> {
                 val delivery = stack?.delivery
                 if (result.cancelled.isNotEmpty()) delivery?.offer(DeliveryEvent.Cancelled(result.cancelled.map(MessageId::of)))
@@ -590,10 +628,7 @@ class DefaultMessaging(
         /** How long the peer shows a start without a renewal (the Inbox's typing timeout). */
         const val PEER_TYPING_TIMEOUT_MS = 15_000L
 
-        /** ADR-025 default (72 h). Enforced for voice notes only ([VoiceParts.PERIOD_MS]); for the rest with M4. */
-        const val OUTBOX_PERIOD_MS = 72 * 60 * 60_000L
-
         /** A deleted message is remembered for the Outbox period and a day more: no resend of it outlives that. */
-        const val DELETED_KEPT_MS = OUTBOX_PERIOD_MS + 24 * 60 * 60_000L
+        val DELETED_KEPT_MS = OutboxTimeLimit.inWholeMilliseconds + 24 * 60 * 60_000L
     }
 }
