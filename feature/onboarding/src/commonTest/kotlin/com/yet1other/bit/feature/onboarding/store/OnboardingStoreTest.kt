@@ -60,9 +60,9 @@ class OnboardingStoreTest {
         override val state = MutableStateFlow<IdentityState>(IdentityState.NeedsOnboarding)
         override suspend fun prepare(): IdentityKeysView {
             prepared++
-            return IdentityKeysView("3F2A 9C1E", colorIndex = 5, qrText = "qr")
+            return IdentityKeysView("3F2A 9C1E", colorIndex = 5, qrText = "qr", Avatar.Shape(0, 0))
         }
-        override suspend fun finish(nickname: String) = finished.add(nickname)
+        override suspend fun finish(nickname: String, avatar: Avatar?) = finished.add(nickname)
         override suspend fun rename(nickname: String) = true
         override suspend fun setAvatar(avatar: Avatar) = true
     }

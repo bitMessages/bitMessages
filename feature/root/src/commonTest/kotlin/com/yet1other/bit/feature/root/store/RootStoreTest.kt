@@ -61,7 +61,7 @@ class RootStoreTest {
     private val wipe = FakeWipe()
 
     private val ready =
-        IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr"), Avatar.Shape(0, 0)))
+        IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
 
     private lateinit var collecting: CoroutineScope
 
@@ -216,7 +216,7 @@ class RootStoreTest {
     private class FakeIdentity : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(IdentityState.Loading)
         override suspend fun prepare(): IdentityKeysView? = null
-        override suspend fun finish(nickname: String) = true
+        override suspend fun finish(nickname: String, avatar: Avatar?) = true
         override suspend fun rename(nickname: String) = true
         override suspend fun setAvatar(avatar: Avatar) = true
     }
