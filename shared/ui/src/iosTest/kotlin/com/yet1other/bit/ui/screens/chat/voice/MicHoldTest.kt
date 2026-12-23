@@ -80,16 +80,47 @@ class MicHoldTest {
         assertEquals(listOf("sent"), chat.outputs)
     }
 
+    /** The rest of the touch does nothing: no send, no lock, no hint; the mic is back while the finger is still down. */
     @Test
-    fun slidingLeftArmsTheCancelAndLiftingCancels() = runComposeUiTest {
+    fun slidingLeftCancelsAtOnceAndTheNextHoldRecords() = runComposeUiTest {
         show()
 
         press()
         slide(-150f, 0f)
-        lift()
-
-        assertEquals(listOf("press", "armed true", "released"), chat.calls)
+        assertEquals(listOf("press", "hold cancelled"), chat.calls)
         assertEquals(listOf("cancelled"), chat.outputs)
+        mic()
+
+        slide(150f, 0f)
+        slide(0f, -100f)
+        slide(0f, 100f)
+        lift()
+        assertEquals(listOf("press", "hold cancelled"), chat.calls)
+        assertEquals(listOf("cancelled"), chat.outputs)
+        onNodeWithText(words(Res.string.chat_rec_hold_hint)).assertDoesNotExist()
+
+        press()
+        lift()
+        assertEquals(listOf("press", "hold cancelled", "press", "released"), chat.calls)
+        assertEquals(listOf("cancelled", "sent"), chat.outputs)
+    }
+
+    @Test
+    fun aSecondFingerOnTheMicRecordsNothingWhileTheFirstIsStillDown() = runComposeUiTest {
+        show()
+
+        press()
+        slide(-150f, 0f)
+        val at = mic()
+        onRoot().performTouchInput { down(1, at) }
+        waitForIdle()
+        onRoot().performTouchInput { up(1) }
+        lift()
+        assertEquals(listOf("press", "hold cancelled"), chat.calls)
+
+        press()
+        lift()
+        assertEquals(listOf("cancelled", "sent"), chat.outputs)
     }
 
     @Test
@@ -188,7 +219,6 @@ class MicHoldTest {
             when (state.value.phase) {
                 Phase.Holding -> onOutput("tap")
                 Phase.Recording -> onOutput("sent")
-                Phase.SlideToCancel -> onOutput("cancelled")
                 Phase.Locked, Phase.Review -> Unit
             }
         }
@@ -196,12 +226,6 @@ class MicHoldTest {
         override fun onHoldCancelled() {
             calls += "hold cancelled"
             if (state.value.phase != Phase.Locked && state.value.phase != Phase.Review) onOutput("cancelled")
-        }
-
-        override fun onCancelArmed(armed: Boolean) {
-            calls += "armed $armed"
-            if (armed && state.value.phase == Phase.Recording) phase(Phase.SlideToCancel)
-            if (!armed && state.value.phase == Phase.SlideToCancel) phase(Phase.Recording)
         }
 
         override fun onLocked() {

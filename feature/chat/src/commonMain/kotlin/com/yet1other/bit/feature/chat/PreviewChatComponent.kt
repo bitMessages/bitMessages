@@ -113,7 +113,7 @@ class PreviewChatComponent(
     enum class Overlay {
         MessageMenu, ReactionMenu, ChatMenu, MessageInfo, EmojiPicker, EmojiSearch, ReactionsSheet,
         AttachFull, AttachPartial, AttachNone, AttachBluetooth, AttachOriginal, Forward, ForwardPhoto,
-        DeleteOne, DeleteMany, RecorderHold, RecorderRecording, RecorderSlideCancel, RecorderLocked, RecorderReview,
+        DeleteOne, DeleteMany, RecorderHold, RecorderRecording, RecorderLocked, RecorderReview,
         EmojiPanel,
 
         /** The Live area: the menu of the first author. */
@@ -185,7 +185,6 @@ class PreviewChatComponent(
             Overlay.DeleteMany -> openDelete(listOf(BATTERY, MessageKey("5")))
             Overlay.RecorderHold -> openRecorder(VoiceRecorderComponent.Phase.Holding)
             Overlay.RecorderRecording -> openRecorder(VoiceRecorderComponent.Phase.Recording)
-            Overlay.RecorderSlideCancel -> openRecorder(VoiceRecorderComponent.Phase.SlideToCancel)
             Overlay.RecorderLocked -> openRecorder(VoiceRecorderComponent.Phase.Locked)
             Overlay.RecorderReview -> openRecorder(VoiceRecorderComponent.Phase.Review)
             Overlay.EmojiPanel -> onEmojiPanelClicked()

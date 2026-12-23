@@ -75,10 +75,7 @@ internal class DefaultVoiceRecorderComponent(
      */
     private var endedBeforeStart = false
 
-    /** The finger is past the cancel line, also while Holding: a lift then cancels and is no tap. */
-    private var armed = false
-
-    /** The finger that ended the hold before the start was lifted, not cancelled or slid away: a tap. */
+    /** The finger that ended the hold before the start was lifted, not slid away or cancelled: a tap. */
     private var tapped = false
 
     /** [begin] still waits for the microphone's answer. */
@@ -109,14 +106,13 @@ internal class DefaultVoiceRecorderComponent(
     }
 
     override fun onReleased() {
-        if (holdingBeforeStart()) {
+        if (holdingBeforeStart() && !endedBeforeStart) {
             endedBeforeStart = true
-            tapped = !armed
+            tapped = true
         }
         if (recording == null || joining != null) return
         when (state.value.phase) {
-            Phase.Holding -> if (armed) discard() else finish(Output.TooShort)
-            Phase.SlideToCancel -> discard()
+            Phase.Holding -> finish(Output.TooShort)
             Phase.Recording -> send()
             Phase.Locked, Phase.Review -> Unit
         }
@@ -126,16 +122,9 @@ internal class DefaultVoiceRecorderComponent(
         if (holdingBeforeStart()) endedBeforeStart = true
         if (recording == null || joining != null) return
         when (state.value.phase) {
-            Phase.Holding, Phase.Recording, Phase.SlideToCancel -> discard()
+            Phase.Holding, Phase.Recording -> discard()
             Phase.Locked, Phase.Review -> Unit
         }
-    }
-
-    override fun onCancelArmed(armed: Boolean) {
-        this.armed = armed
-        val phase = state.value.phase
-        if (phase == Phase.Recording && armed) render(Phase.SlideToCancel)
-        if (phase == Phase.SlideToCancel && !armed) render(Phase.Recording)
     }
 
     override fun onLocked() {
@@ -182,7 +171,7 @@ internal class DefaultVoiceRecorderComponent(
                 stopPlayback()
                 finish(Output.Sent(elapsedOf(ticks), levels.toList(), parts.single()))
             }
-            Phase.Holding, Phase.Recording, Phase.SlideToCancel -> Unit
+            Phase.Holding, Phase.Recording -> Unit
         }
     }
 
