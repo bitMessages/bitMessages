@@ -36,6 +36,7 @@
 - 2026-12-22: A page that replaces another while that one still slides in is in place at once (AppChildPanels, key on replacements during a push). Decompose queues it behind the push, and a Back meanwhile left a blank screen.
 - 2026-12-22: MainActivity answers its intent only for a new start (isNewLaunchRequest, shared/logic androidMain) and in onNewIntent: not after a rotation or a process death, and not from Recents, where the task keeps the shortcut's intent.
 - 2026-12-22: The wipe marker's folder is synced after the marker is made and after it is deleted, best effort: a folder that cannot be opened never stops a wipe.
+- 2026-12-23: Anything used in key(...) above a page is part of where rememberSaveable finds the page's state. If it can change, save it too (AppChildPanels: Replacements.duringPush), or the page loses its scroll on a recreation.
 - 2026-12-22: Modifier.refuseCoveredTouches (ui/common/CoveredTouches) is filterTouchesWhenObscured for one element: put it before the gesture, and the gesture must respect consumption (awaitFirstDown() without requireUnconsumed = false). For C11's hold button and the wipe gesture on the title of Chats. Only FLAG_WINDOW_IS_OBSCURED counts; the system sets it when the finger goes down, so a window that comes later may show only at the next touch.
 - 2026-12-23: C11 also hides other apps' windows while it is composed (HideOtherWindows, Android 12+, HIDE_OVERLAY_WINDOWS in the app manifest; without the permission the system throws). Only C11: the rest of the app leaves bubbles and dimmers alone.
 
