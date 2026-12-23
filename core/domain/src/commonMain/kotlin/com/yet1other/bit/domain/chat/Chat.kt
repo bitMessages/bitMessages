@@ -65,14 +65,16 @@ sealed interface ChatKind {
     val capabilities: ChatCapabilities
         get() = when (this) {
             is Private -> ChatCapabilities(
-                hasProfile = true, showsAuthors = false, canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
+                hasProfile = true, showsAuthors = false, hasGreeting = true,
+                canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
                 canDeleteForEveryone = true, hasDeliveryInfo = true, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = true, canAttach = true, showsTyping = true,
                 canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
                 canPin = true, canMute = true, canArchive = true, canDelete = true, sendsVoice = true,
             )
             Saved -> ChatCapabilities(
-                hasProfile = false, showsAuthors = false, canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
+                hasProfile = false, showsAuthors = false, hasGreeting = false,
+                canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
                 canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = true, canAttach = true, showsTyping = false,
                 canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
@@ -80,7 +82,7 @@ sealed interface ChatKind {
             )
             // What ADR-046 does not name stays off here (ADR-044 §12). Reactions, selection, forward and search come with W5.
             Live -> ChatCapabilities(
-                hasProfile = false, showsAuthors = true, canReply = true, reactionsPerPerson = 0,
+                hasProfile = false, showsAuthors = true, hasGreeting = false, canReply = true, reactionsPerPerson = 0,
                 canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = LiveText.MAX_BYTES,
                 acceptsForwards = false, canAttach = false, showsTyping = false,
                 canSelect = false, canForward = false, canSearch = false, canDeleteMessages = false,
@@ -88,7 +90,7 @@ sealed interface ChatKind {
             )
             // Only its row on Chats is there; the group chat (C4) sets the rest when it comes.
             Group -> ChatCapabilities(
-                hasProfile = false, showsAuthors = false, canReply = false, reactionsPerPerson = 0,
+                hasProfile = false, showsAuthors = false, hasGreeting = false, canReply = false, reactionsPerPerson = 0,
                 canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = false, canAttach = false, showsTyping = false,
                 canSelect = false, canForward = false, canSearch = false, canDeleteMessages = false,
@@ -121,6 +123,11 @@ data class ChatCapabilities(
     val hasProfile: Boolean,
     /** Several people write here: the name and the code stand above a bubble, and a tap on them opens the author's menu. */
     val showsAuthors: Boolean,
+    /**
+     * While it is empty, the chat offers a wave that one tap sends as a message. Only where one person gets it: in the
+     * Live area a slip would go to everybody near, and a note greets nobody.
+     */
+    val hasGreeting: Boolean,
     val canReply: Boolean,
     /** How many emoji one person may put on a message; 0 = no reactions. */
     val reactionsPerPerson: Int,
