@@ -31,7 +31,7 @@
 
     <!-- Empty state -->
     <string name="live_empty_title">Сообщений пока нет</string>
-    <string name="live_empty_hint">Общий чат: его прочитает любой в этой зоне.</string>
+    <string name="live_empty_hint">Общий чат, без шифрования: его прочитает любой в этой зоне.</string>
 
     <!-- Composer -->
     <string name="live_composer_placeholder">Сообщение всем в этой зоне</string>
