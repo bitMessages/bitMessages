@@ -9,6 +9,7 @@ import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
 import com.yet1other.bit.vault.DefaultKeyVault
+import com.yet1other.bit.data.peer.PeerRetention
 import com.yet1other.bit.data.peer.toDomain
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
@@ -38,8 +39,6 @@ import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.chat.forwardText
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.LiveHistory
-import com.yet1other.bit.messaging.MessageId
-import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -54,6 +53,7 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -84,18 +84,6 @@ class LiveChatTest {
             delay(takes)
             return accepts.also { if (it) sent += message }
         }
-    }
-
-    /** Nothing of the Live area may reach private messaging: it would be a receipt, a typing sign or an Outbox entry. */
-    private class NoMessaging : Messaging {
-        override val nearby = MutableStateFlow(emptySet<PeerId>())
-        override val typing = MutableStateFlow(emptySet<PeerId>())
-        override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?) = error("sendText")
-        override suspend fun setReactions(target: MessageId, emoji: List<String>) = error("setReactions")
-        override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean) = error("deleteMessages")
-        override suspend fun markChatRead(chatId: Long) = error("markChatRead")
-        override suspend fun setTyping(chatId: Long, typing: Boolean) = error("setTyping")
-        override suspend fun chatWith(peer: PeerId) = error("chatWith")
     }
 
     private class Fixture(
@@ -137,7 +125,7 @@ class LiveChatTest {
         var nextId = 100
         val random = RandomBytes { size -> ByteArray(size) { nextId.toByte() }.also { nextId++ } }
         val wall = WallClock { now }
-        val area = DefaultLiveAreaRepository(daos.live, source, LiveRetention(daos.live, daos.settings), wall, random, dispatchers)
+        val area = DefaultLiveAreaRepository(daos.live, source, LiveRetention(daos.live, daos.settings), PeerRetention(daos.peers, NoMessaging(), daos.settings), wall, random, dispatchers)
         try {
             val stored = DefaultKeyVault(MemorySecretStore())
             val keysReadable = MutableStateFlow(true)
@@ -224,10 +212,10 @@ class LiveChatTest {
             assertEquals("Alex" to Avatar.Emoji(5, 1), met.nickname to met.avatar, "a row without an announce says nothing yet")
             assertEquals(at(7), met.lastSeen)
 
-            daos.peers.setAnnounced(AnnouncedPeer(alex.copyOf(8), "Sasha", 0x000C03, sequence = 1))
+            daos.peers.setAnnounced(AnnouncedPeer(alex.copyOf(32), "Sasha", 0x000C03, sequence = 1))
             assertEquals("Sasha" to Avatar.Shape(12, 3), awaitItem().single().author!!.let { it.nickname to it.avatar })
 
-            daos.peers.setAnnounced(AnnouncedPeer(alex.copyOf(8), "Sasha", null, sequence = 2))
+            daos.peers.setAnnounced(AnnouncedPeer(alex.copyOf(32), "Sasha", null, sequence = 2))
             assertNotEquals<Avatar>(Avatar.Emoji(5, 1), awaitItem().single().author!!.avatar, "no choice: not the old one of the message")
 
             daos.chats.ensurePrivateChat(ByteArray(8) { 9 }, nowMs = 8) // somebody else: nothing to show
@@ -595,6 +583,29 @@ class LiveChatTest {
 
         daos.chats.recordPeer(proven, nowMs = now + 1_000)
         assertEquals(row, chats.chats().first().single(), "the next session moves nothing")
+    }
+
+    /** ADR-055 §7.6, by the sweep that runs in the app. */
+    @Test
+    fun aStrangerGoesAfterThirtyDaysAndAnOpenedChatStays() = live {
+        suspend fun met(n: Int) = ByteArray(32) { n.toByte() }.let { ChatId(daos.chats.recordPeer(ProvenPeer(it.copyOf(8), it, ByteArray(32), ByteArray(32)), now)) }
+        val stranger = met(12)
+        val tapped = met(13)
+        chats.markOpened(tapped)
+        chats.markOpened(live) // no such mark there, and no harm
+
+        repeat(PeerRetention.KEEP_MS.floorDiv(LiveRetention.SWEEP_EVERY_MS).toInt()) {
+            now += LiveRetention.SWEEP_EVERY_MS
+            scope.advanceTimeBy(LiveRetention.SWEEP_EVERY_MS)
+            scope.runCurrent()
+        }
+        assertEquals(setOf(stranger, tapped), chats.chats().first().map { it.id }.toSet(), "exactly 30 days")
+        now++
+        scope.advanceTimeBy(LiveRetention.SWEEP_EVERY_MS)
+        scope.runCurrent()
+
+        assertEquals(listOf(tapped), chats.chats().first().map { it.id })
+        assertEquals(1, daos.peers.ids().first().size)
     }
 
     @Test

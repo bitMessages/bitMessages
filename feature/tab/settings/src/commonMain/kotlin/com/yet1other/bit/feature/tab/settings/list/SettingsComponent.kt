@@ -3,12 +3,13 @@ package com.yet1other.bit.feature.tab.settings.list
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.tab.settings.dialog.nickname.EditNicknameComponent
 import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
-import com.yet1other.bit.feature.tab.settings.sheet.photo.ProfilePhotoComponent
 import kotlinx.serialization.Serializable
 
 /**
@@ -16,12 +17,12 @@ import kotlinx.serialization.Serializable
  * phone" note, one group of rows ([Model.rows]) and Emergency wipe in a group of its own.
  *
  * A row is in [Model.rows] only when its page or dialog exists: the Default has Privacy and security (page: read
- * receipts and typing), Chats and media (page: the Live area history), Appearance (page: theme, colour, chat background and
- * text size) and About (page).
- * Notifications and Network have contract and Preview pages (page/notifications, page/network) and join with their
- * milestones; Emergency wipe opens C11 (feature:wipe, M9). [PreviewSettingsComponent] draws every row.
+ * receipts and typing), Notifications (page: messages and the lock screen text), Chats and media (page: the Live area
+ * history), Appearance (page: theme, colour, chat background and text size) and About (page).
+ * Network has a contract and a Preview page (page/network) and joins with its milestone; Emergency wipe opens C11
+ * (feature:wipe, M9). [PreviewSettingsComponent] draws every row.
  *
- * Dialogs live in [dialogSlot], the photo sheet in [sheetSlot]. A subpage ([Page]) leaves through
+ * Dialogs live in [dialogSlot], the avatar picker in [sheetSlot]. A subpage ([Page]) leaves through
  * [Output.OpenPage]; the parent shows it over the list on a phone and beside it on a wide window.
  */
 interface SettingsComponent {
@@ -37,8 +38,8 @@ interface SettingsComponent {
 
     fun onEditClicked()
 
-    /** The avatar on the identity card. Only when [Model.canEditPhoto]. */
-    fun onPhotoClicked()
+    /** The avatar on the identity card: opens the picker. */
+    fun onAvatarClicked()
 
     fun onPrivacyClicked()
 
@@ -57,24 +58,21 @@ interface SettingsComponent {
 
     fun onDialogDismissed()
 
-    fun onSheetDismissed()
-
     /** The settings subpages that have a Default. */
     @Serializable
-    enum class Page { Privacy, ChatsAndMedia, Appearance, About }
+    enum class Page { Privacy, Notifications, ChatsAndMedia, Appearance, About }
 
     data class Model(
         val nickname: String,
+        /** What an avatar of the kind Letter shows. */
         val initial: String,
-        val colorIndex: Int?,
+        /** Null until the identity is read. */
+        val avatar: Avatar?,
         /** 8 groups of 4 hex digits; the UI shows the first 2 groups while [fingerprintOpen] is false. */
         val fingerprint: String,
         val fingerprintOpen: Boolean,
         /** "At camp B until Sunday"; null: no status line (statuses are beyond the code). */
         val status: String?,
-        /** The photo instead of the initial (ADR-016, M7). */
-        val hasPhoto: Boolean,
-        val canEditPhoto: Boolean,
         val canShowMyQrCode: Boolean,
         /** The rows of the first group, in the design's order; see [Row]. */
         val rows: List<Row>,
@@ -86,7 +84,10 @@ interface SettingsComponent {
         /** "Read receipts on · 1 blocked · 2 verified". */
         data class Privacy(val readReceipts: Boolean, val blocked: Int, val verified: Int) : Row
 
-        /** "Messages, groups, reactions · text hidden when locked"; [textOnLockScreen] null on iPhone. */
+        /**
+         * "Messages, groups, reactions · text hidden when locked": what the phone will notify about, so all false
+         * without the system's permission. [textOnLockScreen] null on iPhone.
+         */
         data class Notifications(
             val messages: Boolean,
             val groups: Boolean,
@@ -120,7 +121,7 @@ interface SettingsComponent {
     }
 
     sealed interface Sheet {
-        class Photo(val component: ProfilePhotoComponent) : Sheet
+        class AvatarPicker(val component: AvatarPickerComponent) : Sheet
     }
 
     sealed interface Output {

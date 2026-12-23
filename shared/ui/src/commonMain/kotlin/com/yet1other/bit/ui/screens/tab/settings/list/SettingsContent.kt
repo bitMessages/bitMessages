@@ -28,13 +28,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -67,7 +65,6 @@ import com.yet1other.bit.resources.ic_info
 import com.yet1other.bit.resources.ic_lock
 import com.yet1other.bit.resources.ic_notifications
 import com.yet1other.bit.resources.ic_palette
-import com.yet1other.bit.resources.ic_photo_camera
 import com.yet1other.bit.resources.ic_qr_code
 import com.yet1other.bit.resources.ic_warning
 import com.yet1other.bit.resources.settings_about
@@ -96,7 +93,6 @@ import com.yet1other.bit.resources.settings_notif_summary_shown
 import com.yet1other.bit.resources.settings_notifications
 import com.yet1other.bit.resources.settings_outbox_short
 import com.yet1other.bit.resources.settings_paired_short
-import com.yet1other.bit.resources.settings_photo_change_label
 import com.yet1other.bit.resources.settings_privacy
 import com.yet1other.bit.resources.settings_receipts_off
 import com.yet1other.bit.resources.settings_receipts_on
@@ -108,12 +104,11 @@ import com.yet1other.bit.resources.settings_wipe_summary
 import com.yet1other.bit.resources.theme_dark
 import com.yet1other.bit.resources.theme_light
 import com.yet1other.bit.resources.theme_system_summary
-import com.yet1other.bit.ui.common.AvatarBadge
-import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.GroupedListDefaults
 import com.yet1other.bit.ui.common.GroupedListSection
-import com.yet1other.bit.ui.common.IdentityAvatar
 import com.yet1other.bit.ui.common.isLargeText
+import com.yet1other.bit.ui.screens.avatar.AvatarButton
+import com.yet1other.bit.ui.screens.avatar.AvatarPickerSheet
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsChevron
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsNavRow
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsNote
@@ -122,7 +117,6 @@ import com.yet1other.bit.ui.screens.tab.settings.component.SettingsRowMinHeight
 import com.yet1other.bit.ui.screens.tab.settings.component.settingsButtonShapes
 import com.yet1other.bit.ui.screens.tab.settings.dialog.nickname.EditNicknameDialog
 import com.yet1other.bit.ui.screens.tab.settings.dialog.qr.MyQrCodeDialog
-import com.yet1other.bit.ui.screens.tab.settings.sheet.photo.ProfilePhotoSheet
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -210,8 +204,7 @@ internal fun SettingsContent(
         val sheetSlot by component.sheetSlot.subscribeAsState()
         sheetSlot.child?.instance?.let { sheet ->
             when (sheet) {
-                is SettingsComponent.Sheet.Photo ->
-                    ProfilePhotoSheet(sheet.component, onDismissRequest = component::onSheetDismissed)
+                is SettingsComponent.Sheet.AvatarPicker -> AvatarPickerSheet(sheet.component)
             }
         }
     }
@@ -238,11 +231,11 @@ private fun IdentityCard(model: SettingsComponent.Model, component: SettingsComp
             }
             if (isLargeText) {
                 // At 200% and up the name and the fingerprint take the full width under the avatar.
-                CardAvatar(model, cardColor, component::onPhotoClicked)
+                AvatarButton(model.avatar, model.initial, ringColor = cardColor, onClick = component::onAvatarClicked)
                 details(Modifier.fillMaxWidth())
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CardAvatar(model, cardColor, component::onPhotoClicked)
+                    AvatarButton(model.avatar, model.initial, ringColor = cardColor, onClick = component::onAvatarClicked)
                     details(Modifier.weight(1f))
                 }
             }
@@ -281,41 +274,6 @@ private fun IdentityCard(model: SettingsComponent.Model, component: SettingsComp
 private fun SmallButtonIcon(painter: Painter) {
     Icon(painter, contentDescription = null, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
     Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(ButtonDefaults.MinHeight)))
-}
-
-/** 72 dp avatar; with photo editing it is a button with a camera badge ringed in the card colour. */
-@Composable
-private fun CardAvatar(model: SettingsComponent.Model, cardColor: Color, onPhotoClicked: () -> Unit) {
-    if (!model.canEditPhoto) {
-        IdentityAvatar(initial = model.initial, colorIndex = model.colorIndex, size = AvatarSize.ExtraLarge)
-        return
-    }
-    val colors = MaterialTheme.colorScheme
-    val label = stringResource(Res.string.settings_photo_change_label)
-    IdentityAvatar(
-        initial = model.initial,
-        colorIndex = model.colorIndex,
-        size = AvatarSize.ExtraLarge,
-        // Outer to the avatar's own clearAndSetSemantics, so the button and its label stay. Unbounded ripple: a clip
-        // would cut the badge, which sits partly outside the circle.
-        modifier = Modifier
-            .clickable(
-                interactionSource = null,
-                indication = ripple(bounded = false, radius = AvatarSize.ExtraLarge / 2),
-                role = Role.Button,
-                onClick = onPhotoClicked,
-            )
-            .semantics { contentDescription = label },
-        badge = {
-            AvatarBadge(
-                icon = painterResource(Res.drawable.ic_photo_camera),
-                size = 28.dp,
-                ringColor = cardColor,
-                containerColor = colors.secondaryContainer,
-                contentColor = colors.onSecondaryContainer,
-            )
-        },
-    )
 }
 
 /**
@@ -497,10 +455,11 @@ private const val Separator = " · "
 private val SettingsRow.page: SettingsComponent.Page?
     get() = when (this) {
         is SettingsRow.Privacy -> SettingsComponent.Page.Privacy
+        is SettingsRow.Notifications -> SettingsComponent.Page.Notifications
         is SettingsRow.ChatsAndMedia -> SettingsComponent.Page.ChatsAndMedia
         is SettingsRow.Appearance -> SettingsComponent.Page.Appearance
         is SettingsRow.About -> SettingsComponent.Page.About
-        is SettingsRow.Notifications, is SettingsRow.Network -> null
+        is SettingsRow.Network -> null
     }
 
 /** "History 7 days · Outbox 72 h"; while neither exists, the Live area history alone. */

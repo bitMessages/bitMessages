@@ -1,7 +1,7 @@
 # ADR-055: One peer entity, a generated avatar, and the name "nick #CODE"
 
-Status: **Decided** 2026-12-22 (Ruslan). Parts A (types, storage) and B (the avatar in the
-announce) are implemented; nothing stores or shows what others announce yet. Amends [ADR-016](016-avatar-sharing.md),
+Status: **Decided** 2026-12-22 (Ruslan). Parts A (types, storage), B (the avatar in the
+announce) and C (one writer stores what others announce) are implemented; no screen shows it yet. Amends [ADR-016](016-avatar-sharing.md),
 [ADR-018](018-peer-id-and-announce-privacy.md) and §5.5 ([05-wire-format.md](../05-wire-format.md)).
 
 ## Context
@@ -135,6 +135,24 @@ closed PR 40.
 3. With no `peer` row, the announce goes to a cache in memory of 256 peers, least recently used out first. Strangers of the
    Live area are never stored, so throwaway keys can fill neither the database nor its write queue.
 4. **When a row is made, the owner fills it from the cache**, without waiting for the next announce.
+5. **A row belongs to one key.** The peer id is only 8 bytes of the fingerprint, so the first announce also gives the row the
+   whole 32 bytes, and an announce of another key with the same 8 bytes changes nothing after that. A handshake is the
+   stronger proof: if its key is another one, it takes the row, and the name, the avatar and the sequence of the first key go.
+   "Proven" therefore means that `noise_key` is there; a fingerprint alone may come from an announce. The mesh keeps the first
+   key until the app starts again, so the name of the second one comes only then; it takes about 2^64 tries to get there.
+6. **Strangers go** (Ruslan, 2026-12-22). Every session makes a row and a chat (ADR-029), so without a rule everybody who was ever
+   near would stay for good, now with a name and an avatar. 30 days after `last_seen` the peer goes together with the chat, when
+   the user never touched that chat: `chat.touched` (schema 11, `10.sqm`) is set for good when the user opens it, with any message
+   in or out, and by pin, archive and mute. Chats from before that schema count as touched when they hold or held a message, were
+   opened from the Live area, or are pinned, archived or muted. The others are taken as untouched, and their 30 days begin with the update;
+   `last_seen` itself is not changed. No date is stored for that, because a phone with a wrong clock would delete too early: the
+   sweep counts the days on which the app ran, and deletes nobody, new strangers included, before that wait is over. So after
+   the update it can take longer than 30 days, never shorter. The same wait starts again when more than 2 days,
+   forward or back, lie between two sweeps: a wrong clock and a phone that was off look the same, and skipping one sweep would only
+   move the deletion to the next one. Somebody who opens the app rarely keeps strangers longer; that is the safe side. The sweep
+   also asks that the chat has no message, whatever `touched` says.
+   A peer that is near stays. So does one whose key the user has verified, and a contact (both come with M5), also without a
+   message; and a blocked one, or the block would end. A handshake is not "verified" here. Who comes back later is new.
 
 The Live area shows the current name of a peer it can look up, else `sender_name` and `avatar_seed` of the row. The code always
 comes from the key.

@@ -4,15 +4,16 @@ import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.feature.avatar.PreviewAvatarPickerComponent
 import com.yet1other.bit.feature.tab.settings.dialog.nickname.PreviewEditNicknameComponent
 import com.yet1other.bit.feature.tab.settings.dialog.qr.PreviewMyQrCodeComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Dialog
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Row
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Sheet
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
-import com.yet1other.bit.feature.tab.settings.sheet.photo.PreviewProfilePhotoComponent
 
 /**
  * For Compose previews and UI tests: the design's main list with every row. [bluetoothOff] draws the Network warning;
@@ -30,12 +31,10 @@ class PreviewSettingsComponent(
         SettingsComponent.Model(
             nickname = "Ruslan",
             initial = "R",
-            colorIndex = 4,
+            avatar = Avatar.Shape(index = 19, color = 15),
             fingerprint = "3F2A 9C1E 77B0 D45A 0E8C 21F7 B9A3 6D0C",
             fingerprintOpen = false,
             status = "At camp B until Sunday",
-            hasPhoto = false,
-            canEditPhoto = true,
             canShowMyQrCode = true,
             rows = listOf(
                 Row.Privacy(readReceipts = true, blocked = 1, verified = 2),
@@ -57,7 +56,7 @@ class PreviewSettingsComponent(
     private val dialogs = MutableValue(dialog?.let(::dialogFor) ?: ChildSlot<Any, Dialog>())
     override val dialogSlot: Value<ChildSlot<*, Dialog>> = dialogs
 
-    private val sheets = MutableValue(if (sheet) photoSheet() else ChildSlot<Any, Sheet>())
+    private val sheets = MutableValue(if (sheet) avatarSheet() else ChildSlot<Any, Sheet>())
     override val sheetSlot: Value<ChildSlot<*, Sheet>> = sheets
 
     override fun onFingerprintToggled() {
@@ -67,8 +66,8 @@ class PreviewSettingsComponent(
     override fun onMyQrCodeClicked() = open(DialogKind.MyQrCode)
     override fun onEditClicked() = open(DialogKind.EditNickname)
 
-    override fun onPhotoClicked() {
-        sheets.value = photoSheet()
+    override fun onAvatarClicked() {
+        sheets.value = avatarSheet()
     }
 
     override fun onPrivacyClicked() = Unit
@@ -83,10 +82,6 @@ class PreviewSettingsComponent(
         dialogs.value = ChildSlot()
     }
 
-    override fun onSheetDismissed() {
-        sheets.value = ChildSlot()
-    }
-
     private fun open(kind: DialogKind) {
         dialogs.value = dialogFor(kind)
     }
@@ -99,6 +94,6 @@ class PreviewSettingsComponent(
         return ChildSlot(Child.Created(configuration = kind, instance = dialog))
     }
 
-    private fun photoSheet(): ChildSlot<Any, Sheet> =
-        ChildSlot(Child.Created(configuration = "photo", instance = Sheet.Photo(PreviewProfilePhotoComponent())))
+    private fun avatarSheet(): ChildSlot<Any, Sheet> =
+        ChildSlot(Child.Created(configuration = "avatar", instance = Sheet.AvatarPicker(PreviewAvatarPickerComponent())))
 }

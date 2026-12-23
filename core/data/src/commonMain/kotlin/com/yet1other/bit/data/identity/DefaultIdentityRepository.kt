@@ -34,6 +34,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -44,7 +46,7 @@ import com.yet1other.bit.transport.PeerId as TransportPeerId
  * ([prepare], only when the vault has none, ADR-005) and then the row ([finish]). This class also starts the mesh,
  * once, when the identity is Ready, Bluetooth is allowed and the mesh setting is on, so neither app has to, and with
  * it the Live area's recording. This is the only caller of [MeshRuntime.start]: with the mesh off, opening the app or a
- * system restart of the Android service starts nothing.
+ * system restart of the Android service starts nothing. After [unlocked] it tries again what refused keys held back.
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -56,12 +58,15 @@ internal class DefaultIdentityRepository(
     private val bluetooth: BluetoothAccess,
     private val settings: SettingsRepository,
     private val wall: WallClock,
-) : IdentityRepository {
+) : IdentityRepository, UnlockRetry {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mutableState = MutableStateFlow<IdentityState>(IdentityState.Loading)
     private val lock = Mutex()
     private var keys: IdentityKeys? = null
+
+    /** Counts [unlocked]: a new one asks a mesh that found the keys refused to start again. */
+    private val unlocks = MutableStateFlow(0)
 
     override val state: StateFlow<IdentityState> = mutableState.asStateFlow()
 
@@ -70,13 +75,14 @@ internal class DefaultIdentityRepository(
             identities.own().collect { own -> refresh(own) }
         }
         scope.launch {
-            combine(mutableState, bluetooth.permission, meshOnOrOff()) { state, permission, meshOn ->
-                state is IdentityState.Ready && permission == BluetoothPermission.Granted && meshOn
+            combine(mutableState, bluetooth.permission, meshOnOrOff(), unlocks) { state, permission, meshOn, unlock ->
+                val ready = state is IdentityState.Ready && permission == BluetoothPermission.Granted && meshOn
+                if (ready) unlock else null
             }
                 // The setting emits again on every write to the setting table: only a change may start the mesh.
                 .distinctUntilChanged()
-                .collect { ready ->
-                    if (ready) {
+                .collect { unlock ->
+                    if (unlock != null) {
                         // Live recording first: start() returns subscribed to the source, so it hears what the mesh
                         // delivers.
                         live.start()
@@ -93,7 +99,17 @@ internal class DefaultIdentityRepository(
      */
     private fun meshOnOrOff(): Flow<Boolean> = settings.meshOn.catch { emit(false) }
 
-    private suspend fun refresh(own: OwnProfile?) = lock.withLock {
+    override fun unlocked() {
+        unlocks.update { it + 1 }
+        scope.launch {
+            lock.withLock { if (mutableState.value == IdentityState.Locked) read(identities.own().first()) }
+        }
+    }
+
+    private suspend fun refresh(own: OwnProfile?) = lock.withLock { read(own) }
+
+    /** Under [lock]. */
+    private suspend fun read(own: OwnProfile?) {
         mutableState.value = when (val result = vault.identity()) {
             is KeyVaultResult.Present -> {
                 keys = result.value
@@ -118,10 +134,11 @@ internal class DefaultIdentityRepository(
         view(made)
     }
 
-    override suspend fun finish(nickname: String): Boolean {
+    override suspend fun finish(nickname: String, avatar: Avatar?): Boolean {
         val name = Nickname.normalize(nickname) ?: return false
+        val seed = avatar?.let { AvatarSeed.of(it).bits }
         if (prepare() == null) return false
-        identities.create(name, wall.nowEpochMs()) // the nickname flow moves the state to Ready
+        identities.create(name, seed, wall.nowEpochMs()) // the nickname flow moves the state to Ready
         return true
     }
 
@@ -137,8 +154,11 @@ internal class DefaultIdentityRepository(
         nickname = own.nickname,
         keys = view(keys),
         // Over the nickname as others see it, so a letter is the same letter on every phone.
-        avatar = avatarOf(TransportPeerId.of(keys.peerId).toDomain(), own.avatarSeed?.toLong(), Nickname.shown(own.nickname)),
+        avatar = avatar(keys, own.avatarSeed, Nickname.shown(own.nickname)),
     )
+
+    private fun avatar(keys: IdentityKeys, seed: Int?, nickname: String?) =
+        avatarOf(TransportPeerId.of(keys.peerId).toDomain(), seed?.toLong(), nickname)
 
     private fun view(keys: IdentityKeys) = IdentityKeysView(
         fingerprint = Fingerprint.display(keys.fingerprint),
@@ -146,6 +166,7 @@ internal class DefaultIdentityRepository(
         // Placeholder until verification (M5) defines the rotating one-time QR payload (ADR-013). It carries
         // nothing of the identity: no PeerId, no fingerprint, no key.
         qrText = QR_PLACEHOLDER,
+        defaultAvatar = avatar(keys, seed = null, nickname = null),
     )
 
     private companion object {

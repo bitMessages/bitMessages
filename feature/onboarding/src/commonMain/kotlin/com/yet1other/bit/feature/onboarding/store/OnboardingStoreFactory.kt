@@ -7,9 +7,12 @@ import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.device.NotificationAccess
+import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.Nickname
 import com.yet1other.bit.domain.identity.NicknameCheck
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
@@ -19,6 +22,7 @@ internal class OnboardingStoreFactory(
     private val storeFactory: StoreFactory,
     private val identity: IdentityRepository,
     private val bluetooth: BluetoothAccess,
+    private val notifications: NotificationAccess,
 ) {
     fun create(): OnboardingStore =
         object : OnboardingStore, Store<OnboardingStore.Intent, OnboardingStore.State, Nothing> by storeFactory.create(
@@ -55,6 +59,7 @@ internal class OnboardingStoreFactory(
                         dispatch(OnboardingStore.Msg.NicknameError(null))
                     }
                 }
+                is OnboardingStore.Intent.ChooseAvatar -> choose(intent.avatar)
                 OnboardingStore.Intent.Primary -> when (state.step) {
                     Step.Welcome -> dispatch(OnboardingStore.Msg.StepChanged(Step.HowItWorks))
                     Step.HowItWorks -> dispatch(OnboardingStore.Msg.StepChanged(Step.Permissions))
@@ -70,10 +75,15 @@ internal class OnboardingStoreFactory(
             }
         }
 
+        /** The default is kept as "nothing chosen": it is never stored (ADR-055 §8). */
+        private fun choose(avatar: Avatar) =
+            dispatch(OnboardingStore.Msg.AvatarChosen(avatar.takeIf { it != state().keys?.defaultAvatar }))
+
         private fun askBluetooth() {
             dispatch(OnboardingStore.Msg.Busy(true))
             scope.launch {
                 val result = bluetooth.request()
+                if (result == BluetoothPermission.Granted) askNotifications()
                 dispatch(OnboardingStore.Msg.Busy(false))
                 when (result) {
                     BluetoothPermission.Granted -> toIdentity()
@@ -83,7 +93,12 @@ internal class OnboardingStoreFactory(
             }
         }
 
-        /** Step 4 shows the colour of the key, so the keys are made when it opens (ADR-005: only here). */
+        /** Optional, so once and with no step of its own: a refusal is changed on the Notifications page (ADR-058). */
+        private suspend fun askNotifications() {
+            if (notifications.permission.value == NotificationPermission.NotAsked) notifications.request()
+        }
+
+        /** Step 4 shows the avatar of the key, so the keys are made when it opens (ADR-005: only here). */
         private fun toIdentity() {
             dispatch(OnboardingStore.Msg.StepChanged(Step.Identity))
             if (state().keys != null) return
@@ -105,7 +120,7 @@ internal class OnboardingStoreFactory(
             dispatch(OnboardingStore.Msg.Busy(true))
             scope.launch {
                 // Success moves the identity to Ready and the root leaves onboarding.
-                if (!identity.finish(state.nickname)) dispatch(OnboardingStore.Msg.Busy(false))
+                if (!identity.finish(state.nickname, state.avatar)) dispatch(OnboardingStore.Msg.Busy(false))
             }
         }
 
@@ -125,6 +140,7 @@ internal class OnboardingStoreFactory(
                 is OnboardingStore.Msg.NicknameChanged -> copy(nickname = msg.text)
                 is OnboardingStore.Msg.NicknameError -> copy(nicknameError = msg.reason)
                 is OnboardingStore.Msg.KeysReady -> copy(keys = msg.keys)
+                is OnboardingStore.Msg.AvatarChosen -> copy(avatar = msg.avatar)
                 is OnboardingStore.Msg.Busy -> copy(busy = msg.on)
             }
     }

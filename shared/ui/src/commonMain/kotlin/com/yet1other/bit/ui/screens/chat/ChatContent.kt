@@ -127,6 +127,7 @@ import com.yet1other.bit.ui.screens.chat.component.chatPlace
 import com.yet1other.bit.ui.screens.chat.component.composerWords
 import com.yet1other.bit.ui.screens.chat.component.emptyWords
 import com.yet1other.bit.ui.screens.chat.menu.author.AuthorMenu
+import com.yet1other.bit.ui.screens.chat.dialog.clear.ClearHistoryDialog
 import com.yet1other.bit.ui.screens.chat.dialog.delete.DeleteMessagesDialog
 import com.yet1other.bit.ui.screens.chat.menu.chat.ChatMenu
 import com.yet1other.bit.ui.screens.chat.menu.message.MessageMenu
@@ -136,6 +137,7 @@ import com.yet1other.bit.ui.screens.chat.sheet.forward.ForwardSheet
 import com.yet1other.bit.ui.screens.chat.sheet.info.MessageInfoSheet
 import com.yet1other.bit.ui.screens.chat.sheet.reactions.ReactionsSheet
 import com.yet1other.bit.ui.screens.chat.voice.VoiceRecorder
+import com.yet1other.bit.ui.screens.chat.voice.message
 import com.yet1other.bit.ui.screens.chat.voice.rememberVoiceHoldState
 import com.yet1other.bit.ui.screens.chat.voice.voiceHoldStart
 import com.yet1other.bit.ui.screens.chat.voice.voiceHoldTracking
@@ -284,7 +286,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                 onTextChange = component::onTextChanged,
                                 onSendClick = component::onSendClicked,
                                 onAttachClick = component::onAttachClicked,
-                                onMicPress = component::onMicPressed,
+                                onMicClick = component::onMicClicked,
                                 onReplyCancel = component::onReplyCancelled,
                                 micModifier = Modifier.voiceHoldStart(holdState, component::onMicPressed),
                                 emojiOpen = emojiPanel != null,
@@ -388,6 +390,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     }
     when (val dialog = dialogSlot.child?.instance) {
         is Dialog.DeleteMessages -> key(dialog) { DeleteMessagesDialog(dialog.component) }
+        is Dialog.ClearHistory -> key(dialog) { ClearHistoryDialog(dialog.component) }
         null -> Unit
     }
 }
@@ -404,7 +407,10 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
         component.notices.collect { notice ->
             if (notice is Notice.Copied && systemShowsCopiedNotice) return@collect
             if (showing?.isActive == true) {
-                if (notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed && notice !is Notice.NoPrivateChat) return@collect
+                if (notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed &&
+                    notice !is Notice.NoPrivateChat && notice !is Notice.VoiceSendFailed && notice !is Notice.VoiceUnavailable &&
+                    notice !is Notice.HoldToRecord
+                ) return@collect
                 showing?.cancel()
             }
             val message = when (notice) {
@@ -428,6 +434,11 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                     },
                 )
                 Notice.Copied -> getString(Res.string.chat_copied)
+                Notice.VoiceSendFailed -> getString(Res.string.chat_voice_send_failed)
+                Notice.VoiceNotHereYet -> getString(Res.string.chat_voice_not_here)
+                Notice.VoiceNotPlayable -> getString(Res.string.chat_voice_not_playable)
+                is Notice.VoiceUnavailable -> getString(notice.reason.message)
+                Notice.HoldToRecord -> getString(Res.string.chat_rec_hold_hint)
             }
             showing = launch { hostState.showSnackbar(message, duration = SnackbarDuration.Short) }
         }
@@ -598,6 +609,7 @@ private fun MessageList(
                         onReactionClick = { emoji -> component.onReactionClicked(item.key, emoji) },
                         onMoreReactionsClick = { component.onMoreReactionsClicked(item.key) },
                         onSendAgainClick = { component.onSendAgainClicked(item.key) },
+                        onVoiceClick = { component.onVoiceClicked(item.key) },
                         searchQuery = model.search?.query,
                         canSelect = model.canSelect,
                         onAuthorClick = { component.onAuthorClicked(item.key) },
@@ -1024,11 +1036,6 @@ private fun ChatRecorderHoldPreview() =
 @Composable
 private fun ChatRecorderRecordingPreview() =
     ChatPreview(PreviewChatComponent.State.Voice, PreviewChatComponent.Overlay.RecorderRecording)
-
-@Preview
-@Composable
-private fun ChatRecorderSlideCancelPreview() =
-    ChatPreview(PreviewChatComponent.State.Voice, PreviewChatComponent.Overlay.RecorderSlideCancel)
 
 @Preview
 @Composable

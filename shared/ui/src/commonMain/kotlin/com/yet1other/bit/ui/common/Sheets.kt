@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
@@ -41,7 +42,9 @@ internal fun AppModalBottomSheet(
     }
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = modifier.graphicsLayer { this.alpha = alpha.value },
+        modifier = modifier
+            .statusBarsPadding()
+            .graphicsLayer { this.alpha = alpha.value },
         sheetState = sheetState,
         dragHandle = dragHandle,
         content = content,

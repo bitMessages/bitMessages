@@ -4,6 +4,7 @@ import android.content.Context
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.domain.audio.VoiceDrafts
 import com.yet1other.bit.domain.device.BluetoothAccess
+import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.transport.radio.BleRadio
@@ -31,6 +32,7 @@ internal interface AndroidAppGraph : AppGraph {
         fun create(
             @Provides context: Context,
             @Provides bluetooth: BluetoothAccess,
+            @Provides notifications: NotificationAccess,
             @Provides radio: BleRadio,
             @Provides database: DatabaseDriverFactory,
             @Provides secrets: SecretStore,
@@ -40,17 +42,19 @@ internal interface AndroidAppGraph : AppGraph {
 }
 
 /**
- * [bluetooth] is the app's permission controller (it needs an Activity to ask). [radio], [database], [secrets] and
- * [wipe] are made before the graph, so the emergency wipe can reach them at launch, switch the radio off and seal the
- * database (AndroidWipe).
+ * [bluetooth] and [notifications] are the app's permission controllers (they need an Activity to ask). [radio],
+ * [database], [secrets] and [wipe] are made before the graph, so the emergency wipe can reach them at launch, switch
+ * the radio off and seal the database (AndroidWipe).
  */
 internal fun createAndroidAppGraph(
     context: Context,
     bluetooth: BluetoothAccess,
+    notifications: NotificationAccess,
     radio: BleRadio,
     database: DatabaseDriverFactory,
     secrets: SecretStore,
     wipe: WipeService,
 ): AppGraph =
-    createGraphFactory<AndroidAppGraph.Factory>().create(context.applicationContext, bluetooth, radio, database, secrets, wipe)
+    createGraphFactory<AndroidAppGraph.Factory>()
+        .create(context.applicationContext, bluetooth, notifications, radio, database, secrets, wipe)
         .also { it.voiceDrafts.clean() }

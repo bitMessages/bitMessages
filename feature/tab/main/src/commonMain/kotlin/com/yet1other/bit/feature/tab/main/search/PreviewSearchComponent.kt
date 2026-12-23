@@ -23,7 +23,7 @@ class PreviewSearchComponent(
     override fun onCloseClicked() = Unit
 
     companion object {
-        /** The button in the bar (frame 1). */
+        /** The closed field over the bar. */
         fun closed() = SearchComponent.Model(
             active = false,
             query = "",

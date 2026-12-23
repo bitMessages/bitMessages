@@ -12,9 +12,10 @@ import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.saved.SavedToKeep
 import com.yet1other.bit.database.saved.savedToKeep
 import com.yet1other.bit.di.AppGraph
-import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.device.NotificationAccess
+import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
@@ -32,6 +33,8 @@ import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.KeyVaultResult
 import com.yet1other.bit.vault.SecretStore
 import dev.zacsweers.metro.AppScope
+import com.yet1other.bit.audio.di.AndroidAudioBindings
+import com.yet1other.bit.di.HostAudio
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraphFactory
@@ -112,7 +115,7 @@ class WipeStepsTest {
         val before = graph()
         before.identityRepository.state.first { it != IdentityState.Loading }
         before.identityRepository.prepare()
-        assertEquals(true, before.identityRepository.finish("Ruslan"))
+        assertEquals(true, before.identityRepository.finish("Ruslan", avatar = null))
         before.identityRepository.state.filter { it is IdentityState.Ready }.first()
         before.settingsRepository.setTheme(ThemeMode.Dark)
         assertIs<KeyVaultResult.Present<*>>(DefaultKeyVault(secrets).identity())
@@ -536,9 +539,8 @@ class WipeStepsTest {
     )
 }
 
-@DependencyGraph(AppScope::class)
-internal interface WipeTestGraph : AppGraph {
-    val chatRepository: ChatRepository
+@DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class])
+internal interface WipeTestGraph : AppGraph, HostAudio {
     val savedMessages: SavedMessagesRepository
 
     @Provides
@@ -552,6 +554,14 @@ internal interface WipeTestGraph : AppGraph {
     }
 
     @Provides
+    fun notifications(): NotificationAccess = object : NotificationAccess {
+        override val permission = MutableStateFlow(NotificationPermission.Denied)
+        override val controlsLockScreenText = true
+        override suspend fun request() = NotificationPermission.Denied
+        override fun openSettings() = Unit
+    }
+
+    @Provides
     fun version(): AppVersion = AppVersion("test")
 
     @Provides
@@ -559,6 +569,8 @@ internal interface WipeTestGraph : AppGraph {
         override val state = MutableStateFlow<WipeState>(WipeState.Idle)
         override fun holdStarted() = Unit
         override fun holdReleased() = Unit
+        override fun countdownStarted() = Unit
+        override fun countdownCancelled() = Unit
     }
 
     @DependencyGraph.Factory

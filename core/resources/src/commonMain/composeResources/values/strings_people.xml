@@ -17,7 +17,6 @@
 
     <!-- Person rows: "Sam K., verified, favorite. Via 2 hops". Hops are home_row_hops. -->
     <string name="people_seen">Seen %1$s</string>
-    <string name="people_verified">verified</string>
     <string name="people_favorite">favorite</string>
     <string name="people_open_profile">Open profile</string>
 

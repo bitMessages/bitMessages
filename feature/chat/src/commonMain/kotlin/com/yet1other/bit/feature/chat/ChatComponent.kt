@@ -8,6 +8,7 @@ import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
@@ -35,15 +36,17 @@ import kotlinx.coroutines.flow.Flow
  *   reachability.
  * - M4: Read and Failed, the Outbox time limit and Send again, reply and quotes, reactions (the quick six),
  *   per-step times in message info, Delete on this phone ([Dialog.DeleteMessages]).
+ * - In the code although not in the milestones: Mute in the chat menu, and Clear history on this phone
+ *   ([Dialog.ClearHistory]), which deletes the chat's messages here as Delete on this phone does.
  * - M5: verified, favorite, blocked (Unblock in place of the composer), Block in the chat menu.
  * - M7: files, albums and transfers, the attachment sheet ([Sheet.Attach]), avatar photos (ADR-016).
  * - M10: fast transfer ([Transport.FastTransfer], "Needs fast transfer").
  * - Not in the milestones (design only): Forward of photos, files and to groups ([Sheet.Forward] sends texts to private
- *   chats and Saved messages), Mute, Clear history on this phone, the
+ *   chats and Saved messages), the
  *   "2 new messages" divider, and Pass 5 reactions (any emoji, several per person: [Sheet.EmojiPicker],
  *   [Sheet.Reactions]).
- * - After the beta (ADR-017): voice messages and the recorder ([recorderSlot]); today the mic shows disabled
- *   with "Not available yet" ([Voice.NotAvailable]).
+ * - Voice messages (ADR-040 amendment): private chats record in [recorderSlot] and send the note in parts; Saved
+ *   messages show the mic disabled with "Not available yet" ([Voice.NotAvailable]), Live has none.
  *
  * Search in the chat ([Model.search]) works on the messages on this phone; it needs nothing from the peer.
  *
@@ -114,6 +117,9 @@ interface ChatComponent {
      */
     fun onSendAgainClicked(key: MessageKey)
 
+    /** The play circle of a voice message: plays it, or pauses it while it plays ([Body.Voice.playing]). */
+    fun onVoiceClicked(key: MessageKey)
+
     /** The whole text after typing. The cursor counts as at its end until [onCursorChanged] says otherwise. */
     fun onTextChanged(text: String)
 
@@ -139,6 +145,13 @@ interface ChatComponent {
      * nothing happens (the UI shows the "Not available yet" tooltip itself).
      */
     fun onMicPressed()
+
+    /**
+     * The mic is activated with no finger held on it: a screen reader's double tap, a keyboard, a mouse click. As
+     * [onMicPressed], but the recorder opens hands free ([VoiceRecorderComponent.Phase.Locked]): Delete, Pause and Send
+     * from the start, nothing to hold.
+     */
+    fun onMicClicked()
 
     fun onReplyCancelled()
 
@@ -227,7 +240,7 @@ interface ChatComponent {
         val verified: Boolean,
         /** M5. */
         val favorite: Boolean,
-        /** Beyond the code (a chat flag; not in the milestones). */
+        /** The chat's muted flag: set on Chats or in the chat menu. */
         val muted: Boolean,
     )
 
@@ -360,7 +373,7 @@ interface ChatComponent {
             val downloaded: Int,
         ) : Body
 
-        /** A voice message (Voice-recorder phase 7; after the beta, ADR-017). */
+        /** A voice message (Voice-recorder phase 7). */
         data class Voice(
             val duration: String,
             /** Bar heights 0..1. */
@@ -371,7 +384,23 @@ interface ChatComponent {
             val position: String?,
             /** While playing: the share of bars filled, 0..1. */
             val progress: Float?,
+            /** It plays now: the circle shows pause. Paused keeps [position] and [progress]. */
+            val playing: Boolean = false,
+            /** An incoming note that is not all here; null once it is (and always for your own). */
+            val arrival: VoiceArrival? = null,
         ) : Body
+
+        /** Content this build cannot open (ChatMessage.needsUpdate): "Update BitMessage to open this". */
+        data object NeedsUpdate : Body
+    }
+
+    /** How much of an incoming voice note is on this phone. */
+    sealed interface VoiceArrival {
+        /** "3 of 12 received": parts still on their way. */
+        data class Partly(val here: Int, val of: Int) : VoiceArrival
+
+        /** "Not received": the parts did not make the note, or the sender's 72 h passed. */
+        data object NotReceived : VoiceArrival
     }
 
     data class Transfer(
@@ -483,10 +512,10 @@ interface ChatComponent {
         /** No mic: this chat never takes voice messages. */
         None,
 
-        /** ADR-017: the mic shows, disabled; long press or focus shows "Not available yet". */
+        /** The mic shows, disabled (Saved messages); long press or focus shows "Not available yet". */
         NotAvailable,
 
-        /** After the beta: hold to record ([recorderSlot]). */
+        /** Hold to record ([recorderSlot]). */
         Available,
     }
 
@@ -532,6 +561,9 @@ interface ChatComponent {
 
     sealed interface Dialog {
         class DeleteMessages(val component: DeleteMessagesComponent) : Dialog
+
+        /** Clear history on this phone, from the chat menu. */
+        class ClearHistory(val component: ClearHistoryComponent) : Dialog
     }
 
     sealed interface Notice {
@@ -555,6 +587,21 @@ interface ChatComponent {
 
         /** Message privately: the private chat could not be opened. */
         data object NoPrivateChat : Notice
+
+        /** The recorded voice message could not be sent; the recording is gone. */
+        data object VoiceSendFailed : Notice
+
+        /** Nothing of this voice message has arrived yet. */
+        data object VoiceNotHereYet : Notice
+
+        /** This voice message cannot be played: it arrived broken or does not decode. */
+        data object VoiceNotPlayable : Notice
+
+        /** The hold recorded nothing ([com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent.Output.Unavailable]). */
+        data class VoiceUnavailable(val reason: VoiceRecorderComponent.Reason) : Notice
+
+        /** A tap on the mic records nothing: "Hold to record" ([VoiceRecorderComponent.Output.TooShort]). */
+        data object HoldToRecord : Notice
 
         /**
          * "Forwarded to 2 chats", or "Saved to Saved messages" when [toSavedOnly]: every text is stored there or in the

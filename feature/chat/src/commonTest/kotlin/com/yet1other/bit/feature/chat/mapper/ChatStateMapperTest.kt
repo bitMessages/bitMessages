@@ -134,7 +134,7 @@ class ChatStateMapperTest {
         assertEquals(Reach.OutOfRange(lastSeen = null), away.reach)
         assertNull(away.transport)
         assertTrue(away.composer.toOutbox)
-        assertEquals(Voice.NotAvailable, away.composer.voice)
+        assertEquals(Voice.Available, away.composer.voice, "a private chat records; the note waits in the Outbox")
         assertFalse(away.composer.canAttach)
     }
 

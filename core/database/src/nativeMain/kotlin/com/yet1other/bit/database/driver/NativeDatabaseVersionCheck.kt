@@ -33,9 +33,11 @@ fun nativeDatabaseVersionCheck(): DatabaseVersionCheck = readStoredVersion(nativ
  * Where NativeSqliteDriver keeps [DATABASE_NAME]: Application Support/databases. Built here because sqliter's own
  * `DatabaseFileContext.databasePath` creates the folder; the check writes nothing. A native test keeps the two equal.
  */
-internal fun nativeDatabasePath(): String {
+internal fun nativeDatabasePath(): String = "${nativeDatabaseFolder()}/$DATABASE_NAME"
+
+internal fun nativeDatabaseFolder(): String {
     val support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String
-    return "$support/databases/$DATABASE_NAME"
+    return "$support/databases"
 }
 
 /**

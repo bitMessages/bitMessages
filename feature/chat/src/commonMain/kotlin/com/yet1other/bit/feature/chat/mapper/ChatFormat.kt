@@ -39,6 +39,7 @@ internal fun DeliveryStatus.toStatus(): MessageStatus =
         DeliveryStatus.Sent -> MessageStatus.Sent
         DeliveryStatus.Delivered -> MessageStatus.Delivered
         DeliveryStatus.Read -> MessageStatus.Read
+        DeliveryStatus.Failed -> MessageStatus.Failed
     }
 
 /**

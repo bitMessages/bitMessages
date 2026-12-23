@@ -25,10 +25,12 @@ import kotlinx.serialization.builtins.serializer
 
 internal class DefaultChatsPanelComponent(
     componentContext: ComponentContext,
+    startChat: ChatId?,
     private val chats: ChatsComponent.Factory,
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
     search: SearchComponent.Factory,
+    private val chatOnScreen: ChatOnScreen,
 ) : ChatsPanelComponent, ComponentContext by componentContext {
 
     /** The tab's search, kept while the tab lives; its recent queries are this tab's own. */
@@ -44,13 +46,14 @@ internal class DefaultChatsPanelComponent(
     override val panels: Value<ChildPanels<*, ChatsComponent, *, Details, *, Extra>> =
         childPanels(
             source = navigation,
-            initialPanels = { Panels(main = Unit) },
+            initialPanels = { Panels(main = Unit, details = startChat?.let { DetailsConfig.Chat(it.value) }) },
             savePanels = { SerializableContainer(it, panelsSerializer) },
             restorePanels = { it.consume(panelsSerializer)?.withoutLivePage() },
             handleBackButton = true,
             mainFactory = { _, context -> chats(context, ::onChatsOutput) },
             detailsFactory = { config, context ->
                 val id = ChatId((config as DetailsConfig.Chat).chatId)
+                chatOnScreen.follow(context.lifecycle, id)
                 Details(id, chat(context, id, ::onChatOutput))
             },
             extraFactory = { config, context ->
@@ -58,6 +61,12 @@ internal class DefaultChatsPanelComponent(
                 Extra(id, profile(context, id, ::onProfileOutput))
             },
         )
+
+    init {
+        // An open search takes the title away and its keyboard covers the countdown to the wipe that the title started:
+        // one that nobody sees must not run (ADR-039).
+        this.search.model.subscribe { if (it.active) panels.value.main.instance.onWipeCancelled() }
+    }
 
     private fun onChatsOutput(output: ChatsComponent.Output) {
         when (output) {
@@ -97,7 +106,7 @@ internal class DefaultChatsPanelComponent(
     /**
      * One pane: an open search closes under the chat, so it does not keep focus and the keyboard behind it, and back
      * from the chat lands on the list. Two panes: the chat opens beside the results, which stay. Every way in takes
-     * this path: a search result, a row, another tab, later a notification.
+     * this path: a search result, a row, another tab, a link.
      */
     override fun openChat(id: ChatId) {
         if (panels.value.mode == ChildPanelsMode.SINGLE) search.onCloseClicked()
@@ -140,7 +149,8 @@ internal class DefaultChatsPanelComponentFactory(
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
     private val search: SearchComponent.Factory,
+    private val chatOnScreen: ChatOnScreen,
 ) : ChatsPanelComponent.Factory {
-    override fun invoke(componentContext: ComponentContext): ChatsPanelComponent =
-        DefaultChatsPanelComponent(componentContext, chats, chat, profile, search)
+    override fun invoke(componentContext: ComponentContext, startChat: ChatId?): ChatsPanelComponent =
+        DefaultChatsPanelComponent(componentContext, startChat, chats, chat, profile, search, chatOnScreen)
 }

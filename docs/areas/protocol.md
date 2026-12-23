@@ -84,6 +84,13 @@
   largest TLV and the length is checked afterwards. The mesh passes the 3 bytes on unchecked; `LiveSender.avatarSeed` is where core:messaging hands them out.
 - `AnnounceSchedule` reads `IdentityDao.own()` (nickname and avatar in one row): one write of both is one announce, two writes can be two. With nothing
   chosen it sends the default of the key.
+- 2026-12-22 (W3 C, ADR-055 §7): `PeerWriter` (core:messaging/peer) is the one owner of what announces write. Announces are only offered (a full mailbox is a
+  counted drop, the next announce makes up for it); rows, neighbours, timers and write results wait for room. One write per peer in flight, so the
+  write channel is bounded by the 1 024 followed peers. It learns of new rows from a query of the peer ids, whoever made them. `last_seen` is the time of the last
+  verified announce or Live message, not of a link. A refused or failed write waits for something newer. A sealed database ends it.
+- 2026-12-23 (R2b): each queue of `SessionManager` has one written policy (the table in its KDoc). Timers, the newest links and doubts have their own
+  way to the owner, so a full command queue cannot lose them. A payload that the inbox has no room for gets no hop ack: before, it was acked and lost.
+  New sessions wait as the newest per peer. Drops are in `SessionCounters`. `PausingDispatcher` (SessionChannelsTest) holds the owner still to fill a queue.
 
 ## Pitfalls
 - A READ has no timer and no sender to repeat it: whatever is sealed in a session the peer gave up must go again when the
@@ -186,6 +193,10 @@
 - A sim peer reached only over relays must have been heard first (in range, then `setInRange(false)`): an unknown
   peer is OutOfRange and `send()` starts no handshake.
 - `FakeCrypto` in the mesh tests did not feel a change of the last byte before 2026-12-22. A test that alters the end of a signed packet relies on its last mixing step.
+- 2026-12-22: `MeshRouter.broadcasts` waits for its slowest collector, and every link with it: a collector must never suspend.
+- 2026-12-22: A mutant or a bug that loops without a delay hangs `runTest` for ever, and no timeout stops it. Let the fake throw an `Error` after some thousand
+  calls (`WatchedPeers`).
+- 2026-12-23: `DeliveryProgress.delivering` (iOS stays awake for it, ADR-059) follows delivery's reachable set, so a peer that just went counts until its session is dropped (up to 3 min), and a parked event never does.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps

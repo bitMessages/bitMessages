@@ -13,9 +13,13 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-22: `DisplayText` (was `LiveDisplayText`) is for message text only. A received name goes through `Nickname.shown`, your own announced one through
   `Nickname.announced`; `Nickname.normalize` is for typed text, as it refuses a "#" that an older build may have stored. `live_message.sender_name` is cleaned on
   the write, so a row of an older build shows its old name until it expires (1 day).
-- 2026-12-22: Open for ADR-055 part C (review W3 A, finding 4): a DAO call that stores `last_seen` with the highest sequence, and a result that tells an old
-  sequence from no row (`setAnnounced` answers false for both).
-- 2026-12-22: `identity.avatar_seed` is NULL until you choose; the default of the key is never stored. `MyIdentity.avatar` goes through `PeerMapper`, over
+- 2026-12-22 (W3 C, ADR-055 §7): `PeerDao.setAnnounced` (a new name or avatar) and `setSeen` (the same plus `last_seen`) are written by `PeerWriter` in
+  core:messaging only. Both answer `Written`, `OldSequence`, `OtherKey` or `NoRow` from one transaction. `setSeen` stores the whole announce, so the
+  sequence never stands beside the name of an older one.
+- 2026-12-22 (W3 C): `peer.fingerprint` (32 B) comes from the first announce or from a handshake; `noise_key` and `signing_key` only from a handshake, so
+  "proven" is `noise_key IS NOT NULL`, not the fingerprint. A handshake wins: with another fingerprint it clears name, avatar and sequence. Before
+  a fingerprint is known the row has no name to lend to another key with the same 8 bytes.
+- 2026-12-22: `identity.avatar_seed` is NULL until you choose; the default of the key is never stored. A choice at the first launch is in the INSERT with the nickname. `MyIdentity.avatar` goes through `PeerMapper`, over
   the nickname as others see it, so your own letter is the one they draw.
 - 2026-12-22 (W2, ADR-044 §8): `DefaultChatRepository` hands the Live chat to `LiveChat`, as Saved to `SavedChat`. `LiveChat` has no function for what the
   area does not do; the repository refuses it: reactions `Invalid`, deletes `Committed(0)`, typing and read marks nothing. Pin, archive and mute are held by
@@ -31,6 +35,18 @@ Older notes on schemas 6 to 8 are in `app.md`.
   id is in `live_seen` since the first try. The mutex in `sendAgain` holds from the check to the write, so two taps send once. "Clear on leave"
   (`clearHistory`) keeps it, as it clears just when somebody comes near; the 1-day rule and the wipe remove it. Its quote keeps the id when the original is
   cleared, and Send again sends that id: it named a Live message when it was written.
+- 2026-12-22 (ADR-055 §7.6): Schema 11 (10.sqm): `chat.touched`. A new way to touch a private chat must set it in the same transaction (`touchChat` does it for
+  every message). `PeerRetention` sweeps next to `LiveRetention.sweep`: `PeerDao.deleteUntouched` finds and deletes in one transaction and asks
+  `Peer.staysForGood()` for each row, so a verified peer, a contact and a blocked one stay as soon as the mapper fills those fields (M5). A session or a message
+  marks its peer as seen first, so whichever comes first, the row is there afterwards. A chat that is only tapped needs `ChatRepository.markOpened`
+  from the screen.
+- 2026-12-22 (ADR-055 §7.6): Its migration leaves old empty chats untouched and stores no date (a wrong clock would end their 30 days early): `stranger_sweep_wait` in
+  `setting` makes `PeerRetention` count 31 changes of the day before its first deletion. A new database has no such row.
+- 2026-12-23 (ADR-055 §7.6): `stranger_sweep_last` is the time of the last sweep. The first sweep deletes nobody, so a test of the sweep needs one before
+  it. More than 2 days between two sweeps, forward or back, is a jump and starts the wait of 31 counted days again: a test that sets the clock a month
+  ahead sweeps every 6 h up to then.
+- 2026-12-23 (ADR-007): On iOS `openNativeDatabase` marks the folder `Application Support/databases` as excluded from backups before it opens the driver,
+  every time. Keep new storage files in that folder, or mark their own folder. A wipe removes files, never this folder.
 
 ## Pitfalls
 - 2026-12-22: Only the newest schema works with today's DAOs. An older migration's test that reads through a DAO first migrates to `schema.version`.
@@ -38,5 +54,5 @@ Older notes on schemas 6 to 8 are in `app.md`.
   flow needs `distinctUntilChanged` on the domain type; generated rows with a BLOB never compare equal.
 - 2026-12-22: SQLite before 3.32 (Android 10 and 11) binds at most 999 values. `limit_variable_number` in the JDBC properties gives a host test the same limit.
 - 2026-12-22: The newest migration's test compares the end of the chain with a fresh install; move that part along with each new schema
-  (now `SchemaNineMigrationTest`). Hand-made old files (`MessageDaoTest`, `NativeMigrationTest`) need every table a later migration alters.
+  (now `ChatTouchedMigrationTest`). Hand-made old files (`MessageDaoTest`, `NativeMigrationTest`) need every table a later migration alters.
 - 2026-12-22: SavedToKeep takes its upper bound from `AppDatabase.Schema.version`, so a new schema is accepted by itself. Check that its SQL still fits.

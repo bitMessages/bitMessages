@@ -14,6 +14,7 @@ import com.yet1other.bit.ui.screens.tab.settings.page.appearance.AppearanceConte
 import com.yet1other.bit.ui.screens.tab.settings.page.backgrounds.ChatBackgroundsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.chats.ChatsAndMediaContent
 import com.yet1other.bit.ui.screens.tab.settings.page.licenses.LicensesContent
+import com.yet1other.bit.ui.screens.tab.settings.page.notifications.NotificationsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.privacy.PrivacyContent
 
 /**
@@ -42,6 +43,8 @@ fun SettingsPanelContent(
         detailsChild = {
             when (val details = it.instance) {
                 is SettingsPanelComponent.Details.Privacy -> PrivacyContent(details.component, showBack = !twoPanes)
+                is SettingsPanelComponent.Details.Notifications ->
+                    NotificationsContent(details.component, showBack = !twoPanes)
                 is SettingsPanelComponent.Details.ChatsAndMedia ->
                     ChatsAndMediaContent(details.component, showBack = !twoPanes)
                 is SettingsPanelComponent.Details.Appearance ->

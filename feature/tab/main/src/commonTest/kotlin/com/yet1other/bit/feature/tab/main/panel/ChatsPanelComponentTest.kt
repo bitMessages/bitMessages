@@ -6,6 +6,7 @@ import com.arkivanov.decompose.router.panels.Panels
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.pause
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
@@ -16,6 +17,7 @@ import com.yet1other.bit.feature.profile.PreviewProfileComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
+import com.yet1other.bit.feature.tab.main.panel.chats.ChatOnScreen
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.DefaultChatsPanelComponentFactory
 import com.yet1other.bit.feature.tab.main.search.FakeSearchComponent
@@ -27,6 +29,7 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -37,21 +40,31 @@ class ChatsPanelComponentTest {
     private var chatOutput: ((ChatComponent.Output) -> Unit)? = null
     private var profileOutput: ((ProfileComponent.Output) -> Unit)? = null
     private val searches = FakeSearchComponent.Factory()
+    private val chatOnScreen = ChatOnScreen()
+    private val lifecycle = LifecycleRegistry()
+
+    /** Every chat a component was made for, in order. */
+    private val made = mutableListOf<ChatId>()
 
     /** Stands for a back callback of the list itself, like the open Archived page or a selection. */
     private var listBack: BackCallback? = null
 
-    private fun panel(saved: SerializableContainer? = null): ChatsPanelComponent =
-        DefaultChatsPanelComponentFactory(
+    private var keeper = StateKeeperDispatcher()
+
+    private fun panel(saved: SerializableContainer? = null, startChat: ChatId? = null): ChatsPanelComponent {
+        keeper = StateKeeperDispatcher(saved)
+        return DefaultChatsPanelComponentFactory(
             chats = { context, onOutput ->
                 chatsOutput = onOutput
                 listBack?.let(context.backHandler::register)
                 PreviewChatsComponent()
             },
-            chat = { _, _, onOutput -> chatOutput = onOutput; PreviewChatComponent() },
+            chat = { _, id, onOutput -> made += id; chatOutput = onOutput; PreviewChatComponent() },
             profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
             search = searches,
-        )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, StateKeeperDispatcher(saved), backHandler = back))
+            chatOnScreen = chatOnScreen,
+        )(DefaultComponentContext(lifecycle.apply { resume() }, keeper, backHandler = back), startChat)
+    }
 
     private fun ChatsPanelComponent.chat() = panels.value.details?.instance?.id
 
@@ -70,6 +83,24 @@ class ChatsPanelComponentTest {
 
         chatOutput!!(ChatComponent.Output.Back)
         assertNull(panel.panels.value.details)
+    }
+
+    /** A link on a cold start (ADR-057). */
+    @Test
+    fun aStartChatIsOpenAtOnceAndBackLeadsToTheList() {
+        val panel = panel(startChat = ChatId(5))
+        assertEquals(ChatId(5), panel.chat())
+        assertNull(panel.panels.value.extra)
+
+        assertTrue(back.back())
+        assertNull(panel.panels.value.details)
+    }
+
+    @Test
+    fun restoredPanelsStayAsTheyWereLeftAndNotOnTheStartChat() {
+        panel(startChat = ChatId(5)).onBackClicked()
+
+        assertNull(panel(saved = keeper.save(), startChat = ChatId(5)).panels.value.details)
     }
 
     @Test
@@ -98,6 +129,40 @@ class ChatsPanelComponentTest {
 
         assertTrue(back.back())
         assertEquals(1, pageClosed)
+    }
+
+    @Test
+    fun theOpenChatIsOnScreenOnlyWhileItIsInFront() {
+        val panel = panel()
+        assertNull(chatOnScreen.chat.value, "the list is no chat")
+
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5)))
+        assertEquals(ChatId(5), chatOnScreen.chat.value)
+
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(7)))
+        assertEquals(ChatId(7), chatOnScreen.chat.value, "another chat replaces the open one")
+
+        lifecycle.pause()
+        assertNull(chatOnScreen.chat.value, "the app is in the background")
+        lifecycle.resume()
+        assertEquals(ChatId(7), chatOnScreen.chat.value)
+
+        panel.openProfile(ChatId(7))
+        assertNull(chatOnScreen.chat.value, "the profile covers it")
+        panel.onBackClicked()
+        assertEquals(ChatId(7), chatOnScreen.chat.value)
+
+        panel.onBackClicked()
+        assertNull(chatOnScreen.chat.value)
+    }
+
+    @Test
+    fun besideTheListTheChatIsOnScreen() {
+        val panel = panel()
+        panel.setMode(ChildPanelsMode.DUAL)
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5)))
+
+        assertEquals(ChatId(5), chatOnScreen.chat.value)
     }
 
     @Test
@@ -168,6 +233,22 @@ class ChatsPanelComponentTest {
         panel.openChat(ChatId(3))
         assertEquals(ChatId(3), panel.chat())
         assertNull(panel.panels.value.extra)
+    }
+
+    /** The chat's own component tells the repository that it was opened (ADR-055 §7.6), so none may be opened without one. */
+    @Test
+    fun everyWayIntoAChatMakesItsComponent() {
+        val panel = panel(startChat = ChatId(1)) // a link or a notification that started the app
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(2)))
+        panel.search.onOpen()
+        panel.search.onResultClicked(ChatId(3))
+        panel.openProfile(ChatId(3))
+        profileOutput!!(ProfileComponent.Output.OpenChat(ChatId(4)))
+        chatOutput!!(ChatComponent.Output.OpenChat(ChatId(5))) // "Message privately"
+        panel.openChat(ChatId(6)) // a link, a notification or another tab
+        panel(saved = keeper.save()) // a restored screen
+
+        assertEquals(listOf(1L, 2, 3, 4, 5, 6, 6).map(::ChatId), made)
     }
 
     /** "Message privately" in the Live area. */
@@ -247,6 +328,19 @@ class ChatsPanelComponentTest {
         dual.openChat(ChatId(6))
         assertEquals(ChatId(6), dual.chat())
         assertTrue(dual.search.model.value.active)
+    }
+
+    /** The keyboard of the search would cover the countdown and its Cancel. */
+    @Test
+    fun anOpenedSearchStopsTheCountdownToTheWipe() {
+        val panel = panel()
+        val list = panel.panels.value.main.instance
+        list.onTitleLongPressed()
+        assertIs<ChatsComponent.WipeCountdown.Running>(list.wipeCountdown.value)
+
+        panel.search.onOpen()
+
+        assertEquals(ChatsComponent.WipeCountdown.Stopped(leftScreen = false), list.wipeCountdown.value)
     }
 
     /** The saved form of that version: its serial names and fields, and Decompose's own wrapper. */

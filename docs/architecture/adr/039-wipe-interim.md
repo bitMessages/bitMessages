@@ -81,3 +81,9 @@ press while it counts; the hold screen opened during a countdown. On the phones:
 - **Accepted:** on Android `MainActivity` is exported, so another app can send the shortcut's action and put C11 over the app. It cannot
   wipe, the 3 s hold is still needed. A target that is not exported would need an activity of its own and could break shortcuts
   that are pinned already. The wipe gesture on the title is not reachable this way.
+- **The hold button takes no touch through another app's window** (Ruslan, 2026-12-22), as `filterTouchesWhenObscured` does for a View:
+  `refuseCoveredTouches`. C11 then says why, because a screen dimmer covers it too. A window elsewhere on the screen does not count.
+  Close and Cancel always work. The wipe gesture on the title gets the same guard when it is built (W4). While C11 is
+  shown on Android 12 and newer, other apps' windows are hidden altogether (`setHideOverlayWindows`, the normal permission
+  `HIDE_OVERLAY_WINDOWS`, no prompt). On Android 10 and 11 a window that appears in the middle of a hold may be marked only
+  at the next touch. Not checked on a phone.

@@ -24,6 +24,8 @@ import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessageVoice
+import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.identity.IdentityKeysView
@@ -35,6 +37,7 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
+import com.yet1other.bit.feature.chat.dialog.clear.DefaultClearHistoryComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DefaultDeleteMessagesComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.menu.author.DefaultAuthorMenuComponentFactory
@@ -53,8 +56,14 @@ import com.yet1other.bit.feature.chat.sheet.reactions.DefaultReactionsComponentF
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.store.ReactionsStoreFactory
 import com.yet1other.bit.feature.chat.store.ChatDrafts
+import com.yet1other.bit.feature.chat.store.ChatClearer
+import com.yet1other.bit.feature.chat.store.ChatOpener
 import com.yet1other.bit.feature.chat.store.ChatSender
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
+import com.yet1other.bit.feature.chat.store.TestAudioPlayer
+import com.yet1other.bit.feature.chat.store.testChatVoices
+import com.yet1other.bit.feature.chat.voice.PreviewVoiceRecorderComponent
+import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -76,8 +85,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -86,9 +97,12 @@ class ChatComponentTest {
     private val at = Instant.parse("2026-11-27T14:03:00Z")
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
-        override fun chat(id: ChatId): Flow<ChatHeader?> = headerLate ?: MutableStateFlow(
-            if (liveChat) ChatHeader(id, ChatKind.Live, nearby = false, inArea = 12) else if (savedChat) ChatHeader(id, ChatKind.Saved, nearby = false) else ChatHeader(id, ChatKind.Private("3F2A"), nearby = true),
-        )
+        override fun chat(id: ChatId): Flow<ChatHeader?> = headerLate ?: when {
+            liveChat -> MutableStateFlow(ChatHeader(id, ChatKind.Live, nearby = false, inArea = 12))
+            savedChat -> MutableStateFlow(ChatHeader(id, ChatKind.Saved, nearby = false))
+            // Follows setMuted, as the repository's chat flow does.
+            else -> privateHeader
+        }
         override fun entries(id: ChatId): Flow<List<ChatEntry>> = if (!liveChat) messages(id) else liveLines ?: MutableStateFlow(
             listOfNotNull(
                 ChatMessage(MessageKey("a"), "Is the water point open?", mine = false, status = null, at = at, author = alex),
@@ -116,8 +130,14 @@ class ChatComponentTest {
                     at = at,
                     reactions = com.yet1other.bit.domain.chat.MessageReactions(listOf("🔥"), mineOnB, emptySet()),
                 ),
+            ) + listOfNotNull(
+                ChatMessage(
+                    MessageKey("v"), "", mine = false, status = null, at = at,
+                    voice = MessageVoice(4.seconds, listOf(0, 128, 255), VoiceState.Complete, partsHere = 2, parts = 2),
+                ).takeIf { voiceIn },
             ),
         )
+        override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? = byteArrayOf(9).takeIf { voiceIn }
         override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult = sendResult
         override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult {
             sentAgain += key
@@ -134,7 +154,10 @@ class ChatComponentTest {
         override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) { typingSent += typing }
         override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+        override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) {
+            mutedAsked += chats to on
+            privateHeader.value = privateHeader.value.copy(muted = on)
+        }
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
         override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult {
             askedIn += chat
@@ -144,10 +167,10 @@ class ChatComponentTest {
     }
     private val identity = object : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(
-            IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("fingerprint", colorIndex = 4, qrText = "qr"), Avatar.Shape(0, 0))),
+            IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("fingerprint", colorIndex = 4, qrText = "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0))),
         )
         override suspend fun prepare(): IdentityKeysView? = null
-        override suspend fun finish(nickname: String) = true
+        override suspend fun finish(nickname: String, avatar: Avatar?) = true
         override suspend fun rename(nickname: String) = true
         override suspend fun setAvatar(avatar: Avatar) = true
     }
@@ -167,6 +190,10 @@ class ChatComponentTest {
     /** Saving waits for this; the texts in [refused] are not stored. */
     private var hold: CompletableDeferred<Unit>? = null
     private var refused = emptySet<String>()
+
+    /** The private chat also holds the voice note "v"; a test sets it before [chat]. */
+    private var voiceIn = false
+    private val player = TestAudioPlayer()
 
     /** The chat is Saved messages; a test sets it before [chat]. */
     private var savedChat = false
@@ -205,6 +232,8 @@ class ChatComponentTest {
     private val askedIn = mutableListOf<ChatId>()
     private val readMarks = mutableListOf<com.yet1other.bit.domain.chat.ChatId>()
     private val typingSent = mutableListOf<Boolean>()
+    private val privateHeader = MutableStateFlow(ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true))
+    private val mutedAsked = mutableListOf<Pair<Set<ChatId>, Boolean>>()
     private val back = BackDispatcher()
     private val lifecycle = LifecycleRegistry()
     private val outputs = mutableListOf<ChatComponent.Output>()
@@ -222,6 +251,10 @@ class ChatComponentTest {
         isAssertOnMainThreadEnabled = true
     }
 
+    /** What the open recorder hands to the chat. */
+    private var recorderOutput: ((VoiceRecorderComponent.Output) -> Unit)? = null
+    private val recorderHandsFree = mutableListOf<Boolean>()
+
     private fun chat(
         context: ComponentContext = DefaultComponentContext(lifecycle, backHandler = back),
         drafts: ChatDrafts = ChatDrafts(),
@@ -230,7 +263,7 @@ class ChatComponentTest {
         val wallClock = WallClock { Instant.parse("2026-11-27T15:00:00Z").toEpochMilliseconds() }
         lifecycle.resume()
         return DefaultChatComponentFactory(
-            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers())),
+            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers())),
             wallClock = wallClock,
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),
@@ -240,7 +273,13 @@ class ChatComponentTest {
             emojiPanel = DefaultEmojiPanelComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             reactions = DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, identity)),
             deleteMessages = DefaultDeleteMessagesComponentFactory(),
+            clearHistory = DefaultClearHistoryComponentFactory(),
             forward = DefaultForwardComponentFactory(repository, saved, ForwardSender(repository, saved, AppDispatchers(default = Dispatchers.Unconfined))),
+            recorder = VoiceRecorderComponent.Factory { _, _, handsFree, onOutput ->
+                recorderHandsFree += handsFree
+                recorderOutput = onOutput
+                PreviewVoiceRecorderComponent(onOutput = onOutput)
+            },
         )(context, ChatId(1)) { outputs += it }
     }
 
@@ -641,6 +680,53 @@ class ChatComponentTest {
     }
 
     @Test
+    fun muteInTheChatMenuMutesTheChatAndTheMenuThenOffersUnmute() {
+        val chat = chat()
+
+        chat.onMoreClicked()
+        assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
+            .onItemClicked(ChatMenuComponent.ChatMenuItem.Mute)
+
+        assertNull(chat.menuSlot.value.child)
+        assertEquals(listOf(setOf(ChatId(1)) to true), mutedAsked)
+        assertTrue(chat.model.value.peer.muted)
+
+        chat.onMoreClicked()
+        val menu = assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
+        assertTrue(ChatMenuComponent.ChatMenuItem.Unmute in menu.model.value.items)
+        assertFalse(ChatMenuComponent.ChatMenuItem.Mute in menu.model.value.items)
+        menu.onItemClicked(ChatMenuComponent.ChatMenuItem.Unmute)
+
+        assertEquals(listOf(setOf(ChatId(1)) to true, setOf(ChatId(1)) to false), mutedAsked)
+        assertFalse(chat.model.value.peer.muted)
+    }
+
+    @Test
+    fun clearHistoryAsksFirstThenDeletesEveryMessageOnThisPhoneOnly() {
+        val chat = chat()
+
+        chat.onMoreClicked()
+        assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
+            .onItemClicked(ChatMenuComponent.ChatMenuItem.ClearHistory)
+        assertNull(chat.menuSlot.value.child)
+        val cancel = assertIs<ChatComponent.Dialog.ClearHistory>(chat.dialogSlot.value.child?.instance).component
+        assertEquals("3F2A", cancel.peer.code)
+        cancel.onCancelClicked()
+
+        assertNull(chat.dialogSlot.value.child)
+        assertEquals(emptyList(), deleted, "Cancel deletes nothing")
+
+        chat.onMoreClicked()
+        assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
+            .onItemClicked(ChatMenuComponent.ChatMenuItem.ClearHistory)
+        assertIs<ChatComponent.Dialog.ClearHistory>(chat.dialogSlot.value.child?.instance).component.onClearClicked()
+
+        assertNull(chat.dialogSlot.value.child)
+        assertEquals(listOf(listOf(MessageKey("a"), MessageKey("b")) to false), deleted)
+        assertEquals(listOf(ChatId(1)), askedIn)
+    }
+
+    @Test
     fun theTitleAndViewProfileOpenTheProfile() {
         val chat = chat()
 
@@ -648,7 +734,12 @@ class ChatComponentTest {
         chat.onMoreClicked()
         val menu = assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
         assertEquals(
-            listOf(ChatMenuComponent.ChatMenuItem.ViewProfile, ChatMenuComponent.ChatMenuItem.Search),
+            listOf(
+                ChatMenuComponent.ChatMenuItem.ViewProfile,
+                ChatMenuComponent.ChatMenuItem.Search,
+                ChatMenuComponent.ChatMenuItem.Mute,
+                ChatMenuComponent.ChatMenuItem.ClearHistory,
+            ),
             menu.model.value.items,
         )
         menu.onItemClicked(ChatMenuComponent.ChatMenuItem.ViewProfile)
@@ -731,13 +822,80 @@ class ChatComponentTest {
     }
 
     @Test
-    fun theDefaultHasNoRecorder() {
+    fun theMicOpensTheRecorderAndASentNoteClosesIt() {
+        val chat = chat()
+        assertEquals(ChatComponent.Voice.Available, chat.model.value.composer.voice)
+
+        chat.onMicPressed()
+        assertNotNull(chat.recorderSlot.value.child)
+        chat.onMicPressed()
+        assertNotNull(chat.recorderSlot.value.child, "a second press opens no second recorder")
+
+        recorderOutput!!(VoiceRecorderComponent.Output.Sent("0:04", emptyList(), "draft-x"))
+
+        assertNull(chat.recorderSlot.value.child)
+    }
+
+    /** A screen reader's double tap or a keyboard: no finger holds the mic, so the recorder opens hands free. */
+    @Test
+    fun aClickOnTheMicOpensTheRecorderHandsFreeAndAPressDoesNot() {
+        val chat = chat()
+
+        chat.onMicClicked()
+        assertNotNull(chat.recorderSlot.value.child)
+        recorderOutput!!(VoiceRecorderComponent.Output.Cancelled)
+        chat.onMicPressed()
+
+        assertEquals(listOf(true, false), recorderHandsFree)
+    }
+
+    @Test
+    fun aNoteDoesNotPlayWhileTheRecorderIsOpen() {
+        voiceIn = true
+        val chat = chat()
+
+        chat.onMicPressed()
+        chat.onVoiceClicked(MessageKey("v"))
+        assertTrue(player.started.isEmpty(), "the recorder has the audio")
+
+        recorderOutput!!(VoiceRecorderComponent.Output.Cancelled)
+        chat.onVoiceClicked(MessageKey("v"))
+        assertEquals(1, player.started.size)
+    }
+
+    @Test
+    fun aHoldThatRecordedNothingShowsWhy() {
+        val chat = chat()
+        val notices = noticesOf(chat)
+
+        chat.onMicPressed()
+        recorderOutput!!(VoiceRecorderComponent.Output.Unavailable(VoiceRecorderComponent.Reason.MicrophoneDenied))
+
+        assertNull(chat.recorderSlot.value.child)
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.VoiceUnavailable(VoiceRecorderComponent.Reason.MicrophoneDenied)), notices)
+    }
+
+    @Test
+    fun aTapOnTheMicSaysToHoldIt() {
+        val chat = chat()
+        val notices = noticesOf(chat)
+
+        chat.onMicPressed()
+        recorderOutput!!(VoiceRecorderComponent.Output.TooShort)
+
+        assertNull(chat.recorderSlot.value.child)
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.HoldToRecord), notices)
+    }
+
+    @Test
+    fun backClosesTheRecorderAndKeepsTheChat() {
         val chat = chat()
         chat.onMicPressed()
 
-        assertNull(chat.dialogSlot.value.child)
+        assertTrue(back.back())
+
         assertNull(chat.recorderSlot.value.child)
-        assertEquals(ChatComponent.Voice.NotAvailable, chat.model.value.composer.voice)
+        assertTrue(outputs.isEmpty())
     }
 
     private fun ChatComponent.openSearch() {

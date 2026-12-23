@@ -179,4 +179,9 @@
     <!-- 1: the peer's name. -->
     <string name="chatsheet_delete_everyone_one_body">It also goes from %1$s’s phone once that phone is in range. You cannot undo this.</string>
     <string name="chatsheet_delete_everyone_many_body">They also go from %1$s’s phone once that phone is in range. You cannot undo this.</string>
+
+    <!-- Clear history on this phone. 1: the peer's name. -->
+    <string name="chatsheet_clear_history_title">Clear history on this phone?</string>
+    <string name="chatsheet_clear_history_body">Messages stay on %1$s’s phone. Yours that have not gone yet are not sent. You cannot undo this.</string>
+    <string name="chatsheet_clear_history_confirm">Clear</string>
 </resources>

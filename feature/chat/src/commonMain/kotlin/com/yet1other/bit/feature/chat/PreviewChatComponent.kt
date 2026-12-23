@@ -92,7 +92,7 @@ class PreviewChatComponent(
         /** Search in the chat for "the": 4 matches, the newest current. */
         Search,
 
-        /** The mic is on (after the beta) with a received and a playing voice message. */
+        /** The mic is on with a received and a playing voice message. */
         Voice,
         Albums, AlbumTiles, AlbumQueued, QueuedMedia, MediaTransfer, MediaPaused,
 
@@ -113,7 +113,7 @@ class PreviewChatComponent(
     enum class Overlay {
         MessageMenu, ReactionMenu, ChatMenu, MessageInfo, EmojiPicker, EmojiSearch, ReactionsSheet,
         AttachFull, AttachPartial, AttachNone, AttachBluetooth, AttachOriginal, Forward, ForwardPhoto,
-        DeleteOne, DeleteMany, RecorderHold, RecorderRecording, RecorderSlideCancel, RecorderLocked, RecorderReview,
+        DeleteOne, DeleteMany, RecorderHold, RecorderRecording, RecorderLocked, RecorderReview,
         EmojiPanel,
 
         /** The Live area: the menu of the first author. */
@@ -185,7 +185,6 @@ class PreviewChatComponent(
             Overlay.DeleteMany -> openDelete(listOf(BATTERY, MessageKey("5")))
             Overlay.RecorderHold -> openRecorder(VoiceRecorderComponent.Phase.Holding)
             Overlay.RecorderRecording -> openRecorder(VoiceRecorderComponent.Phase.Recording)
-            Overlay.RecorderSlideCancel -> openRecorder(VoiceRecorderComponent.Phase.SlideToCancel)
             Overlay.RecorderLocked -> openRecorder(VoiceRecorderComponent.Phase.Locked)
             Overlay.RecorderReview -> openRecorder(VoiceRecorderComponent.Phase.Review)
             Overlay.EmojiPanel -> onEmojiPanelClicked()
@@ -278,6 +277,9 @@ class PreviewChatComponent(
             updateMessage(key) { it.copy(status = MessageStatus.Sending.takeIf { can.hasDeliveryInfo }, note = null, sendAgain = false) }
         }
 
+    /** The preview does not play; the circle does nothing. */
+    override fun onVoiceClicked(key: MessageKey) = Unit
+
     override fun onTextChanged(text: String) {
         this.text = text
         render()
@@ -335,6 +337,10 @@ class PreviewChatComponent(
 
     override fun onMicPressed() {
         if (voice == Voice.Available && !blocked) openRecorder(VoiceRecorderComponent.Phase.Holding)
+    }
+
+    override fun onMicClicked() {
+        if (voice == Voice.Available && !blocked) openRecorder(VoiceRecorderComponent.Phase.Locked)
     }
 
     override fun onReplyCancelled() {

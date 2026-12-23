@@ -6,7 +6,6 @@ import com.arkivanov.decompose.router.slot.SlotNavigation
 import com.arkivanov.decompose.router.slot.activate
 import com.arkivanov.decompose.router.slot.childSlot
 import com.arkivanov.decompose.router.slot.dismiss
-import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.essenty.backhandler.BackCallback
@@ -30,11 +29,13 @@ import com.yet1other.bit.feature.chat.ChatComponent.Output
 import com.yet1other.bit.feature.chat.ChatComponent.Panel
 import com.yet1other.bit.feature.chat.ChatComponent.SelectionAction
 import com.yet1other.bit.feature.chat.ChatComponent.Sheet
+import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.mapper.clockOf
 import com.yet1other.bit.feature.chat.mapper.hasMenu
 import com.yet1other.bit.feature.chat.mapper.toModel
+import com.yet1other.bit.feature.chat.mapper.voiceClock
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
@@ -60,8 +61,8 @@ import kotlin.time.Instant
 /**
  * The chat as M2 can do it: text, the composer, selection with Copy, Forward and Delete, search in the chat, and the
  * overlays that have a Default (the message menu, the chat menu, message info, the emoji picker, who reacted, the delete
- * dialog, Forward of texts). [recorderSlot] stays empty:
- * its child is Preview only. Intents for what the Model does not offer do nothing.
+ * and clear history dialogs, Forward of texts), and voice messages in private chats: the recorder in [recorderSlot], sending and playing.
+ * Intents for what the Model does not offer do nothing.
  */
 internal class DefaultChatComponent(
     componentContext: ComponentContext,
@@ -75,7 +76,9 @@ internal class DefaultChatComponent(
     private val emojiPanel: EmojiPanelComponent.Factory,
     private val reactions: ReactionsComponent.Factory,
     private val deleteMessages: DeleteMessagesComponent.Factory,
+    private val clearHistory: ClearHistoryComponent.Factory,
     private val forward: ForwardComponent.Factory,
+    private val recorder: VoiceRecorderComponent.Factory,
     private val chat: ChatId,
     private val onOutput: (Output) -> Unit,
 ) : ChatComponent, ComponentContext by componentContext {
@@ -86,6 +89,7 @@ internal class DefaultChatComponent(
     private val sheetNavigation = SlotNavigation<SheetConfig>()
     private val dialogNavigation = SlotNavigation<DialogConfig>()
     private val panelNavigation = SlotNavigation<PanelConfig>()
+    private val recorderNavigation = SlotNavigation<RecorderConfig>()
 
     override val model: Value<ChatComponent.Model> = store.asValue().map { it.toModel(zone, now()) }
 
@@ -137,15 +141,27 @@ internal class DefaultChatComponent(
                 ChatStore.Label.SendRefused -> Notice.SendFailed
                 ChatStore.Label.StillNobodyNear -> Notice.StillNobodyNear
                 ChatStore.Label.NoPrivateChat -> Notice.NoPrivateChat
+                ChatStore.Label.VoiceSendRefused -> Notice.VoiceSendFailed
+                ChatStore.Label.VoiceNotHereYet -> Notice.VoiceNotHereYet
+                ChatStore.Label.VoiceNotPlayable -> Notice.VoiceNotPlayable
                 is ChatStore.Label.OpenChat -> null
             }
         },
         ownNotices,
     )
 
-    /** Voice messages come after the beta (ADR-017). */
-    override val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>> =
-        MutableValue(ChildSlot<Any, VoiceRecorderComponent>())
+    /**
+     * The recorder replaces the composer row. Back deletes the note and keeps the chat open. Not saved: a recorder made
+     * again would start recording by itself, so after a restore the composer comes back and the draft goes with the
+     * drafts cleaned at the next start.
+     */
+    override val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>> = childSlot(
+        source = recorderNavigation,
+        serializer = null,
+        key = "RecorderSlot",
+        handleBackButton = true,
+        childFactory = { config, context -> recorder(context, chat, config.handsFree, ::onRecorderOutput) },
+    )
 
     /** Back closes the search before it leaves the chat. */
     private val searchBack = BackCallback(isEnabled = false) { store.accept(ChatStore.Intent.CloseSearch) }
@@ -201,10 +217,13 @@ internal class DefaultChatComponent(
         when (config) {
             is MenuConfig.Message -> {
                 val key = MessageKey(config.key)
-                val bubble = MessageMenuComponent.Bubble(ChatComponent.Body.Text(config.text), config.time, config.mine)
+                val body = if (config.needsUpdate) ChatComponent.Body.NeedsUpdate else config.voiceMs?.let { ms ->
+                    ChatComponent.Body.Voice(voiceClock(ms), config.voiceLevels, played = true, position = null, progress = null)
+                } ?: ChatComponent.Body.Text(config.text)
+                val bubble = MessageMenuComponent.Bubble(body, config.time, config.mine)
                 Menu.Message(messageMenu(context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live), config.notSent) { onMessageMenuOutput(key, it) })
             }
-            is MenuConfig.Chat -> Menu.Chat(chatMenu(context, capabilities(config.saved, config.live), ::onChatMenuOutput))
+            is MenuConfig.Chat -> Menu.Chat(chatMenu(context, capabilities(config.saved, config.live), config.muted, ::onChatMenuOutput))
             is MenuConfig.Author -> Menu.Author(
                 MessageKey(config.key),
                 authorMenu(context, PeerName(config.nickname, config.peer.code)) { onAuthorMenuOutput(config.peer, it) },
@@ -249,7 +268,7 @@ internal class DefaultChatComponent(
     /** Texts only (handoff task 5), in the chat's list order. */
     private fun openForward(keys: Collection<MessageKey>) {
         if (!can { it.canForward }) return
-        val texts = store.state.messages.filter { it.key in keys && it.text.isNotEmpty() }
+        val texts = store.state.messages.filter { it.key in keys && it.voice == null && !it.needsUpdate && it.text.isNotEmpty() }
         if (texts.isEmpty()) return
         sheetNavigation.activate(SheetConfig.Forward(texts.map { it.key.value }))
     }
@@ -297,6 +316,12 @@ internal class DefaultChatComponent(
                     },
                 )
             }
+            DialogConfig.ClearHistory -> Dialog.ClearHistory(
+                clearHistory(context, model.value.peer.name) { output ->
+                    dialogNavigation.dismiss()
+                    if (output == ClearHistoryComponent.Output.Cleared) store.accept(ChatStore.Intent.ClearHistory)
+                },
+            )
         }
 
     /** Delete for everyone is offered only when every message is yours (and still here). */
@@ -343,10 +368,11 @@ internal class DefaultChatComponent(
         when (output.item) {
             ChatMenuComponent.ChatMenuItem.ViewProfile -> onOutput(Output.OpenProfile(chat))
             ChatMenuComponent.ChatMenuItem.Search -> if (can { it.canSearch }) store.accept(ChatStore.Intent.OpenSearch)
+            ChatMenuComponent.ChatMenuItem.Mute -> store.accept(ChatStore.Intent.SetMuted(on = true))
+            ChatMenuComponent.ChatMenuItem.Unmute -> store.accept(ChatStore.Intent.SetMuted(on = false))
+            ChatMenuComponent.ChatMenuItem.ClearHistory ->
+                if (can { it.canDelete && it.canDeleteMessages }) dialogNavigation.activate(DialogConfig.ClearHistory)
             // Not offered by the Default menu.
-            ChatMenuComponent.ChatMenuItem.Mute,
-            ChatMenuComponent.ChatMenuItem.Unmute,
-            ChatMenuComponent.ChatMenuItem.ClearHistory,
             ChatMenuComponent.ChatMenuItem.Block,
             -> Unit
         }
@@ -361,7 +387,8 @@ internal class DefaultChatComponent(
     override fun onMoreClicked() {
         val kind = kind() ?: return
         if (!kind.capabilities.hasMenu) return
-        menuNavigation.activate(MenuConfig.Chat(saved = kind == ChatKind.Saved, live = kind == ChatKind.Live))
+        val muted = store.state.header?.muted == true
+        menuNavigation.activate(MenuConfig.Chat(saved = kind == ChatKind.Saved, live = kind == ChatKind.Live, muted = muted))
     }
 
     override fun onAuthorClicked(key: MessageKey) {
@@ -387,6 +414,9 @@ internal class DefaultChatComponent(
                 saved = kind == ChatKind.Saved,
                 live = kind == ChatKind.Live,
                 notSent = message.notSent,
+                voiceMs = message.voice?.duration?.inWholeMilliseconds,
+                voiceLevels = message.voice?.waveform?.map { it / 255f }.orEmpty(),
+                needsUpdate = message.needsUpdate,
             ),
         )
     }
@@ -436,7 +466,38 @@ internal class DefaultChatComponent(
 
     override fun onAttachClicked() = Unit
 
-    override fun onMicPressed() = Unit
+    override fun onMicPressed() = openRecorder(handsFree = false)
+
+    override fun onMicClicked() = openRecorder(handsFree = true)
+
+    /** Only where the chat sends voice: a playing note stops, and the recorder takes the composer row. */
+    private fun openRecorder(handsFree: Boolean) {
+        if (selecting() || !can { it.sendsVoice } || recorderSlot.value.child != null) return
+        store.accept(ChatStore.Intent.StopVoice)
+        panelNavigation.dismiss()
+        recorderNavigation.activate(RecorderConfig(handsFree))
+    }
+
+    private fun onRecorderOutput(output: VoiceRecorderComponent.Output) {
+        recorderNavigation.dismiss()
+        when (output) {
+            // From here the store owns the file and deletes it once the note is stored or refused.
+            is VoiceRecorderComponent.Output.Sent -> store.accept(ChatStore.Intent.SendVoice(output.file))
+            VoiceRecorderComponent.Output.Cancelled -> Unit
+            VoiceRecorderComponent.Output.TooShort -> ownNotices.tryEmit(Notice.HoldToRecord)
+            is VoiceRecorderComponent.Output.Unavailable -> ownNotices.tryEmit(Notice.VoiceUnavailable(output.reason))
+        }
+    }
+
+    /** A note does not play while the recorder is open: the recorder has the audio. */
+    override fun onVoiceClicked(key: MessageKey) {
+        if (selecting()) {
+            store.accept(ChatStore.Intent.ToggleSelection(key))
+            return
+        }
+        if (recorderSlot.value.child != null) return
+        store.accept(ChatStore.Intent.ToggleVoice(key))
+    }
 
     override fun onReplyCancelled() = store.accept(ChatStore.Intent.CancelReply)
 
@@ -483,15 +544,23 @@ internal class DefaultChatComponent(
             val live: Boolean = false,
             /** Nobody took it when the menu opened: Send again, and no Reply. */
             val notSent: Boolean = false,
+            /** A voice message's length; null for a text. The menu shows the note's bubble, not its empty text. */
+            val voiceMs: Long? = null,
+            val voiceLevels: List<Float> = emptyList(),
+            /** Content this build cannot open: the menu shows "Update BitMessage", with no Copy or Forward. */
+            val needsUpdate: Boolean = false,
         ) : MenuConfig
 
         @Serializable
-        data class Chat(val saved: Boolean = false, val live: Boolean = false) : MenuConfig
+        /** [muted]: as the chat was when the menu opened, so Unmute shows in place of Mute. */
+        data class Chat(val saved: Boolean = false, val live: Boolean = false, val muted: Boolean = false) : MenuConfig
 
         /** Who wrote the message [key], as named when the menu opened. */
         @Serializable
         data class Author(val key: String, val peer: PeerId, val nickname: String?) : MenuConfig
     }
+
+    private data class RecorderConfig(val handsFree: Boolean)
 
     @Serializable
     private sealed interface PanelConfig {
@@ -503,6 +572,9 @@ internal class DefaultChatComponent(
     private sealed interface DialogConfig {
         @Serializable
         data class Delete(val keys: List<String>, val allMine: Boolean) : DialogConfig
+
+        @Serializable
+        data object ClearHistory : DialogConfig
     }
 
     @Serializable
@@ -534,12 +606,14 @@ internal class DefaultChatComponentFactory(
     private val emojiPanel: EmojiPanelComponent.Factory,
     private val reactions: ReactionsComponent.Factory,
     private val deleteMessages: DeleteMessagesComponent.Factory,
+    private val clearHistory: ClearHistoryComponent.Factory,
     private val forward: ForwardComponent.Factory,
+    private val recorder: VoiceRecorderComponent.Factory,
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
             componentContext, storeFactory, wallClock, messageMenu, chatMenu, authorMenu, messageInfo, emojiPicker, emojiPanel, reactions,
-            deleteMessages, forward,
+            deleteMessages, clearHistory, forward, recorder,
             chat,
             onOutput,
         )

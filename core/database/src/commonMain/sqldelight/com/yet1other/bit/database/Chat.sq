@@ -31,7 +31,10 @@ CREATE TABLE chat (
     -- M8). An archived chat is never pinned.
     pinned INTEGER NOT NULL DEFAULT 0,
     archived INTEGER NOT NULL DEFAULT 0,
-    muted INTEGER NOT NULL DEFAULT 0
+    muted INTEGER NOT NULL DEFAULT 0,
+    -- 1 for good once the user opened this private chat, pinned, archived or muted it, or it had a message; schema 11. At 0 it
+    -- goes with its peer 30 days after that was last seen (Peer.sq, ADR-055 §7.6).
+    touched INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX chat_activity ON chat(last_activity);
@@ -43,9 +46,15 @@ INSERT OR IGNORE INTO peer(peer_id, nickname, first_seen, last_seen) VALUES (?, 
 touchPeer:
 UPDATE peer SET last_seen = max(last_seen, ?) WHERE peer_id = ?;
 
--- The keys a handshake proved. They derive the peer_id, so they never change for a row: set once.
+-- The keys a handshake proved. They derive the peer_id, so they never change for a row: set once. They win over a
+-- fingerprint from an announce (Peer.sq), and what another key announced goes.
 setPeerKeys:
-UPDATE peer SET fingerprint = ?, noise_key = ?, signing_key = ? WHERE peer_id = ? AND fingerprint IS NULL;
+UPDATE peer SET
+    nickname = CASE WHEN fingerprint = :fingerprint THEN nickname END,
+    avatar_seed = CASE WHEN fingerprint = :fingerprint THEN avatar_seed END,
+    announce_seq = CASE WHEN fingerprint = :fingerprint THEN announce_seq END,
+    fingerprint = :fingerprint, noise_key = :noise_key, signing_key = :signing_key
+WHERE peer_id = :peer_id AND noise_key IS NULL;
 
 insertPrivateChat:
 INSERT OR IGNORE INTO chat(kind, peer_id, unread, last_activity) VALUES ('PRIVATE', ?, 0, ?);
@@ -61,6 +70,12 @@ FROM (SELECT coalesce(max(received_at), :now) AS at FROM live_message WHERE subs
 insertOpenedChat:
 INSERT OR IGNORE INTO chat(kind, peer_id, unread, last_activity) VALUES ('PRIVATE', ?, 0, 0);
 
+isUntouched:
+SELECT count(*) FROM chat WHERE chat_id = ? AND kind = 'PRIVATE' AND touched = 0;
+
+setTouched:
+UPDATE chat SET touched = 1 WHERE chat_id = ?;
+
 -- A handshake puts everybody near on Chats, also somebody whose chat was only opened. No other chat moves.
 showOpenedChat:
 UPDATE chat SET last_activity = :now WHERE peer_id = :peer_id AND last_activity = 0;
@@ -69,11 +84,11 @@ chatIdForPeer:
 SELECT chat_id FROM chat WHERE peer_id = ?;
 
 chatById:
-SELECT chat_id, peer_id FROM chat WHERE chat_id = ? AND kind = 'PRIVATE';
+SELECT chat_id, peer_id, muted FROM chat WHERE chat_id = ? AND kind = 'PRIVATE';
 
 -- At least 1: a message may carry the time 0 of a wrong clock, and 0 means that nothing happened yet (insertOpenedChat).
 touchChat:
-UPDATE chat SET last_activity = max(last_activity, 1, ?) WHERE chat_id = ?;
+UPDATE chat SET last_activity = max(last_activity, 1, ?), touched = 1 WHERE chat_id = ?;
 
 setUserWrote:
 UPDATE chat SET user_wrote = 1 WHERE chat_id = ? AND kind = 'PRIVATE' AND user_wrote = 0;
@@ -84,14 +99,14 @@ SELECT peer_id FROM chat WHERE kind = 'PRIVATE' AND user_wrote = 1 AND peer_id I
 -- C2 pin, archive and mute: private chats only (Saved messages and the Live row have none). An archived chat is
 -- never pinned, so pinning one does nothing; archiving unpins.
 setPinned:
-UPDATE chat SET pinned = :on WHERE chat_id IN :ids AND kind = 'PRIVATE' AND (archived = 0 OR :on = 0);
+UPDATE chat SET pinned = :on, touched = 1 WHERE chat_id IN :ids AND kind = 'PRIVATE' AND (archived = 0 OR :on = 0);
 
 setArchived:
-UPDATE chat SET archived = :on, pinned = CASE WHEN :on = 1 THEN 0 ELSE pinned END
+UPDATE chat SET archived = :on, touched = 1, pinned = CASE WHEN :on = 1 THEN 0 ELSE pinned END
 WHERE chat_id IN :ids AND kind = 'PRIVATE';
 
 setMuted:
-UPDATE chat SET muted = :on WHERE chat_id IN :ids AND kind = 'PRIVATE';
+UPDATE chat SET muted = :on, touched = 1 WHERE chat_id IN :ids AND kind = 'PRIVATE';
 
 -- A new message from the peer brings an archived chat back to Chats, unless it is muted.
 unarchiveForPeerMessage:
@@ -105,16 +120,19 @@ UPDATE chat SET unread = unread + 1 WHERE chat_id = ? AND kind = 'PRIVATE';
 clearUnread:
 UPDATE chat SET unread = 0 WHERE chat_id = ? AND unread <> 0;
 
--- Before a peer message is removed: it was unread when fewer than `unread` peer messages came after it.
-lowerUnreadForRemoved:
-UPDATE chat SET unread = unread - 1
-WHERE kind = 'PRIVATE'
-  AND chat_id = (SELECT chat_id FROM private_message WHERE message_id = :message_id AND sender IS NOT NULL)
-  AND unread > (
-      SELECT count(*) FROM private_message m
-      WHERE m.chat_id = chat.chat_id AND m.sender IS NOT NULL
-        AND m.rowid > (SELECT rowid FROM private_message WHERE message_id = :message_id)
-  );
+-- Before peer messages are removed: the unread ones among them are among the newest `unread` peer messages of their
+-- chat, so a removal reads that many once per chat (not the whole chat once per message) and lowers the count once.
+unreadOfPrivateChat:
+SELECT unread FROM chat WHERE chat_id = ? AND kind = 'PRIVATE';
+
+newestPeerMessages:
+SELECT message_id FROM private_message
+WHERE chat_id = :chat_id AND sender IS NOT NULL
+ORDER BY rowid DESC
+LIMIT :count;
+
+lowerUnreadBy:
+UPDATE chat SET unread = max(unread - :removed, 0) WHERE chat_id = :chat_id AND kind = 'PRIVATE';
 
 -- Sending in an archived chat brings it back, muted or not.
 unarchiveForOwnMessage:
@@ -133,11 +151,13 @@ SELECT chat_id FROM chat WHERE kind = 'LIVE';
 -- A chat that was only opened is left out (last_activity 0, insertOpenedChat).
 chatSummaries:
 SELECT c.chat_id, c.peer_id, c.last_activity, c.pinned, c.archived, c.muted, c.unread,
-       m.body AS last_body, m.sender IS NULL AS last_mine, m.status AS last_status, m.sort_key AS last_at
+       m.body AS last_body, m.sender IS NULL AS last_mine, m.status AS last_status, m.sort_key AS last_at,
+       lm.mime AS last_media_mime, lm.codec AS last_media_codec, lm.duration_ms AS last_voice_ms
 FROM chat c
 LEFT JOIN private_message m ON m.message_id = (
     SELECT message_id FROM private_message WHERE chat_id = c.chat_id ORDER BY sort_key DESC, sender_seq DESC, message_id DESC LIMIT 1
 )
+LEFT JOIN media_message lm ON lm.message_id = m.message_id
 WHERE c.kind = 'PRIVATE' AND c.last_activity > 0
 ORDER BY c.last_activity DESC, c.chat_id DESC;
 

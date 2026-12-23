@@ -9,7 +9,7 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 | Table | Key | Main columns | Milestone |
 |---|---|---|---|
 | `identity` | singleton | nickname, status_text, avatar_file, avatar_seed (NULL = the default of the key, ADR-055), created_at | M1 |
-| `peer` | peer_id (8 B) | fingerprint (16 B), noise_key, signing_key, nickname, first_seen, last_seen, announce_seq, avatar_seed (ADR-055); trust (UNKNOWN, VERIFIED), verified_at, favorite, they_favorite, blocked, status_text and fast_paired come with their first reader (M5) | M1 |
+| `peer` | peer_id (8 B) | fingerprint (32 B; from an announce or a handshake, only `noise_key` says proven), noise_key, signing_key, nickname, first_seen, last_seen, announce_seq, avatar_seed (ADR-055); trust (UNKNOWN, VERIFIED), verified_at, favorite, they_favorite, blocked, status_text and fast_paired come with their first reader (M5) | M1 |
 | `chat` | chat_id | kind (PRIVATE, GROUP, LIVE, SAVED), peer_id?, group_id?, pinned, archived, muted, unread, last_activity, hidden_at (Undo), read_up_to, read_owed (ADR-035), user_wrote (1 once the user sent a message here; deletes never clear it; the known-peer rule) | M1 |
 | `private_message` | message_id (16 B) | chat_id, sender (null = me, else the 8 B peer_id), sender_seq, sent_at, received_at, sort_key, body, reply_to (16 B id of the quoted message, same chat only, not a foreign key; ADR-035), status, delivered_at, read_at, hops | M1 |
 | `live_message` | message_id (16 B) | chat_id, sender (null = me, else the 16 B fingerprint, joined to `peer` for the name and the avatar of now, never a key of it), sender_name (the nickname when the row was written), sent_at, received_at, sort_key, kind (TEXT, SYSTEM), body, reply_to, status (SENT, RECEIVED, NOT_SENT), avatar_seed (the author's when the row was written), hops | M3 |
@@ -66,7 +66,7 @@ order; message ids are random). A late message is inserted in place; nothing wai
 | `group_cache` | 72 h, text only | — |
 | Previous epoch key | 72 h after the new epoch | — |
 | Partial transfers | deleted 24 h after Failed / Cancelled | — |
-| Peers never favorite/verified, no chat | deleted 30 days after last_seen | — |
+| Peers whose private chat the user never touched, with that chat; never a verified, favorite or blocked one (ADR-055 §7.6) | deleted 30 days after last_seen | — |
 
 One sweep job runs at start and every 6 h while running; each rule is one `DELETE … WHERE` transaction.
 

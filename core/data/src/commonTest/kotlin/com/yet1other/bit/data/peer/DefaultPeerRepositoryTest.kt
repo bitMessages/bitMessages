@@ -3,8 +3,10 @@ package com.yet1other.bit.data.peer
 import app.cash.turbine.test
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toBytes
+import com.yet1other.bit.data.live.NoPeers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.PeersByIds
+import com.yet1other.bit.database.People
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.message.MessageStatus
@@ -66,7 +68,7 @@ class DefaultPeerRepositoryTest {
             daos.chats.ensurePrivateChat(bytes(alex), nowMs = 7)
             assertEquals(unknown.copy(lastSeen = Instant.fromEpochMilliseconds(7)), awaitItem(), "a row alone does not make a peer known")
 
-            daos.peers.setAnnounced(AnnouncedPeer(bytes(alex), "Alex #0102", 0x100501, sequence = 1))
+            daos.peers.setAnnounced(AnnouncedPeer(bytes(alex).copyOf(32), "Alex #0102", 0x100501, sequence = 1))
             assertEquals(
                 unknown.copy(nickname = "Alex", avatar = Avatar.Emoji(5, 1), lastSeen = Instant.fromEpochMilliseconds(7)),
                 awaitItem(),
@@ -79,10 +81,10 @@ class DefaultPeerRepositoryTest {
         val daos = daos()
         daos.chats.ensurePrivateChat(bytes(alex), nowMs = 7)
         val repository = DefaultPeerRepository(daos.peers, dispatchers())
-        daos.peers.setAnnounced(AnnouncedPeer(bytes(alex), "Alex", 0x100501, sequence = 1))
+        daos.peers.setAnnounced(AnnouncedPeer(bytes(alex).copyOf(32), "Alex", 0x100501, sequence = 1))
         assertEquals(Avatar.Emoji(5, 1), repository.peer(alex).first().avatar)
 
-        daos.peers.setAnnounced(AnnouncedPeer(bytes(alex), "Alex", avatarSeed = null, sequence = 2))
+        daos.peers.setAnnounced(AnnouncedPeer(bytes(alex).copyOf(32), "Alex", avatarSeed = null, sequence = 2))
 
         assertEquals(Avatar.Shape(0x22, 0x0F), repository.peer(alex).first().avatar)
     }
@@ -105,7 +107,7 @@ class DefaultPeerRepositoryTest {
         val daos = daos()
         daos.chats.ensurePrivateChat(bytes(alex), nowMs = 7)
         daos.chats.ensurePrivateChat(bytes(PeerId(5)), nowMs = 7)
-        daos.peers.setAnnounced(AnnouncedPeer(bytes(alex), "Alex", null, sequence = 1))
+        daos.peers.setAnnounced(AnnouncedPeer(bytes(alex).copyOf(32), "Alex", null, sequence = 1))
         val repository = DefaultPeerRepository(daos.peers, dispatchers())
 
         val peers = repository.peers(setOf(alex, stranger)).first()
@@ -121,7 +123,7 @@ class DefaultPeerRepositoryTest {
     fun whatChangesNothingShownIsNotEmitted() = runTest {
         val daos = daos()
         daos.chats.ensurePrivateChat(bytes(alex), nowMs = 7)
-        daos.peers.setAnnounced(AnnouncedPeer(bytes(alex), "Alex", 0x000C03, sequence = 1))
+        daos.peers.setAnnounced(AnnouncedPeer(bytes(alex).copyOf(32), "Alex", 0x000C03, sequence = 1))
         val repository = DefaultPeerRepository(daos.peers, dispatchers())
         val one = mutableListOf<Peer>()
         val set = mutableListOf<Map<PeerId, Peer>>()
@@ -133,11 +135,11 @@ class DefaultPeerRepositoryTest {
         runCurrent()
         daos.chats.ensurePrivateChat(bytes(PeerId(5)), nowMs = 8) // somebody else
         runCurrent()
-        daos.peers.setAnnounced(AnnouncedPeer(bytes(alex), "Alex #3F2A", 0x000C03, sequence = 2)) // shown as before
+        daos.peers.setAnnounced(AnnouncedPeer(bytes(alex).copyOf(32), "Alex #3F2A", 0x000C03, sequence = 2)) // shown as before
         runCurrent()
         assertEquals(1 to 1, one.size to set.size)
 
-        daos.peers.setAnnounced(AnnouncedPeer(bytes(alex), "Sasha", 0x000C03, sequence = 3))
+        daos.peers.setAnnounced(AnnouncedPeer(bytes(alex).copyOf(32), "Sasha", 0x000C03, sequence = 3))
         runCurrent()
         assertEquals("Sasha" to "Sasha", one.last().nickname to set.last().getValue(alex).nickname)
         assertEquals(2 to 2, one.size to set.size)
@@ -172,10 +174,13 @@ class DefaultPeerRepositoryTest {
                 return PeersByIds(bytes(alex), "Alex", null, 7, false)
             }
         }
-        val dao = object : PeerDao {
+        val dao = object : PeerDao by NoPeers {
             override fun peer(peerId: ByteArray): Flow<PeersByIds?> = error("not used")
             override fun peers(peerIds: Collection<ByteArray>): Flow<List<PeersByIds>> = flowOf(rows)
+            override fun ids(): Flow<List<ByteArray>> = error("not used")
+            override fun people(): Flow<List<People>> = error("not used")
             override suspend fun setAnnounced(announced: AnnouncedPeer) = error("not used")
+            override suspend fun setSeen(announced: AnnouncedPeer, seenAtMs: Long) = error("not used")
         }
 
         val peers = DefaultPeerRepository(dao, AppDispatchers(default = default)).peers(setOf(alex)).first()

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Debug only: the deep links of the device tests (bitmessage://debug/burst?count=100). -->
+<!-- Debug only: the deep links of the device tests (bitmessage://debug/burst?count=100) and links to a chat from
+     outside the app (bitmessage://chat/1). A release build has no filter for them (ADR-057). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity android:name=".MainActivity">
@@ -7,6 +8,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="bitmessage" android:host="debug" />
+                <data android:host="chat" />
             </intent-filter>
         </activity>
     </application>

@@ -8,10 +8,11 @@ import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.database.driver.DriverResult
-import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.device.NotificationAccess
+import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.domain.wipe.WipeService
@@ -24,9 +25,10 @@ import com.yet1other.bit.transport.radio.RadioEvent
 import com.yet1other.bit.transport.radio.WriteResult
 import com.yet1other.bit.vault.SecretStore
 import dev.zacsweers.metro.AppScope
+import com.yet1other.bit.audio.di.AndroidAudioBindings
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
-import dev.zacsweers.metro.createGraph
+import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -53,17 +55,13 @@ private object SilentRadio : BleRadio {
 }
 
 /** The real graph with every module's contributions, over in-memory platform parts. */
-@DependencyGraph(AppScope::class)
-internal interface TestAppGraph : AppGraph {
-    val chatRepository: ChatRepository
-
+@DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class])
+internal interface TestAppGraph : AppGraph, HostAudio {
     @Provides
     fun databaseDriverFactory(): DatabaseDriverFactory = DatabaseDriverFactory {
-        DriverResult.Ok(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { AppDatabase.Schema.synchronous().create(it) })
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { AppDatabase.Schema.synchronous().create(it) }
+        DriverResult.Ok(OneAtATimeDriver(driver))
     }
-
-    @Provides
-    fun radio(): BleRadio = SilentRadio
 
     @Provides
     fun secrets(): SecretStore = object : SecretStore {
@@ -82,6 +80,14 @@ internal interface TestAppGraph : AppGraph {
     }
 
     @Provides
+    fun notifications(): NotificationAccess = object : NotificationAccess {
+        override val permission = MutableStateFlow(NotificationPermission.Granted)
+        override val controlsLockScreenText = true
+        override suspend fun request() = NotificationPermission.Granted
+        override fun openSettings() = Unit
+    }
+
+    @Provides
     fun version(): AppVersion = AppVersion("test")
 
     @Provides
@@ -89,20 +95,27 @@ internal interface TestAppGraph : AppGraph {
         override val state = MutableStateFlow<WipeState>(WipeState.Idle)
         override fun holdStarted() = Unit
         override fun holdReleased() = Unit
+        override fun countdownStarted() = Unit
+        override fun countdownCancelled() = Unit
+    }
+
+    @DependencyGraph.Factory
+    fun interface Factory {
+        fun create(@Provides radio: BleRadio): TestAppGraph
     }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppGraphTest {
 
-    private val graph = createGraph<TestAppGraph>()
+    private val graph = createGraphFactory<TestAppGraph.Factory>().create(SilentRadio)
 
     @Test
     fun rootStartsOnOnboardingWithoutAnIdentity() {
         isAssertOnMainThreadEnabled = false
         Dispatchers.setMain(StandardTestDispatcher())
         try {
-            val root = graph.rootComponentFactory(DefaultComponentContext(LifecycleRegistry()))
+            val root = graph.rootComponentFactory(DefaultComponentContext(LifecycleRegistry()), startLink = null)
             assertIs<RootComponent.Child.Waiting>(root.stack.value.active.instance)
         } finally {
             Dispatchers.resetMain()
@@ -115,7 +128,7 @@ class AppGraphTest {
         assertEquals(IdentityState.NeedsOnboarding, graph.identityRepository.state.filter { it != IdentityState.Loading }.first())
         val keys = graph.identityRepository.prepare()!!
         assertEquals(keys, graph.identityRepository.prepare(), "the keys are made once")
-        assertEquals(true, graph.identityRepository.finish("Ruslan"))
+        assertEquals(true, graph.identityRepository.finish("Ruslan", avatar = null))
         val ready = graph.identityRepository.state.filter { it is IdentityState.Ready }.first() as IdentityState.Ready
         assertEquals("Ruslan", ready.identity.nickname)
         assertEquals(8, ready.identity.keys.fingerprint.split(" ").size)

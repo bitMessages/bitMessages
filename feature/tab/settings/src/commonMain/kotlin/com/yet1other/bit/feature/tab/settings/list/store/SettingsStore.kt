@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.tab.settings.list.store
 
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.identity.MyIdentity
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.ThemeMode
 
@@ -9,6 +10,7 @@ internal interface SettingsStore : Store<SettingsStore.Intent, SettingsStore.Sta
 
     sealed interface Intent {
         data object ToggleFingerprint : Intent
+        data class SetAvatar(val avatar: Avatar) : Intent
     }
 
     data class State(
@@ -16,6 +18,9 @@ internal interface SettingsStore : Store<SettingsStore.Intent, SettingsStore.Sta
         val theme: ThemeMode = ThemeMode.System,
         val readReceipts: Boolean = true,
         val liveHistory: LiveHistory = LiveHistory.ClearOnLeave,
+        val notificationsAllowed: Boolean = false,
+        val notifyMessages: Boolean = true,
+        val textOnLockScreen: Boolean = false,
         val fingerprintOpen: Boolean = false,
     )
 
@@ -28,6 +33,9 @@ internal interface SettingsStore : Store<SettingsStore.Intent, SettingsStore.Sta
         data class ThemeLoaded(val theme: ThemeMode) : Msg
         data class ReadReceiptsLoaded(val on: Boolean) : Msg
         data class LiveHistoryLoaded(val history: LiveHistory) : Msg
+        data class NotificationPermissionRead(val allowed: Boolean) : Msg
+        data class NotifyMessagesLoaded(val on: Boolean) : Msg
+        data class TextOnLockScreenLoaded(val on: Boolean) : Msg
         data object FingerprintToggled : Msg
     }
 }

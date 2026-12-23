@@ -3,14 +3,17 @@ package com.yet1other.bit
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.Lifecycle
+import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.yet1other.bit.database.driver.nativeDatabaseDriverFactory
 import com.yet1other.bit.database.driver.nativeDatabaseVersionCheck
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.di.createNativeAppGraph
 import com.yet1other.bit.domain.device.BluetoothAccess
+import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.root.launch.launchComponent
+import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.SecretStore
 import com.yet1other.bit.vault.nativeSecretStore
@@ -29,14 +32,17 @@ import platform.Foundation.NSCoder
 
 /**
  * The graph, the top of the component tree and its saved state for an Apple app. The platform entry point passes the
- * app's [lifecycle] (iOS: `ApplicationLifecycle()`), how to make its [radio] and [bluetooth], calls [start] at launch,
- * forwards the system's state restoration to [saveState] / [restoreState] and renders [launch] once the UI is
- * created. The UI drives [backDispatcher] with its back gesture; Apple platforms have no system back of their own.
+ * app's [lifecycle] (iOS: `ApplicationLifecycle()`), how to make its [radio], [bluetooth] and [notifications], calls
+ * [start] at launch, forwards the system's state restoration to [saveState] / [restoreState] and renders [launch] once
+ * the UI is created. [graphStarted] gets each graph once it runs (the notifications about messages). The UI drives
+ * [backDispatcher] with its back gesture; Apple platforms have no system back of their own.
+ *
+ * Made only when the files can be read ([nativeUnlockGate]): its constructor already opens the keys and the database.
  *
  * An unfinished emergency wipe is finished first (architecture §7.5), then the database check runs (package A). When
  * the wipe fails again, or the file was saved by a newer build, no graph, radio or Bluetooth access is made, [start],
- * [openUrl] and [openWipe] do nothing, and [launch] shows only the one screen that says so. From the unfinished wipe a
- * hold that finishes it leads on as any wipe does.
+ * [openUrl], [openLink] and [openWipe] do nothing, and [launch] shows only the one screen that says so. From the
+ * unfinished wipe a hold that finishes it leads on as any wipe does.
  *
  * [launch] takes the restored state out of the state keeper and alone decides whether it may be used or saved: not
  * without a graph, not while a wipe runs, and never across a wipe.
@@ -47,7 +53,13 @@ import platform.Foundation.NSCoder
  * process ends, cut off from the radio and from every database file, the new `app.db` included: a call they make
  * ends with a cancellation (review of PR 13, finding 1). Interim until `MeshRuntime.stop()` exists.
  */
-class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private val bluetooth: () -> BluetoothAccess) {
+class AppRoot(
+    private val lifecycle: Lifecycle,
+    radio: () -> BleRadio,
+    private val bluetooth: () -> BluetoothAccess,
+    private val notifications: () -> NotificationAccess,
+    private val graphStarted: (AppGraph) -> Unit,
+) {
 
     private val secrets: SecretStore = nativeSecretStore()
     private val radios = RadioSwitch(radio, CoroutineScope(SupervisorJob() + Dispatchers.Default))
@@ -69,38 +81,66 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
 
     val backDispatcher: BackDispatcher = BackDispatcher()
 
+    /** The newest link that came before [launch] was made: the app starts with it. */
+    private var startLink: AppLink? = null
+
+    private val madeLaunch = lazy {
+        launchComponent(
+            DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper, backHandler = backDispatcher),
+            start.launch,
+            startLink,
+        )
+    }
+
     /**
      * The top of the component tree: it picks the screen for [start] and, after an emergency wipe, a new root. Made
      * on first use, after any [restoreState].
      */
-    val launch: LaunchComponent by lazy {
-        launchComponent(
-            DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper, backHandler = backDispatcher),
-            start.launch,
-        )
-    }
+    val launch: LaunchComponent by madeLaunch
 
     /** Reads the identity; the mesh starts once it exists and Bluetooth is allowed (foreground only until M8). */
     fun start() {
-        graph?.identityRepository
+        graph?.let(::startGraph)
     }
 
-    /** Debug builds: `bitmessage://debug/...` links of the device tests. Others, and a launch without a graph: ignored. */
-    fun openUrl(url: String) = debugLinks(url)
+    /**
+     * A link from outside the app. Debug builds take the `bitmessage://debug/...` links of the device tests and links to
+     * a chat; any other build, and a launch without a graph, ignores them (ADR-057).
+     */
+    fun openUrl(url: String) {
+        if (BuildMode.LINKS_FROM_OUTSIDE) openLink(url)
+        debugLinks(url)
+    }
+
+    /**
+     * A link the app made itself, in every build: a tap on its notification opens the chat (ADR-057). iOS hands it over
+     * before or after the first screen is made: before, the tree starts with it; after, the app is running.
+     */
+    fun openLink(url: String) {
+        val link = AppLink.parse(url) ?: return
+        if (madeLaunch.isInitialized()) launch.openLink(link) else startLink = link
+    }
 
     /** The Home Screen quick action "Emergency wipe": C11 (architecture §7.4). Already there after a failed resume. */
     fun openWipe() = launch.openWipe()
 
     fun saveState(coder: NSCoder) = save(coder, stateKeeper.save())
 
-    fun restoreState(coder: NSCoder) {
-        stateKeeper = StateKeeperDispatcher(savedState = restore(coder))
+    /** [state] is what [restore] read from the system's archive. */
+    fun restoreState(state: SerializableContainer?) {
+        stateKeeper = StateKeeperDispatcher(savedState = state)
+    }
+
+    /** The phone was unlocked: what could not read the keys while it was locked tries again. */
+    fun unlocked() {
+        graph?.unlockRetry?.unlocked()
     }
 
     /** A graph over the current radio generation and database gate. */
     private fun newGraph(): AppGraph = createNativeAppGraph(
         radio = radios.current(),
         bluetooth = bluetooth(),
+        notifications = notifications(),
         database = databases.current(nativeDatabaseDriverFactory()),
         secrets = secrets,
         wipe = wipe,
@@ -119,7 +159,12 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
         debugLinks = BuildMode.debugLinks(fresh)
         // The old root is destroyed with its saved state; the new one starts on C1 and is the one saved from now on.
         launch.showApp(ready.launch)
-        fresh.identityRepository
+        startGraph(fresh)
+    }
+
+    private fun startGraph(graph: AppGraph) {
+        graph.identityRepository
+        graphStarted(graph)
     }
 }
 

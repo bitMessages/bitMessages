@@ -7,7 +7,43 @@ SELECT p.peer_id, p.nickname, p.avatar_seed, p.last_seen,
        EXISTS (SELECT 1 FROM chat c WHERE c.peer_id = p.peer_id AND c.kind = 'PRIVATE' AND c.user_wrote = 1) AS user_wrote
 FROM peer p WHERE p.peer_id IN ?;
 
--- Only a newer announce changes the row, so announces may come in any order (ADR-055 §7.1).
+-- The People tab: everybody with a private chat whose keys a handshake proved. Without the keys the user only opened the chat,
+-- from the Live area, and there was no session yet.
+people:
+SELECT p.peer_id, p.nickname, p.avatar_seed, p.last_seen, c.chat_id, c.user_wrote
+FROM peer p JOIN chat c ON c.peer_id = p.peer_id AND c.kind = 'PRIVATE'
+WHERE p.noise_key IS NOT NULL;
+
+peerIds:
+SELECT peer_id FROM peer;
+
+-- Only a newer announce changes the row, so announces may come in any order (ADR-055 §7.1). A peer id is only 8 bytes of
+-- the fingerprint: the first announce gives the row the whole one, and another key changes nothing after that.
 setAnnounced:
-UPDATE peer SET nickname = :nickname, avatar_seed = :avatar_seed, announce_seq = :announce_seq
-WHERE peer_id = :peer_id AND (announce_seq IS NULL OR announce_seq < :announce_seq);
+UPDATE peer SET fingerprint = :fingerprint, nickname = :nickname, avatar_seed = :avatar_seed, announce_seq = :announce_seq
+WHERE peer_id = :peer_id AND (fingerprint IS NULL OR fingerprint = :fingerprint)
+    AND (announce_seq IS NULL OR announce_seq < :announce_seq);
+
+-- The whole announce again, so that the sequence never stands beside the name of an older one (ADR-055 §7.2).
+setSeen:
+UPDATE peer SET fingerprint = :fingerprint, nickname = :nickname, avatar_seed = :avatar_seed, announce_seq = :announce_seq,
+    last_seen = max(last_seen, :seen_at)
+WHERE peer_id = :peer_id AND (fingerprint IS NULL OR fingerprint = :fingerprint)
+    AND (announce_seq IS NULL OR announce_seq <= :announce_seq);
+
+-- Why a write above changed nothing.
+sameKey:
+SELECT fingerprint IS NULL OR fingerprint = :fingerprint FROM peer WHERE peer_id = :peer_id;
+
+-- The sweep of ADR-055 §7.6. Every maker of a peer row makes its chat in the same transaction. A chat with
+-- a message stays whatever its flag says: the delete would take the message along.
+untouchedPeers:
+SELECT p.peer_id FROM peer p
+WHERE p.last_seen < :seen_before AND NOT EXISTS (SELECT 1 FROM chat c WHERE c.peer_id = p.peer_id
+    AND (c.touched = 1 OR EXISTS (SELECT 1 FROM private_message m WHERE m.chat_id = c.chat_id)));
+
+deleteChatOfPeer:
+DELETE FROM chat WHERE peer_id = ?;
+
+deletePeer:
+DELETE FROM peer WHERE peer_id = ?;

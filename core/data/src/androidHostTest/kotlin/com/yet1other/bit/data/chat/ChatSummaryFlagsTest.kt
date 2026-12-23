@@ -1,15 +1,29 @@
 package com.yet1other.bit.data.chat
 
+import com.yet1other.bit.database.ChatById
 import com.yet1other.bit.database.ChatSummaries
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class ChatSummaryFlagsTest {
 
     private fun row(pinned: Long, archived: Long, muted: Long, unread: Long = 0) = ChatSummaries(
         chat_id = 1, peer_id = null, last_activity = 10, pinned = pinned, archived = archived, muted = muted, unread = unread,
         last_body = null, last_mine = false, last_status = null, last_at = null,
+        last_media_mime = null, last_media_codec = null, last_voice_ms = null,
     )
+
+    @Test
+    fun aVoiceNoteReachesTheHomeRowWithItsLength() {
+        val voice = row(0, 0, 0).copy(last_body = "", last_mine = false, last_at = 5,
+            last_media_mime = "audio/opus", last_media_codec = 2, last_voice_ms = 12_400,
+        ).toDomain(emptySet())
+        assertEquals("" to 12_400.milliseconds, voice.lastMessage?.let { it.text to it.voice })
+        assertEquals(null, row(0, 0, 0).copy(last_body = "hi", last_at = 5).toDomain(emptySet()).lastMessage?.voice)
+    }
 
     @Test
     fun theThreeFlagsReachTheHomeRow() {
@@ -27,5 +41,11 @@ class ChatSummaryFlagsTest {
     fun theUnreadCountReachesTheHomeRow() {
         assertEquals(0, row(0, 0, 0).toDomain(emptySet()).unread)
         assertEquals(3, row(0, 1, 1, unread = 3).toDomain(emptySet()).unread)
+    }
+
+    @Test
+    fun theMutedFlagReachesTheChatHeader() {
+        assertFalse(ChatById(chat_id = 1, peer_id = null, muted = 0).toDomain(emptySet()).muted)
+        assertTrue(ChatById(chat_id = 1, peer_id = null, muted = 1).toDomain(emptySet()).muted)
     }
 }

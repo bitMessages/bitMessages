@@ -3,9 +3,13 @@ package com.yet1other.bit.messaging.inbox
 import com.yet1other.bit.common.Log
 import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.crypto.Sha256
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.NewIncoming
+import com.yet1other.bit.database.message.NewMedia
+import com.yet1other.bit.database.message.PartResult
+import com.yet1other.bit.database.message.PeerPart
 import com.yet1other.bit.database.message.PeerDelete
 import com.yet1other.bit.database.message.PeerReactions
 import com.yet1other.bit.database.message.PeerReactionsResult
@@ -13,6 +17,7 @@ import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.delivery.DeliveryLimits
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.protocol.InboundPayload
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionLayer
@@ -63,6 +68,15 @@ data class InboxCounters(
     val earlyReactionsDropped: Long = 0,
     /** Entries of peers' reaction sets this build does not know as emoji: left out, the rest applied and acked. */
     val unknownReactionsSkipped: Long = 0,
+    /** Parts of peers' voice notes stored, copies left out, and parts that came before their message (not acked). */
+    val partsStored: Long = 0,
+    val partsIgnored: Long = 0,
+    val partsBeforeTheirMessage: Long = 0,
+    /** Voice notes made whole by their last part, and those whose parts did not match their size and SHA-256 (dropped). */
+    val mediaCompleted: Long = 0,
+    val mediaBroken: Long = 0,
+    /** Parts that came after their note's 72 h wait: acked, not stored (the note is broken then). */
+    val partsLate: Long = 0,
 )
 
 /**
@@ -96,6 +110,8 @@ class Inbox(
      * counter: once it left this set it never comes back.
      */
     private val readyLinks: () -> Set<LinkId>,
+    /** Now for a voice note's 72 h: [com.yet1other.bit.messaging.voice.VoiceClock] in the runtime. */
+    private val voiceNow: () -> Long = { wall.nowEpochMs() },
     /** To delivery: an ack received, or this phone's own entries a peer's delete made pointless. */
     private val toDelivery: (DeliveryEvent) -> Unit,
 ) {
@@ -330,6 +346,12 @@ class Inbox(
                 is InnerPayload.Read -> read(payload.from, inner.readUpTo)
                 // Over a relay it would come late and cost the mesh airtime: a relayed one is dropped.
                 is InnerPayload.Typing -> if (payload.hops == 0) typing(payload.from, inner.typing)
+                is InnerPayload.MediaMessage -> {
+                    typing(payload.from, false)
+                    storeMedia(payload, inner)
+                    inner.readUpTo?.let { read(payload.from, it) }
+                }
+                is InnerPayload.MediaPart -> part(payload, inner)
             }
         }
     }
@@ -366,6 +388,73 @@ class Inbox(
                 mutableCounters.update { it.copy(earlyReactionsApplied = it.earlyReactionsApplied + 1) }
             }
         }
+    }
+
+    /** A voice note (draft ADR-040 amendment 1): stored as its message, its parts come as events of their own. */
+    private suspend fun storeMedia(payload: InboundPayload, message: InnerPayload.MediaMessage) {
+        val now = wall.nowEpochMs()
+        val sender = payload.from.toBytes()
+        val chat = chats.ensurePrivateChat(sender, now)
+        val inserted = messages.insertIncomingMedia(
+            NewIncoming(
+                messageId = message.messageId.toBytes(),
+                chatId = chat,
+                sender = sender,
+                senderSeq = message.senderSeq,
+                sentAtMs = message.sentAtMs,
+                receivedAtMs = now,
+                body = "",
+                hops = payload.hops,
+                replyTo = message.replyTo?.toBytes(),
+            ),
+            NewMedia(
+                mime = message.mime,
+                size = message.size,
+                parts = message.parts,
+                sha256 = message.sha256,
+                codec = message.voice?.codec,
+                durationMs = message.voice?.durationMs,
+                waveform = message.voice?.waveform?.let { levels -> ByteArray(levels.size) { levels[it].toByte() } },
+            ),
+            sortKey = { previous -> maxOf(minOf(message.sentAtMs, now), previous ?: Long.MIN_VALUE) },
+        )
+        mutableCounters.update {
+            if (inserted) it.copy(messagesReceived = it.messagesReceived + 1)
+            else it.copy(duplicateMessagesReceived = it.duplicateMessagesReceived + 1)
+        }
+        owed.send(payload.from to message.messageId)
+    }
+
+    /**
+     * A part of a voice note: stored and acked in one transaction. One whose message is not here yet is not acked,
+     * so the sender's Outbox sends it again.
+     */
+    private suspend fun part(payload: InboundPayload, part: InnerPayload.MediaPart) {
+        val now = wall.nowEpochMs()
+        val result = messages.applyPeerPart(
+            PeerPart(
+                partId = part.partId.toBytes(),
+                messageId = part.messageId.toBytes(),
+                sender = payload.from.toBytes(),
+                index = part.index,
+                data = part.data,
+                receivedAtMs = now,
+            ),
+            Sha256::hash,
+            staleUpToMs = voiceNow() - VoiceParts.PERIOD_MS,
+        )
+        mutableCounters.update {
+            when (result) {
+                PartResult.Stored -> it.copy(partsStored = it.partsStored + 1)
+                PartResult.Complete -> it.copy(partsStored = it.partsStored + 1, mediaCompleted = it.mediaCompleted + 1)
+                PartResult.Broken -> it.copy(partsStored = it.partsStored + 1, mediaBroken = it.mediaBroken + 1)
+                PartResult.Ignored -> it.copy(partsIgnored = it.partsIgnored + 1)
+                PartResult.Late -> it.copy(partsLate = it.partsLate + 1)
+                PartResult.NoMessage -> it.copy(partsBeforeTheirMessage = it.partsBeforeTheirMessage + 1)
+            }
+        }
+        if (result == PartResult.Broken) Log.w(TAG, "a voice note did not match its hash: dropped")
+        if (result != PartResult.NoMessage) owed.send(payload.from to part.partId)
     }
 
     /**
