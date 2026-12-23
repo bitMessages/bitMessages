@@ -118,6 +118,7 @@
     <string name="chat_kind_photo">Фото</string>
     <string name="chat_kind_file">Файл</string>
     <string name="chat_kind_voice">Голосовое сообщение</string>
+    <string name="chat_body_needs_update">Обновите BitMessage, чтобы открыть</string>
     <string name="chat_file_label">Файл %1$s, %2$s</string>
     <string name="chat_photo_label">Фото %1$s, %2$s</string>
     <string name="chat_meta_join">%1$s · %2$s</string>

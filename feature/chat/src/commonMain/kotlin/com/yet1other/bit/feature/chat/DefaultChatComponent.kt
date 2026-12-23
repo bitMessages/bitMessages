@@ -215,7 +215,7 @@ internal class DefaultChatComponent(
         when (config) {
             is MenuConfig.Message -> {
                 val key = MessageKey(config.key)
-                val body = config.voiceMs?.let { ms ->
+                val body = if (config.needsUpdate) ChatComponent.Body.NeedsUpdate else config.voiceMs?.let { ms ->
                     ChatComponent.Body.Voice(voiceClock(ms), config.voiceLevels, played = true, position = null, progress = null)
                 } ?: ChatComponent.Body.Text(config.text)
                 val bubble = MessageMenuComponent.Bubble(body, config.time, config.mine)
@@ -266,7 +266,7 @@ internal class DefaultChatComponent(
     /** Texts only (handoff task 5), in the chat's list order. */
     private fun openForward(keys: Collection<MessageKey>) {
         if (!can { it.canForward }) return
-        val texts = store.state.messages.filter { it.key in keys && it.voice == null && it.text.isNotEmpty() }
+        val texts = store.state.messages.filter { it.key in keys && it.voice == null && !it.needsUpdate && it.text.isNotEmpty() }
         if (texts.isEmpty()) return
         sheetNavigation.activate(SheetConfig.Forward(texts.map { it.key.value }))
     }
@@ -407,6 +407,7 @@ internal class DefaultChatComponent(
                 notSent = message.notSent,
                 voiceMs = message.voice?.duration?.inWholeMilliseconds,
                 voiceLevels = message.voice?.waveform?.map { it / 255f }.orEmpty(),
+                needsUpdate = message.needsUpdate,
             ),
         )
     }
@@ -532,6 +533,8 @@ internal class DefaultChatComponent(
             /** A voice message's length; null for a text. The menu shows the note's bubble, not its empty text. */
             val voiceMs: Long? = null,
             val voiceLevels: List<Float> = emptyList(),
+            /** Content this build cannot open: the menu shows "Update BitMessage", with no Copy or Forward. */
+            val needsUpdate: Boolean = false,
         ) : MenuConfig
 
         @Serializable

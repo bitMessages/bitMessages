@@ -377,6 +377,9 @@ interface ChatComponent {
             /** It plays now: the circle shows pause. Paused keeps [position] and [progress]. */
             val playing: Boolean = false,
         ) : Body
+
+        /** Content this build cannot open (ChatMessage.needsUpdate): "Update BitMessage to open this". */
+        data object NeedsUpdate : Body
     }
 
     data class Transfer(

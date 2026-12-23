@@ -99,7 +99,10 @@ internal fun firstLineOf(kind: ChatKind?): Item.System? = when (kind) {
 
 private fun ChatStore.State.replyQuote(): Quote? =
     replyTo?.let { key -> messages.firstOrNull { it.key == key } }?.let {
-        val body = it.voice?.let { voice -> voiceBody(voice, mine = it.mine, played = true, playback = null) } ?: Body.Text(it.text)
+        val body = when {
+            it.needsUpdate -> Body.NeedsUpdate
+            else -> it.voice?.let { voice -> voiceBody(voice, mine = it.mine, played = true, playback = null) } ?: Body.Text(it.text)
+        }
         Quote(it.key, mine = it.mine && it.forwardedFrom == null, body, from = it.forwardedFrom, author = it.author?.name)
     }
 
@@ -184,7 +187,7 @@ private fun itemsOf(
         items += Item.Message(
             key = message.key,
             mine = message.mine,
-            body = message.voice?.let {
+            body = if (message.needsUpdate) Body.NeedsUpdate else message.voice?.let {
                 voiceBody(it, message.mine, played = message.key in voices.played, playback = voices.playback?.takeIf { p -> p.key == message.key })
             } ?: Body.Text(message.text, bigEmoji = if (quote == null && message.forwardedFrom == null) EmojiText.bigEmoji(message.text) else emptyList()),
             time = clockOf(at),
@@ -214,7 +217,7 @@ private fun selectionOf(messages: List<ChatMessage>, selection: Set<MessageKey>,
     if (selection.isEmpty()) return null
     val selected = messages.filter { it.key in selection }
     // A voice note has no text to copy, and Forward sends texts only.
-    val texts = selected.filter { it.voice == null }
+    val texts = selected.filter { it.voice == null && !it.needsUpdate }
     return Selection(
         count = selected.size,
         actions = listOfNotNull(

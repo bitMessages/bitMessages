@@ -102,6 +102,7 @@ internal fun bodySummary(body: Body): String = when (body) {
             pluralStringResource(Res.plurals.chat_photos, body.count, body.count)
         }
     is Body.Voice -> stringResource(Res.string.chat_kind_voice)
+    Body.NeedsUpdate -> stringResource(Res.string.chat_body_needs_update)
 }
 
 /** The spoken status of an own message ("Delivered"). */

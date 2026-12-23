@@ -111,6 +111,7 @@
     <string name="chat_kind_photo">Photo</string>
     <string name="chat_kind_file">File</string>
     <string name="chat_kind_voice">Voice message</string>
+    <string name="chat_body_needs_update">Update BitMessage to open this</string>
     <string name="chat_file_label">File %1$s, %2$s</string>
     <string name="chat_photo_label">Photo %1$s, %2$s</string>
     <string name="chat_meta_join">%1$s · %2$s</string>

@@ -672,6 +672,19 @@ class ChatStoreTest {
     }
 
     @Test
+    fun contentThisBuildCannotOpenAsksForAnUpdateAndNeitherPlaysNorCopies() {
+        messages.value = listOf(ChatMessage(MessageKey("u"), "", mine = false, status = null, at = NOW, needsUpdate = true))
+
+        store.accept(ChatStore.Intent.ToggleVoice(MessageKey("u")))
+        store.accept(ChatStore.Intent.ToggleSelection(MessageKey("u")))
+
+        assertTrue(player.started.isEmpty())
+        val model = store.state.toModel(TimeZone.UTC, NOW)
+        assertEquals(ChatComponent.Body.NeedsUpdate, model.items.filterIsInstance<ChatComponent.Item.Message>().single().body)
+        assertEquals(listOf(ChatComponent.SelectionAction.Delete), model.selection?.actions)
+    }
+
+    @Test
     fun aNoteWithNothingHereYetSaysSoAndABrokenOneCannotPlay() {
         messages.value = listOf(
             voiceMessage("v", partsHere = 0, parts = 3),
