@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">BitMessage</string>
-    <string name="home_title">Чаты</string>
     <string name="home_empty_title">Чатов пока нет</string>
     <string name="home_empty_body">Когда рядом телефон с BitMessage, его чат появится здесь.</string>
     <string name="peer_name">Собеседник %1$s</string>

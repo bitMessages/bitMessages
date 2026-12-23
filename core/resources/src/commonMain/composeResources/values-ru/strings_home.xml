@@ -1,5 +1,6 @@
 <resources>
     <!-- C2 Home (the Chats tab), the network sheet and the Archived page. shared/ui screens/tab/chats. -->
+    <string name="home_title">bitMessages</string>
     <string name="home_search">Поиск по чатам</string>
 
     <plurals name="home_chip_in_area">
@@ -13,6 +14,10 @@
     <string name="home_chip_bluetooth_off">Bluetooth выключен.</string>
     <string name="home_chip_bluetooth_not_allowed">Доступ к Bluetooth не разрешён.</string>
     <string name="home_chip_location_off">Геолокация выключена.</string>
+
+    <string name="home_chip_short_nearby">%1$d рядом</string>
+    <string name="home_chip_short_nobody">Никого рядом</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth выкл.</string>
 
     <string name="home_bt_off_title">Bluetooth выключен</string>
     <string name="home_bt_off_body">Без Bluetooth приложение не может найти собеседников и отправить сообщения.</string>
@@ -36,19 +41,14 @@
         <item quantity="many">Зона рядом, общий чат. %1$d собеседников в этой зоне</item>
         <item quantity="other">Зона рядом, общий чат. %1$d собеседника в этой зоне</item>
     </plurals>
-
-    <string name="home_section_pinned">Закреплённые</string>
-    <string name="home_section_private">Личные</string>
-    <string name="home_section_groups">Группы рядом</string>
-    <string name="home_section_recent">Недавние / Вне зоны</string>
-    <plurals name="home_section_count">
-        <item quantity="one">%1$d чат</item>
-        <item quantity="few">%1$d чата</item>
-        <item quantity="many">%1$d чатов</item>
-        <item quantity="other">%1$d чата</item>
-    </plurals>
+    <string name="home_live_area_nobody">Сейчас в этой зоне никого нет</string>
+    <string name="home_live_area_bluetooth_off">Включите Bluetooth, чтобы присоединиться</string>
+    <string name="home_live_area_not_allowed">Разрешите Bluetooth, чтобы присоединиться</string>
+    <string name="home_live_area_location_off">Включите геолокацию, чтобы присоединиться</string>
+    <string name="home_live_area_label_state">Зона рядом, общий чат. %1$s</string>
 
     <string name="home_row_group">группа</string>
+    <string name="home_row_pinned">закреплён</string>
     <string name="home_row_muted">без звука</string>
     <plurals name="home_row_hops">
         <item quantity="one">Через %1$d узел</item>
@@ -124,10 +124,10 @@
     </plurals>
     <string name="home_snackbar_undo">Отменить</string>
     <plurals name="home_snackbar_left_area">
-        <item quantity="one">Вы покинули зону. %1$d группа перемещена в недавние.</item>
-        <item quantity="few">Вы покинули зону. %1$d группы перемещены в недавние.</item>
-        <item quantity="many">Вы покинули зону. %1$d групп перемещено в недавние.</item>
-        <item quantity="other">Вы покинули зону. %1$d группы перемещено в недавние.</item>
+        <item quantity="one">Вы покинули зону. %1$d группа теперь вне зоны.</item>
+        <item quantity="few">Вы покинули зону. %1$d группы теперь вне зоны.</item>
+        <item quantity="many">Вы покинули зону. %1$d групп теперь вне зоны.</item>
+        <item quantity="other">Вы покинули зону. %1$d группы теперь вне зоны.</item>
     </plurals>
 
     <string name="home_network_title">Сеть</string>

@@ -1,5 +1,8 @@
 <resources>
     <!-- C2 Home (the Chats tab), the network sheet and the Archived page. shared/ui screens/tab/chats. -->
+    <!-- The title in the top bar, spelled the same in every language. -->
+    <string name="home_title">bitMessages</string>
+
     <string name="home_search">Search chats</string>
 
     <!-- The network chip's spoken state; the click hint is common_network_details. -->
@@ -12,6 +15,11 @@
     <string name="home_chip_bluetooth_off">Bluetooth is off.</string>
     <string name="home_chip_bluetooth_not_allowed">Bluetooth is not allowed.</string>
     <string name="home_chip_location_off">Location is off.</string>
+
+    <!-- The words on the network chip. Not allowed and Location off are the network sheet's. -->
+    <string name="home_chip_short_nearby">%1$d nearby</string>
+    <string name="home_chip_short_nobody">No one nearby</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth off</string>
 
     <!-- The card above the list when the mesh cannot run. -->
     <string name="home_bt_off_title">Bluetooth is off</string>
@@ -32,18 +40,16 @@
         <item quantity="one">Live area, public chat. %1$d peer in this area</item>
         <item quantity="other">Live area, public chat. %1$d peers in this area</item>
     </plurals>
+    <!-- Under Live area when no one is there or the mesh cannot run; also spoken in home_live_area_label_state. -->
+    <string name="home_live_area_nobody">Nobody in this area right now</string>
+    <string name="home_live_area_bluetooth_off">Turn on Bluetooth to join</string>
+    <string name="home_live_area_not_allowed">Allow Bluetooth to join</string>
+    <string name="home_live_area_location_off">Turn on location to join</string>
+    <string name="home_live_area_label_state">Live area, public chat. %1$s</string>
 
-    <string name="home_section_pinned">Pinned</string>
-    <string name="home_section_private">Private</string>
-    <string name="home_section_groups">Local groups</string>
-    <string name="home_section_recent">Recent / Out of range</string>
-    <plurals name="home_section_count">
-        <item quantity="one">%1$d chat</item>
-        <item quantity="other">%1$d chats</item>
-    </plurals>
-
-    <!-- Chat rows. The row is read as "Sam K., group, muted. Nearby. You: text, delivered. 14:20. 2 unread". -->
+    <!-- Chat rows. The row is read as "Sam K., group, pinned, muted. Nearby. You: text, delivered. 14:20. 2 unread". -->
     <string name="home_row_group">group</string>
+    <string name="home_row_pinned">pinned</string>
     <string name="home_row_muted">muted</string>
     <plurals name="home_row_hops">
         <item quantity="one">Via %1$d hop</item>
@@ -106,8 +112,8 @@
     </plurals>
     <string name="home_snackbar_undo">Undo</string>
     <plurals name="home_snackbar_left_area">
-        <item quantity="one">You left the area. %1$d group moved to Recent.</item>
-        <item quantity="other">You left the area. %1$d groups moved to Recent.</item>
+        <item quantity="one">You left the area. %1$d group is out of range.</item>
+        <item quantity="other">You left the area. %1$d groups are out of range.</item>
     </plurals>
 
     <!-- The network details sheet. Bluetooth mesh is transport_ble in strings.xml. -->
