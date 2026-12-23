@@ -65,6 +65,9 @@ class AppChildPanelsTest {
     /** Counts the lists that started without a saved state. */
     private var listsMade = 0
 
+    /** Counts the "second" pages that started without a saved state. */
+    private var pagesMade = 0
+
     @Test
     fun thePageUnderDimsInAPushAndInAGesture() = runPanels {
         open()
@@ -296,6 +299,22 @@ class AppChildPanelsTest {
         assertEquals(0, count("page") + count("second level"))
     }
 
+    /** A recreation gives the page its state by its place in the composition. */
+    @Test
+    fun aPageThatReplacedAnotherDuringItsPushKeepsItsSavedState() = runPanels {
+        open()
+        frames(5)
+        open("second")
+        frames(60)
+        assertEquals(1, pagesMade)
+        hostShown = false
+        frames(3)
+        hostShown = true
+        frames(3)
+        assertEquals(1, count("second"))
+        assertEquals(1, pagesMade, "the page lost its saved state")
+    }
+
     /** Decompose replaces its callback after the first frame of a page. */
     @Test
     fun backInTheFirstFramesOfAPageClosesIt() = runPanels {
@@ -493,7 +512,10 @@ class AppChildPanelsTest {
                                             .clickable { listClicks++ },
                                     )
                                 },
-                                detailsChild = { Box(Modifier.fillMaxSize().then(places.page(it.instance)).background(Color.Red)) },
+                                detailsChild = {
+                                    if (it.instance == "second") rememberSaveable { ++pagesMade }
+                                    Box(Modifier.fillMaxSize().then(places.page(it.instance)).background(Color.Red))
+                                },
                                 extraChild = { Box(Modifier.fillMaxSize().then(places.page(it.instance)).background(Color.Green)) },
                             )
                         }

@@ -7,6 +7,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -105,7 +107,8 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
  */
 @Composable
 private fun rememberReplacements(panels: ChildPanels<*, *, *, *, *, *>, transition: CupertinoTransition): Replacements {
-    val last = remember { Replacements() }
+    // Saved: [Replacements.duringPush] is part of the place where a page finds its own saved state.
+    val last = rememberSaveable(saver = Replacements.Saver) { Replacements() }
     val details = panels.details?.key
     val replaced = last.details != null && details != null && details != last.details
     if (replaced && panels.mode == ChildPanelsMode.SINGLE) {
@@ -116,4 +119,8 @@ private fun rememberReplacements(panels: ChildPanels<*, *, *, *, *, *>, transiti
     return last
 }
 
-private class Replacements(var details: Any? = null, var all: Int = 0, var duringPush: Int = 0)
+private class Replacements(var details: Any? = null, var all: Int = 0, var duringPush: Int = 0) {
+    companion object {
+        val Saver = Saver<Replacements, Int>(save = { it.duringPush }, restore = { Replacements(duringPush = it) })
+    }
+}
