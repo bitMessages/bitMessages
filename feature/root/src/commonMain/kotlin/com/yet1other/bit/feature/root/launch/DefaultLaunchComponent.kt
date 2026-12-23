@@ -19,6 +19,7 @@ import kotlinx.serialization.Serializable
 internal class DefaultLaunchComponent(
     componentContext: ComponentContext,
     start: Start,
+    startLink: AppLink?,
 ) : LaunchComponent, ComponentContext by componentContext {
 
     private val navigation = StackNavigation<Config>()
@@ -32,10 +33,12 @@ internal class DefaultLaunchComponent(
      * platform's state keeper, which would otherwise write it again with every save; it is used only when it belongs
      * to this graph's identity.
      */
-    private val treeState = StateKeeperDispatcher(
-        savedState = componentContext.stateKeeper.consume(STATE_KEY, SerializableContainer.serializer())
-            ?.takeIf { app?.restoresState == true },
-    )
+    private val savedTree = componentContext.stateKeeper.consume(STATE_KEY, SerializableContainer.serializer())
+        ?.takeIf { app?.restoresState == true }
+    private val treeState = StateKeeperDispatcher(savedState = savedTree)
+
+    /** For the first root of a new tree only. Saved navigation would hide it, so a restored tree is told afterwards. */
+    private var firstRootLink: AppLink? = startLink.takeIf { app != null && savedTree == null }
 
     init {
         // Saved only over a graph with no wipe running, so a restored configuration is always [Config.Main].
@@ -60,6 +63,10 @@ internal class DefaultLaunchComponent(
         childFactory = ::child,
     )
 
+    init {
+        if (savedTree != null && startLink != null) openLink(startLink)
+    }
+
     override fun openWipe() {
         root()?.openWipe()
     }
@@ -72,13 +79,14 @@ internal class DefaultLaunchComponent(
 
     override fun showApp(app: Start.Ready) {
         this.app = app
+        firstRootLink = null
         // A new configuration, so the old root is destroyed and the new one starts with no saved state.
         val generation = (stack.value.active.configuration as? Config.Main)?.generation?.plus(1) ?: 0
         navigation.replaceAll(Config.Main(generation))
     }
 
     private fun child(config: Config, context: ComponentContext): Child = when (config) {
-        is Config.Main -> Child.Main(checkNotNull(app) { "No app graph" }.root(context, null))
+        is Config.Main -> Child.Main(checkNotNull(app) { "No app graph" }.root(context, firstRootLink))
         // Its outputs need nothing here: it cannot be left, and a finished wipe restarts (Android) or calls showApp.
         Config.WipeUnfinished -> Child.WipeUnfinished(checkNotNull(wipeFactory) { "No wipe service" }(context) {})
         Config.DatabaseNewer -> Child.DatabaseNewer
