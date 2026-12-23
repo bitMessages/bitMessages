@@ -65,6 +65,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
         /** Asks for the private chat with [peer]; [Label.OpenChat], or [Label.NoPrivateChat]. */
         data class MessagePrivately(val peer: PeerId) : Intent
+
+        /** Mutes or unmutes this chat; only a kind with [ChatCapabilities.canMute]. The header follows (the chat flow). */
+        data class SetMuted(val on: Boolean) : Intent
     }
 
     data class State(

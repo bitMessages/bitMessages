@@ -7,9 +7,9 @@ import com.yet1other.bit.domain.chat.ChatCapabilities
 /**
  * The chat's more-options menu under the top bar (Chat.dc.html "menu", "muted-menu").
  *
- * In the code (M2): [ChatMenuItem.ViewProfile] and [ChatMenuItem.Search] (Telegram's search in a chat, over the
- * messages on this phone). Beyond the code, filled only by [PreviewChatMenuComponent]: Mute and Unmute (a chat flag,
- * M4), Clear history on this phone (M4), Block (M5).
+ * In the code: [ChatMenuItem.ViewProfile], [ChatMenuItem.Search] (Telegram's search in a chat, over the messages on
+ * this phone) and [ChatMenuItem.Mute] or [ChatMenuItem.Unmute] (the chat's muted flag, as on Chats). Beyond the code,
+ * filled only by [PreviewChatMenuComponent]: Clear history on this phone (M4), Block (M5).
  */
 interface ChatMenuComponent {
     val model: Value<Model>
@@ -49,7 +49,12 @@ interface ChatMenuComponent {
     }
 
     fun interface Factory {
-        /** [can] decides View profile and Search. */
-        operator fun invoke(componentContext: ComponentContext, can: ChatCapabilities, onOutput: (Output) -> Unit): ChatMenuComponent
+        /** [can] decides View profile, Search and Mute; [muted] shows Unmute in place of Mute. */
+        operator fun invoke(
+            componentContext: ComponentContext,
+            can: ChatCapabilities,
+            muted: Boolean,
+            onOutput: (Output) -> Unit,
+        ): ChatMenuComponent
     }
 }

@@ -271,4 +271,97 @@ class InnerPayloadTest {
         const val TAG_FLAG_THEN_EMOJI =
             "\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC65\uDB40\uDC6E\uDB40\uDC67👍"
     }
+
+    private val partId = MessageId(0x1112131415161718, 0x191A1B1C1D1E1F20)
+    private val hash = ByteArray(32) { it.toByte() }
+    private val voice = InnerPayload.Voice(codec = 2, durationMs = 60_000, waveform = List(48) { it * 5 })
+
+    private fun voiceNote(parts: Int = 12, size: Int = 93_000) = InnerPayload.MediaMessage(
+        messageId = id,
+        senderSeq = 0xFFFF_FFF0L,
+        sentAtMs = 0x0102,
+        mime = "audio/opus",
+        size = size,
+        parts = parts,
+        sha256 = hash,
+        voice = voice,
+        replyTo = partId,
+    )
+
+    @Test
+    fun aVoiceNoteMessageRoundTripsAndStaysSmall() {
+        val bytes = InnerPayload.encode(voiceNote())
+
+        assertEquals(voiceNote(), (InnerPayload.decode(bytes) as Decoded.Ok).value)
+        assertTrue(bytes.size < 200, "the bubble's packet is small: ${bytes.size} B")
+        assertEquals(InnerPayload.MEDIA_MESSAGE, bytes[0].toInt())
+    }
+
+    @Test
+    fun aMediaPartRoundTripsUpTo8KiB() {
+        val data = ByteArray(InnerPayload.MAX_PART_BYTES) { (it % 251).toByte() }
+        val part = InnerPayload.MediaPart(partId, id, index = 15, data = data)
+        val bytes = InnerPayload.encode(part)
+
+        assertEquals(part, (InnerPayload.decode(bytes) as Decoded.Ok).value)
+        assertFailsWith<IllegalArgumentException> { InnerPayload.MediaPart(partId, id, 0, data + 0) }
+        assertFailsWith<IllegalArgumentException> { InnerPayload.MediaPart(partId, id, 16, byteArrayOf(1)) }
+        assertFailsWith<IllegalArgumentException> { InnerPayload.MediaPart(partId, id, 0, ByteArray(0)) }
+    }
+
+    @Test
+    fun sixtySecondsOfOpusFramesFitTheParts() {
+        // 31 B for each 20 ms frame (length byte + 30 B): 3 000 frames.
+        val size = 60_000 / 20 * 31
+        assertTrue(size <= InnerPayload.MAX_PARTS * InnerPayload.MAX_PART_BYTES)
+        assertEquals(12, (size + InnerPayload.MAX_PART_BYTES - 1) / InnerPayload.MAX_PART_BYTES)
+    }
+
+    @Test
+    fun aVoiceNoteThatDoesNotAddUpIsRejected() {
+        assertFailsWith<IllegalArgumentException>("more bytes than the parts hold") { voiceNote(parts = 1, size = 8_193) }
+        assertFailsWith<IllegalArgumentException>("more parts than bytes") { voiceNote(parts = 4, size = 3) }
+        assertFailsWith<IllegalArgumentException>("17 parts") { voiceNote(parts = 17, size = 100_000) }
+        assertFailsWith<IllegalArgumentException>("audio without voice fields") {
+            InnerPayload.MediaMessage(id, 1, 1, "audio/opus", 10, 1, hash)
+        }
+        assertFailsWith<IllegalArgumentException>("voice fields without audio") {
+            InnerPayload.MediaMessage(id, 1, 1, "image/jpeg", 10, 1, hash, voice)
+        }
+        assertFailsWith<IllegalArgumentException> { InnerPayload.Voice(2, 60_001, listOf(1)) }
+        assertFailsWith<IllegalArgumentException> { InnerPayload.Voice(0, 1_000, listOf(1)) }
+        assertFailsWith<IllegalArgumentException> { InnerPayload.Voice(2, 1_000, List(65) { 0 }) }
+    }
+
+    @Test
+    fun aDecodedVoiceNoteIsCheckedAsStrictlyAsAnEncodedOne() {
+        val good = InnerPayload.encode(voiceNote())
+
+        // parts byte (0x86 01 nn) set to 0, then to 17.
+        val at = good.indexOfSequence(byteArrayOf(0x86.toByte(), 0x01, 12)) + 2
+        assertIs<Decoded.Malformed>(InnerPayload.decode(good.copyOf().also { it[at] = 0 }), "no parts")
+        assertIs<Decoded.Malformed>(InnerPayload.decode(good.copyOf().also { it[at] = 17 }), "17 parts")
+        assertIs<Decoded.Malformed>(InnerPayload.decode(good.copyOf().also { it[at] = 1 }), "93 000 B in one part")
+        assertIs<Decoded.Malformed>(InnerPayload.decode(good.copyOf(good.size - 5)), "cut")
+    }
+
+    @Test
+    fun aPictureNeedsNoVoiceFieldsAndAnUnknownCodecIsKept() {
+        val picture = InnerPayload.MediaMessage(id, 1, 1, "image/jpeg", 5_000, 1, hash)
+        assertEquals(picture, (InnerPayload.decode(InnerPayload.encode(picture)) as Decoded.Ok).value)
+
+        val newer = InnerPayload.MediaMessage(id, 1, 1, "audio/x-later", 10, 1, hash, InnerPayload.Voice(200, 1_000, listOf(7)))
+        val decoded = (InnerPayload.decode(InnerPayload.encode(newer)) as Decoded.Ok).value as InnerPayload.MediaMessage
+        assertEquals(200, decoded.voice?.codec, "the chat says an update is needed instead of failing")
+    }
+
+    @Test
+    fun mediaNeedsTheVoiceFeature() {
+        assertEquals(PeerCapabilities.VOICE, InnerPayload.featureOf(InnerPayload.encode(voiceNote())))
+        assertEquals(PeerCapabilities.VOICE, InnerPayload.featureOf(InnerPayload.encode(InnerPayload.MediaPart(partId, id, 0, byteArrayOf(1)))))
+        assertFalse(PeerCapabilities.SUPPORTED.has(PeerCapabilities.VOICE), "announced only once the receiver handles it")
+    }
+
+    private fun ByteArray.indexOfSequence(sequence: ByteArray): Int =
+        (0..size - sequence.size).first { start -> sequence.indices.all { this[start + it] == sequence[it] } }
 }

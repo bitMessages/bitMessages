@@ -51,7 +51,7 @@ class ChatRepositoryPrivacyTest {
     )
 
     private val repository = DefaultChatRepository(
-        chats = stub<ChatDao>("chat" to flowOf(ChatById(chat_id = 7, peer_id = peer.toBytes())), "clearUnread" to Unit),
+        chats = stub<ChatDao>("chat" to flowOf(ChatById(chat_id = 7, peer_id = peer.toBytes(), muted = 0)), "clearUnread" to Unit),
         messages = stub<MessageDao>(
             "messages" to flowOf(listOf(myReadMessage)),
             "reactions" to flowOf(emptyList<ReactionsOfChat>()),

@@ -82,6 +82,8 @@ internal class ChatStoreFactory(
                 is ChatStore.Intent.ToggleReaction -> toggleReaction(intent.key, intent.emoji)
                 is ChatStore.Intent.Delete -> delete(intent.keys, intent.forEveryone)
                 is ChatStore.Intent.SendAgain -> sendAgain(intent.key)
+                is ChatStore.Intent.SetMuted ->
+                    if (state().can?.canMute == true) scope.launch { chats.setMuted(setOf(chat), intent.on) }
                 is ChatStore.Intent.MessagePrivately -> scope.launch {
                     // Null: the keys cannot be read, or the peer is you.
                     val private = chats.privateChat(intent.peer)
