@@ -17,6 +17,13 @@ class PreviewVoiceRecorderComponent(
     private val current = MutableValue(modelOf(phase))
     override val model: Value<VoiceRecorderComponent.Model> = current
 
+    override fun onHoldCancelled() {
+        when (current.value.phase) {
+            Phase.Holding, Phase.Recording, Phase.SlideToCancel -> onOutput(Output.Cancelled)
+            Phase.Locked, Phase.Review -> Unit
+        }
+    }
+
     override fun onReleased() {
         when (current.value.phase) {
             Phase.Holding -> onOutput(Output.Cancelled)

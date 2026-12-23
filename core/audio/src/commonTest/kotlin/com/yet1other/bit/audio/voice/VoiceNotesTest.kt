@@ -109,7 +109,7 @@ class VoiceNotesTest {
         val note = assertNotNull(notes.encode(write("draft.wav", Wav.of(samples, 16_000))))
         val target = Path(folder, "played.wav").toString()
 
-        assertTrue(notes.decode(note.content, target))
+        assertTrue(notes.decode(note.content, target, VoiceFormat.MAX_MS))
 
         val played = assertNotNull(Wav.read(read(target)))
         assertEquals(16_000, played.sampleRate)
@@ -123,7 +123,7 @@ class VoiceNotesTest {
         val flood = ByteArray(128 * 1024) { if (it % 2 == 0) 1 else 0 }
         val target = Path(folder, "flood.wav").toString()
 
-        assertFalse(notes.decode(flood, target))
+        assertFalse(notes.decode(flood, target, VoiceFormat.MAX_MS))
         assertEquals(0, codec.decoded, "nothing went to the decoder")
 
         val note = assertNotNull(notes.encode(write("draft.wav", Wav.of(ShortArray(16_000), 16_000))))
@@ -183,7 +183,7 @@ class VoiceNotesTest {
         val start = note.content.copyOf(31 * 2 + 15)
         val target = Path(folder, "start.wav").toString()
 
-        assertTrue(notes.decode(start, target))
+        assertTrue(notes.decode(start, target, VoiceFormat.MAX_MS))
 
         assertEquals(SpeechFormat.FRAME_SAMPLES * 2, assertNotNull(Wav.read(read(target))).samples.size)
     }
@@ -193,9 +193,9 @@ class VoiceNotesTest {
         val notes = VoiceNotes(codec, dispatcher = StandardTestDispatcher(testScheduler))
         val target = Path(folder, "x.wav").toString()
 
-        assertFalse(notes.decode(byteArrayOf(30, 1, 2), target))
-        assertFalse(notes.decode(byteArrayOf(0, 1), target))
-        assertFalse(notes.decode(ByteArray(0), target))
+        assertFalse(notes.decode(byteArrayOf(30, 1, 2), target, VoiceFormat.MAX_MS))
+        assertFalse(notes.decode(byteArrayOf(0, 1), target, VoiceFormat.MAX_MS))
+        assertFalse(notes.decode(ByteArray(0), target, VoiceFormat.MAX_MS))
     }
 
     @Test

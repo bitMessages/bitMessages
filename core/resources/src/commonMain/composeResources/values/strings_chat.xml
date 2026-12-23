@@ -111,6 +111,7 @@
     <string name="chat_kind_photo">Photo</string>
     <string name="chat_kind_file">File</string>
     <string name="chat_kind_voice">Voice message</string>
+    <string name="chat_body_needs_update">Update BitMessage to open this</string>
     <string name="chat_file_label">File %1$s, %2$s</string>
     <string name="chat_photo_label">Photo %1$s, %2$s</string>
     <string name="chat_meta_join">%1$s · %2$s</string>
@@ -139,6 +140,13 @@
     <string name="chat_album_more">+%1$d</string>
     <string name="chat_voice_label">Voice message, %1$s</string>
     <string name="chat_voice_unplayed">Not played</string>
+    <string name="chat_voice_received_parts">%1$d of %2$d received</string>
+    <string name="chat_voice_not_received">Not received</string>
+    <string name="chat_voice_play">Play</string>
+    <string name="chat_voice_pause">Pause</string>
+    <string name="chat_voice_send_failed">The voice message wasn’t sent</string>
+    <string name="chat_voice_not_here">This voice message hasn’t arrived yet</string>
+    <string name="chat_voice_not_playable">This voice message can’t be played</string>
     <string name="chat_voice_position">%1$s / %2$s</string>
 
     <!-- Composer -->

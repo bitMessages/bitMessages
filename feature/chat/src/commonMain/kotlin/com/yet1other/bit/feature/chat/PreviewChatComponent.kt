@@ -92,7 +92,7 @@ class PreviewChatComponent(
         /** Search in the chat for "the": 4 matches, the newest current. */
         Search,
 
-        /** The mic is on (after the beta) with a received and a playing voice message. */
+        /** The mic is on with a received and a playing voice message. */
         Voice,
         Albums, AlbumTiles, AlbumQueued, QueuedMedia, MediaTransfer, MediaPaused,
 
@@ -277,6 +277,9 @@ class PreviewChatComponent(
         } else {
             updateMessage(key) { it.copy(status = MessageStatus.Sending.takeIf { can.hasDeliveryInfo }, note = null, sendAgain = false) }
         }
+
+    /** The preview does not play; the circle does nothing. */
+    override fun onVoiceClicked(key: MessageKey) = Unit
 
     override fun onTextChanged(text: String) {
         this.text = text

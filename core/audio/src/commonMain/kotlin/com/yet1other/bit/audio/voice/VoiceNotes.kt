@@ -2,8 +2,10 @@ package com.yet1other.bit.audio.voice
 
 import com.yet1other.bit.audio.wav.Pcm
 import com.yet1other.bit.audio.wav.Wav
+import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.SpeechFormat
+import com.yet1other.bit.domain.audio.VoiceNoteFiles
 import com.yet1other.bit.domain.audio.VoiceFormat
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -17,9 +19,6 @@ import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.roundToInt
 
-/** A recorded note as it is sent (VoiceCodec.OpusFrames): the frames, each `length(1) ‖ frame`, its length and its bars. */
-class EncodedVoice(val content: ByteArray, val durationMs: Long, val waveform: List<Int>)
-
 /**
  * Turns a WAV draft into the content of a voice note and back (draft ADR-040 amendment 1). Decoding takes any prefix of
  * whole frames, and parts are cut on frame borders, so the parts that have arrived can be played before the rest.
@@ -28,15 +27,15 @@ class VoiceNotes(
     private val codec: SpeechCodec,
     private val files: FileSystem = SystemFileSystem,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
-) {
+) : VoiceNoteFiles {
 
     /**
-     * The note in the draft at [path]; null when it is not a 16 kHz WAV, is empty or does not encode. A draft longer
+     * The note in the draft at [draft]; null when it is not a 16 kHz WAV, is empty or does not encode. A draft longer
      * than [VoiceFormat.MAX_MS] (a recording stops at the limit a little late, or later when the phone was busy) is cut
      * to [VoiceFormat.MAX_MS]: a note that reached the limit is sent, never lost for its length.
      */
-    suspend fun encode(path: String): EncodedVoice? = withContext(dispatcher) {
-        val whole = runCatching { read(path) }.getOrNull()?.let(Wav::read) ?: return@withContext null
+    override suspend fun encode(draft: String): EncodedVoice? = withContext(dispatcher) {
+        val whole = runCatching { read(draft) }.getOrNull()?.let(Wav::read) ?: return@withContext null
         if (whole.sampleRate != SpeechFormat.SAMPLE_RATE || whole.samples.isEmpty()) return@withContext null
         val pcm = whole.cutTo(VoiceFormat.MAX_MS)
         val frames = codec.encode(pcm.samples) ?: return@withContext null
@@ -57,7 +56,7 @@ class VoiceNotes(
      * [VoiceFormat.MAX_MS]) has, or decodes to more samples than it lasts, each with a margin of [FRAME_MARGIN] frames:
      * 128 KB of 2 B frames from a peer would otherwise be about 22 minutes of sound in memory.
      */
-    suspend fun decode(content: ByteArray, target: String, durationMs: Long = VoiceFormat.MAX_MS): Boolean =
+    override suspend fun decode(content: ByteArray, target: String, durationMs: Long): Boolean =
         withContext(dispatcher) {
             val lasts = durationMs.coerceIn(0, VoiceFormat.MAX_MS)
             val most = framesIn(lasts) + FRAME_MARGIN

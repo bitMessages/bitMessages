@@ -56,10 +56,15 @@ maxSortKeyBefore:
 SELECT MAX(sort_key) AS max_key FROM private_message WHERE chat_id = ? AND sender = ? AND sender_seq < ?;
 
 -- reply_body is null (and reply_mine false) when the quoted message is not on this phone (never received or deleted).
+-- The media_ columns are null for a message without content in parts (Media.sq); media_arrived counts its parts here.
 messagesOfChat:
 SELECT m.message_id, m.sender IS NULL AS mine, m.body, m.status, m.sort_key, m.sent_at, m.delivered_at,
-       m.reply_to, q.body AS reply_body, q.message_id IS NOT NULL AND q.sender IS NULL AS reply_mine
+       m.reply_to, q.body AS reply_body, q.message_id IS NOT NULL AND q.sender IS NULL AS reply_mine,
+       mm.mime AS media_mime, mm.parts AS media_parts, mm.state AS media_state, mm.duration_ms AS media_duration_ms,
+       mm.waveform AS media_waveform, mm.codec AS media_codec,
+       (SELECT count(*) FROM media_part p WHERE p.message_id = m.message_id) AS media_arrived
 FROM private_message m LEFT JOIN private_message q ON q.message_id = m.reply_to AND q.chat_id = m.chat_id
+     LEFT JOIN media_message mm ON mm.message_id = m.message_id
 WHERE m.chat_id = ? ORDER BY m.sort_key, m.sender_seq, m.message_id;
 
 -- Message info (C3): the stored times and hop count of one message of a private chat. hops is written for incoming

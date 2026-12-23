@@ -118,6 +118,7 @@
     <string name="chat_kind_photo">Фото</string>
     <string name="chat_kind_file">Файл</string>
     <string name="chat_kind_voice">Голосовое сообщение</string>
+    <string name="chat_body_needs_update">Обновите BitMessage, чтобы открыть</string>
     <string name="chat_file_label">Файл %1$s, %2$s</string>
     <string name="chat_photo_label">Фото %1$s, %2$s</string>
     <string name="chat_meta_join">%1$s · %2$s</string>
@@ -152,6 +153,13 @@
     <string name="chat_album_more">+%1$d</string>
     <string name="chat_voice_label">Голосовое сообщение, %1$s</string>
     <string name="chat_voice_unplayed">Не прослушано</string>
+    <string name="chat_voice_received_parts">получено %1$d из %2$d</string>
+    <string name="chat_voice_not_received">не получено</string>
+    <string name="chat_voice_play">Слушать</string>
+    <string name="chat_voice_pause">Пауза</string>
+    <string name="chat_voice_send_failed">Голосовое не отправилось</string>
+    <string name="chat_voice_not_here">Голосовое ещё не пришло</string>
+    <string name="chat_voice_not_playable">Это голосовое не проиграть</string>
     <string name="chat_voice_position">%1$s / %2$s</string>
 
     <!-- Поле ввода -->

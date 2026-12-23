@@ -10,15 +10,22 @@ import com.yet1other.bit.domain.chat.ChatId
  * Send); Pause or 60 s stops into review (play, Delete, record more, Send). Never sends by itself. Screen readers
  * start straight in [Phase.Locked].
  *
- * Beyond the code: ADR-017 keeps the mic disabled until after the beta (a voice message is a FILE_OFFER with media
- * kind audio; direct link only, ADR-023; the voice ADR decides codec and size). No Default. The finger tracking,
- * the level ring and the haptics are UI; the component holds the phase and what the recording has.
+ * The chat opens it in private chats (ChatCapabilities.sendsVoice); the note goes as parts inside the encrypted private
+ * message (ADR-040 amendment), Opus at 12 kbps. The finger tracking, the level ring and the haptics are UI; the
+ * component holds the phase and what the recording has.
  */
 interface VoiceRecorderComponent {
     val model: Value<Model>
 
     /** The finger is up: sends while [Phase.Recording]; cancels while [Phase.SlideToCancel]. */
     fun onReleased()
+
+    /**
+     * The hold ended without the finger being lifted: the system took the touch away (a system gesture, a call,
+     * another view taking the touch) or the gesture ended some other way (the bottom area left the screen). Nothing is
+     * sent; a recording that was not locked is stopped and thrown away.
+     */
+    fun onHoldCancelled()
 
     /** The finger crossed 120 dp to the left ([armed]) or came back. */
     fun onCancelArmed(armed: Boolean)
@@ -78,7 +85,7 @@ interface VoiceRecorderComponent {
         /**
          * The parent adds the voice message ([com.yet1other.bit.feature.chat.ChatComponent.Body.Voice]). [file] is the
          * one finished recording in app-private storage; from here the parent owns it and deletes it when it is done
-         * (M7 turns it into a file offer). Never logged.
+         * (the chat's store encodes and stores it, then deletes it). Never logged.
          */
         data class Sent(val duration: String, val levels: List<Float>, val file: String) : Output
 

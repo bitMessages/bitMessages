@@ -11,11 +11,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.ic_error
 import com.yet1other.bit.resources.ic_status_delivered
 import com.yet1other.bit.resources.ic_status_queued
 import com.yet1other.bit.resources.ic_status_sending
 import com.yet1other.bit.resources.ic_status_sent
 import com.yet1other.bit.resources.status_delivered
+import com.yet1other.bit.resources.status_failed
 import com.yet1other.bit.resources.status_queued
 import com.yet1other.bit.resources.status_read
 import com.yet1other.bit.resources.status_sending
@@ -32,6 +34,7 @@ private fun DeliveryStatus.icon(): DrawableResource = when (this) {
     DeliveryStatus.Sent -> Res.drawable.ic_status_sent
     // Read shares done_all with Delivered (13-ui-coverage); the label and the chat's tint tell them apart.
     DeliveryStatus.Delivered, DeliveryStatus.Read -> Res.drawable.ic_status_delivered
+    DeliveryStatus.Failed -> Res.drawable.ic_error
 }
 
 fun DeliveryStatus.label(): StringResource = when (this) {
@@ -40,6 +43,7 @@ fun DeliveryStatus.label(): StringResource = when (this) {
     DeliveryStatus.Sent -> Res.string.status_sent
     DeliveryStatus.Delivered -> Res.string.status_delivered
     DeliveryStatus.Read -> Res.string.status_read
+    DeliveryStatus.Failed -> Res.string.status_failed
 }
 
 /**

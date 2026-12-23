@@ -6,7 +6,7 @@ import com.yet1other.bit.resources.voice_microphone_denied
 import com.yet1other.bit.resources.voice_recording_failed
 import org.jetbrains.compose.resources.StringResource
 
-/** The snackbar after a hold that recorded nothing (Output.Unavailable); shown once the chat opens the recorder (M7). */
+/** The snackbar after a hold that recorded nothing (Output.Unavailable, the chat's Notice.VoiceUnavailable). */
 internal val Reason.message: StringResource
     get() = when (this) {
         Reason.MicrophoneDenied -> Res.string.voice_microphone_denied

@@ -359,7 +359,7 @@ class InnerPayloadTest {
     fun mediaNeedsTheVoiceFeature() {
         assertEquals(PeerCapabilities.VOICE, InnerPayload.featureOf(InnerPayload.encode(voiceNote())))
         assertEquals(PeerCapabilities.VOICE, InnerPayload.featureOf(InnerPayload.encode(InnerPayload.MediaPart(partId, id, 0, byteArrayOf(1)))))
-        assertFalse(PeerCapabilities.SUPPORTED.has(PeerCapabilities.VOICE), "announced only once the receiver handles it")
+        assertTrue(PeerCapabilities.SUPPORTED.has(PeerCapabilities.VOICE), "this build stores and plays voice notes")
     }
 
     private fun ByteArray.indexOfSequence(sequence: ByteArray): Int =

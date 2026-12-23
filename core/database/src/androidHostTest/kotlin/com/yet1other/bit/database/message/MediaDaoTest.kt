@@ -310,6 +310,58 @@ class MediaDaoTest {
     }
 
     @Test
+    fun whatHasArrivedFromPartZeroCanBePlayedBeforeTheEnd() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.incomingVoice(chat)
+        assertNull(messages.mediaArrived(id(1)), "nothing here yet")
+
+        messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0)
+        assertNull(messages.mediaArrived(id(1)), "part 0 is missing")
+
+        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        assertContentEquals(content, messages.mediaArrived(id(1)))
+        assertNull(messages.mediaArrived(id(2)), "no such note")
+    }
+
+    @Test
+    fun aChatsMessagesCarryTheirNoteAndHowManyPartsAreHere() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.incomingVoice(chat)
+        messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0)
+
+        val row = messages.messages(chat).first().single()
+        assertEquals("audio/opus", row.media_mime)
+        assertEquals(2L, row.media_parts)
+        assertEquals(MediaState.RECEIVING, row.media_state)
+        assertEquals(6000L, row.media_duration_ms)
+        assertContentEquals(byteArrayOf(1, 2, 3), row.media_waveform)
+        assertEquals(1L, row.media_arrived)
+    }
+
+    @Test
+    fun onlyTheRunFromPartZeroHasArrived() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.incomingVoice(chat)
+
+        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        assertContentEquals(chunks[0], messages.mediaArrived(id(1)))
+    }
+
+    @Test
+    fun aBrokenNoteHasNothingToPlay() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.incomingVoice(chat, voice(sha = ByteArray(32)))
+        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0)
+
+        assertNull(messages.mediaArrived(id(1)))
+    }
+
+    @Test
     fun contentThatDoesNotMatchItsHashIsBrokenAndItsPartsGo() = runTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)

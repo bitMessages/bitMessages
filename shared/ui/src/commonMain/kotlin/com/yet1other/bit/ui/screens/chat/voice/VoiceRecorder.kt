@@ -118,7 +118,10 @@ internal fun Modifier.voiceHoldStart(state: VoiceHoldState, onPress: () -> Unit)
 
 /**
  * On the bottom area: follows the finger [VoiceHoldState] marked. 120 dp toward the start arms cancel
- * (a tick; coming back disarms), 80 dp up locks (a tick, then hands free), lifting the finger releases.
+ * (a tick; coming back disarms), 80 dp up locks (a tick, then hands free), lifting the finger releases. A touch the
+ * system cancels (it arrives as an up already consumed) cancels the hold, and so does the gesture ending any other way
+ * (the finger's pointer gone from the event, the bottom area leaving the screen, the tracking restarting): a hold that
+ * neither released nor locked never goes on recording and is never sent.
  * [recorder] must read the slot directly (Decompose `Value.value`), so a quick tap still reaches it.
  */
 internal fun Modifier.voiceHoldTracking(
@@ -133,31 +136,42 @@ internal fun Modifier.voiceHoldTracking(
         val down = awaitFirstDown(requireUnconsumed = false)
         if (state.pointer != down.id) return@awaitEachGesture
         var armed = false
-        while (true) {
-            val event = awaitPointerEvent()
-            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-            change.consume()
-            if (!change.pressed) {
-                recorder()?.onReleased()
-                break
+        // Released or locked: the recorder was told. Anything else that ends the gesture cancels the hold.
+        var settled = false
+        try {
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) {
+                    settled = true
+                    // An up that comes consumed is the system cancelling the touch, not the finger: never a send.
+                    if (change.isConsumed) recorder()?.onHoldCancelled() else recorder()?.onReleased()
+                    change.consume()
+                    break
+                }
+                change.consume()
+                val dx = (change.position.x - down.position.x).let { if (rtl) -it else it }
+                val dy = change.position.y - down.position.y
+                state.dragX = dx.coerceAtMost(0f)
+                state.dragY = dy.coerceAtMost(0f)
+                val nowArmed = -dx >= cancelPx
+                if (nowArmed != armed) {
+                    armed = nowArmed
+                    if (armed) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                    recorder()?.onCancelArmed(armed)
+                }
+                if (!armed && -dy >= lockPx) {
+                    settled = true
+                    haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                    recorder()?.onLocked()
+                    break
+                }
             }
-            val dx = (change.position.x - down.position.x).let { if (rtl) -it else it }
-            val dy = change.position.y - down.position.y
-            state.dragX = dx.coerceAtMost(0f)
-            state.dragY = dy.coerceAtMost(0f)
-            val nowArmed = -dx >= cancelPx
-            if (nowArmed != armed) {
-                armed = nowArmed
-                if (armed) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                recorder()?.onCancelArmed(armed)
-            }
-            if (!armed && -dy >= lockPx) {
-                haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                recorder()?.onLocked()
-                break
-            }
+        } finally {
+            // Also when the gesture's coroutine is cancelled: the bottom area left the screen mid-hold.
+            if (!settled) recorder()?.onHoldCancelled()
+            state.reset()
         }
-        state.reset()
     }
 }
 

@@ -137,6 +137,7 @@ import com.yet1other.bit.ui.screens.chat.sheet.forward.ForwardSheet
 import com.yet1other.bit.ui.screens.chat.sheet.info.MessageInfoSheet
 import com.yet1other.bit.ui.screens.chat.sheet.reactions.ReactionsSheet
 import com.yet1other.bit.ui.screens.chat.voice.VoiceRecorder
+import com.yet1other.bit.ui.screens.chat.voice.message
 import com.yet1other.bit.ui.screens.chat.voice.rememberVoiceHoldState
 import com.yet1other.bit.ui.screens.chat.voice.voiceHoldStart
 import com.yet1other.bit.ui.screens.chat.voice.voiceHoldTracking
@@ -406,7 +407,9 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
         component.notices.collect { notice ->
             if (notice is Notice.Copied && systemShowsCopiedNotice) return@collect
             if (showing?.isActive == true) {
-                if (notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed && notice !is Notice.NoPrivateChat) return@collect
+                if (notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed &&
+                    notice !is Notice.NoPrivateChat && notice !is Notice.VoiceSendFailed && notice !is Notice.VoiceUnavailable
+                ) return@collect
                 showing?.cancel()
             }
             val message = when (notice) {
@@ -430,6 +433,10 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                     },
                 )
                 Notice.Copied -> getString(Res.string.chat_copied)
+                Notice.VoiceSendFailed -> getString(Res.string.chat_voice_send_failed)
+                Notice.VoiceNotHereYet -> getString(Res.string.chat_voice_not_here)
+                Notice.VoiceNotPlayable -> getString(Res.string.chat_voice_not_playable)
+                is Notice.VoiceUnavailable -> getString(notice.reason.message)
             }
             showing = launch { hostState.showSnackbar(message, duration = SnackbarDuration.Short) }
         }
@@ -600,6 +607,7 @@ private fun MessageList(
                         onReactionClick = { emoji -> component.onReactionClicked(item.key, emoji) },
                         onMoreReactionsClick = { component.onMoreReactionsClicked(item.key) },
                         onSendAgainClick = { component.onSendAgainClicked(item.key) },
+                        onVoiceClick = { component.onVoiceClicked(item.key) },
                         searchQuery = model.search?.query,
                         canSelect = model.canSelect,
                         onAuthorClick = { component.onAuthorClicked(item.key) },

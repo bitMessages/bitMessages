@@ -1,0 +1,82 @@
+package com.yet1other.bit.feature.chat.store
+
+import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.domain.audio.AudioPlayer
+import com.yet1other.bit.domain.audio.EncodedVoice
+import com.yet1other.bit.domain.audio.VoiceDrafts
+import com.yet1other.bit.domain.audio.VoiceNoteFiles
+import com.yet1other.bit.domain.chat.ChatRepository
+
+/** Voice notes for tests of the chat: drafts encode to [encoded], content decodes to a file of [decodedMs]. */
+internal class TestVoiceNotes(
+    var encoded: EncodedVoice? = EncodedVoice(content = byteArrayOf(1, 2, 3), durationMs = 4_000, waveform = listOf(0, 127, 255)),
+    var decodes: Boolean = true,
+) : VoiceNoteFiles {
+    val decoded = ArrayList<ByteArray>()
+    val decodedFor = ArrayList<Long>()
+
+    override suspend fun encode(draft: String): EncodedVoice? = encoded
+
+    override suspend fun decode(content: ByteArray, target: String, durationMs: Long): Boolean {
+        decoded += content
+        decodedFor += durationMs
+        return decodes
+    }
+}
+
+internal class TestVoiceDrafts : VoiceDrafts {
+    private var next = 0
+    val deleted = ArrayList<String>()
+
+    override fun newPath(): String = "draft-${next++}"
+
+    override fun delete(path: String) {
+        deleted += path
+    }
+
+    override fun clean() = Unit
+}
+
+/** Plays until [finish]; its position moves only when a test sets [position]. */
+internal class TestAudioPlayer(var length: Long? = 4_000) : AudioPlayer {
+    var playing: String? = null
+    var from = -1L
+    var position = 0L
+    var playable = true
+    val started = ArrayList<String>()
+
+    override fun play(path: String, fromMs: Long): Boolean {
+        if (!playable) return false
+        playing = path
+        from = fromMs
+        position = fromMs
+        started += path
+        return true
+    }
+
+    override fun pause() {
+        playing = null
+    }
+
+    override fun stop() {
+        playing = null
+    }
+
+    override fun isPlaying(): Boolean = playing != null
+
+    override fun positionMs(): Long = position
+
+    override fun durationMs(path: String): Long? = length
+
+    fun finish() {
+        position = length ?: position
+        playing = null
+    }
+}
+
+internal fun testChatVoices(
+    chats: ChatRepository,
+    player: AudioPlayer = TestAudioPlayer(),
+    notes: VoiceNoteFiles = TestVoiceNotes(),
+    drafts: VoiceDrafts = TestVoiceDrafts(),
+): ChatVoices = ChatVoices(chats, player, notes, drafts, AppDispatchers())

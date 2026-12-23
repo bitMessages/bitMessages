@@ -89,6 +89,7 @@ internal fun sheetBodyLine(body: Body, albumAsPhoto: Boolean = false, spoken: Bo
                 stringResource(withSize, pluralStringResource(Res.plurals.chatsheet_body_photos, body.count, body.count), sheetBytes(body.bytes))
             }
         is Body.Voice -> stringResource(withSize, stringResource(Res.string.chatsheet_body_voice), body.duration)
+        Body.NeedsUpdate -> stringResource(Res.string.chat_body_needs_update)
     }
 }
 

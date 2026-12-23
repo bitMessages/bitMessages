@@ -40,6 +40,8 @@ kotlin {
             implementation(projects.core.mesh)
             implementation(projects.core.vault)
             implementation(projects.core.wipe)
+            // The voice-note recorder, player and Opus codec, in every build.
+            implementation(projects.core.audio)
             // Bluetooth permissions from common code (ADR-056).
             implementation(libs.grant.core)
             implementation(libs.grant.bluetooth)
@@ -47,18 +49,10 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.grant.testing)
         }
-        // The voice-note recorder and player (core:audio). Android release builds keep them: the graph is built once
-        // for both build types, and the release manifest has no RECORD_AUDIO, so the microphone reads as denied.
-        androidMain.dependencies {
-            implementation(projects.core.audio)
-        }
         nativeMain {
             kotlin.srcDir(if (debugTools) "src/nativeDebugTools/kotlin" else "src/nativeRelease/kotlin")
-            // Apple builds without the debug tools link no recorder (nativeRelease binds do-nothing parts) until
-            // the microphone is turned on with its Info.plist text (ADR-017, ADR-040).
             if (debugTools) dependencies {
                 implementation(projects.core.debugtools)
-                implementation(projects.core.audio)
             }
         }
         getByName("androidHostTest").dependencies {
