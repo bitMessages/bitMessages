@@ -52,14 +52,22 @@ class VoiceNotes(
         EncodedVoice(content, minOf(pcm.durationMs, frames.size.toLong() * SpeechFormat.FRAME_MS), waveform(pcm))
     }
 
-    /** Writes the samples of [content], or of its first whole frames, as a WAV file at [target]. False on any failure. */
-    suspend fun decode(content: ByteArray, target: String): Boolean = withContext(dispatcher) {
-        val frames = frames(content) ?: return@withContext false
-        val samples = codec.decode(frames) ?: return@withContext false
-        runCatching {
-            files.sink(Path(target)).buffered().use { it.write(Wav.of(samples, SpeechFormat.SAMPLE_RATE)) }
-        }.isSuccess
-    }
+    /**
+     * Writes the samples of [content], or of its first whole frames, as a WAV file at [target]. False on any failure,
+     * and when [content] holds more frames than a note of [durationMs] (the length its message claims, at most
+     * [VoiceFormat.MAX_MS]) has, or decodes to more samples than it lasts: 128 KB of 2 B frames from a peer would
+     * otherwise be about 22 minutes of sound in memory.
+     */
+    suspend fun decode(content: ByteArray, target: String, durationMs: Long = VoiceFormat.MAX_MS): Boolean =
+        withContext(dispatcher) {
+            val lasts = durationMs.coerceIn(0, VoiceFormat.MAX_MS)
+            val frames = frames(content, maxFrames = framesIn(lasts)) ?: return@withContext false
+            val samples = codec.decode(frames) ?: return@withContext false
+            if (samples.size > framesIn(lasts) * SpeechFormat.FRAME_SAMPLES) return@withContext false
+            runCatching {
+                files.sink(Path(target)).buffered().use { it.write(Wav.of(samples, SpeechFormat.SAMPLE_RATE)) }
+            }.isSuccess
+        }
 
     private fun Pcm.cutTo(ms: Long): Pcm {
         val max = (ms * sampleRate / 1_000).toInt()
@@ -75,14 +83,21 @@ class VoiceNotes(
         private const val SLACK_MS = 1_000L
         private const val RANGE_DB = 60.0
 
-        /** The whole frames at the start of [content]; null when there is none or a length byte is 0. */
-        fun frames(content: ByteArray): List<ByteArray>? {
+        /** Frames a note of [durationMs] is made of: one per 20 ms, the last one padded. */
+        fun framesIn(durationMs: Long): Int = ((durationMs + SpeechFormat.FRAME_MS - 1) / SpeechFormat.FRAME_MS).toInt()
+
+        /**
+         * The whole frames at the start of [content]; null when there is none, a length byte is 0, or there are more
+         * than [maxFrames] (counted before any is copied).
+         */
+        fun frames(content: ByteArray, maxFrames: Int = framesIn(VoiceFormat.MAX_MS)): List<ByteArray>? {
             val frames = mutableListOf<ByteArray>()
             var at = 0
             while (at < content.size) {
                 val length = content[at].toInt() and 0xFF
                 if (length == 0) return null
                 if (at + 1 + length > content.size) break
+                if (frames.size == maxFrames) return null
                 frames += content.copyOfRange(at + 1, at + 1 + length)
                 at += 1 + length
             }

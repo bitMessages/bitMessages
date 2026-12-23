@@ -100,6 +100,30 @@ class VoiceNotesTest {
     }
 
     @Test
+    fun contentWithMoreFramesThanItsNoteLastsIsNotDecoded() = runTest {
+        val notes = VoiceNotes(codec, dispatcher = StandardTestDispatcher(testScheduler))
+        // 128 KB of 2 B frames: 65 536 frames, about 22 minutes, where a note has at most 3 000.
+        val flood = ByteArray(128 * 1024) { if (it % 2 == 0) 1 else 0 }
+        val target = Path(folder, "flood.wav").toString()
+
+        assertFalse(notes.decode(flood, target))
+        assertEquals(0, codec.decoded, "nothing went to the decoder")
+
+        val note = assertNotNull(notes.encode(write("draft.wav", Wav.of(ShortArray(16_000), 16_000))))
+        assertFalse(notes.decode(note.content, target, durationMs = 500), "50 frames where 500 ms has 25")
+        assertTrue(notes.decode(note.content, target, durationMs = 1_000))
+    }
+
+    @Test
+    fun aDecoderThatGivesMoreSamplesThanTheNoteLastsIsRefused() = runTest {
+        val notes = VoiceNotes(codec, dispatcher = StandardTestDispatcher(testScheduler))
+        val note = assertNotNull(notes.encode(write("draft.wav", Wav.of(ShortArray(16_000), 16_000))))
+        codec.samplesPerFrame = SpeechFormat.FRAME_SAMPLES * 6 // 120 ms frames: six times the sound
+
+        assertFalse(notes.decode(note.content, Path(folder, "long.wav").toString(), durationMs = 1_000))
+    }
+
+    @Test
     fun theFirstPartsAloneDecodeToTheStartOfTheNote() = runTest {
         val notes = VoiceNotes(codec, dispatcher = StandardTestDispatcher(testScheduler))
         val note = assertNotNull(notes.encode(write("draft.wav", Wav.of(ShortArray(16_000), 16_000))))
@@ -159,10 +183,15 @@ class VoiceNotesTest {
             }
         }
 
-        override suspend fun decode(frames: List<ByteArray>): ShortArray =
-            ShortArray(frames.size * SpeechFormat.FRAME_SAMPLES) { i ->
-                val frame = frames[i / SpeechFormat.FRAME_SAMPLES]
-                ((frame[0].toInt() and 0xFF) or (frame[1].toInt() shl 8)).toShort()
+        var decoded = 0
+        var samplesPerFrame = SpeechFormat.FRAME_SAMPLES
+
+        override suspend fun decode(frames: List<ByteArray>): ShortArray {
+            decoded++
+            return ShortArray(frames.size * samplesPerFrame) { i ->
+                val frame = frames[i / samplesPerFrame]
+                ((frame[0].toInt() and 0xFF) or (frame.getOrElse(1) { 0 }.toInt() shl 8)).toShort()
             }
+        }
     }
 }
