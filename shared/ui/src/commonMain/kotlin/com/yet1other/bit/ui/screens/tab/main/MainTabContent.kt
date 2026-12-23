@@ -123,7 +123,8 @@ fun MainTabContent(component: TabComponent, modifier: Modifier = Modifier) {
     )
     val barInsets = FloatingBarInsets(
         room = if (barShown) FloatingTabBarDefaults.Room else 0.dp,
-        current = barRoom,
+        // The spring goes a little below zero, and a padding may not.
+        current = barRoom.coerceAtLeast(0.dp),
     )
 
     AppNavigationSuiteScaffold(
