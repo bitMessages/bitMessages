@@ -64,6 +64,8 @@
     <string name="chat_message_actions">Message actions</string>
     <string name="chat_status_read">Read</string>
     <string name="chat_typing">typing…</string>
+    <!-- Snackbar after Copy, on iOS and on Android below 13 (newer Android shows its own). -->
+    <string name="chat_copied">Copied</string>
     <string name="chat_status_failed">Failed</string>
     <string name="chat_reactions_label">Reactions: %1$s</string>
 
@@ -78,8 +80,11 @@
     <string name="chat_note_failed">Not delivered. The Outbox time limit ended.</string>
     <string name="chat_note_paused">Paused: %1$s is out of range. Resumes when %1$s is back.</string>
     <string name="chat_reachable_now">%1$s is reachable now.</string>
+    <string name="chat_quote_missing">The original message is not here</string>
     <string name="chat_send_again">Send again</string>
     <string name="chat_send_again_label">Send again: %1$s</string>
+
+    <string name="chat_delete_failed">Messages were not deleted. Only your own can be deleted for everyone.</string>
 
     <!-- Quotes -->
     <string name="chat_quote_label">Reply to %1$s: %2$s</string>
@@ -94,6 +99,7 @@
         <item quantity="one">You can add up to %1$d reaction to a message.</item>
         <item quantity="other">You can add up to %1$d reactions to a message.</item>
     </plurals>
+    <string name="chat_reaction_failed">The reaction was not changed.</string>
     <string name="chat_emoji_thumbs_up">thumbs up</string>
     <string name="chat_emoji_red_heart">red heart</string>
     <string name="chat_emoji_joy">face with tears of joy</string>
@@ -145,6 +151,8 @@
     <string name="chat_emoji_play">Play the %1$s animation</string>
     <string name="chat_composer_outbox">Message (goes to Outbox)</string>
     <string name="chat_composer_label">Message to %1$s</string>
+    <!-- A snackbar; the text is still in the field. -->
+    <string name="chat_send_failed">Message not sent. Your text is still here.</string>
     <string name="chat_send_message">Send message</string>
     <string name="chat_send_too_long">Send message. Too long to send</string>
     <string name="chat_counter_left">%1$d left</string>

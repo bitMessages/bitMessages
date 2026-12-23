@@ -1,6 +1,7 @@
 # ADR-018: Peer ID and announce contents
 
-Status: Accepted · 2026-11-27
+Status: Accepted · 2026-11-27. Amended 2026-12-22 by [ADR-055](055-peer-and-avatar.md): the announce carries a 3-byte
+avatar seed. Photos stay out of it.
 
 ## Context
 Every packet carries a sender ID. The design shows nicknames and `#fingerprint` suffixes to everyone in the

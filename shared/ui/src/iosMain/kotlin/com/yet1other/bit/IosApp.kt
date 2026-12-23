@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
 import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.PredictiveBackGestureOverlay
 import com.arkivanov.essenty.lifecycle.ApplicationLifecycle
+import com.yet1other.bit.permissions.nativeBluetoothAccess
 import com.yet1other.bit.transport.ble.appleBleRadio
 import com.yet1other.bit.ui.screens.root.launch.LaunchContent
 import platform.Foundation.NSCoder
@@ -15,8 +16,10 @@ import platform.UIKit.UIViewController
  * (ApplicationLifecycle, ComposeUIViewController); the graph, root and state live in `AppRoot` (nativeMain).
  */
 class IosApp {
+    private val lifecycle = ApplicationLifecycle()
+
     // The radio and Bluetooth access are made only if the database can be opened (package A).
-    private val appRoot = AppRoot(ApplicationLifecycle(), radio = { appleBleRadio() }, bluetooth = { IosBluetoothAccess() })
+    private val appRoot = AppRoot(lifecycle, radio = { appleBleRadio() }, bluetooth = { nativeBluetoothAccess(lifecycle) })
 
     /** `application(_:didFinishLaunchingWithOptions:)` */
     fun start() = appRoot.start()

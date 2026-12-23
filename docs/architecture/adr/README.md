@@ -48,6 +48,13 @@ developer's other agents (Claude Duet) propose ADRs from 050 up, so two branches
 | [038](038-relay-directed-packets.md) | Relay of directed packets: custody, bounded resends, limits per neighbor and sender, a relay's ack is not delivery | Accepted 2026-12-15 (M3), simulated only |
 | [039](039-wipe-interim.md) | Emergency wipe with a radio fence and an identity overwrite until a runtime stop and a vault wipe exist | Accepted 2026-12-15 (M9) as interim, not device-verified |
 | [040](040-voice-note-format.md) | Voice notes: AAC-LC .m4a at 16 kbit/s, with a codec field for later codecs | Decided 2026-12-15, not device-verified |
+| [043](043-keepalive-answer.md) | A silent link answers its neighbor after 10 s of real time, so a dozing Android keeps its links | Accepted 2026-12-18, not device-verified |
+| [044](044-chat-kind.md) | A chat has one sealed kind instead of Boolean flags; repository calls name their chat and return sealed results | Accepted 2026-12-22 |
+| [045](045-message-tables.md) | One message table per kind of chat (schema 8); foreign keys on in every driver | Accepted 2026-12-22, not device-verified |
+| [046](046-live-area-v2.md) | Live area v2: public reactions (LIVE_REACTION 0x04, one per person), hide on this phone, not sent, forward out only | Accepted 2026-12-22, §7 (not sent) and Message privately implemented, not device-verified |
+| [047](047-live-talk.md) | Live talk: speech both ways over one direct link, the phones' own Opus, TALK_FRAME 0x05; a probe on two phones first | Accepted 2026-12-22, not implemented |
 | [052](052-saved-messages.md) | Saved messages: a chat that never leaves the phone; what an emergency wipe keeps, in a store with its own key | Accepted 2026-12-16 (PR 18), its own store and key come with `KeyVault.wipeAll()`, not device-verified |
 | [053](053-emoji-section-big-emoji.md) | Emoji section, big emoji in the system font, 124 Noto animations; every other emoji stays still | Accepted 2026-12-16 (PR 23), not device-verified |
 | [054](054-android-background-restart.md) | The Android mesh service comes back after a kill, a reboot or an update; the mesh setting | Proposed 2026-12-16, host-tested, not device-verified |
+| [055](055-peer-and-avatar.md) | One peer entity, the name "nick #CODE", a generated avatar from a 3-byte seed in the announce | Decided 2026-12-22, parts A (types, storage) and B (announce) implemented |
+| [056](056-permissions-through-grant.md) | Runtime permissions (Bluetooth, microphone) through Grant, one implementation in common code | Proposed 2026-12-22, host-tested, compiled for Android and iOS, not device-verified |

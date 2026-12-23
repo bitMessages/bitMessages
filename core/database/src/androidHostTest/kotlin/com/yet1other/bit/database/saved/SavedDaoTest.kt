@@ -6,6 +6,7 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.DefaultChatDao
+import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.message.DefaultMessageDao
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -20,11 +21,11 @@ import kotlin.test.assertTrue
 
 class SavedDaoTest {
 
-    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also {
+    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
         AppDatabase.Schema.synchronous().create(it)
     }
     private val database = AppDatabase(driver)
-    private val nino = ByteArray(16) { 0x4E }
+    private val nino = ByteArray(8) { 0x4E }
 
     private fun TestScope.dispatchers() = AppDispatchers(io = StandardTestDispatcher(testScheduler))
 
@@ -54,7 +55,7 @@ class SavedDaoTest {
 
         val rows = saved.messages().first()
         assertEquals(listOf("first", "second", "third"), rows.map { it.body })
-        assertEquals(listOf("3F2A", null, null), rows.map { it.sender_name })
+        assertEquals(listOf("3F2A", null, null), rows.map { it.forwarded_from })
         assertEquals("third", saved.summary().first()?.last_body)
     }
 

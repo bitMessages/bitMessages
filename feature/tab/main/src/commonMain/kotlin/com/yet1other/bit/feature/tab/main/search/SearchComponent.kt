@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.tab.main.search
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import kotlinx.serialization.Serializable
 
 /**
@@ -88,8 +89,8 @@ interface SearchComponent {
         val line: String?,
         /** Characters of [line] that matched, when the name did not. */
         val lineMatch: IntRange?,
-        /** Saved messages (C16): no peer, so [name] is empty and the UI shows its own name and icon. */
-        val saved: Boolean = false,
+        /** Saved messages (C16, [ChatKind.Saved]): no peer, so [name] is empty and the UI shows its own name and icon. */
+        val kind: ChatKind,
     )
 
     sealed interface Output {

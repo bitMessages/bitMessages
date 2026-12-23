@@ -52,6 +52,7 @@ Result: **no blocking (GPL-family) code, and nothing named "Bada" exists in the 
 | SQLDelight | `app.cash.sqldelight:*:2.4.1` (+ `co.touchlab:sqliter-driver:1.3.3`) | Apache-2.0 (POM) | Android + iOS | Compatible |
 | AboutLibraries | `com.mikepenz:aboutlibraries-core:15.3.0` (shipped: reads the Licenses page's list) + `com.mikepenz.aboutlibraries.plugin` 15.3.0 (build only: writes the list) | Apache-2.0 (POM, mikepenz/AboutLibraries LICENSE) | Android + iOS | Compatible with GPLv3 (added 2026-12-16) |
 | org.json | `org.json:json:20260814` | Public Domain (POM) | No (core:resources host tests only) | Compatible |
+| Grant | `dev.brewkits:grant-{core,bluetooth,camera}:3.0.0` (shipped; on Android it moves `androidx.fragment:fragment` from 1.6.2 to 1.8.9) + `grant-testing` (host and iOS tests only) | Apache-2.0 (POM, brewkits/Grant LICENSE) | Android + iOS | Compatible with GPLv3 (added 2026-12-22, ADR-056) |
 
 ## 2. Copyleft (GPL / LGPL / AGPL / MPL / EPL) dependencies and the App Store permission
 

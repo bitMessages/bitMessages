@@ -95,6 +95,9 @@ import org.jetbrains.compose.resources.stringResource
  * (VoiceRecorder.kt) starts there. With a hardware keyboard, Ctrl+Enter (Cmd+Enter on an iPad) sends when Send
  * could; a plain Enter stays a new line, as on the phone.
  *
+ * [words] name whom the text is for. With nobody in the Live area a line above the text says so ([Composer.nobodyNear]);
+ * the field stays on. A chat that takes no voice ([Voice.None]) shows Send at all times.
+ *
  * The emoji button at the field's end opens the emoji section ([emojiOpen]) in the keyboard's place; it then shows a
  * keyboard icon that brings the keyboard back. Opening the section takes focus from the field, so a tap on the field
  * focuses it again and [onFocused] closes the section. [windowInsets] are the bar's (no bottom inset while the
@@ -103,6 +106,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun ChatComposer(
     composer: Composer,
+    words: ComposerWords,
     peerName: String,
     onTextChange: (String) -> Unit,
     onSendClick: () -> Unit,
@@ -138,9 +142,9 @@ internal fun ChatComposer(
         windowInsets = windowInsets,
         actions = {
             SendOrMic(
-                showSend = composer.text.isNotEmpty(),
+                showSend = composer.text.isNotEmpty() || composer.voice == Voice.None,
                 canSend = composer.canSend,
-                over = counter?.over == true,
+                label = if (counter?.over == true) stringResource(Res.string.chat_send_too_long) else words.send,
                 voice = composer.voice,
                 onSendClick = onSendClick,
                 onMicPress = onMicPress,
@@ -156,14 +160,8 @@ internal fun ChatComposer(
                     if (changed) onTextChange(next.text)
                     onCursorChange(next.selection.min, next.selection.max)
                 },
-                placeholder = stringResource(
-                    when {
-                        composer.note -> Res.string.saved_composer_hint
-                        composer.toOutbox -> Res.string.chat_composer_outbox
-                        else -> Res.string.composer_hint
-                    },
-                ),
-                accessibilityLabel = stringResource(Res.string.chat_composer_label, peerName),
+                placeholder = words.hint,
+                accessibilityLabel = words.label,
                 textFieldModifier = Modifier
                     .focusRequester(focusRequester)
                     .onFocusChanged { if (it.isFocused) onFocused() }
@@ -201,13 +199,18 @@ internal fun ChatComposer(
                 } else {
                     null
                 },
-                top = if (reply != null) {
-                    { ReplyPreview(reply, peerName, onReplyCancel) }
+                top = if (reply != null || composer.nobodyNear) {
+                    {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (composer.nobodyNear) ComposerNote(stringResource(Res.string.live_nobody_near))
+                            if (reply != null) ReplyPreview(reply, peerName, onReplyCancel)
+                        }
+                    }
                 } else {
                     null
                 },
                 bottom = if (counter != null) {
-                    { ByteCounter(counter) }
+                    { ByteCounter(counter, words) }
                 } else {
                     null
                 },
@@ -249,7 +252,7 @@ internal fun KeyEvent.isSendShortcut(): Boolean =
 private fun SendOrMic(
     showSend: Boolean,
     canSend: Boolean,
-    over: Boolean,
+    label: String,
     voice: Voice,
     onSendClick: () -> Unit,
     onMicPress: () -> Unit,
@@ -271,7 +274,7 @@ private fun SendOrMic(
         if (send) {
             CircleIconButton(
                 painter = painterResource(Res.drawable.ic_send),
-                contentDescription = stringResource(if (over) Res.string.chat_send_too_long else Res.string.chat_send_message),
+                contentDescription = label,
                 onClick = onSendClick,
                 enabled = canSend,
                 style = CircleIconButtonStyle.Filled,
@@ -290,6 +293,7 @@ private fun SendOrMic(
 @Composable
 private fun MicButton(voice: Voice, onMicPress: () -> Unit, modifier: Modifier) {
     when (voice) {
+        Voice.None -> Unit
         Voice.Available -> CircleIconButton(
             painter = painterResource(Res.drawable.ic_mic),
             contentDescription = stringResource(Res.string.chat_record_voice),
@@ -327,11 +331,22 @@ private fun MicButton(voice: Voice, onMicPress: () -> Unit, modifier: Modifier) 
     }
 }
 
+/** A line above the text: nobody is near right now. Sending stays on. */
+@Composable
+private fun ComposerNote(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
 /** "Replying to Sam": reply icon and who in primary, one line of the original, and Cancel reply (xs). */
 @Composable
 private fun ReplyPreview(reply: Quote, peerName: String, onCancel: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val who = if (reply.mine) stringResource(Res.string.chat_you) else peerName
+    val who = reply.who(peerName)
     val text = bodySummary(reply.body)
     val label = stringResource(Res.string.chat_replying_to, who, text)
     Row(
@@ -356,7 +371,7 @@ private fun ReplyPreview(reply: Quote, peerName: String, onCancel: () -> Unit) {
                 modifier = Modifier.size(AppTokens.Size.iconMedium),
             )
             Column(Modifier.weight(1f)) {
-                Text(who, style = MaterialTheme.typography.titleSmall, color = colors.primary, maxLines = 1)
+                QuoteWho(reply, peerName, colors.primary)
                 Text(
                     text,
                     style = MaterialTheme.typography.bodySmall,
@@ -381,12 +396,12 @@ private fun ReplyPreview(reply: Quote, peerName: String, onCancel: () -> Unit) {
  * it in two parts." (Limits). Read politely as it changes.
  */
 @Composable
-private fun ByteCounter(counter: Counter) {
+private fun ByteCounter(counter: Counter, words: ComposerWords) {
     val colors = MaterialTheme.colorScheme
     val spoken = if (counter.over) {
         spokenLine(
             pluralStringResource(Res.plurals.chat_counter_over_label, -counter.left, -counter.left),
-            stringResource(Res.string.chat_too_long),
+            words.tooLong,
         )
     } else {
         pluralStringResource(Res.plurals.chat_counter_left_label, counter.left, counter.left)
@@ -404,13 +419,18 @@ private fun ByteCounter(counter: Counter) {
     ) {
         if (counter.over) {
             Text(
-                stringResource(Res.string.chat_too_long),
+                words.tooLong,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.error,
                 modifier = Modifier.weight(1f),
             )
         } else {
-            Spacer(Modifier.weight(1f))
+            Text(
+                words.limitHint.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
         }
         Text(
             text = if (counter.over) {

@@ -1,0 +1,55 @@
+package com.yet1other.bit.data.text
+
+import com.yet1other.bit.domain.peer.InvisibleText
+
+/**
+ * Received message text made safe to show (review 2026-12-11 M3 1.2, finding 9). The wire accepts any
+ * strict UTF-8, so a peer can send control characters, whitespace-only text, or bidi controls that reorder what a
+ * reader sees (a text followed by U+202E). The Live area cleans before it writes a row. A nickname has stricter rules of its own
+ * (`Nickname.shown`):
+ * - C0 and C1 controls and DEL go, except a line break; a tab becomes a space;
+ * - the bidi embedding and override controls (U+202A-U+202E) and the isolates (U+2066-U+2069) go: they can reorder
+ *   what follows them, which can fake what a line says;
+ * - the bidi marks U+200E (LRM), U+200F (RLM) and U+061C (ALM) stay: they only set the direction of the neutral
+ *   characters next to them (punctuation, digits, spaces), and right-to-left writers use them so that "!" or "123"
+ *   lands on the right side of Arabic or Hebrew text. Removing them would misplace that punctuation;
+ * - right-to-left letters are never touched;
+ * - the result is trimmed; a result with nothing visible means no text: only spaces and the default-ignorable code
+ *   points of [InvisibleText] (zero-width space, word joiner, the bidi marks, variation selectors, the Hangul fillers,
+ *   the braille blank and the like, review 2026-12-11 M3 1.4 finding 3). They are kept inside visible text, as
+ *   typed.
+ */
+internal object DisplayText {
+
+    /** The message text to keep, or null when nothing visible is left. */
+    fun message(raw: String): String? {
+        val text = buildString(raw.length) {
+            for (c in raw) {
+                when {
+                    c == '\n' -> append(c)
+                    c == '\t' -> append(' ')
+                    c.isISOControl() || c.isBidiControl() -> Unit
+                    else -> append(c)
+                }
+            }
+        }.trim()
+        return text.takeIf { it.hasVisible() }
+    }
+
+    private fun Char.isBidiControl(): Boolean = this in '\u202A'..'\u202E' || this in '\u2066'..'\u2069'
+
+    private fun String.hasVisible(): Boolean {
+        var i = 0
+        while (i < length) {
+            val high = this[i]
+            val cp = if (high.isHighSurrogate() && i + 1 < length && this[i + 1].isLowSurrogate()) {
+                0x10000 + ((high.code - 0xD800) shl 10) + (this[i + 1].code - 0xDC00)
+            } else {
+                high.code
+            }
+            i += if (cp >= 0x10000) 2 else 1
+            if (!high.isWhitespace() && !InvisibleText.contains(cp)) return true
+        }
+        return false
+    }
+}

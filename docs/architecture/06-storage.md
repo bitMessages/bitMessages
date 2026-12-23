@@ -8,10 +8,12 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 
 | Table | Key | Main columns | Milestone |
 |---|---|---|---|
-| `identity` | singleton | nickname, status_text, avatar_file, created_at | M1 |
-| `peer` | peer_id (8 B) | fingerprint (16 B), noise_key, signing_key, nickname, status_text, avatar_hash, trust (UNKNOWN, VERIFIED), verified_at, favorite, they_favorite, blocked, first_seen, last_seen, fast_paired | M1 |
-| `chat` | chat_id | kind (PRIVATE, GROUP, LIVE), peer_id?, group_id?, pinned, archived, muted, unread, last_activity, hidden_at (Undo), read_up_to, read_owed (ADR-035), user_wrote (1 once the user sent a message here; deletes never clear it; the known-peer rule) | M1 |
-| `message` | message_id (16 B) | chat_id, sender (null = me), sender_seq, sent_at, received_at, sort_key, kind (TEXT, FILE, ALBUM, SYSTEM), body, reply_to (16 B id of the quoted message, same chat only, not a foreign key; ADR-035), status, delivered_at, read_at, transport, hops, sender_name (Live rows: the nickname when the row was written). In Live rows `sender` is the 16 B fingerprint, never joined to `peer` | M1 |
+| `identity` | singleton | nickname, status_text, avatar_file, avatar_seed (NULL = the default of the key, ADR-055), created_at | M1 |
+| `peer` | peer_id (8 B) | fingerprint (16 B), noise_key, signing_key, nickname, first_seen, last_seen, announce_seq, avatar_seed (ADR-055); trust (UNKNOWN, VERIFIED), verified_at, favorite, they_favorite, blocked, status_text and fast_paired come with their first reader (M5) | M1 |
+| `chat` | chat_id | kind (PRIVATE, GROUP, LIVE, SAVED), peer_id?, group_id?, pinned, archived, muted, unread, last_activity, hidden_at (Undo), read_up_to, read_owed (ADR-035), user_wrote (1 once the user sent a message here; deletes never clear it; the known-peer rule) | M1 |
+| `private_message` | message_id (16 B) | chat_id, sender (null = me, else the 8 B peer_id), sender_seq, sent_at, received_at, sort_key, body, reply_to (16 B id of the quoted message, same chat only, not a foreign key; ADR-035), status, delivered_at, read_at, hops | M1 |
+| `live_message` | message_id (16 B) | chat_id, sender (null = me, else the 16 B fingerprint, joined to `peer` for the name and the avatar of now, never a key of it), sender_name (the nickname when the row was written), sent_at, received_at, sort_key, kind (TEXT, SYSTEM), body, reply_to, status (SENT, RECEIVED, NOT_SENT), avatar_seed (the author's when the row was written), hops | M3 |
+| `saved_message` | message_id (16 B) | chat_id, sent_at, sort_key, body, reply_to, forwarded_from (the author's label of a copy); never sent (ADR-052) | C16 |
 | `reaction` | (message_id, reactor, emoji) | position; reactor `X''` = this phone | ADR-035 |
 | `reaction_set` | (message_id, reactor) | version (last writer wins), event_id | ADR-035 |
 | `live_seen` | message_id | seen_at: Live ids against replays, kept 30 min | M3 |
@@ -26,14 +28,19 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 | `transfer` | transfer_id | message_id, direction, peer_id, name, mime, size, sha256, chunk_size, chunks, state, bitmap, local_path, blurhash | M7 |
 | `setting` | key | value (read receipts, battery mode, Outbox period, histories, auto-download, theme) | M2 |
 
+Each kind of chat has its own message table since schema 8 ([ADR-045](adr/045-message-tables.md)); a message id is in one
+of them only. Foreign keys are on in every driver: `chat.peer_id` names a `peer`, and a message its `chat`, which takes its
+messages with it when it is deleted.
+
 Runtime-only state (never in the database): links, sessions, dedup set, reachability, fragments, timers.
 
 ## 6.2 Indexes
 
 | Index | Serves |
 |---|---|
-| `message(chat_id, sort_key)` | C3/C4 paging |
-| `message(status) WHERE status IN (QUEUED, FAILED)` | C2 row status, C9 summary |
+| `private_message(chat_id, sort_key)` | C3 paging |
+| `live_message(chat_id, sort_key)` | C5 history |
+| `saved_message(chat_id, sort_key)` | C16 paging |
 | `outbox(state, next_attempt_at)` | DeliveryEngine due query |
 | `outbox(recipient, state)` | "peer became reachable" retry |
 | `outbox_member(peer_id, state)` | group retry when a member is seen |
@@ -76,7 +83,7 @@ One sweep job runs at start and every 6 h while running; each rule is one `DELET
 
 | Step | Action | Why this order |
 |---|---|---|
-| 0 | write `wipe.marker` (fsync) | a crash at any later step resumes the wipe on next launch, before anything else |
+| 0 | write `wipe.marker` and sync the file (`F_FULLFSYNC` on Apple) and, best effort, its folder | a crash at any later step resumes the wipe on next launch, before anything else |
 | 1 | stop runtime: advertising, scanning, links, FGS; clear any kept copy of Saved messages, then copy them if the user chose to keep them ([ADR-052](adr/052-saved-messages.md)) | no new writes, no new packets; the copy needs the database still open |
 | 2 | `KeyVault.wipeAll()` (not the `saved-keep` store, ADR-052) | identity and group keys gone first: no impersonation, encrypted data unreadable |
 | 3 | close driver, delete `app.db` first, then `-wal`, `-shm`, `-journal` | while `app.db` exists a resumed wipe can repeat step 1 |

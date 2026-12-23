@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.profile
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.profile.dialog.block.BlockPeerComponent
 import com.yet1other.bit.feature.profile.menu.more.ProfileMenuComponent
@@ -21,7 +22,7 @@ import com.yet1other.bit.feature.profile.page.verify.VerifyComponent
  *   ([Page.Verify], ADR-013), Block and Unblock ([Dialog.Block]).
  * - M10: the fast transfer row and the menu with Unpair fast transfer ([Menu.More]).
  */
-interface ProfileComponent {
+interface ProfileComponent : BackHandlerOwner {
     val model: Value<Model>
 
     /** More options in the top bar: only when [Model.hasMenu]. */

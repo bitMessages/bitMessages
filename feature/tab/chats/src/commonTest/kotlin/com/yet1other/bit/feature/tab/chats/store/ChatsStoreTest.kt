@@ -4,19 +4,21 @@ import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.LastMessage
+import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.live.LiveArea
-import com.yet1other.bit.domain.live.LiveEntry
-import com.yet1other.bit.domain.live.LiveRepository
-import com.yet1other.bit.domain.live.LiveSendResult
+import com.yet1other.bit.domain.live.LiveAreaRepository
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
@@ -51,7 +53,7 @@ class ChatsStoreTest {
         override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = emptyFlow()
         override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?) = SendResult.Committed
-        override suspend fun setReactions(key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>) = true
+        override suspend fun setReactions(chat: ChatId, key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>) = SetReactionsResult.Committed
         override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) = Unit
         override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) = Unit
         // Like the database: an archived chat is not pinned, and archiving unpins.
@@ -67,7 +69,8 @@ class ChatsStoreTest {
             calls += "mute $on ${chats.ids()}"
             update(chats) { it.copy(muted = on) }
         }
-        override suspend fun deleteMessages(keys: List<com.yet1other.bit.domain.chat.MessageKey>, forEveryone: Boolean) = true
+        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+        override suspend fun deleteMessages(chat: ChatId, keys: List<com.yet1other.bit.domain.chat.MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
     }
 
     private val calls = mutableListOf<String>()
@@ -94,10 +97,9 @@ class ChatsStoreTest {
     }
 
     private val liveArea = MutableStateFlow(LiveArea(inArea = 4))
-    private val live = object : LiveRepository {
+    private val live = object : LiveAreaRepository {
         override val area: Flow<LiveArea> = liveArea
-        override fun entries(): Flow<List<LiveEntry>> = emptyFlow()
-        override suspend fun send(text: String, replyTo: MessageKey?) = LiveSendResult.OutOfArea
+        override suspend fun chat() = ChatId(77)
     }
 
     /** Null: the Saved row has not loaded, so the tests about private chats see only them. */
@@ -302,7 +304,7 @@ class ChatsStoreTest {
         val section = model.sections.single()
         assertEquals(ChatsComponent.SectionKind.OnThisPhone, section.kind)
         val row = section.rows.single()
-        assertEquals(true, row.saved)
+        assertEquals(ChatKind.Saved, row.kind)
         assertEquals(ChatsComponent.Reach.OnThisPhone, row.reach)
         assertEquals(ChatsComponent.Preview.Message("Gate code", mine = true, sender = null, status = null), row.preview)
         assertEquals(ChatsComponent.Empty.NoChats, model.empty, "the onboarding stays under the Saved row")

@@ -4,7 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.update
-import com.yet1other.bit.feature.chat.PeerName
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent.Output
 import dev.zacsweers.metro.Inject
 

@@ -26,10 +26,19 @@ fun savedToKeep(rows: (sql: String) -> List<List<String?>>): List<SavedToKeep>? 
     if (version == null || version !in FIRST_SCHEMA..AppDatabase.Schema.version) return null
     val choice = rows("SELECT value FROM setting WHERE key = '${EraseSavedOnWipe.KEY}'").singleOrNull()?.single()
     if (choice != EraseSavedOnWipe.OFF) return null
+    // Schema 8 split Saved rows into saved_message (forwarded_from); before that they were `message` rows of the
+    // SAVED chat (sender_name). Both read oldest first, as the restore writes them back in order.
     return rows(
-        "SELECT m.body, m.sender_name FROM message m JOIN chat c ON c.chat_id = m.chat_id " +
-            "WHERE c.kind = 'SAVED' ORDER BY m.sort_key, m.message_id",
+        if (version >= SPLIT_SCHEMA) {
+            "SELECT m.body, m.forwarded_from FROM saved_message m ORDER BY m.sort_key, m.message_id"
+        } else {
+            "SELECT m.body, m.sender_name FROM message m JOIN chat c ON c.chat_id = m.chat_id " +
+                "WHERE c.kind = 'SAVED' ORDER BY m.sort_key, m.message_id"
+        },
     ).mapNotNull { (text, from) -> text?.takeIf { it.isNotEmpty() }?.let { SavedToKeep(it, from) } }
 }
 
 private const val FIRST_SCHEMA = 6L
+
+/** The schema that split `message` into one table per chat kind (see Saved.sq). */
+private const val SPLIT_SCHEMA = 8L

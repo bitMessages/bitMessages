@@ -7,11 +7,15 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.DeleteMessagesResult
+import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
@@ -26,6 +30,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -45,6 +50,7 @@ class ForwardComponentTest {
     private val nino = ChatId(11)
     private val levan = ChatId(13)
     private val gone = ChatId(12)
+    private val live = ChatId(14)
 
     private val messages = MutableStateFlow(
         listOf(
@@ -69,19 +75,22 @@ class ForwardComponentTest {
 
     private val chats = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = summaries
-        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, "3F2A", nearby = true))
+        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(
+            if (id == live) ChatHeader(id, ChatKind.Live, nearby = false, inArea = 3) else ChatHeader(id, ChatKind.Private("3F2A"), nearby = true),
+        )
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = messages
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
             sent += chat to text
             return if (chat == gone) SendResult.NoSuchChat else SendResult.Committed
         }
-        override suspend fun setReactions(key: MessageKey, emoji: List<String>) = true
+        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
         override suspend fun markRead(chat: ChatId) = Unit
         override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
         override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
         override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean) = true
+        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
     }
     private val saved = object : SavedMessagesRepository {
         override suspend fun chat(): ChatId = savedId
@@ -189,6 +198,17 @@ class ForwardComponentTest {
 
         assertEquals(listOf(gone to "Are you at the gate?", nino to "Are you at the gate?"), sent)
         assertEquals(ForwardResult(chats = 2, asked = 2, stored = 1, toSavedOnly = false), result())
+    }
+
+    /** Not offered by the sheet; refused all the same (ADR-044 §12). */
+    @Test
+    fun nothingIsForwardedIntoTheLiveArea() = runTest {
+        val result = ForwardSender(chats, saved, AppDispatchers(default = Dispatchers.Unconfined))
+            .send(listOf(live, gone), savedChat = savedId, items = listOf(SavedItem("a", from = null)))
+            .await()
+
+        assertEquals(0, result.stored)
+        assertEquals(listOf(gone), sent.map { it.first }, "the Live area was never asked")
     }
 
     @Test

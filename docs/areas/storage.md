@@ -1,0 +1,42 @@
+# storage area notes
+
+Older notes on schemas 6 to 8 are in `app.md`.
+
+## Decisions
+- 2026-12-22: Schema 9 (8.sqm, ADR-055 §6): `peer.announce_seq`, `peer.avatar_seed`, `identity.avatar_seed`; `live_message` copied once with `avatar_seed`,
+  `hops` and the status NOT_SENT. `avatar_seed` is written since W2; nothing writes `hops` yet. NULL = unknown, never 0 (0 hops is a real value).
+- 2026-12-22: `PeerDao` (Peer.sq; the table stays in Chat.sq) reads what the app shows of a peer. `setAnnounced` writes only over an older sequence, says
+  whether it wrote, and makes no row. It does not compare the content: "only a change" (ADR-055 §7.1) is the writer's part.
+- 2026-12-22: `PeerMapper.kt` in core:data is the only place that converts the two `PeerId`s, resolves an avatar and makes a stored nickname
+  safe to show (`Nickname.shown`). The row keeps what was received.
+- 2026-12-22: core:data sees `core:transport` through `api` edges (messaging -> protocol -> mesh -> transport); it needs no edge of its own.
+- 2026-12-22: `DisplayText` (was `LiveDisplayText`) is for message text only. A received name goes through `Nickname.shown`, your own announced one through
+  `Nickname.announced`; `Nickname.normalize` is for typed text, as it refuses a "#" that an older build may have stored. `live_message.sender_name` is cleaned on
+  the write, so a row of an older build shows its old name until it expires (1 day).
+- 2026-12-22: Open for ADR-055 part C (review W3 A, finding 4): a DAO call that stores `last_seen` with the highest sequence, and a result that tells an old
+  sequence from no row (`setAnnounced` answers false for both).
+- 2026-12-22: `identity.avatar_seed` is NULL until you choose; the default of the key is never stored. `MyIdentity.avatar` goes through `PeerMapper`, over
+  the nickname as others see it, so your own letter is the one they draw.
+- 2026-12-22 (W2, ADR-044 §8): `DefaultChatRepository` hands the Live chat to `LiveChat`, as Saved to `SavedChat`. `LiveChat` has no function for what the
+  area does not do; the repository refuses it: reactions `Invalid`, deletes `Committed(0)`, typing and read marks nothing. Pin, archive and mute are held by
+  `kind = 'PRIVATE'` in Chat.sq. `DefaultLiveAreaRepository` serves it.
+- 2026-12-22 (W2): The author of a Live row is joined to `peer` in `liveEntries`, on the first 8 bytes and, once a handshake gave the row its 32-byte fingerprint,
+  on the 16 bytes of the sender. Name and avatar come from one place: the peer row if it has an announced name, else the message row.
+- 2026-12-22 (W2): `live_message.sent_at` is the sender's claim (it was the display time); `sort_key` stays min(claim, received). A new `sender_name` is NULL
+  when nothing in it is visible; the code is no longer stored as a name.
+- 2026-12-22 (W2): A Live reply is broadcast with `reply_to` only when it names a stored Live message. The id of a private message must not become public.
+- 2026-12-22 (W2): `chat.last_activity` 0 = opened by `openPrivateChat`, no message yet: `chatSummaries` leaves it out. Every other writer of a private chat
+  must give a real time. The first session (`recordPeer`) or the first message gives it one (`showOpenedChat`, `touchChat`).
+- 2026-12-22 (ADR-046 §7): Your Live message that no phone took is stored as NOT_SENT. Send again goes through `LiveDao.markSent`, never through `insert`: the
+  id is in `live_seen` since the first try. The mutex in `sendAgain` holds from the check to the write, so two taps send once. "Clear on leave"
+  (`clearHistory`) keeps it, as it clears just when somebody comes near; the 1-day rule and the wipe remove it. Its quote keeps the id when the original is
+  cleared, and Send again sends that id: it named a Live message when it was written.
+
+## Pitfalls
+- 2026-12-22: Only the newest schema works with today's DAOs. An older migration's test that reads through a DAO first migrates to `schema.version`.
+- 2026-12-22: SQLDelight queries run again after any write to their tables, also one that changed no row. Every session writes `peer` and `chat`, so a peer
+  flow needs `distinctUntilChanged` on the domain type; generated rows with a BLOB never compare equal.
+- 2026-12-22: SQLite before 3.32 (Android 10 and 11) binds at most 999 values. `limit_variable_number` in the JDBC properties gives a host test the same limit.
+- 2026-12-22: The newest migration's test compares the end of the chain with a fresh install; move that part along with each new schema
+  (now `SchemaNineMigrationTest`). Hand-made old files (`MessageDaoTest`, `NativeMigrationTest`) need every table a later migration alters.
+- 2026-12-22: SavedToKeep takes its upper bound from `AppDatabase.Schema.version`, so a new schema is accepted by itself. Check that its SQL still fits.

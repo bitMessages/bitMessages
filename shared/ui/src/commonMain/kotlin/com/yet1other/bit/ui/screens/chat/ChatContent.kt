@@ -1,5 +1,6 @@
 package com.yet1other.bit.ui.screens.chat
 
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.resources.saved_empty_body
 import com.yet1other.bit.resources.saved_title
 import com.yet1other.bit.resources.ic_bookmark
@@ -59,6 +60,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -103,6 +105,7 @@ import com.yet1other.bit.ui.common.FloatingBarDefaults
 import com.yet1other.bit.ui.common.LocalChatBackground
 import com.yet1other.bit.ui.common.frostedBar
 import com.yet1other.bit.ui.common.rememberAppMotion
+import com.yet1other.bit.ui.common.systemShowsCopiedNotice
 import com.yet1other.bit.ui.screens.chat.component.BelowComposer
 import com.yet1other.bit.ui.screens.chat.component.BelowComposerState
 import com.yet1other.bit.ui.screens.chat.component.BlockedComposer
@@ -112,12 +115,18 @@ import com.yet1other.bit.ui.screens.chat.component.ChatSearchBar
 import com.yet1other.bit.ui.screens.chat.component.ChatTopBar
 import com.yet1other.bit.ui.screens.chat.component.DaySeparator
 import com.yet1other.bit.ui.screens.chat.component.FloatingDayPill
+import com.yet1other.bit.ui.screens.chat.component.TypingBubble
 import com.yet1other.bit.ui.screens.chat.component.MessageRow
 import com.yet1other.bit.ui.screens.chat.component.NewMessagesDivider
 import com.yet1other.bit.ui.screens.chat.component.NoPeersBanner
 import com.yet1other.bit.ui.screens.chat.component.SelectionBar
 import com.yet1other.bit.ui.screens.chat.component.SystemRow
-import com.yet1other.bit.ui.screens.chat.component.peerNameText
+import com.yet1other.bit.ui.common.peerNameText
+import com.yet1other.bit.ui.screens.chat.component.EmptyWords
+import com.yet1other.bit.ui.screens.chat.component.chatPlace
+import com.yet1other.bit.ui.screens.chat.component.composerWords
+import com.yet1other.bit.ui.screens.chat.component.emptyWords
+import com.yet1other.bit.ui.screens.chat.menu.author.AuthorMenu
 import com.yet1other.bit.ui.screens.chat.dialog.delete.DeleteMessagesDialog
 import com.yet1other.bit.ui.screens.chat.menu.chat.ChatMenu
 import com.yet1other.bit.ui.screens.chat.menu.message.MessageMenu
@@ -170,6 +179,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
     val peerName = peerNameText(model.peer.name)
+    val authorMenu = menuSlot.child?.instance as? Menu.Author
 
     // The message menu sits next to the tapped bubble: its bounds in this screen's coordinates.
     val root = remember { CoordinatesHolder() }
@@ -230,7 +240,8 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                 reach = model.reach,
                                 typing = model.typing,
                                 transport = model.transport,
-                                saved = model.saved,
+                                place = chatPlace(model),
+                                showMore = model.hasMenu,
                                 showBack = showBack,
                                 onBackClick = component::onBackClicked,
                                 onTitleClick = component::onTitleClicked,
@@ -268,6 +279,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                         else -> Column {
                             ChatComposer(
                                 composer = model.composer,
+                                words = composerWords(model.kind, model.composer, peerName),
                                 peerName = peerName,
                                 onTextChange = component::onTextChanged,
                                 onSendClick = component::onSendClicked,
@@ -304,9 +316,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                 Box(Modifier.fillMaxSize()) {
                     ChatWallpaper(background, Modifier.matchParentSize())
                     ChatEmpty(
-                        peerName = peerName,
-                        nearby = model.reach == Reach.Nearby,
-                        saved = model.saved,
+                        words = emptyWords(model),
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
                     )
                 }
@@ -322,6 +332,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                             barPadding = padding,
                             motion = motion,
                             component = component,
+                            authorMenu = authorMenu,
                             onMessageTap = { key, coordinates, tap ->
                                 val screen = root.coordinates
                                 if (coordinates != null && coordinates.isAttached && screen != null && screen.isAttached) {
@@ -339,6 +350,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                     FloatingDay(
                         listState = listState,
                         items = model.items,
+                        lead = typingLead(model.typing),
                         motion = motion,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
@@ -348,6 +360,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                     ScrollToBottom(
                         listState = listState,
                         items = model.items,
+                        lead = typingLead(model.typing),
                         motion = motion,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
@@ -381,20 +394,26 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
 
 /**
  * Shows each of the component's notices once, as a short snackbar. A notice that comes while one is showing is
- * dropped, so repeated taps do not queue up several; only a failed Forward takes its place. The Material host announces it politely to screen readers and
- * keeps it longer while one is on.
+ * dropped, so repeated taps do not queue up several; only a failed send, Forward or Delete takes its place. The Material host
+ * announces it politely to screen readers and keeps it longer while one is on. "Copied" is left to the system where it shows its own ([systemShowsCopiedNotice]).
  */
 @Composable
 private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState) {
     LaunchedEffect(component, hostState) {
         var showing: Job? = null
         component.notices.collect { notice ->
+            if (notice is Notice.Copied && systemShowsCopiedNotice) return@collect
             if (showing?.isActive == true) {
-                if (notice !is Notice.ForwardFailed) return@collect
+                if (notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed && notice !is Notice.NoPrivateChat) return@collect
                 showing?.cancel()
             }
             val message = when (notice) {
                 is Notice.ReactionLimit -> getPluralString(Res.plurals.chat_reaction_limit, notice.max, notice.max)
+                Notice.ReactionFailed -> getString(Res.string.chat_reaction_failed)
+                Notice.DeleteFailed -> getString(Res.string.chat_delete_failed)
+                Notice.SendFailed -> getString(Res.string.chat_send_failed)
+                Notice.StillNobodyNear -> getString(Res.string.live_still_nobody)
+                Notice.NoPrivateChat -> getString(Res.string.live_no_private_chat)
                 is Notice.Forwarded -> if (notice.toSavedOnly) {
                     getString(Res.string.saved_forwarded_snackbar)
                 } else {
@@ -408,6 +427,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                         else -> Res.string.forward_failed
                     },
                 )
+                Notice.Copied -> getString(Res.string.chat_copied)
             }
             showing = launch { hostState.showSnackbar(message, duration = SnackbarDuration.Short) }
         }
@@ -424,22 +444,15 @@ private class CoordinatesHolder {
     var coordinates: LayoutCoordinates? = null
 }
 
-/** "No messages yet" with the lock: messages are end-to-end encrypted, and "Sam is nearby now." while nearby. */
+/** "No messages yet" and who can read what is written here ([emptyWords]). */
 @Composable
-private fun ChatEmpty(peerName: String, nearby: Boolean, saved: Boolean, modifier: Modifier = Modifier) {
-    val encrypted = stringResource(Res.string.chat_empty_body, peerName)
-    val body = when {
-        // Saved messages (C16): what it is for, and that nothing here is sent.
-        saved -> stringResource(Res.string.saved_empty_body)
-        nearby -> encrypted + " " + stringResource(Res.string.chat_empty_nearby, peerName)
-        else -> encrypted
-    }
+private fun ChatEmpty(words: EmptyWords, modifier: Modifier = Modifier) {
     // Scrolls when large text makes it taller than the space between the bars; centred otherwise.
     Column(modifier, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         EmptyState(
-            title = stringResource(if (saved) Res.string.saved_title else Res.string.chat_empty),
-            icon = painterResource(if (saved) Res.drawable.ic_bookmark else Res.drawable.ic_lock),
-            body = body,
+            title = words.title,
+            icon = painterResource(words.icon),
+            body = words.body,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -449,7 +462,9 @@ private fun ChatEmpty(peerName: String, nearby: Boolean, saved: Boolean, modifie
  * The messages, newest at the bottom (reverse layout from the composer up). Rows the screen already showed
  * appear in place; a message that arrives or is sent while the chat is open rises in (a fade under reduce
  * motion). The list follows a new message when it was at the latest one or the message is yours, and scrolls
- * to the original of a tapped quote. A drag on the list hides the keyboard, as in Telegram.
+ * to the original of a tapped quote. A drag on the list hides the keyboard, as in Telegram. While the peer types, the
+ * typing bubble is the bottom row (index 0, so the messages start at [typingLead]); it shows in place when the list is
+ * at the bottom and never moves the list while older messages are read.
  */
 @Composable
 private fun MessageList(
@@ -459,6 +474,7 @@ private fun MessageList(
     barPadding: PaddingValues,
     motion: AppMotion,
     component: ChatComponent,
+    authorMenu: Menu.Author?,
     onMessageTap: (MessageKey, LayoutCoordinates?, Offset?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -470,6 +486,20 @@ private fun MessageList(
 
     suspend fun scrollTo(index: Int) {
         if (motion.reduceMotion) listState.scrollToItem(index) else listState.animateScrollToItem(index)
+    }
+
+    val lead = typingLead(model.typing)
+    // At the very bottom the bubble takes index 0 in view; the list would otherwise keep the newest message in place
+    // and the bubble under it, out of sight. Anywhere else the list keeps its rows where they are.
+    remember(model.typing) {
+        if (model.typing) {
+            Snapshot.withoutReadObservation {
+                if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+                    listState.requestScrollToItem(0)
+                }
+            }
+        }
+        model.typing
     }
 
     // Telegram: dragging the messages puts the keyboard away (the draft stays in the field).
@@ -488,7 +518,7 @@ private fun MessageList(
     LaunchedEffect(newest?.id) {
         if (newest == null) return@LaunchedEffect
         val mine = newest is Item.Message && newest.mine
-        if (listState.firstVisibleItemIndex <= 1 || mine) scrollTo(0)
+        if (listState.firstVisibleItemIndex <= 1 + lead || mine) scrollTo(0)
     }
 
     val highlighted = remember(model.items) {
@@ -496,8 +526,9 @@ private fun MessageList(
     }
     LaunchedEffect(highlighted) {
         val id = highlighted ?: return@LaunchedEffect
-        val index = reversed.indexOfFirst { it.id == id }
-        if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) scrollTo(index)
+        val found = reversed.indexOfFirst { it.id == id }
+        val index = found + lead
+        if (found >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) scrollTo(index)
     }
 
     val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
@@ -508,6 +539,19 @@ private fun MessageList(
         reverseLayout = true,
         contentPadding = listPadding,
     ) {
+        if (model.typing) {
+            item(key = TYPING_ITEM_KEY, contentType = TYPING_CONTENT_TYPE) {
+                TypingBubble(
+                    Modifier
+                        .animateItem(
+                            fadeInSpec = motion.fastEffects(),
+                            placementSpec = if (motion.reduceMotion) null else motion.defaultSpatial(),
+                            fadeOutSpec = motion.fastEffects(),
+                        )
+                        .padding(top = 8.dp),
+                )
+            }
+        }
         itemsIndexed(
             items = reversed,
             key = { _, item -> item.id },
@@ -541,11 +585,11 @@ private fun MessageList(
                 when (item) {
                     is Item.Day -> DaySeparator(item.day, Modifier.padding(horizontal = 16.dp))
                     is Item.NewMessages -> NewMessagesDivider(item.count, Modifier.padding(horizontal = 16.dp))
-                    is Item.System -> SystemRow(item.event, item.time, peerName, Modifier.padding(horizontal = 16.dp))
+                    is Item.System -> SystemRow(item.event, item.time, peerName, Modifier.padding(horizontal = 16.dp), item.name)
                     is Item.Message -> MessageRow(
                         message = item,
                         peerName = peerName,
-                        canReply = model.canReply,
+                        canReply = model.canReply && item.canReply,
                         selecting = selecting,
                         onClick = { coordinates, tap -> onMessageTap(item.key, coordinates, tap) },
                         onLongPress = { component.onMessageLongPressed(item.key) },
@@ -555,6 +599,11 @@ private fun MessageList(
                         onMoreReactionsClick = { component.onMoreReactionsClicked(item.key) },
                         onSendAgainClick = { component.onSendAgainClicked(item.key) },
                         searchQuery = model.search?.query,
+                        canSelect = model.canSelect,
+                        onAuthorClick = { component.onAuthorClicked(item.key) },
+                        authorMenu = authorMenu?.takeIf { it.message == item.key }?.let { menu ->
+                            { key(menu) { AuthorMenu(menu.component) } }
+                        },
                     )
                 }
             }
@@ -597,6 +646,13 @@ private data class BarPadding(
 /** How far a new message rises. */
 private val RiseDistance = 48.dp
 
+/** The typing bubble's key: not a message id, so no message row can take its place. */
+private const val TYPING_ITEM_KEY = "typing-bubble"
+private const val TYPING_CONTENT_TYPE = 4
+
+/** How many rows sit under the messages in the reversed list: the typing bubble while the peer types. */
+private fun typingLead(typing: Boolean): Int = if (typing) 1 else 0
+
 /**
  * Which rows the screen has shown. The first non-empty list (the history as the chat opens) is the baseline
  * and appears without motion; later rows rise in once, not again when they scroll back into view.
@@ -620,11 +676,12 @@ private class SeenItems {
  * bar; it fades 1 s after the list stops. Not shown while that day's own separator is the topmost row.
  */
 @Composable
-private fun FloatingDay(listState: LazyListState, items: List<Item>, motion: AppMotion, modifier: Modifier = Modifier) {
+private fun FloatingDay(listState: LazyListState, items: List<Item>, lead: Int, motion: AppMotion, modifier: Modifier = Modifier) {
     val reversed = remember(items) { items.asReversed() }
-    val day by remember(reversed) {
+    val day by remember(reversed, lead) {
         derivedStateOf {
-            val top = listState.layoutInfo.visibleItemsInfo.maxByOrNull { it.index }?.index ?: return@derivedStateOf null
+            val row = listState.layoutInfo.visibleItemsInfo.maxByOrNull { it.index }?.index ?: return@derivedStateOf null
+            val top = (row - lead).coerceAtLeast(0)
             if (reversed.getOrNull(top) is Item.Day) return@derivedStateOf null
             var found: DayLabel? = null
             for (index in top..reversed.lastIndex) {
@@ -669,9 +726,9 @@ private const val FLOATING_DAY_HOLD_MILLIS = 1_000L
  * bottom clears the count.
  */
 @Composable
-private fun ScrollToBottom(listState: LazyListState, items: List<Item>, motion: AppMotion, modifier: Modifier = Modifier) {
+private fun ScrollToBottom(listState: LazyListState, items: List<Item>, lead: Int, motion: AppMotion, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
-    val away by remember { derivedStateOf { listState.firstVisibleItemIndex > 1 } }
+    val away by remember(lead) { derivedStateOf { listState.firstVisibleItemIndex > 1 + lead } }
     val reversed = remember(items) { items.asReversed() }
 
     // Ids of incoming messages that arrived while away. The first list the screen gets is the baseline.
@@ -683,7 +740,7 @@ private fun ScrollToBottom(listState: LazyListState, items: List<Item>, motion: 
         known = ids
         if (before == null) return@LaunchedEffect
         arrived.retainAll(ids)
-        if (listState.firstVisibleItemIndex > 1) {
+        if (listState.firstVisibleItemIndex > 1 + lead) {
             items.forEach { if (it is Item.Message && !it.mine && it.id !in before) arrived += it.id }
         }
     }
@@ -691,9 +748,9 @@ private fun ScrollToBottom(listState: LazyListState, items: List<Item>, motion: 
         if (!away) arrived.clear()
     }
     // Still below the view: their index in the reversed list is under the first visible one.
-    val unseen by remember(reversed) {
+    val unseen by remember(reversed, lead) {
         derivedStateOf {
-            val first = listState.firstVisibleItemIndex
+            val first = listState.firstVisibleItemIndex - lead
             arrived.count { id -> reversed.indexOfFirst { it.id == id } in 0 until first }
         }
     }
@@ -806,6 +863,38 @@ private fun ChatEmptyLightPreview() = ChatPreview(PreviewChatComponent.State.Emp
 @Preview
 @Composable
 private fun ChatEmptyDarkPreview() = ChatPreview(PreviewChatComponent.State.Empty, dark = true)
+
+@Preview
+@Composable
+private fun ChatSavedPreview() = ChatPreview(PreviewChatComponent.State.Saved)
+
+@Preview
+@Composable
+private fun ChatSavedEmptyPreview() = ChatPreview(PreviewChatComponent.State.SavedEmpty)
+
+@Preview
+@Composable
+private fun ChatLivePreview() = ChatPreview(PreviewChatComponent.State.Live)
+
+@Preview
+@Composable
+private fun ChatLiveDarkPreview() = ChatPreview(PreviewChatComponent.State.Live, dark = true)
+
+@Preview
+@Composable
+private fun ChatLiveEmptyPreview() = ChatPreview(PreviewChatComponent.State.LiveEmpty)
+
+@Preview
+@Composable
+private fun ChatLiveNotSentPreview() = ChatPreview(PreviewChatComponent.State.LiveNotSent)
+
+@Preview
+@Composable
+private fun ChatLiveLeftPreview() = ChatPreview(PreviewChatComponent.State.LiveLeft)
+
+@Preview
+@Composable
+private fun ChatLiveAuthorMenuPreview() = ChatPreview(PreviewChatComponent.State.Live, PreviewChatComponent.Overlay.AuthorMenu)
 
 @Preview
 @Composable

@@ -1,5 +1,6 @@
 package com.yet1other.bit.feature.onboarding
 
+import com.yet1other.bit.domain.identity.NicknameCheck
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 
@@ -32,7 +33,8 @@ interface OnboardingComponent {
         val canGoBack: Boolean,
         val nickname: String,
         /** The person tapped Start with an empty nickname. */
-        val nicknameError: Boolean,
+        /** Why the nickname cannot be used; null while there is nothing to say. */
+        val nicknameError: NicknameCheck?,
         /** First letter of the nickname, "?" without one. */
         val initial: String,
         /** Identity colour 0..7 once the keys exist (fingerprint[0] mod 8). */

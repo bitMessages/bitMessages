@@ -4,8 +4,12 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
+import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
@@ -73,7 +77,7 @@ interface ChatComponent {
     /** The title pill (avatar and name): the profile ([Output.OpenProfile]). */
     fun onTitleClicked()
 
-    /** More options: the chat menu. */
+    /** More options: the chat menu. Only when [Model.hasMenu]. */
     fun onMoreClicked()
 
     /**
@@ -83,10 +87,13 @@ interface ChatComponent {
      */
     fun onMessageClicked(key: MessageKey)
 
-    /** Long press: starts selection with this message; toggles it while selecting. */
+    /** A tap on the name above a bubble ([Item.Message.author]): the author's menu. */
+    fun onAuthorClicked(key: MessageKey)
+
+    /** Long press: starts selection with this message; toggles it while selecting. Only when [Model.canSelect]. */
     fun onMessageLongPressed(key: MessageKey)
 
-    /** Swipe right past the threshold: reply. Only when [Model.canReply]. */
+    /** Swipe right past the threshold: reply. Only when [Model.canReply] and [Item.Message.canReply]. */
     fun onMessageSwiped(key: MessageKey)
 
     /** Tap on the quote inside [key]'s bubble: the original is highlighted; the UI scrolls to it. */
@@ -101,7 +108,10 @@ interface ChatComponent {
     /** The +N chip: who reacted ([Sheet.Reactions]). */
     fun onMoreReactionsClicked(key: MessageKey)
 
-    /** "Send again" under a failed message whose peer is reachable ([Item.Message.sendAgain]). */
+    /**
+     * "Send again" under a message that failed or that nobody in the Live area took ([Item.Message.sendAgain]).
+     * [Notice.StillNobodyNear] when nobody takes it now either.
+     */
     fun onSendAgainClicked(key: MessageKey)
 
     /** The whole text after typing. The cursor counts as at its end until [onCursorChanged] says otherwise. */
@@ -157,12 +167,17 @@ interface ChatComponent {
 
     data class Model(
         /**
+         * What kind of chat this is; null until its header is loaded, and then nothing that depends on it is offered.
+         *
          * Saved messages (C16, ADR-052): notes and forwarded copies on this phone only. The header reads
          * "Saved messages · Only on this phone" with no reach, typing, transport or profile; messages have no
-         * status, reactions or reply; the composer says "Note to yourself"; the list opens with "Only on this phone.
+         * status, and the reactions are yours only; the composer says "Note to yourself"; the list opens with "Only on this phone.
          * Nothing here is sent."
+         *
+         * The Live area (C5, ADR-044 §8): public. The header reads "Live area · 12 in this area · Public" ([inArea]);
+         * the name and the code stand above each run of a peer's bubbles ([Item.Message.author]).
          */
-        val saved: Boolean = false,
+        val kind: ChatKind?,
         val peer: Peer,
         val reach: Reach,
         /** The peer is typing now: "typing…" takes the reach text's place in the header. */
@@ -171,6 +186,12 @@ interface ChatComponent {
         val transport: Transport?,
         /** "No peers nearby" banner: nobody is in the area (M3, area counts). */
         val noPeers: Boolean,
+        /** The Live area: other phones in it now, 0 = nobody. Null in every other chat. */
+        val inArea: Int? = null,
+        /** More options has something to offer. */
+        val hasMenu: Boolean = true,
+        /** A long press selects; without it, it opens the message menu as a tap does. */
+        val canSelect: Boolean = true,
         /** Swipe to reply exists (M4). */
         val canReply: Boolean,
         /** In display order, oldest first. Empty: the empty state ("No messages yet"). */
@@ -238,7 +259,13 @@ interface ChatComponent {
         }
 
         /** A centred system line with its icon (M3 reachability, M5 block). [time]: "14:20" where it has one. */
-        data class System(override val id: String, val event: SystemEvent, val time: String?) : Item
+        data class System(
+            override val id: String,
+            val event: SystemEvent,
+            val time: String?,
+            /** Whom [event] is about, where it is not the peer of the chat. */
+            val name: PeerName? = null,
+        ) : Item
 
         data class Message(
             val key: MessageKey,
@@ -258,14 +285,26 @@ interface ChatComponent {
             val selected: Boolean = false,
             /** The original of a tapped quote, highlighted for a moment (M4). */
             val highlighted: Boolean = false,
-            /** "Sam is reachable now." and Send again under a failed message (M4). */
+            /** Send again under the message: [Note.NotSent], or a failed one whose peer is reachable (M4). */
             val sendAgain: Boolean = false,
+            /** False for a message that nobody has: there is nothing to answer. */
+            val canReply: Boolean = true,
             /** Saved messages: "Forwarded from Sam" above a copy of the peer's message; null for your own. */
             val forwardedFrom: String? = null,
+            /** Who wrote it, where several people write; null for your own and in a chat of two. */
+            val author: Author? = null,
         ) : Item {
             override val id: String get() = key.value
         }
     }
+
+    data class Author(
+        val id: PeerId,
+        val name: PeerName,
+        val initial: String,
+        val colorIndex: Int,
+        val verified: Boolean,
+    )
 
     enum class SystemEvent {
         /** link_off "Sam went out of range at 14:20". */
@@ -279,6 +318,15 @@ interface ChatComponent {
 
         /** smartphone "Only on this phone. Nothing here is sent." at the top of Saved messages. */
         OnlyOnThisPhone,
+
+        /** public "Public. Not encrypted. Anyone in this area can read this." at the top of the Live area. */
+        PublicArea,
+
+        /** radar "Alex joined the area" ([Item.System.name]). */
+        JoinedArea,
+
+        /** link_off "You left the area at 14:40". */
+        LeftArea,
     }
 
     sealed interface Body {
@@ -372,12 +420,26 @@ interface ChatComponent {
         /** "Not delivered. The Outbox time limit ended." in the error colour (M4). */
         data object Failed : Note
 
+        /** "Not sent" in the error colour: nobody in the Live area took it. */
+        data object NotSent : Note
+
         /** "Paused: Sam is out of range. Resumes when Sam is back." (M7). */
         data object Paused : Note
     }
 
-    /** A quoted message: in a bubble, and as the reply draft above the composer. */
-    data class Quote(val key: MessageKey, val mine: Boolean, val body: Body)
+    /**
+     * A quoted message: in a bubble, and as the reply draft above the composer. [from] is the author of a forwarded copy
+     * in Saved messages, shown in place of "You" or the peer's name. [author]: who wrote it, as [Item.Message.author].
+     */
+    data class Quote(
+        val key: MessageKey,
+        val mine: Boolean,
+        val body: Body,
+        val from: String? = null,
+        val author: PeerName? = null,
+        /** False: this phone does not have the original, and the quote says only that. */
+        val isHere: Boolean = true,
+    )
 
     /** Up to 5 chips, else 4 chips and [more] ("+N", opens who reacted). The peer's emoji first, then yours. */
     data class Reactions(val chips: List<ReactionChip>, val more: Int)
@@ -406,8 +468,8 @@ interface ChatComponent {
         val voice: Voice,
         /** You blocked the peer: "You blocked Sam" and Unblock replace the composer (M5). */
         val blocked: Boolean,
-        /** Saved messages: the placeholder is "Note to yourself". */
-        val note: Boolean = false,
+        /** Nobody is in the Live area: said above the field, which stays on. */
+        val nobodyNear: Boolean = false,
     )
 
     /**
@@ -418,6 +480,9 @@ interface ChatComponent {
     data class Counter(val left: Int, val over: Boolean)
 
     enum class Voice {
+        /** No mic: this chat never takes voice messages. */
+        None,
+
         /** ADR-017: the mic shows, disabled; long press or focus shows "Not available yet". */
         NotAvailable,
 
@@ -439,6 +504,9 @@ interface ChatComponent {
         class Message(val component: MessageMenuComponent) : Menu
 
         class Chat(val component: ChatMenuComponent) : Menu
+
+        /** Opens at the name above [message]. */
+        class Author(val message: MessageKey, val component: AuthorMenuComponent) : Menu
     }
 
     sealed interface Sheet {
@@ -473,6 +541,21 @@ interface ChatComponent {
          */
         data class ReactionLimit(val max: Int) : Notice
 
+        /** Your reaction could not be set; nothing changed. */
+        data object ReactionFailed : Notice
+
+        /** Delete for everyone was refused, and nothing was deleted. */
+        data object DeleteFailed : Notice
+
+        /** The text could not be sent; it is still in the field. */
+        data object SendFailed : Notice
+
+        /** Send again: nobody is near now either; the message stays as not sent. */
+        data object StillNobodyNear : Notice
+
+        /** Message privately: the private chat could not be opened. */
+        data object NoPrivateChat : Notice
+
         /**
          * "Forwarded to 2 chats", or "Saved to Saved messages" when [toSavedOnly]: every text is stored there or in the
          * Outbox.
@@ -481,12 +564,21 @@ interface ChatComponent {
 
         /** Nothing was forwarded or saved ([toSavedOnly]); [some]: only a part was. */
         data class ForwardFailed(val some: Boolean, val toSavedOnly: Boolean) : Notice
+
+        /**
+         * "Copied": Copy put the text on the clipboard. The UI shows it where the system shows no notice of its own
+         * (iOS, and Android below 13).
+         */
+        data object Copied : Notice
     }
 
     sealed interface Output {
         data object Back : Output
 
         data class OpenProfile(val chat: ChatId) : Output
+
+        /** Message privately: the private chat of somebody who writes here. */
+        data class OpenChat(val chat: ChatId) : Output
     }
 
     fun interface Factory {

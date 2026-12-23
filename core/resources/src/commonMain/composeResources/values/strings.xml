@@ -75,6 +75,8 @@
     <string name="theme_dark">Dark</string>
     <string name="about_version">Version</string>
     <string name="about_protocol">Protocol version</string>
+    <string name="nickname_error_number_sign">A nickname can’t have “#”</string>
+    <string name="nickname_error_too_long">This nickname is too long</string>
     <string name="nickname_title">Nickname</string>
     <string name="ob_location_title">Turn on location</string>
     <string name="ob_location_body">On Android 11 and earlier, Bluetooth finds no phones while location is off. The app does not use your location.</string>

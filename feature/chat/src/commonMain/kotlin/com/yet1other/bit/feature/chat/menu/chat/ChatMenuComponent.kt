@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.chat.menu.chat
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.domain.chat.ChatCapabilities
 
 /**
  * The chat's more-options menu under the top bar (Chat.dc.html "menu", "muted-menu").
@@ -48,7 +49,7 @@ interface ChatMenuComponent {
     }
 
     fun interface Factory {
-        /** [saved]: Saved messages has no profile, so its menu is Search only. */
-        operator fun invoke(componentContext: ComponentContext, saved: Boolean, onOutput: (Output) -> Unit): ChatMenuComponent
+        /** [can] decides View profile and Search. */
+        operator fun invoke(componentContext: ComponentContext, can: ChatCapabilities, onOutput: (Output) -> Unit): ChatMenuComponent
     }
 }

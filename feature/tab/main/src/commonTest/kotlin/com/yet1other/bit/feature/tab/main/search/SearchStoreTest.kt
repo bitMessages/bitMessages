@@ -4,12 +4,16 @@ import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.LastMessage
+import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
@@ -50,13 +54,14 @@ class SearchStoreTest {
         override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = emptyFlow()
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.Committed
-        override suspend fun setReactions(key: MessageKey, emoji: List<String>) = true
-        override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean) = true
+        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
+        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
         override suspend fun markRead(chat: ChatId) = Unit
         override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
         override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
         override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
+        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
     }
 
     private val savedNote = MutableStateFlow(SavedSummary(SAVED, lastText = "buy water", lastActivity = at))
@@ -272,7 +277,7 @@ class SearchStoreTest {
 
         val everyone = chatsSearch.state.toModel(SearchComponent.Origin.Chats).everyone
         assertEquals(listOf(SAVED, ChatId(1), ChatId(2), ChatId(3), ChatId(4)), everyone.map { it.id })
-        assertTrue(everyone.first().saved)
+        assertEquals(ChatKind.Saved, everyone.first().kind)
         assertEquals("buy water", everyone.first().line)
     }
 
@@ -305,7 +310,7 @@ class SearchStoreTest {
     @Test
     fun peopleNeverShowsSavedMessages() {
         val peopleSearch = openWithSavedMessages()
-        assertFalse(peopleSearch.state.toModel(SearchComponent.Origin.People).everyone.any { it.saved })
+        assertFalse(peopleSearch.state.toModel(SearchComponent.Origin.People).everyone.any { it.kind == ChatKind.Saved })
 
         peopleSearch.search("water")
         assertEquals(emptyList(), peopleSearch.state.toModel(SearchComponent.Origin.People).results?.people)

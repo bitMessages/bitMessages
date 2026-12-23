@@ -1,9 +1,14 @@
 package com.yet1other.bit.feature.chat.store
 
 import com.arkivanov.mvikotlin.core.store.Store
+import com.yet1other.bit.domain.chat.ChatCapabilities
+import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHeader
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.peer.PeerId
 
 internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> {
 
@@ -40,9 +45,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data class ShowOriginal(val key: MessageKey) : Intent
 
         /**
-         * Removes [emoji] from your reactions on [key], or adds it after the others. When you already have
-         * [com.yet1other.bit.domain.chat.MessageReactions.MAX_PER_PERSON] and it is not one of them, nothing changes
-         * and [Label.ReactionLimitReached] says why.
+         * Removes [emoji] from your reactions on [key], or adds it after the others. When you already have as many as
+         * the chat allows ([ChatCapabilities.reactionsPerPerson]) and it is not one of them, nothing changes and
+         * [Label.ReactionLimitReached] says why.
          */
         data class ToggleReaction(val key: MessageKey, val emoji: String) : Intent
 
@@ -54,11 +59,20 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
          * when it goes, your typing stops.
          */
         data class Visible(val visible: Boolean) : Intent
+
+        /** Sends the message [key] that nobody took once more ([ChatMessage.notSent]). */
+        data class SendAgain(val key: MessageKey) : Intent
+
+        /** Asks for the private chat with [peer]; [Label.OpenChat], or [Label.NoPrivateChat]. */
+        data class MessagePrivately(val peer: PeerId) : Intent
     }
 
     data class State(
         val header: ChatHeader? = null,
-        val messages: List<ChatMessage> = emptyList(),
+        /** The lines of the chat, oldest first: messages, and in the Live area the notes between them. */
+        val entries: List<ChatEntry> = emptyList(),
+        /** [entries] are the chat's, not the empty start. */
+        val loaded: Boolean = false,
         val text: String = "",
         /** A send waits for its commit; the draft stays until then (architecture §8.3). */
         val committing: Boolean = false,
@@ -70,7 +84,18 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         val replyTo: MessageKey? = null,
         /** The original of the last tapped quote. */
         val original: MessageKey? = null,
-    )
+    ) {
+        val messages: List<ChatMessage> by lazy(LazyThreadSafetyMode.NONE) { entries.filterIsInstance<ChatMessage>() }
+
+        /** Null until the header is loaded: nothing that depends on the kind is done before. */
+        val can: ChatCapabilities? get() = header?.kind?.capabilities
+
+        /** Nobody is in the Live area: what you send is kept as not sent. */
+        val nobodyNear: Boolean get() = header?.inArea == 0
+
+        val canSend: Boolean
+            get() = can.let { it != null && !committing && MessageText.normalize(text, it.maxTextBytes) != null }
+    }
 
     /** [current]: the match the list shows; null when nothing matches [query]. */
     data class Search(val query: String = "", val current: MessageKey? = null)
@@ -79,6 +104,23 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
     sealed interface Label {
         /** A new reaction was refused: you already have the most a person can put on one message. */
         data object ReactionLimitReached : Label
+
+        /** The reactions were refused as not valid; nothing changed. */
+        data object ReactionRefused : Label
+
+        /** Delete for everyone was refused: not every message was yours. Nothing was deleted. */
+        data object DeleteRefused : Label
+
+        /** The text was not stored and not sent; it is still in the field. */
+        data object SendRefused : Label
+
+        /** Send again found nobody either; the message stays as it is. */
+        data object StillNobodyNear : Label
+
+        data class OpenChat(val chat: ChatId) : Label
+
+        /** Message privately: there is no chat to open. */
+        data object NoPrivateChat : Label
     }
 
     sealed interface Action {
@@ -87,7 +129,7 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
     sealed interface Msg {
         data class HeaderLoaded(val header: ChatHeader?) : Msg
-        data class MessagesLoaded(val messages: List<ChatMessage>) : Msg
+        data class EntriesLoaded(val entries: List<ChatEntry>) : Msg
         data class TextChanged(val text: String) : Msg
         data class Committing(val on: Boolean) : Msg
         data class SelectionToggled(val key: MessageKey) : Msg

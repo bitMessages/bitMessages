@@ -1,5 +1,19 @@
 package com.yet1other.bit.data.live
 
+import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.data.peer.toDomain
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.live.LiveAreaRepository
+import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.QuotedMessage
+import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.chat.ChatNote
+import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatHeader
+import com.yet1other.bit.data.settings.FakeSettingsRepository
+import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
+import com.yet1other.bit.data.chat.DefaultChatRepository
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.MonotonicClock
@@ -8,8 +22,7 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
-import com.yet1other.bit.domain.live.LiveEntry
-import com.yet1other.bit.domain.live.LiveSendResult
+import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.mesh.AnnounceGate
 import com.yet1other.bit.mesh.DefaultMeshRouter
 import com.yet1other.bit.mesh.MeshRouter
@@ -43,14 +56,20 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import com.yet1other.bit.transport.PeerId as TransportPeerId
 
 /** The Live area from one phone's repository to the other's: the real stack and databases on the simulated air. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveTwoPhonesTest {
 
-    private class Phone(val repository: DefaultLiveRepository, val fingerprint: ByteArray) {
+    private class Phone(
+        val repository: DefaultLiveAreaRepository,
+        val fingerprint: ByteArray,
+        val chats: ChatRepository,
+        val daos: DatabaseDaos,
+    ) {
         suspend fun inArea() = repository.area.first().inArea
-        suspend fun texts() = repository.entries().first().filterIsInstance<LiveEntry.Message>()
+        suspend fun texts() = repository.lines().first().filterIsInstance<ChatMessage>()
     }
 
     private suspend fun TestScope.phone(name: String, nickname: String, air: SimAir, seed: Long): Phone {
@@ -85,12 +104,14 @@ class LiveTwoPhonesTest {
             scope = CoroutineScope(backgroundScope.coroutineContext + dispatcher),
             ownerDispatcher = { dispatcher },
         )
-        val repository = DefaultLiveRepository(
+        val repository = DefaultLiveAreaRepository(
             daos.live, MeshLiveSource(messaging.live), LiveRetention(daos.live, daos.settings), wall, random, dispatchers,
         )
         repository.start()
         messaging.start()
-        return Phone(repository, keys.fingerprint)
+        val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
+        val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, repository, vault, wall)
+        return Phone(repository, keys.fingerprint, chats, daos)
     }
 
     private suspend fun TestScope.await(what: String, done: suspend () -> Boolean) {
@@ -102,6 +123,27 @@ class LiveTwoPhonesTest {
         error("timed out: $what")
     }
 
+    /** ADR-055 §2: a nickname of an older build that was only a code. Without an announce others would drop the texts. */
+    @Test
+    fun aPhoneWithoutANameIsSeenByItsCodeAndItsTextsArrive() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, seed = 6) { testScheduler.currentTime }
+        val a = phone("A", "#3F2A", air, seed = 11)
+        val b = phone("B", "Nino", air, seed = 12)
+        val code = a.fingerprint.toHex().take(4).uppercase()
+        try {
+            await("both in the area") { a.inArea() == 1 && b.inArea() == 1 }
+            assertEquals(SendResult.Committed, a.repository.sendText("anyone?", null))
+            await("the text on B") { b.texts().isNotEmpty() }
+
+            assertEquals("anyone?" to code, b.texts().single().let { it.text to it.author?.name?.code })
+            assertEquals(null, b.texts().single().author?.nickname)
+            assertEquals(code, b.repository.lines().first().firstNotNullOf { it as? ChatNote.Joined }.peer.name.code)
+        } finally {
+            a.repository.close()
+            b.repository.close()
+        }
+    }
+
     @Test
     fun aTextShowsOnceOnTheOtherPhoneWithItsAuthorAndALostLinkRefusesTheNextOne() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, seed = 5) { testScheduler.currentTime }
@@ -110,32 +152,124 @@ class LiveTwoPhonesTest {
         try {
             await("both in the area") { a.inArea() == 1 && b.inArea() == 1 }
 
-            assertEquals(LiveSendResult.Sent, a.repository.send(" power bank? ", null))
+            assertEquals(SendResult.Committed, a.repository.sendText(" power bank? ", null))
             await("the text on B") { b.texts().isNotEmpty() }
             val question = b.texts().single()
-            assertEquals(LiveSendResult.Sent, b.repository.send("tent 4", question.key))
+            assertEquals(SendResult.Committed, b.repository.sendText("tent 4", question.key))
             await("the reply on A") { a.texts().size == 2 }
             advanceTimeBy(60_000)
             runCurrent()
 
             assertEquals("power bank?", question.text)
             assertEquals("Alex", question.author?.nickname)
-            assertEquals(a.fingerprint.toHex().take(4).uppercase(), question.author?.fingerprintSuffix)
+            assertEquals(a.fingerprint.toHex().take(4).uppercase(), question.author?.name?.code)
             val (own, reply) = a.texts()
             assertEquals(null, own.author)
             assertEquals(own.key, question.key, "one id on both phones")
             assertEquals("Nino", reply.author?.nickname)
-            assertEquals(own.key, reply.replyTo)
+            assertEquals(own.key, reply.replyTo?.key)
             assertEquals(2, b.texts().size, "each text once")
-            assertTrue(b.repository.entries().first().any { it is LiveEntry.Joined && it.author.nickname == "Alex" })
+            assertTrue(b.repository.lines().first().any { it is ChatNote.Joined && it.peer.nickname == "Alex" })
 
             air.setInRange("A", "B", false)
             advanceTimeBy(1_000)
             runCurrent()
-            assertEquals(LiveSendResult.OutOfArea, a.repository.send("lost?", null))
+            assertEquals(SendResult.OutOfArea, a.repository.sendText("lost?", null))
             assertEquals(1, a.inArea(), "still counted for 10 s")
-            assertEquals(2, a.texts().size, "nothing kept")
+            assertEquals(listOf(false, false, true), a.texts().map { it.notSent })
             await("A left the area") { a.inArea() == 0 }
+        } finally {
+            a.repository.close()
+            b.repository.close()
+        }
+    }
+
+    /** What a chat screen does, and nothing but [ChatRepository] and [LiveAreaRepository] (ADR-044 §8). */
+    @Test
+    fun theLiveAreaAsAChatOnTwoPhones() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, seed = 6) { testScheduler.currentTime }
+        val a = phone("A", "Alex", air, seed = 21)
+        val b = phone("B", "Nino", air, seed = 22)
+        try {
+            val (atA, atB) = (a.repository as LiveAreaRepository).chat() to (b.repository as LiveAreaRepository).chat()
+            suspend fun Phone.lines(id: ChatId) = chats.entries(id).first()
+            suspend fun Phone.messages(id: ChatId) = chats.messages(id).first()
+            assertEquals(ChatHeader(atA, ChatKind.Live, nearby = false, inArea = 0), a.chats.chat(atA).first())
+            a.daos.identities.setAvatarSeed(0x100501)
+            await("both in the area") { a.chats.chat(atA).first()?.inArea == 1 && b.chats.chat(atB).first()?.inArea == 1 }
+
+            assertEquals(SendResult.Committed, a.chats.sendText(atA, "power bank?"))
+            await("the text on B") { b.messages(atB).isNotEmpty() }
+            val question = b.messages(atB).single()
+            assertEquals(SendResult.Committed, b.chats.sendText(atB, "tent 4", question.key))
+            await("the reply on A") { a.messages(atA).size == 2 }
+
+            val alex = checkNotNull(question.author)
+            assertEquals("Alex" to a.fingerprint.toHex().take(4).uppercase(), alex.name.let { it.nickname to it.code })
+            assertEquals(Avatar.Emoji(5, 1), alex.avatar)
+            assertTrue(b.lines(atB).any { it is ChatNote.Joined && it.peer.id == alex.id })
+            val reply = a.messages(atA).last()
+            assertEquals("Nino", reply.author?.name?.nickname)
+            assertEquals(QuotedMessage(question.key, "power bank?", mine = true), reply.replyTo)
+            val details = checkNotNull(b.chats.messageDetails(atB, question.key))
+            assertEquals(a.fingerprint.copyOf(16).toHex(), details.signedBy)
+            assertEquals(0, a.daos.messages.openOutbox().size + b.daos.messages.openOutbox().size, "never in the Outbox")
+
+            air.setInRange("A", "B", false)
+            await("A left the area") { a.chats.chat(atA).first()?.inArea == 0 }
+            assertIs<ChatNote.YouLeft>(a.lines(atA).last())
+            assertEquals(SendResult.OutOfArea, a.chats.sendText(atA, "lost?"))
+            val lost = a.messages(atA).single { it.text == "lost?" }
+            assertTrue(lost.notSent)
+            advanceTimeBy(10_000)
+            assertEquals(SendResult.OutOfArea, a.chats.sendAgain(atA, lost.key))
+            assertEquals(lost, a.messages(atA).last())
+
+            air.setInRange("A", "B", true)
+            await("both in the area again") { a.chats.chat(atA).first()?.inArea == 1 && b.chats.chat(atB).first()?.inArea == 1 }
+            advanceTimeBy(60_000)
+            runCurrent()
+            assertTrue(b.messages(atB).none { it.text == "lost?" }, "it does not go by itself")
+            assertEquals(SendResult.Committed, a.chats.sendAgain(atA, lost.key))
+            await("the message on B") { b.messages(atB).any { it.key == lost.key } }
+            assertEquals("lost?", b.messages(atB).last().text)
+            val again = a.messages(atA).last()
+            assertEquals(lost.key to false, again.key to again.notSent)
+            assertTrue(again.at > lost.at)
+            advanceTimeBy(60_000)
+            runCurrent()
+            assertEquals(1, b.messages(atB).count { it.text == "lost?" })
+        } finally {
+            a.repository.close()
+            b.repository.close()
+        }
+    }
+
+    /** "Message privately" (ADR-046 §10) to somebody this phone never had a session with. */
+    @Test
+    fun aFirstPrivateMessageWaitsForASession() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, seed = 7) { testScheduler.currentTime }
+        air.setInRange("A", "B", false)
+        val a = phone("A", "Alex", air, seed = 21)
+        val b = phone("B", "Nino", air, seed = 22)
+        try {
+            val nino = TransportPeerId.of(b.fingerprint.copyOf(TransportPeerId.SIZE)).toDomain()
+            val chat = checkNotNull(a.chats.privateChat(nino))
+            assertEquals(emptyList(), a.chats.chats().first())
+            assertEquals(SendResult.Committed, a.chats.sendText(chat, "hello"))
+            advanceTimeBy(60_000)
+            runCurrent()
+            assertEquals(DeliveryStatus.Queued, a.chats.messages(chat).first().single().status)
+            assertEquals(1, a.daos.messages.openOutbox().size)
+            assertEquals(listOf(chat), a.chats.chats().first().map { it.id }, "it has a message now")
+
+            air.setInRange("A", "B", true)
+            await("the message arrived") { a.chats.messages(chat).first().single().status == DeliveryStatus.Delivered }
+            val atB = b.chats.chats().first().single()
+            assertEquals("hello", b.chats.messages(atB.id).first().single().text)
+            assertEquals(chat, a.chats.privateChat(nino), "the session made no second chat")
+            assertEquals(1, a.chats.chats().first().size)
+            assertEquals(0, a.daos.messages.openOutbox().size)
         } finally {
             a.repository.close()
             b.repository.close()

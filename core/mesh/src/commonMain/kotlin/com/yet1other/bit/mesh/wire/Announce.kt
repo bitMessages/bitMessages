@@ -7,11 +7,11 @@ import com.yet1other.bit.mesh.wire.Tlv.readAll
 
 /**
  * The payload of an ANNOUNCE packet (architecture §5.5, ADR-018): who the sender is, signed by the sender.
- * No neighbor lists, capabilities, status text or avatar (ADR-018).
+ * No neighbor lists, capabilities or status text (ADR-018).
  *
  * TLV: 0x01 nickname (1..32 B UTF-8), 0x82 noiseStaticKey (32), 0x83 signingKey (32), 0x04 announceSeq (4,
- * unsigned big-endian). All four are required (ADR-033 §1): the TLV number class only says what an older receiver
- * does with an unknown type.
+ * unsigned big-endian). These four are required (ADR-033 §1): the TLV number class only says what an older receiver
+ * does with an unknown type. 0x05 avatarSeed is optional ([AvatarSeedTlv]).
  */
 class Announce(
     val nickname: String,
@@ -19,6 +19,8 @@ class Announce(
     val signingKey: ByteArray,
     /** 0..2^32-1; strictly increasing per sender across restarts (ADR-033 §2, kept by messaging). */
     val announceSeq: Long,
+    /** The sender's avatar, 3 bytes, unchecked (ADR-055 §3). Null: an older build, or a length this one does not know. */
+    val avatarSeed: Int? = null,
 ) : SignedBroadcast {
     override val type: PacketType get() = PacketType.Announce
 
@@ -27,6 +29,7 @@ class Announce(
         require(noiseStaticKey.size == KEY_SIZE) { "noise static key is $KEY_SIZE bytes" }
         require(signingKey.size == KEY_SIZE) { "signing key is $KEY_SIZE bytes" }
         require(announceSeq in 0..MAX_SEQ) { "announce seq is 4 bytes unsigned" }
+        require(avatarSeed == null || AvatarSeedTlv.isSeed(avatarSeed)) { "an avatar seed is 3 bytes" }
     }
 
     override fun encode(): ByteArray = Tlv.Writer().apply {
@@ -34,15 +37,17 @@ class Announce(
         put(NOISE_STATIC_KEY, noiseStaticKey)
         put(SIGNING_KEY, signingKey)
         put(ANNOUNCE_SEQ, ByteArray(4) { i -> (announceSeq ushr (24 - 8 * i)).toByte() })
+        avatarSeed?.let { put(AvatarSeedTlv.TYPE, AvatarSeedTlv.encode(it)) }
     }.toByteArray()
 
-    /** The same identity keys (the nickname and the sequence may differ). */
+    /** The same identity keys (everything else may differ). */
     fun sameKeys(other: Announce): Boolean =
         noiseStaticKey.contentEquals(other.noiseStaticKey) && signingKey.contentEquals(other.signingKey)
 
     override fun equals(other: Any?): Boolean =
         other is Announce && nickname == other.nickname && noiseStaticKey.contentEquals(other.noiseStaticKey) &&
-            signingKey.contentEquals(other.signingKey) && announceSeq == other.announceSeq
+            signingKey.contentEquals(other.signingKey) && announceSeq == other.announceSeq &&
+            avatarSeed == other.avatarSeed
 
     override fun hashCode(): Int = signingKey.contentHashCode()
 
@@ -64,6 +69,7 @@ class Announce(
             NOISE_STATIC_KEY to KEY_SIZE,
             SIGNING_KEY to KEY_SIZE,
             ANNOUNCE_SEQ to 4,
+            AvatarSeedTlv.TYPE to AvatarSeedTlv.LIMIT,
         )
 
         fun decode(bytes: ByteArray): Decoded<Announce> = decodeTotal(bytes) {
@@ -78,6 +84,7 @@ class Announce(
                 noiseStaticKey = noise.exactly(KEY_SIZE, "noise static key"),
                 signingKey = signing.exactly(KEY_SIZE, "signing key"),
                 announceSeq = seq.fold(0L) { acc, byte -> (acc shl 8) or (byte.toLong() and 0xFF) },
+                avatarSeed = AvatarSeedTlv.decode(tlv[AvatarSeedTlv.TYPE]),
             )
         }
     }

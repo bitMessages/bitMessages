@@ -3,7 +3,9 @@ package com.yet1other.bit.feature.tab.chats
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
 import kotlinx.datetime.DayOfWeek
@@ -20,7 +22,7 @@ import kotlinx.datetime.LocalDate
  * Delete chat, groups (M6) and the FAB items (New chat M3, New group M6, Scan QR code M5) come later.
  * [PreviewChatsComponent] draws every state of the design.
  */
-interface ChatsComponent {
+interface ChatsComponent : BackHandlerOwner {
     val model: Value<Model>
 
     val sheetSlot: Value<ChildSlot<*, Sheet>>
@@ -130,7 +132,11 @@ interface ChatsComponent {
         val initials: String,
         /** Identity colour 0..7; null when unknown. */
         val colorIndex: Int?,
-        val group: Boolean,
+        /**
+         * What kind of chat this row is. [ChatKind.Saved] (C16): the bookmark avatar and its own name; never
+         * selected, pinned or archived. [ChatKind.Group]: the group icon. [ChatKind.Private]: a peer by [name].
+         */
+        val kind: ChatKind,
         val reach: Reach,
         val pinned: Boolean,
         val muted: Boolean,
@@ -139,8 +145,6 @@ interface ChatsComponent {
         /** Null when the chat has no message yet. */
         val preview: Preview?,
         val time: Time,
-        /** Saved messages (C16): the bookmark avatar and its own name; never selected, pinned or archived. */
-        val saved: Boolean = false,
     )
 
     /** Read in the row's label; the avatar has the radar badge for [Nearby] and [ViaHops]. */
@@ -209,9 +213,6 @@ interface ChatsComponent {
 
     sealed interface Output {
         data class OpenChat(val id: ChatId) : Output
-
-        /** The Live area row, or "Open live area" on the empty list. */
-        data object OpenLiveArea : Output
     }
 
     fun interface Factory {

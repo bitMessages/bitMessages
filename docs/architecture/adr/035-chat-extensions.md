@@ -247,6 +247,8 @@ phone.
 
 ### 8. Storage (schema 2 replies, 3 reactions, 4 delete, 5 read)
 
+Amended by [ADR-045](045-message-tables.md): since schema 8 `message` is `private_message`, and foreign keys are on.
+
 | Change | Why |
 |---|---|
 | `message` + `reply_to BLOB` (2), `read_at INTEGER` (5); status adds `READ` | reply, read |
@@ -258,7 +260,7 @@ phone.
 
 The M1→M2 schema changed in place (test phones were reset). These keep the phones' data: SQLDelight runs the
 `.sqm` migrations on the next launch (`1.sqm` adds `reply_to`; `2.sqm` rebuilds `outbox` and adds the reaction
-tables; `3.sqm` adds `deleted_message`; `4.sqm` adds the read columns). Foreign keys were never switched on, but the outbox is rebuilt rather than keep a reference that event
+tables; `3.sqm` adds `deleted_message`; `4.sqm` adds the read columns). Foreign keys were not switched on then (they are since ADR-045), but the outbox is rebuilt rather than keep a reference that event
 entries would break.
 
 ### 9. Over hops (M3)

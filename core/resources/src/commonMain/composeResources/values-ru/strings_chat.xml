@@ -70,6 +70,7 @@
     <string name="chat_message_actions">Действия с сообщением</string>
     <string name="chat_status_read">Прочитано</string>
     <string name="chat_typing">печатает…</string>
+    <string name="chat_copied">Скопировано</string>
     <string name="chat_status_failed">Не доставлено</string>
     <string name="chat_reactions_label">Реакции: %1$s</string>
 
@@ -84,8 +85,11 @@
     <string name="chat_note_failed">Не доставлено. Время ожидания в Исходящих истекло.</string>
     <string name="chat_note_paused">Пауза: %1$s вне зоны. Продолжим, когда %1$s вернётся.</string>
     <string name="chat_reachable_now">%1$s снова на связи.</string>
+    <string name="chat_quote_missing">Исходного сообщения здесь нет</string>
     <string name="chat_send_again">Отправить снова</string>
     <string name="chat_send_again_label">Отправить снова: %1$s</string>
+
+    <string name="chat_delete_failed">Сообщения не удалены. Для всех можно удалить только свои.</string>
 
     <!-- Цитаты -->
     <string name="chat_quote_label">Ответ для %1$s: %2$s</string>
@@ -102,6 +106,7 @@
         <item quantity="many">Можно поставить не больше %1$d реакций на сообщение.</item>
         <item quantity="other">Можно поставить не больше %1$d реакции на сообщение.</item>
     </plurals>
+    <string name="chat_reaction_failed">Реакция не изменена.</string>
     <string name="chat_emoji_thumbs_up">большой палец вверх</string>
     <string name="chat_emoji_red_heart">красное сердце</string>
     <string name="chat_emoji_joy">лицо со слезами радости</string>
@@ -159,6 +164,7 @@
     <string name="chat_emoji_play">Показать анимацию: %1$s</string>
     <string name="chat_composer_outbox">Сообщение (уйдёт в Исходящие)</string>
     <string name="chat_composer_label">Сообщение для %1$s</string>
+    <string name="chat_send_failed">Сообщение не отправлено. Текст остался в поле.</string>
     <string name="chat_send_message">Отправить сообщение</string>
     <string name="chat_send_too_long">Отправить сообщение. Слишком длинное</string>
     <string name="chat_counter_left">Осталось %1$d</string>

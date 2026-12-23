@@ -7,8 +7,8 @@ import kotlin.time.Instant
 /**
  * Saved messages (C16, ADR-052), as in Telegram but only on this phone: notes to yourself and copies of
  * messages forwarded here. Nothing in it is ever sent. Its messages, notes and deletes go through
- * [com.yet1other.bit.domain.chat.ChatRepository] with [chat]'s id, whose header says
- * [com.yet1other.bit.domain.chat.ChatHeader.saved].
+ * [com.yet1other.bit.domain.chat.ChatRepository] with [chat]'s id, whose header's kind is
+ * [com.yet1other.bit.domain.chat.ChatKind.Saved].
  */
 interface SavedMessagesRepository {
     /** The Saved messages chat; made on first use. */

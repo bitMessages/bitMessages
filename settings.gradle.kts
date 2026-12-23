@@ -69,7 +69,6 @@ include(":feature:onboarding")
 // Screens from the design that go beyond the current code: contracts, previews and UI (docs/areas/app.md).
 include(":feature:profile")
 include(":feature:groupchat")
-include(":feature:live")
 include(":feature:media")
 include(":feature:wipe")
 include(":feature:pairing")

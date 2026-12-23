@@ -1,6 +1,8 @@
 package com.yet1other.bit.domain.chat
 
+import com.yet1other.bit.domain.peer.PeerId
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 interface ChatRepository {
     /** Home rows, most recent activity first; emits again after every change. */
@@ -8,27 +10,52 @@ interface ChatRepository {
 
     fun chat(id: ChatId): Flow<ChatHeader?>
 
+    /**
+     * The private chat with [peer], made when there is none ("Message privately", ADR-046 §10). Opening it does not make the
+     * peer known (ADR-055), and a chat made here is not in [chats] before it has a message or
+     * the two phones have had a session. Null when there can be none: [peer] is you.
+     */
+    suspend fun privateChat(peer: PeerId): ChatId? = null
+
     /** Messages of one chat in display order (architecture §6.3). */
     fun messages(id: ChatId): Flow<List<ChatMessage>>
 
+    /** [messages] with the notes between them (the Live area). [messages] goes when nothing reads it any more. */
+    fun entries(id: ChatId): Flow<List<ChatEntry>> = messages(id)
+
+    /** The stored times and hop count of one message of a private chat; null when it is not there (or [chat] is of another kind). */
+    suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails?
+
     /**
      * Returns once the message is committed (it is in [messages] then); delivery goes on in the background.
-     * [replyTo] quotes a message of the same chat.
+     * [replyTo] quotes a message of the same chat. In Saved messages the text is a note: stored, never sent.
+     * In the Live area it goes to everybody near at once, never through the Outbox. When nobody takes it, it is stored as
+     * [ChatMessage.notSent] ([SendResult.OutOfArea]).
      */
     suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey? = null): SendResult
 
     /**
-     * Replaces your reactions on [key] with [emoji] (empty removes them); committed when this returns, sent to the
-     * peer in the background. False when the message is gone or the set is not valid reactions.
+     * Sends your [ChatMessage.notSent] message once more, the same one with a new time, and moves it to the end. Only when
+     * the user asks: a public message must not go out by itself later, in another place. [SendResult.OutOfArea]: still
+     * nobody, nothing changed. [SendResult.NotAllowed]: [key] is no such message.
      */
-    suspend fun setReactions(key: MessageKey, emoji: List<String>): Boolean
+    suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult = SendResult.NotAllowed
 
     /**
-     * Deletes messages of one chat; committed when this returns. [forEveryone]: your own messages only, also removed
-     * from the peer's phone when it is reached (a message that never left this phone is just not sent). False when
-     * [forEveryone] names a message that is not yours.
+     * Replaces your reactions on [key] of [chat] with [emoji] (empty removes them); committed when this returns, sent
+     * to the peer in the background, or kept on this phone in Saved messages. [SetReactionsResult.NoSuchMessage] when [chat]
+     * has no such message (any more).
      */
-    suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean): Boolean
+    suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult
+
+    /**
+     * Deletes messages of [chat]; committed when this returns. [forEveryone]: your own messages only, also removed
+     * from the peer's phone when it is reached (a message that never left this phone is just not sent); in Saved
+     * messages there is nobody else, so it changes nothing. A key that is not a message of [chat] is skipped, also
+     * one of another chat. [DeleteMessagesResult.NotOwn] when [forEveryone] names a peer's message: nothing is
+     * deleted then.
+     */
+    suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult
 
     /**
      * The chat is on screen with its newest messages: its unread count goes to 0, and with read receipts on the peer
@@ -56,4 +83,40 @@ sealed interface SendResult {
     data object Committed : SendResult
     data object Invalid : SendResult
     data object NoSuchChat : SendResult
+
+    /** The Live area: nobody took it. The message is in the chat as [ChatMessage.notSent]. */
+    data object OutOfArea : SendResult
+
+    /** [forwardText] into a chat that takes none, [ChatRepository.sendAgain] of a message that is not waiting for it. */
+    data object NotAllowed : SendResult
+}
+
+/**
+ * Sends a copy of a message to [chat]. Every forward goes through here and not through [ChatRepository.sendText], so the
+ * rule of [ChatCapabilities.acceptsForwards] holds whatever a screen offers (ADR-044 §12).
+ */
+suspend fun ChatRepository.forwardText(chat: ChatId, text: String): SendResult {
+    val kind = chat(chat).first()?.kind ?: return SendResult.NoSuchChat
+    return if (kind.capabilities.acceptsForwards) sendText(chat, text) else SendResult.NotAllowed
+}
+
+/** The outcome of [ChatRepository.setReactions]. */
+sealed interface SetReactionsResult {
+    data object Committed : SetReactionsResult
+
+    /** The same set as stored: nothing sent. */
+    data object Unchanged : SetReactionsResult
+    data object NoSuchMessage : SetReactionsResult
+
+    /** Too many, a duplicate, or not an emoji (see [MessageReactions.MAX_PER_PERSON]). */
+    data object Invalid : SetReactionsResult
+}
+
+/** The outcome of [ChatRepository.deleteMessages]. */
+sealed interface DeleteMessagesResult {
+    /** [deleted] messages were removed from this phone; fewer than asked when some were already gone. */
+    data class Committed(val deleted: Int) : DeleteMessagesResult
+
+    /** Delete for everyone named a message that is not this phone's own; nothing was deleted. */
+    data object NotOwn : DeleteMessagesResult
 }

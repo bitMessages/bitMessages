@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import com.yet1other.bit.domain.identity.NicknameCheck
 import com.yet1other.bit.feature.tab.settings.dialog.nickname.EditNicknameComponent
 import com.yet1other.bit.feature.tab.settings.dialog.nickname.PreviewEditNicknameComponent
 import com.yet1other.bit.resources.AppTheme
@@ -33,9 +34,9 @@ import com.yet1other.bit.resources.action_cancel
 import com.yet1other.bit.resources.action_save
 import com.yet1other.bit.resources.nickname_title
 import com.yet1other.bit.resources.ob_nickname
-import com.yet1other.bit.resources.ob_nickname_error
 import com.yet1other.bit.resources.settings_nickname_left
 import com.yet1other.bit.resources.settings_nickname_longest
+import com.yet1other.bit.ui.common.nicknameErrorText
 import com.yet1other.bit.ui.screens.tab.settings.component.settingsButtonShapes
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -61,7 +62,7 @@ internal fun EditNicknameDialog(component: EditNicknameComponent, modifier: Modi
                 onValueChange = component::onTextChanged,
                 modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                 label = { Text(stringResource(Res.string.ob_nickname)) },
-                isError = model.error,
+                isError = model.error != null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { component.onSaveClicked() }),
@@ -83,7 +84,7 @@ internal fun EditNicknameDialog(component: EditNicknameComponent, modifier: Modi
 
 /** The error after Save, else the counter near the limit, else nothing. */
 private fun supportingText(model: EditNicknameComponent.Model): (@Composable () -> Unit)? {
-    if (model.error) return { Text(stringResource(Res.string.ob_nickname_error)) }
+    model.error?.let { error -> return { Text(nicknameErrorText(error)) } }
     val left = model.left ?: return null
     return { NicknameCounter(left) }
 }
@@ -127,5 +128,5 @@ private fun EditNicknameLimitPreview() {
 @Preview
 @Composable
 private fun EditNicknameErrorPreview() {
-    AppTheme(darkTheme = true) { EditNicknameDialog(PreviewEditNicknameComponent(text = "", error = true)) }
+    AppTheme(darkTheme = true) { EditNicknameDialog(PreviewEditNicknameComponent(text = "C#", error = NicknameCheck.HasNumberSign)) }
 }

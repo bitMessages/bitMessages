@@ -30,7 +30,7 @@ pixel_got() {
   python3 - "$d/a/app.db" "$1" <<'EOF2'
 import sqlite3, sys
 db = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
-print(db.execute("SELECT count(*) FROM message WHERE sender IS NOT NULL AND body LIKE ?", (sys.argv[2] + " %",)).fetchone()[0])
+print(db.execute("SELECT count(*) FROM private_message WHERE sender IS NOT NULL AND body LIKE ?", (sys.argv[2] + " %",)).fetchone()[0])
 EOF2
 }
 if [ "${1:-}" = __got ]; then pixel_got "$2"; exit 0; fi

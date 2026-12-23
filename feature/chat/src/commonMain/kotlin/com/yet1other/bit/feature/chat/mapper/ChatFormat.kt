@@ -1,9 +1,11 @@
 package com.yet1other.bit.feature.chat.mapper
 
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.peer.InvisibleText
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.Moment
+import com.yet1other.bit.feature.chat.emoji.EmojiText
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -46,5 +48,30 @@ internal fun DeliveryStatus.toStatus(): MessageStatus =
  */
 internal fun identityColorOf(code: String): Int? = code.take(2).takeIf { it.length == 2 }?.toIntOrNull(16)?.rem(8)
 
-/** The avatar letter: the name's first letter, upper case; "?" for an empty name. */
-internal fun initialOf(name: String): String = name.firstOrNull()?.uppercase() ?: "?"
+/**
+ * The avatar letter: the first character of [name] a person sees, whole, so an emoji or a letter with its marks is not cut.
+ * Spaces, invisible characters and stray marks before it are skipped. Only a letter with a one-character upper case is
+ * raised ("ß" stays). "?" when nothing is visible.
+ */
+internal fun initialOf(name: String): String {
+    var i = 0
+    while (i < name.length) {
+        val pair = name.isPairAt(i)
+        val point = if (pair) 0x10000 + ((name[i].code - 0xD800) shl 10) + (name[i + 1].code - 0xDC00) else name[i].code
+        if (!name[i].isWhitespace() && !name[i].isMark() && !InvisibleText.contains(point)) break
+        i += if (pair) 2 else 1
+    }
+    val seen = name.substring(i)
+    if (seen.isEmpty()) return "?"
+    val emoji = EmojiText.leading(seen)
+    if (emoji.isNotEmpty()) return emoji
+    var end = if (seen.isPairAt(0)) 2 else 1
+    while (end < seen.length && seen[end].isMark()) end++
+    return seen[0].uppercaseChar() + seen.substring(1, end)
+}
+
+private fun String.isPairAt(i: Int): Boolean = this[i].isHighSurrogate() && i + 1 < length && this[i + 1].isLowSurrogate()
+
+private fun Char.isMark(): Boolean = category.let {
+    it == CharCategory.NON_SPACING_MARK || it == CharCategory.ENCLOSING_MARK || it == CharCategory.COMBINING_SPACING_MARK
+}

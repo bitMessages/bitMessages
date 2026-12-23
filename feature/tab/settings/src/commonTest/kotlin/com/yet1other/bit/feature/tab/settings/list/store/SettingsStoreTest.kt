@@ -6,6 +6,7 @@ import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.identity.MyIdentity
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.AboutInfo
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
@@ -29,7 +30,7 @@ import kotlin.test.assertTrue
 class SettingsStoreTest {
 
     private val identityState = MutableStateFlow<IdentityState>(
-        IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A 9C1E 77B0 D45A", 4, "qr"))),
+        IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A 9C1E 77B0 D45A", 4, "qr"), Avatar.Shape(0, 0))),
     )
     private val theme = MutableStateFlow(ThemeMode.System)
 
@@ -38,6 +39,7 @@ class SettingsStoreTest {
         override suspend fun prepare(): IdentityKeysView? = null
         override suspend fun finish(nickname: String) = true
         override suspend fun rename(nickname: String) = true
+        override suspend fun setAvatar(avatar: Avatar) = true
     }
 
     private val settings = object : SettingsRepository {
@@ -87,7 +89,7 @@ class SettingsStoreTest {
         assertEquals(4, model.colorIndex)
         assertEquals("qr", store.state.toQrModel().qrText)
 
-        identityState.value = IdentityState.Ready(MyIdentity("Sam", IdentityKeysView("3F2A 9C1E 77B0 D45A", 4, "qr")))
+        identityState.value = IdentityState.Ready(MyIdentity("Sam", IdentityKeysView("3F2A 9C1E 77B0 D45A", 4, "qr"), Avatar.Shape(0, 0)))
         assertEquals("Sam", store.state.toModel(settings.about).nickname)
     }
 

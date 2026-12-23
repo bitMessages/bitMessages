@@ -80,6 +80,10 @@
 - 2026-12-15: `Inbox.onHopAck(ids, epoch)` settles owed DELIVERY_ACKs and read marks only on the epoch of the session
   that sealed them; a relay's epoch-0 ack settles nothing (ADR-028 amendment).
 - 2026-12-15: `Messaging.nearby` = established and a Ready link to the peer.
+- ANNOUNCE 0x05 avatarSeed (ADR-055 §4) is `Announce.avatarSeed`, read by `AvatarSeedTlv`: another length is null, not malformed, so its limit is the
+  largest TLV and the length is checked afterwards. The mesh passes the 3 bytes on unchecked; `LiveSender.avatarSeed` is where core:messaging hands them out.
+- `AnnounceSchedule` reads `IdentityDao.own()` (nickname and avatar in one row): one write of both is one announce, two writes can be two. With nothing
+  chosen it sends the default of the key.
 
 ## Pitfalls
 - A READ has no timer and no sender to repeat it: whatever is sealed in a session the peer gave up must go again when the
@@ -181,6 +185,7 @@
   survive. Check that `compileAndroidMain` ran (`--console=plain`) before trusting a surviving mutant.
 - A sim peer reached only over relays must have been heard first (in range, then `setInRange(false)`): an unknown
   peer is OutOfRange and `send()` starts no handshake.
+- `FakeCrypto` in the mesh tests did not feel a change of the last byte before 2026-12-22. A test that alters the end of a signed packet relies on its last mixing step.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps

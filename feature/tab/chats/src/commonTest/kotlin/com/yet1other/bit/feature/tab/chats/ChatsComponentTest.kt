@@ -11,14 +11,15 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.DeleteMessagesResult
+import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.live.LiveArea
-import com.yet1other.bit.domain.live.LiveEntry
-import com.yet1other.bit.domain.live.LiveRepository
-import com.yet1other.bit.domain.live.LiveSendResult
+import com.yet1other.bit.domain.live.LiveAreaRepository
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
@@ -66,8 +67,8 @@ class ChatsComponentTest {
         override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = emptyFlow()
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.Committed
-        override suspend fun setReactions(key: MessageKey, emoji: List<String>) = true
-        override suspend fun deleteMessages(keys: List<MessageKey>, forEveryone: Boolean) = true
+        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
+        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
         override suspend fun markRead(chat: ChatId) = Unit
         override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
         override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) {
@@ -83,6 +84,7 @@ class ChatsComponentTest {
             this@ChatsComponentTest.chats.value =
                 this@ChatsComponentTest.chats.value.map { if (it.id in chats) it.copy(muted = on) else it }
         }
+        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
     }
 
     private val bluetooth = object : BluetoothAccess {
@@ -92,10 +94,9 @@ class ChatsComponentTest {
         override fun openLocationSettings() = Unit
     }
 
-    private val live = object : LiveRepository {
+    private val live = object : LiveAreaRepository {
         override val area: Flow<LiveArea> = MutableStateFlow(LiveArea(inArea = 0))
-        override fun entries(): Flow<List<LiveEntry>> = emptyFlow()
-        override suspend fun send(text: String, replyTo: MessageKey?) = LiveSendResult.OutOfArea
+        override suspend fun chat() = ChatId(77)
     }
 
     private val saved = object : SavedMessagesRepository {
@@ -226,5 +227,12 @@ class ChatsComponentTest {
         assertEquals(listOf(setOf(ChatId(2)) to true, setOf(ChatId(2)) to false), archived)
         assertEquals(emptyList(), page.model.value.rows)
         assertNull(component.model.value.archived)
+    }
+
+    @Test
+    fun theLiveAreaRowOpensItsChat() {
+        component.onLiveAreaClicked()
+
+        assertEquals(listOf<Output>(Output.OpenChat(ChatId(77))), outputs)
     }
 }

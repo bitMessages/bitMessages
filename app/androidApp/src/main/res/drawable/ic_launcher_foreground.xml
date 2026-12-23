@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- App icon mark (design canvas "Brand", 15 Dec 2026): a pixel speech bubble of 8 x 7 cells, 4.5 dp each,
-     tail at the bottom left, centred in the 66 dp safe zone. Pixels stay square: never round the cells. -->
+<!-- App icon mark (design canvas "Brand", 15 Dec 2026): a pixel speech bubble of 8 x 7 cells, tail at the bottom
+     left. With no background (18 Dec 2026) the bubble is the whole icon, so the cells are 6.75 dp (1.5x the
+     canvas size): 54 x 47.25 dp, centred at (54, 54). Its farthest corner is 31.1 dp from the centre, inside the
+     33 dp radius of the safe zone, so no launcher mask clips it. Pixels stay square: never round the cells. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -8,5 +10,5 @@
     android:viewportHeight="108">
     <path
         android:fillColor="#FF00FF44"
-        android:pathData="M45,38.25h18v4.5h-18zM40.5,42.75h27v4.5h-27zM36,47.25h36v9h-36zM40.5,56.25h27v4.5h-27zM45,60.75h18v4.5h-18zM40.5,65.25h9v4.5h-9z" />
+        android:pathData="M40.5,30.375h27v6.75h-27zM33.75,37.125h40.5v6.75h-40.5zM27,43.875h54v13.5h-54zM33.75,57.375h40.5v6.75h-40.5zM40.5,64.125h27v6.75h-27zM33.75,70.875h13.5v6.75h-13.5z" />
 </vector>

@@ -281,7 +281,7 @@ class DefaultMessaging(
         )
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;
         // one that is also in the snapshot is skipped by the reducer.
-        val announces = AnnounceSchedule(keys, mesh, links.links, identities.nickname(), AnnounceSequence(settings, wall))
+        val announces = AnnounceSchedule(keys, mesh, links.links, identities.own(), AnnounceSequence(settings, wall))
         stack = Stack(self, links, mesh, session, delivery, inbox, announces)
         messages.purgeDeleted(beforeMs = wall.nowEpochMs() - DELETED_KEPT_MS)
 
@@ -406,6 +406,7 @@ class DefaultMessaging(
         val now = wall.nowEpochMs()
         val result = messages.setOwnReactions(
             OwnReactions(eventId.toBytes(), target.toBytes(), emoji, now, expiresAtMs = now + OUTBOX_PERIOD_MS),
+            nextVersion = { last -> maxOf(now, (last ?: 0) + 1) },
         ) { version -> InnerPayload.encode(InnerPayload.Reactions(eventId, target, version, emoji)) }
         return when (result) {
             is OwnReactionsResult.Committed -> {

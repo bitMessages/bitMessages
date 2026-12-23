@@ -1,15 +1,11 @@
 package com.yet1other.bit.ui.screens.tab.chats
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,7 +58,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -83,6 +78,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatCapabilities
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
@@ -168,7 +164,7 @@ import com.yet1other.bit.resources.ic_qr_code_scanner
 import com.yet1other.bit.resources.ic_radar
 import com.yet1other.bit.resources.ic_search
 import com.yet1other.bit.resources.tab_chats
-import com.yet1other.bit.ui.common.AppMotion
+import com.yet1other.bit.ui.common.AppPageSlot
 import com.yet1other.bit.ui.common.AppSearchBarDefaults
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.CircleIconButton
@@ -201,8 +197,8 @@ import org.jetbrains.compose.resources.stringResource
  * C2 Home, the Chats tab's list: the top row with the network chip (N3; on the rail also the search circle), the
  * Bluetooth card when the mesh cannot run, the Live area row, the chats in sections, the Archived row, the FAB menu
  * and the snackbars. The list scrolls under the top row and the status bar, which stay in place behind a frosted
- * band. Long press starts the selection; its bar takes the top row's place. The Archived page slides over the list (shared axis
- * X; a short fade with reduce motion) and the network details open as a sheet.
+ * band. Long press starts the selection; its bar takes the top row's place. The Archived page slides over
+ * the list ([AppPageSlot]) and the network details open as a sheet.
  *
  * [selected] is the chat open in the other pane (two panes): its row is marked and shows no unread badge.
  *
@@ -217,23 +213,25 @@ fun ChatsContent(
     selected: ChatId? = null,
     search: SearchComponent? = null,
 ) {
-    val pageSlot by component.pageSlot.subscribeAsState()
     val sheetSlot by component.sheetSlot.subscribeAsState()
-    val motion = rememberAppMotion()
-    val axisOffset = with(LocalDensity.current) { SharedAxisOffset.roundToPx() }
     val listState = rememberLazyListState()
 
-    AnimatedContent(
-        targetState = pageSlot.child?.instance,
+    AppPageSlot(
+        slot = component.pageSlot,
+        backHandler = component.backHandler,
+        onBack = { page ->
+            when (page) {
+                is ChatsComponent.Page.Archive -> page.component.onBackClicked()
+            }
+        },
+        page = { page ->
+            when (page) {
+                is ChatsComponent.Page.Archive -> ArchiveContent(page.component, selected = selected)
+            }
+        },
         modifier = modifier.fillMaxSize(),
-        transitionSpec = { sharedAxisX(motion, axisOffset, forward = targetState != null) },
-        contentKey = { page -> if (page == null) "home" else "archive" },
-        label = "home-page",
-    ) { page ->
-        when (page) {
-            null -> HomeScreen(component = component, selected = selected, listState = listState, search = search)
-            is ChatsComponent.Page.Archive -> ArchiveContent(page.component, selected = selected)
-        }
+    ) {
+        HomeScreen(component = component, selected = selected, listState = listState, search = search)
     }
 
     sheetSlot.child?.instance?.let { sheet ->
@@ -243,19 +241,6 @@ fun ChatsContent(
         }
     }
 }
-
-/** Material shared axis X: the page moves 30 dp and cross-fades; with reduce motion only the fade is left. */
-private fun AnimatedContentTransitionScope<*>.sharedAxisX(
-    motion: AppMotion,
-    offsetPx: Int,
-    forward: Boolean,
-): ContentTransform {
-    val enterFrom = if (forward) offsetPx else -offsetPx
-    return (slideInHorizontally(motion.defaultSpatial()) { enterFrom } + fadeIn(motion.defaultEffects()))
-        .togetherWith(slideOutHorizontally(motion.defaultSpatial()) { -enterFrom } + fadeOut(motion.defaultEffects()))
-}
-
-private val SharedAxisOffset = 30.dp
 
 /** Room under the last row for the FAB (56 dp) and its 16 dp margin. */
 private val FabRoom = 88.dp
@@ -757,11 +742,11 @@ private fun HomeRow(
 ) {
     val selecting = model.selection != null
     val checked = model.selection?.ids?.contains(row.id) == true
-    // Saved messages is never selected, pinned or archived (C16).
-    val canSelect = !selecting && model.actions.isNotEmpty() && !row.saved
+    val actions = model.actions.filter { row.kind.capabilities.allow(it) }
+    val canSelect = !selecting && actions.isNotEmpty()
     val pinLabel = ChatAction.Pin.label(pinned = row.pinned, muted = row.muted)
     val archiveLabel = ChatAction.Archive.label(pinned = row.pinned, muted = row.muted)
-    val actionLabels = ChatAction.entries.filter { it in model.actions }
+    val actionLabels = ChatAction.entries.filter { it in actions }
         .associateWith { it.label(pinned = row.pinned, muted = row.muted) }
     ChatRow(
         row = row,
@@ -779,17 +764,17 @@ private fun HomeRow(
         selectionMode = selecting,
         checked = checked,
         highlighted = row.id == selected,
-        swipeRight = if (ChatAction.Pin in model.actions && !row.saved) {
+        swipeRight = if (ChatAction.Pin in actions) {
             SwipeAction(Res.drawable.ic_push_pin, pinLabel) { component.onChatAction(row.id, ChatAction.Pin) }
         } else {
             null
         },
-        swipeLeft = if (ChatAction.Archive in model.actions && !row.saved) {
+        swipeLeft = if (ChatAction.Archive in actions) {
             SwipeAction(Res.drawable.ic_archive, archiveLabel) { component.onChatAction(row.id, ChatAction.Archive) }
         } else {
             null
         },
-        customActions = if (selecting || row.saved) {
+        customActions = if (selecting) {
             emptyList()
         } else {
             actionLabels.map { (action, label) ->
@@ -800,6 +785,13 @@ private fun HomeRow(
             }
         },
     )
+}
+
+private fun ChatCapabilities.allow(action: ChatAction): Boolean = when (action) {
+    ChatAction.Pin -> canPin
+    ChatAction.Mute -> canMute
+    ChatAction.Archive -> canArchive
+    ChatAction.Delete -> canDelete
 }
 
 private val ChatAction.icon: DrawableResource

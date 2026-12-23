@@ -75,6 +75,8 @@
     <string name="theme_dark">Тёмная</string>
     <string name="about_version">Версия</string>
     <string name="about_protocol">Версия протокола</string>
+    <string name="nickname_error_number_sign">В имени не может быть «#»</string>
+    <string name="nickname_error_too_long">Это имя слишком длинное</string>
     <string name="nickname_title">Имя</string>
     <string name="ob_location_title">Включите геолокацию</string>
     <string name="ob_location_body">На Android 11 и старше Bluetooth не находит телефоны, пока геолокация выключена. Приложение не использует ваше местоположение.</string>

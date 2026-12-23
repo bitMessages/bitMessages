@@ -6,6 +6,7 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.DefaultChatDao
+import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.live.DefaultLiveDao
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
@@ -22,7 +23,7 @@ import kotlin.test.assertTrue
 
 class MessageDaoTest {
 
-    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also {
+    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
         AppDatabase.Schema.synchronous().create(it)
     }
     private val database = AppDatabase(driver)
@@ -34,6 +35,13 @@ class MessageDaoTest {
     }
 
     private fun id(n: Int) = ByteArray(16) { n.toByte() }
+
+    /** The caller's rule (§6.3) as Inbox gives it; InboxTest tests the rule itself. */
+    private suspend fun DefaultMessageDao.insertIncoming(message: NewIncoming) =
+        insertIncoming(message) { previous -> maxOf(minOf(message.sentAtMs, message.receivedAtMs), previous ?: Long.MIN_VALUE) }
+
+    private suspend fun DefaultMessageDao.setOwnReactions(set: OwnReactions, encode: (Long) -> ByteArray) =
+        setOwnReactions(set, { last -> maxOf(set.nowMs, (last ?: 0) + 1) }, encode)
 
     @Test
     fun aPeerHasOnePrivateChat() = runTest {
@@ -173,6 +181,9 @@ class MessageDaoTest {
             0,
         )
         old.execute(null, "INSERT INTO chat VALUES (1, 'PRIVATE', X'07', 0, 10)", 0)
+        // 8.sqm adds columns to these two.
+        old.execute(null, "CREATE TABLE peer (peer_id BLOB NOT NULL PRIMARY KEY)", 0)
+        old.execute(null, "CREATE TABLE identity (id INTEGER NOT NULL PRIMARY KEY)", 0)
         old.execute(null, "CREATE INDEX outbox_state ON outbox(state, next_attempt_at)", 0)
         old.execute(null, "CREATE INDEX outbox_recipient ON outbox(recipient, state)", 0)
         old.execute(null, "INSERT INTO message VALUES (X'01', 1, NULL, 1, 10, NULL, 10, 'TEXT', 'old', 'SENT', NULL, NULL)", 0)
@@ -182,7 +193,7 @@ class MessageDaoTest {
 
         val replyTo = old.executeQuery(
             null,
-            "SELECT body, reply_to FROM message",
+            "SELECT body, reply_to FROM private_message",
             { cursor ->
                 cursor.next()
                 app.cash.sqldelight.db.QueryResult.Value(cursor.getString(0) to cursor.getBytes(1))
@@ -540,6 +551,18 @@ class MessageDaoTest {
         assertEquals(listOf(peer.toList()), chats.peersUserWroteTo().map { it.toList() })
     }
 
+    @Test
+    fun aLiveMessageWithTheIdOfAPrivateOneIsNotStored() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.insertOutgoing(NewOutgoing(id(1), chat, peer, "private", 10, 999, MessageStatus.SENT))
+        val live = DefaultLiveDao(database, AppDispatchers(io = StandardTestDispatcher(testScheduler)))
+
+        assertFalse(live.insert(NewLiveEntry(id(1), ByteArray(16) { 7 }, "Alex", LiveKind.TEXT, "live", null, 11, 11), 11))
+
+        assertEquals(listOf("private"), database.messageQueries.allMessages().executeAsList().map { it.body })
+    }
+
     // Live message ids are public: a private peer can name one of mine (review 2026-12-11 M3 1.4, finding 9).
 
     /** My Live row (id 1) and a peer's (id 2), next to a private chat with one own message (id 5). */
@@ -633,5 +656,30 @@ class MessageDaoTest {
         assertEquals(null, messages.receivedAt(peer, id(9)), "no such row")
         assertEquals(null, messages.receivedAt(peer, id(2)), "own message: sender is NULL")
         assertEquals(null, messages.receivedAt(ByteArray(8) { 8 }, id(1)), "another sender")
+    }
+
+    @Test
+    fun messageDetailsReadTheStoredTimesAndHopsOfOnePrivateMessage() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.insertOutgoing(NewOutgoing(id(1), chat, peer, "mine", 10, 999, MessageStatus.SENDING))
+        messages.markDelivered(id(1), atMs = 20)
+        messages.applyPeerRead(peer, id(1), atMs = 30)
+        messages.insertIncoming(NewIncoming(id(2), chat, peer, 1, sentAtMs = 40, receivedAtMs = 45, body = "theirs", hops = 2))
+
+        val own = messages.details(chat, id(1))
+        assertEquals(listOf<Long?>(10, null, 20, 30, null), listOf(own?.sent_at, own?.received_at, own?.delivered_at, own?.read_at, own?.hops))
+        val incoming = messages.details(chat, id(2))
+        assertEquals(listOf<Long?>(40, 45, null, null, 2), listOf(incoming?.sent_at, incoming?.received_at, incoming?.delivered_at, incoming?.read_at, incoming?.hops))
+        assertEquals(null, messages.details(chat + 1, id(1)), "another chat")
+        assertEquals(null, messages.details(chat, id(9)), "no such message")
+    }
+
+    @Test
+    fun messageDetailsDoNotReadALiveRow() = runTest {
+        withLiveRows { _, _, messages ->
+            val liveChat = database.messageQueries.allMessages().executeAsList().first { it.body == "their live" }.chat_id
+            assertEquals(null, messages.details(liveChat, id(2)))
+        }
     }
 }

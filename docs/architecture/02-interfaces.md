@@ -267,13 +267,24 @@ interface WipeService {
 ```kotlin
 interface ChatRepository {
     fun chats(): Flow<List<ChatSummary>>
-    fun messages(chat: ChatId): Flow<List<MessageView>>     // status, progress, reactions, reply, transfer
-    suspend fun sendText(chat: ChatId, text: String, replyTo: MessageId?): SendTextResult
-    suspend fun react(message: MessageId, emoji: Reaction); suspend fun markRead(chat: ChatId)
-    suspend fun sendAgain(message: MessageId); suspend fun deleteOnThisPhone(ids: Set<MessageId>)
+    fun chat(id: ChatId): Flow<ChatHeader?>                 // kind (ADR-044), nearby, typing; null: not there
+    suspend fun privateChat(peer: PeerId): ChatId?          // "Message privately" from the Live area
+    fun messages(id: ChatId): Flow<List<ChatMessage>>       // status, reactions, reply, author (Live)
+    fun entries(id: ChatId): Flow<List<ChatEntry>>          // the messages with the notes of the Live area
+    suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails?
+    suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey? = null): SendResult
+    suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult  // Live: a message nobody took (ADR-046 §7)
+    suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult
+    suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult
+    suspend fun markRead(chat: ChatId); suspend fun setTyping(chat: ChatId, typing: Boolean)
+    suspend fun setPinned(chats: Set<ChatId>, on: Boolean)  // also setArchived, setMuted
 }
-interface PeerRepository { fun people(): Flow<PeopleSections>; fun peer(id: PeerId): Flow<PeerView?>
-                           suspend fun setFavorite(id: PeerId, on: Boolean); suspend fun block(id: PeerId, on: Boolean) }
+sealed interface ChatKind { val capabilities: ChatCapabilities  // what screens and menus ask (ADR-044)
+                            data class Private(val peerCode: String); data object Saved; data object Live; data object Group }
+suspend fun ChatRepository.forwardText(chat: ChatId, text: String): SendResult  // the only way to forward; refuses Live
+interface LiveAreaRepository { suspend fun chat(): ChatId; val area: Flow<LiveArea> }
+interface PeerRepository { fun peer(id: PeerId): Flow<Peer>; fun peers(ids: Set<PeerId>): Flow<Map<PeerId, Peer>> }  // ADR-055
+// Planned in it: people() with the People tab, setFavorite and block (M5).
 interface NetworkRepository { fun status(): Flow<NetworkStatus> }  // area counts, Bluetooth state, fast transfer
 interface OutboxRepository { fun items(): Flow<OutboxSummary> }    // "2 waiting · 1 failed", per-row reason, time left
 ```
