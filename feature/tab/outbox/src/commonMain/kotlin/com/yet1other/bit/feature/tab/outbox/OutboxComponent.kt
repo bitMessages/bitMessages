@@ -4,6 +4,8 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.peer.PeerName
+import kotlinx.coroutines.flow.Flow
 
 /**
  * C9 Outbox: the summary ("2 waiting · 1 failed" or "Nothing waiting"), one platform line, and a card per message
@@ -11,13 +13,15 @@ import com.yet1other.bit.domain.chat.MessageKey
  * Cancel / Retry now (Delete / Send again once it failed). The failed count is the Outbox badge in the navigation
  * bar (TabComponent.Model.outboxFailed).
  *
- * The Model carries what the domain can do today: [Model.actions] is false while there is no Cancel or Retry, a card
- * has no [Item.timeLeft] while nothing ends a wait, and [Reason.PeerOutOfRange] has no time while nobody records when
- * the peer left. The time limit, Failed, Cancel, Retry now and Send again come with M4's delivery work.
+ * The Default has private texts and voice messages. [Reason.PeerOutOfRange] has no time, as nobody records when the peer
+ * left. Groups (M6) and photos (M7) come later.
  * [PreviewOutboxComponent] draws the design.
  */
 interface OutboxComponent {
     val model: Value<Model>
+
+    /** What went wrong, once each; nothing is kept for a later collector. */
+    val notices: Flow<Notice>
 
     /** Cancel while it waits, Delete once it failed. */
     fun onCancelClicked(key: MessageKey)
@@ -30,29 +34,33 @@ interface OutboxComponent {
         val items: List<Item>,
         val waiting: Int,
         val failed: Int,
-        /** Cancel / Retry now (Delete / Send again once failed) exist; false hides the cards' buttons. */
-        val actions: Boolean,
     )
 
     data class Item(
         val key: MessageKey,
         val chat: ChatId,
-        val name: String,
+        val recipient: Recipient,
         /** One letter for a person, two for a group. */
         val initials: String,
         val colorIndex: Int?,
-        val group: Boolean,
         val preview: Preview,
         val reason: Reason,
         /** Group delivery 0..1 for the progress bar; null for no bar. */
         val progress: Float?,
-        /** Null while nothing ends a wait (no time limit yet): the card has no time line. */
-        val timeLeft: TimeLeft?,
+        val timeLeft: TimeLeft,
         val failed: Boolean,
     )
 
+    sealed interface Recipient {
+        data class Person(val name: PeerName) : Recipient
+        data class Group(val title: String) : Recipient
+    }
+
     sealed interface Preview {
         data class Text(val text: String) : Preview
+
+        /** "Voice message, 0:12". */
+        data class Voice(val length: String) : Preview
 
         /** "Photo · 800 KB". */
         data class Photo(val bytes: Long) : Preview
@@ -107,6 +115,14 @@ interface OutboxComponent {
 
         /** "Delivered to 3 of 7. The Outbox time limit ended". */
         data class PartlyDelivered(val delivered: Int, val members: Int) : TimeLeft
+    }
+
+    enum class Notice {
+        /** Cancel or Delete did not work: the message is still here. */
+        NotDeleted,
+
+        /** Retry now or Send again did not work. */
+        NotSentAgain,
     }
 
     fun interface Factory {

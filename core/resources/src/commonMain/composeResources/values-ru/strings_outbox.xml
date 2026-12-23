@@ -79,6 +79,6 @@
 
     <string name="outbox_card_label">Сообщение для %1$s: %2$s. %3$s. %4$s</string>
     <string name="outbox_card_group_label">Сообщение группе %1$s: %2$s. %3$s. %4$s</string>
-    <string name="outbox_card_label_no_time">Сообщение для %1$s: %2$s. %3$s</string>
-    <string name="outbox_card_group_label_no_time">Сообщение группе %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Сообщение не удалено. Попробуйте ещё раз.</string>
+    <string name="outbox_send_again_failed">Сообщение не отправлено снова. Попробуйте ещё раз.</string>
 </resources>

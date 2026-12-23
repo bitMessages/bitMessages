@@ -1,22 +1,31 @@
 package com.yet1other.bit.feature.tab.outbox.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.ChatSummary
-import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.outbox.OutboxItem
+import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.PeerId
+import kotlin.time.Instant
 
-/**
- * Own messages the recipient has not confirmed yet (Queued, Sending or Sent, architecture §4.3), read from the chats until
- * the domain has `OutboxRepository.items` (02-interfaces): the private chats for name and reach, and each chat's
- * messages for the ones that wait.
- */
-internal interface OutboxStore : Store<Nothing, OutboxStore.State, Nothing> {
+/** Own messages the recipient has not confirmed yet, and the names of the people they go to. */
+internal interface OutboxStore : Store<OutboxStore.Intent, OutboxStore.State, OutboxStore.Label> {
+
+    sealed interface Intent {
+        /** Cancel while it waits, Delete once it failed: removed here and, when it is there, from the peer's phone. */
+        data class Cancel(val key: MessageKey) : Intent
+
+        /** Retry now while it waits, Send again once it failed. */
+        data class SendAgain(val key: MessageKey) : Intent
+
+        /** The tab is on screen again: the time left may have changed meanwhile. */
+        data object CheckTime : Intent
+    }
 
     data class State(
-        val chats: List<ChatSummary> = emptyList(),
-        /** Per chat, its messages that wait, in the chat's display order. */
-        val waiting: Map<ChatId, List<ChatMessage>> = emptyMap(),
+        val items: List<OutboxItem> = emptyList(),
+        val peers: Map<PeerId, Peer> = emptyMap(),
+        /** When the time left was last looked at. */
+        val now: Instant,
     )
 
     sealed interface Action {
@@ -24,15 +33,14 @@ internal interface OutboxStore : Store<Nothing, OutboxStore.State, Nothing> {
     }
 
     sealed interface Msg {
-        data class ChatsLoaded(val chats: List<ChatSummary>) : Msg
-        data class WaitingLoaded(val waiting: Map<ChatId, List<ChatMessage>>) : Msg
+        data class ItemsLoaded(val items: List<OutboxItem>, val now: Instant) : Msg
+        data class PeersLoaded(val peers: Map<PeerId, Peer>) : Msg
+        data class TimeChanged(val now: Instant) : Msg
+    }
+
+    sealed interface Label {
+        /** Still in the Outbox, as it was. */
+        data object NotCancelled : Label
+        data object NotSentAgain : Label
     }
 }
-
-/**
- * Yours and not confirmed by the recipient. Only Delivered or Read ends the wait: a hop ack (Sent) never finishes an
- * Outbox entry (ADR-028), and Sent goes back to Queued after 30 s without a delivery ack (§4.3). Keeping Sending and
- * Sent means a card does not leave and come back on every try.
- */
-internal fun ChatMessage.waitsInOutbox(): Boolean =
-    mine && (status == DeliveryStatus.Queued || status == DeliveryStatus.Sending || status == DeliveryStatus.Sent)

@@ -73,7 +73,6 @@
     <!-- The card as one stop: 1 name, 2 text, 3 reason, 4 time left. -->
     <string name="outbox_card_label">Message to %1$s: %2$s. %3$s. %4$s</string>
     <string name="outbox_card_group_label">Group message to %1$s: %2$s. %3$s. %4$s</string>
-    <!-- The same without the time left, while nothing ends a wait. -->
-    <string name="outbox_card_label_no_time">Message to %1$s: %2$s. %3$s</string>
-    <string name="outbox_card_group_label_no_time">Group message to %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">The message was not deleted. Try again.</string>
+    <string name="outbox_send_again_failed">The message was not sent again. Try again.</string>
 </resources>
