@@ -16,7 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent
@@ -30,7 +30,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The card of an empty chat, and the wave in it (R5c). */
+/**
+ * The card of an empty chat, and the wave in it (R5c).
+ *
+ * With the v2 test API: the first one runs a coroutine at once on the thread that resumes it, so work that comes back from
+ * another dispatcher (the wave's animation is loaded off the main thread) could lay out or draw on that thread and fail.
+ */
 @OptIn(ExperimentalTestApi::class)
 class ChatEmptyTest {
 
