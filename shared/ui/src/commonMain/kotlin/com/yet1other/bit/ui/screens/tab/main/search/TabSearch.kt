@@ -55,6 +55,8 @@ import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.chat_body_needs_update
+import com.yet1other.bit.resources.home_preview_voice
 import com.yet1other.bit.resources.ic_arrow_back
 import com.yet1other.bit.resources.ic_close
 import com.yet1other.bit.resources.ic_history
@@ -278,7 +280,12 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
             )
             hit.line?.let { line ->
                 Text(
-                    text = line.marked(hit.lineMatch, mark),
+                    // The same words as on the Chats row.
+                    text = when {
+                        hit.needsUpdate -> AnnotatedString(stringResource(Res.string.chat_body_needs_update))
+                        else -> hit.voice?.let { AnnotatedString(stringResource(Res.string.home_preview_voice, it)) }
+                            ?: line.marked(hit.lineMatch, mark)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,

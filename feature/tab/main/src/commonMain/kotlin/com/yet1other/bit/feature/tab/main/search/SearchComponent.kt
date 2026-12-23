@@ -85,12 +85,16 @@ interface SearchComponent {
         val nearby: Boolean,
         /** Characters of [name] that matched, for the tertiary-container mark. */
         val nameMatch: IntRange?,
-        /** The last message, the line under the name (Chats only). */
+        /** The last message, the line under the name (Chats only). Empty for a voice note and for [needsUpdate]. */
         val line: String?,
         /** Characters of [line] that matched, when the name did not. */
         val lineMatch: IntRange?,
         /** Saved messages (C16, [ChatKind.Saved]): no peer, so [name] is empty and the UI shows its own name and icon. */
         val kind: ChatKind,
+        /** "0:12": the last message is a voice note of this length (Chats only). */
+        val voice: String? = null,
+        /** The last message is content this build cannot open (Chats only). */
+        val needsUpdate: Boolean = false,
     )
 
     sealed interface Output {

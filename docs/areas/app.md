@@ -82,6 +82,7 @@
 - 2026-12-23: RootStore holds what the root's navigation follows (identity, wipe, theme, appearance) and checks a linked chat. The stack, C11's slot and the chat that waits for the identity (Config.Waiting, saved with the stack) stay in DefaultRootComponent.
 - 2026-12-22 (ADR-058): Notifications about messages are decided in one place, MessageNotifier (shared:logic), from ChatRepository.chats(). A presenter only draws. Never notify from the mesh or from a component.
 - 2026-12-23 (ADR-039, amendment): The countdown from the bitMessages title runs in core:wipe and the Chats component starts and stops it. It stops at onPause and onStop inside the lifecycle call, not in a collector: a collector runs later, and the last second could end first. The notification shade on Android is no pause, only the window's focus goes, so ChatsContent tells the component about that. Whatever covers the list (search, a chat, a sheet, another tab) stops it too, because Cancel is on the list.
+- 2026-12-23 (ADR-052 amendment 1): A message without a text (a voice note, content of a later build) has `text = ""`, not null, in the last message and in a quote. Every place that draws a message's text must ask for `voice` and `needsUpdate` first; the search rows and the quotes had an empty line.
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.

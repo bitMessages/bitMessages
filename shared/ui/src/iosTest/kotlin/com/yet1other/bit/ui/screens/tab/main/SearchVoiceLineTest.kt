@@ -1,0 +1,42 @@
+package com.yet1other.bit.ui.screens.tab.main
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.runComposeUiTest
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.feature.tab.main.search.PreviewSearchComponent
+import com.yet1other.bit.feature.tab.main.search.SearchComponent
+import com.yet1other.bit.resources.AppTheme
+import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.chat_body_needs_update
+import com.yet1other.bit.resources.home_preview_voice
+import com.yet1other.bit.ui.screens.tab.main.search.SearchList
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
+import kotlin.test.Test
+
+/** A last message without a text has the words of the Chats row in search too. */
+@OptIn(ExperimentalTestApi::class)
+class SearchVoiceLineTest {
+
+    @Test
+    fun aVoiceNoteAndContentOfALaterBuildAreNamed() = runComposeUiTest {
+        val hits = listOf(
+            hit(1, ChatKind.Saved).copy(voice = "0:04"),
+            hit(2, ChatKind.Private("0D44")).copy(voice = "0:13"),
+            hit(3, ChatKind.Private("91C0")).copy(needsUpdate = true),
+        )
+        val search = PreviewSearchComponent(PreviewSearchComponent.empty().copy(everyone = hits))
+        setContent { AppTheme(darkTheme = false) { SearchList(search, PaddingValues()) } }
+
+        onNodeWithText(runBlocking { getString(Res.string.home_preview_voice, "0:04") }, useUnmergedTree = true).assertExists()
+        onNodeWithText(runBlocking { getString(Res.string.home_preview_voice, "0:13") }, useUnmergedTree = true).assertExists()
+        onNodeWithText(runBlocking { getString(Res.string.chat_body_needs_update) }, useUnmergedTree = true).assertExists()
+    }
+
+    private fun hit(id: Long, kind: ChatKind) = SearchComponent.ChatHit(
+        ChatId(id), "Levan", "L", colorIndex = 1, nearby = false, nameMatch = null, line = "", lineMatch = null, kind = kind,
+    )
+}

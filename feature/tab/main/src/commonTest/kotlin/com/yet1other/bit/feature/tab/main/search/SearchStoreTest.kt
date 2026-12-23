@@ -20,6 +20,8 @@ import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.main.search.mapper.toModel
 import com.yet1other.bit.feature.tab.main.search.store.SearchStore
 import com.yet1other.bit.feature.tab.main.search.store.SearchStoreFactory
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -298,6 +300,26 @@ class SearchStoreTest {
     }
 
     @Test
+    fun aVoiceNoteAsTheLastMessageShowsItsLengthAndNotAnEmptyLine() {
+        chats.value = listOf(
+            chat(1, "Levan · 0D44", nearby = true, text = "").voice(12_300.milliseconds),
+            chat(2, "Nika · 91C0", nearby = false, text = "").let { it.copy(lastMessage = it.lastMessage?.copy(needsUpdate = true)) },
+        )
+        savedNote.value = savedNote.value.copy(lastText = "", lastVoice = 4_000.milliseconds)
+        val search = openWithSavedMessages()
+
+        val everyone = search.state.toModel(SearchComponent.Origin.Chats).everyone
+        assertEquals(listOf<String?>("0:04", "0:13", null), everyone.map { it.voice })
+        assertEquals(listOf(false, false, true), everyone.map { it.needsUpdate })
+        assertEquals(listOf<String?>(null, null), search.state.toModel(SearchComponent.Origin.People).everyone.map { it.voice })
+
+        search.search("Levan")
+        assertEquals("0:13", search.state.toModel(SearchComponent.Origin.Chats).results?.chats?.single()?.voice)
+        val person = search.state.toModel(SearchComponent.Origin.People).results?.people?.single()
+        assertEquals<List<Any?>>(listOf(null, null), listOf(person?.line, person?.voice), "People has no message lines")
+    }
+
+    @Test
     fun aNoteThatDoesNotMatchLeavesSavedMessagesOut() {
         val chatsSearch = openWithSavedMessages()
 
@@ -335,6 +357,8 @@ class SearchStoreTest {
         dispatcher.scheduler.advanceTimeBy(SearchStore.DEBOUNCE_MILLIS + 1)
         dispatcher.scheduler.runCurrent()
     }
+
+    private fun ChatSummary.voice(length: Duration) = copy(lastMessage = lastMessage?.copy(voice = length))
 
     private fun chat(id: Long, name: String, nearby: Boolean, text: String?) = ChatSummary(
         id = ChatId(id),
