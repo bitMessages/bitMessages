@@ -19,6 +19,13 @@ interface Messaging {
     suspend fun sendText(chatId: Long, text: String, replyTo: MessageId? = null): SendTextResult
 
     /**
+     * A voice note (draft ADR-040 amendment 1): commits the message, its parts and their Outbox entries in one
+     * transaction, as [sendText] does. The message goes first, then each part as an event of its own, so a lost part
+     * is sent again alone. Only a peer whose handshake announced voice notes is sent them; for any other they wait.
+     */
+    suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId? = null): SendVoiceResult
+
+    /**
      * Replaces this phone's reactions on [target] with [emoji] (empty removes them) and queues the whole set for the
      * chat's peer, in one transaction. A set not yet acked is superseded and never sent. Only a peer whose handshake
      * announced reactions is sent it; for any other it waits.
@@ -59,6 +66,20 @@ sealed interface SendTextResult {
     data class Committed(val id: MessageId) : SendTextResult
     data object NoSuchChat : SendTextResult
     data object Invalid : SendTextResult
+}
+
+/**
+ * A recorded voice note: [frames] are Opus frames of 20 ms (ADR-047 settings), each `len(1) ‖ frame`; [waveform] is
+ * 1..64 bars of 0..255 for the bubble.
+ */
+class VoiceNote(val frames: ByteArray, val durationMs: Long, val waveform: List<Int>)
+
+sealed interface SendVoiceResult {
+    data class Committed(val id: MessageId) : SendVoiceResult
+    data object NoSuchChat : SendVoiceResult
+
+    /** Not whole frames, longer than 60 s or 16 parts, or a waveform out of range. */
+    data object Invalid : SendVoiceResult
 }
 
 sealed interface SetReactionsResult {
