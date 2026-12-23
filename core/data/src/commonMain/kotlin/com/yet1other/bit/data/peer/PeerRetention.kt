@@ -32,8 +32,9 @@ internal class PeerRetention(
 
     /**
      * After the update that brought `chat.touched` nobody goes for 30 days: strangers from before have an old `last_seen`. It counts
-     * the changes of the day between two sweeps, one at most for each, and 31 of them take more than 30 days. So neither a clock
-     * that was wrong during the update nor one that jumps ends the wait early; days on which the app never ran do not count.
+     * the sweeps on a later day than the last one counted, so days on which the app never ran do not count. A clock that went back
+     * counts nothing; when it is more than [STEADY_MS] behind the last day counted, that day was wrong, and the wait starts anew.
+     * Only a clock that jumps ahead again and again, and never back, could end it early.
      */
     private suspend fun waits(nowMs: Long): Boolean {
         val stored = settings.value(WAIT_KEY).first()?.split('@') ?: return false
@@ -41,8 +42,8 @@ internal class PeerRetention(
         if (left <= 0) return false
         val today = nowMs / DAY_MS
         val last = stored.getOrNull(1)?.toLongOrNull()
-        if (today == last) return true
-        val now = if (last == null) left else left - 1
+        if (last != null && today in last - STEADY_MS / DAY_MS..last) return true
+        val now = if (last == null) left else if (today > last) left - 1 else WAIT_DAYS
         settings.put(WAIT_KEY, "$now@$today")
         return now > 0
     }
@@ -62,10 +63,13 @@ internal class PeerRetention(
         const val KEEP_MS = 30 * DAY_MS
         const val STEADY_MS = 2 * DAY_MS
 
+        /** 31 changes of the day take more than 30 days. */
+        private const val WAIT_DAYS = 31
+
         /** When the last sweep was, epoch ms. */
         const val LAST_KEY = "stranger_sweep_last"
 
-        /** "days left" or "days left@day of the last sweep", days since 1970. Written first by that migration. */
+        /** "days left" or "days left@the last day counted", days since 1970. Written first by that migration. */
         const val WAIT_KEY = "stranger_sweep_wait"
     }
 }

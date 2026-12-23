@@ -155,7 +155,7 @@ class PeerRetentionTest {
         assertEquals(emptyList(), daos.left())
     }
 
-    /** The clock said 1970 during the update, or jumps by years later: a day at most is lost, not the wait. */
+    /** The clock said 1970 during the update, or jumps by years later: the wait starts anew. */
     @Test
     fun aWrongClockDoesNotEndTheWait() = runTest {
         val daos = daos()
@@ -167,7 +167,25 @@ class PeerRetentionTest {
         for (at in listOf(400, 5_000, 399)) sweep.sweep(at * day)
         sweep.run(from = 0, to = 26)
         assertEquals(listOf(1L), daos.left())
-        assertEquals("1@426", daos.settings.value(PeerRetention.WAIT_KEY).first())
+        assertEquals("4@426", daos.settings.value(PeerRetention.WAIT_KEY).first())
+    }
+
+    /** Changes of the day alone would be over after 8 days. */
+    @Test
+    fun aClockThatGoesBackAndForthDoesNotEndTheWait() = runTest {
+        for (other in listOf(0, 399, 398, 5_000)) {
+            val daos = daos()
+            daos.chats.ensurePrivateChat(1L.toBytes(), nowMs = 30 * day)
+            daos.updated()
+            val sweep = PeerRetention(daos.peers, messaging, daos.settings)
+            repeat(100) {
+                sweep.sweep(400 * day)
+                sweep.sweep(other * day)
+            }
+            assertEquals(listOf(1L), daos.left(), "$other")
+            sweep.run(from = 0, to = 32)
+            assertEquals(emptyList(), daos.left(), "$other: a clock that is right again ends the wait")
+        }
     }
 
     /** A restart in between goes on from what is stored. */
