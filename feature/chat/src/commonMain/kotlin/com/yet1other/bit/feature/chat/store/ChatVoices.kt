@@ -68,12 +68,13 @@ internal class ChatVoices(
     /**
      * A new file in the drafts folder with what can be played of a note, for [player]; null when nothing decodes. The
      * caller deletes it with [deleteFile]; one left by a kill goes with the drafts at the next start. [durationMs]: the
-     * length the note's message gives; content longer than that does not decode.
+     * length the note's message gives; content longer than that does not decode. With [firstMs], only the note's first
+     * [firstMs] go to the file.
      */
-    suspend fun fileOf(content: ByteArray, durationMs: Long): String? {
+    suspend fun fileOf(content: ByteArray, durationMs: Long, firstMs: Long? = null): String? {
         val path = drafts.newPath()
         val written = try {
-            notes.decode(content, path, durationMs)
+            notes.decode(content, path, durationMs, firstMs)
         } catch (e: CancellationException) {
             drafts.delete(path)
             throw e
