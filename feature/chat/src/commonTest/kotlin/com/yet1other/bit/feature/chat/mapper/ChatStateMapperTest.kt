@@ -8,7 +8,9 @@ import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatNote
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessageVoice
 import com.yet1other.bit.domain.chat.QuotedMessage
+import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
@@ -26,6 +28,8 @@ import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.store.ChatStore
+import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -201,6 +205,27 @@ class ChatStateMapperTest {
         assertEquals(Quote(MessageKey("a"), mine = false, body = Body.Text("text a")), items.getValue("b").quote)
         assertNull(items.getValue("c").quote)
         assertFalse(items.getValue("b").joined, "a bubble with a quote starts a new run")
+    }
+
+    /** The quote's own text is empty for both, in a private chat and in Saved messages. */
+    @Test
+    fun aQuoteOfAMessageWithoutATextSaysWhatItIs() {
+        val voice = MessageVoice(12_300.milliseconds, listOf(0, 255), VoiceState.Complete, partsHere = 1, parts = 1)
+        val messages = listOf(
+            message("v").copy(text = "", voice = voice),
+            message("n").copy(text = "", needsUpdate = true),
+            message("b").copy(replyTo = QuotedMessage(MessageKey("v"), text = "", mine = true)),
+            message("c").copy(replyTo = QuotedMessage(MessageKey("n"), text = "", mine = true)),
+        )
+        for (kind in listOf(ChatKind.Private("3F2A"), ChatKind.Saved)) {
+            val state = state(header = ChatHeader(ChatId(1), kind, nearby = false), messages = messages)
+            val quotes = state.toModel(TimeZone.UTC, NOW).items.filterIsInstance<Item.Message>().associate { it.key.value to it.quote?.body }
+
+            assertEquals("0:13", assertIs<Body.Voice>(quotes["b"], "$kind").duration)
+            assertEquals(Body.NeedsUpdate, quotes["c"], "$kind")
+            val draft = state.copy(replyTo = MessageKey("v")).toModel(TimeZone.UTC, NOW).composer.reply
+            assertIs<Body.Voice>(draft?.body, "the reply above the composer, $kind")
+        }
     }
 
     /** The history was cleared, and only your message that was not sent stayed. */
