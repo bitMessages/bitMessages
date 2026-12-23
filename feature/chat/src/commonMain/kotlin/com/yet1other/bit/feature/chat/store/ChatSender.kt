@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
@@ -38,14 +39,15 @@ internal class ChatSender(
     /** The send of [chat] that is not finished yet. */
     fun sending(chat: ChatId): Sending? = sending[chat]
 
-    /** One at a time per chat: the caller asks [sending] first. */
-    fun send(chat: ChatId, text: String, replyTo: MessageKey?): Sending {
+    /** One at a time per chat: the caller asks [sending] first. The text is stored once [after] has ended. */
+    fun send(chat: ChatId, text: String, replyTo: MessageKey?, after: Job): Sending {
         val result = CompletableDeferred<SendResult?>()
         val started = Sending(text, replyTo, result)
         sending[chat] = started
         scope.launch {
             var sent: SendResult? = null
             try {
+                after.join()
                 sent = store(chat, text, replyTo)
                 // What was typed meanwhile is the new draft and stays.
                 if (sent.isStored && drafts[chat] == text) drafts[chat] = ""

@@ -41,6 +41,7 @@
 - 2026-12-23: C11 also hides other apps' windows while it is composed (HideOtherWindows, Android 12+, HIDE_OVERLAY_WINDOWS in the app manifest; without the permission the system throws). Only C11: the rest of the app leaves bubbles and dimmers alone.
 - 2026-12-23: A test with two whole apps is possible in shared/logic (ChatOutOfSightTest): two TestAppGraphs over a SimAir, in real time. Three things are needed: the radio called on one thread, no delay in the air (SimAir orders by whole milliseconds), and OneAtATimeDriver (the in-memory JDBC database fails a second transaction instead of letting it wait).
 - 2026-12-23 (ADR-059 step 1): On iOS everything that reads the keys or the database hangs off AppRoot, and AppRoot is made by UnlockGate (IosApp) once the files can be opened. Hand it what the system gives early with whenOpen. Never probe the database file after it is open: closing any descriptor of it drops SQLite's locks.
+- 2026-12-23 (ADR-055 §7.6): `ChatStoreFactory` marks the chat as opened (`ChatOpener`), as every way into a chat makes its store. A new way to send from the chat must wait for that job (`after`), as text and voice do. The repository leaves Saved messages and Live alone; the store does not know the kind yet.
 
 ## Pitfalls
 - 2026-12-23: A spring overshoots. A value from `animateDpAsState` with a spatial spec that ends in a padding, size or shape needs `coerceAtLeast(0.dp)`, or it throws (the floating bar crashed Chats in a window without a bottom inset).
