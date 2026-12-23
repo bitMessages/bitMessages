@@ -643,6 +643,7 @@ class ChatStoreTest {
         assertEquals(ChatStore.Playback(MessageKey("v"), 0, playing = true), store.state.playback)
         assertTrue(MessageKey("v") in store.state.played)
         assertEquals(1, player.started.size)
+        assertEquals(listOf(4_000L), voiceNotes.decodedFor, "decoded no longer than its message says")
 
         player.position = 1_500
         store.accept(ChatStore.Intent.ToggleVoice(MessageKey("v")))

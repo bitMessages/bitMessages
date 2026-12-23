@@ -13,11 +13,13 @@ internal class TestVoiceNotes(
     var decodes: Boolean = true,
 ) : VoiceNoteFiles {
     val decoded = ArrayList<ByteArray>()
+    val decodedFor = ArrayList<Long>()
 
     override suspend fun encode(draft: String): EncodedVoice? = encoded
 
-    override suspend fun decode(content: ByteArray, target: String): Boolean {
+    override suspend fun decode(content: ByteArray, target: String, durationMs: Long): Boolean {
         decoded += content
+        decodedFor += durationMs
         return decodes
     }
 }

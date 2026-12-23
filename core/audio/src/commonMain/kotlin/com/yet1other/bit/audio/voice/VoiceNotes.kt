@@ -57,9 +57,7 @@ class VoiceNotes(
      * [VoiceFormat.MAX_MS]) has, or decodes to more samples than it lasts: 128 KB of 2 B frames from a peer would
      * otherwise be about 22 minutes of sound in memory.
      */
-    override suspend fun decode(content: ByteArray, target: String): Boolean = decode(content, target, VoiceFormat.MAX_MS)
-
-    suspend fun decode(content: ByteArray, target: String, durationMs: Long): Boolean =
+    override suspend fun decode(content: ByteArray, target: String, durationMs: Long): Boolean =
         withContext(dispatcher) {
             val lasts = durationMs.coerceIn(0, VoiceFormat.MAX_MS)
             val frames = frames(content, maxFrames = framesIn(lasts)) ?: return@withContext false

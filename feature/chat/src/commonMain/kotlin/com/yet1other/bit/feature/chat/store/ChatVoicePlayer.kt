@@ -107,7 +107,7 @@ internal class ChatVoicePlayer(
             refuse(if (voice.partsHere == 0) ChatStore.Label.VoiceNotHereYet else ChatStore.Label.VoiceNotPlayable)
             return false
         }
-        val path = voices.fileOf(bytes)
+        val path = voices.fileOf(bytes, voice.duration.inWholeMilliseconds)
         if (path == null) {
             refuse(ChatStore.Label.VoiceNotPlayable)
             return false
