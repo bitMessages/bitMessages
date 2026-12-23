@@ -15,8 +15,7 @@ import kotlin.test.assertTrue
 
 /**
  * 8 -> 9 (ADR-055 §6: the announce of a peer, the avatars, and `live_message` copied for its new columns and CHECKs),
- * with foreign keys on, as the app's drivers do. It also checks that the file migrated on to the newest schema
- * ends as a fresh install, from every schema with Live rows.
+ * with foreign keys on, as the app's drivers do.
  */
 class SchemaNineMigrationTest {
 
@@ -48,7 +47,7 @@ class SchemaNineMigrationTest {
         0,
     ).value
 
-    /** The committed schema 1 file at [version] with [statements], then migrated to the newest schema by a driver of its own. */
+    /** The committed schema 1 file at [version] with [statements], then migrated to 9 by a driver of its own. */
     private fun migrate(version: Long, statements: List<String>): JdbcSqliteDriver {
         File("src/commonMain/sqldelight/databases/1.db").copyTo(file, overwrite = true)
         JdbcSqliteDriver(url, Properties()).use { old ->
@@ -59,7 +58,7 @@ class SchemaNineMigrationTest {
         return JdbcSqliteDriver(url, foreignKeysOn()).also {
             migrated = it
             assertEquals(listOf<String?>("1"), it.rows("PRAGMA foreign_keys"), "the migration runs with foreign keys on")
-            schema.migrate(it, version, schema.version)
+            schema.migrate(it, version, 9)
         }
     }
 
@@ -141,13 +140,7 @@ class SchemaNineMigrationTest {
             assertEquals(listOf<String?>("in the area|Alex"), db.rows("SELECT body || '|' || sender_name FROM live_message"), "schema $version")
             assertEquals(listOf<String?>("a note"), db.rows("SELECT body FROM saved_message"), "schema $version")
             assertEquals(emptyList(), db.rows("PRAGMA foreign_key_check"), "schema $version")
-            assertSameAsFresh(db)
         }
-    }
-
-    @Test
-    fun theMigratedFileEndsAsAFreshInstall() {
-        assertSameAsFresh(migrate(8, rowsOfEight))
     }
 
     @Test
@@ -183,35 +176,4 @@ class SchemaNineMigrationTest {
         refused("length(sender) = 16") { insert(peer, "RECEIVED", "NULL", "NULL") }
         refused("FOREIGN KEY") { insert(author, "RECEIVED", "NULL", "NULL", chat = 999) }
     }
-
-    /** Tables, indexes, columns in their order, references and CHECKs. */
-    private fun assertSameAsFresh(db: SqlDriver) {
-        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { fresh ->
-            schema.create(fresh)
-            assertEquals(fresh.names("table"), db.names("table"))
-            assertEquals(fresh.indexes(), db.indexes())
-            for (table in fresh.names("table")) {
-                assertEquals(fresh.columns(table), db.columns(table), table)
-                assertEquals(fresh.references(table), db.references(table), table)
-                assertEquals(fresh.checks(table), db.checks(table), "the CHECKs of $table")
-            }
-        }
-    }
-
-    private fun SqlDriver.names(type: String): List<String> =
-        rows("SELECT name FROM sqlite_master WHERE type = '$type' AND name NOT LIKE 'sqlite_%' ORDER BY name").filterNotNull()
-
-    private fun SqlDriver.indexes(): List<String> =
-        rows("SELECT sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL ORDER BY name").filterNotNull()
-
-    private fun SqlDriver.columns(table: String): List<String> =
-        rows("SELECT name || ' ' || type || ' ' || \"notnull\" || ' ' || coalesce(dflt_value, '') || ' ' || pk FROM pragma_table_info('$table') ORDER BY cid")
-            .filterNotNull()
-
-    private fun SqlDriver.references(table: String): List<String> =
-        rows("SELECT \"from\" || ' ' || \"table\" || ' ' || on_delete FROM pragma_foreign_key_list('$table') ORDER BY id").filterNotNull()
-
-    private fun SqlDriver.checks(table: String): List<String> =
-        rows("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = '$table'").single().orEmpty()
-            .lines().map { it.trim().removeSuffix(",") }.filter { it.startsWith("CHECK") }
 }

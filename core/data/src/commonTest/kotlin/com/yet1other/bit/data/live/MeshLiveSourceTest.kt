@@ -3,6 +3,7 @@ package com.yet1other.bit.data.live
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.data.peer.PeerRetention
 import com.yet1other.bit.data.identity.DefaultIdentityRepository
 import com.yet1other.bit.data.settings.FakeSettingsRepository
 import com.yet1other.bit.database.identity.IdentityDao
@@ -65,6 +66,7 @@ class MeshLiveSourceTest {
         live = dao,
         source = source,
         retention = LiveRetention(dao, FakeSettingDao()),
+        strangers = PeerRetention(NoPeers, NoMessaging(), FakeSettingDao()),
         wall = WallClock { 1_000 },
         random = RandomBytes { ByteArray(it) { 42 } },
         dispatchers = dispatchers,

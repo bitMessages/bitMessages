@@ -10,7 +10,16 @@ import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.LiveStatus
 import com.yet1other.bit.database.live.NewLiveEntry
+import com.yet1other.bit.database.People
+import com.yet1other.bit.database.PeersByIds
+import com.yet1other.bit.database.peer.AnnounceWrite
+import com.yet1other.bit.database.peer.AnnouncedPeer
+import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.setting.SettingDao
+import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.Messaging
+import com.yet1other.bit.messaging.VoiceNote
+import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
@@ -29,6 +38,30 @@ internal object NoLiveChat : LiveChat {
     override suspend fun messageDetails(key: MessageKey): MessageDetails? = error("not asked")
     override suspend fun sendText(text: String, replyTo: MessageKey?): SendResult = error("not asked")
     override suspend fun sendAgain(key: MessageKey): SendResult = error("not asked")
+}
+
+/** Nothing of the Live area may reach private messaging: it would be a receipt, a typing sign or an Outbox entry. */
+internal class NoMessaging : Messaging {
+    override val nearby = MutableStateFlow(emptySet<PeerId>())
+    override val typing = MutableStateFlow(emptySet<PeerId>())
+    override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?) = error("sendText")
+    override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?) = error("sendVoice")
+    override suspend fun setReactions(target: MessageId, emoji: List<String>) = error("setReactions")
+    override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean) = error("deleteMessages")
+    override suspend fun markChatRead(chatId: Long) = error("markChatRead")
+    override suspend fun setTyping(chatId: Long, typing: Boolean) = error("setTyping")
+    override suspend fun chatWith(peer: PeerId) = error("chatWith")
+}
+
+/** No stored peers: nothing to sweep. */
+internal object NoPeers : PeerDao {
+    override fun peer(peerId: ByteArray): Flow<PeersByIds?> = error("not asked")
+    override fun peers(peerIds: Collection<ByteArray>): Flow<List<PeersByIds>> = error("not asked")
+    override fun ids(): Flow<List<ByteArray>> = error("not asked")
+    override fun people(): Flow<List<People>> = error("not asked")
+    override suspend fun setAnnounced(announced: AnnouncedPeer): AnnounceWrite = error("not asked")
+    override suspend fun setSeen(announced: AnnouncedPeer, seenAtMs: Long): AnnounceWrite = error("not asked")
+    override suspend fun deleteUntouched(seenBeforeMs: Long, stays: (PeersByIds) -> Boolean) = 0
 }
 
 /** For a test that never asks who this phone is. */

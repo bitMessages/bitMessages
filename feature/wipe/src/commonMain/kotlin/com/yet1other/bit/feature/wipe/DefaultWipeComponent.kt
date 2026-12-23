@@ -73,7 +73,12 @@ internal class DefaultWipeComponent(
 
     override fun onCloseClicked() {
         if (mutableModel.value.state == WipeComponent.State.Erasing || unfinished) return
-        if (service.state.value is WipeState.Holding) service.holdReleased()
+        when (service.state.value) {
+            is WipeState.Holding -> service.holdReleased()
+            // Started on the title under this screen (ADR-039): "Close without erasing" holds for it too.
+            is WipeState.CountingDown -> service.countdownCancelled()
+            else -> Unit
+        }
         onOutput(WipeComponent.Output.Close)
     }
 
@@ -93,6 +98,7 @@ internal class DefaultWipeComponent(
     private fun state(state: WipeState): WipeComponent.State = when (state) {
         WipeState.Idle -> WipeComponent.State.Ready
         is WipeState.Holding -> WipeComponent.State.Holding(state.progress)
+        is WipeState.CountingDown -> WipeComponent.State.CountingDown(state.secondsLeft, WipeService.COUNTDOWN_SECONDS)
         is WipeState.Erasing, WipeState.Done -> WipeComponent.State.Erasing
         is WipeState.Failed -> WipeComponent.State.Failed
     }

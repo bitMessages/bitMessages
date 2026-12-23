@@ -3,7 +3,6 @@
     <string name="saved_title">Избранное</string>
     <string name="saved_only_here">Только на этом телефоне</string>
     <string name="saved_header_a11y">Избранное. Только на этом телефоне</string>
-    <string name="saved_section">На этом телефоне</string>
     <string name="saved_system_line">Только на этом телефоне. Отсюда ничего не отправляется.</string>
     <string name="saved_empty_body">Пересылайте сюда сообщения или пишите заметки для себя. Они хранятся только на этом телефоне и никуда не отправляются.</string>
     <string name="saved_composer_hint">Заметка для себя</string>

@@ -340,6 +340,10 @@ class PreviewChatComponent(
         if (voice == Voice.Available && !blocked) openRecorder(VoiceRecorderComponent.Phase.Holding)
     }
 
+    override fun onMicClicked() {
+        if (voice == Voice.Available && !blocked) openRecorder(VoiceRecorderComponent.Phase.Locked)
+    }
+
     override fun onReplyCancelled() {
         reply = null
         render()

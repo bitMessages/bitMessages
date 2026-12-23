@@ -120,7 +120,7 @@ private fun DesignSystemSample() {
                         icon = painterResource(Res.drawable.ic_bluetooth),
                         contentDescription = "12 in this area. Bluetooth mesh on.",
                         onClick = {},
-                        count = "12",
+                        text = "12",
                         iconTint = MaterialTheme.colorScheme.primary,
                     )
                 },

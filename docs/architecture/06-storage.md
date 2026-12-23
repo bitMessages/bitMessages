@@ -66,7 +66,7 @@ order; message ids are random). A late message is inserted in place; nothing wai
 | `group_cache` | 72 h, text only | — |
 | Previous epoch key | 72 h after the new epoch | — |
 | Partial transfers | deleted 24 h after Failed / Cancelled | — |
-| Peers never favorite/verified, no chat | deleted 30 days after last_seen | — |
+| Peers whose private chat the user never touched, with that chat; never a verified, favorite or blocked one (ADR-055 §7.6) | deleted 30 days after last_seen | — |
 
 One sweep job runs at start and every 6 h while running; each rule is one `DELETE … WHERE` transaction.
 

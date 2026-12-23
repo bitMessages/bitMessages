@@ -8,6 +8,6 @@ import com.yet1other.bit.resources.AppTokens
 internal val isLargeText: Boolean
     @Composable get() = LocalDensity.current.fontScale >= AppTokens.FontScale.large
 
-/** The largest sizes (iOS AX5 territory): drop secondary text such as the network chip's count. */
+/** The largest sizes (iOS AX5 territory): drop secondary text such as the status line under a chat's title. */
 internal val isHugeText: Boolean
     @Composable get() = LocalDensity.current.fontScale >= AppTokens.FontScale.huge

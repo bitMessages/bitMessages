@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
@@ -55,6 +56,7 @@ import com.yet1other.bit.resources.chat_body_needs_update
 import com.yet1other.bit.resources.home_row_group
 import com.yet1other.bit.resources.home_row_hops
 import com.yet1other.bit.resources.home_row_muted
+import com.yet1other.bit.resources.home_row_pinned
 import com.yet1other.bit.resources.home_row_unread
 import com.yet1other.bit.resources.home_status_failed
 import com.yet1other.bit.resources.ic_check
@@ -63,6 +65,7 @@ import com.yet1other.bit.resources.ic_error
 import com.yet1other.bit.resources.ic_group
 import com.yet1other.bit.resources.ic_notifications_off
 import com.yet1other.bit.resources.ic_outbox
+import com.yet1other.bit.resources.ic_push_pin
 import com.yet1other.bit.resources.ic_radar
 import com.yet1other.bit.resources.saved_only_here
 import com.yet1other.bit.resources.saved_title
@@ -107,9 +110,9 @@ internal class SwipeAction(
 
 /**
  * A chat row of Home and of the Archived page (design C2): the 40 dp avatar with the radar badge while the chat is
- * reachable, the name with the group and muted icons and the time, then the own message status, the preview and
- * the unread badge. 72 dp min; at large text sizes the time wraps under a long name and the preview takes two
- * lines.
+ * reachable, the name with the group and muted icons, the pin of a pinned chat before the time, then the own message
+ * status, the preview and the unread badge. 72 dp min; at large text sizes the time wraps under a long name and the
+ * preview takes two lines.
  *
  * The row is one stop for screen readers: its label is the whole row ("Sam K., muted. Nearby. You: text,
  * delivered. 14:20. 2 unread"); [customActions] carry Pin, Archive, Mute and Delete. [swipeRight] and [swipeLeft]
@@ -302,6 +305,7 @@ private fun NameLine(row: ChatsComponent.Row) {
         if (row.muted) RowIcon(Res.drawable.ic_notifications_off)
     }
     val time: @Composable () -> Unit = {
+        if (row.pinned) RowIcon(Res.drawable.ic_push_pin, size = AppTokens.Size.iconSmall)
         Text(
             text = row.time.text(),
             style = if (unread) type.labelMediumEmphasized else type.labelMedium,
@@ -325,7 +329,11 @@ private fun NameLine(row: ChatsComponent.Row) {
                 name(Modifier.weight(1f, fill = false))
                 icons()
             }
-            Box(Modifier.padding(start = AppTokens.Spacing.space100)) { time() }
+            Row(
+                modifier = Modifier.padding(start = AppTokens.Spacing.space100),
+                horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space50),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { time() }
         }
     }
 }
@@ -380,12 +388,16 @@ internal fun UnreadBadge(count: Int, muted: Boolean) {
 }
 
 @Composable
-private fun RowIcon(icon: DrawableResource, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+private fun RowIcon(
+    icon: DrawableResource,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    size: Dp = AppTokens.Size.iconMedium,
+) {
     Icon(
         painter = painterResource(icon),
         contentDescription = null,
         tint = tint,
-        modifier = Modifier.size(AppTokens.Size.iconMedium),
+        modifier = Modifier.size(size),
     )
 }
 
@@ -452,12 +464,13 @@ private fun ChatsComponent.Reach.isOnMesh(): Boolean =
 internal fun ChatsComponent.Row.displayName(): String =
     if (kind == ChatKind.Saved) stringResource(Res.string.saved_title) else name
 
-/** "Sam K., group, muted. Nearby. You: text, delivered. 14:20. 2 unread". */
+/** "Sam K., group, pinned, muted. Nearby. You: text, delivered. 14:20. 2 unread". */
 @Composable
 private fun chatRowLabel(row: ChatsComponent.Row, showUnread: Boolean): String {
     val name = buildList {
         add(row.displayName())
         if (row.kind == ChatKind.Group) add(stringResource(Res.string.home_row_group))
+        if (row.pinned) add(stringResource(Res.string.home_row_pinned))
         if (row.muted) add(stringResource(Res.string.home_row_muted))
     }.joinToString(", ")
     val preview = row.preview
