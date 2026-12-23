@@ -57,6 +57,13 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-23: A failed message goes again only while `canSendAgain` holds (30 days from its own `sent_at`), decided inside the `sendAgain` transaction; a waiting
   one at any age. `deleted_message` keeps ids for 40 days (`DELETED_KEPT_MS`), longer than the last try can take, because a purged id brings a deleted message back.
   A rule that removes rows of `deleted_message` earlier breaks this. The sweep of unused peers leaves them.
+- 2026-12-23: No scope of the app has an exception handler, so an exception that leaves a `launch` ends the app, and one that leaves a collector or a worker ends
+  it for good. Jobs of the core call the database through `core/database/failure` (`databaseCall`, `databaseCallUntilDone`, `readAgain`, `UntilStored`), which
+  logs the operation and the code only. DAO and repository functions a caller waits for still throw: that is how the caller learns that nothing was stored.
+  For a new write ask: does somebody send it again? If yes, do not ack it. If no (an ack, a read mark, a proven peer), put it in an `UntilStored`.
+- 2026-12-23: `AndroidDatabaseDriverFactory` wraps SQLDelight's driver in `AndroidTransactions`: 2.4.1 keeps a dead transaction on its thread when COMMIT, ROLLBACK
+  or BEGIN throws, and every later one on that thread is then no transaction. The JDBC driver of the host tests has the same fault, the native one has not.
+  Check it again before the wrapper is removed after an update of SQLDelight.
 
 ## Known limitations
 - 2026-12-23: A voice note can, rarely, show Delivered while the recipient does not have it whole. All of this must come together: the recipient's phone broke
@@ -72,3 +79,5 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-22: The newest migration's test compares the end of the chain with a fresh install; move that part along with each new schema
   (now `ChatTouchedMigrationTest`). Hand-made old files (`MessageDaoTest`, `NativeMigrationTest`) need every table a later migration alters.
 - 2026-12-22: SavedToKeep takes its upper bound from `AppDatabase.Schema.version`, so a new schema is accepted by itself. Check that its SQL still fits.
+- 2026-12-23: On SQLITE_FULL SQLite rolls the transaction back by itself, and the driver's own ROLLBACK then fails. On iOS that second error is the one thrown, so
+  the log says SQLITE_ERROR for a full disk inside a transaction. `PRAGMA max_page_count` gives a test the real SQLITE_FULL; run it on the connection that writes.
