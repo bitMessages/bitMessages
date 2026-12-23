@@ -137,6 +137,7 @@ internal fun ChatSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Ro
             sender = null,
             status = it.status?.toStatus(),
             voice = it.voice?.let(::voiceLength),
+            needsUpdate = it.needsUpdate,
         )
     },
     time = (lastMessage?.at ?: lastActivity).toTime(zone, now),

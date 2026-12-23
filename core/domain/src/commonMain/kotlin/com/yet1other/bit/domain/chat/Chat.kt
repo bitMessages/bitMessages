@@ -46,6 +46,11 @@ data class LastMessage(
     val at: Instant,
     /** The length of a voice note ([text] is empty then); null for a text. */
     val voice: Duration? = null,
+    /**
+     * Content this build cannot open ([ChatMessage.needsUpdate]: a kind it does not know, or a voice note in a codec it
+     * cannot play); [text] is empty and [voice] null, and the row reads "Update BitMessage to open this".
+     */
+    val needsUpdate: Boolean = false,
 )
 
 /**

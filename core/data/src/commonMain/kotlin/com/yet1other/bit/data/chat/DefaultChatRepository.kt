@@ -241,12 +241,14 @@ internal fun ChatSummaries.toDomain(nearby: Set<PeerId>, showRead: Boolean = tru
         nearby = peer != null && peer in nearby,
         lastMessage = last_body?.let { body ->
             val mine = last_mine == true
+            val playable = playableVoice(last_media_mime, last_media_codec)
             LastMessage(
                 text = body,
                 mine = mine,
                 status = if (mine) last_status?.toDeliveryStatus(showRead) else null,
                 at = Instant.fromEpochMilliseconds(last_at ?: last_activity),
-                voice = last_voice_ms?.milliseconds,
+                voice = last_voice_ms?.takeIf { playable }?.milliseconds,
+                needsUpdate = last_media_mime != null && (!playable || last_voice_ms == null),
             )
         },
         lastActivity = Instant.fromEpochMilliseconds(last_activity),
@@ -289,9 +291,12 @@ internal fun MessagesOfChat.toDomain(showRead: Boolean = true): ChatMessage {
 private const val PLAYABLE_VOICE_MIME = "audio/opus"
 
 /** A voice note this build can play; any other content in parts (a later kind, a later codec) is null. */
+/** A voice note this build plays: the voice mime in a codec it knows. */
+private fun playableVoice(mime: String?, codec: Long?): Boolean =
+    mime == PLAYABLE_VOICE_MIME && codec?.let { VoiceCodec.of(it.toInt()) } == VoiceCodec.OpusFrames
+
 private fun MessagesOfChat.voice(): MessageVoice? {
-    if (media_mime != PLAYABLE_VOICE_MIME) return null
-    if (media_codec?.let { VoiceCodec.of(it.toInt()) } != VoiceCodec.OpusFrames) return null
+    if (!playableVoice(media_mime, media_codec)) return null
     val duration = media_duration_ms ?: return null
     val parts = media_parts ?: return null
     return MessageVoice(

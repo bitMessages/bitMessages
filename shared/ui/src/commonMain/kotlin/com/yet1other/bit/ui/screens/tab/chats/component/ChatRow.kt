@@ -51,6 +51,7 @@ import com.yet1other.bit.resources.chat_empty
 import com.yet1other.bit.resources.home_preview_reaction
 import com.yet1other.bit.resources.home_preview_sender
 import com.yet1other.bit.resources.home_preview_voice
+import com.yet1other.bit.resources.chat_body_needs_update
 import com.yet1other.bit.resources.home_row_group
 import com.yet1other.bit.resources.home_row_hops
 import com.yet1other.bit.resources.home_row_muted
@@ -416,7 +417,10 @@ private fun previewText(preview: ChatsComponent.Preview?): String = when (previe
     null -> stringResource(Res.string.chat_empty)
     is ChatsComponent.Preview.Message -> {
         val sender = preview.sender
-        val text = preview.voice?.let { stringResource(Res.string.home_preview_voice, it) } ?: preview.text
+        val text = when {
+            preview.needsUpdate -> stringResource(Res.string.chat_body_needs_update)
+            else -> preview.voice?.let { stringResource(Res.string.home_preview_voice, it) } ?: preview.text
+        }
         if (sender != null) stringResource(Res.string.home_preview_sender, sender, text) else text
     }
     is ChatsComponent.Preview.Reaction ->

@@ -19,12 +19,14 @@ import kotlin.time.Duration
  * Notifies about new messages for as long as [this] graph lives (ADR-058): until the process ends or an emergency wipe
  * starts. Main thread, once per graph. [locked]: is the phone locked; false on iOS, where the system hides the text
  * itself. [newMessage] reads the label "New message" in the language of the phone, [voiceMessage] the text of a voice
- * note ("Voice message, 0:12", as the chat list shows it) for its length ("0:12").
+ * note ("Voice message, 0:12", as the chat list shows it) for its length ("0:12"), [needsUpdate] the text of content
+ * this build cannot open ("Update BitMessage to open this", as the chat list and the chat show it).
  */
 fun AppGraph.notifyAboutMessages(
     presenter: MessageNotificationPresenter,
     locked: Flow<Boolean>,
     voiceMessage: suspend (length: String) -> String,
+    needsUpdate: suspend () -> String,
     newMessage: suspend () -> String,
 ) {
     MessageNotifier(
@@ -40,6 +42,7 @@ fun AppGraph.notifyAboutMessages(
         presenter = presenter,
         newMessage = newMessage,
         voiceMessage = voiceMessage,
+        needsUpdate = needsUpdate,
         scope = MainScope(),
     ).start()
 }
@@ -61,6 +64,7 @@ internal class MessageNotifier(
     private val presenter: MessageNotificationPresenter,
     private val newMessage: suspend () -> String,
     private val voiceMessage: suspend (length: String) -> String,
+    private val needsUpdate: suspend () -> String,
     private val scope: CoroutineScope,
 ) {
     data class Inputs(
@@ -94,10 +98,16 @@ internal class MessageNotifier(
         }
     }
 
-    /** The text of each chat whose newest message is a voice note, which has no text of its own. */
+    /**
+     * The text of each chat whose newest message has no text of its own: a voice note, or content this build cannot
+     * open.
+     */
     private suspend fun Inputs.voiceTexts(): Map<ChatId, String> =
         chats.filter { it.unread > 0 }
-            .mapNotNull { chat -> chat.lastMessage?.voice?.let { chat.id to voiceMessage(voiceLength(it)) } }
+            .mapNotNull { chat ->
+                val last = chat.lastMessage ?: return@mapNotNull null
+                if (last.needsUpdate) chat.id to needsUpdate() else last.voice?.let { chat.id to voiceMessage(voiceLength(it)) }
+            }
             .toMap()
 
     private fun update(now: Inputs, label: String, voices: Map<ChatId, String>, shown: Set<ChatId>) {
@@ -125,7 +135,8 @@ internal class MessageNotifier(
         return MessageNotification(
             chat = chat.id,
             name = chat.peerCode,
-            text = (if (last?.voice != null) voice else last?.text)?.takeIf { !locked || textOnLockScreen },
+            text = (if (last?.voice != null || last?.needsUpdate == true) voice else last?.text)
+                ?.takeIf { !locked || textOnLockScreen },
             label = label,
             textOnLockScreen = textOnLockScreen,
             unread = chat.unread,

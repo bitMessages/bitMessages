@@ -196,6 +196,31 @@ class ChatRepositoryRoutingTest {
         assertEquals(false, shown.getValue(KEY_A).needsUpdate, "a text opens")
     }
 
+    @Test
+    fun theChatListRowOfContentThisBuildCannotOpenAsksForAnUpdate() = runTest {
+        val f = fixture()
+        val peer = ByteArray(8) { 1 }
+        suspend fun last() = f.repository.chats().first().single { it.id == f.chatA }.lastMessage!!
+
+        f.daos.messages.insertIncomingMedia(
+            NewIncoming(id(0x50), f.chatA.value, peer, senderSeq = 1, sentAtMs = 20, receivedAtMs = 21, body = "", hops = 0),
+            NewMedia("audio/opus", size = 6, parts = 2, sha256 = ByteArray(32), codec = 2, durationMs = 40, waveform = byteArrayOf(9)),
+        ) { 20 }
+        assertEquals(40.milliseconds to false, last().let { it.voice to it.needsUpdate }, "a voice note it plays")
+
+        f.daos.messages.insertIncomingMedia(
+            NewIncoming(id(0x51), f.chatA.value, peer, senderSeq = 2, sentAtMs = 22, receivedAtMs = 23, body = "", hops = 0),
+            NewMedia("audio/opus", size = 6, parts = 2, sha256 = ByteArray(32), codec = 9, durationMs = 40, waveform = byteArrayOf(9)),
+        ) { 22 }
+        assertEquals(null to true, last().let { it.voice to it.needsUpdate }, "a voice note in a later codec")
+
+        f.daos.messages.insertIncomingMedia(
+            NewIncoming(id(0x52), f.chatA.value, peer, senderSeq = 3, sentAtMs = 24, receivedAtMs = 25, body = "", hops = 0),
+            NewMedia("image/webp", size = 6, parts = 2, sha256 = ByteArray(32)),
+        ) { 24 }
+        assertEquals(null to true, last().let { it.voice to it.needsUpdate }, "a kind it does not know")
+    }
+
     private class FakeSavedChat : SavedChat {
         val deletes = mutableListOf<List<MessageKey>>()
         override suspend fun isSaved(chat: ChatId) = chat == SAVED

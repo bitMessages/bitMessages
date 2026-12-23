@@ -192,6 +192,14 @@ class ChatsStoreTest {
     }
 
     @Test
+    fun contentThisBuildCannotOpenAsksForAnUpdate() {
+        chats.value = listOf(summary(1, "3F2A", "").let { it.copy(lastMessage = it.lastMessage?.copy(needsUpdate = true)) })
+
+        val preview = rows().single().preview as ChatsComponent.Preview.Message
+        assertEquals(true to null, preview.needsUpdate to preview.voice)
+    }
+
+    @Test
     fun aMessageFromThePeerHasNoStatus() {
         chats.value = listOf(summary(1, "3F2A", "yo"))
 

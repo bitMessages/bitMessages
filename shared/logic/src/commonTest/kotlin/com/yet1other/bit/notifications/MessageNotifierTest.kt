@@ -41,6 +41,7 @@ class MessageNotifierTest {
             presenter = presenter,
             newMessage = { label.await() },
             voiceMessage = { length -> "Voice message, $length" },
+            needsUpdate = { "Update BitMessage to open this" },
             scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()),
         ).start()
     }
@@ -52,11 +53,12 @@ class MessageNotifierTest {
         mine: Boolean = false,
         muted: Boolean = false,
         voice: Duration? = null,
+        needsUpdate: Boolean = false,
     ) = ChatSummary(
         id = id,
         peerCode = "3F2A",
         nearby = true,
-        lastMessage = LastMessage(text = text, mine = mine, status = null, at = AT, voice = voice),
+        lastMessage = LastMessage(text = text, mine = mine, status = null, at = AT, voice = voice, needsUpdate = needsUpdate),
         lastActivity = AT,
         muted = muted,
         unread = unread,
@@ -221,6 +223,16 @@ class MessageNotifierTest {
         chats(chat(unread = 2, text = "", voice = 300.milliseconds))
 
         assertEquals(listOf("Voice message, 0:12", "Voice message, 0:01"), presenter.log.map { it.text })
+    }
+
+    @Test
+    fun contentThisBuildCannotOpenAsksForAnUpdateAndIsHiddenWhenLocked() = runTest {
+        start(chat())
+
+        chats(chat(unread = 1, text = "", needsUpdate = true))
+        inputs.update { it.copy(locked = true) }
+
+        assertEquals(listOf("Update BitMessage to open this", null), presenter.log.map { it.text })
     }
 
     @Test
