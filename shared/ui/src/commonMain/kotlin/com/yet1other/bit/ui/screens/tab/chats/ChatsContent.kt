@@ -181,6 +181,7 @@ import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.tab.chats.component.ChatRow
 import com.yet1other.bit.ui.screens.tab.chats.component.SwipeAction
 import com.yet1other.bit.ui.screens.tab.chats.component.UnreadBadge
+import com.yet1other.bit.ui.screens.tab.chats.component.WindowFocusLostEffect
 import com.yet1other.bit.ui.screens.tab.chats.component.WipeSnackbar
 import com.yet1other.bit.ui.screens.tab.chats.component.WipeTitle
 import com.yet1other.bit.ui.screens.tab.chats.component.rowAnimation
@@ -272,6 +273,7 @@ private fun HomeScreen(
     val layoutDirection = LocalLayoutDirection.current
     val snackbarHostState = remember { SnackbarHostState() }
     SnackbarEffect(model.snackbar, snackbarHostState, component)
+    WindowFocusLostEffect(component::onWindowFocusLost)
 
     val selecting = model.selection != null
     val hasFab = model.fab.isNotEmpty() && !selecting && !searching

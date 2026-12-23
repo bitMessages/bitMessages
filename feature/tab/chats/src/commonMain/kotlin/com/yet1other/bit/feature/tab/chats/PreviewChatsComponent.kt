@@ -125,6 +125,11 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
         countdown.value = ChatsComponent.WipeCountdown.Stopped(leftScreen = false)
     }
 
+    override fun onWindowFocusLost() {
+        if (countdown.value !is ChatsComponent.WipeCountdown.Running) return
+        countdown.value = ChatsComponent.WipeCountdown.Stopped(leftScreen = true)
+    }
+
     override fun onWipeNoticeDismissed() {
         countdown.value = ChatsComponent.WipeCountdown.Hidden
     }

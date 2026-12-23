@@ -15,6 +15,7 @@ import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.lifecycle.Lifecycle
 import com.arkivanov.essenty.lifecycle.doOnDestroy
+import com.arkivanov.essenty.lifecycle.doOnPause
 import com.arkivanov.essenty.lifecycle.doOnStop
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.yet1other.bit.common.decompose.asValue
@@ -93,6 +94,9 @@ internal class DefaultChatsComponent(
         // In the call itself, not in a collector: a collector may run only after the app is back (ADR-039). This is
         // the list leaving the screen for any reason: a dark screen, another app, another tab, a chat over the list.
         lifecycle.doOnStop { stopWipe(leftScreen = true) }
+        // Still on screen but maybe covered: Control Center and system dialogs on iOS, a permission dialog on Android.
+        // The shade on Android is no pause: see [onWindowFocusLost].
+        lifecycle.doOnPause { stopWipe(leftScreen = true) }
         lifecycle.doOnDestroy { wipe.countdownCancelled() }
     }
 
@@ -199,15 +203,17 @@ internal class DefaultChatsComponent(
     override fun onSheetDismissed() = sheetNavigation.dismiss()
 
     /**
-     * The title is not there while rows are selected. A press that arrives after the list left the screen starts
-     * nothing: its onStop has already gone by and would not stop it.
+     * The title is not there while rows are selected. A press that arrives after the app lost the front starts
+     * nothing: its onPause has already gone by and would not stop it.
      */
     override fun onTitleLongPressed() {
-        if (selecting() || lifecycle.state < Lifecycle.State.STARTED) return
+        if (selecting() || lifecycle.state < Lifecycle.State.RESUMED) return
         wipe.countdownStarted()
     }
 
     override fun onWipeCancelled() = stopWipe()
+
+    override fun onWindowFocusLost() = stopWipe(leftScreen = true)
 
     override fun onWipeNoticeDismissed() {
         if (mutableWipeCountdown.value is WipeCountdown.Stopped) showWipe(WipeCountdown.Hidden)

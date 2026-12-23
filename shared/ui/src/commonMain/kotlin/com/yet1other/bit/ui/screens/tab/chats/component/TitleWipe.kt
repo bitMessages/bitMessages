@@ -49,6 +49,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -152,11 +153,28 @@ internal fun WipeTitle(
 private const val LONG_PRESS_MILLIS = 500L
 
 /**
+ * Calls [onLost] when the window loses the focus it had, which on Android is all that tells of the notification shade
+ * over the app. A window that has no focus yet, as after a rotation, has lost nothing.
+ */
+@Composable
+internal fun WindowFocusLostEffect(onLost: () -> Unit) {
+    val window = LocalWindowInfo.current
+    val lost by rememberUpdatedState(onLost)
+    LaunchedEffect(window) {
+        var had = false
+        snapshotFlow { window.isWindowFocused }.collect { focused ->
+            if (had && !focused) lost()
+            had = focused
+        }
+    }
+}
+
+/**
  * What the countdown from the title says, over the tab bar: the seconds with Cancel, then "Nothing erased". A swipe on
  * the countdown is a Cancel too. [touchRefused] says instead why the press on the title did nothing.
  *
- * The notices go by themselves, but only while the app is on screen: the one about a countdown that stopped with the
- * screen has to be there when the user comes back.
+ * The notices go by themselves, but only while the app is on screen and has the focus: the one about a countdown that
+ * stopped with the screen, or under the shade, has to be there when the user comes back.
  */
 @Composable
 internal fun WipeSnackbar(
@@ -306,7 +324,7 @@ private fun CountdownCard(countdown: WipeCountdown.Running, onCancel: () -> Unit
 private fun Notice(text: String, onDismissed: () -> Unit) {
     val dismissed by rememberUpdatedState(onDismissed)
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val onScreen = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
+    val onScreen = lifecycle.isAtLeast(Lifecycle.State.RESUMED) && LocalWindowInfo.current.isWindowFocused
     val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(text, onScreen) {
         if (!onScreen) return@LaunchedEffect

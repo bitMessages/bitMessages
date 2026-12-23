@@ -1,10 +1,16 @@
 package com.yet1other.bit.ui.screens.tab.chats
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -44,6 +50,7 @@ class TitleWipeTest {
     private val calls = mutableListOf<String>()
     private var ticks = 0
     private var covered = false
+    private var focused by mutableStateOf(true)
 
     private val preview = PreviewChatsComponent(PreviewChatsComponent.State.Normal)
 
@@ -56,6 +63,11 @@ class TitleWipeTest {
         override fun onWipeCancelled() {
             calls += "cancel"
             preview.onWipeCancelled()
+        }
+
+        override fun onWindowFocusLost() {
+            calls += "focus lost"
+            preview.onWindowFocusLost()
         }
     }
 
@@ -178,6 +190,55 @@ class TitleWipeTest {
         onNodeWithText(words(Res.string.home_wipe_stopped_left)).assertIsDisplayed()
     }
 
+    /** The shade over the app: the notice waits under it for as long as it is there. */
+    @Test
+    fun theCountdownStopsWhenTheWindowLosesFocusAndTheNoticeWaitsForTheUser() = runChats {
+        count(4)
+        focused = false
+        waitForIdle()
+        assertEquals(listOf("focus lost"), calls)
+        cancel.assertDoesNotExist()
+        mainClock.advanceTimeBy(30_000)
+        onNodeWithText(words(Res.string.home_wipe_stopped_left)).assertIsDisplayed()
+
+        focused = true
+        mainClock.advanceTimeBy(5_000)
+        waitForIdle()
+        onNodeWithText(words(Res.string.home_wipe_stopped_left)).assertDoesNotExist()
+    }
+
+    @Test
+    fun focusLostAndBackAtOnceDoesNotGoOnWithTheCountdown() = runChats {
+        count(4)
+        focused = false
+        waitForIdle()
+        focused = true
+        waitForIdle()
+        assertEquals(listOf("focus lost"), calls)
+        cancel.assertDoesNotExist()
+        onNodeWithText(words(Res.string.home_wipe_stopped_left)).assertIsDisplayed()
+    }
+
+    @Test
+    fun focusLostWithNoCountdownSaysNothing() = runChats {
+        focused = false
+        waitForIdle()
+        onNodeWithText(words(Res.string.home_wipe_stopped_left)).assertDoesNotExist()
+    }
+
+    /** After a rotation the new window gets its focus a moment later: the countdown goes on meanwhile. */
+    @Test
+    fun aWindowThatHasNoFocusYetStopsNothing() {
+        focused = false
+        runChats {
+            count(4)
+            focused = true
+            waitForIdle()
+            assertEquals(emptyList(), calls)
+            cancel.assertIsDisplayed()
+        }
+    }
+
     /** The selection's bar stands where the title was, but the way to stop the countdown stays. */
     @Test
     fun aSelectionTakesTheTitleAwayAndLeavesCancel() = runChats {
@@ -196,7 +257,17 @@ class TitleWipeTest {
         }
         setContent {
             AppTheme(darkTheme = false) {
-                CompositionLocalProvider(LocalTouchCover provides { covered }, LocalHapticFeedback provides haptics) {
+                val shown = LocalWindowInfo.current
+                val window = remember(shown) {
+                    object : WindowInfo by shown {
+                        override val isWindowFocused get() = focused
+                    }
+                }
+                CompositionLocalProvider(
+                    LocalTouchCover provides { covered },
+                    LocalHapticFeedback provides haptics,
+                    LocalWindowInfo provides window,
+                ) {
                     ChatsContent(chats)
                 }
             }
