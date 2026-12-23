@@ -878,6 +878,24 @@ class ChatStoreTest {
         assertEquals(2_000, player.from)
     }
 
+    @Test
+    fun aFileDecodedAheadThatMorePartsOvertookGoes() {
+        val key = MessageKey("v")
+        voiceBytes[key] = byteArrayOf(9)
+        player.length = 2_000
+        messages.value = listOf(voiceMessage("v", partsHere = 1, parts = 3))
+        store.accept(ChatStore.Intent.ToggleVoice(key))
+        messages.value = listOf(voiceMessage("v", partsHere = 2, parts = 3))
+        tick()
+
+        messages.value = listOf(voiceMessage("v", partsHere = 3, parts = 3))
+        player.finish()
+        tick()
+
+        assertEquals(listOf("draft-0", "draft-2"), player.started)
+        assertEquals(setOf("draft-0", "draft-1"), voiceDrafts.deleted.toSet(), "the two-part file never played and goes")
+    }
+
     /** One step of the player's clock. */
     private fun tick() {
         main.scheduler.advanceTimeBy(200)

@@ -107,9 +107,11 @@ internal class ChatVoicePlayer(
             }
             // It played to the end of what was here.
             if (more == null) break
-            val ready = next?.takeIf { it.parts == more.partsHere } ?: decode(key, more)
+            // A file decoded ahead with fewer parts than are here now goes.
+            val ahead = next?.takeIf { it.parts == more.partsHere }
+            if (ahead == null) dropNext()
             next = null
-            if (ready == null) return refuse(labelFor(more))
+            val ready = ahead ?: decode(key, more) ?: return refuse(labelFor(more))
             if (!start(ready, playing.ms)) return
         }
         stop()
