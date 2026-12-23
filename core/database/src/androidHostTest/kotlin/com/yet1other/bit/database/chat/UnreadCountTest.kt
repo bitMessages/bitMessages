@@ -110,4 +110,77 @@ class UnreadCountTest {
         messages.applyPeerDelete(PeerDelete(ByteArray(16) { 43 }, peer, listOf(id(2)), receivedAtMs = 100))
         assertEquals(0, chats.unread(chat), "never below zero")
     }
+
+    @Test
+    fun clearingAChatWithUnreadMessagesLeavesNoneAndTheNextOneCounts() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        (1..5).forEach { messages.insertIncoming(incoming(chat, it)) }
+        chats.clearUnread(chat)
+        (6..8).forEach { messages.insertIncoming(incoming(chat, it)) }
+        messages.insertOutgoing(NewOutgoing(id(9), chat, peer, "mine", 30, 999, MessageStatus.SENDING))
+        assertEquals(3, chats.unread(chat))
+
+        messages.deleteOnThisPhone((1..9).map(::id), nowMs = 100)
+
+        assertEquals(0, chats.unread(chat))
+        messages.insertIncoming(incoming(chat, 10))
+        assertEquals(1, chats.unread(chat), "a message after the clear counts")
+    }
+
+    @Test
+    fun clearingAChatWithNothingUnreadLeavesZero() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        (1..4).forEach { messages.insertIncoming(incoming(chat, it)) }
+        chats.clearUnread(chat)
+
+        messages.deleteOnThisPhone((4 downTo 1).map(::id), nowMs = 100)
+
+        assertEquals(0, chats.unread(chat))
+    }
+
+    @Test
+    fun deletingSomeReadAndSomeUnreadAtOnceLowersByTheUnreadOnes() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        val elsewhere = chats.ensurePrivateChat(other, 1)
+        (1..4).forEach { messages.insertIncoming(incoming(chat, it)) }
+        chats.clearUnread(chat)
+        (5..8).forEach { messages.insertIncoming(incoming(chat, it)) }
+        (20..21).forEach { messages.insertIncoming(incoming(elsewhere, it, from = other)) }
+
+        // Read 2 and 3, unread 5 and 8, in either order, and one unread message of another chat.
+        messages.deleteOnThisPhone(listOf(id(8), id(2), id(5), id(3), id(21)), nowMs = 100)
+
+        assertEquals(2, chats.unread(chat), "6 and 7 are still unread")
+        assertEquals(1, chats.unread(elsewhere))
+    }
+
+    @Test
+    fun aPeerDeletingSomeOfItsMessagesAtOnceLowersByTheUnreadOnes() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        (1..2).forEach { messages.insertIncoming(incoming(chat, it)) }
+        chats.clearUnread(chat)
+        (3..5).forEach { messages.insertIncoming(incoming(chat, it)) }
+
+        messages.applyPeerDelete(PeerDelete(ByteArray(16) { 44 }, peer, listOf(id(1), id(4), id(5), id(99)), receivedAtMs = 100))
+
+        assertEquals(1, chats.unread(chat))
+    }
+
+    @Test
+    fun aMessageThatCameAfterTheChatWasShownSurvivesTheClearAndStaysUnread() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        (1..3).forEach { messages.insertIncoming(incoming(chat, it)) }
+        val shown = (1..3).map(::id)
+        messages.insertIncoming(incoming(chat, 4))
+
+        messages.deleteOnThisPhone(shown, nowMs = 100)
+
+        assertEquals(1, chats.unread(chat))
+        assertEquals(listOf("in 4"), messages.messages(chat).first().map { it.body })
+    }
 }

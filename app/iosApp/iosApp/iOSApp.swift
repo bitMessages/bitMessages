@@ -1,5 +1,6 @@
 import SwiftUI
 import SharedUI
+import UserNotifications
 
 @main
 struct iOSApp: App {
@@ -14,7 +15,7 @@ struct iOSApp: App {
 }
 
 /// Owns the Kotlin app (graph and root component) for the process and hands its state to iOS state restoration.
-final class AppDelegate: NSObject, UIApplicationDelegate {
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     let app = IosApp()
 
     /// SwiftUI puts its own object in UIApplication.delegate, so the scene delegate finds the app here.
@@ -25,6 +26,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         AppDelegate.current = self
+        // Before the launch ends, or a tap that started the app is lost.
+        UNUserNotificationCenter.current().delegate = self
         app.start()
         return true
     }
@@ -48,6 +51,30 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, shouldRestoreSecureApplicationState coder: NSCoder) -> Bool {
         app.restoreState(coder: coder)
         return true
+    }
+
+    /// The app is in front, on another screen than this chat (the notifier makes none for the open chat): a banner.
+    /// A passive one only corrects what is shown, so it goes into the list quietly.
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        let quiet = notification.request.content.interruptionLevel == .passive
+        completionHandler(quiet ? [.list] : [.banner, .list, .sound])
+    }
+
+    /// A tap on a message notification, also the one that started the app: opens its chat.
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+           let link = response.notification.request.content.userInfo["link"] as? String {
+            app.openLink(url: link)
+        }
+        completionHandler()
     }
 }
 

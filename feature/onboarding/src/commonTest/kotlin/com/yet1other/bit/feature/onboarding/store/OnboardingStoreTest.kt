@@ -5,6 +5,8 @@ import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.identity.NicknameCheck
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.device.NotificationAccess
+import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
@@ -41,6 +43,19 @@ class OnboardingStoreTest {
         }
     }
 
+    private var notificationAnswer = NotificationPermission.Granted
+    private var notificationRequests = 0
+
+    private val notifications = object : NotificationAccess {
+        override val permission = MutableStateFlow(NotificationPermission.NotAsked)
+        override val controlsLockScreenText = true
+        override suspend fun request(): NotificationPermission {
+            notificationRequests++
+            return notificationAnswer.also { permission.value = it }
+        }
+        override fun openSettings() = Unit
+    }
+
     private val identity = object : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(IdentityState.NeedsOnboarding)
         override suspend fun prepare(): IdentityKeysView {
@@ -52,7 +67,7 @@ class OnboardingStoreTest {
         override suspend fun setAvatar(avatar: Avatar) = true
     }
 
-    private fun store() = OnboardingStoreFactory(DefaultStoreFactory(), identity, bluetooth).create()
+    private fun store() = OnboardingStoreFactory(DefaultStoreFactory(), identity, bluetooth, notifications).create()
 
     @BeforeTest
     fun setUp() {
@@ -146,5 +161,29 @@ class OnboardingStoreTest {
         permission.value = BluetoothPermission.Granted // back from the settings
         assertEquals(Step.Identity, store.state.step)
         assertEquals(0, identity.let { finished.size })
+    }
+
+    @Test
+    fun notificationsAreAskedOnceAfterBluetoothAndARefusalDoesNotBlock() {
+        notificationAnswer = NotificationPermission.Denied
+        val store = store()
+        repeat(3) { store.accept(OnboardingStore.Intent.Primary) }
+        assertEquals(Step.Identity, store.state.step)
+        assertEquals(1, notificationRequests)
+
+        store.accept(OnboardingStore.Intent.Back)
+        store.accept(OnboardingStore.Intent.Primary)
+        assertEquals(Step.Identity, store.state.step)
+        assertEquals(1, notificationRequests)
+    }
+
+    @Test
+    fun notificationsAreNotAskedWhileBluetoothIsRefused() {
+        answer = BluetoothPermission.Denied
+        val store = store()
+        repeat(3) { store.accept(OnboardingStore.Intent.Primary) }
+
+        assertEquals(Step.BluetoothRefused, store.state.step)
+        assertEquals(0, notificationRequests)
     }
 }

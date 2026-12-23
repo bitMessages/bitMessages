@@ -5,11 +5,17 @@ import android.content.ComponentName
 import android.content.Intent
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.device.BluetoothAccess
+import com.yet1other.bit.notifications.notifyAboutMessages
 import com.yet1other.bit.permissions.androidBluetoothAccess
+import com.yet1other.bit.permissions.androidNotificationAccess
+import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.notification_new_message
+import org.jetbrains.compose.resources.getString
 
 /** Owns the app graph for the process; the activity's `LaunchComponent` takes the root factory from it. */
 class BitMessageApplication : Application() {
     val bluetooth: BluetoothAccess by lazy { androidBluetoothAccess(this) }
+    private val messageNotifications by lazy { AndroidMessageNotifications(this) }
 
     /**
      * Decided once per process, before anything touches the database (package A). Unless it is [AppStart.Ready] the
@@ -20,12 +26,21 @@ class BitMessageApplication : Application() {
         startAndroidApp(
             context = this,
             bluetooth = { bluetooth },
+            notifications = { androidNotificationAccess(this) },
             radioState = meshService.radioState,
             stopMeshService = meshService::stopForWipe,
             restartApp = ::restart,
         )
-            // A launch that finished an interrupted wipe stopped the service on the way; the new graph may run it again.
-            .also { if (it is AppStart.Ready) meshService.launchReady() }
+            .also {
+                if (it is AppStart.Ready) {
+                    // A launch that finished an interrupted wipe stopped the service on the way; the new graph may run it again.
+                    meshService.launchReady()
+                    // Here, not in the activity: the system may start the process with none (MeshRestartReceiver).
+                    it.graph.notifyAboutMessages(messageNotifications, locked = phoneLocked()) {
+                        getString(Res.string.notification_new_message)
+                    }
+                }
+            }
     }
 
     val graph: AppGraph by lazy { (start as AppStart.Ready).graph }

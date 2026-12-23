@@ -17,6 +17,8 @@ import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
 import com.yet1other.bit.feature.tab.settings.page.chats.PreviewChatsAndMediaComponent
 import com.yet1other.bit.feature.tab.settings.page.licenses.PreviewLicensesComponent
+import com.yet1other.bit.feature.tab.settings.page.notifications.NotificationsComponent
+import com.yet1other.bit.feature.tab.settings.page.notifications.PreviewNotificationsComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PreviewPrivacyComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 import kotlin.test.Test
@@ -32,6 +34,7 @@ class SettingsPanelComponentTest {
     private var aboutOutput: ((AboutComponent.Output) -> Unit)? = null
     private var licensesBack: (() -> Unit)? = null
     private var privacyOutput: ((PrivacyComponent.Output) -> Unit)? = null
+    private var notificationsOutput: ((NotificationsComponent.Output) -> Unit)? = null
     private var chatsAndMediaOutput: ((ChatsAndMediaComponent.Output) -> Unit)? = null
     private var appearanceOutput: ((AppearanceComponent.Output) -> Unit)? = null
     private var backgroundsOutput: ((ChatBackgroundsComponent.Output) -> Unit)? = null
@@ -41,6 +44,7 @@ class SettingsPanelComponentTest {
         DefaultSettingsPanelComponentFactory(
             settings = { _, onOutput -> settingsOutput = onOutput; PreviewSettingsComponent() },
             privacy = { _, onOutput -> privacyOutput = onOutput; PreviewPrivacyComponent() },
+            notifications = { _, onOutput -> notificationsOutput = onOutput; PreviewNotificationsComponent() },
             chatsAndMedia = { _, onOutput -> chatsAndMediaOutput = onOutput; PreviewChatsAndMediaComponent() },
             appearance = { _, onOutput -> appearanceOutput = onOutput; PreviewAppearanceComponent() },
             about = { _, onOutput -> aboutOutput = onOutput; PreviewAboutComponent() },
@@ -95,6 +99,19 @@ class SettingsPanelComponentTest {
 
         assertNull(panel.panels.value.extra)
         assertIs<SettingsPanelComponent.Details.Privacy>(panel.panels.value.details?.instance)
+    }
+
+    @Test
+    fun notificationsOpenAsTheDetailsAndTheirBackClosesThem() {
+        val panel = panel()
+        settingsOutput!!(SettingsComponent.Output.OpenPage(SettingsComponent.Page.Notifications))
+
+        val details = panel.panels.value.details?.instance
+        assertIs<SettingsPanelComponent.Details.Notifications>(details)
+        assertEquals(SettingsComponent.Page.Notifications, details.page)
+
+        notificationsOutput!!(NotificationsComponent.Output.Back)
+        assertNull(panel.panels.value.details)
     }
 
     @Test

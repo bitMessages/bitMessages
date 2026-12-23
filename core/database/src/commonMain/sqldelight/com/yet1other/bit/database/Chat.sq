@@ -120,16 +120,19 @@ UPDATE chat SET unread = unread + 1 WHERE chat_id = ? AND kind = 'PRIVATE';
 clearUnread:
 UPDATE chat SET unread = 0 WHERE chat_id = ? AND unread <> 0;
 
--- Before a peer message is removed: it was unread when fewer than `unread` peer messages came after it.
-lowerUnreadForRemoved:
-UPDATE chat SET unread = unread - 1
-WHERE kind = 'PRIVATE'
-  AND chat_id = (SELECT chat_id FROM private_message WHERE message_id = :message_id AND sender IS NOT NULL)
-  AND unread > (
-      SELECT count(*) FROM private_message m
-      WHERE m.chat_id = chat.chat_id AND m.sender IS NOT NULL
-        AND m.rowid > (SELECT rowid FROM private_message WHERE message_id = :message_id)
-  );
+-- Before peer messages are removed: the unread ones among them are among the newest `unread` peer messages of their
+-- chat, so a removal reads that many once per chat (not the whole chat once per message) and lowers the count once.
+unreadOfPrivateChat:
+SELECT unread FROM chat WHERE chat_id = ? AND kind = 'PRIVATE';
+
+newestPeerMessages:
+SELECT message_id FROM private_message
+WHERE chat_id = :chat_id AND sender IS NOT NULL
+ORDER BY rowid DESC
+LIMIT :count;
+
+lowerUnreadBy:
+UPDATE chat SET unread = max(unread - :removed, 0) WHERE chat_id = :chat_id AND kind = 'PRIVATE';
 
 -- Sending in an archived chat brings it back, muted or not.
 unarchiveForOwnMessage:

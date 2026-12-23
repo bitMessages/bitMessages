@@ -65,7 +65,8 @@ class DeliveryEngine(
 
     private suspend fun transmit(effect: DeliveryEffect.Transmit) {
         val resend = (state.value.entries[effect.id]?.attempts ?: 0) > 0
-        val inner = encodeMessage(effect.id) ?: encodeEvent(effect)
+        // An event first: a voice note is a message row too, but goes as its stored payload.
+        val inner = encodeEvent(effect) ?: encodeMessage(effect.id)
         if (inner === NOT_NOW) return
         if (inner == null) {
             offer(DeliveryEvent.Transmitted(effect.id, SessionSendResult.NoRoute))
@@ -90,7 +91,7 @@ class DeliveryEngine(
     }
 
     /**
-     * An event entry (a reaction set, a delete, a read mark): its stored payload, sent only to a peer that announced
+     * An event entry (a reaction set, a delete, a read mark, a voice note and its parts): its stored payload, sent only to a peer that announced
      * the feature in its handshake. For any other peer it is parked until the peer's next session.
      */
     private suspend fun encodeEvent(effect: DeliveryEffect.Transmit): ByteArray? {

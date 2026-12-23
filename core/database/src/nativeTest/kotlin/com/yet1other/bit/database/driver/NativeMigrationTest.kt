@@ -22,7 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * 7 -> 9 and 8 -> 9 as the app runs them on Apple: opening the old file migrates it, with foreign keys on. The rows are
+ * 7 and 8 to the newest schema as the app runs them on Apple: opening the old file migrates it, with foreign keys on. The rows are
  * those of SchemaEightMigrationTest and SchemaNineMigrationTest.
  */
 @OptIn(ExperimentalForeignApi::class)

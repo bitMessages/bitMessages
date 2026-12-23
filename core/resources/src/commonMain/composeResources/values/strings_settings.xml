@@ -86,6 +86,8 @@
     <string name="settings_done">Done</string>
 
     <!-- Notifications -->
+    <string name="settings_notif_allow">Allow notifications</string>
+    <string name="settings_notif_allow_summary">They are off in the system. New messages arrive without a notification.</string>
     <string name="settings_notif_messages">Messages</string>
     <string name="settings_notif_messages_summary">Private chats</string>
     <string name="settings_notif_groups">Groups</string>
@@ -103,8 +105,8 @@
     <string name="settings_notif_system_ios">iPhone notification settings</string>
     <string name="settings_notif_system_ios_summary">Sounds, banners and Focus</string>
     <string name="settings_notif_note_muted">Muted chats and the Live area never notify. Open a chat menu to mute it.</string>
-    <string name="settings_notif_note_android">While Bluetooth mesh is on, Android shows a quiet notification: “Bluetooth mesh is on · 12 in this area”. It keeps delivery running.</string>
-    <string name="settings_notif_note_ios">Delivery is slower when the app is not open. iPhone wakes the app only now and then.</string>
+    <string name="settings_notif_note_android">While Bluetooth mesh is on, Android shows a quiet notification: “Bluetooth mesh is on”. It keeps delivery running.</string>
+    <string name="settings_notif_note_ios">Notifications come while the app is running. iPhone stops it some time after you leave it.</string>
 
     <!-- Network -->
     <string name="settings_mesh">Bluetooth mesh</string>

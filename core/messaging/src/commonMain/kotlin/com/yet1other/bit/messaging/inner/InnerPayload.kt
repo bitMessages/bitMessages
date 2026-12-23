@@ -183,6 +183,9 @@ sealed interface InnerPayload {
         const val SHA256_SIZE = 32
         const val AUDIO = "audio/"
 
+        /** The mime of a voice note in Opus frames (codec 2). */
+        const val VOICE_MIME = "audio/opus"
+
         private const val T_ID = 0x81
         private const val T_SEQ = 0x82
         private const val T_SENT_AT = 0x83
