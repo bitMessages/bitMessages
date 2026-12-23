@@ -4,6 +4,7 @@ import com.yet1other.bit.audio.DraftFolder
 import com.yet1other.bit.domain.audio.AudioJoiner
 import com.yet1other.bit.domain.audio.AudioPlayer
 import com.yet1other.bit.domain.audio.AudioRecorder
+import com.yet1other.bit.domain.audio.AudioShutdown
 import com.yet1other.bit.domain.audio.MicrophoneAccess
 import com.yet1other.bit.domain.audio.MicrophonePermission
 import com.yet1other.bit.domain.audio.SpeechCodec
@@ -33,6 +34,9 @@ internal interface HostAudio {
         override fun positionMs() = 0L
         override fun durationMs(path: String): Long? = null
     }
+
+    @Provides
+    fun hostAudioShutdown(): AudioShutdown = AudioShutdown {}
 
     @Provides
     fun hostAudioJoiner(): AudioJoiner = AudioJoiner { _, _ -> false }
