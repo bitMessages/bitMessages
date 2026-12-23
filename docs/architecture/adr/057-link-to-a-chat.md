@@ -36,9 +36,13 @@ components get data, never a URL.
   before as the start link; one that comes after takes the running way.
 - **Back** from the chat lands on the chat list, as from any other way in: the chat is the details of the Chats panels,
   not a screen on top of whatever was shown. If another tab was shown, back from the list returns to it.
-- **The chat has to exist.** The root asks `ChatRepository.chat(id)` first, on a cold start before it makes the tabs; a
-  link to a chat that is gone opens nothing.
+- **The chat has to exist.** `RootStore` asks `ChatRepository.chat(id)` first, on a cold start before the tabs are made; a
+  link to a chat that is gone opens nothing. The store checks, the component navigates. The answer for the first tabs is
+  state, because the stack needs it whenever the identity becomes ready; the answer for a running app is a label.
   Chat ids are never used twice (`AUTOINCREMENT`), so an old link cannot open somebody else's chat.
+- **The waiting chat stays in the configuration, not in the store.** The stack saves it with the screen it belongs to, so
+  it outlives the process as before, and onboarding drops it with that screen. The component gives it to the store when
+  the root is made, new or restored.
 - **Emergency wipe wins.** While C11 is open the chat opens under it and C11 stays. Once a wipe started, links are
   ignored, and the new root after a wipe on iOS starts without one. A launch without a graph ignores links.
 - **Links come from the app itself.** The id is a row number of this phone's database, so a link means nothing on
