@@ -4,6 +4,7 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.tab.people.PreviewPeopleComponent
+import com.yet1other.bit.feature.tab.people.PreviewPeopleComponent.Companion.contains
 
 /** For Compose previews and UI tests. [noPeers]: nobody in the area. Search filters by name. */
 class PreviewNewChatComponent(noPeers: Boolean = false) : NewChatComponent {
@@ -18,7 +19,7 @@ class PreviewNewChatComponent(noPeers: Boolean = false) : NewChatComponent {
         val needle = query.trim()
         mutableModel.value = mutableModel.value.copy(
             query = query,
-            people = all.filter { needle.isEmpty() || it.name.contains(needle, ignoreCase = true) },
+            people = all.filter { needle.isEmpty() || it.name.contains(needle) },
         )
     }
 
