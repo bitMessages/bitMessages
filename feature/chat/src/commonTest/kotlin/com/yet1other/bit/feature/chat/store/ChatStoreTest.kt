@@ -896,6 +896,23 @@ class ChatStoreTest {
         assertEquals(setOf("draft-0", "draft-1"), voiceDrafts.deleted.toSet(), "the two-part file never played and goes")
     }
 
+    @Test
+    fun aDecodeCutShortByAPauseLeavesNoFile() {
+        val key = MessageKey("v")
+        voiceBytes[key] = byteArrayOf(9)
+        player.length = 2_000
+        messages.value = listOf(voiceMessage("v", partsHere = 1, parts = 3))
+        store.accept(ChatStore.Intent.ToggleVoice(key))
+        voiceNotes.decodeGate = CompletableDeferred()
+        messages.value = listOf(voiceMessage("v", partsHere = 2, parts = 3))
+        tick()
+
+        store.accept(ChatStore.Intent.ToggleVoice(key))
+
+        assertEquals(listOf("draft-1"), voiceDrafts.deleted, "the file being written goes with the cancelled decode")
+        assertFalse(store.state.playback!!.playing)
+    }
+
     /** One step of the player's clock. */
     private fun tick() {
         main.scheduler.advanceTimeBy(200)
