@@ -15,6 +15,20 @@ CREATE TABLE saved_message (
 
 CREATE INDEX saved_message_chat_sort ON saved_message(chat_id, sort_key);
 
+-- A voice note in Saved (ADR-052 amendment 1, schema 12): its saved_message row has an empty body. Only on this phone: no
+-- parts, no Outbox. The Opus frames of VoiceCodec are whole in data, at most 93 KiB (60 s at 12 kbit/s with the length bytes is 93 000 B).
+-- An emergency wipe always erases these rows; the copy of Saved texts leaves them out (rules 6 and 7).
+CREATE TABLE saved_voice (
+    message_id BLOB NOT NULL PRIMARY KEY REFERENCES saved_message(message_id) ON DELETE CASCADE,
+    codec INTEGER NOT NULL,
+    duration_ms INTEGER NOT NULL,
+    waveform BLOB NOT NULL,
+    data BLOB NOT NULL,
+    CHECK (duration_ms BETWEEN 1 AND 60000),
+    CHECK (length(waveform) BETWEEN 1 AND 64),
+    CHECK (length(data) BETWEEN 1 AND 95232)
+);
+
 insertSavedChat:
 INSERT INTO chat(kind, peer_id, unread, last_activity)
 SELECT 'SAVED', NULL, 0, ? WHERE NOT EXISTS (SELECT 1 FROM chat WHERE kind = 'SAVED');
