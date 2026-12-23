@@ -156,6 +156,7 @@ class FloatingTabBarTest {
         assertEquals(listOf(2, 1, 3), picks)
     }
 
+    /** Both touches may come before the next frame: the phone queues them while a tab opens for the first time. */
     @Test
     fun aTapWhileThePillSettlesSwitchesToo() = runSkikoComposeUiTest(size = Size(412f, 700f)) {
         show()
@@ -166,6 +167,7 @@ class FloatingTabBarTest {
         frames(120)
 
         assertEquals(listOf(2, 0), picks)
+        assertEquals(0, selected)
     }
 
     @Test

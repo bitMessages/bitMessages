@@ -429,8 +429,10 @@ private fun TabBarRow(
     }
 
     fun pick(index: Int) {
+        // The selection is of the last frame. A pick made since then is not in it yet, and going back from that is a pick.
+        val changed = index != currentSelected || (pickedHere >= 0 && pickedHere != index)
         pickedHere = index
-        if (index != currentSelected) currentOnSelect(index)
+        if (changed) currentOnSelect(index)
     }
 
     val gestures = Modifier.pointerInput(tabs.size, slotPx, rtl) {
@@ -494,10 +496,9 @@ private fun TabBarRow(
                 release = scope.launch {
                     // The new selection leaves the pill alone while the lens is over a tab, so nothing pulls at it twice.
                     pill.release(centerOf(target), pillPx, motion)
-                    if (lensIndex != target) return@launch
-                    lensIndex = -1
+                    if (lensIndex == target) lensIndex = -1
                     // The selection went elsewhere meanwhile.
-                    if (currentSelected != target) pill.moveTo(centerOf(currentSelected), pillPx, motion)
+                    if (lensIndex < 0 && currentSelected != target) pill.moveTo(centerOf(currentSelected), pillPx, motion)
                 }
             }
         }
