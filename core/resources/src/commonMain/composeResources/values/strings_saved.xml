@@ -17,6 +17,6 @@
     <string name="saved_wipe_header">Emergency wipe</string>
     <string name="saved_wipe_erase">Also erase Saved messages</string>
     <string name="saved_wipe_erase_on">Erased with all chats</string>
-    <string name="saved_wipe_erase_off">Usually kept after a wipe. Erasing comes first.</string>
+    <string name="saved_wipe_erase_off">Text notes are usually kept after a wipe. Voice messages are always erased.</string>
     <string name="saved_wipe_note">Chats and your identity are always erased. Forwarded messages in Saved messages can show who you talk to.</string>
 </resources>

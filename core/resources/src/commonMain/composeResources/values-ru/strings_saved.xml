@@ -15,6 +15,6 @@
     <string name="saved_wipe_header">Экстренное удаление</string>
     <string name="saved_wipe_erase">Стирать и Избранное</string>
     <string name="saved_wipe_erase_on">Стирается вместе со всеми чатами</string>
-    <string name="saved_wipe_erase_off">Обычно остаётся после удаления. Сначала выполняется стирание.</string>
+    <string name="saved_wipe_erase_off">Текстовые заметки обычно остаются после удаления. Голосовые сообщения стираются всегда.</string>
     <string name="saved_wipe_note">Чаты и ваша личность стираются всегда. Пересланные в Избранное сообщения могут показать, с кем вы общаетесь.</string>
 </resources>
