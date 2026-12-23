@@ -71,6 +71,7 @@
 - 2026-12-23 (ADR-057): A link the app starts with goes down as an argument of the component factories (startLink, below the root startChat) and makes each level's initial navigation; a link in a running app, or over a restored tree, goes LaunchComponent.openLink -> RootComponent.openLink -> TabComponent.openChat. Never open a chat from an entry point in another way.
 - 2026-12-23: RootStore holds what the root's navigation follows (identity, wipe, theme, appearance) and checks a linked chat. The stack, C11's slot and the chat that waits for the identity (Config.Waiting, saved with the stack) stay in DefaultRootComponent.
 - 2026-12-22 (ADR-058): Notifications about messages are decided in one place, MessageNotifier (shared:logic), from ChatRepository.chats(). A presenter only draws. Never notify from the mesh or from a component.
+- 2026-12-23 (ADR-039, amendment): The countdown from the bitMessages title runs in core:wipe and the Chats component starts and stops it. It stops at onStop inside the lifecycle call, not in a collector: a collector runs later, and the last second could end first. Whatever covers the list (search, a chat, a sheet, another tab) stops it too, because Cancel is on the list.
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.
