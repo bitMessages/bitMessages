@@ -128,6 +128,7 @@ import com.yet1other.bit.ui.screens.chat.component.EmptyWords
 import com.yet1other.bit.ui.screens.chat.component.chatPlace
 import com.yet1other.bit.ui.screens.chat.component.composerWords
 import com.yet1other.bit.ui.screens.chat.component.emptyWords
+import com.yet1other.bit.ui.screens.chat.component.voiceFailedWords
 import com.yet1other.bit.ui.screens.chat.menu.author.AuthorMenu
 import com.yet1other.bit.ui.screens.chat.dialog.clear.ClearHistoryDialog
 import com.yet1other.bit.ui.screens.chat.dialog.delete.DeleteMessagesDialog
@@ -438,7 +439,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                     },
                 )
                 Notice.Copied -> getString(Res.string.chat_copied)
-                Notice.VoiceSendFailed -> getString(Res.string.chat_voice_send_failed)
+                Notice.VoiceSendFailed -> getString(voiceFailedWords(component.model.value.kind))
                 Notice.VoiceNotHereYet -> getString(Res.string.chat_voice_not_here)
                 Notice.VoiceNotPlayable -> getString(Res.string.chat_voice_not_playable)
                 is Notice.VoiceUnavailable -> getString(notice.reason.message)

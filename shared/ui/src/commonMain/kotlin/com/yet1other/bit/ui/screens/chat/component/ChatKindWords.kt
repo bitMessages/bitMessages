@@ -8,6 +8,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Reach
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.peerNameText
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -66,6 +67,12 @@ internal fun emptyWords(model: Model): EmptyWords = when (model.kind) {
         val body = listOfNotNull(stringResource(Res.string.chat_empty_body, name), nearby).joinToString(" ")
         EmptyWords(stringResource(Res.string.chat_empty), body, Res.drawable.ic_lock)
     }
+}
+
+/** A recorded note that the repository did not take. In Saved messages nothing is sent, so there it was not saved. */
+internal fun voiceFailedWords(kind: ChatKind?): StringResource = when (kind) {
+    ChatKind.Saved -> Res.string.saved_voice_failed
+    is ChatKind.Private, ChatKind.Live, ChatKind.Group, null -> Res.string.chat_voice_send_failed
 }
 
 /** The composer's words: whom or what the text is for. */

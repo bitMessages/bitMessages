@@ -21,6 +21,8 @@ import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent.State
 import com.yet1other.bit.resources.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
@@ -79,6 +81,32 @@ class ChatKindsTest {
         described(words(Res.string.chat_composer_label, ""), 0)
         onNodeWithContentDescription(words(Res.string.saved_title), substring = true).performClick()
         assertEquals(emptyList(), outputs, "nobody's profile")
+    }
+
+    /** In Saved messages nothing is sent, so a note that failed was not saved. */
+    @Test
+    fun aFailedVoiceNoteInSavedMessagesWasNotSaved() = runComposeUiTest {
+        showFailedVoice(State.Saved)
+
+        onNodeWithText(words(Res.string.saved_voice_failed)).assertExists()
+        onAllNodesWithText(words(Res.string.chat_voice_send_failed)).assertCountEquals(0)
+    }
+
+    @Test
+    fun aFailedVoiceNoteInAPrivateChatWasNotSent() = runComposeUiTest {
+        showFailedVoice(State.Normal)
+
+        onNodeWithText(words(Res.string.chat_voice_send_failed)).assertExists()
+    }
+
+    private fun ComposeUiTest.showFailedVoice(state: State) {
+        val chat = object : ChatComponent by PreviewChatComponent(state) {
+            override val notices: Flow<ChatComponent.Notice> = flowOf(ChatComponent.Notice.VoiceSendFailed)
+        }
+        // Stopped, so the snackbar does not leave before the check.
+        mainClock.autoAdvance = false
+        setContent { AppTheme(darkTheme = false) { ChatContent(chat) } }
+        repeat(30) { mainClock.advanceTimeByFrame() }
     }
 
     @Test
