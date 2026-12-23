@@ -91,7 +91,7 @@ class PeopleComponentTest {
         val (sam, unnamed) = people.model.value.sections[0].people
         assertEquals(PeerName("sam", "0100"), sam.name)
         assertEquals("S", sam.initial)
-        assertEquals(1, sam.colorIndex)
+        assertEquals(Avatar.Shape(0, 0), sam.avatar)
         assertEquals(Reach.Nearby, sam.reach)
         assertEquals(PeerName(null, "0200"), unnamed.name)
         assertEquals("0", unnamed.initial)

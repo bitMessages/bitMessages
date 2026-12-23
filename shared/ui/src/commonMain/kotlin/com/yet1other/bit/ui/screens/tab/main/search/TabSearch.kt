@@ -36,16 +36,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
@@ -79,11 +78,15 @@ import com.yet1other.bit.resources.tab_search_people
 import com.yet1other.bit.ui.common.AvatarBadge
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.CompactSearchField
+import com.yet1other.bit.ui.common.EmptyPage
 import com.yet1other.bit.ui.common.EmptyState
-import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.PeerAvatar
+import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.SavedAvatar
 import com.yet1other.bit.ui.common.SearchButton
 import com.yet1other.bit.ui.common.SectionHeader
+import com.yet1other.bit.ui.common.markedText
+import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.common.rememberAppMotion
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -124,12 +127,18 @@ internal fun searchPlaceholder(origin: SearchComponent.Origin): String = stringR
  * (up to five, removable), then the whole list ("All chats" or "Everyone"). Typing: the results grouped under
  * Chats or People with the match marked. No results: what was searched and where search looks. The result count
  * is announced politely once typing stops. A back gesture fades the list to 70 %.
+ *
+ * [contentPadding]: the system bars; [above] and [below]: the app's own bars inside them, which the list scrolls under;
+ * [aboveList]: a top row outside this list.
  */
 @Composable
 internal fun SearchList(
     component: SearchComponent,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    above: Dp = 0.dp,
+    below: Dp = 0.dp,
+    aboveList: Dp = 0.dp,
 ) {
     val model by component.model.subscribeAsState()
     val backProgress by component.rememberBackProgress()
@@ -138,9 +147,12 @@ internal fun SearchList(
         LazyColumn(
             state = rememberLazyListState(),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding,
+            contentPadding = PaddingValues(
+                top = contentPadding.calculateTopPadding() + above,
+                bottom = contentPadding.calculateBottomPadding() + below,
+            ),
         ) {
-            searchItems(model, component, origin)
+            searchItems(model, component, origin, above = above + aboveList, below = below)
         }
         ResultCount(model)
     }
@@ -152,6 +164,8 @@ private fun LazyListScope.searchItems(
     model: SearchComponent.Model,
     component: SearchComponent,
     origin: SearchComponent.Origin,
+    above: Dp,
+    below: Dp,
 ) {
     val results = model.results
     when {
@@ -187,7 +201,9 @@ private fun LazyListScope.searchItems(
             }
         }
         results == null -> Unit
-        results.count == 0 -> item(key = "none", contentType = "none") { NoResults(results.query) }
+        results.count == 0 -> item(key = "none", contentType = "none") {
+            EmptyPage(above, below) { NoResults(results.query) }
+        }
         else -> {
             val hits = results.chats + results.people
             item(key = "group-header", contentType = "header") {
@@ -239,11 +255,10 @@ private fun RecentRow(query: String, onClick: () -> Unit, onRemove: () -> Unit) 
     }
 }
 
-/** Avatar, the name with the match marked, the last message under it (Chats). Read as the name, then the line. */
+/** Avatar, the name and the code with the match marked, the last message under it (Chats). Read as the name, then the line. */
 @Composable
 private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val mark = SpanStyle(background = colors.tertiaryContainer, color = colors.onTertiaryContainer)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -256,7 +271,8 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
         if (hit.kind == ChatKind.Saved) {
             SavedAvatar(size = AvatarSize.Medium)
         } else {
-            IdentityAvatar(
+            PeerAvatar(
+                avatar = hit.avatar,
                 initial = hit.initials,
                 colorIndex = hit.colorIndex,
                 size = AvatarSize.Medium,
@@ -268,23 +284,32 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
             )
         }
         Column(Modifier.weight(1f)) {
-            Text(
-                text = if (hit.kind == ChatKind.Saved) {
-                    AnnotatedString(stringResource(Res.string.saved_title))
-                } else {
-                    hit.name.marked(hit.nameMatch, mark)
-                },
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            val name = hit.name
+            if (name == null) {
+                Text(
+                    text = stringResource(Res.string.saved_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                val spoken = if (name.nickname != null) peerNameSpoken(name) else name.code
+                PeerNameLine(
+                    name = name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
+                    codeAlone = true,
+                    nicknameMark = hit.nicknameMatch,
+                    codeMark = hit.codeMatch,
+                )
+            }
             hit.line?.let { line ->
                 Text(
                     // The same words as on the Chats row.
                     text = when {
                         hit.needsUpdate -> AnnotatedString(stringResource(Res.string.chat_body_needs_update))
                         else -> hit.voice?.let { AnnotatedString(stringResource(Res.string.home_preview_voice, it)) }
-                            ?: line.marked(hit.lineMatch, mark)
+                            ?: markedText(line, hit.lineMatch)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
@@ -299,28 +324,15 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
 private val RowHeight = 72.dp
 private val PersonRowHeight = 56.dp
 
-private fun String.marked(range: IntRange?, style: SpanStyle): AnnotatedString = buildAnnotatedString {
-    if (range == null || range.first < 0 || range.last >= length) {
-        append(this@marked)
-        return@buildAnnotatedString
-    }
-    append(substring(0, range.first))
-    withStyle(style) { append(substring(range)) }
-    append(substring(range.last + 1))
-}
-
 /** Says what was searched and where search looks, so nobody takes it for a fault or a lost message. */
 @Composable
 private fun NoResults(query: String) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        EmptyState(
-            title = stringResource(Res.string.search_no_results, query),
-            icon = painterResource(Res.drawable.ic_search),
-            body = stringResource(Res.string.search_no_results_hint),
-            iconShape = null,
-            modifier = Modifier.padding(top = 48.dp),
-        )
-    }
+    EmptyState(
+        title = stringResource(Res.string.search_no_results, query),
+        icon = painterResource(Res.drawable.ic_search),
+        body = stringResource(Res.string.search_no_results_hint),
+        iconShape = null,
+    )
 }
 
 /** Announced politely once typing stops: "5 results", or the no-results line. Not drawn. */

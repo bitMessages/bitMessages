@@ -5,6 +5,7 @@ import com.yet1other.bit.domain.outbox.OutboxContent
 import com.yet1other.bit.domain.outbox.OutboxItem
 import com.yet1other.bit.domain.outbox.OutboxTimeLimit
 import com.yet1other.bit.domain.outbox.canSendAgain
+import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Preview
@@ -17,18 +18,19 @@ import kotlin.time.Instant
 
 /** In the repository's order, oldest first. Nobody records when a peer left, so "out of range" has no time. */
 internal fun OutboxStore.State.toModel(): OutboxComponent.Model {
-    val cards = items.map { it.toCard(peers[it.peer]?.name ?: PeerName(nickname = null, code = it.peer.code), now) }
+    val cards = items.map { it.toCard(peers[it.peer], now) }
     val failed = cards.count { it.failed }
     return OutboxComponent.Model(items = cards, waiting = cards.size - failed, failed = failed)
 }
 
-private fun OutboxItem.toCard(name: PeerName, now: Instant): OutboxComponent.Item {
+private fun OutboxItem.toCard(recipient: Peer?, now: Instant): OutboxComponent.Item {
+    val name = recipient?.name ?: PeerName(nickname = null, code = peer.code)
     val failed = status == DeliveryStatus.Failed
     return OutboxComponent.Item(
         key = key,
         chat = chat,
         recipient = Recipient.Person(name),
-        initials = initialOf(name),
+        initials = name.initial,
         colorIndex = peer.colorIndex,
         preview = when (val content = content) {
             is OutboxContent.Text -> Preview.Text(content.text)
@@ -42,6 +44,7 @@ private fun OutboxItem.toCard(name: PeerName, now: Instant): OutboxComponent.Ite
             else -> TimeLeft.TooOldToSendAgain
         },
         failed = failed,
+        avatar = recipient?.avatar,
     )
 }
 
@@ -67,12 +70,4 @@ private const val HourMs = 3_600_000L
 private fun voiceLength(length: Duration): String {
     val seconds = (length.inWholeMilliseconds + 999) / 1000
     return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
-}
-
-/** The avatar letter: the first character of the nickname, else of the code. A surrogate pair stays whole. */
-private fun initialOf(name: PeerName): String {
-    val text = name.nickname?.trim()?.takeIf { it.isNotEmpty() } ?: name.code
-    if (text.length > 1 && text[0].isHighSurrogate() && text[1].isLowSurrogate()) return text.take(2)
-    // Only a letter with a one-character upper case is raised ("ß" stays).
-    return text.take(1).let { first -> first.uppercase().takeIf { it.length == 1 } ?: first }
 }

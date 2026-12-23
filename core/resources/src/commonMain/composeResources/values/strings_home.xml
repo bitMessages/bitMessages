@@ -150,6 +150,7 @@
 
     <string name="home_archive_back">Back to chats</string>
     <string name="home_archive_note">A chat comes back to Chats when a new message arrives. Muted chats stay here.</string>
+    <string name="home_archive_empty">No archived chats</string>
 
     <!-- Row and "seen" times: the weekday this week, else the date ("Mar 3"). Monday first. -->
     <string-array name="home_weekdays">

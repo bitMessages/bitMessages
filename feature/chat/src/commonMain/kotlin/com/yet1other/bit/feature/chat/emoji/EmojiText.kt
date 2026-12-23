@@ -67,15 +67,6 @@ internal object EmojiText {
         return text.substring(0, chars)
     }
 
-    /** The whole emoji [text] starts with; empty when it starts with none. */
-    fun leading(text: String): String {
-        if (text.isEmpty()) return ""
-        val points = codePoints(text)
-        var chars = 0
-        for (k in 0 until emojiEnd(points, 0)) chars += charCount(points[k])
-        return text.substring(0, chars)
-    }
-
     /**
      * A text field's [text] with its [cursor]: both ends are the same offset, or the range is a selection; null is the
      * end. Offsets past the text (it was cleared meanwhile) count as its end.

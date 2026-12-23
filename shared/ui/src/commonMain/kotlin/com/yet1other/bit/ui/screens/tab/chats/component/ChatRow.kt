@@ -79,9 +79,11 @@ import com.yet1other.bit.resources.status_sent
 import com.yet1other.bit.resources.you_prefix
 import com.yet1other.bit.ui.common.AvatarBadge
 import com.yet1other.bit.ui.common.AvatarSize
-import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.PeerAvatar
+import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.SavedAvatar
 import com.yet1other.bit.ui.common.isLargeText
+import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.tab.main.dateText
 import com.yet1other.bit.ui.screens.tab.main.weekdayText
@@ -263,7 +265,8 @@ private fun ChatRowBody(
             SavedAvatar(size = AvatarSize.Medium)
         } else {
             val radar = painterResource(Res.drawable.ic_radar)
-            IdentityAvatar(
+            PeerAvatar(
+                avatar = row.avatar,
                 initial = row.initials,
                 colorIndex = row.colorIndex,
                 size = AvatarSize.Medium,
@@ -285,20 +288,28 @@ private fun ChatRowBody(
     }
 }
 
+/** Internal for its test: the row reads as one label, so its texts are not in the semantics. */
 @Composable
-private fun NameLine(row: ChatsComponent.Row) {
+internal fun NameLine(row: ChatsComponent.Row) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val unread = row.unread > 0
     val name: @Composable (Modifier) -> Unit = { modifier ->
-        Text(
-            text = row.displayName(),
-            style = if (unread) type.titleMediumEmphasized else type.titleMedium,
-            color = colors.onSurface,
-            maxLines = if (isLargeText) 2 else 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = modifier,
-        )
+        val style = if (unread) type.titleMediumEmphasized else type.titleMedium
+        val maxLines = if (isLargeText) 2 else 1
+        val peer = row.peer
+        if (peer != null) {
+            PeerNameLine(peer, style, modifier, color = colors.onSurface, maxLines = maxLines, codeAlone = true)
+        } else {
+            Text(
+                text = row.title(),
+                style = style,
+                color = colors.onSurface,
+                maxLines = maxLines,
+                overflow = TextOverflow.Ellipsis,
+                modifier = modifier,
+            )
+        }
     }
     val icons: @Composable () -> Unit = {
         if (row.kind == ChatKind.Group) RowIcon(Res.drawable.ic_group)
@@ -461,14 +472,14 @@ private fun ChatsComponent.Reach.isOnMesh(): Boolean =
 
 /** Saved messages has no peer name: the row shows the localized "Saved messages". */
 @Composable
-internal fun ChatsComponent.Row.displayName(): String =
+private fun ChatsComponent.Row.title(): String =
     if (kind == ChatKind.Saved) stringResource(Res.string.saved_title) else name
 
-/** "Sam K., group, pinned, muted. Nearby. You: text, delivered. 14:20. 2 unread". */
+/** "Sam K., fingerprint starts 7C41, pinned, muted. Nearby. You: text, delivered. 14:20. 2 unread". */
 @Composable
 private fun chatRowLabel(row: ChatsComponent.Row, showUnread: Boolean): String {
     val name = buildList {
-        add(row.displayName())
+        add(row.peer?.takeIf { it.nickname != null }?.let { peerNameSpoken(it) } ?: row.title())
         if (row.kind == ChatKind.Group) add(stringResource(Res.string.home_row_group))
         if (row.pinned) add(stringResource(Res.string.home_row_pinned))
         if (row.muted) add(stringResource(Res.string.home_row_muted))

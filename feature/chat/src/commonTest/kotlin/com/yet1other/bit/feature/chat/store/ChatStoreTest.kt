@@ -220,6 +220,92 @@ class ChatStoreTest {
         assertEquals(listOf("hello"), sent)
     }
 
+    private val wave = "\uD83D\uDC4B"
+
+    @Test
+    fun twoTapsOnTheWaveSendOneMessageAndLeaveTheDraft() {
+        // The draft may even be the same emoji.
+        store.accept(ChatStore.Intent.ChangeText(wave))
+        store.accept(ChatStore.Intent.Greet)
+        store.accept(ChatStore.Intent.Greet)
+        commit.complete(SendResult.Committed)
+        // Stored, and the list does not show it yet.
+        store.accept(ChatStore.Intent.Greet)
+
+        assertEquals(listOf(wave), sent)
+        assertEquals(listOf<MessageKey?>(null), sentReplyTo)
+        assertEquals(wave, store.state.text)
+        assertEquals(wave, drafts[ChatId(1)])
+
+        messages.value = listOf(message("w", wave))
+        assertNull(store.state.toModel(TimeZone.UTC, NOW).greeting)
+        store.accept(ChatStore.Intent.Greet)
+        assertEquals(1, sent.size)
+    }
+
+    @Test
+    fun aWaveGoesOnWhenTheChatClosesAndTheNextVisitLeavesTheDraftToo() {
+        store.accept(ChatStore.Intent.ChangeText(wave))
+        store.accept(ChatStore.Intent.Greet)
+        store.dispose()
+        store = storeFor(ChatId(1))
+        store.accept(ChatStore.Intent.Greet)
+        commit.complete(SendResult.Committed)
+
+        assertEquals(listOf(wave), sent)
+        assertEquals(wave, store.state.text)
+        assertEquals(wave, drafts[ChatId(1)])
+    }
+
+    @Test
+    fun aWaveThatWasNotSentSaysSoAndCanBeTappedAgain() {
+        val labels = labelsOf(store)
+        store.accept(ChatStore.Intent.Greet)
+        commit.complete(SendResult.NoSuchChat)
+
+        assertEquals(listOf<ChatStore.Label>(ChatStore.Label.GreetingRefused), labels)
+        assertEquals(wave, store.state.toModel(TimeZone.UTC, NOW).greeting)
+        store.accept(ChatStore.Intent.Greet)
+        assertEquals(listOf(wave, wave), sent)
+    }
+
+    @Test
+    fun aWaveWaitsForATextThatIsOnItsWay() {
+        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.accept(ChatStore.Intent.Send)
+        store.accept(ChatStore.Intent.Greet)
+
+        assertEquals(listOf("hello"), sent)
+    }
+
+    @Test
+    fun onlyAKindThatGreetsHasTheWave() {
+        assertEquals(wave, store.state.toModel(TimeZone.UTC, NOW).greeting)
+        for (other in listOf(ChatKind.Saved, ChatKind.Live)) {
+            store.dispose()
+            kind = other
+            store = storeFor(ChatId(2))
+            store.accept(ChatStore.Intent.Greet)
+
+            assertNull(store.state.toModel(TimeZone.UTC, NOW).greeting)
+        }
+        assertEquals(emptyList(), sent)
+    }
+
+    /** An empty start is not an empty chat: neither the card nor the wave may flash. */
+    @Test
+    fun beforeTheMessagesAreThereNothingIsOffered() {
+        val header = ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true)
+        val loading = ChatStore.State(header = header).toModel(TimeZone.UTC, NOW)
+        assertFalse(loading.loaded)
+        assertNull(loading.greeting)
+
+        val empty = ChatStore.State(header = header, loaded = true).toModel(TimeZone.UTC, NOW)
+        assertTrue(empty.loaded)
+        assertEquals(wave, empty.greeting)
+        assertFalse(ChatStore.State(loaded = true).toModel(TimeZone.UTC, NOW).loaded, "the kind is not known")
+    }
+
     @Test
     fun aFailedCommitKeepsTheDraft() {
         store.accept(ChatStore.Intent.ChangeText("hello"))

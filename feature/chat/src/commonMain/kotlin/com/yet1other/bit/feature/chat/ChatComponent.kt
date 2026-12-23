@@ -6,6 +6,7 @@ import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
@@ -137,6 +138,9 @@ interface ChatComponent {
 
     fun onSendClicked()
 
+    /** The wave of an empty chat ([Model.greeting]): sends it as a message. The draft and the reply stay. */
+    fun onGreetingClicked()
+
     /** Only when [Composer.canAttach]. */
     fun onAttachClicked()
 
@@ -207,8 +211,12 @@ interface ChatComponent {
         val canSelect: Boolean = true,
         /** Swipe to reply exists (M4). */
         val canReply: Boolean,
-        /** In display order, oldest first. Empty: the empty state ("No messages yet"). */
+        /** In display order, oldest first. Empty: the empty state ("No messages yet"), once [loaded]. */
         val items: List<Item>,
+        /** The kind and the messages are the chat's, not the empty start. */
+        val loaded: Boolean = true,
+        /** The emoji that one tap sends from the empty state; null where the chat offers none. */
+        val greeting: String? = null,
         val composer: Composer,
         /** Selection mode: the selection bar replaces the top bar. Null when not selecting. */
         val selection: Selection?,
@@ -242,6 +250,8 @@ interface ChatComponent {
         val favorite: Boolean,
         /** The chat's muted flag: set on Chats or in the chat menu. */
         val muted: Boolean,
+        /** Null when it is not known: [initial] on [colorIndex]. */
+        val avatar: Avatar? = null,
     )
 
     /** Reach of the peer (status icon map: radar, route, link_off). */
@@ -461,7 +471,7 @@ interface ChatComponent {
 
     /**
      * A quoted message: in a bubble, and as the reply draft above the composer. [from] is the author of a forwarded copy
-     * in Saved messages, shown in place of "You" or the peer's name. [author]: who wrote it, as [Item.Message.author].
+     * in Saved messages, shown in place of "You" or the peer's name. [author]: who wrote it, when it is not you; null for a peer nothing is known of.
      */
     data class Quote(
         val key: MessageKey,
@@ -584,6 +594,9 @@ interface ChatComponent {
 
         /** The text could not be sent; it is still in the field. */
         data object SendFailed : Notice
+
+        /** The wave could not be sent; it can be tapped again. */
+        data object GreetingFailed : Notice
 
         /** Send again: nobody is near now either; the message stays as not sent. */
         data object StillNobodyNear : Notice

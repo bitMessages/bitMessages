@@ -4,7 +4,7 @@
     <string name="saved_only_here">Only on this phone</string>
     <string name="saved_header_a11y">Saved messages. Only on this phone</string>
     <string name="saved_system_line">Only on this phone. Nothing here is sent.</string>
-    <string name="saved_empty_body">Forward messages here or write notes to yourself. They stay only on this phone and are never sent.</string>
+    <string name="saved_empty_hint">Notes to yourself, only on this phone.</string>
     <string name="saved_composer_hint">Note to yourself</string>
     <!-- Above a forwarded copy; the argument is the author's name or code. -->
     <string name="saved_forwarded_from">Forwarded from %1$s</string>

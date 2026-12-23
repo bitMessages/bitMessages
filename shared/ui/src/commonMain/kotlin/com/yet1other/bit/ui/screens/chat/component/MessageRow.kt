@@ -517,7 +517,7 @@ private fun AuthorLine(author: Author, onClick: () -> Unit) {
 internal fun Quote.who(peerName: String): String =
     from ?: if (mine) stringResource(Res.string.chat_you) else author?.let { peerNameSpoken(it) } ?: peerName
 
-/** [Quote.who] as drawn: where several people write, the name with its code. */
+/** [Quote.who] as drawn: a person is the name with its code. */
 @Composable
 internal fun QuoteWho(quote: Quote, peerName: String, color: Color) {
     val style = MaterialTheme.typography.titleSmall

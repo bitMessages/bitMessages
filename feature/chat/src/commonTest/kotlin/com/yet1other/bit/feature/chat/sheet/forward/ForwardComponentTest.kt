@@ -16,6 +16,10 @@ import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
@@ -136,6 +140,34 @@ class ForwardComponentTest {
 
         forward.onQueryChanged("lev")
         assertEquals(listOf(savedId, levan), forward.model.value.targets.map { it.chat })
+    }
+
+    @Test
+    fun aPersonIsFoundByTheNicknameAndTheCodeAndFollowsAChange() {
+        val fox = Avatar.Emoji(index = 5, color = 1)
+        val peer = Peer(
+            PeerId(0x62A4_0000_0000_0003), "Nino", fox, verified = false, favorite = false, blocked = false, lastSeen = null, known = true,
+        )
+        val named = ChatSummary(nino, "62A4", nearby = true, lastMessage = null, lastActivity = at, peer = peer)
+        summaries.value = listOf(named, ChatSummary(levan, "0D44", nearby = false, lastMessage = null, lastActivity = at))
+        val forward = forward(listOf("a"))
+        fun found(query: String): List<ChatId> {
+            forward.onQueryChanged(query)
+            return forward.model.value.targets.drop(1).map { it.chat }
+        }
+
+        assertEquals(listOf(nino), found("nin"))
+        assertEquals(listOf(nino), found("#62a4"))
+        assertEquals(listOf(levan), found("0d"))
+        assertEquals(emptyList(), found("#"))
+        assertEquals(listOf(nino, levan), found(""))
+        val (first, second) = forward.model.value.targets.drop(1)
+        assertEquals(PeerName("Nino", "62A4") to fox, first.peer to first.avatar)
+        assertEquals("N" to "0", first.initials to second.initials)
+        assertEquals(PeerName(null, "0D44") to null, second.peer to second.avatar)
+
+        summaries.value = listOf(named.copy(peer = peer.copy(nickname = "Nina")))
+        assertEquals(PeerName("Nina", "62A4"), forward.model.value.targets.last().peer)
     }
 
     @Test

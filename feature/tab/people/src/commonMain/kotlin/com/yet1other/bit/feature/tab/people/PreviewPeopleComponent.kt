@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.tab.people
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Model
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Person
@@ -72,14 +73,14 @@ class PreviewPeopleComponent(state: State = State.People) : PeopleComponent {
         fun PeerName.contains(needle: String): Boolean =
             nickname.orEmpty().contains(needle, ignoreCase = true) || code.contains(needle, ignoreCase = true)
 
-        val ana = person(1, "Ana", 1, Reach.Nearby, verified = true)
-        val nino = person(2, "Nino", 3, Reach.Nearby, verified = true)
-        val sam = person(3, "Sam K.", 5, Reach.ViaHops(2), verified = true, favorite = true)
-        val giorgi = person(4, "Giorgi", 7, Reach.ViaHops(3))
-        val mariam = person(5, "Mariam Beridze", 0, Reach.Seen(Time.Today("14:32")), favorite = true)
-        val levan = person(6, "Levan", 2, Reach.Seen(Time.Today("13:05")), favorite = true)
-        val dato = person(7, "Dato", 6, Reach.Seen(Time.ThisWeek(DayOfWeek.MONDAY)), verified = true)
-        val sandro = person(8, "Sandro", 4, Reach.Seen(Time.ThisWeek(DayOfWeek.SATURDAY)))
+        val ana = person(1, "Ana", Avatar.Shape(index = 12, color = 4), Reach.Nearby, verified = true)
+        val nino = person(2, "Nino", Avatar.Shape(index = 43, color = 22), Reach.Nearby, verified = true)
+        val sam = person(3, "Sam K.", Avatar.Emoji(index = 5, color = 13), Reach.ViaHops(2), verified = true, favorite = true)
+        val giorgi = person(4, "Giorgi", Avatar.Shape(index = 57, color = 17), Reach.ViaHops(3))
+        val mariam = person(5, "Mariam Beridze", Avatar.Shape(index = 17, color = 0), Reach.Seen(Time.Today("14:32")), favorite = true)
+        val levan = person(6, "Levan", Avatar.Letter(color = 11), Reach.Seen(Time.Today("13:05")), favorite = true)
+        val dato = person(7, "Dato", Avatar.Shape(index = 70, color = 8), Reach.Seen(Time.ThisWeek(DayOfWeek.MONDAY)), verified = true)
+        val sandro = person(8, "Sandro", Avatar.Emoji(index = 28, color = 7), Reach.Seen(Time.ThisWeek(DayOfWeek.SATURDAY)))
 
         /** The people in the area, for New chat and New group. */
         val inArea = listOf(ana, nino, sam, giorgi)
@@ -87,11 +88,11 @@ class PreviewPeopleComponent(state: State = State.People) : PeopleComponent {
         fun person(
             chat: Long,
             name: String,
-            colorIndex: Int,
+            avatar: Avatar,
             reach: Reach,
             verified: Boolean = false,
             favorite: Boolean = false,
-        ) = Person(ChatId(chat), PeerName(name, CODES[(chat - 1).toInt()]), name.take(1), colorIndex, reach, verified, favorite)
+        ) = Person(ChatId(chat), PeerName(name, CODES[(chat - 1).toInt()]), name.take(1), avatar, reach, verified, favorite)
 
         fun sections(state: State): List<Section> =
             when (state) {

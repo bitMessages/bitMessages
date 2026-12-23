@@ -25,6 +25,8 @@ interface ArchiveComponent {
     data class Model(
         val rows: List<ChatsComponent.Row>,
         val actions: Set<Action>,
+        /** The list is loaded and holds no chat. */
+        val empty: Boolean = rows.isEmpty(),
     )
 
     enum class Action { Unarchive, Mute, Delete }

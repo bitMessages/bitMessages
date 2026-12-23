@@ -173,6 +173,9 @@
     <string name="chat_composer_outbox">Сообщение (уйдёт в Исходящие)</string>
     <string name="chat_composer_label">Сообщение для %1$s</string>
     <string name="chat_send_failed">Сообщение не отправлено. Текст остался в поле.</string>
+    <!-- The waving hand in an empty chat; read by screen readers. -->
+    <string name="chat_greeting">Отправить приветствие</string>
+    <string name="chat_greeting_failed">Не отправлено. Нажмите ещё раз.</string>
     <string name="chat_send_message">Отправить сообщение</string>
     <string name="chat_send_too_long">Отправить сообщение. Слишком длинное</string>
     <string name="chat_counter_left">Осталось %1$d</string>

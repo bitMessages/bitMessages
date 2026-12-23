@@ -33,6 +33,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.SystemEvent
 import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.feature.chat.store.ChatStore
+import com.yet1other.bit.feature.chat.store.Greeting
 import com.yet1other.bit.feature.chat.store.failed
 import com.yet1other.bit.feature.chat.store.searchMatches
 import kotlinx.datetime.LocalDate
@@ -41,30 +42,33 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * What the chat's kind and the domain give today: text messages, the draft, and for a private chat the peer's code and whether
- * they are near (the only bearer is Bluetooth GATT). [now] names the days (Today, Yesterday, a date).
+ * What the chat's kind and the domain give today: text messages, the draft, and for a private chat the peer and whether they
+ * are near (the only bearer is Bluetooth GATT). [now] names the days (Today, Yesterday, a date).
  */
 internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
-    val code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty()
+    val name = header?.peer?.name ?: PeerName(nickname = null, code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty())
     val nearby = header?.nearby == true
     // The search match while searching, else the original of the last tapped quote.
     val voices = VoiceView(playback, played)
-    val lines = itemsOf(entries, selection, search?.current ?: original, can?.showsAuthors == true, voices, zone, now)
+    val lines = itemsOf(entries, selection, search?.current ?: original, can?.showsAuthors == true, header?.peer?.name, voices, zone, now)
     return Model(
         kind = header?.kind,
         peer = Peer(
-            name = PeerName(nickname = null, code = code),
-            initial = initialOf(code),
-            colorIndex = identityColorOf(code),
-            verified = false,
-            favorite = false,
+            name = name,
+            initial = name.initial,
+            colorIndex = identityColorOf(name.code),
+            verified = header?.peer?.verified == true,
+            favorite = header?.peer?.favorite == true,
             muted = header?.muted == true,
+            avatar = header?.peer?.avatar,
         ),
         reach = if (nearby) Reach.Nearby else Reach.OutOfRange(lastSeen = null),
         typing = nearby && can?.showsTyping == true && header?.typing == true,
         transport = if (nearby) Transport.Bluetooth else null,
         noPeers = false,
         inArea = header?.inArea,
+        loaded = loaded && header != null,
+        greeting = Greeting.takeIf { canGreet },
         hasMenu = can?.hasMenu != false,
         canSelect = can?.canSelect == true,
         canReply = can?.canReply == true,
@@ -102,7 +106,7 @@ internal fun firstLineOf(kind: ChatKind?): Item.System? = when (kind) {
 
 private fun ChatStore.State.replyQuote(): Quote? =
     replyTo?.let { key -> messages.firstOrNull { it.key == key } }?.let {
-        Quote(it.key, mine = it.mine && it.forwardedFrom == null, it.quotedBody(), from = it.forwardedFrom, author = it.author?.name)
+        Quote(it.key, mine = it.mine && it.forwardedFrom == null, it.quotedBody(), from = it.forwardedFrom, author = it.author?.name ?: header?.peer?.name.takeUnless { _ -> it.mine })
     }
 
 /** What a quote of this message shows: its text, or that it is a voice note or content this build cannot open. */
@@ -159,6 +163,8 @@ private fun itemsOf(
     selection: Set<MessageKey>,
     match: MessageKey?,
     showsMissingQuotes: Boolean,
+    /** The one who writes to you in a private chat; null elsewhere, and while nothing is known of them. */
+    peer: PeerName?,
     voices: VoiceView,
     zone: TimeZone,
     now: Instant,
@@ -192,7 +198,7 @@ private fun itemsOf(
             // A message this phone never got, or that is gone: said in the Live area (ADR-046 §6), no quote elsewhere.
             quoted.text?.let { text ->
                 val body = withoutText[quoted.key]?.quotedBody() ?: Body.Text(text)
-                Quote(quoted.key, quoted.mine == true, body, quoted.from, quoted.author?.name)
+                Quote(quoted.key, quoted.mine == true, body, quoted.from, quoted.author?.name ?: peer.takeUnless { quoted.mine == true })
             }
                 ?: Quote(quoted.key, mine = false, Body.Text(""), isHere = false).takeIf { showsMissingQuotes }
         }
@@ -225,7 +231,7 @@ private fun itemsOf(
 }
 
 private fun DomainPeer.toAuthor(): Author =
-    Author(id, name, initialOf(nickname ?: id.code), id.colorIndex, verified)
+    Author(id, name, name.initial, id.colorIndex, verified)
 
 private fun ChatMessage.isQueued(): Boolean = mine && status == DeliveryStatus.Queued
 

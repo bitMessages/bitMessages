@@ -33,7 +33,7 @@ import com.yet1other.bit.resources.reach_nearby
 import com.yet1other.bit.resources.reach_not_nearby
 import com.yet1other.bit.ui.common.AvatarBadge
 import com.yet1other.bit.ui.common.AvatarSize
-import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.PeerAvatar
 import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.screens.tab.main.dateText
@@ -103,9 +103,9 @@ internal fun PersonRow(
 @Composable
 internal fun PersonAvatar(person: PeopleComponent.Person, ringColor: Color = MaterialTheme.colorScheme.surface) {
     val radar = painterResource(Res.drawable.ic_radar)
-    IdentityAvatar(
+    PeerAvatar(
+        avatar = person.avatar,
         initial = person.initial,
-        colorIndex = person.colorIndex,
         size = AvatarSize.Medium,
         badge = if (person.reach !is PeopleComponent.Reach.Seen) {
             { AvatarBadge(icon = radar, ringColor = ringColor) }

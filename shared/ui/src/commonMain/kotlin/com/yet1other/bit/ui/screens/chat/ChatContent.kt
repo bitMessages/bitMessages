@@ -1,7 +1,6 @@
 package com.yet1other.bit.ui.screens.chat
 
 import com.yet1other.bit.domain.chat.ChatKind
-import com.yet1other.bit.resources.saved_empty_body
 import com.yet1other.bit.resources.saved_title
 import com.yet1other.bit.resources.ic_bookmark
 import com.yet1other.bit.resources.outbox_send_again_failed
@@ -17,7 +16,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.DragInteraction
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -102,7 +100,6 @@ import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.AppMotion
 import com.yet1other.bit.ui.common.ChatWallpaper
 import com.yet1other.bit.ui.common.CircleIconButton
-import com.yet1other.bit.ui.common.EmptyState
 import com.yet1other.bit.ui.common.FloatingBarDefaults
 import com.yet1other.bit.ui.common.LocalChatBackground
 import com.yet1other.bit.ui.common.frostedBar
@@ -124,7 +121,7 @@ import com.yet1other.bit.ui.screens.chat.component.NoPeersBanner
 import com.yet1other.bit.ui.screens.chat.component.SelectionBar
 import com.yet1other.bit.ui.screens.chat.component.SystemRow
 import com.yet1other.bit.ui.common.peerNameText
-import com.yet1other.bit.ui.screens.chat.component.EmptyWords
+import com.yet1other.bit.ui.screens.chat.component.ChatEmpty
 import com.yet1other.bit.ui.screens.chat.component.chatPlace
 import com.yet1other.bit.ui.screens.chat.component.composerWords
 import com.yet1other.bit.ui.screens.chat.component.emptyWords
@@ -322,8 +319,10 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
             if (model.items.isEmpty()) {
                 Box(Modifier.fillMaxSize()) {
                     ChatWallpaper(background, Modifier.matchParentSize())
-                    ChatEmpty(
+                    if (model.loaded) ChatEmpty(
                         words = emptyWords(model),
+                        greeting = model.greeting,
+                        onGreetingClick = component::onGreetingClicked,
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
                     )
                 }
@@ -412,7 +411,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
         component.notices.collect { notice ->
             if (notice is Notice.Copied && systemShowsCopiedNotice) return@collect
             if (showing?.isActive == true) {
-                if (notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed &&
+                if (notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed && notice !is Notice.GreetingFailed &&
                     notice !is Notice.SendAgainFailed && notice !is Notice.TooOldToSendAgain && notice !is Notice.NoPrivateChat && notice !is Notice.VoiceSendFailed && notice !is Notice.VoiceUnavailable &&
                     notice !is Notice.HoldToRecord
                 ) return@collect
@@ -423,6 +422,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                 Notice.ReactionFailed -> getString(Res.string.chat_reaction_failed)
                 Notice.DeleteFailed -> getString(Res.string.chat_delete_failed)
                 Notice.SendFailed -> getString(textFailedWords(component.model.value.kind))
+                Notice.GreetingFailed -> getString(Res.string.chat_greeting_failed)
                 Notice.SendAgainFailed -> getString(Res.string.outbox_send_again_failed)
                 Notice.TooOldToSendAgain -> getString(Res.string.outbox_send_again_too_old)
                 Notice.StillNobodyNear -> getString(Res.string.live_still_nobody)
@@ -460,20 +460,6 @@ private fun ChatSnackbar(data: SnackbarData) {
 /** Plain holder: the screen's coordinates change on every layout, which must not recompose anything. */
 private class CoordinatesHolder {
     var coordinates: LayoutCoordinates? = null
-}
-
-/** "No messages yet" and who can read what is written here ([emptyWords]). */
-@Composable
-private fun ChatEmpty(words: EmptyWords, modifier: Modifier = Modifier) {
-    // Scrolls when large text makes it taller than the space between the bars; centred otherwise.
-    Column(modifier, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        EmptyState(
-            title = words.title,
-            icon = painterResource(words.icon),
-            body = words.body,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
 }
 
 /**
@@ -882,6 +868,14 @@ private fun ChatEmptyLightPreview() = ChatPreview(PreviewChatComponent.State.Emp
 @Preview
 @Composable
 private fun ChatEmptyDarkPreview() = ChatPreview(PreviewChatComponent.State.Empty, dark = true)
+
+@Preview(widthDp = 320, heightDp = 568)
+@Composable
+private fun ChatEmptySmallPreview() = ChatPreview(PreviewChatComponent.State.Empty)
+
+@Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
+@Composable
+private fun ChatEmptyLargeTextDarkPreview() = ChatPreview(PreviewChatComponent.State.Empty, dark = true)
 
 @Preview
 @Composable

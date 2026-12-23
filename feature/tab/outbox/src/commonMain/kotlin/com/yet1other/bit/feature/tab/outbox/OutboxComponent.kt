@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
 import kotlinx.coroutines.flow.Flow
 
@@ -49,6 +50,8 @@ interface OutboxComponent {
         val progress: Float?,
         val timeLeft: TimeLeft,
         val failed: Boolean,
+        /** Null when it is not known: [initials] on [colorIndex]. */
+        val avatar: Avatar? = null,
     ) {
         /** Retry now or Send again; without it a failed card has only Delete. */
         val canRetry: Boolean get() = timeLeft != TimeLeft.TooOldToSendAgain

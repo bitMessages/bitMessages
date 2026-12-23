@@ -72,6 +72,7 @@ class SavedMessagesRepositoryTest {
         saved = saved,
         live = NoLiveChat,
         vault = NoVault,
+        dispatchers = AppDispatchers(),
         wall = WallClock { 0 },
     )
 

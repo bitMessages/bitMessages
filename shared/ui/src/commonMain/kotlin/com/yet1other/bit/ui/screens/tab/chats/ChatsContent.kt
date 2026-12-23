@@ -53,6 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -177,6 +178,7 @@ import com.yet1other.bit.ui.common.AppPageSlot
 import com.yet1other.bit.ui.common.AppSearchBarDefaults
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.CircleIconButton
+import com.yet1other.bit.ui.common.EmptyPage
 import com.yet1other.bit.ui.common.EmptyState
 import com.yet1other.bit.ui.common.EmptyStateDefaults
 import com.yet1other.bit.ui.common.LocalFloatingBarInsets
@@ -322,10 +324,9 @@ private fun HomeScreen(
                 if (inSearch && search != null) {
                     SearchList(
                         component = search,
-                        contentPadding = PaddingValues(
-                            top = top + barHeightDp + if (searchInTopRow) 0.dp else AppTokens.Spacing.space100,
-                            bottom = bottom + barInsets.room + AppTokens.Spacing.space200,
-                        ),
+                        contentPadding = PaddingValues(top = top, bottom = bottom),
+                        above = barHeightDp + if (searchInTopRow) 0.dp else AppTokens.Spacing.space100,
+                        below = barInsets.room + AppTokens.Spacing.space200,
                         modifier = Modifier.fillMaxSize().hazeSource(hazeState),
                     )
                 } else {
@@ -334,10 +335,9 @@ private fun HomeScreen(
                         component = component,
                         selected = selected,
                         state = listState,
-                        contentPadding = PaddingValues(
-                            top = top + barHeightDp,
-                            bottom = bottom + barInsets.room + if (hasFab) FabRoom else AppTokens.Spacing.space200,
-                        ),
+                        contentPadding = PaddingValues(top = top, bottom = bottom),
+                        above = barHeightDp,
+                        below = barInsets.room + if (hasFab) FabRoom else AppTokens.Spacing.space200,
                         modifier = Modifier.fillMaxSize().hazeSource(hazeState),
                     )
                 }
@@ -428,6 +428,7 @@ private fun HomeScreen(
     }
 }
 
+/** [contentPadding]: the system bars; [above] and [below]: the app's own bars inside them. */
 @Composable
 private fun HomeList(
     model: Model,
@@ -435,9 +436,38 @@ private fun HomeList(
     selected: ChatId?,
     state: LazyListState,
     contentPadding: PaddingValues,
+    above: Dp,
+    below: Dp,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(state = state, modifier = modifier, contentPadding = contentPadding) {
+    LazyColumn(
+        state = state,
+        modifier = modifier,
+        contentPadding = PaddingValues(
+            top = contentPadding.calculateTopPadding() + above,
+            bottom = contentPadding.calculateBottomPadding() + below,
+        ),
+    ) {
+        model.empty?.let { empty ->
+            item(key = "empty", contentType = "empty") {
+                EmptyPage(
+                    above = above,
+                    below = below,
+                    before = {
+                        if (model.network.bluetooth != Bluetooth.On) {
+                            BluetoothCard(model.network.bluetooth, onAction = component::onBluetoothActionClicked)
+                        }
+                        model.liveArea?.let { LiveAreaRow(it, model.network.bluetooth, onClick = component::onLiveAreaClicked) }
+                        // Saved messages stays on top even with no private chat yet.
+                        model.rows.forEach { row -> key(row.id) { HomeRow(row, model, selected, component, Modifier) } }
+                    },
+                    after = {
+                        model.archived?.let { ArchivedRow(it, unread = model.archivedUnread, onClick = component::onArchivedClicked) }
+                    },
+                ) { HomeEmpty(empty, model, component) }
+            }
+            return@LazyColumn
+        }
         if (model.network.bluetooth != Bluetooth.On) {
             item(key = "bluetooth", contentType = "bluetooth") {
                 BluetoothCard(model.network.bluetooth, onAction = component::onBluetoothActionClicked)
@@ -451,17 +481,6 @@ private fun HomeList(
         items(model.rows, key = { "r-${it.id.value}" }, contentType = { "row" }) { row ->
             HomeRow(row, model, selected, component, rowAnimation())
         }
-        // After the rows: Saved messages stays on top even with no private chat yet.
-        model.empty?.let { empty ->
-            item(key = "empty", contentType = "empty") {
-                Box(
-                    Modifier.fillParentMaxWidth().fillParentMaxHeight(EmptyHeightFraction),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    HomeEmpty(empty, model, component)
-                }
-            }
-        }
         model.archived?.let { count ->
             item(key = "archived", contentType = "archived") {
                 ArchivedRow(count, unread = model.archivedUnread, onClick = component::onArchivedClicked)
@@ -469,9 +488,6 @@ private fun HomeList(
         }
     }
 }
-
-/** The empty state takes most of the viewport, so it sits in the middle of the free space. */
-private const val EmptyHeightFraction = 0.7f
 
 /**
  * The 64 dp top row: the app's title on the left and the network chip on the right. The title is always whole: the chip
@@ -1154,4 +1170,10 @@ private fun HomeMutedArchivePreview() {
 @Composable
 private fun HomeArchivedDarkPreview() {
     AppTheme(darkTheme = true) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.Archived)) }
+}
+
+@Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
+@Composable
+private fun HomeEmptySmallLargeTextPreview() {
+    AppTheme(darkTheme = false) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.Empty)) }
 }

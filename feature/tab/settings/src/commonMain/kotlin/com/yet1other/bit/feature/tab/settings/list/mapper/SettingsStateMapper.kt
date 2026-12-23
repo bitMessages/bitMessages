@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.tab.settings.list.mapper
 
+import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.domain.settings.AboutInfo
-import com.yet1other.bit.feature.avatar.avatarInitial
 import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore
