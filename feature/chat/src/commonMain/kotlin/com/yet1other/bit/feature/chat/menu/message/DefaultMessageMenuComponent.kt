@@ -19,6 +19,7 @@ internal class DefaultMessageMenuComponent(
     bubble: MessageMenuComponent.Bubble,
     mine: Set<String>,
     can: ChatCapabilities,
+    notSent: Boolean,
     private val onOutput: (Output) -> Unit,
 ) : MessageMenuComponent, ComponentContext by componentContext {
 
@@ -32,7 +33,8 @@ internal class DefaultMessageMenuComponent(
             },
             moreReactions = can.canReact,
             actions = listOfNotNull(
-                MessageAction.Reply.takeIf { can.canReply },
+                MessageAction.SendAgain.takeIf { notSent },
+                MessageAction.Reply.takeIf { can.canReply && !notSent },
                 MessageAction.Copy.takeIf { bubble.body is ChatComponent.Body.Text },
                 MessageAction.Forward.takeIf { can.canForward && bubble.body is ChatComponent.Body.Text },
                 MessageAction.Info.takeIf { can.hasDeliveryInfo },
@@ -64,6 +66,7 @@ internal class DefaultMessageMenuComponentFactory : MessageMenuComponent.Factory
         bubble: MessageMenuComponent.Bubble,
         mine: Set<String>,
         can: ChatCapabilities,
+        notSent: Boolean,
         onOutput: (Output) -> Unit,
-    ): MessageMenuComponent = DefaultMessageMenuComponent(componentContext, bubble, mine, can, onOutput)
+    ): MessageMenuComponent = DefaultMessageMenuComponent(componentContext, bubble, mine, can, notSent, onOutput)
 }

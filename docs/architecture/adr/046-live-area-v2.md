@@ -1,6 +1,7 @@
 # ADR-046: Live area v2: public reactions, hide on this phone, not sent, forward, search
 
-Status: **Accepted** 2026-12-22 (lead, from Ruslan's order of that day). Not implemented. Extends
+Status: **Accepted** 2026-12-22 (lead, from Ruslan's order of that day). Implemented: §7 (not sent) and
+§10 (Message privately; Block waits for M5). Extends
 [ADR-011](011-signed-live-messages.md) and §5.5 ([05-wire-format.md](../05-wire-format.md)). One chat screen draws it:
 [ADR-044](044-chat-kind.md), amendment.
 

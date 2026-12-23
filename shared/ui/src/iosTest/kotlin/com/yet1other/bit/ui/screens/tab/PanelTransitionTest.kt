@@ -116,6 +116,26 @@ class PanelTransitionTest {
         }
     }
 
+    /** "Message privately" in Live: the private chat takes Live's place while Live still slides in, then Back at once. */
+    @Test
+    fun backFromThePrivateChatThatReplacedLiveAlwaysShowsTheList() {
+        for (count in listOf(5, 20)) runHost(ChatsHost()) { host ->
+            host.open()
+            frames(count)
+            host.openPrivateChat()
+            frames(5)
+            host.back.back()
+            assertEquals(1, host.pops)
+            repeat(60) { frame ->
+                frames(1)
+                val at = "replaced after $count frames, frame $frame after Back"
+                assertEquals(1, count(host.list), "no list, $at")
+                assertTrue(x(host.list) > -0.25f * width() - 1f, at)
+            }
+            assertEquals(0f, x(host.list))
+        }
+    }
+
     @Test
     fun reduceMotionDoesNotSlide() = runHost(SettingsHost(), reduceMotion = true) { host ->
         host.open()
@@ -131,7 +151,7 @@ class PanelTransitionTest {
         assertEquals(opening, x(host.page), "the page followed the finger")
         host.back.back()
         frames(4)
-        assertEquals(opening, x(host.page))
+        assertEquals(0f, x(host.list))
         settle()
         assertEquals(1, host.pops)
         assertEquals(0, count(host.page))
@@ -232,6 +252,11 @@ class PanelTransitionTest {
         override fun open() {
             val live = ChatsPanelComponent.Details(ChatId(1), PreviewChatComponent(PreviewChatComponent.State.Live))
             panels.value = panels.value.copy(details = Child.Created("live", live))
+        }
+
+        fun openPrivateChat() {
+            val chat = ChatsPanelComponent.Details(ChatId(7), PreviewChatComponent())
+            panels.value = panels.value.copy(details = Child.Created("private", chat))
         }
 
         override fun pop() = onBackClicked()

@@ -4,10 +4,12 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import com.yet1other.bit.di.AppGraph
+import com.yet1other.bit.domain.device.BluetoothAccess
+import com.yet1other.bit.permissions.androidBluetoothAccess
 
 /** Owns the app graph for the process; the activity's `LaunchComponent` takes the root factory from it. */
 class BitMessageApplication : Application() {
-    val bluetooth: AndroidBluetoothAccess by lazy { AndroidBluetoothAccess(this) }
+    val bluetooth: BluetoothAccess by lazy { androidBluetoothAccess(this) }
 
     /**
      * Decided once per process, before anything touches the database (package A). Unless it is [AppStart.Ready] the

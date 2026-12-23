@@ -487,7 +487,7 @@ class VoiceRecorderComponentTest {
         var answer = MicrophonePermission.Granted
         var asked = 0
 
-        override fun current(): MicrophonePermission = permission
+        override suspend fun current(): MicrophonePermission = permission
 
         override suspend fun request(): MicrophonePermission {
             asked++

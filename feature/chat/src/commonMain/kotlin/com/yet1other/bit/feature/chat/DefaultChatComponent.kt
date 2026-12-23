@@ -135,6 +135,8 @@ internal class DefaultChatComponent(
                 ChatStore.Label.ReactionRefused -> Notice.ReactionFailed
                 ChatStore.Label.DeleteRefused -> Notice.DeleteFailed
                 ChatStore.Label.SendRefused -> Notice.SendFailed
+                ChatStore.Label.StillNobodyNear -> Notice.StillNobodyNear
+                ChatStore.Label.NoPrivateChat -> Notice.NoPrivateChat
                 is ChatStore.Label.OpenChat -> null
             }
         },
@@ -158,6 +160,7 @@ internal class DefaultChatComponent(
         val watch = store.asValue().subscribe {
             searchBack.isEnabled = it.search != null
             selectionBack.isEnabled = it.selection.isNotEmpty()
+            closeAuthorMenuWithoutMessage(it)
         }
         lifecycle.doOnDestroy(watch::cancel)
         scope.launch { store.labels.collect { if (it is ChatStore.Label.OpenChat) onOutput(Output.OpenChat(it.chat)) } }
@@ -166,6 +169,12 @@ internal class DefaultChatComponent(
             onResume = { store.accept(ChatStore.Intent.Visible(true)) },
             onPause = { store.accept(ChatStore.Intent.Visible(false)) },
         )
+    }
+
+    /** The author menu is drawn at its message: without it nothing is on screen, and Back would close nothing visible. */
+    private fun closeAuthorMenuWithoutMessage(state: ChatStore.State) {
+        val open = menuSlot.value.child?.configuration as? MenuConfig.Author ?: return
+        if (state.loaded && state.messages.none { it.key.value == open.key }) menuNavigation.dismiss()
     }
 
     /** The field's cursor or selection, as the UI last told it; null is the end of the text (a restored draft). */
@@ -193,7 +202,7 @@ internal class DefaultChatComponent(
             is MenuConfig.Message -> {
                 val key = MessageKey(config.key)
                 val bubble = MessageMenuComponent.Bubble(ChatComponent.Body.Text(config.text), config.time, config.mine)
-                Menu.Message(messageMenu(context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live)) { onMessageMenuOutput(key, it) })
+                Menu.Message(messageMenu(context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live), config.notSent) { onMessageMenuOutput(key, it) })
             }
             is MenuConfig.Chat -> Menu.Chat(chatMenu(context, capabilities(config.saved, config.live), ::onChatMenuOutput))
             is MenuConfig.Author -> Menu.Author(
@@ -315,6 +324,7 @@ internal class DefaultChatComponent(
                 if (can { it.hasDeliveryInfo }) sheetNavigation.activate(SheetConfig.Info(key.value))
             MessageMenuComponent.MessageAction.Select -> onMessageLongPressed(key)
             MessageMenuComponent.MessageAction.Reply -> onMessageSwiped(key)
+            MessageMenuComponent.MessageAction.SendAgain -> onSendAgainClicked(key)
             MessageMenuComponent.MessageAction.Delete -> openDelete(listOf(key))
             MessageMenuComponent.MessageAction.Forward -> openForward(listOf(key))
             // Copy: the UI has put the text on the clipboard.
@@ -376,6 +386,7 @@ internal class DefaultChatComponent(
                 reactions = message.reactions.mine,
                 saved = kind == ChatKind.Saved,
                 live = kind == ChatKind.Live,
+                notSent = message.notSent,
             ),
         )
     }
@@ -395,15 +406,16 @@ internal class DefaultChatComponent(
         store.accept(ChatStore.Intent.ShowOriginal(original))
     }
 
-    override fun onReactionClicked(key: MessageKey, emoji: String) {
-        if (can { it.canReact }) store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
-    }
+    /** The store checks that the chat has reactions, for every way in. */
+    override fun onReactionClicked(key: MessageKey, emoji: String) = store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
 
     override fun onMoreReactionsClicked(key: MessageKey) {
         if (!selecting() && can { it.canReact }) sheetNavigation.activate(SheetConfig.Reactions(key.value))
     }
 
-    override fun onSendAgainClicked(key: MessageKey) = Unit
+    override fun onSendAgainClicked(key: MessageKey) {
+        if (!selecting()) store.accept(ChatStore.Intent.SendAgain(key))
+    }
 
     override fun onTextChanged(text: String) {
         cursor = null
@@ -469,6 +481,8 @@ internal class DefaultChatComponent(
             val reactions: List<String> = emptyList(),
             val saved: Boolean = false,
             val live: Boolean = false,
+            /** Nobody took it when the menu opened: Send again, and no Reply. */
+            val notSent: Boolean = false,
         ) : MenuConfig
 
         @Serializable
