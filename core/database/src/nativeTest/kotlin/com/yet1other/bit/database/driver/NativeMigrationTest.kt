@@ -131,4 +131,32 @@ class NativeMigrationTest {
         assertEquals(listOf<String?>(AppDatabase.Schema.version.toString()), driver.rows("SELECT CAST(user_version AS TEXT) FROM pragma_user_version"))
         driver.close()
     }
+
+    /** What both test phones do: 9 -> 10 (voice notes) -> 11 (`chat.touched`) at one start. */
+    @Test
+    fun opening_a_schema_nine_file_keeps_its_chats_and_marks_those_with_something_in_them() {
+        oldFile(
+            version = 9,
+            common +
+                "CREATE TABLE private_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id), body TEXT NOT NULL); " +
+                "INSERT INTO peer VALUES (X'01'), (X'02'), (X'03'), (X'04'), (X'05'), (X'06'); " +
+                "INSERT INTO chat(chat_id, kind, peer_id, unread, pinned, archived, muted) VALUES (1, 'PRIVATE', X'01', 0, 0, 0, 0), " +
+                "(2, 'PRIVATE', X'02', 3, 0, 0, 0), (3, 'PRIVATE', X'03', 0, 1, 0, 0), (4, 'PRIVATE', X'04', 0, 0, 1, 0), " +
+                "(5, 'PRIVATE', X'05', 0, 0, 0, 1), (6, 'PRIVATE', X'06', 0, 0, 0, 0); " +
+                "INSERT INTO private_message VALUES (X'B6', 6, 'a text');",
+        )
+
+        val driver = nativeDriver(dir)
+
+        assertEquals(
+            listOf<String?>("1|0|000|0", "2|3|000|1", "3|0|100|1", "4|0|010|1", "5|0|001|1", "6|0|000|1"),
+            driver.rows("SELECT chat_id || '|' || unread || '|' || pinned || archived || muted || '|' || touched FROM chat ORDER BY chat_id"),
+        )
+        assertEquals(listOf<String?>("a text"), driver.rows("SELECT body FROM private_message"))
+        assertEquals(listOf<String?>("31"), driver.rows("SELECT value FROM setting WHERE key = 'stranger_sweep_wait'"))
+        assertEquals(listOf<String?>("0"), driver.rows("SELECT CAST(count(*) AS TEXT) FROM media_message"))
+        assertEquals(emptyList(), driver.rows("SELECT \"table\" FROM pragma_foreign_key_check"))
+        assertEquals(listOf<String?>("11"), driver.rows("SELECT CAST(user_version AS TEXT) FROM pragma_user_version"))
+        driver.close()
+    }
 }

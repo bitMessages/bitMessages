@@ -12,13 +12,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The migration that brought `chat.touched` (ADR-055 §7.6), with foreign keys on, as the app's drivers do. As the newest migration's test it also
+ * 10 -> 11 (ADR-055 §7.6: `chat.touched`), with foreign keys on, as the app's drivers do. As the newest migration's test it also
  * checks that the migrated file ends as a fresh install, from every schema with Live rows.
  */
 class ChatTouchedMigrationTest {
 
     /** The schema before `chat.touched`: the only number to change here when the migration gets another one. */
-    private val before = 9L
+    private val before = 10L
 
     private val file: File = Files.createTempFile("schema", ".db").toFile()
     private val schema = AppDatabase.Schema.synchronous()
@@ -87,6 +87,62 @@ class ChatTouchedMigrationTest {
         assertEquals(12, db.rows("SELECT chat_id FROM chat").size)
         assertEquals(listOf<String?>("P1|2"), db.rows("SELECT nickname || '|' || last_seen FROM peer WHERE peer_id = ${peer(1)}"), "what the app shows stays true")
         assertEquals(listOf<String?>("theirs"), db.rows("SELECT body FROM private_message"))
+        assertEquals(emptyList(), db.rows("PRAGMA foreign_key_check"))
+    }
+
+    /** The media tables of schema 10 hang on a message, so a chat with a voice note has one. */
+    @Test
+    fun anOldChatWithAVoiceNoteIsTouched() {
+        val note = "X'B3000000000000000000000000000000'"
+        val db = migrate(
+            before,
+            chat(1) + chat(2) + listOf(
+                "INSERT INTO private_message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, body, status) VALUES ($note, 2, ${peer(2)}, 1, 30, 31, 30, '', 'RECEIVED')",
+                "INSERT INTO media_message(message_id, mime, size, parts, sha256, codec, duration_ms, waveform, state) VALUES ($note, 'audio/opus', 9000, 2, X'${"AB".repeat(32)}', 2, 1000, X'01', 'RECEIVING')",
+                "INSERT INTO media_part(message_id, part_index, part_id, data) VALUES ($note, 0, X'D1000000000000000000000000000000', X'00')",
+            ),
+        )
+
+        assertEquals(listOf<String?>("1"), db.rows("SELECT chat_id FROM chat WHERE touched = 0"))
+        assertEquals(listOf<String?>("RECEIVING"), db.rows("SELECT state FROM media_message"))
+        assertEquals(listOf<String?>("1"), db.rows("SELECT CAST(count(*) AS TEXT) FROM media_part"))
+    }
+
+    /** What both test phones do: from schema 9 over the voice notes to the newest, in one start. */
+    @Test
+    fun aFileOfSchemaNineKeepsEverythingUpToTheNewest() {
+        val peers = "SELECT hex(peer_id) || '|' || nickname || '|' || first_seen || '|' || last_seen FROM peer ORDER BY peer_id"
+        val chats = "SELECT chat_id || kind || coalesce(hex(peer_id), '-') || '|' || unread || '|' || last_activity || '|' || coalesce(hex(read_up_to), '-') || '|' || " +
+            "read_owed || user_wrote || pinned || archived || muted FROM chat ORDER BY chat_id"
+        val texts = "SELECT hex(message_id) || '|' || chat_id || '|' || coalesce(hex(sender), 'me') || '|' || sort_key || '|' || body || '|' || status FROM private_message ORDER BY rowid"
+        val own = "INSERT INTO private_message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, body, status) VALUES " +
+            "(X'B4000000000000000000000000000000', 5, NULL, 1, 32, NULL, 32, 'mine', 'QUEUED')"
+        val outbox = "INSERT INTO outbox(message_id, recipient, kind, state, expires_at) VALUES (X'B4000000000000000000000000000000', ${peer(5)}, 'TEXT', 'QUEUED', 999)"
+        val queries = listOf(
+            peers, chats, texts, "SELECT hex(message_id) || state FROM outbox", "SELECT hex(message_id) || hex(sender) || deleted_at FROM deleted_message",
+            "SELECT key || value FROM setting WHERE key <> 'stranger_sweep_wait'",
+        )
+        val rows = people + messages + own + outbox + "INSERT INTO setting(key, value) VALUES ('theme', 'dark')"
+        // The same rows at schema 9, read before any migration.
+        val old = Files.createTempFile("nine", ".db").toFile()
+        val before = try {
+            File("src/commonMain/sqldelight/databases/1.db").copyTo(old, overwrite = true)
+            JdbcSqliteDriver("jdbc:sqlite:${old.path}", Properties()).use { nine ->
+                schema.migrate(nine, 1, 9)
+                rows.forEach { nine.execute(null, it, 0) }
+                queries.map { nine.rows(it) }
+            }
+        } finally {
+            old.delete()
+        }
+
+        val db = migrate(9, rows)
+
+        assertEquals(listOf(10, 12, 2, 1, 1, 1), before.map { it.size }, "the test has data in every table it compares")
+        assertEquals(before, queries.map { db.rows(it) })
+        assertEquals(listOf<String?>("1", "10"), db.rows("SELECT chat_id FROM chat WHERE touched = 0 ORDER BY chat_id"))
+        assertEquals(listOf<String?>("31"), db.rows("SELECT value FROM setting WHERE key = 'stranger_sweep_wait'"))
+        assertEquals(listOf<String?>("0"), db.rows("SELECT CAST(count(*) AS TEXT) FROM media_message"))
         assertEquals(emptyList(), db.rows("PRAGMA foreign_key_check"))
     }
 

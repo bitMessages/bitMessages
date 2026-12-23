@@ -32,7 +32,7 @@ CREATE TABLE chat (
     pinned INTEGER NOT NULL DEFAULT 0,
     archived INTEGER NOT NULL DEFAULT 0,
     muted INTEGER NOT NULL DEFAULT 0,
-    -- 1 for good once the user opened this private chat, pinned, archived or muted it, or it had a message. At 0 it
+    -- 1 for good once the user opened this private chat, pinned, archived or muted it, or it had a message; schema 11. At 0 it
     -- goes with its peer 30 days after that was last seen (Peer.sq, ADR-055 §7.6).
     touched INTEGER NOT NULL DEFAULT 0
 );

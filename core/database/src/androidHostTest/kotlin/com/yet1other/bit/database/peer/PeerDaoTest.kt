@@ -14,9 +14,13 @@ import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.live.DefaultLiveDao
 import com.yet1other.bit.database.message.DefaultMessageDao
+import com.yet1other.bit.database.message.MediaState
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.database.message.NewIncoming
+import com.yet1other.bit.database.message.NewMedia
 import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.message.NewPart
+import com.yet1other.bit.database.message.PeerPart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -228,6 +232,45 @@ class PeerDaoTest {
 
         assertEquals(listOf(10L, 11L), swept())
     }
+
+    /** A voice note is a message, whatever became of its parts; and no part is left without its note. */
+    @Test
+    fun aChatWithAVoiceNoteStaysWhateverItsState() = runTest {
+        val messages = DefaultMessageDao(database, dispatchers())
+        val made = (1L..6L).associateWith { met(it) }
+        fun id(n: Long) = ByteArray(16) { n.toByte() }
+        fun note(sha: ByteArray) = NewMedia("audio/opus", size = 2, parts = 2, sha256 = sha, codec = 2, durationMs = 10, waveform = byteArrayOf(1))
+        val right = ByteArray(32)
+        suspend fun theirs(n: Long, parts: Int, sha: ByteArray = right) {
+            messages.insertIncomingMedia(NewIncoming(id(n), made.getValue(n), n.toBytes(), 1, 5, 5, "", 0), note(sha)) { 5 }
+            for (i in 0 until parts) messages.applyPeerPart(PeerPart(id(0x10 * n + i), id(n), n.toBytes(), i, byteArrayOf(1), 6), { right }, staleUpToMs = 0)
+        }
+        messages.insertOutgoingMedia(
+            NewOutgoing(id(1), made.getValue(1), 1L.toBytes(), "", 5, 999, MessageStatus.QUEUED), note(right),
+            List(2) { NewPart(it, id(0x10L + it), byteArrayOf(1)) }, encodeMessage = { byteArrayOf(1) }, encodePart = { byteArrayOf(2) },
+        )
+        theirs(2, parts = 2)
+        theirs(3, parts = 1)
+        theirs(4, parts = 2, sha = ByteArray(32) { 9 })
+        theirs(5, parts = 1)
+        messages.deleteOnThisPhone(listOf(id(5)), 11)
+        assertEquals(
+            listOf(MediaState.COMPLETE, MediaState.COMPLETE, MediaState.RECEIVING, MediaState.BROKEN, null),
+            (1L..5L).map { messages.media(id(it))?.state },
+        )
+
+        assertEquals(listOf(6L), swept())
+
+        assertEquals(listOf(true, true, true, true), (1L..4L).map { messages.media(id(it)) != null })
+        assertEquals(5L, rowCount("media_part"))
+        assertEquals(0L, rowCount("media_part WHERE message_id NOT IN (SELECT message_id FROM media_message)"))
+        assertEquals(0L, rowCount("media_message WHERE message_id NOT IN (SELECT message_id FROM private_message)"))
+    }
+
+    private fun rowCount(from: String): Long? = driver.executeQuery(null, "SELECT count(*) FROM $from", { cursor ->
+        cursor.next()
+        QueryResult.Value(cursor.getLong(0))
+    }, 0).value
 
     /** M5 fills `verified`, `favorite` and `blocked` in the mapper; the rule over them must be the only way out. */
     @Test
