@@ -20,7 +20,6 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.FabAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Output
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Page
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.SectionKind
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Sheet
 import com.yet1other.bit.feature.tab.chats.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.mapper.toNetworkSheetModel
@@ -130,8 +129,6 @@ internal class DefaultChatsComponent(
     override fun onSelectionCancelled() = store.accept(ChatsStore.Intent.ClearSelection)
 
     private fun selecting(): Boolean = store.state.selection.isNotEmpty()
-
-    override fun onSectionClicked(kind: SectionKind) = store.accept(ChatsStore.Intent.ToggleSection(kind))
 
     override fun onNetworkClicked() = sheetNavigation.activate(SheetConfig.Network)
 

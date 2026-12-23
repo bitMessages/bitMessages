@@ -12,7 +12,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
 /**
- * C2 Home: the search bar with the network chip, the Live area row, the chats in sections, the Archived row, the
+ * C2 Home: the title with the network chip, the Live area row, the chats in one flat list, the Archived row, the
  * FAB menu and the snackbars. The network details are a sheet in [sheetSlot]; the archive is a page over the list
  * in [pageSlot].
  *
@@ -45,9 +45,6 @@ interface ChatsComponent : BackHandlerOwner {
 
     fun onSelectionCancelled()
 
-    /** Expands or collapses a collapsible section ("Recent / Out of range"). */
-    fun onSectionClicked(kind: SectionKind)
-
     /** The network chip: opens the network details sheet. */
     fun onNetworkClicked()
 
@@ -74,10 +71,10 @@ interface ChatsComponent : BackHandlerOwner {
         /** The Live area row; null until the Live area reports its count. */
         val liveArea: LiveArea?,
         /**
-         * In this order: On this phone (Saved messages, C16), Pinned, Private, Local groups, Recent / Out of range.
-         * Empty sections are left out.
+         * One list, every kind of chat together: Saved messages (C16) and the pinned chats first, then the others,
+         * each newest activity first.
          */
-        val sections: List<Section>,
+        val rows: List<Row>,
         /** The Archived row at the bottom with its count; null when nothing is archived. */
         val archived: Int?,
         /**
@@ -96,7 +93,7 @@ interface ChatsComponent : BackHandlerOwner {
         val snackbar: Snackbar?,
     )
 
-    /** The chip in the search bar: radar and the area count, or bluetooth_disabled in the error colour. */
+    /** The chip at the end of the top bar: radar and the area count, or bluetooth_disabled in the error colour. */
     data class NetworkChip(
         val bluetooth: Bluetooth,
         /** Peers reachable now; null while unknown. */
@@ -113,17 +110,6 @@ interface ChatsComponent : BackHandlerOwner {
     /** "Live area · 12 in this area · Public". */
     data class LiveArea(val inArea: Int)
 
-    enum class SectionKind { OnThisPhone, Pinned, Private, LocalGroups, Recent }
-
-    data class Section(
-        val kind: SectionKind,
-        /** Empty while the section is collapsed; [count] still counts its chats. */
-        val rows: List<Row>,
-        val count: Int,
-        val collapsible: Boolean,
-        val expanded: Boolean,
-    )
-
     data class Row(
         val id: ChatId,
         /** The peer's or the group's name ("3F2A" until nicknames arrive with M3). */
@@ -133,8 +119,9 @@ interface ChatsComponent : BackHandlerOwner {
         /** Identity colour 0..7; null when unknown. */
         val colorIndex: Int?,
         /**
-         * What kind of chat this row is. [ChatKind.Saved] (C16): the bookmark avatar and its own name; never
-         * selected, pinned or archived. [ChatKind.Group]: the group icon. [ChatKind.Private]: a peer by [name].
+         * What kind of chat this row is. [ChatKind.Saved] (C16): the bookmark avatar and its own name; always
+         * [pinned], never selected, unpinned or archived. [ChatKind.Group]: the group icon. [ChatKind.Private]: a
+         * peer by [name].
          */
         val kind: ChatKind,
         val reach: Reach,
@@ -205,8 +192,8 @@ interface ChatsComponent : BackHandlerOwner {
         /** "2 chats deleted" with Undo. */
         data class Deleted(val count: Int) : Snackbar
 
-        /** "You left the area. 2 groups moved to Recent." Shown once. */
-        data class LeftArea(val groupsMoved: Int) : Snackbar
+        /** "You left the area. 2 groups are out of range." Shown once. */
+        data class LeftArea(val groups: Int) : Snackbar
     }
 
     sealed interface Sheet {

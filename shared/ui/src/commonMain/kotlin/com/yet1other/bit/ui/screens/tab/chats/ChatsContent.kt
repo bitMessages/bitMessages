@@ -85,7 +85,6 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.FabAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Model
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.SectionKind
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.resources.AppTheme
@@ -141,12 +140,6 @@ import com.yet1other.bit.resources.home_network_not_allowed
 import com.yet1other.bit.resources.home_no_results_body
 import com.yet1other.bit.resources.home_no_results_title
 import com.yet1other.bit.resources.home_row_unread
-import com.yet1other.bit.resources.home_section_count
-import com.yet1other.bit.resources.home_section_groups
-import com.yet1other.bit.resources.saved_section
-import com.yet1other.bit.resources.home_section_pinned
-import com.yet1other.bit.resources.home_section_private
-import com.yet1other.bit.resources.home_section_recent
 import com.yet1other.bit.resources.home_selected
 import com.yet1other.bit.resources.home_snackbar_deleted
 import com.yet1other.bit.resources.home_snackbar_left_area
@@ -160,8 +153,6 @@ import com.yet1other.bit.resources.ic_chat
 import com.yet1other.bit.resources.ic_chevron_right
 import com.yet1other.bit.resources.ic_close
 import com.yet1other.bit.resources.ic_delete
-import com.yet1other.bit.resources.ic_expand_less
-import com.yet1other.bit.resources.ic_expand_more
 import com.yet1other.bit.resources.ic_group
 import com.yet1other.bit.resources.ic_location_off
 import com.yet1other.bit.resources.ic_notifications_off
@@ -179,7 +170,6 @@ import com.yet1other.bit.ui.common.EmptyState
 import com.yet1other.bit.ui.common.EmptyStateDefaults
 import com.yet1other.bit.ui.common.LocalFloatingBarInsets
 import com.yet1other.bit.ui.common.NetworkChip
-import com.yet1other.bit.ui.common.SectionHeader
 import com.yet1other.bit.ui.common.frostedBar
 import com.yet1other.bit.ui.common.isLargeText
 import com.yet1other.bit.ui.common.rememberAppMotion
@@ -202,10 +192,10 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C2 Home, the Chats tab's list: the top row with the network chip (N3; on the rail also the search circle), the
- * Bluetooth card when the mesh cannot run, the Live area row, the chats in sections, the Archived row, the FAB menu
- * and the snackbars. The list scrolls under the top row and the status bar, which stay in place behind a frosted
- * band. Long press starts the selection; its bar takes the top row's place. The Archived page slides over
+ * C2 Home, the Chats tab's list: the top row with the title and the network chip (on the rail also the search
+ * circle), the Bluetooth card when the mesh cannot run, the Live area row, the chats in one flat list, the Archived
+ * row, the FAB menu and the snackbars. The list scrolls under the top row and the status bar, which stay in place
+ * behind a frosted band. Long press starts the selection; its bar takes the top row's place. The Archived page slides over
  * the list ([AppPageSlot]) and the network details open as a sheet.
  *
  * [selected] is the chat open in the other pane (two panes): its row is marked and shows no unread badge.
@@ -416,15 +406,10 @@ private fun HomeList(
                 LiveAreaRow(live, onClick = component::onLiveAreaClicked)
             }
         }
-        model.sections.forEach { section ->
-            item(key = "s-${section.kind.name}", contentType = "header") {
-                HomeSectionHeader(section, onToggle = { component.onSectionClicked(section.kind) })
-            }
-            items(section.rows, key = { "r-${it.id.value}" }, contentType = { "row" }) { row ->
-                HomeRow(row, model, selected, component, rowAnimation())
-            }
+        items(model.rows, key = { "r-${it.id.value}" }, contentType = { "row" }) { row ->
+            HomeRow(row, model, selected, component, rowAnimation())
         }
-        // After the sections: Saved messages (On this phone) stays on top even with no private chat yet.
+        // After the rows: Saved messages stays on top even with no private chat yet.
         model.empty?.let { empty ->
             item(key = "empty", contentType = "empty") {
                 Box(
@@ -539,7 +524,7 @@ private fun chipLabel(chip: ChatsComponent.NetworkChip): String {
 private fun SelectionBar(model: Model, selection: ChatsComponent.Selection, component: ChatsComponent) {
     val colors = MaterialTheme.colorScheme
     val count = selection.ids.size
-    val rows = model.sections.flatMap { it.rows }.filter { it.id in selection.ids }
+    val rows = model.rows.filter { it.id in selection.ids }
     val allPinned = rows.isNotEmpty() && rows.all { it.pinned }
     val allMuted = rows.isNotEmpty() && rows.all { it.muted }
     Row(
@@ -720,64 +705,6 @@ private fun LiveAreaRow(live: ChatsComponent.LiveArea, onClick: () -> Unit) {
     }
 }
 
-/**
- * A 48 dp section title. The collapsible one ("Recent / Out of range") shows its count and a chevron and reads
- * "Recent / Out of range, 1 chat" with the expanded state.
- */
-@Composable
-private fun HomeSectionHeader(section: ChatsComponent.Section, onToggle: () -> Unit) {
-    val title = stringResource(section.kind.title)
-    if (!section.collapsible) {
-        Box(
-            modifier = Modifier.fillMaxWidth().heightIn(min = AppTokens.Size.touchTarget),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            SectionHeader(title)
-        }
-        return
-    }
-    val colors = MaterialTheme.colorScheme
-    val count = pluralStringResource(Res.plurals.home_section_count, section.count, section.count)
-    val state = stringResource(if (section.expanded) Res.string.common_expanded else Res.string.common_collapsed)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = AppTokens.Size.touchTarget)
-            .clickable(role = Role.Button, onClick = onToggle)
-            .clearAndSetSemantics {
-                heading()
-                contentDescription = "$title, $count"
-                stateDescription = state
-            }
-            .padding(horizontal = AppTokens.Spacing.space200),
-        horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space100),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        Text(text = section.count.toString(), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-        Icon(
-            painter = painterResource(if (section.expanded) Res.drawable.ic_expand_less else Res.drawable.ic_expand_more),
-            contentDescription = null,
-            tint = colors.onSurfaceVariant,
-            modifier = Modifier.size(AppTokens.Size.iconMedium),
-        )
-    }
-}
-
-private val SectionKind.title: StringResource
-    get() = when (this) {
-        SectionKind.OnThisPhone -> Res.string.saved_section
-        SectionKind.Pinned -> Res.string.home_section_pinned
-        SectionKind.Private -> Res.string.home_section_private
-        SectionKind.LocalGroups -> Res.string.home_section_groups
-        SectionKind.Recent -> Res.string.home_section_recent
-    }
-
 @Composable
 private fun HomeRow(
     row: ChatsComponent.Row,
@@ -873,12 +800,15 @@ private fun ArchivedRow(count: Int, unread: Int, onClick: () -> Unit) {
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = label }
-            .heightIn(min = AppTokens.Spacing.space700)
+            .heightIn(min = AppTokens.Spacing.space800)
             .padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space100),
         horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(AvatarSize.Medium), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.size(AvatarSize.Medium).clip(CircleShape).background(colors.surfaceContainerHighest),
+            contentAlignment = Alignment.Center,
+        ) {
             Icon(
                 painter = painterResource(Res.drawable.ic_archive),
                 contentDescription = null,
@@ -1043,7 +973,7 @@ private fun SnackbarEffect(
         is ChatsComponent.Snackbar.Deleted ->
             pluralStringResource(Res.plurals.home_snackbar_deleted, snackbar.count, snackbar.count)
         is ChatsComponent.Snackbar.LeftArea ->
-            pluralStringResource(Res.plurals.home_snackbar_left_area, snackbar.groupsMoved, snackbar.groupsMoved)
+            pluralStringResource(Res.plurals.home_snackbar_left_area, snackbar.groups, snackbar.groups)
     }
     val undo = if (snackbar is ChatsComponent.Snackbar.Deleted) stringResource(Res.string.home_snackbar_undo) else null
     LaunchedEffect(snackbar, message) {

@@ -41,15 +41,6 @@
         <item quantity="other">Live area, public chat. %1$d peers in this area</item>
     </plurals>
 
-    <string name="home_section_pinned">Pinned</string>
-    <string name="home_section_private">Private</string>
-    <string name="home_section_groups">Local groups</string>
-    <string name="home_section_recent">Recent / Out of range</string>
-    <plurals name="home_section_count">
-        <item quantity="one">%1$d chat</item>
-        <item quantity="other">%1$d chats</item>
-    </plurals>
-
     <!-- Chat rows. The row is read as "Sam K., group, muted. Nearby. You: text, delivered. 14:20. 2 unread". -->
     <string name="home_row_group">group</string>
     <string name="home_row_muted">muted</string>
@@ -114,8 +105,8 @@
     </plurals>
     <string name="home_snackbar_undo">Undo</string>
     <plurals name="home_snackbar_left_area">
-        <item quantity="one">You left the area. %1$d group moved to Recent.</item>
-        <item quantity="other">You left the area. %1$d groups moved to Recent.</item>
+        <item quantity="one">You left the area. %1$d group is out of range.</item>
+        <item quantity="other">You left the area. %1$d groups are out of range.</item>
     </plurals>
 
     <!-- The network details sheet. Bluetooth mesh is transport_ble in strings.xml. -->
