@@ -54,6 +54,7 @@ class ChatStoreTest {
     private val reacted = mutableListOf<Pair<MessageKey, List<String>>>()
     private val deleted = mutableListOf<Pair<List<MessageKey>, Boolean>>()
     private var refuseDelete = false
+    private var deleteGate: CompletableDeferred<Unit>? = null
 
     private var reactionResult: SetReactionsResult = SetReactionsResult.Committed
 
@@ -61,6 +62,8 @@ class ChatStoreTest {
     private val askedIn = mutableListOf<ChatId>()
     private val readMarks = mutableListOf<com.yet1other.bit.domain.chat.ChatId>()
     private val typingSent = mutableListOf<Boolean>()
+    private var kind: ChatKind = ChatKind.Private("3F2A")
+    private val mutedAsked = mutableListOf<Pair<Set<ChatId>, Boolean>>()
 
     /** Holds every setTyping call until completed, as if messaging were busy. */
     private var typingGate: CompletableDeferred<Unit>? = null
@@ -68,7 +71,7 @@ class ChatStoreTest {
     private var typingMostInFlight = 0
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
-        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, ChatKind.Private("3F2A"), nearby = true))
+        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, kind, nearby = true))
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = messages
         override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult {
             sent += text
@@ -96,9 +99,10 @@ class ChatStoreTest {
         }
         override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+        override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) { mutedAsked += chats to on }
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
         override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult {
+            deleteGate?.await()
             askedIn += chat
             deleted += keys to forEveryone
             return if (refuseDelete) DeleteMessagesResult.NotOwn else DeleteMessagesResult.Committed(keys.size)
@@ -121,6 +125,46 @@ class ChatStoreTest {
         store.dispose()
         Dispatchers.resetMain()
         isAssertOnMainThreadEnabled = true
+    }
+
+    @Test
+    fun setMutedMutesThisChatAndOnlyAKindThatCanBeMuted() {
+        store.accept(ChatStore.Intent.SetMuted(on = true))
+        assertEquals(listOf(setOf(ChatId(1)) to true), mutedAsked)
+
+        store.dispose()
+        kind = ChatKind.Saved
+        store = storeFor(ChatId(2))
+        store.accept(ChatStore.Intent.SetMuted(on = true))
+
+        assertEquals(listOf(setOf(ChatId(1)) to true), mutedAsked, "Saved messages cannot be muted")
+    }
+
+    @Test
+    fun clearHistoryDeletesEveryMessageOnThisPhoneAndSavedIsNotCleared() {
+        messages.value = listOf(message("a", "hi"), message("b", "yo"))
+        store.accept(ChatStore.Intent.ClearHistory)
+        assertEquals(listOf(listOf(MessageKey("a"), MessageKey("b")) to false), deleted)
+
+        store.dispose()
+        kind = ChatKind.Saved
+        store = storeFor(ChatId(2))
+        store.accept(ChatStore.Intent.ClearHistory)
+
+        assertEquals(1, deleted.size, "Saved messages has no Clear history")
+    }
+
+    @Test
+    fun closingTheChatRightAfterTheConfirmStillClearsIt() {
+        messages.value = listOf(message("a", "hi"), message("b", "yo"))
+        val gate = CompletableDeferred<Unit>()
+        deleteGate = gate
+        store.accept(ChatStore.Intent.ClearHistory)
+
+        store.dispose()
+        gate.complete(Unit)
+
+        assertEquals(listOf(listOf(MessageKey("a"), MessageKey("b")) to false), deleted)
     }
 
     @Test
@@ -404,7 +448,7 @@ class ChatStoreTest {
         assertNull(store.state.search)
     }
 
-    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts, sender).create(chat)
+    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts, sender, ChatClearer(repository, AppDispatchers())).create(chat)
 
     @Test
     fun thePeersMessagesAreMarkedReadOnlyWhileTheChatIsOnScreen() {

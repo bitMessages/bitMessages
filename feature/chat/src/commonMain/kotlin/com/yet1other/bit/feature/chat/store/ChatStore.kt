@@ -65,6 +65,16 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
         /** Asks for the private chat with [peer]; [Label.OpenChat], or [Label.NoPrivateChat]. */
         data class MessagePrivately(val peer: PeerId) : Intent
+
+        /** Mutes or unmutes this chat; only a kind with [ChatCapabilities.canMute]. The header follows (the chat flow). */
+        data class SetMuted(val on: Boolean) : Intent
+
+        /**
+         * Deletes every message of this chat on this phone, as Delete does without "for everyone": they stay on the
+         * peer's phone, and your messages that have not gone yet are not sent. Only a kind that can delete the whole
+         * chat and its messages ([ChatCapabilities.canDelete], [ChatCapabilities.canDeleteMessages]).
+         */
+        data object ClearHistory : Intent
     }
 
     data class State(

@@ -35,6 +35,7 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
+import com.yet1other.bit.feature.chat.dialog.clear.DefaultClearHistoryComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DefaultDeleteMessagesComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.menu.author.DefaultAuthorMenuComponentFactory
@@ -53,6 +54,7 @@ import com.yet1other.bit.feature.chat.sheet.reactions.DefaultReactionsComponentF
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.store.ReactionsStoreFactory
 import com.yet1other.bit.feature.chat.store.ChatDrafts
+import com.yet1other.bit.feature.chat.store.ChatClearer
 import com.yet1other.bit.feature.chat.store.ChatSender
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
 import kotlinx.coroutines.CompletableDeferred
@@ -86,9 +88,12 @@ class ChatComponentTest {
     private val at = Instant.parse("2026-11-27T14:03:00Z")
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
-        override fun chat(id: ChatId): Flow<ChatHeader?> = headerLate ?: MutableStateFlow(
-            if (liveChat) ChatHeader(id, ChatKind.Live, nearby = false, inArea = 12) else if (savedChat) ChatHeader(id, ChatKind.Saved, nearby = false) else ChatHeader(id, ChatKind.Private("3F2A"), nearby = true),
-        )
+        override fun chat(id: ChatId): Flow<ChatHeader?> = headerLate ?: when {
+            liveChat -> MutableStateFlow(ChatHeader(id, ChatKind.Live, nearby = false, inArea = 12))
+            savedChat -> MutableStateFlow(ChatHeader(id, ChatKind.Saved, nearby = false))
+            // Follows setMuted, as the repository's chat flow does.
+            else -> privateHeader
+        }
         override fun entries(id: ChatId): Flow<List<ChatEntry>> = if (!liveChat) messages(id) else liveLines ?: MutableStateFlow(
             listOfNotNull(
                 ChatMessage(MessageKey("a"), "Is the water point open?", mine = false, status = null, at = at, author = alex),
@@ -134,7 +139,10 @@ class ChatComponentTest {
         override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) { typingSent += typing }
         override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+        override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) {
+            mutedAsked += chats to on
+            privateHeader.value = privateHeader.value.copy(muted = on)
+        }
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
         override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult {
             askedIn += chat
@@ -205,6 +213,8 @@ class ChatComponentTest {
     private val askedIn = mutableListOf<ChatId>()
     private val readMarks = mutableListOf<com.yet1other.bit.domain.chat.ChatId>()
     private val typingSent = mutableListOf<Boolean>()
+    private val privateHeader = MutableStateFlow(ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true))
+    private val mutedAsked = mutableListOf<Pair<Set<ChatId>, Boolean>>()
     private val back = BackDispatcher()
     private val lifecycle = LifecycleRegistry()
     private val outputs = mutableListOf<ChatComponent.Output>()
@@ -230,7 +240,7 @@ class ChatComponentTest {
         val wallClock = WallClock { Instant.parse("2026-11-27T15:00:00Z").toEpochMilliseconds() }
         lifecycle.resume()
         return DefaultChatComponentFactory(
-            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers())),
+            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers()), ChatClearer(repository, AppDispatchers())),
             wallClock = wallClock,
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),
@@ -240,6 +250,7 @@ class ChatComponentTest {
             emojiPanel = DefaultEmojiPanelComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             reactions = DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, identity)),
             deleteMessages = DefaultDeleteMessagesComponentFactory(),
+            clearHistory = DefaultClearHistoryComponentFactory(),
             forward = DefaultForwardComponentFactory(repository, saved, ForwardSender(repository, saved, AppDispatchers(default = Dispatchers.Unconfined))),
         )(context, ChatId(1)) { outputs += it }
     }
@@ -641,6 +652,53 @@ class ChatComponentTest {
     }
 
     @Test
+    fun muteInTheChatMenuMutesTheChatAndTheMenuThenOffersUnmute() {
+        val chat = chat()
+
+        chat.onMoreClicked()
+        assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
+            .onItemClicked(ChatMenuComponent.ChatMenuItem.Mute)
+
+        assertNull(chat.menuSlot.value.child)
+        assertEquals(listOf(setOf(ChatId(1)) to true), mutedAsked)
+        assertTrue(chat.model.value.peer.muted)
+
+        chat.onMoreClicked()
+        val menu = assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
+        assertTrue(ChatMenuComponent.ChatMenuItem.Unmute in menu.model.value.items)
+        assertFalse(ChatMenuComponent.ChatMenuItem.Mute in menu.model.value.items)
+        menu.onItemClicked(ChatMenuComponent.ChatMenuItem.Unmute)
+
+        assertEquals(listOf(setOf(ChatId(1)) to true, setOf(ChatId(1)) to false), mutedAsked)
+        assertFalse(chat.model.value.peer.muted)
+    }
+
+    @Test
+    fun clearHistoryAsksFirstThenDeletesEveryMessageOnThisPhoneOnly() {
+        val chat = chat()
+
+        chat.onMoreClicked()
+        assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
+            .onItemClicked(ChatMenuComponent.ChatMenuItem.ClearHistory)
+        assertNull(chat.menuSlot.value.child)
+        val cancel = assertIs<ChatComponent.Dialog.ClearHistory>(chat.dialogSlot.value.child?.instance).component
+        assertEquals("3F2A", cancel.peer.code)
+        cancel.onCancelClicked()
+
+        assertNull(chat.dialogSlot.value.child)
+        assertEquals(emptyList(), deleted, "Cancel deletes nothing")
+
+        chat.onMoreClicked()
+        assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
+            .onItemClicked(ChatMenuComponent.ChatMenuItem.ClearHistory)
+        assertIs<ChatComponent.Dialog.ClearHistory>(chat.dialogSlot.value.child?.instance).component.onClearClicked()
+
+        assertNull(chat.dialogSlot.value.child)
+        assertEquals(listOf(listOf(MessageKey("a"), MessageKey("b")) to false), deleted)
+        assertEquals(listOf(ChatId(1)), askedIn)
+    }
+
+    @Test
     fun theTitleAndViewProfileOpenTheProfile() {
         val chat = chat()
 
@@ -648,7 +706,12 @@ class ChatComponentTest {
         chat.onMoreClicked()
         val menu = assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
         assertEquals(
-            listOf(ChatMenuComponent.ChatMenuItem.ViewProfile, ChatMenuComponent.ChatMenuItem.Search),
+            listOf(
+                ChatMenuComponent.ChatMenuItem.ViewProfile,
+                ChatMenuComponent.ChatMenuItem.Search,
+                ChatMenuComponent.ChatMenuItem.Mute,
+                ChatMenuComponent.ChatMenuItem.ClearHistory,
+            ),
             menu.model.value.items,
         )
         menu.onItemClicked(ChatMenuComponent.ChatMenuItem.ViewProfile)

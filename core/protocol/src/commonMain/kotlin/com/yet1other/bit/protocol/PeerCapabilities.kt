@@ -6,7 +6,7 @@ import com.yet1other.bit.mesh.wire.Tlv
 /**
  * What a peer's app understands beyond M2 (ADR draft 2026-12-11, chat extensions): the value of the handshake
  * payload's CAPABILITIES TLV (0x04), itself a TLV. Field 0x01 chatFeatures is a bitmask of [REACTIONS], [DELETE],
- * [TYPING] and [READ]. An M2 build sends no CAPABILITIES and ignores ours, so it reads as [NONE]: nothing new is
+ * [TYPING], [READ] and [VOICE]; bit 4 (0x10) is held for live talk (ADR-047). An M2 build sends no CAPABILITIES and ignores ours, so it reads as [NONE]: nothing new is
  * sent to it. Unknown optional fields are skipped and unknown bits ignored, so later builds can add more.
  */
 data class PeerCapabilities(val chatFeatures: Int) {
@@ -20,6 +20,12 @@ data class PeerCapabilities(val chatFeatures: Int) {
         const val DELETE = 0x02
         const val TYPING = 0x04
         const val READ = 0x08
+
+        /**
+         * Voice notes in parts, MEDIA_MESSAGE and MEDIA_PART (draft ADR-040 amendment 1). Bit 5. Not in [SUPPORTED] until the
+         * receiving side stores and plays them: a peer is sent only what this build announces it can handle.
+         */
+        const val VOICE = 0x20
 
         /** An M2 peer, or one whose CAPABILITIES do not parse. */
         val NONE = PeerCapabilities(0)

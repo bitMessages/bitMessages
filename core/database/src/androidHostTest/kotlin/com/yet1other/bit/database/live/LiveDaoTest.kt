@@ -90,14 +90,22 @@ class LiveDaoTest {
         assertEquals(listOf(null, null, null), listOf(stranger.peer_nickname, stranger.peer_last_seen, stranger.peer_user_wrote))
 
         chats.ensurePrivateChat(peer, nowMs = 7)
-        DefaultPeerDao(database, dispatchers).setAnnounced(AnnouncedPeer(peer, "Sasha", 0x000C03, sequence = 1))
+        DefaultPeerDao(database, dispatchers).setAnnounced(AnnouncedPeer(alex.copyOf(32), "Sasha", 0x000C03, sequence = 1))
         val known = live.entries().first().single()
         assertEquals(listOf<Any?>("Sasha", 0x000C03L, 7L, 0L), listOf(known.peer_nickname, known.peer_avatar_seed, known.peer_last_seen, known.peer_user_wrote))
         assertEquals("Alex", known.sender_name, "the row itself stays")
 
+        // Nobody shook hands yet: the key of the announce is enough to tell another sender apart.
+        val other = ByteArray(16) { if (it < 8) alex[it] else 1 }
+        live.insert(NewLiveEntry(ByteArray(16) { 99 }, other, "Mallory", LiveKind.TEXT, "hi", null, 11, 11), seenAtMs = 0)
+        assertEquals(listOf("Sasha", null), live.entries().first().map { it.peer_nickname })
+        live.deleteBefore(11)
+        live.insert(text(2, at = 12), seenAtMs = 0)
+        live.entries().first().let { rows -> assertEquals(listOf(null, "Sasha"), rows.map { it.peer_nickname }) }
+
         // The whole fingerprint, 32 B, of the handshake: the same first 8 bytes are not enough.
         chats.recordPeer(ProvenPeer(peer, ByteArray(32) { if (it < 8) alex[it] else 1 }, ByteArray(32), ByteArray(32)), nowMs = 8)
-        assertNull(live.entries().first().single().peer_nickname)
+        assertEquals(listOf<String?>(null, null), live.entries().first().map { it.peer_nickname })
     }
 
     @Test
@@ -106,7 +114,7 @@ class LiveDaoTest {
         val dispatchers = AppDispatchers(io = StandardTestDispatcher(testScheduler))
         val whole = ByteArray(32) { if (it < 16) alex[it] else 1 }
         DefaultChatDao(database, dispatchers).recordPeer(ProvenPeer(alex.copyOf(8), whole, ByteArray(32), ByteArray(32)), nowMs = 8)
-        DefaultPeerDao(database, dispatchers).setAnnounced(AnnouncedPeer(alex.copyOf(8), "Sasha", null, sequence = 1))
+        DefaultPeerDao(database, dispatchers).setAnnounced(AnnouncedPeer(whole, "Sasha", null, sequence = 1))
         live.insert(text(1, at = 10), seenAtMs = 0)
 
         assertEquals("Sasha", live.entries().first().single().peer_nickname)

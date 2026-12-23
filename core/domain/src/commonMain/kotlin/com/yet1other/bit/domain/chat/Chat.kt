@@ -157,6 +157,8 @@ data class ChatHeader(
     val typing: Boolean = false,
     /** [ChatKind.Live] only: other phones in the area now; 0 = nobody, a message is kept as not sent. */
     val inArea: Int? = null,
+    /** Muted on Chats or in the chat menu ([ChatRepository.setMuted]); only a kind with [ChatCapabilities.canMute]. */
+    val muted: Boolean = false,
 )
 
 /** One line of a chat, oldest first. [key] is unique in the chat. */

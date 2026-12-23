@@ -30,6 +30,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Output
 import com.yet1other.bit.feature.chat.ChatComponent.Panel
 import com.yet1other.bit.feature.chat.ChatComponent.SelectionAction
 import com.yet1other.bit.feature.chat.ChatComponent.Sheet
+import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.mapper.clockOf
@@ -60,7 +61,7 @@ import kotlin.time.Instant
 /**
  * The chat as M2 can do it: text, the composer, selection with Copy, Forward and Delete, search in the chat, and the
  * overlays that have a Default (the message menu, the chat menu, message info, the emoji picker, who reacted, the delete
- * dialog, Forward of texts). [recorderSlot] stays empty:
+ * and clear history dialogs, Forward of texts). [recorderSlot] stays empty:
  * its child is Preview only. Intents for what the Model does not offer do nothing.
  */
 internal class DefaultChatComponent(
@@ -75,6 +76,7 @@ internal class DefaultChatComponent(
     private val emojiPanel: EmojiPanelComponent.Factory,
     private val reactions: ReactionsComponent.Factory,
     private val deleteMessages: DeleteMessagesComponent.Factory,
+    private val clearHistory: ClearHistoryComponent.Factory,
     private val forward: ForwardComponent.Factory,
     private val chat: ChatId,
     private val onOutput: (Output) -> Unit,
@@ -204,7 +206,7 @@ internal class DefaultChatComponent(
                 val bubble = MessageMenuComponent.Bubble(ChatComponent.Body.Text(config.text), config.time, config.mine)
                 Menu.Message(messageMenu(context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live), config.notSent) { onMessageMenuOutput(key, it) })
             }
-            is MenuConfig.Chat -> Menu.Chat(chatMenu(context, capabilities(config.saved, config.live), ::onChatMenuOutput))
+            is MenuConfig.Chat -> Menu.Chat(chatMenu(context, capabilities(config.saved, config.live), config.muted, ::onChatMenuOutput))
             is MenuConfig.Author -> Menu.Author(
                 MessageKey(config.key),
                 authorMenu(context, PeerName(config.nickname, config.peer.code)) { onAuthorMenuOutput(config.peer, it) },
@@ -297,6 +299,12 @@ internal class DefaultChatComponent(
                     },
                 )
             }
+            DialogConfig.ClearHistory -> Dialog.ClearHistory(
+                clearHistory(context, model.value.peer.name) { output ->
+                    dialogNavigation.dismiss()
+                    if (output == ClearHistoryComponent.Output.Cleared) store.accept(ChatStore.Intent.ClearHistory)
+                },
+            )
         }
 
     /** Delete for everyone is offered only when every message is yours (and still here). */
@@ -343,10 +351,11 @@ internal class DefaultChatComponent(
         when (output.item) {
             ChatMenuComponent.ChatMenuItem.ViewProfile -> onOutput(Output.OpenProfile(chat))
             ChatMenuComponent.ChatMenuItem.Search -> if (can { it.canSearch }) store.accept(ChatStore.Intent.OpenSearch)
+            ChatMenuComponent.ChatMenuItem.Mute -> store.accept(ChatStore.Intent.SetMuted(on = true))
+            ChatMenuComponent.ChatMenuItem.Unmute -> store.accept(ChatStore.Intent.SetMuted(on = false))
+            ChatMenuComponent.ChatMenuItem.ClearHistory ->
+                if (can { it.canDelete && it.canDeleteMessages }) dialogNavigation.activate(DialogConfig.ClearHistory)
             // Not offered by the Default menu.
-            ChatMenuComponent.ChatMenuItem.Mute,
-            ChatMenuComponent.ChatMenuItem.Unmute,
-            ChatMenuComponent.ChatMenuItem.ClearHistory,
             ChatMenuComponent.ChatMenuItem.Block,
             -> Unit
         }
@@ -361,7 +370,8 @@ internal class DefaultChatComponent(
     override fun onMoreClicked() {
         val kind = kind() ?: return
         if (!kind.capabilities.hasMenu) return
-        menuNavigation.activate(MenuConfig.Chat(saved = kind == ChatKind.Saved, live = kind == ChatKind.Live))
+        val muted = store.state.header?.muted == true
+        menuNavigation.activate(MenuConfig.Chat(saved = kind == ChatKind.Saved, live = kind == ChatKind.Live, muted = muted))
     }
 
     override fun onAuthorClicked(key: MessageKey) {
@@ -486,7 +496,8 @@ internal class DefaultChatComponent(
         ) : MenuConfig
 
         @Serializable
-        data class Chat(val saved: Boolean = false, val live: Boolean = false) : MenuConfig
+        /** [muted]: as the chat was when the menu opened, so Unmute shows in place of Mute. */
+        data class Chat(val saved: Boolean = false, val live: Boolean = false, val muted: Boolean = false) : MenuConfig
 
         /** Who wrote the message [key], as named when the menu opened. */
         @Serializable
@@ -503,6 +514,9 @@ internal class DefaultChatComponent(
     private sealed interface DialogConfig {
         @Serializable
         data class Delete(val keys: List<String>, val allMine: Boolean) : DialogConfig
+
+        @Serializable
+        data object ClearHistory : DialogConfig
     }
 
     @Serializable
@@ -534,12 +548,13 @@ internal class DefaultChatComponentFactory(
     private val emojiPanel: EmojiPanelComponent.Factory,
     private val reactions: ReactionsComponent.Factory,
     private val deleteMessages: DeleteMessagesComponent.Factory,
+    private val clearHistory: ClearHistoryComponent.Factory,
     private val forward: ForwardComponent.Factory,
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
             componentContext, storeFactory, wallClock, messageMenu, chatMenu, authorMenu, messageInfo, emojiPicker, emojiPanel, reactions,
-            deleteMessages, forward,
+            deleteMessages, clearHistory, forward,
             chat,
             onOutput,
         )
