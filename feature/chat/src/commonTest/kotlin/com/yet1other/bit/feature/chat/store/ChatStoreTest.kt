@@ -20,6 +20,9 @@ import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.outbox.OutboxItem
+import com.yet1other.bit.domain.outbox.OutboxRepository
+import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.mapper.toModel
@@ -44,6 +47,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -132,6 +136,10 @@ class ChatStoreTest {
             deleted += keys to forEveryone
             return if (refuseDelete) DeleteMessagesResult.NotOwn else DeleteMessagesResult.Committed(keys.size)
         }
+    }
+    private val outbox = object : OutboxRepository {
+        override val items: Flow<List<OutboxItem>> = emptyFlow()
+        override suspend fun sendAgain(chat: ChatId, key: MessageKey) = SendAgainResult.NotInOutbox
     }
     private val drafts = ChatDrafts()
     private lateinit var sender: ChatSender
@@ -537,7 +545,7 @@ class ChatStoreTest {
         assertNull(store.state.search)
     }
 
-    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts, sender, voices, ChatClearer(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers())).create(chat)
+    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts, sender, voices, ChatClearer(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox).create(chat)
 
     @Test
     fun thePeersMessagesAreMarkedReadOnlyWhileTheChatIsOnScreen() {
@@ -797,7 +805,21 @@ class ChatStoreTest {
 
         assertEquals(MessageStatus.Failed, item.status)
         assertEquals(ChatComponent.Note.Failed, item.note)
-        assertFalse(item.sendAgain)
+        assertTrue(item.sendAgain)
+    }
+
+    @Test
+    fun aFailedMessageCanBeSentAgainFor30Days() {
+        messages.value = listOf(29, 31).map { days ->
+            ChatMessage(MessageKey("$days"), "hi", mine = true, status = DeliveryStatus.Failed, at = NOW - days.days)
+        } + ChatMessage(MessageKey("live"), "hi", mine = true, status = null, at = NOW - 31.days, notSent = true)
+
+        val items = store.state.toModel(TimeZone.UTC, NOW).items.filterIsInstance<ChatComponent.Item.Message>()
+
+        assertEquals(
+            listOf(ChatComponent.Note.Failed to true, ChatComponent.Note.TooOldToSendAgain to false, ChatComponent.Note.NotSent to true),
+            items.map { it.note to it.sendAgain },
+        )
     }
 
     @Test

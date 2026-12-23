@@ -5,80 +5,119 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.common.Log
+import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.domain.chat.ChatRepository
-import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.DeleteMessagesResult
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.outbox.OutboxItem
+import com.yet1other.bit.domain.outbox.OutboxRepository
+import com.yet1other.bit.domain.outbox.SendAgainResult
+import com.yet1other.bit.domain.peer.PeerRepository
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
+import kotlin.time.Instant
 
 @Inject
 internal class OutboxStoreFactory(
     private val storeFactory: StoreFactory,
+    private val outbox: OutboxRepository,
     private val chats: ChatRepository,
+    private val peers: PeerRepository,
+    private val wallClock: WallClock,
 ) {
     fun create(): OutboxStore =
-        object : OutboxStore, Store<Nothing, OutboxStore.State, Nothing> by storeFactory.create(
+        object : OutboxStore, Store<OutboxStore.Intent, OutboxStore.State, OutboxStore.Label> by storeFactory.create(
             name = "OutboxStore",
-            initialState = OutboxStore.State(),
+            initialState = OutboxStore.State(now = now()),
             bootstrapper = SimpleBootstrapper(OutboxStore.Action.Observe),
             executorFactory = ::ExecutorImpl,
             reducer = ReducerImpl,
         ) {}
 
+    private fun now(): Instant = Instant.fromEpochMilliseconds(wallClock.nowEpochMs())
+
     private inner class ExecutorImpl :
-        CoroutineExecutor<Nothing, OutboxStore.Action, OutboxStore.State, OutboxStore.Msg, Nothing>() {
+        CoroutineExecutor<OutboxStore.Intent, OutboxStore.Action, OutboxStore.State, OutboxStore.Msg, OutboxStore.Label>() {
+
+        /** A second tap waits for the first. */
+        private val busy = mutableSetOf<MessageKey>()
 
         override fun executeAction(action: OutboxStore.Action) {
             when (action) {
-                OutboxStore.Action.Observe -> {
-                    // One subscription to the chats for both: each is a query plus the reach and settings flows.
-                    val summaries = chats.chats().shareIn(scope, SharingStarted.WhileSubscribed(), replay = 1)
-                    scope.launch { summaries.collect { dispatch(OutboxStore.Msg.ChatsLoaded(it)) } }
-                    scope.launch { waiting(summaries).collect { dispatch(OutboxStore.Msg.WaitingLoaded(it)) } }
-                }
+                OutboxStore.Action.Observe -> observe()
             }
         }
 
-        /**
-         * Follows each chat's messages, and starts again only when the set of chats changes (not on every new last
-         * message). Interim (review 2026-12-15-pr12, finding 3): it reads each chat's whole history, again on every write
-         * to a message or a reaction in any chat. `OutboxRepository.items`, one query on the outbox table, replaces it.
-         */
         @OptIn(ExperimentalCoroutinesApi::class)
-        private fun waiting(summaries: Flow<List<ChatSummary>>): Flow<Map<ChatId, List<ChatMessage>>> =
-            summaries
-                .map { list -> list.map { it.id } }
-                .distinctUntilChanged()
-                .flatMapLatest { ids ->
-                    if (ids.isEmpty()) {
-                        flowOf(emptyMap())
-                    } else {
-                        combine(ids.map { id -> waitingIn(id) }) { perChat -> perChat.toMap() }
+        private fun observe() {
+            // One subscription for both.
+            val items = outbox.items.shareIn(scope, SharingStarted.WhileSubscribed(), replay = 1)
+            scope.launch { items.collect { dispatch(OutboxStore.Msg.ItemsLoaded(it, now())) } }
+            scope.launch {
+                items.map { all -> all.mapTo(HashSet()) { it.peer } }
+                    .distinctUntilChanged()
+                    .flatMapLatest { peers.peers(it) }
+                    .collect { dispatch(OutboxStore.Msg.PeersLoaded(it)) }
+            }
+        }
+
+        override fun executeIntent(intent: OutboxStore.Intent) {
+            when (intent) {
+                is OutboxStore.Intent.Cancel -> change(intent.key, OutboxStore.Label.NotCancelled) { item ->
+                    when (chats.deleteMessages(item.chat, listOf(item.key), forEveryone = true)) {
+                        // None deleted: it is gone already, as asked.
+                        is DeleteMessagesResult.Committed -> null
+                        DeleteMessagesResult.NotOwn -> OutboxStore.Label.NotCancelled
                     }
                 }
-                .distinctUntilChanged()
+                is OutboxStore.Intent.SendAgain -> change(intent.key, OutboxStore.Label.NotSentAgain) { item ->
+                    when (outbox.sendAgain(item.chat, item.key)) {
+                        // Not there: delivered or deleted meanwhile, and the card goes with it.
+                        SendAgainResult.Queued, SendAgainResult.NotInOutbox -> null
+                        SendAgainResult.TooOld -> OutboxStore.Label.TooOldToSendAgain
+                    }
+                }
+                OutboxStore.Intent.CheckTime -> dispatch(OutboxStore.Msg.TimeChanged(now()))
+            }
+        }
 
-        private fun waitingIn(id: ChatId): Flow<Pair<ChatId, List<ChatMessage>>> =
-            chats.messages(id)
-                .map { messages -> id to messages.filter { it.waitsInOutbox() } }
-                .distinctUntilChanged()
+        /** The card follows the repository. [action] returns what to tell when it did not do it; [failed] is told when it throws. */
+        private fun change(key: MessageKey, failed: OutboxStore.Label, action: suspend (OutboxItem) -> OutboxStore.Label?) {
+            val item = state().items.firstOrNull { it.key == key } ?: return
+            if (!busy.add(key)) return
+            scope.launch {
+                try {
+                    action(item)?.let(::publish)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "message not changed (${e::class.simpleName})")
+                    publish(failed)
+                } finally {
+                    busy -= key
+                }
+            }
+        }
     }
 
     private object ReducerImpl : Reducer<OutboxStore.State, OutboxStore.Msg> {
         override fun OutboxStore.State.reduce(msg: OutboxStore.Msg): OutboxStore.State =
             when (msg) {
-                is OutboxStore.Msg.ChatsLoaded -> copy(chats = msg.chats)
-                is OutboxStore.Msg.WaitingLoaded -> copy(waiting = msg.waiting)
+                is OutboxStore.Msg.ItemsLoaded -> copy(items = msg.items, now = msg.now)
+                is OutboxStore.Msg.PeersLoaded -> copy(peers = msg.peers)
+                is OutboxStore.Msg.TimeChanged -> copy(now = msg.now)
             }
+    }
+
+    private companion object {
+        const val TAG = "Outbox"
     }
 }

@@ -6,6 +6,7 @@ import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.peer.PeerId
@@ -60,7 +61,7 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
          */
         data class Visible(val visible: Boolean) : Intent
 
-        /** Sends the message [key] that nobody took once more ([ChatMessage.notSent]). */
+        /** Sends the message [key] once more: one that nobody took ([ChatMessage.notSent]), or one that [failed]. */
         data class SendAgain(val key: MessageKey) : Intent
 
         /** Asks for the private chat with [peer]; [Label.OpenChat], or [Label.NoPrivateChat]. */
@@ -149,6 +150,12 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** Send again found nobody either; the message stays as it is. */
         data object StillNobodyNear : Label
 
+        /** A failed message could not go back to the Outbox; it is still failed. */
+        data object NotQueuedAgain : Label
+
+        /** A failed message is past the limit for Send again; it is still failed. */
+        data object TooOldToSendAgain : Label
+
         data class OpenChat(val chat: ChatId) : Label
 
         /** Message privately: there is no chat to open. */
@@ -182,3 +189,6 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data class Played(val keys: Set<MessageKey>) : Msg
     }
 }
+
+/** Yours, and its Outbox time limit ended. It stays until you send it again or delete it. */
+internal val ChatMessage.failed: Boolean get() = mine && status == DeliveryStatus.Failed

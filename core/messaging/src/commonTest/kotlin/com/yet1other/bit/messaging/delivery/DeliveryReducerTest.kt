@@ -875,4 +875,57 @@ class DeliveryReducerTest {
         assertEquals(without.state.copy(linkAcks = LinkAckStats(), hopAckLatency = HopAckLatency()), with.state.copy(linkAcks = LinkAckStats(), hopAckLatency = HopAckLatency()))
         assertTrue(with.state.hopAckLatency.maxMs > 0, "the stats did see the events")
     }
+
+    // Send again (OutboxRepository.sendAgain).
+
+    private fun retry(n: Int) = DeliveryEvent.Timer(DeliveryTimer.Retry(id(n)))
+    private fun now(vararg n: Int) = DeliveryEvent.SendNow(n.map(::id), sam)
+
+    @Test
+    fun oneThatIsNotHereStartsAsNewAndASecondTapSendsNothingMore() {
+        val r = run().on(DeliveryEvent.Reachable(setOf(sam)), now(1, 2))
+        assertEquals(listOf(id(1), id(2)), r.take().filterIsInstance<DeliveryEffect.Transmit>().map { it.id })
+        assertEquals(0, r.state.entries.getValue(id(1)).attempts)
+
+        r.on(now(1, 2), DeliveryEvent.Transmitted(id(1), sent(100)), now(1))
+        assertEquals(emptyList(), r.take().filterIsInstance<DeliveryEffect.Transmit>(), "it is being written, then written")
+        assertEquals(0, r.state.unexpectedEvents)
+
+        val away = run().on(now(1))
+        assertEquals(listOf<DeliveryEffect>(DeliveryEffect.Persist(id(1), DeliveryStatus.Queued)), away.take())
+    }
+
+    @Test
+    fun oneThatWaitsForItsRetryGoesNow() {
+        val r = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(1), sam), DeliveryEvent.Transmitted(id(1), SessionSendResult.NoRoute))
+        r.take()
+        r.on(now(1))
+        val effects = r.take()
+        assertTrue(DeliveryEffect.Transmit(id(1), sam) in effects)
+        assertTrue(DeliveryEffect.CancelTimer(DeliveryTimer.Retry(id(1))) in effects)
+    }
+
+    @Test
+    fun oneTheNextPhoneHasGoesNowWithoutItsBackoff() {
+        val r = written().on(DeliveryEvent.HopAcked(listOf(101)), DeliveryEvent.Timer(DeliveryTimer.AckTimeout(id(1))))
+        r.on(retry(1), DeliveryEvent.Transmitted(id(1), sent(102)), DeliveryEvent.Written(102), DeliveryEvent.HopAcked(listOf(102)))
+        assertEquals(DeliveryStatus.Sent, r.status(id(1)))
+        assertTrue(r.state.entries.getValue(id(1)).overdue)
+        r.take()
+
+        r.on(now(1))
+        val effects = r.take()
+        assertTrue(DeliveryEffect.Transmit(id(1), sam) in effects)
+        assertTrue(DeliveryEffect.CancelTimer(DeliveryTimer.AckTimeout(id(1))) in effects)
+        val entry = r.state.entries.getValue(id(1))
+        assertEquals(0 to false, entry.ackTimeouts to entry.overdue)
+    }
+
+    @Test
+    fun oneThePeerDoesNotTakeStaysParked() {
+        val r = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.Enqueued(id(1), sam), DeliveryEvent.Parked(id(1)))
+        r.take()
+        r.on(now(1))
+        assertEquals(emptyList(), r.take().filterIsInstance<DeliveryEffect.Transmit>())
+    }
 }

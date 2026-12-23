@@ -13,6 +13,7 @@ import com.yet1other.bit.messaging.DeliveryProgress
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.Messaging
+import com.yet1other.bit.messaging.OutboxControl
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
 import com.yet1other.bit.protocol.SessionLayerFactory
 import com.yet1other.bit.transport.LinkManagerFactory
@@ -47,6 +48,9 @@ object MessagingBindings {
 
     @Provides
     fun provideMessaging(messaging: DefaultMessaging): Messaging = messaging
+
+    @Provides
+    fun provideOutboxControl(messaging: DefaultMessaging): OutboxControl = messaging
 
     @Provides
     fun provideMeshRuntime(messaging: DefaultMessaging): MeshRuntime = messaging

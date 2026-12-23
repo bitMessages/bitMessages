@@ -10,6 +10,7 @@ import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.chat.MessageVoice
 import com.yet1other.bit.domain.chat.VoiceState
+import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.peer.Peer as DomainPeer
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
@@ -32,6 +33,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.SystemEvent
 import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.feature.chat.store.ChatStore
+import com.yet1other.bit.feature.chat.store.failed
 import com.yet1other.bit.feature.chat.store.searchMatches
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -47,7 +49,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
     val nearby = header?.nearby == true
     // The search match while searching, else the original of the last tapped quote.
     val voices = VoiceView(playback, played)
-    val lines = itemsOf(entries, selection, search?.current ?: original, can?.showsAuthors == true, voices, zone, now.toLocalDateTime(zone).date)
+    val lines = itemsOf(entries, selection, search?.current ?: original, can?.showsAuthors == true, voices, zone, now)
     return Model(
         kind = header?.kind,
         peer = Peer(
@@ -157,8 +159,9 @@ private fun itemsOf(
     showsMissingQuotes: Boolean,
     voices: VoiceView,
     zone: TimeZone,
-    today: LocalDate,
+    now: Instant,
 ): List<Item> {
+    val today = now.toLocalDateTime(zone).date
     val items = ArrayList<Item>(entries.size + 4)
     // A quote of a voice note shows it as one; the quote carries only its (empty) text.
     val voiceNotes = entries.mapNotNull { entry -> (entry as? ChatMessage)?.takeIf { it.voice != null } }.associateBy { it.key }
@@ -181,6 +184,7 @@ private fun itemsOf(
             }
         }
         val next = entries.getOrNull(index + 1) as? ChatMessage
+        val canRetry = message.failed && canSendAgain(message.at, now)
         val quote = message.replyTo?.let { quoted ->
             // A message this phone never got, or that is gone: said in the Live area (ADR-046 §6), no quote elsewhere.
             quoted.text?.let { text ->
@@ -201,10 +205,10 @@ private fun itemsOf(
             // Under the last of a run of queued messages (Chat.dc.html "out-of-range", "no-peers").
             note = when {
                 message.notSent -> Note.NotSent
-                message.mine && message.status == DeliveryStatus.Failed -> Note.Failed
+                message.failed -> if (canRetry) Note.Failed else Note.TooOldToSendAgain
                 else -> Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true }
             },
-            sendAgain = message.notSent,
+            sendAgain = message.notSent || canRetry,
             canReply = !message.notSent,
             quote = quote,
             reactions = message.reactions.let { reactionsOf(it.peer, it.mine, it.pending) },
