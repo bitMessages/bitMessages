@@ -5,6 +5,7 @@ import com.yet1other.bit.domain.outbox.OutboxContent
 import com.yet1other.bit.domain.outbox.OutboxItem
 import com.yet1other.bit.domain.outbox.OutboxTimeLimit
 import com.yet1other.bit.domain.outbox.canSendAgain
+import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Preview
@@ -17,12 +18,13 @@ import kotlin.time.Instant
 
 /** In the repository's order, oldest first. Nobody records when a peer left, so "out of range" has no time. */
 internal fun OutboxStore.State.toModel(): OutboxComponent.Model {
-    val cards = items.map { it.toCard(peers[it.peer]?.name ?: PeerName(nickname = null, code = it.peer.code), now) }
+    val cards = items.map { it.toCard(peers[it.peer], now) }
     val failed = cards.count { it.failed }
     return OutboxComponent.Model(items = cards, waiting = cards.size - failed, failed = failed)
 }
 
-private fun OutboxItem.toCard(name: PeerName, now: Instant): OutboxComponent.Item {
+private fun OutboxItem.toCard(recipient: Peer?, now: Instant): OutboxComponent.Item {
+    val name = recipient?.name ?: PeerName(nickname = null, code = peer.code)
     val failed = status == DeliveryStatus.Failed
     return OutboxComponent.Item(
         key = key,
@@ -42,6 +44,7 @@ private fun OutboxItem.toCard(name: PeerName, now: Instant): OutboxComponent.Ite
             else -> TimeLeft.TooOldToSendAgain
         },
         failed = failed,
+        avatar = recipient?.avatar,
     )
 }
 

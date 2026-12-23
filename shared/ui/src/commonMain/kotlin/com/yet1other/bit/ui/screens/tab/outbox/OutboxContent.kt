@@ -109,8 +109,8 @@ import com.yet1other.bit.resources.tab_outbox
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.EmptyPage
 import com.yet1other.bit.ui.common.EmptyState
-import com.yet1other.bit.ui.common.IdentityAvatar
 import com.yet1other.bit.ui.common.LocalFloatingBarInsets
+import com.yet1other.bit.ui.common.PeerAvatar
 import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.isApplePlatform
 import com.yet1other.bit.ui.common.isLargeText
@@ -262,7 +262,7 @@ private fun OutboxCard(
                     horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space150),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IdentityAvatar(initial = item.initials, colorIndex = item.colorIndex, size = AvatarSize.Medium)
+                    PeerAvatar(item.avatar, item.initials, item.colorIndex, AvatarSize.Medium)
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space25),

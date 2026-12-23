@@ -471,7 +471,7 @@ interface ChatComponent {
 
     /**
      * A quoted message: in a bubble, and as the reply draft above the composer. [from] is the author of a forwarded copy
-     * in Saved messages, shown in place of "You" or the peer's name. [author]: who wrote it, as [Item.Message.author].
+     * in Saved messages, shown in place of "You" or the peer's name. [author]: who wrote it, when it is not you; null for a peer nothing is known of.
      */
     data class Quote(
         val key: MessageKey,

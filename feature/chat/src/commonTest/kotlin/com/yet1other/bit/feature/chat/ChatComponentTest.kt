@@ -509,17 +509,33 @@ class ChatComponentTest {
         assertEquals(ChatComponent.Body.Text("On my way"), model.body)
         assertEquals(
             listOf(
-                ReactionsComponent.Row(mine = true, name = null, initial = "R", colorIndex = 4, emoji = listOf("👍")),
+                ReactionsComponent.Row(mine = true, name = null, initial = "R", colorIndex = 4, avatar = Avatar.Shape(0, 0), emoji = listOf("👍")),
                 ReactionsComponent.Row(
                     mine = false,
                     name = PeerName(nickname = null, code = "3F2A"),
                     initial = "3",
                     colorIndex = 0x3F % 8,
+                    avatar = null,
                     emoji = listOf("🔥"),
                 ),
             ),
             model.rows,
         )
+    }
+
+    @Test
+    fun whoReactedFollowsTheNicknameAndTheAvatarOfThePeer() {
+        val chat = chat()
+        chat.onMoreReactionsClicked(MessageKey("b"))
+        val sheet = assertIs<ChatComponent.Sheet.Reactions>(chat.sheetSlot.value.child?.instance).component
+
+        val fox = Avatar.Emoji(index = 5, color = 1)
+        privateHeader.value = privateHeader.value.copy(peer = alex.copy(avatar = fox))
+
+        val row = sheet.model.value.rows.last()
+        assertEquals(PeerName("Alex", "371C") to fox, row.name to row.avatar)
+        assertEquals("A", row.initial)
+        assertEquals(PeerName("Alex", "371C") to fox, chat.model.value.peer.let { it.name to it.avatar }, "the header too")
     }
 
     @Test

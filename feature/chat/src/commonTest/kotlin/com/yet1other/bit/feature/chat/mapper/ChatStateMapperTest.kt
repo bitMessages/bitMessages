@@ -336,6 +336,23 @@ class ChatStateMapperTest {
     }
 
     @Test
+    fun aQuoteNamesThePeerWithTheirCodeAndYouAsBefore() {
+        val nino = peer(0x3F2A_0000_0000_0001, "Nino")
+        val header = ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true, peer = nino)
+        val lines = listOf(
+            message("a").copy(replyTo = QuotedMessage(MessageKey("x"), text = "theirs", mine = false)),
+            message("b").copy(replyTo = QuotedMessage(MessageKey("y"), text = "yours", mine = true)),
+        )
+        fun quoted(header: ChatHeader) =
+            state(header, lines).toModel(TimeZone.UTC, NOW).items.filterIsInstance<Item.Message>().map { it.quote?.author }
+
+        assertEquals(listOf(PeerName("Nino", "3F2A"), null), quoted(header))
+        assertEquals(listOf<PeerName?>(null, null), quoted(header.copy(peer = null)))
+        val reply = ChatStore.State(header = header, entries = listOf(message("c", mine = false, status = null)), replyTo = MessageKey("c"))
+        assertEquals(PeerName("Nino", "3F2A"), reply.toModel(TimeZone.UTC, NOW).composer.reply?.author)
+    }
+
+    @Test
     fun aHeaderWithoutAPeerHasTheCodeAndNoAvatar() {
         assertEquals(
             ChatComponent.Peer(PeerName(null, "3F2A"), initial = "3", colorIndex = 0x3F % 8, verified = false, favorite = false, muted = false),

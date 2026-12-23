@@ -46,16 +46,16 @@ internal class ReactionsStoreFactory(
                     }
                     scope.launch {
                         chats.chat(chat)
-                            .map { (it?.kind as? ChatKind.Private)?.peerCode.orEmpty() }
+                            .map { ReactionsStore.Msg.PeerLoaded((it?.kind as? ChatKind.Private)?.peerCode.orEmpty(), it?.peer) }
                             .distinctUntilChanged()
-                            .collect { dispatch(ReactionsStore.Msg.PeerLoaded(it)) }
+                            .collect(::dispatch)
                     }
                     scope.launch {
                         identity.state
                             .filterIsInstance<IdentityState.Ready>()
                             .map { it.identity }
                             .distinctUntilChanged()
-                            .collect { dispatch(ReactionsStore.Msg.IdentityLoaded(it.nickname, it.keys.colorIndex)) }
+                            .collect { dispatch(ReactionsStore.Msg.IdentityLoaded(it)) }
                     }
                 }
             }
@@ -66,8 +66,8 @@ internal class ReactionsStoreFactory(
         override fun ReactionsStore.State.reduce(msg: ReactionsStore.Msg): ReactionsStore.State =
             when (msg) {
                 is ReactionsStore.Msg.MessageLoaded -> copy(message = msg.message)
-                is ReactionsStore.Msg.PeerLoaded -> copy(peerCode = msg.code)
-                is ReactionsStore.Msg.IdentityLoaded -> copy(myNickname = msg.nickname, myColorIndex = msg.colorIndex)
+                is ReactionsStore.Msg.PeerLoaded -> copy(peerCode = msg.code, peer = msg.peer)
+                is ReactionsStore.Msg.IdentityLoaded -> copy(me = msg.me)
             }
     }
 }
