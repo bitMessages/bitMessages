@@ -45,8 +45,11 @@ class ChatsPanelComponentTest {
     /** Stands for a back callback of the list itself, like the open Archived page or a selection. */
     private var listBack: BackCallback? = null
 
-    private fun panel(saved: SerializableContainer? = null): ChatsPanelComponent =
-        DefaultChatsPanelComponentFactory(
+    private var keeper = StateKeeperDispatcher()
+
+    private fun panel(saved: SerializableContainer? = null, startChat: ChatId? = null): ChatsPanelComponent {
+        keeper = StateKeeperDispatcher(saved)
+        return DefaultChatsPanelComponentFactory(
             chats = { context, onOutput ->
                 chatsOutput = onOutput
                 listBack?.let(context.backHandler::register)
@@ -56,7 +59,8 @@ class ChatsPanelComponentTest {
             profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
             search = searches,
             chatOnScreen = chatOnScreen,
-        )(DefaultComponentContext(lifecycle.apply { resume() }, StateKeeperDispatcher(saved), backHandler = back))
+        )(DefaultComponentContext(lifecycle.apply { resume() }, keeper, backHandler = back), startChat)
+    }
 
     private fun ChatsPanelComponent.chat() = panels.value.details?.instance?.id
 
@@ -75,6 +79,24 @@ class ChatsPanelComponentTest {
 
         chatOutput!!(ChatComponent.Output.Back)
         assertNull(panel.panels.value.details)
+    }
+
+    /** A link on a cold start (ADR-057). */
+    @Test
+    fun aStartChatIsOpenAtOnceAndBackLeadsToTheList() {
+        val panel = panel(startChat = ChatId(5))
+        assertEquals(ChatId(5), panel.chat())
+        assertNull(panel.panels.value.extra)
+
+        assertTrue(back.back())
+        assertNull(panel.panels.value.details)
+    }
+
+    @Test
+    fun restoredPanelsStayAsTheyWereLeftAndNotOnTheStartChat() {
+        panel(startChat = ChatId(5)).onBackClicked()
+
+        assertNull(panel(saved = keeper.save(), startChat = ChatId(5)).panels.value.details)
     }
 
     @Test

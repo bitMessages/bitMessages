@@ -40,7 +40,8 @@ and Blue Falcon already wraps the iOS part.
 - **Never notify:** muted chats, Saved, Live and its reactions (ADR-046). Groups do not exist yet, and reactions in
   private chats do not raise a chat's unread count: the page hides those two switches until they do something.
 - **Tap.** The notification carries `AppLink.Chat(id).url`. Android starts `MainActivity` by name, never through an
-  intent filter; iOS hands it from the notification delegate to `LaunchComponent.openLink`.
+  intent filter; iOS hands it from the notification delegate to `AppRoot.openLink`. A tap that starts the app goes into
+  the tree through the component factories (ADR-057).
 - **The chat on screen** is known from the lifecycle of the chat's details in the Chats panels: resumed means visible.
   On a tablet the chat beside the list counts; under another tab it does not.
 

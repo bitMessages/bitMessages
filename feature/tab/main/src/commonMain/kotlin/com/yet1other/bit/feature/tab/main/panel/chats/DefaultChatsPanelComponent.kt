@@ -25,6 +25,7 @@ import kotlinx.serialization.builtins.serializer
 
 internal class DefaultChatsPanelComponent(
     componentContext: ComponentContext,
+    startChat: ChatId?,
     private val chats: ChatsComponent.Factory,
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
@@ -45,7 +46,7 @@ internal class DefaultChatsPanelComponent(
     override val panels: Value<ChildPanels<*, ChatsComponent, *, Details, *, Extra>> =
         childPanels(
             source = navigation,
-            initialPanels = { Panels(main = Unit) },
+            initialPanels = { Panels(main = Unit, details = startChat?.let { DetailsConfig.Chat(it.value) }) },
             savePanels = { SerializableContainer(it, panelsSerializer) },
             restorePanels = { it.consume(panelsSerializer)?.withoutLivePage() },
             handleBackButton = true,
@@ -144,6 +145,6 @@ internal class DefaultChatsPanelComponentFactory(
     private val search: SearchComponent.Factory,
     private val chatOnScreen: ChatOnScreen,
 ) : ChatsPanelComponent.Factory {
-    override fun invoke(componentContext: ComponentContext): ChatsPanelComponent =
-        DefaultChatsPanelComponent(componentContext, chats, chat, profile, search, chatOnScreen)
+    override fun invoke(componentContext: ComponentContext, startChat: ChatId?): ChatsPanelComponent =
+        DefaultChatsPanelComponent(componentContext, startChat, chats, chat, profile, search, chatOnScreen)
 }

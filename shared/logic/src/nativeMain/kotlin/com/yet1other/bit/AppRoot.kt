@@ -78,16 +78,22 @@ class AppRoot(
 
     val backDispatcher: BackDispatcher = BackDispatcher()
 
+    /** The newest link that came before [launch] was made: the app starts with it. */
+    private var startLink: AppLink? = null
+
+    private val madeLaunch = lazy {
+        launchComponent(
+            DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper, backHandler = backDispatcher),
+            start.launch,
+            startLink,
+        )
+    }
+
     /**
      * The top of the component tree: it picks the screen for [start] and, after an emergency wipe, a new root. Made
      * on first use, after any [restoreState].
      */
-    val launch: LaunchComponent by lazy {
-        launchComponent(
-            DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper, backHandler = backDispatcher),
-            start.launch,
-        )
-    }
+    val launch: LaunchComponent by madeLaunch
 
     /** Reads the identity; the mesh starts once it exists and Bluetooth is allowed (foreground only until M8). */
     fun start() {
@@ -103,9 +109,13 @@ class AppRoot(
         debugLinks(url)
     }
 
-    /** A link the app made itself, in every build: a tap on its notification opens the chat (ADR-057). */
+    /**
+     * A link the app made itself, in every build: a tap on its notification opens the chat (ADR-057). iOS hands it over
+     * before or after the first screen is made: before, the tree starts with it; after, the app is running.
+     */
     fun openLink(url: String) {
-        AppLink.parse(url)?.let(launch::openLink)
+        val link = AppLink.parse(url) ?: return
+        if (madeLaunch.isInitialized()) launch.openLink(link) else startLink = link
     }
 
     /** The Home Screen quick action "Emergency wipe": C11 (architecture §7.4). Already there after a failed resume. */

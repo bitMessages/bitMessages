@@ -7,6 +7,8 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.statekeeper.SerializableContainer
+import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
@@ -53,6 +55,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -144,7 +147,10 @@ class RootComponentTest {
         override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
     }
 
+    /** Opened by a call to the tabs, and what each tabs component was made with. */
     private val opened = mutableListOf<ChatId>()
+    private val startChats = mutableListOf<ChatId?>()
+    private var keeper = StateKeeperDispatcher()
     private val lifecycle = LifecycleRegistry().apply { resume() }
 
     private val ready =
@@ -152,10 +158,21 @@ class RootComponentTest {
 
     private fun link(chat: Long) = AppLink.Chat(ChatId(chat))
 
-    private fun root() = DefaultRootComponentFactory(
+    private fun root(startLink: AppLink? = null, saved: SerializableContainer? = null): RootComponent {
+        keeper = StateKeeperDispatcher(saved)
+        return factory()(DefaultComponentContext(lifecycle, keeper), startLink)
+    }
+
+    /** What the last root saves, through its text as on iOS. */
+    private fun saved(): SerializableContainer {
+        val text = Json.encodeToString(SerializableContainer.serializer(), keeper.save())
+        return Json.decodeFromString(SerializableContainer.serializer(), text)
+    }
+
+    private fun factory() = DefaultRootComponentFactory(
         factories = RootFactories(
             onboarding = { PreviewOnboardingComponent() },
-            tab = { _, onOutput -> tabsCreated++; tabOutput = onOutput; FakeTabComponent(opened) },
+            tab = { _, chat, onOutput -> tabsCreated++; startChats += chat; tabOutput = onOutput; FakeTabComponent(opened) },
             wipe = { _, onOutput -> wipeOutput = onOutput; PreviewWipeComponent() },
         ),
         identity = identity,
@@ -163,7 +180,7 @@ class RootComponentTest {
         appearance = appearance,
         chats = chats,
         wipe = wipe,
-    )(DefaultComponentContext(lifecycle))
+    )
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -262,38 +279,115 @@ class RootComponentTest {
     }
 
     @Test
-    fun onAColdStartTheNewestLinkWaitsForTheTabsAndOpensOnce() {
-        val root = root()
-        root.openLink(link(1))
-        root.openLink(link(2))
-        assertEquals(emptyList(), opened)
+    fun aStartLinkIsWhatTheTabsAreMadeOnOnceTheIdentityIsReady() {
+        val root = root(startLink = link(1))
+        assertEquals(RootComponent.Child.Waiting(blocked = false), root.stack.value.active.instance)
 
         identityState.value = ready
-        assertEquals(listOf(ChatId(2)), opened)
+        assertIs<RootComponent.Child.Tab>(root.stack.value.active.instance)
+        assertEquals(listOf<ChatId?>(ChatId(1)), startChats)
 
         identityState.value = ready.copy(identity = ready.identity.copy(nickname = "Sam"))
-        assertEquals(listOf(ChatId(2)), opened, "a rename opens nothing again")
+        assertEquals(1, startChats.size, "a rename opens nothing again")
+        assertEquals(emptyList(), opened, "the factory got it, nothing is opened by a call")
     }
 
     @Test
-    fun aLinkWaitsWhileThePhoneIsLocked() {
-        val root = root()
-        root.openLink(link(1))
-        identityState.value = IdentityState.Locked
+    fun aStartLinkWithTheIdentityAlreadyReadyIsWhatTheTabsAreMadeOn() {
+        identityState.value = ready
+        root(startLink = link(1))
+
+        assertEquals(listOf<ChatId?>(ChatId(1)), startChats)
+    }
+
+    @Test
+    fun withoutALinkTheTabsStartOnTheList() {
+        identityState.value = ready
+        root()
+
+        assertEquals(listOf<ChatId?>(null), startChats)
+    }
+
+    @Test
+    fun aNewerLinkTakesThePlaceOfTheStartLinkUntilTheTabsAreMade() {
+        val root = root(startLink = link(1))
+        root.openLink(link(2))
+        identityState.value = ready
+
+        assertEquals(listOf<ChatId?>(ChatId(2)), startChats)
         assertEquals(emptyList(), opened)
+    }
+
+    @Test
+    fun aNewerLinkTakesThePlaceOfTheStartLinkWhileItsChatIsRead() {
+        chatRead = CompletableDeferred()
+        identityState.value = ready
+        val root = root(startLink = link(7))
+        assertEquals(emptyList(), startChats, "the chat is read first")
+        root.openLink(link(2))
+
+        chatRead.complete(Unit)
+
+        assertEquals(listOf<ChatId?>(ChatId(2)), startChats)
+    }
+
+    @Test
+    fun aStartLinkWaitsWhileThePhoneIsLocked() {
+        val root = root(startLink = link(1))
+        identityState.value = IdentityState.Locked
+        assertEquals(RootComponent.Child.Waiting(blocked = true), root.stack.value.active.instance)
 
         identityState.value = ready
-        assertEquals(listOf(ChatId(1)), opened)
+        assertEquals(listOf<ChatId?>(ChatId(1)), startChats)
     }
 
     @Test
     fun onboardingDropsALink() {
-        val root = root()
-        root.openLink(link(1))
+        val root = root(startLink = link(1))
         identityState.value = IdentityState.NeedsOnboarding
+        root.openLink(link(2))
         identityState.value = ready
 
+        assertEquals(listOf<ChatId?>(null), startChats)
         assertEquals(emptyList(), opened)
+    }
+
+    @Test
+    fun aStartLinkToAChatThatIsGoneOrIntoAWipeStartsOnTheList() {
+        identityState.value = ready
+        root(startLink = link(7))
+        chatRead = CompletableDeferred()
+        root(startLink = link(1))
+        wipeState.value = WipeState.Erasing(WipeStep.Keys)
+        chatRead.complete(Unit)
+
+        assertEquals(listOf<ChatId?>(null, null), startChats)
+    }
+
+    /** The process ended while the phone was locked, before the chat could open. */
+    @Test
+    fun aLinkStillWaitingComesBackWithTheSavedState() {
+        root(startLink = link(1))
+        identityState.value = IdentityState.Locked
+
+        root(saved = saved())
+        identityState.value = ready
+
+        assertEquals(ChatId(1), startChats.last())
+    }
+
+    /** The tabs restore their own screens; the chat they once started on is not opened by the root again. */
+    @Test
+    fun restoredTabsTakeALinkAsARunningAppDoes() {
+        identityState.value = ready
+        root(startLink = link(1))
+
+        val restored = root(saved = saved())
+        assertIs<RootComponent.Child.Tab>(restored.stack.value.active.instance)
+        assertEquals(emptyList(), opened)
+
+        restored.openLink(link(2))
+        assertEquals(listOf(ChatId(2)), opened)
     }
 
     @Test
