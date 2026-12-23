@@ -5,7 +5,6 @@ import kotlin.test.assertEquals
 
 class AvatarInitialTest {
 
-    /** The table of the chats' own initial (ChatStateMapperTest), so the two never disagree. */
     @Test
     fun theInitialIsTheFirstCharacterAPersonSeesWhole() {
         val thumb = "\uD83D\uDC4D\uD83C\uDFFD"
