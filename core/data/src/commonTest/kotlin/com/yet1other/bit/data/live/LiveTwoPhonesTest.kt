@@ -85,7 +85,7 @@ class LiveTwoPhonesTest {
         daos.identities.create(nickname, 0)
         val radio = air.radio(name)
         val messaging = DefaultMessaging(
-            vault, daos.identities, daos.chats, daos.messages, daos.settings,
+            vault, daos.identities, daos.chats, daos.peers, daos.messages, daos.settings,
             linkManagers = LinkManagerFactory { self, scope -> DefaultLinkManager(self, radio, scope, clock, random) },
             routers = object : MeshRouterFactory {
                 override fun create(self: PeerId, links: LinkManager, scope: CoroutineScope): MeshRouter = error("the runtime signs")

@@ -10,6 +10,7 @@ import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.message.DeleteResult
 import com.yet1other.bit.database.message.OwnDelete
@@ -40,6 +41,7 @@ import com.yet1other.bit.messaging.live.AnnounceSchedule
 import com.yet1other.bit.messaging.live.AnnounceSequence
 import com.yet1other.bit.messaging.live.KnownPeers
 import com.yet1other.bit.messaging.live.LiveFeed
+import com.yet1other.bit.messaging.peer.PeerWriter
 import com.yet1other.bit.protocol.IdentityPacketSigner
 import com.yet1other.bit.protocol.IdentityPacketVerifier
 import com.yet1other.bit.protocol.LinkPeerDirectory
@@ -103,6 +105,9 @@ data class Diagnostics(
     val liveTextsDropped: Long = 0,
     /** Announces not sent because their sequence could not be stored or none is left: nobody sees us join. */
     val announcesFailed: Long = 0,
+    /** Announces not looked at for the `peer` rows, and writes to those that failed (ADR-055 §7). */
+    val peerAnnouncesDropped: Long = 0,
+    val peerWritesFailed: Long = 0,
     val timeline: List<Timeline.Entry> = emptyList(),
 )
 
@@ -110,12 +115,13 @@ data class Diagnostics(
  * The runtime: opens the vault and the `identity` row (both written by onboarding, ADR-005), then builds the
  * stack of one run — link manager, mesh router, Noise sessions, delivery engine, inbox — each owner on its own
  * single-threaded dispatcher (architecture §7.1). A peer whose session is Established gets its `peer` row and
- * private chat (ADR-029); Established peers are the reachable ones. The Live area ([live]) runs on the same router.
+ * private chat (ADR-029), and [PeerWriter] keeps the nickname and the avatar in it; Established peers are the reachable ones. The Live area ([live]) runs on the same router.
  */
 class DefaultMessaging(
     private val vault: KeyVault,
     private val identities: IdentityDao,
     private val chats: ChatDao,
+    private val peers: PeerDao,
     private val messages: MessageDao,
     private val settings: SettingDao,
     private val linkManagers: LinkManagerFactory,
@@ -140,6 +146,7 @@ class DefaultMessaging(
         val delivery: DeliveryEngine,
         val inbox: Inbox,
         val announces: AnnounceSchedule,
+        val peers: PeerWriter,
     )
 
     private val mutableMode = MutableStateFlow(RuntimeMode.Stopped)
@@ -210,6 +217,8 @@ class DefaultMessaging(
             openDeliveries = delivery.entries.size,
             liveTextsDropped = liveFeed.textsDropped,
             announcesFailed = s.announces.failed,
+            peerAnnouncesDropped = s.peers.dropped,
+            peerWritesFailed = s.peers.failed,
             timeline = timeline.snapshot(),
         )
     }
@@ -282,7 +291,8 @@ class DefaultMessaging(
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;
         // one that is also in the snapshot is skipped by the reducer.
         val announces = AnnounceSchedule(keys, mesh, links.links, identities.own(), AnnounceSequence(settings, wall))
-        stack = Stack(self, links, mesh, session, delivery, inbox, announces)
+        val writer = PeerWriter(CoroutineScope(scope.coroutineContext + ownerDispatcher()), peers, clock, wall)
+        stack = Stack(self, links, mesh, session, delivery, inbox, announces, writer)
         messages.purgeDeleted(beforeMs = wall.nowEpochMs() - DELETED_KEPT_MS)
 
         val open = messages.openOutbox().map { row ->
@@ -367,6 +377,7 @@ class DefaultMessaging(
         // Replayed (last 64), so the steps of a link that comes up before this collector runs are kept.
         scope.launch { links.linkUps.collect(timeline::record) }
         liveFeed.start(scope, ownerDispatcher(), mesh, links.links)
+        writer.start(mesh.broadcasts, mesh.neighbors)
         announces.start(CoroutineScope(scope.coroutineContext + ownerDispatcher()))
         scope.launch { known.load() }
         links.start()

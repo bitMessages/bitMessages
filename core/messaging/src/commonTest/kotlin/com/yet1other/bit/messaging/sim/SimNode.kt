@@ -1,5 +1,8 @@
 package com.yet1other.bit.messaging.sim
 
+import com.yet1other.bit.database.peer.PeerDao
+import com.yet1other.bit.database.driver.DatabaseGate
+import com.yet1other.bit.database.PeersByIds
 import com.yet1other.bit.protocol.LinkPeerDirectory
 import com.yet1other.bit.transport.LinkId
 
@@ -82,11 +85,19 @@ class SimNode(
     private val directory: ((MeshRouter, CoroutineScope) -> PeerDirectory)? = null,
     /** What this phone's handshake announces; [PeerCapabilities.NONE] is an M2 build. Read at each [start]. */
     var capabilities: PeerCapabilities = PeerCapabilities.SUPPORTED,
+    /** Wraps the peer rows of this phone, to count or hold the writes. */
+    wrapPeers: (PeerDao) -> PeerDao = { it },
 ) {
     private val dispatcher = StandardTestDispatcher(test.testScheduler)
     private val store = MemorySecretStore()
-    private val database = AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+    private val driver = (inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver
+
+    /** The gate of the emergency wipe. [database] is behind it, [onDisk] reads past it. */
+    val wipeGate = DatabaseGate()
+    private val database = AppDatabase((wipeGate.wrap { DriverResult.Ok(driver) }.create(null) as DriverResult.Ok).driver)
+    private val onDisk = AppDatabase(driver)
     private val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
+    private val peers = wrapPeers(daos.peers)
     private val random = Random(seed)
     private val bytes = RandomBytes { random.nextBytes(it) }
     private val clock = MonotonicClock { test.testScheduler.currentTime }
@@ -129,6 +140,7 @@ class SimNode(
             vault = vault,
             identities = daos.identities,
             chats = daos.chats,
+            peers = peers,
             messages = daos.messages,
             settings = daos.settings,
             linkManagers = LinkManagerFactory { self, s ->
@@ -224,6 +236,14 @@ class SimNode(
     }
 
     suspend fun chatWith(other: SimNode): Long = daos.chats.ensurePrivateChat(other.self.toBytes(), 0)
+
+    /** What the app does for "Message privately". */
+    suspend fun openChat(other: PeerId): Long = daos.chats.openPrivateChat(other.toBytes(), wall.nowEpochMs())
+
+    /** The row of [other], read past the [wipeGate]; null when there is none. */
+    suspend fun row(other: PeerId): PeersByIds? = onDisk.peerQueries.peersByIds(listOf(other.toBytes())).awaitAsList().singleOrNull()
+
+    suspend fun rowCount(): Int = onDisk.peerQueries.peerIds().awaitAsList().size
 
     suspend fun send(chat: Long, text: String, replyTo: MessageId? = null): MessageId {
         val result = runtime.sendText(chat, text, replyTo)
