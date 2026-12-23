@@ -47,6 +47,10 @@ SELECT (SELECT count(*) FROM private_message WHERE message_id = :id)
 receivedAtOf:
 SELECT received_at FROM private_message WHERE message_id = :messageId AND sender = :sender;
 
+-- The first message of a peer's voice note came again: its 72 h start anew. The place in the chat (sort_key) stays.
+setReceivedAt:
+UPDATE private_message SET received_at = :at WHERE message_id = :messageId AND sender = :sender;
+
 nextOwnSeq:
 SELECT CAST(COALESCE(MAX(sender_seq), 0) + 1 AS INTEGER) FROM private_message WHERE sender IS NULL;
 

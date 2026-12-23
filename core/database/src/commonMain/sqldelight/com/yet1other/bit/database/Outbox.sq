@@ -57,11 +57,11 @@ UPDATE outbox SET state = 'EXPIRED', payload = NULL WHERE message_id = ? AND sta
 expiredTexts:
 SELECT message_id FROM outbox WHERE kind = 'PRIVATE_TEXT' AND state IN ('PENDING', 'IN_FLIGHT') AND expires_at <= :now;
 
--- Send again. The payload of a part or of a voice note's message was dropped when it expired; null for a text.
+-- Send again. The payload of a part or of a voice note's message was dropped when it expired or was acked; null for a text.
 reopen:
 UPDATE outbox SET state = 'PENDING', attempts = 0, next_attempt_at = NULL, last_packet_id = NULL, last_error = NULL,
     expires_at = :expires_at, payload = :payload
-WHERE message_id = :message_id AND state = 'EXPIRED';
+WHERE message_id = :message_id AND state IN ('EXPIRED', 'DONE');
 
 -- The entries of an own message and of its parts, the message first.
 entriesOf:

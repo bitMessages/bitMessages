@@ -5,6 +5,7 @@ import com.yet1other.bit.domain.outbox.OutboxTimeLimit
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.ReceivedPacket
 import com.yet1other.bit.mesh.wire.PacketType
+import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.testing.SimAir
 import kotlinx.coroutines.CompletableDeferred
@@ -150,10 +151,12 @@ class TimeLimitSimTest {
         awaitUntil("Delivered") { p.a.sentStatus()["hello"] == "DELIVERED" }
     }
 
+    /** Four parts. */
+    private val frames = (0 until 1_000).fold(ByteArray(0)) { all, i -> all + byteArrayOf(30) + ByteArray(30) { (i * 7 + it).toByte() } }
+
     /** While the peer still waits for the parts: its own 72 h began when the note's message came, here two hours after ours. */
     @Test
-    fun aFailedVoiceNoteSendsOnlyThePartsThePeerDoesNotHave() = runTest {
-        val frames = (0 until 1_000).fold(ByteArray(0)) { all, i -> all + byteArrayOf(30) + ByteArray(30) { (i * 7 + it).toByte() } }
+    fun aFailedVoiceNoteCompletesThePartsThePeerStillHolds() = runTest {
         val deaf = Deaf(big = true)
         val p = two(305, wrapB = { deaf.wrap(it) })
         val away = 2 * 60 * 60_000L
@@ -176,8 +179,119 @@ class TimeLimitSimTest {
         awaitUntil("whole at B") { p.b.mediaState(id) == "COMPLETE" }
         assertContentEquals(frames, p.b.mediaContent(id))
         awaitUntil("Delivered") { p.a.sentStatus()[""] == "DELIVERED" }
-        assertEquals(4, p.b.runtime.diagnostics().inbox.partsStored)
-        assertEquals(0, p.b.runtime.diagnostics().inbox.partsIgnored)
+        assertEquals(4, p.b.runtime.diagnostics().inbox.partsStored, "each stored once")
+        assertTrue(p.b.runtime.diagnostics().inbox.partsIgnored >= had, "all parts went again, those it held were acked")
+    }
+
+    /** A's note of which B holds a part or more, but not all: the rest is lost until [deaf] is off. */
+    private suspend fun TestScope.halfArrives(p: Two, deaf: Deaf): MessageId {
+        val id = p.a.sendVoice(p.chat, frames, durationMs = 20_000)
+        awaitUntil("one part at B", stepMs = 50) { p.b.mediaParts(id) >= 1 }
+        deaf.on = true
+        advanceTimeBy(60_000)
+        assertTrue(p.b.mediaParts(id) in 1..3)
+        assertEquals("SENT", p.a.sentStatus()[""])
+        return id
+    }
+
+    @Test
+    fun aVoiceNoteThePeerBrokeForTimeArrivesWholeWhenSentAgain() = runTest {
+        val deaf = Deaf(big = true)
+        val p = two(307, wrapB = { deaf.wrap(it) })
+        val id = halfArrives(p, deaf)
+        val theirs = p.b.chatWith(p.a)
+        p.b.look(theirs)
+        val before = p.b.chatRows(theirs).single()
+        limitPasses(p)
+        assertEquals(Triple("FAILED", "BROKEN", 0L), Triple(p.a.sentStatus()[""], p.b.mediaState(id), p.b.mediaParts(id)))
+
+        deaf.on = false
+        assertTrue(p.a.sendAgain(p.chat, id))
+        awaitUntil("Delivered") { p.a.sentStatus()[""] in listOf("DELIVERED", "READ") }
+
+        assertContentEquals(frames, p.b.mediaContent(id))
+        val after = p.b.chatRows(theirs).single()
+        assertEquals(before.sort_key to before.sent_at, after.sort_key to after.sent_at, "the same row at its place")
+        assertEquals(0, p.b.unread(theirs), "not new again")
+    }
+
+    /** The peer's wait ended first, and the sender still tries: what it holds as acked is gone there. */
+    @Test
+    fun aLatePartOfTheOldTryNeitherOpensABrokenNoteNorMakesItDelivered() = runTest {
+        val deaf = Deaf(big = true)
+        val p = two(308, wrapB = { deaf.wrap(it) })
+        val id = halfArrives(p, deaf)
+        repeat(4) {
+            p.b.wallShiftMs += limit / 4
+            advanceTimeBy(VoiceParts.EXPIRY_CHECK_MS + 1_000)
+        }
+        assertEquals("BROKEN", p.b.mediaState(id))
+        p.b.wallShiftMs = 0 // else it refuses A's packets as too old
+        deaf.on = false
+        awaitUntil("a late part at B") { p.b.runtime.diagnostics().inbox.partsLate > 0 }
+        advanceTimeBy(30 * 60_000)
+
+        assertEquals(Triple("SENT", "BROKEN", 0L), Triple(p.a.sentStatus()[""], p.b.mediaState(id), p.b.mediaParts(id)))
+        limitPasses(p)
+        assertEquals("FAILED", p.a.sentStatus()[""])
+        assertTrue(p.a.sendAgain(p.chat, id))
+        awaitUntil("Delivered") { p.a.sentStatus()[""] == "DELIVERED" }
+        assertContentEquals(frames, p.b.mediaContent(id))
+    }
+
+    @Test
+    fun aVoiceNoteTheyHeardWithAllAcksLostStaysOneAndHeard() = runTest { wholeButNotAcked(309) }
+
+    @Test
+    fun aVoiceNoteTheyHeardWithTheLastAcksLostStaysOneAndHeard() = runTest { wholeButNotAcked(310, someAcks = true) }
+
+    @Test
+    fun aVoiceNoteTheyHeardWithAllAcksLostStaysOneAndHeardAfterTheirRestart() = runTest { wholeButNotAcked(311, restart = true) }
+
+    @Test
+    fun aVoiceNoteTheyHeardWithTheLastAcksLostStaysOneAndHeardAfterTheirRestart() = runTest {
+        wholeButNotAcked(312, someAcks = true, restart = true)
+    }
+
+    /** The note is whole and read at B, and A does not know it; [someAcks]: A knows it of the message or some parts. */
+    private suspend fun TestScope.wholeButNotAcked(seed: Long, someAcks: Boolean = false, restart: Boolean = false) {
+        val deaf = Deaf()
+        val p = two(seed, wrapA = deaf::wrap)
+        deaf.on = !someAcks
+        val id = p.a.sendVoice(p.chat, frames, durationMs = 20_000)
+        if (someAcks) {
+            awaitUntil("some acks", stepMs = 20) { p.a.runtime.diagnostics().openDeliveries in 1..4 }
+            deaf.on = true
+        }
+        val theirs = p.b.chatWith(p.a)
+        awaitUntil("whole at B") { p.b.mediaState(id) == "COMPLETE" }
+        assertEquals(1, p.b.unread(theirs))
+        p.b.look(theirs)
+        val before = p.b.chatRows(theirs).single()
+        advanceTimeBy(60_000)
+        assertTrue(p.a.runtime.diagnostics().openDeliveries in if (someAcks) 1..4 else 5..5)
+        limitPasses(p)
+        assertEquals("FAILED", p.a.sentStatus()[""])
+        deaf.on = false
+        if (restart) {
+            p.b.kill()
+            p.b.start()
+            awaitUntil("a session") { p.b.runtime.nearby.value.isNotEmpty() && p.a.runtime.nearby.value.isNotEmpty() }
+            assertEquals("FAILED", p.a.sentStatus()[""], "nothing goes by itself")
+        }
+
+        assertTrue(p.a.sendAgain(p.chat, id))
+        awaitUntil("Delivered", maxMs = 5 * 60_000) { p.a.sentStatus()[""] in listOf("DELIVERED", "READ") }
+        advanceTimeBy(10 * 60_000)
+
+        assertTrue(p.a.sentStatus()[""] in listOf("DELIVERED", "READ"))
+        assertEquals(0, p.a.runtime.diagnostics().openDeliveries)
+        val after = p.b.chatRows(theirs).single()
+        assertEquals(before.toString(), after.toString(), "the same row, whole, at its place")
+        assertContentEquals(frames, p.b.mediaContent(id))
+        assertEquals(0, p.b.unread(theirs), "not new again")
+        val inbox = p.b.runtime.diagnostics().inbox
+        assertEquals(if (restart) 0 to 0 else 1 to 1, inbox.messagesReceived.toInt() to inbox.mediaCompleted.toInt())
     }
 
     /** The check has closed the entry and not told delivery yet: that late word must not take out the entry that waits again. */

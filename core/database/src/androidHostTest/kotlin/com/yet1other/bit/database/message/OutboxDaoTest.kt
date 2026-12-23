@@ -139,16 +139,21 @@ class OutboxDaoTest {
     }
 
     @Test
-    fun ofAVoiceNoteOnlyWhatHasNoAckGoesAgain() = outbox {
+    fun aFailedVoiceNoteGoesAgainWholeAlsoWhatWasAcked() = outbox {
         voice(1)
         messages.markDelivered(id(1), 20)
         messages.markDelivered(id(0x40), 21)
         messages.expireOwn(1_000)
 
-        assertEquals(listOf(0x41), again(1))
-        assertEquals("DONE 0 1000 -", entry(0x40))
+        assertEquals(listOf(1, 0x40, 0x41), again(1))
+        assertEquals("PENDING 0 5000 330102", entry(1))
+        assertEquals("PENDING 0 5000 4400010203", entry(0x40))
         assertEquals("PENDING 0 5000 4401040506", entry(0x41))
+        messages.markDelivered(id(1), 1_100)
         messages.markDelivered(id(0x41), 1_100)
+        assertEquals("QUEUED", status(1), "the old ack of the part counts no more")
+        assertEquals(listOf(0x40), again(1), "while it waits, only what is not acked")
+        messages.markDelivered(id(0x40), 1_100)
         assertEquals("DELIVERED", status(1))
     }
 
