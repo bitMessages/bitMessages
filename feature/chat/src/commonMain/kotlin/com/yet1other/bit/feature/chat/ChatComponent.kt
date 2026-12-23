@@ -227,7 +227,7 @@ interface ChatComponent {
         val verified: Boolean,
         /** M5. */
         val favorite: Boolean,
-        /** Beyond the code (a chat flag; not in the milestones). */
+        /** The chat's muted flag: set on Chats or in the chat menu. */
         val muted: Boolean,
     )
 

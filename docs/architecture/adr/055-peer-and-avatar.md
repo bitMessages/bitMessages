@@ -1,7 +1,7 @@
 # ADR-055: One peer entity, a generated avatar, and the name "nick #CODE"
 
-Status: **Decided** 2026-12-22 (Ruslan). Parts A (types, storage) and B (the avatar in the
-announce) are implemented; nothing stores or shows what others announce yet. Amends [ADR-016](016-avatar-sharing.md),
+Status: **Decided** 2026-12-22 (Ruslan). Parts A (types, storage), B (the avatar in the
+announce) and C (one writer stores what others announce) are implemented; no screen shows it yet. Amends [ADR-016](016-avatar-sharing.md),
 [ADR-018](018-peer-id-and-announce-privacy.md) and §5.5 ([05-wire-format.md](../05-wire-format.md)).
 
 ## Context
@@ -135,6 +135,10 @@ closed PR 40.
 3. With no `peer` row, the announce goes to a cache in memory of 256 peers, least recently used out first. Strangers of the
    Live area are never stored, so throwaway keys can fill neither the database nor its write queue.
 4. **When a row is made, the owner fills it from the cache**, without waiting for the next announce.
+5. **A row belongs to one key.** The peer id is only 8 bytes of the fingerprint, so the first announce also gives the row the
+   whole 32 bytes, and an announce of another key with the same 8 bytes changes nothing after that. A handshake is the
+   stronger proof: if its key is another one, it takes the row, and the name, the avatar and the sequence of the first key go.
+   "Proven" therefore means that `noise_key` is there; a fingerprint alone may come from an announce.
 
 The Live area shows the current name of a peer it can look up, else `sender_name` and `avatar_seed` of the row. The code always
 comes from the key.
