@@ -7,6 +7,7 @@ import co.touchlab.sqliter.sqlite3.SQLITE_OK
 import co.touchlab.sqliter.sqlite3.sqlite3_close_v2
 import co.touchlab.sqliter.sqlite3.sqlite3_exec
 import co.touchlab.sqliter.sqlite3.sqlite3_open
+import com.yet1other.bit.database.AppDatabase
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
@@ -42,10 +43,14 @@ class NativeMigrationTest {
         sqlite3_close_v2(db.value)
     }
 
-    /** The tables that both migrations read or change. */
+    /** The tables that a migration from 7 on reads or changes. */
     private val common = "CREATE TABLE peer(peer_id BLOB NOT NULL PRIMARY KEY); " +
         "CREATE TABLE identity(id INTEGER NOT NULL PRIMARY KEY); " +
-        "CREATE TABLE chat(chat_id INTEGER NOT NULL PRIMARY KEY, kind TEXT NOT NULL, peer_id BLOB UNIQUE REFERENCES peer(peer_id)); "
+        "CREATE TABLE chat(chat_id INTEGER NOT NULL PRIMARY KEY, kind TEXT NOT NULL, peer_id BLOB UNIQUE REFERENCES peer(peer_id), " +
+        "unread INTEGER NOT NULL DEFAULT 0, read_up_to BLOB, user_wrote INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0, " +
+        "archived INTEGER NOT NULL DEFAULT 0, muted INTEGER NOT NULL DEFAULT 0); " +
+        "CREATE TABLE deleted_message(message_id BLOB NOT NULL, sender BLOB NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY (message_id, sender)); " +
+        "CREATE TABLE setting(key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL); "
 
     private fun schemaSeven(rows: String) = oldFile(
         version = 7,
@@ -59,6 +64,7 @@ class NativeMigrationTest {
     private fun schemaEight(rows: String) = oldFile(
         version = 8,
         common +
+            "CREATE TABLE private_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id)); " +
             "CREATE TABLE live_message(message_id BLOB NOT NULL PRIMARY KEY, " +
             "chat_id INTEGER NOT NULL REFERENCES chat(chat_id) ON DELETE CASCADE, sender BLOB, sent_at INTEGER NOT NULL, " +
             "received_at INTEGER, sort_key INTEGER NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL, " +
@@ -78,7 +84,7 @@ class NativeMigrationTest {
     fun opening_a_schema_seven_file_splits_its_messages_and_keeps_the_order_of_arrival() {
         schemaSeven(
             "INSERT INTO peer VALUES (X'0101010101010101'); " +
-                "INSERT INTO chat VALUES (1, 'PRIVATE', X'0101010101010101'), (2, 'LIVE', NULL), (3, 'SAVED', NULL); " +
+                "INSERT INTO chat(chat_id, kind, peer_id) VALUES (1, 'PRIVATE', X'0101010101010101'), (2, 'LIVE', NULL), (3, 'SAVED', NULL); " +
                 "INSERT INTO message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, kind, body, status) VALUES " +
                 "(X'B1', 1, X'0101010101010101', 2, 100, 100, 100, 'TEXT', 'came first', 'RECEIVED'), " +
                 "(X'B2', 1, X'0101010101010101', 1, 50, 101, 50, 'TEXT', 'came second', 'RECEIVED'), " +
@@ -89,6 +95,7 @@ class NativeMigrationTest {
         val driver = nativeDriver(dir)
         assertEquals(listOf<String?>("came first", "came second"), driver.rows("SELECT body FROM private_message ORDER BY rowid"))
         assertEquals(listOf<String?>("LEFT"), driver.rows("SELECT body FROM live_message"))
+        assertEquals(listOf<String?>("1"), driver.rows("SELECT CAST(touched AS TEXT) FROM chat WHERE kind = 'PRIVATE'"), "it has messages")
         assertEquals(listOf<String?>("a note"), driver.rows("SELECT body FROM saved_message"))
         assertEquals(emptyList(), driver.rows("SELECT name FROM sqlite_master WHERE name = 'message'"))
         assertEquals(listOf<String?>("1"), driver.rows("SELECT CAST(foreign_keys AS TEXT) FROM pragma_foreign_keys"))
@@ -99,7 +106,7 @@ class NativeMigrationTest {
     fun opening_a_schema_eight_file_copies_its_live_rows_in_order_and_takes_the_new_ones() {
         val author = "X'04040404040404040404040404040404'"
         schemaEight(
-            "INSERT INTO peer VALUES (X'0101010101010101'); INSERT INTO chat VALUES (1, 'PRIVATE', X'0101010101010101'), (2, 'LIVE', NULL); " +
+            "INSERT INTO peer VALUES (X'0101010101010101'); INSERT INTO chat(chat_id, kind, peer_id) VALUES (1, 'PRIVATE', X'0101010101010101'), (2, 'LIVE', NULL); " +
                 "INSERT INTO live_message(message_id, chat_id, sender, sent_at, sort_key, kind, body, status, sender_name) VALUES " +
                 "(X'C9', 2, $author, 1, 1, 'TEXT', 'theirs', 'RECEIVED', 'Alex'), (X'C2', 2, NULL, 2, 2, 'TEXT', 'mine', 'SENT', NULL);",
         )
@@ -114,13 +121,14 @@ class NativeMigrationTest {
             ),
         )
         assertEquals(listOf<String?>("1"), driver.rows("SELECT CAST(count(*) AS TEXT) FROM peer WHERE announce_seq IS NULL AND avatar_seed IS NULL"))
+        assertEquals(listOf<String?>("0"), driver.rows("SELECT CAST(touched AS TEXT) FROM chat WHERE kind = 'PRIVATE'"), "nothing happened in it")
         assertEquals(emptyList(), driver.rows("SELECT \"table\" FROM pragma_foreign_key_check"))
         driver.execute(
             null,
             "INSERT INTO live_message(message_id, chat_id, sent_at, sort_key, kind, body, status) VALUES (X'C3', 2, 3, 3, 'TEXT', 'nobody', 'NOT_SENT')",
             0,
         )
-        assertEquals(listOf<String?>("9"), driver.rows("SELECT CAST(user_version AS TEXT) FROM pragma_user_version"))
+        assertEquals(listOf<String?>(AppDatabase.Schema.version.toString()), driver.rows("SELECT CAST(user_version AS TEXT) FROM pragma_user_version"))
         driver.close()
     }
 }

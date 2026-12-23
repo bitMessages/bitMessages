@@ -30,7 +30,7 @@ internal class PeerRetention(
     }
 
     /**
-     * After the update to schema 10 nobody goes for 30 days, as strangers from before have an old `last_seen` (9.sqm). It counts
+     * After the update that brought `chat.touched` nobody goes for 30 days: strangers from before have an old `last_seen`. It counts
      * the changes of the day between two sweeps, one at most for each, and 31 of them take more than 30 days. So neither a clock
      * that was wrong during the update nor one that jumps ends the wait early; days on which the app never ran do not count.
      */
@@ -50,7 +50,7 @@ internal class PeerRetention(
         private const val DAY_MS = 24L * 60 * 60 * 1000
         const val KEEP_MS = 30 * DAY_MS
 
-        /** "days left" or "days left@day of the last sweep", days since 1970. Written first by 9.sqm. */
+        /** "days left" or "days left@day of the last sweep", days since 1970. Written first by that migration. */
         const val WAIT_KEY = "stranger_sweep_wait"
     }
 }

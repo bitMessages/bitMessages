@@ -12,10 +12,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * 9 -> 10 (ADR-055 §7.6: `chat.touched`), with foreign keys on, as the app's drivers do. As the newest migration's test it also
+ * The migration that brought `chat.touched` (ADR-055 §7.6), with foreign keys on, as the app's drivers do. As the newest migration's test it also
  * checks that the migrated file ends as a fresh install, from every schema with Live rows.
  */
-class SchemaTenMigrationTest {
+class ChatTouchedMigrationTest {
+
+    /** The schema before `chat.touched`: the only number to change here when the migration gets another one. */
+    private val before = 9L
 
     private val file: File = Files.createTempFile("schema", ".db").toFile()
     private val schema = AppDatabase.Schema.synchronous()
@@ -78,7 +81,7 @@ class SchemaTenMigrationTest {
     /** ADR-055 §7.6: only a private chat without any trace of the user or of a message can go. */
     @Test
     fun onlyAnOldChatThatNothingHappenedInIsUntouched() {
-        val db = migrate(9, people + messages)
+        val db = migrate(before, people + messages)
 
         assertEquals(listOf<String?>("1", "10"), db.rows("SELECT chat_id FROM chat WHERE touched = 0 ORDER BY chat_id"))
         assertEquals(12, db.rows("SELECT chat_id FROM chat").size)
@@ -91,7 +94,7 @@ class SchemaTenMigrationTest {
     @Test
     fun theUpdateStartsTheWaitOfTheSweep() {
         val wait = "SELECT value FROM setting WHERE key = 'stranger_sweep_wait'"
-        assertEquals(listOf<String?>("31"), migrate(9, people).rows(wait))
+        assertEquals(listOf<String?>("31"), migrate(before, people).rows(wait))
         JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { fresh ->
             schema.create(fresh)
             assertEquals(emptyList(), fresh.rows(wait))
@@ -100,16 +103,16 @@ class SchemaTenMigrationTest {
 
     @Test
     fun aChatMadeAfterTheUpdateIsUntouched() {
-        val db = migrate(9, people)
+        val db = migrate(before, people)
         db.execute(null, "INSERT INTO chat(kind, unread, last_activity) VALUES ('PRIVATE', 0, 1)", 0)
         assertEquals(listOf<String?>("0"), db.rows("SELECT touched FROM chat ORDER BY chat_id DESC LIMIT 1"))
     }
 
     @Test
     fun theMigratedFileEndsAsAFreshInstall() {
-        assertEquals(10, schema.version)
+        assertEquals(before + 1, schema.version)
         val old = listOf("INSERT INTO chat(chat_id, kind, unread, last_activity) VALUES (1, 'LIVE', 0, 40)")
-        for (version in 6L..9L) assertSameAsFresh(migrate(version, old))
+        for (version in 6L..before) assertSameAsFresh(migrate(version, old))
     }
 
     /** Tables, indexes, columns in their order, references and CHECKs. */

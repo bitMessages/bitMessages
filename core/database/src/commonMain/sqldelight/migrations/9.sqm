@@ -1,4 +1,4 @@
--- Schema 9 -> 10: whether anything ever happened in a private chat that must keep it (ADR-055 §7.6). An old chat counts as
+-- Whether anything ever happened in a private chat that must keep it (ADR-055 §7.6). An old chat counts as
 -- touched when it is pinned, archived or muted, or has a message or the trace of one (user_wrote, unread, the read mark, a
 -- tombstone). One that was only opened, or whose traces are gone, is untouched.
 ALTER TABLE chat ADD COLUMN touched INTEGER NOT NULL DEFAULT 0;

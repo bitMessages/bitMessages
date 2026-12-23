@@ -76,7 +76,7 @@ class PeerRetentionTest {
         assertEquals(1, sweep.sweep(35 * day + 1))
     }
 
-    // After the update to schema 10. 9.sqm itself is tested in core:database.
+    // After the update that brought chat.touched; the migration is tested in core:database (ChatTouchedMigrationTest).
 
     private suspend fun DatabaseDaos.updated() = settings.put(PeerRetention.WAIT_KEY, "31")
 
