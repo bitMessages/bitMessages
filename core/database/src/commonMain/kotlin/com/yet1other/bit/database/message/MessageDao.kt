@@ -775,7 +775,7 @@ internal class DefaultMessageDao(
         database.transactionWithResult {
             val own = messages.ownMessageForRead(mark, peer).awaitAsOneOrNull() ?: return@transactionWithResult 0L
             val read = messages.markReadUpTo(at = atMs, chat_id = own.chat_id, mark = mark, seq = own.sender_seq)
-            messages.keepReadMark(at = atMs, mark = mark, chat_id = own.chat_id)
+            messages.keepReadMark(at = atMs, chat_id = own.chat_id, mark = mark, seq = own.sender_seq)
             read
         }
     }
