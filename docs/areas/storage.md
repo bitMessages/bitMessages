@@ -35,6 +35,8 @@ Older notes on schemas 6 to 8 are in `app.md`.
   id is in `live_seen` since the first try. The mutex in `sendAgain` holds from the check to the write, so two taps send once. "Clear on leave"
   (`clearHistory`) keeps it, as it clears just when somebody comes near; the 1-day rule and the wipe remove it. Its quote keeps the id when the original is
   cleared, and Send again sends that id: it named a Live message when it was written.
+- 2026-12-23 (ADR-007): On iOS `openNativeDatabase` marks the folder `Application Support/databases` as excluded from backups before it opens the driver,
+  every time. Keep new storage files in that folder, or mark their own folder. A wipe removes files, never this folder.
 
 ## Pitfalls
 - 2026-12-22: Only the newest schema works with today's DAOs. An older migration's test that reads through a DAO first migrates to `schema.version`.
