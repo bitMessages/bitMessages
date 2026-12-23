@@ -7,6 +7,7 @@ import co.touchlab.sqliter.sqlite3.SQLITE_OK
 import co.touchlab.sqliter.sqlite3.sqlite3_close_v2
 import co.touchlab.sqliter.sqlite3.sqlite3_exec
 import co.touchlab.sqliter.sqlite3.sqlite3_open
+import com.yet1other.bit.database.AppDatabase
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
@@ -21,7 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * 7 -> 9 and 8 -> 9 as the app runs them on Apple: opening the old file migrates it, with foreign keys on. The rows are
+ * 7 and 8 to the newest schema as the app runs them on Apple: opening the old file migrates it, with foreign keys on. The rows are
  * those of SchemaEightMigrationTest and SchemaNineMigrationTest.
  */
 @OptIn(ExperimentalForeignApi::class)
@@ -120,7 +121,7 @@ class NativeMigrationTest {
             "INSERT INTO live_message(message_id, chat_id, sent_at, sort_key, kind, body, status) VALUES (X'C3', 2, 3, 3, 'TEXT', 'nobody', 'NOT_SENT')",
             0,
         )
-        assertEquals(listOf<String?>("9"), driver.rows("SELECT CAST(user_version AS TEXT) FROM pragma_user_version"))
+        assertEquals(listOf<String?>(AppDatabase.Schema.version.toString()), driver.rows("SELECT CAST(user_version AS TEXT) FROM pragma_user_version"))
         driver.close()
     }
 }

@@ -25,6 +25,7 @@ import com.yet1other.bit.transport.radio.RadioEvent
 import com.yet1other.bit.transport.radio.WriteResult
 import com.yet1other.bit.vault.SecretStore
 import dev.zacsweers.metro.AppScope
+import com.yet1other.bit.audio.di.AndroidAudioBindings
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraphFactory
@@ -54,8 +55,8 @@ private object SilentRadio : BleRadio {
 }
 
 /** The real graph with every module's contributions, over in-memory platform parts. */
-@DependencyGraph(AppScope::class)
-internal interface TestAppGraph : AppGraph {
+@DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class])
+internal interface TestAppGraph : AppGraph, HostAudio {
     @Provides
     fun databaseDriverFactory(): DatabaseDriverFactory = DatabaseDriverFactory {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { AppDatabase.Schema.synchronous().create(it) }

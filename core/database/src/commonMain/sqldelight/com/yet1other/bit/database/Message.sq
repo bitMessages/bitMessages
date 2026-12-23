@@ -56,10 +56,15 @@ maxSortKeyBefore:
 SELECT MAX(sort_key) AS max_key FROM private_message WHERE chat_id = ? AND sender = ? AND sender_seq < ?;
 
 -- reply_body is null (and reply_mine false) when the quoted message is not on this phone (never received or deleted).
+-- The media_ columns are null for a message without content in parts (Media.sq); media_arrived counts its parts here.
 messagesOfChat:
 SELECT m.message_id, m.sender IS NULL AS mine, m.body, m.status, m.sort_key, m.sent_at, m.delivered_at,
-       m.reply_to, q.body AS reply_body, q.message_id IS NOT NULL AND q.sender IS NULL AS reply_mine
+       m.reply_to, q.body AS reply_body, q.message_id IS NOT NULL AND q.sender IS NULL AS reply_mine,
+       mm.mime AS media_mime, mm.parts AS media_parts, mm.state AS media_state, mm.duration_ms AS media_duration_ms,
+       mm.waveform AS media_waveform, mm.codec AS media_codec,
+       (SELECT count(*) FROM media_part p WHERE p.message_id = m.message_id) AS media_arrived
 FROM private_message m LEFT JOIN private_message q ON q.message_id = m.reply_to AND q.chat_id = m.chat_id
+     LEFT JOIN media_message mm ON mm.message_id = m.message_id
 WHERE m.chat_id = ? ORDER BY m.sort_key, m.sender_seq, m.message_id;
 
 -- Message info (C3): the stored times and hop count of one message of a private chat. hops is written for incoming
@@ -85,12 +90,18 @@ FROM private_message m JOIN chat c ON c.chat_id = m.chat_id
 WHERE m.message_id = ? AND m.sender IS NULL;
 
 setStatus:
-UPDATE private_message SET status = ? WHERE message_id = ? AND sender IS NULL AND status NOT IN ('DELIVERED', 'READ');
+UPDATE private_message SET status = ? WHERE message_id = ? AND sender IS NULL AND status NOT IN ('DELIVERED', 'READ', 'FAILED');
 
--- A READ message keeps READ; the delivery time is still recorded when the ack comes after the read mark.
+-- A READ message keeps READ; the delivery time is still recorded when the ack comes after the read mark. A FAILED one
+-- stays FAILED: its entries were closed, an ack at that moment does not undo it.
 setDelivered:
-UPDATE private_message SET status = CASE status WHEN 'READ' THEN 'READ' ELSE 'DELIVERED' END, delivered_at = coalesce(delivered_at, ?)
+UPDATE private_message SET status = CASE status WHEN 'READ' THEN 'READ' WHEN 'FAILED' THEN 'FAILED' ELSE 'DELIVERED' END,
+       delivered_at = CASE status WHEN 'FAILED' THEN delivered_at ELSE coalesce(delivered_at, ?) END
 WHERE message_id = ? AND sender IS NULL;
+
+-- Not delivered within its Outbox period: final.
+setFailed:
+UPDATE private_message SET status = 'FAILED' WHERE message_id = ? AND sender IS NULL AND status NOT IN ('DELIVERED', 'READ');
 
 -- An own message named by a peer's read mark, if it is in that peer's private chat.
 ownMessageForRead:
@@ -98,12 +109,19 @@ SELECT m.chat_id, m.sender_seq FROM private_message m JOIN chat c ON c.chat_id =
 WHERE m.message_id = ? AND m.sender IS NULL AND c.peer_id = ?;
 
 -- The peer read up to the marked message: it and the delivered own messages sent before it are read. One that
--- is not confirmed delivered stays as it is (it may not have arrived yet).
+-- is not confirmed delivered stays as it is (it may not have arrived yet). A marked voice note with parts not acked
+-- yet stays too: the peer opened its message, not the whole note, and its 72 h may still fail it.
 markReadUpTo:
 UPDATE private_message SET status = 'READ', read_at = :at
 WHERE chat_id = :chat_id
-  AND sender IS NULL AND status <> 'READ'
-  AND (message_id = :mark OR (status = 'DELIVERED' AND sender_seq < :seq));
+  AND sender IS NULL AND status NOT IN ('READ', 'FAILED')
+  AND (
+    (message_id = :mark AND NOT EXISTS (
+      SELECT 1 FROM media_part mp JOIN outbox o ON o.message_id = mp.part_id
+      WHERE mp.message_id = :mark AND o.state <> 'DONE'
+    ))
+    OR (status = 'DELIVERED' AND sender_seq < :seq)
+  );
 
 -- A private message to delete: who wrote it (null: this phone), its chat's peer and its Outbox entry if it has one.
 messageForDelete:

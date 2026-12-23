@@ -2,6 +2,7 @@ package com.yet1other.bit.data.di
 
 import com.yet1other.bit.data.chat.DefaultChatRepository
 import com.yet1other.bit.data.identity.DefaultIdentityRepository
+import com.yet1other.bit.data.identity.UnlockRetry
 import com.yet1other.bit.data.live.DefaultLiveAreaRepository
 import com.yet1other.bit.data.live.LiveChat
 import com.yet1other.bit.data.live.LiveRecording
@@ -35,6 +36,10 @@ abstract class DataBindings {
 
     @Binds
     internal abstract val DefaultIdentityRepository.bindIdentityRepository: IdentityRepository
+
+    /** The same single instance as the [IdentityRepository] binding. */
+    @Binds
+    internal abstract val DefaultIdentityRepository.bindUnlockRetry: UnlockRetry
 
     @Binds
     internal abstract val DefaultPeerRepository.bindPeerRepository: PeerRepository

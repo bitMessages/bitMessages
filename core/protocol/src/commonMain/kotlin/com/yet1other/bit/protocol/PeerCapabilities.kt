@@ -22,8 +22,8 @@ data class PeerCapabilities(val chatFeatures: Int) {
         const val READ = 0x08
 
         /**
-         * Voice notes in parts, MEDIA_MESSAGE and MEDIA_PART (draft ADR-040 amendment 1). Bit 5. Not in [SUPPORTED] until the
-         * receiving side stores and plays them: a peer is sent only what this build announces it can handle.
+         * Voice notes in parts, MEDIA_MESSAGE and MEDIA_PART (draft ADR-040 amendment 1). Bit 5. A note to a peer that
+         * does not announce it waits in the Outbox for a session with one that does.
          */
         const val VOICE = 0x20
 
@@ -31,7 +31,7 @@ data class PeerCapabilities(val chatFeatures: Int) {
         val NONE = PeerCapabilities(0)
 
         /** What this build sends: only the features it can handle end to end. */
-        val SUPPORTED = PeerCapabilities(REACTIONS or DELETE or TYPING or READ)
+        val SUPPORTED = PeerCapabilities(REACTIONS or DELETE or TYPING or READ or VOICE)
 
         private const val CHAT_FEATURES = 0x01
         private val LIMITS = mapOf(CHAT_FEATURES to 1)

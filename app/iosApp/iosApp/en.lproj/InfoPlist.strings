@@ -1,2 +1,5 @@
 /* Home screen quick action that opens the emergency wipe screen. */
 "Emergency wipe" = "Emergency wipe";
+
+/* Asked the first time the mic is held in a chat. */
+"NSMicrophoneUsageDescription" = "BitMessage records a voice message while you hold the mic in a chat.";

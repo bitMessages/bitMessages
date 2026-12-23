@@ -23,6 +23,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -344,6 +345,62 @@ class VoiceRecorderComponentTest {
     }
 
     @Test
+    fun a_touch_the_system_cancels_sends_nothing_and_leaves_no_file() {
+        val component = recorder()
+        pass(3_000)
+        component.onHoldCancelled()
+        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+        assertTrue(folder.files.isEmpty())
+        assertFalse(recorder.running)
+    }
+
+    @Test
+    fun a_cancelled_touch_leaves_a_locked_recording_going() {
+        val component = recorder()
+        pass(500)
+        component.onLocked()
+        component.onHoldCancelled()
+        pass(500)
+        assertTrue(outputs.isEmpty())
+        assertEquals(Phase.Locked, component.now.phase)
+        assertTrue(recorder.running)
+    }
+
+    @Test
+    fun a_touch_cancelled_before_the_microphone_answers_records_nothing() {
+        microphone.answersAfterMs = 300
+        val component = recorder()
+        component.onHoldCancelled()
+        pass(500)
+        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+        assertEquals(0, recorder.starts)
+    }
+
+    @Test
+    fun a_finger_up_before_the_microphone_answers_records_nothing() {
+        microphone.answersAfterMs = 300
+        val component = recorder()
+        pass(100)
+        component.onReleased()
+        pass(500)
+        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+        assertEquals(0, recorder.starts)
+        assertFalse(recorder.running)
+        assertTrue(folder.files.isEmpty())
+    }
+
+    @Test
+    fun the_app_going_away_before_the_microphone_answers_records_nothing() {
+        microphone.answersAfterMs = 300
+        recorder()
+        lifecycles.last().stop()
+        pass(500)
+        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+        assertEquals(0, recorder.starts)
+        assertFalse(recorder.running)
+    }
+
+    @Test
     fun a_refused_microphone_records_nothing() {
         microphone.permission = MicrophonePermission.Denied
         recorder()
@@ -394,7 +451,7 @@ class VoiceRecorderComponentTest {
     private class FakeDrafts(private val folder: FakeFolder) : VoiceDrafts {
         private var next = 0
 
-        override fun newPath(): String = "draft-${next++}.m4a"
+        override fun newPath(): String = "draft-${next++}.wav"
 
         override fun delete(path: String) {
             folder.files -= path
@@ -487,7 +544,13 @@ class VoiceRecorderComponentTest {
         var answer = MicrophonePermission.Granted
         var asked = 0
 
-        override suspend fun current(): MicrophonePermission = permission
+        /** How long the platform takes to say whether the microphone may be used. */
+        var answersAfterMs = 0L
+
+        override suspend fun current(): MicrophonePermission {
+            delay(answersAfterMs)
+            return permission
+        }
 
         override suspend fun request(): MicrophonePermission {
             asked++

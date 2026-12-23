@@ -193,6 +193,7 @@
 - 2026-12-22: `MeshRouter.broadcasts` waits for its slowest collector, and every link with it: a collector must never suspend.
 - 2026-12-22: A mutant or a bug that loops without a delay hangs `runTest` for ever, and no timeout stops it. Let the fake throw an `Error` after some thousand
   calls (`WatchedPeers`).
+- 2026-12-23: `DeliveryProgress.delivering` (iOS stays awake for it, ADR-059) follows delivery's reachable set, so a peer that just went counts until its session is dropped (up to 3 min), and a parked event never does.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps

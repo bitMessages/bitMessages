@@ -1,5 +1,6 @@
 package com.yet1other.bit.di
 
+import com.yet1other.bit.data.identity.UnlockRetry
 import com.yet1other.bit.data.saved.SavedRestore
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.identity.IdentityRepository
@@ -8,6 +9,7 @@ import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatOnScreen
+import com.yet1other.bit.messaging.DeliveryProgress
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
@@ -25,6 +27,9 @@ interface AppGraph {
      */
     val identityRepository: IdentityRepository
 
+    /** iOS tells it about each unlock of the phone. */
+    val unlockRetry: UnlockRetry
+
     /** Where SavedKeep puts back the Saved messages that a wipe kept. */
     val savedRestore: SavedRestore
 
@@ -33,6 +38,9 @@ interface AppGraph {
 
     /** The mode of the mesh: the Android foreground service follows it. */
     val meshRuntime: MeshRuntime
+
+    /** Whether our messages are on their way: iOS is asked for time in the background only then (ADR-059). */
+    val deliveryProgress: DeliveryProgress
 
     /** Read by a start without an activity (Android): with the mesh setting off, the service stops at once. */
     val settingsRepository: SettingsRepository

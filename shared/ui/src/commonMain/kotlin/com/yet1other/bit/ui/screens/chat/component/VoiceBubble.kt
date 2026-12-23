@@ -2,6 +2,7 @@ package com.yet1other.bit.ui.screens.chat.component
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -27,6 +28,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.feature.chat.ChatComponent.Body
+import com.yet1other.bit.feature.chat.ChatComponent.VoiceArrival
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.text.style.TextOverflow
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.resources.*
 import org.jetbrains.compose.resources.painterResource
@@ -35,12 +39,13 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A voice message inside its bubble (Voice-recorder phase 7): a 40 dp play circle and the bars, then the
  * duration ("0:05 / 0:12" while playing), the primary dot while an incoming one is not played, the time and
- * the status. The play circle is drawn but not a button: the Model has no playback intent yet.
+ * the status. [onPlay] makes the circle a button that plays or pauses, its tap taken before the bubble's; screen
+ * readers get the same as an action of the message row, so the circle itself stays out of their way.
  */
 @Composable
-internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: MessageStatus?) {
+internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: MessageStatus?, onPlay: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
-    val playing = body.progress != null
+    val playing = body.playing
     val accent = if (mine) colors.onPrimaryContainer else colors.primary
     val onAccent = if (mine) colors.primaryContainer else colors.onPrimary
     Row(
@@ -49,7 +54,11 @@ internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: Me
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(40.dp).clip(CircleShape).background(accent),
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(accent)
+                .then(if (onPlay != null) Modifier.clickable(onClick = onPlay) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -76,12 +85,29 @@ internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: Me
     ) {
         val duration = body.position?.let { stringResource(Res.string.chat_voice_position, it, body.duration) } ?: body.duration
         Text(duration, style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), maxLines = 1)
-        if (!mine && !body.played) {
+        val arrival = body.arrival?.let { voiceArrivalText(it) }
+        if (arrival != null) {
+            Text(
+                arrival,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (body.arrival is VoiceArrival.NotReceived) colors.error else LocalContentColor.current,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        } else if (!mine && !body.played) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(colors.primary))
         }
         Spacer(Modifier.weight(1f))
         BubbleTimeRow(time, status, iconSize = AppTokens.Size.iconSmall)
     }
+}
+
+/** "3 of 12 received", "Not received". */
+@Composable
+internal fun voiceArrivalText(arrival: VoiceArrival): String = when (arrival) {
+    is VoiceArrival.Partly -> stringResource(Res.string.chat_voice_received_parts, arrival.here, arrival.of)
+    VoiceArrival.NotReceived -> stringResource(Res.string.chat_voice_not_received)
 }
 
 /**

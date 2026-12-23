@@ -9,6 +9,8 @@ import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
+import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
@@ -36,6 +38,7 @@ import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
 import com.yet1other.bit.feature.root.link.AppLink
+import com.yet1other.bit.feature.root.store.RootStoreFactory
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.tab.outbox.PreviewOutboxComponent
 import com.yet1other.bit.domain.wipe.WipeService
@@ -175,18 +178,20 @@ class RootComponentTest {
             tab = { _, chat, onOutput -> tabsCreated++; startChats += chat; tabOutput = onOutput; FakeTabComponent(opened) },
             wipe = { _, onOutput -> wipeOutput = onOutput; PreviewWipeComponent() },
         ),
-        identity = identity,
-        settings = settings,
-        appearance = appearance,
-        chats = chats,
-        wipe = wipe,
+        storeFactory = RootStoreFactory(DefaultStoreFactory(), identity, settings, appearance, chats, wipe),
     )
 
     @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun setUp() {
+        isAssertOnMainThreadEnabled = false
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
 
     @AfterTest
-    fun tearDown() = Dispatchers.resetMain()
+    fun tearDown() {
+        Dispatchers.resetMain()
+        isAssertOnMainThreadEnabled = true
+    }
 
     @Test
     fun emergencyWipeFromSettingsOpensC11OverTheTabsAndCloseDismissesIt() {

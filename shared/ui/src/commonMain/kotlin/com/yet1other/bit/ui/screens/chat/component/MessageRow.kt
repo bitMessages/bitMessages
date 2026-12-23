@@ -137,6 +137,8 @@ internal fun MessageRow(
     canSelect: Boolean = true,
     onAuthorClick: () -> Unit = {},
     authorMenu: (@Composable () -> Unit)? = null,
+    /** The play circle of a voice message. */
+    onVoiceClick: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val motion = rememberAppMotion()
@@ -152,6 +154,8 @@ internal fun MessageRow(
     val actionsLabel = stringResource(Res.string.chat_message_actions)
     val selectLabel = stringResource(Res.string.chat_action_select)
     val replyLabel = stringResource(Res.string.chat_action_reply)
+    val voice = message.body as? Body.Voice
+    val voiceLabel = voice?.let { stringResource(if (it.playing) Res.string.chat_voice_pause else Res.string.chat_voice_play) }
     // Screen readers can't reach the links inside the bubble's text, so each one is an action on the bubble.
     val uriHandler = LocalUriHandler.current
     val links = remember(message.body) { (message.body as? Body.Text)?.let { findLinks(it.text) }.orEmpty() }
@@ -250,6 +254,7 @@ internal fun MessageRow(
                 linksEnabled = !selecting,
                 header = message.forwardedFrom?.let { stringResource(Res.string.saved_forwarded_from, it) },
                 playback = playback,
+                onVoiceClick = onVoiceClick,
                 modifier = Modifier
                     // onPlaced, not onGloballyPositioned: the menu only needs the node, and global position callbacks
                     // would run for every visible bubble on every scroll frame.
@@ -289,6 +294,7 @@ internal fun MessageRow(
                         val actions = buildList {
                             if (swipeEnabled) add(CustomAccessibilityAction(replyLabel) { onReply(); true })
                             if (!selecting) {
+                                voiceLabel?.let { add(CustomAccessibilityAction(it) { onVoiceClick(); true }) }
                                 if (playback != null) {
                                     if (canSelect) add(CustomAccessibilityAction(selectLabel) { onLongPress(); true })
                                     playable.forEachIndexed { i, emoji ->
@@ -396,8 +402,10 @@ internal fun bodyLabel(body: Body, mine: Boolean, peerName: String): String = wh
     }
     is Body.Voice -> spokenLine(
         stringResource(Res.string.chat_voice_label, body.duration),
-        if (!mine && !body.played) stringResource(Res.string.chat_voice_unplayed) else null,
+        body.arrival?.let { voiceArrivalText(it) }
+            ?: if (!mine && !body.played) stringResource(Res.string.chat_voice_unplayed) else null,
     )
+    Body.NeedsUpdate -> stringResource(Res.string.chat_body_needs_update)
 }
 
 @Composable

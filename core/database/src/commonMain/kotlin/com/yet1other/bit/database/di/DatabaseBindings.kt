@@ -50,8 +50,8 @@ abstract class DatabaseBindings {
 
     companion object {
         /**
-         * One database per process; the driver opens the file on first query. M1 has no locked launches
-         * (background is M8), so a driver that cannot be created is a programmer error here.
+         * One database per process; the driver opens the file on first query. While iOS keeps the file closed there is no
+         * graph (UnlockGate in shared:logic), so a driver that cannot be created is a programmer error here.
          */
         @SingleIn(AppScope::class)
         @Provides

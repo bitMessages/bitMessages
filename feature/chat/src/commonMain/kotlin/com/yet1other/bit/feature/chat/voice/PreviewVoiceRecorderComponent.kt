@@ -17,6 +17,13 @@ class PreviewVoiceRecorderComponent(
     private val current = MutableValue(modelOf(phase))
     override val model: Value<VoiceRecorderComponent.Model> = current
 
+    override fun onHoldCancelled() {
+        when (current.value.phase) {
+            Phase.Holding, Phase.Recording, Phase.SlideToCancel -> onOutput(Output.Cancelled)
+            Phase.Locked, Phase.Review -> Unit
+        }
+    }
+
     override fun onReleased() {
         when (current.value.phase) {
             Phase.Holding -> onOutput(Output.Cancelled)
@@ -64,7 +71,7 @@ class PreviewVoiceRecorderComponent(
 
     private fun send() {
         val now = current.value
-        onOutput(Output.Sent(now.elapsed, now.levels, file = "preview.m4a"))
+        onOutput(Output.Sent(now.elapsed, now.levels, file = "preview.wav"))
     }
 
     private companion object {

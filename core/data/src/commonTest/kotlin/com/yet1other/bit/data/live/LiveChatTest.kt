@@ -40,6 +40,7 @@ import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
+import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -91,6 +92,7 @@ class LiveChatTest {
         override val nearby = MutableStateFlow(emptySet<PeerId>())
         override val typing = MutableStateFlow(emptySet<PeerId>())
         override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?) = error("sendText")
+        override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?) = error("sendVoice")
         override suspend fun setReactions(target: MessageId, emoji: List<String>) = error("setReactions")
         override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean) = error("deleteMessages")
         override suspend fun markChatRead(chatId: Long) = error("markChatRead")

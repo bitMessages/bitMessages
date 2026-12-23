@@ -8,6 +8,8 @@ import com.yet1other.bit.domain.chat.ChatNote
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.chat.MessageVoice
+import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.peer.Peer as DomainPeer
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
@@ -44,7 +46,8 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
     val code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty()
     val nearby = header?.nearby == true
     // The search match while searching, else the original of the last tapped quote.
-    val lines = itemsOf(entries, selection, search?.current ?: original, can?.showsAuthors == true, zone, now.toLocalDateTime(zone).date)
+    val voices = VoiceView(playback, played)
+    val lines = itemsOf(entries, selection, search?.current ?: original, can?.showsAuthors == true, voices, zone, now.toLocalDateTime(zone).date)
     return Model(
         kind = header?.kind,
         peer = Peer(
@@ -72,7 +75,11 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
             // What has a delivery waits in the Outbox for its peer.
             toOutbox = can?.hasDeliveryInfo == true && !nearby,
             canAttach = false,
-            voice = if (can?.canAttach == false) Voice.None else Voice.NotAvailable,
+            voice = when {
+                can?.sendsVoice == true -> Voice.Available
+                can?.canAttach == false -> Voice.None
+                else -> Voice.NotAvailable
+            },
             blocked = false,
             nobodyNear = nobodyNear,
         ),
@@ -93,8 +100,42 @@ internal fun firstLineOf(kind: ChatKind?): Item.System? = when (kind) {
 
 private fun ChatStore.State.replyQuote(): Quote? =
     replyTo?.let { key -> messages.firstOrNull { it.key == key } }?.let {
-        Quote(it.key, mine = it.mine && it.forwardedFrom == null, Body.Text(it.text), from = it.forwardedFrom, author = it.author?.name)
+        val body = when {
+            it.needsUpdate -> Body.NeedsUpdate
+            else -> it.voice?.let { voice -> voiceBody(voice, mine = it.mine, played = true, playback = null) } ?: Body.Text(it.text)
+        }
+        Quote(it.key, mine = it.mine && it.forwardedFrom == null, body, from = it.forwardedFrom, author = it.author?.name)
     }
+
+/** What the list needs to draw voice notes: the one that plays, and those played. */
+private class VoiceView(val playback: ChatStore.Playback?, val played: Set<MessageKey>)
+
+/**
+ * A voice note's bubble: its length ("0:12"), bars 0..1 from the note's 0..255, and while it plays or is paused the
+ * position and the share played. Your own notes never show the unplayed dot.
+ */
+internal fun voiceBody(voice: MessageVoice, mine: Boolean, played: Boolean, playback: ChatStore.Playback?): Body.Voice {
+    val total = voice.duration.inWholeMilliseconds
+    return Body.Voice(
+        duration = voiceClock(total),
+        levels = voice.waveform.map { it.coerceIn(0, 255) / 255f },
+        played = mine || played,
+        position = playback?.let { voiceClock(it.positionMs) },
+        progress = playback?.let { if (total > 0) (it.positionMs.toFloat() / total).coerceIn(0f, 1f) else 0f },
+        playing = playback?.playing == true,
+        arrival = if (mine) null else when (voice.state) {
+            VoiceState.Complete -> null
+            VoiceState.Receiving -> ChatComponent.VoiceArrival.Partly(voice.partsHere, voice.parts)
+            VoiceState.Broken -> ChatComponent.VoiceArrival.NotReceived
+        },
+    )
+}
+
+/** "0:07", "1:00": whole seconds, rounded up for a length so a short note never reads 0:00. */
+internal fun voiceClock(ms: Long): String {
+    val seconds = (ms.coerceAtLeast(0) + 999) / 1000
+    return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+}
 
 /** "1 of 3" counts from the newest match, as Telegram does; up goes to older matches. */
 private fun searchOf(messages: List<ChatMessage>, search: ChatStore.Search): ChatComponent.Search {
@@ -114,10 +155,13 @@ private fun itemsOf(
     selection: Set<MessageKey>,
     match: MessageKey?,
     showsMissingQuotes: Boolean,
+    voices: VoiceView,
     zone: TimeZone,
     today: LocalDate,
 ): List<Item> {
     val items = ArrayList<Item>(entries.size + 4)
+    // A quote of a voice note shows it as one; the quote carries only its (empty) text.
+    val voiceNotes = entries.mapNotNull { entry -> (entry as? ChatMessage)?.takeIf { it.voice != null } }.associateBy { it.key }
     var day: LocalDate? = null
     for ((index, entry) in entries.withIndex()) {
         val at = entry.at.toLocalDateTime(zone)
@@ -139,17 +183,27 @@ private fun itemsOf(
         val next = entries.getOrNull(index + 1) as? ChatMessage
         val quote = message.replyTo?.let { quoted ->
             // A message this phone never got, or that is gone: said in the Live area (ADR-046 §6), no quote elsewhere.
-            quoted.text?.let { Quote(quoted.key, quoted.mine == true, Body.Text(it), quoted.from, quoted.author?.name) }
+            quoted.text?.let { text ->
+                val voice = voiceNotes[quoted.key]?.voice
+                val body = voice?.let { voiceBody(it, mine = quoted.mine == true, played = true, playback = null) } ?: Body.Text(text)
+                Quote(quoted.key, quoted.mine == true, body, quoted.from, quoted.author?.name)
+            }
                 ?: Quote(quoted.key, mine = false, Body.Text(""), isHere = false).takeIf { showsMissingQuotes }
         }
         items += Item.Message(
             key = message.key,
             mine = message.mine,
-            body = Body.Text(message.text, bigEmoji = if (quote == null && message.forwardedFrom == null) EmojiText.bigEmoji(message.text) else emptyList()),
+            body = if (message.needsUpdate) Body.NeedsUpdate else message.voice?.let {
+                voiceBody(it, message.mine, played = message.key in voices.played, playback = voices.playback?.takeIf { p -> p.key == message.key })
+            } ?: Body.Text(message.text, bigEmoji = if (quote == null && message.forwardedFrom == null) EmojiText.bigEmoji(message.text) else emptyList()),
             time = clockOf(at),
             status = if (message.mine) message.status?.toStatus() else null,
             // Under the last of a run of queued messages (Chat.dc.html "out-of-range", "no-peers").
-            note = if (message.notSent) Note.NotSent else Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true },
+            note = when {
+                message.notSent -> Note.NotSent
+                message.mine && message.status == DeliveryStatus.Failed -> Note.Failed
+                else -> Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true }
+            },
             sendAgain = message.notSent,
             canReply = !message.notSent,
             quote = quote,
@@ -172,14 +226,16 @@ private fun ChatMessage.isQueued(): Boolean = mine && status == DeliveryStatus.Q
 private fun selectionOf(messages: List<ChatMessage>, selection: Set<MessageKey>, can: ChatCapabilities): Selection? {
     if (selection.isEmpty()) return null
     val selected = messages.filter { it.key in selection }
+    // A voice note has no text to copy, and Forward sends texts only.
+    val texts = selected.filter { it.voice == null && !it.needsUpdate }
     return Selection(
         count = selected.size,
         actions = listOfNotNull(
-            SelectionAction.Copy,
-            SelectionAction.Forward.takeIf { can.canForward },
+            SelectionAction.Copy.takeIf { texts.isNotEmpty() },
+            SelectionAction.Forward.takeIf { can.canForward && texts.size == selected.size },
             SelectionAction.Delete.takeIf { can.canDeleteMessages },
         ),
-        copyText = selected.joinToString("\n") { it.text },
+        copyText = texts.joinToString("\n") { it.text },
     )
 }
 
