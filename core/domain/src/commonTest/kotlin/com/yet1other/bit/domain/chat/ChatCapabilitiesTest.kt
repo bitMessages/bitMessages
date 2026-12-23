@@ -41,7 +41,7 @@ class ChatCapabilitiesTest {
 
     @Test
     fun savedMessagesHasNobodyToTellAndStaysInItsPlace() = assertEquals(
-        setOf("reply", "react 8", "forward into", "select", "forward", "search", "delete messages", "attach"),
+        setOf("reply", "react 8", "forward into", "select", "forward", "search", "delete messages", "attach", "voice"),
         of(ChatKind.Saved),
     )
 

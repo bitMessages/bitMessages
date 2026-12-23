@@ -2,6 +2,7 @@ package com.yet1other.bit.domain.saved
 
 import com.yet1other.bit.domain.chat.ChatId
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
@@ -29,7 +30,8 @@ interface SavedMessagesRepository {
     suspend fun setEraseOnWipe(erase: Boolean)
 }
 
-data class SavedSummary(val id: ChatId, val lastText: String?, val lastActivity: Instant)
+/** The Chats row of Saved messages. [lastVoice] is the length of the newest note when it is a voice note. */
+data class SavedSummary(val id: ChatId, val lastText: String?, val lastActivity: Instant, val lastVoice: Duration? = null)
 
 /** One message to keep: its text and, for someone else's message, the author's label ("3F2A"). */
 data class SavedItem(val text: String, val from: String?)
