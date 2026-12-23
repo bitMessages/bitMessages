@@ -61,14 +61,14 @@ class ChatTouchedMigrationTest {
     /** Chat [n] with peer [n], both from a session; [set] changes columns of the chat. */
     private fun chat(n: Int, set: String? = null) = listOfNotNull(
         "INSERT INTO peer(peer_id, nickname, first_seen, last_seen) VALUES (${peer(n)}, 'P$n', 1, 2)",
-        "INSERT INTO chat(chat_id, kind, peer_id, unread, last_activity) VALUES ($n, 'PRIVATE', ${peer(n)}, 0, 30)",
+        "INSERT INTO chat(chat_id, kind, peer_id, unread, last_activity) VALUES ($n, 'PRIVATE', ${peer(n)}, 0, 1)",
         set?.let { "UPDATE chat SET $it WHERE chat_id = $n" },
     )
 
     private fun peer(n: Int) = "X'${n.toString().padStart(16, '0')}'"
 
     private val people = chat(1) + chat(2, "pinned = 1") + chat(3, "archived = 1") + chat(4, "muted = 1") + chat(5, "user_wrote = 1") +
-        chat(6) + chat(7) + chat(8, "read_up_to = X'01'") + chat(9, "unread = 1") + chat(10, "last_activity = 0") +
+        chat(6) + chat(7) + chat(8, "read_up_to = X'01'") + chat(9, "unread = 1") + chat(10) + chat(13, "last_activity = 0") + chat(14, "last_activity = 30") +
         listOf(
             "INSERT INTO chat(chat_id, kind, peer_id, unread, last_activity) VALUES (11, 'LIVE', NULL, 0, 40), (12, 'SAVED', NULL, 0, 50)",
         )
@@ -78,13 +78,16 @@ class ChatTouchedMigrationTest {
         "INSERT INTO deleted_message(message_id, sender, deleted_at) VALUES (X'B2000000000000000000000000000000', ${peer(7)}, 5)",
     )
 
-    /** ADR-055 §7.6: only a private chat without any trace of the user or of a message can go. */
+    /**
+     * ADR-055 §7.6: only a private chat without any trace of the user or of a message can go. In 13 the user opened it from the Live area, in 14
+     * the messages were cleared long ago: only the time is left of them.
+     */
     @Test
     fun onlyAnOldChatThatNothingHappenedInIsUntouched() {
         val db = migrate(before, people + messages)
 
         assertEquals(listOf<String?>("1", "10"), db.rows("SELECT chat_id FROM chat WHERE touched = 0 ORDER BY chat_id"))
-        assertEquals(12, db.rows("SELECT chat_id FROM chat").size)
+        assertEquals(14, db.rows("SELECT chat_id FROM chat").size)
         assertEquals(listOf<String?>("P1|2"), db.rows("SELECT nickname || '|' || last_seen FROM peer WHERE peer_id = ${peer(1)}"), "what the app shows stays true")
         assertEquals(listOf<String?>("theirs"), db.rows("SELECT body FROM private_message"))
         assertEquals(emptyList(), db.rows("PRAGMA foreign_key_check"))
@@ -138,7 +141,7 @@ class ChatTouchedMigrationTest {
 
         val db = migrate(9, rows)
 
-        assertEquals(listOf(10, 12, 2, 1, 1, 1), before.map { it.size }, "the test has data in every table it compares")
+        assertEquals(listOf(12, 14, 2, 1, 1, 1), before.map { it.size }, "the test has data in every table it compares")
         assertEquals(before, queries.map { db.rows(it) })
         assertEquals(listOf<String?>("1", "10"), db.rows("SELECT chat_id FROM chat WHERE touched = 0 ORDER BY chat_id"))
         assertEquals(listOf<String?>("31"), db.rows("SELECT value FROM setting WHERE key = 'stranger_sweep_wait'"))

@@ -44,10 +44,10 @@ class NativeMigrationTest {
     }
 
     /** The tables that a migration from 7 on reads or changes. */
-    private val common = "CREATE TABLE peer(peer_id BLOB NOT NULL PRIMARY KEY); " +
+    private val common = "CREATE TABLE peer(peer_id BLOB NOT NULL PRIMARY KEY, first_seen INTEGER NOT NULL DEFAULT 1); " +
         "CREATE TABLE identity(id INTEGER NOT NULL PRIMARY KEY); " +
         "CREATE TABLE chat(chat_id INTEGER NOT NULL PRIMARY KEY, kind TEXT NOT NULL, peer_id BLOB UNIQUE REFERENCES peer(peer_id), " +
-        "unread INTEGER NOT NULL DEFAULT 0, read_up_to BLOB, user_wrote INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0, " +
+        "unread INTEGER NOT NULL DEFAULT 0, last_activity INTEGER NOT NULL DEFAULT 1, read_up_to BLOB, user_wrote INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0, " +
         "archived INTEGER NOT NULL DEFAULT 0, muted INTEGER NOT NULL DEFAULT 0); " +
         "CREATE TABLE deleted_message(message_id BLOB NOT NULL, sender BLOB NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY (message_id, sender)); " +
         "CREATE TABLE setting(key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL); "
@@ -83,7 +83,7 @@ class NativeMigrationTest {
     @Test
     fun opening_a_schema_seven_file_splits_its_messages_and_keeps_the_order_of_arrival() {
         schemaSeven(
-            "INSERT INTO peer VALUES (X'0101010101010101'); " +
+            "INSERT INTO peer(peer_id) VALUES (X'0101010101010101'); " +
                 "INSERT INTO chat(chat_id, kind, peer_id) VALUES (1, 'PRIVATE', X'0101010101010101'), (2, 'LIVE', NULL), (3, 'SAVED', NULL); " +
                 "INSERT INTO message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, kind, body, status) VALUES " +
                 "(X'B1', 1, X'0101010101010101', 2, 100, 100, 100, 'TEXT', 'came first', 'RECEIVED'), " +
@@ -106,7 +106,7 @@ class NativeMigrationTest {
     fun opening_a_schema_eight_file_copies_its_live_rows_in_order_and_takes_the_new_ones() {
         val author = "X'04040404040404040404040404040404'"
         schemaEight(
-            "INSERT INTO peer VALUES (X'0101010101010101'); INSERT INTO chat(chat_id, kind, peer_id) VALUES (1, 'PRIVATE', X'0101010101010101'), (2, 'LIVE', NULL); " +
+            "INSERT INTO peer(peer_id) VALUES (X'0101010101010101'); INSERT INTO chat(chat_id, kind, peer_id) VALUES (1, 'PRIVATE', X'0101010101010101'), (2, 'LIVE', NULL); " +
                 "INSERT INTO live_message(message_id, chat_id, sender, sent_at, sort_key, kind, body, status, sender_name) VALUES " +
                 "(X'C9', 2, $author, 1, 1, 'TEXT', 'theirs', 'RECEIVED', 'Alex'), (X'C2', 2, NULL, 2, 2, 'TEXT', 'mine', 'SENT', NULL);",
         )
@@ -139,7 +139,7 @@ class NativeMigrationTest {
             version = 9,
             common +
                 "CREATE TABLE private_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id), body TEXT NOT NULL); " +
-                "INSERT INTO peer VALUES (X'01'), (X'02'), (X'03'), (X'04'), (X'05'), (X'06'); " +
+                "INSERT INTO peer(peer_id) VALUES (X'01'), (X'02'), (X'03'), (X'04'), (X'05'), (X'06'); " +
                 "INSERT INTO chat(chat_id, kind, peer_id, unread, pinned, archived, muted) VALUES (1, 'PRIVATE', X'01', 0, 0, 0, 0), " +
                 "(2, 'PRIVATE', X'02', 3, 0, 0, 0), (3, 'PRIVATE', X'03', 0, 1, 0, 0), (4, 'PRIVATE', X'04', 0, 0, 1, 0), " +
                 "(5, 'PRIVATE', X'05', 0, 0, 0, 1), (6, 'PRIVATE', X'06', 0, 0, 0, 0); " +
