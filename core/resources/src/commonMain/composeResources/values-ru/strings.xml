@@ -86,7 +86,5 @@
     <string name="transport_ble">Bluetooth-сеть</string>
     <string name="tab_people">Люди</string>
     <string name="tab_outbox">Исходящие</string>
-    <string name="people_empty">Здесь появятся люди, которых вы встретите рядом.</string>
-    <string name="outbox_empty">Здесь появятся сообщения, которые ждут собеседника в зоне связи.</string>
     <string name="chats_no_selection">Выберите чат</string>
 </resources>

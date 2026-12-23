@@ -86,7 +86,5 @@
     <string name="transport_ble">Bluetooth mesh</string>
     <string name="tab_people">People</string>
     <string name="tab_outbox">Outbox</string>
-    <string name="people_empty">People you meet nearby appear here.</string>
-    <string name="outbox_empty">Messages waiting for a peer in range appear here.</string>
     <string name="chats_no_selection">Choose a chat</string>
 </resources>
