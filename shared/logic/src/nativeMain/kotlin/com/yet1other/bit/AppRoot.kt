@@ -11,6 +11,7 @@ import com.yet1other.bit.di.createNativeAppGraph
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.root.launch.launchComponent
+import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.SecretStore
 import com.yet1other.bit.vault.nativeSecretStore
@@ -35,8 +36,8 @@ import platform.Foundation.NSCoder
  *
  * An unfinished emergency wipe is finished first (architecture §7.5), then the database check runs (package A). When
  * the wipe fails again, or the file was saved by a newer build, no graph, radio or Bluetooth access is made, [start],
- * [openUrl] and [openWipe] do nothing, and [launch] shows only the one screen that says so. From the unfinished wipe a
- * hold that finishes it leads on as any wipe does.
+ * [openUrl], [openLink] and [openWipe] do nothing, and [launch] shows only the one screen that says so. From the
+ * unfinished wipe a hold that finishes it leads on as any wipe does.
  *
  * [launch] takes the restored state out of the state keeper and alone decides whether it may be used or saved: not
  * without a graph, not while a wipe runs, and never across a wipe.
@@ -69,24 +70,45 @@ class AppRoot(private val lifecycle: Lifecycle, radio: () -> BleRadio, private v
 
     val backDispatcher: BackDispatcher = BackDispatcher()
 
+    /** The newest link that came before [launch] was made: the app starts with it. */
+    private var startLink: AppLink? = null
+
+    private val madeLaunch = lazy {
+        launchComponent(
+            DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper, backHandler = backDispatcher),
+            start.launch,
+            startLink,
+        )
+    }
+
     /**
      * The top of the component tree: it picks the screen for [start] and, after an emergency wipe, a new root. Made
      * on first use, after any [restoreState].
      */
-    val launch: LaunchComponent by lazy {
-        launchComponent(
-            DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper, backHandler = backDispatcher),
-            start.launch,
-        )
-    }
+    val launch: LaunchComponent by madeLaunch
 
     /** Reads the identity; the mesh starts once it exists and Bluetooth is allowed (foreground only until M8). */
     fun start() {
         graph?.identityRepository
     }
 
-    /** Debug builds: `bitmessage://debug/...` links of the device tests. Others, and a launch without a graph: ignored. */
-    fun openUrl(url: String) = debugLinks(url)
+    /**
+     * A link from outside the app. Debug builds take the `bitmessage://debug/...` links of the device tests and links to
+     * a chat; any other build, and a launch without a graph, ignores them (ADR-057).
+     */
+    fun openUrl(url: String) {
+        if (BuildMode.LINKS_FROM_OUTSIDE) openLink(url)
+        debugLinks(url)
+    }
+
+    /**
+     * A link the app made itself, in every build: a tap on its notification opens the chat (ADR-057). iOS hands it over
+     * before or after the first screen is made: before, the tree starts with it; after, the app is running.
+     */
+    fun openLink(url: String) {
+        val link = AppLink.parse(url) ?: return
+        if (madeLaunch.isInitialized()) launch.openLink(link) else startLink = link
+    }
 
     /** The Home Screen quick action "Emergency wipe": C11 (architecture §7.4). Already there after a failed resume. */
     fun openWipe() = launch.openWipe()

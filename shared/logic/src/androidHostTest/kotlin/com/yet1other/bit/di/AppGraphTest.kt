@@ -102,7 +102,7 @@ class AppGraphTest {
         isAssertOnMainThreadEnabled = false
         Dispatchers.setMain(StandardTestDispatcher())
         try {
-            val root = graph.rootComponentFactory(DefaultComponentContext(LifecycleRegistry()))
+            val root = graph.rootComponentFactory(DefaultComponentContext(LifecycleRegistry()), startLink = null)
             assertIs<RootComponent.Child.Waiting>(root.stack.value.active.instance)
         } finally {
             Dispatchers.resetMain()

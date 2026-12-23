@@ -17,6 +17,7 @@ import com.yet1other.bit.domain.settings.Appearance
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
 import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.tab.outbox.PreviewOutboxComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
@@ -81,6 +82,7 @@ class RootTransitionTest {
 
         override fun onBackClicked() = Unit
         override fun openWipe() = Unit
+        override fun openLink(link: AppLink) = Unit
 
         private fun stackOf(child: RootComponent.Child) =
             ChildStack<Any, RootComponent.Child>(Child.Created(child::class.simpleName.orEmpty(), child))

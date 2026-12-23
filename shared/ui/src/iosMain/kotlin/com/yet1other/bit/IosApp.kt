@@ -24,7 +24,7 @@ class IosApp {
     /** `application(_:didFinishLaunchingWithOptions:)` */
     fun start() = appRoot.start()
 
-    /** `.onOpenURL` (debug links of debug builds; ignored otherwise). */
+    /** `.onOpenURL` (the links of debug builds; ignored otherwise). */
     fun openUrl(url: String) = appRoot.openUrl(url)
 
     /** The Home Screen quick action "Emergency wipe" (cold launch or while running): C11. */

@@ -6,6 +6,7 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.wipe.WipeComponent
 import kotlinx.coroutines.flow.StateFlow
 
@@ -26,6 +27,9 @@ interface LaunchComponent : BackHandlerOwner {
 
     /** The Android app shortcut and the iOS quick action: C11 over the app. The other screens have none to open. */
     fun openWipe()
+
+    /** A tap on a notification in a running app (ADR-057): it opens what [link] names. The other screens ignore it. */
+    fun openLink(link: AppLink)
 
     /**
      * Apple platforms, after a wipe that finished: there is no process restart, so a new root over the new
@@ -62,6 +66,12 @@ interface LaunchComponent : BackHandlerOwner {
     }
 }
 
-/** Made by the platform before any app graph exists, so not through Metro. Main thread. */
-fun launchComponent(componentContext: ComponentContext, start: LaunchComponent.Start): LaunchComponent =
-    DefaultLaunchComponent(componentContext, start)
+/**
+ * Made by the platform before any app graph exists, so not through Metro. Main thread. [startLink] is what the app was
+ * started with (ADR-057): the first root gets it through its factory. A launch without a graph ignores it.
+ */
+fun launchComponent(
+    componentContext: ComponentContext,
+    start: LaunchComponent.Start,
+    startLink: AppLink? = null,
+): LaunchComponent = DefaultLaunchComponent(componentContext, start, startLink)

@@ -4,7 +4,6 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.panels.ChildPanelsMode
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.router.stack.StackNavigation
-import com.arkivanov.decompose.router.stack.bringToFront
 import com.arkivanov.decompose.router.stack.childStack
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
@@ -21,6 +20,7 @@ import kotlinx.serialization.Serializable
 
 internal class DefaultTabComponent(
     componentContext: ComponentContext,
+    startChat: ChatId?,
     private val factories: TabFactories,
     private val onOutput: (TabComponent.Output) -> Unit,
 ) : TabComponent, ComponentContext by componentContext {
@@ -33,7 +33,7 @@ internal class DefaultTabComponent(
     override val childStack: Value<ChildStack<*, MainChild>> = childStack(
         source = navigation,
         serializer = Config.serializer(),
-        initialConfiguration = Config.Chats,
+        initialConfiguration = Config.Chats(startChat?.value),
         handleBackButton = true,
         childFactory = ::child,
     )
@@ -46,7 +46,7 @@ internal class DefaultTabComponent(
 
     private fun child(config: Config, context: ComponentContext): MainChild =
         when (config) {
-            Config.Chats -> MainChild.ChatsChild(factories.chats(context))
+            is Config.Chats -> MainChild.ChatsChild(factories.chats(context, config.startChatId?.let(::ChatId)))
             Config.People -> MainChild.PeopleChild(factories.people(context, ::onPeopleOutput))
             Config.Outbox -> MainChild.OutboxChild(factories.outbox(context))
             Config.Settings -> MainChild.SettingsChild(factories.settings(context, ::onSettingsOutput))
@@ -64,7 +64,7 @@ internal class DefaultTabComponent(
         }
     }
 
-    override fun openChats() = open(Config.Chats)
+    override fun openChats() = open(Config.Chats())
 
     override fun openPeople() = open(Config.People)
 
@@ -72,15 +72,21 @@ internal class DefaultTabComponent(
 
     override fun openSettings() = open(Config.Settings)
 
-    /** Leaving a tab closes its search first (N3 v3), so it is closed when the tab comes back. */
+    /**
+     * Leaving a tab closes its search first (N3 v3), so it is closed when the tab comes back. A tab that exists comes to
+     * the front with its own configuration, the chat it started on included: Decompose's bringToFront would make it anew.
+     */
     private fun open(config: Config, onComplete: () -> Unit = {}) {
         val active = childStack.value.active
-        if (active.configuration != config) active.instance.search?.onCloseClicked()
-        navigation.bringToFront(config, onComplete)
+        if (active.configuration::class != config::class) active.instance.search?.onCloseClicked()
+        navigation.navigate({ stack ->
+            val existing = stack.find { it::class == config::class }
+            if (existing == null) stack + config else stack - existing + existing
+        }) { _, _ -> onComplete() }
     }
 
     override fun openChat(id: ChatId) {
-        open(Config.Chats) {
+        open(Config.Chats()) {
             childStack.value.items
                 .firstNotNullOfOrNull { it.instance as? MainChild.ChatsChild }
                 ?.component
@@ -110,8 +116,9 @@ internal class DefaultTabComponent(
 
     @Serializable
     private sealed interface Config {
+        /** [startChatId]: the chat open when the tab is made. Null in a state saved before 2026-12-23. */
         @Serializable
-        data object Chats : Config
+        data class Chats(val startChatId: Long? = null) : Config
 
         @Serializable
         data object People : Config
@@ -137,6 +144,9 @@ internal class TabFactories(
 internal class DefaultTabComponentFactory(
     private val factories: TabFactories,
 ) : TabComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, onOutput: (TabComponent.Output) -> Unit): TabComponent =
-        DefaultTabComponent(componentContext, factories, onOutput)
+    override fun invoke(
+        componentContext: ComponentContext,
+        startChat: ChatId?,
+        onOutput: (TabComponent.Output) -> Unit,
+    ): TabComponent = DefaultTabComponent(componentContext, startChat, factories, onOutput)
 }

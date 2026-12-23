@@ -25,6 +25,7 @@ import kotlinx.serialization.builtins.serializer
 
 internal class DefaultChatsPanelComponent(
     componentContext: ComponentContext,
+    startChat: ChatId?,
     private val chats: ChatsComponent.Factory,
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
@@ -44,7 +45,7 @@ internal class DefaultChatsPanelComponent(
     override val panels: Value<ChildPanels<*, ChatsComponent, *, Details, *, Extra>> =
         childPanels(
             source = navigation,
-            initialPanels = { Panels(main = Unit) },
+            initialPanels = { Panels(main = Unit, details = startChat?.let { DetailsConfig.Chat(it.value) }) },
             savePanels = { SerializableContainer(it, panelsSerializer) },
             restorePanels = { it.consume(panelsSerializer)?.withoutLivePage() },
             handleBackButton = true,
@@ -97,7 +98,7 @@ internal class DefaultChatsPanelComponent(
     /**
      * One pane: an open search closes under the chat, so it does not keep focus and the keyboard behind it, and back
      * from the chat lands on the list. Two panes: the chat opens beside the results, which stay. Every way in takes
-     * this path: a search result, a row, another tab, later a notification.
+     * this path: a search result, a row, another tab, a link.
      */
     override fun openChat(id: ChatId) {
         if (panels.value.mode == ChildPanelsMode.SINGLE) search.onCloseClicked()
@@ -141,6 +142,6 @@ internal class DefaultChatsPanelComponentFactory(
     private val profile: ProfileComponent.Factory,
     private val search: SearchComponent.Factory,
 ) : ChatsPanelComponent.Factory {
-    override fun invoke(componentContext: ComponentContext): ChatsPanelComponent =
-        DefaultChatsPanelComponent(componentContext, chats, chat, profile, search)
+    override fun invoke(componentContext: ComponentContext, startChat: ChatId?): ChatsPanelComponent =
+        DefaultChatsPanelComponent(componentContext, startChat, chats, chat, profile, search)
 }
