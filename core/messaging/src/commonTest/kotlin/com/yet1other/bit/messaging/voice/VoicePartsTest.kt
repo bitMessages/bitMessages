@@ -27,6 +27,18 @@ class VoicePartsTest {
     }
 
     @Test
+    fun sixtySecondsWithTheExtraFramesAnEncoderMayAddStillFitTwelveParts() {
+        // Apple's encoder gives one frame more; the receiver allows two (VoiceNotes.FRAME_MARGIN).
+        val content = frames(3002)
+
+        val parts = VoiceParts.split(content)!!
+
+        assertEquals(12, parts.size)
+        assertTrue(parts.size <= InnerPayload.MAX_PARTS)
+        assertEquals(3002, parts.sumOf { VoiceParts.frames(it)!!.size })
+    }
+
+    @Test
     fun aShortNoteIsOnePart() {
         val content = frames(10)
 

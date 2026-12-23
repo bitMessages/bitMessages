@@ -55,15 +55,16 @@ class VoiceNotes(
     /**
      * Writes the samples of [content], or of its first whole frames, as a WAV file at [target]. False on any failure,
      * and when [content] holds more frames than a note of [durationMs] (the length its message claims, at most
-     * [VoiceFormat.MAX_MS]) has, or decodes to more samples than it lasts: 128 KB of 2 B frames from a peer would
-     * otherwise be about 22 minutes of sound in memory.
+     * [VoiceFormat.MAX_MS]) has, or decodes to more samples than it lasts, each with a margin of [FRAME_MARGIN] frames:
+     * 128 KB of 2 B frames from a peer would otherwise be about 22 minutes of sound in memory.
      */
     suspend fun decode(content: ByteArray, target: String, durationMs: Long = VoiceFormat.MAX_MS): Boolean =
         withContext(dispatcher) {
             val lasts = durationMs.coerceIn(0, VoiceFormat.MAX_MS)
-            val frames = frames(content, maxFrames = framesIn(lasts)) ?: return@withContext false
+            val most = framesIn(lasts) + FRAME_MARGIN
+            val frames = frames(content, maxFrames = most) ?: return@withContext false
             val samples = codec.decode(frames) ?: return@withContext false
-            if (samples.size > framesIn(lasts) * SpeechFormat.FRAME_SAMPLES) return@withContext false
+            if (samples.size > most * SpeechFormat.FRAME_SAMPLES) return@withContext false
             runCatching {
                 files.sink(Path(target)).buffered().use { it.write(Wav.of(samples, SpeechFormat.SAMPLE_RATE)) }
             }.isSuccess
@@ -81,6 +82,14 @@ class VoiceNotes(
         const val MAX_BARS = 64
         private const val MAX_FRAME_BYTES = 255
         private const val SLACK_MS = 1_000L
+
+        /**
+         * Frames a note may have past its duration. Apple's Opus encoder gives one packet more than the 20 ms frames it
+         * was fed (its look-ahead: 1 s is 51 packets, 16 280 samples when decoded), and that packet carries the end of
+         * the sound, so it is kept; two leaves room for another encoder doing the same. Content past this margin is
+         * still refused before it is decoded.
+         */
+        const val FRAME_MARGIN = 2
         private const val RANGE_DB = 60.0
 
         /** Frames a note of [durationMs] is made of: one per 20 ms, the last one padded. */

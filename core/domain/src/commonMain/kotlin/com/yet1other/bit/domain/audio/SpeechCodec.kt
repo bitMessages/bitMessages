@@ -7,8 +7,9 @@ package com.yet1other.bit.domain.audio
  */
 interface SpeechCodec {
     /**
-     * The Opus frames of [pcm] (mono 16-bit at [SpeechFormat.SAMPLE_RATE]), one per [SpeechFormat.FRAME_SAMPLES]
-     * samples, the last padded with silence; null when this phone's encoder failed.
+     * The Opus frames of [pcm] (mono 16-bit at [SpeechFormat.SAMPLE_RATE]): one per [SpeechFormat.FRAME_SAMPLES]
+     * samples, the last padded with silence, and on some encoders one more for the end of the sound (Apple's gives 51
+     * for one second); null when this phone's encoder failed.
      */
     suspend fun encode(pcm: ShortArray): List<ByteArray>?
 
