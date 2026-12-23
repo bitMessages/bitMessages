@@ -13,6 +13,8 @@ import platform.Foundation.writeToFile
 
 /** Xcode Debug (-Pbitmessage.debugTools=true): the debug deep links of the device tests. */
 internal object BuildMode {
+    const val LINKS_FROM_OUTSIDE = true
+
     fun debugLinks(graph: AppGraph): ((String) -> Unit) =
         DebugTools(
             graph.messaging,

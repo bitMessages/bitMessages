@@ -1,0 +1,77 @@
+package com.yet1other.bit.feature.tab.settings.page.notifications.store
+
+import com.arkivanov.mvikotlin.core.store.Reducer
+import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
+import com.arkivanov.mvikotlin.core.store.Store
+import com.arkivanov.mvikotlin.core.store.StoreFactory
+import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.domain.device.NotificationAccess
+import com.yet1other.bit.domain.device.NotificationPermission
+import com.yet1other.bit.domain.settings.NotificationSettingsRepository
+import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.launch
+
+/** A toggle writes the setting; the state follows the stored value, so it never shows a choice that was not saved. */
+@Inject
+internal class NotificationsStoreFactory(
+    private val storeFactory: StoreFactory,
+    private val settings: NotificationSettingsRepository,
+    private val access: NotificationAccess,
+) {
+    fun create(): NotificationsStore =
+        object :
+            NotificationsStore,
+            Store<NotificationsStore.Intent, NotificationsStore.State, Nothing> by storeFactory.create(
+                name = "NotificationsStore",
+                initialState = NotificationsStore.State(permission = access.permission.value),
+                bootstrapper = SimpleBootstrapper(NotificationsStore.Action.Observe),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
+
+    private inner class ExecutorImpl :
+        CoroutineExecutor<
+            NotificationsStore.Intent, NotificationsStore.Action, NotificationsStore.State, NotificationsStore.Msg, Nothing,
+            >() {
+
+        override fun executeAction(action: NotificationsStore.Action) {
+            when (action) {
+                NotificationsStore.Action.Observe -> {
+                    scope.launch { access.permission.collect { dispatch(NotificationsStore.Msg.PermissionRead(it)) } }
+                    scope.launch { settings.messages.collect { dispatch(NotificationsStore.Msg.MessagesLoaded(it)) } }
+                    scope.launch {
+                        settings.textOnLockScreen.collect { dispatch(NotificationsStore.Msg.TextOnLockScreenLoaded(it)) }
+                    }
+                }
+            }
+        }
+
+        override fun executeIntent(intent: NotificationsStore.Intent) {
+            val state = state()
+            when (intent) {
+                NotificationsStore.Intent.Allow -> scope.launch { allow(state.permission) }
+                NotificationsStore.Intent.ToggleMessages -> scope.launch { settings.setMessages(!state.messages) }
+                NotificationsStore.Intent.ToggleTextOnLockScreen ->
+                    scope.launch { settings.setTextOnLockScreen(!state.textOnLockScreen) }
+            }
+        }
+
+        /**
+         * After a first refusal Android may ask once more, so the prompt is tried before the system settings. A refusal
+         * given just now is an answer: the settings open only on the next tap.
+         */
+        private suspend fun allow(before: NotificationPermission) {
+            val after = access.request()
+            if (before == NotificationPermission.Denied && after == NotificationPermission.Denied) access.openSettings()
+        }
+    }
+
+    private object ReducerImpl : Reducer<NotificationsStore.State, NotificationsStore.Msg> {
+        override fun NotificationsStore.State.reduce(msg: NotificationsStore.Msg): NotificationsStore.State =
+            when (msg) {
+                is NotificationsStore.Msg.PermissionRead -> copy(permission = msg.permission)
+                is NotificationsStore.Msg.MessagesLoaded -> copy(messages = msg.on)
+                is NotificationsStore.Msg.TextOnLockScreenLoaded -> copy(textOnLockScreen = msg.on)
+            }
+    }
+}

@@ -1,10 +1,13 @@
 package com.yet1other.bit.di
 
 import com.yet1other.bit.data.saved.SavedRestore
+import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.identity.IdentityRepository
+import com.yet1other.bit.domain.settings.NotificationSettingsRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.feature.tab.main.panel.chats.ChatOnScreen
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
@@ -33,6 +36,11 @@ interface AppGraph {
 
     /** Read by a start without an activity (Android): with the mesh setting off, the service stops at once. */
     val settingsRepository: SettingsRepository
+
+    /** The chat list, the settings and the open chat: what the notifications are made of (ADR-058). */
+    val chatRepository: ChatRepository
+    val notificationSettings: NotificationSettingsRepository
+    val chatOnScreen: ChatOnScreen
 
     /** For the debug tools of debug builds. */
     val messaging: Messaging

@@ -63,9 +63,10 @@
 - 2026-12-09: A debug toggle follows the "drop" pattern: a DefaultMessaging method, an AppGraph forwarding fun ((messaging as? DefaultMessaging)?.x()), a DebugTools ctor lambda, and the lambda passed in both debug BuildMode files. Nothing goes in release source sets.
 - 2026-12-12: Never stop a foreground service between startForegroundService and its startForeground: the system crashes the app. MeshServiceHost lets onStartCommand go to the foreground first and stop after.
 - 2026-12-22: The build copies XML drawables without parsing them; a malformed one crashes Android when it is first drawn. DrawableXmlTest (core:resources) parses them all.
+- 2026-12-23 (ADR-057): A link the app starts with goes down as an argument of the component factories (startLink, below the root startChat) and makes each level's initial navigation; a link in a running app, or over a restored tree, goes LaunchComponent.openLink -> RootComponent.openLink -> TabComponent.openChat. Never open a chat from an entry point in another way.
+- 2026-12-22 (ADR-058): Notifications about messages are decided in one place, MessageNotifier (shared:logic), from ChatRepository.chats(). A presenter only draws. Never notify from the mesh or from a component.
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.
 - 2026-12-11: Open: Block in the Live nickname menu needs PeerRepository.block (M5). Message privately works since 2026-12-22 (ChatRepository.privateChat).
-- 2026-12-04: Open: TabComponent needs openChat(id) (bring Chats to front and open details) for People and for notifications in M8.
 - 2026-12-04: Open: architecture tests (Konsist) for the component-tree rules in .claude/agents/app-engineer.md. Needs a lead decision to add the dependency.
