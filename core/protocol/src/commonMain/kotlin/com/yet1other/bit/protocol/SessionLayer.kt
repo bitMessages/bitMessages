@@ -102,6 +102,16 @@ data class SessionCounters(
     val openFailures: Long = 0,
     /** Handshake packets dropped because their claimed sender, or all senders, cost too much work or memory. */
     val handshakesLimited: Long = 0,
+    // What a full queue did not take ([SessionManager] says what happens then).
+    /** Packets that came while the session owner was behind: not opened, not hop-acked. */
+    val packetsDropped: Long = 0,
+    /** Sends answered with Backpressure for the same reason. */
+    val sendsRefused: Long = 0,
+    /** Opened payloads that the inbox had no room for: not hop-acked, so the sender sends them again. */
+    val payloadsRefused: Long = 0,
+    val doubtsDropped: Long = 0,
+    /** New sessions never told to [SessionLayer.peers]. */
+    val peersDropped: Long = 0,
 )
 
 /** Builds the session layer of one runtime run, for the identity the vault returned. */
