@@ -13,7 +13,6 @@ import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.peer.Peer as DomainPeer
 import com.yet1other.bit.domain.peer.PeerName
-import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.ChatComponent.Author
@@ -43,11 +42,11 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * What the chat's kind and the domain give today: text messages, the draft, and for a private chat the peer's code and whether
- * they are near (the only bearer is Bluetooth GATT). [now] names the days (Today, Yesterday, a date).
+ * What the chat's kind and the domain give today: text messages, the draft, and for a private chat the peer and whether they
+ * are near (the only bearer is Bluetooth GATT). [now] names the days (Today, Yesterday, a date).
  */
 internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
-    val code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty()
+    val name = header?.peer?.name ?: PeerName(nickname = null, code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty())
     val nearby = header?.nearby == true
     // The search match while searching, else the original of the last tapped quote.
     val voices = VoiceView(playback, played)
@@ -55,12 +54,13 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
     return Model(
         kind = header?.kind,
         peer = Peer(
-            name = PeerName(nickname = null, code = code),
-            initial = avatarInitial(code),
-            colorIndex = identityColorOf(code),
-            verified = false,
-            favorite = false,
+            name = name,
+            initial = name.initial,
+            colorIndex = identityColorOf(name.code),
+            verified = header?.peer?.verified == true,
+            favorite = header?.peer?.favorite == true,
             muted = header?.muted == true,
+            avatar = header?.peer?.avatar,
         ),
         reach = if (nearby) Reach.Nearby else Reach.OutOfRange(lastSeen = null),
         typing = nearby && can?.showsTyping == true && header?.typing == true,
