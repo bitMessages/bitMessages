@@ -376,7 +376,8 @@ interface MessageDao {
 
     /**
      * [peer] read up to [mark], an own message in its private chat: it and the delivered own messages sent before
-     * it become READ. Returns how many changed; 0 for a mark that is not such a message.
+     * it become READ. A marked voice note with parts still open keeps the mark's time and its status; it becomes READ
+     * when its last part is acked ([markDelivered]). Returns how many became READ; 0 for a mark that is not such a message.
      */
     suspend fun applyPeerRead(peer: ByteArray, mark: ByteArray, atMs: Long): Long
 }
@@ -773,7 +774,9 @@ internal class DefaultMessageDao(
     override suspend fun applyPeerRead(peer: ByteArray, mark: ByteArray, atMs: Long): Long = withContext(dispatchers.io) {
         database.transactionWithResult {
             val own = messages.ownMessageForRead(mark, peer).awaitAsOneOrNull() ?: return@transactionWithResult 0L
-            messages.markReadUpTo(at = atMs, chat_id = own.chat_id, mark = mark, seq = own.sender_seq)
+            val read = messages.markReadUpTo(at = atMs, chat_id = own.chat_id, mark = mark, seq = own.sender_seq)
+            messages.keepReadMark(at = atMs, mark = mark, chat_id = own.chat_id)
+            read
         }
     }
 

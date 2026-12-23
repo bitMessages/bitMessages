@@ -15,6 +15,7 @@ import java.security.MessageDigest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -159,6 +160,38 @@ class MediaDaoTest {
         assertEquals(MessageStatus.SENT, messages.statusIn(chat), "the peer opened its message, one part is still open")
         assertEquals(listOf(id(0x41)).asLists(), messages.expireOwnMedia(nowMs = 1_000).asLists(), "its 72 h still fail it")
         assertEquals(MessageStatus.FAILED, messages.statusIn(chat))
+    }
+
+    @Test
+    fun aNoteReadWhileItsPartsWereOpenIsReadOnceTheLastPartIsAcked() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat, expiresAtMs = 1_000)
+        messages.markSent(id(1))
+        messages.markDelivered(id(1), atMs = 20)
+        messages.markDelivered(id(0x40), atMs = 21)
+
+        messages.applyPeerRead(peer, id(1), atMs = 22)
+        assertEquals(MessageStatus.SENT, messages.statusIn(chat), "one part is still open")
+        assertEquals(22, messages.details(chat, id(1))?.read_at, "the read mark's time is kept")
+
+        messages.markDelivered(id(0x41), atMs = 30)
+        assertEquals(MessageStatus.READ, messages.statusIn(chat), "the peer already read it: Read, not Delivered")
+        val details = assertNotNull(messages.details(chat, id(1)))
+        assertEquals(22, details.read_at)
+        assertEquals(30, details.delivered_at)
+    }
+
+    @Test
+    fun aNoteAckedWithNoReadMarkIsOnlyDelivered() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat)
+        messages.markSent(id(1))
+        listOf(id(1), id(0x40), id(0x41)).forEachIndexed { i, entry -> messages.markDelivered(entry, atMs = 20L + i) }
+
+        assertEquals(MessageStatus.DELIVERED, messages.statusIn(chat))
+        assertEquals(null, messages.details(chat, id(1))?.read_at)
     }
 
     @Test
