@@ -81,6 +81,7 @@ import com.yet1other.bit.resources.ic_error
 import com.yet1other.bit.resources.wipe_body
 import com.yet1other.bit.resources.wipe_body_keep_saved
 import com.yet1other.bit.resources.wipe_close
+import com.yet1other.bit.resources.wipe_covered
 import com.yet1other.bit.resources.wipe_failed_body
 import com.yet1other.bit.resources.wipe_failed_title
 import com.yet1other.bit.resources.wipe_hold
@@ -93,7 +94,9 @@ import com.yet1other.bit.resources.wipe_title
 import com.yet1other.bit.resources.wipe_title_keep_saved
 import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.FloatingTopBar
+import com.yet1other.bit.ui.common.HideOtherWindows
 import com.yet1other.bit.ui.common.focusRing
+import com.yet1other.bit.ui.common.refuseCoveredTouches
 import com.yet1other.bit.ui.common.rememberAppMotion
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -109,6 +112,10 @@ import org.jetbrains.compose.resources.stringResource
  * is timed by the component: pressing calls [WipeComponent.onHoldStarted], lifting the finger (or leaving the
  * button) [WipeComponent.onHoldReleased]. One strong haptic when erasing starts; the corner morph is dropped
  * under reduce motion, the progress bar stays.
+ *
+ * A touch on the hold button through another app's window erases nothing, and a line over the button says why
+ * ([refuseCoveredTouches]). Close and Cancel work under any window. From Android 12 no such window is shown over this
+ * screen at all ([HideOtherWindows]).
  */
 @Composable
 fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
@@ -117,8 +124,10 @@ fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
     val failed = state == State.Failed
     val erasing = state == State.Erasing
     val haptics = LocalHapticFeedback.current
+    var touchRefused by remember { mutableStateOf(false) }
     val screenTitle = stringResource(Res.string.wipe_screen_title)
 
+    HideOtherWindows()
     LaunchedEffect(erasing) {
         if (erasing) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
     }
@@ -165,13 +174,18 @@ fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
                         erasing = erasing,
                     )
                 }
+                if (touchRefused) CoveredLine()
                 HoldButton(
                     holding = state is State.Holding || erasing,
                     enabled = !erasing,
                     holdMillis = model.holdMillis,
                     keepsSaved = model.keepsSaved,
-                    onHoldStarted = component::onHoldStarted,
+                    onHoldStarted = {
+                        touchRefused = false
+                        component.onHoldStarted()
+                    },
                     onHoldReleased = component::onHoldReleased,
+                    onTouchRefused = { touchRefused = true },
                 )
                 if (model.canLeave) {
                     TextButton(onClick = component::onCloseClicked, enabled = !erasing) {
@@ -270,6 +284,18 @@ private fun HoldProgress(progress: Float, holdMillis: Long, erasing: Boolean) {
     }
 }
 
+/** Why the button did nothing, read at once by a screen reader. */
+@Composable
+private fun CoveredLine() {
+    Text(
+        text = stringResource(Res.string.wipe_covered),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Assertive },
+    )
+}
+
 /**
  * "Hold to erase": 96 dp high, full width, error / on-error, extra-large corners that tighten to large while the
  * hold runs (not under reduce motion). Pointer down starts the hold and up or leaving the button releases it; a
@@ -285,6 +311,7 @@ private fun HoldButton(
     keepsSaved: Boolean,
     onHoldStarted: () -> Unit,
     onHoldReleased: () -> Unit,
+    onTouchRefused: () -> Unit,
 ) {
     val motion = rememberAppMotion()
     val colors = MaterialTheme.colorScheme
@@ -347,9 +374,10 @@ private fun HoldButton(
                 }
             }
             .focusable(enabled = enabled, interactionSource = interactions)
+            .refuseCoveredTouches(onTouchRefused)
             .pointerInput(Unit) {
                 awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val down = awaitFirstDown()
                     if (!currentEnabled) return@awaitEachGesture
                     down.consume()
                     try {
