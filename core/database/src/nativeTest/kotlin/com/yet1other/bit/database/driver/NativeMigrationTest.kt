@@ -22,7 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * 7 and 8 to the newest schema as the app runs them on Apple: opening the old file migrates it, with foreign keys on. The rows are
+ * 7, 8, 9 and 11 to the newest schema as the app runs them on Apple: opening the old file migrates it, with foreign keys on. The rows are
  * those of SchemaEightMigrationTest and SchemaNineMigrationTest.
  */
 @OptIn(ExperimentalForeignApi::class)
@@ -132,7 +132,7 @@ class NativeMigrationTest {
         driver.close()
     }
 
-    /** What both test phones do: 9 -> 10 (voice notes) -> 11 (`chat.touched`) at one start. */
+    /** What both test phones do: 9 -> 10 (voice notes) -> 11 (`chat.touched`) -> on to the newest at one start. */
     @Test
     fun opening_a_schema_nine_file_keeps_its_chats_and_marks_those_with_something_in_them() {
         oldFile(
@@ -156,7 +156,44 @@ class NativeMigrationTest {
         assertEquals(listOf<String?>("31"), driver.rows("SELECT value FROM setting WHERE key = 'stranger_sweep_wait'"))
         assertEquals(listOf<String?>("0"), driver.rows("SELECT CAST(count(*) AS TEXT) FROM media_message"))
         assertEquals(emptyList(), driver.rows("SELECT \"table\" FROM pragma_foreign_key_check"))
-        assertEquals(listOf<String?>("11"), driver.rows("SELECT CAST(user_version AS TEXT) FROM pragma_user_version"))
+        assertEquals(listOf<String?>(AppDatabase.Schema.version.toString()), driver.rows("SELECT CAST(user_version AS TEXT) FROM pragma_user_version"))
+        driver.close()
+    }
+
+    /** 11 -> 12 (ADR-052 amendment 1): the notes, their quotes and the wipe switch stay, and Saved takes a voice note. */
+    @Test
+    fun opening_a_schema_eleven_file_keeps_its_saved_notes_and_takes_a_voice_note() {
+        oldFile(
+            version = 11,
+            common +
+                "ALTER TABLE chat ADD COLUMN touched INTEGER NOT NULL DEFAULT 0; " +
+                "CREATE TABLE private_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id), body TEXT NOT NULL); " +
+                "CREATE TABLE saved_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id) ON DELETE CASCADE, " +
+                "sent_at INTEGER NOT NULL, sort_key INTEGER NOT NULL, body TEXT NOT NULL, reply_to BLOB, forwarded_from TEXT); " +
+                "INSERT INTO peer(peer_id) VALUES (X'01'); " +
+                "INSERT INTO chat(chat_id, kind, peer_id, touched) VALUES (1, 'PRIVATE', X'01', 1), (2, 'SAVED', NULL, 0); " +
+                "INSERT INTO private_message VALUES (X'B1', 1, 'theirs'); " +
+                "INSERT INTO saved_message VALUES (X'C1', 2, 40, 40, 'a note', NULL, NULL), (X'C2', 2, 41, 41, 'an answer', X'C1', 'Alex'); " +
+                "INSERT INTO setting(key, value) VALUES ('saved_erase_on_wipe', 'off');",
+        )
+
+        val driver = nativeDriver(dir)
+
+        assertEquals(
+            listOf<String?>("C1|2|40|40|a note||-", "C2|2|41|41|an answer|C1|Alex"),
+            driver.rows(
+                "SELECT hex(message_id) || '|' || chat_id || '|' || sent_at || '|' || sort_key || '|' || body || '|' || " +
+                    "hex(reply_to) || '|' || coalesce(forwarded_from, '-') FROM saved_message ORDER BY sort_key",
+            ),
+        )
+        assertEquals(listOf<String?>("theirs"), driver.rows("SELECT body FROM private_message"))
+        assertEquals(listOf<String?>("off"), driver.rows("SELECT value FROM setting WHERE key = 'saved_erase_on_wipe'"))
+        assertEquals(listOf<String?>("0"), driver.rows("SELECT CAST(count(*) AS TEXT) FROM saved_voice"))
+        driver.execute(null, "INSERT INTO saved_voice(message_id, codec, duration_ms, waveform, data) VALUES (X'C2', 2, 1000, X'01', X'0107')", 0)
+        driver.execute(null, "DELETE FROM saved_message WHERE message_id = X'C2'", 0)
+        assertEquals(listOf<String?>("0"), driver.rows("SELECT CAST(count(*) AS TEXT) FROM saved_voice"), "the audio goes with its note")
+        assertEquals(emptyList(), driver.rows("SELECT \"table\" FROM pragma_foreign_key_check"))
+        assertEquals(listOf<String?>(AppDatabase.Schema.version.toString()), driver.rows("SELECT CAST(user_version AS TEXT) FROM pragma_user_version"))
         driver.close()
     }
 }

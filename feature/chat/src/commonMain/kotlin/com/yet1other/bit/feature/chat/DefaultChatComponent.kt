@@ -63,7 +63,8 @@ import kotlin.time.Instant
 /**
  * The chat as M2 can do it: text, the composer, selection with Copy, Forward and Delete, search in the chat, and the
  * overlays that have a Default (the message menu, the chat menu, message info, the emoji picker, who reacted, the delete
- * and clear history dialogs, Forward of texts), and voice messages in private chats: the recorder in [recorderSlot], sending and playing.
+ * and clear history dialogs, Forward of texts), and voice messages where the chat takes them: the
+ * recorder in [recorderSlot], sending and playing.
  * Intents for what the Model does not offer do nothing.
  */
 internal class DefaultChatComponent(

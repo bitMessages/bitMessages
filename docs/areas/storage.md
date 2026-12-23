@@ -47,6 +47,11 @@ Older notes on schemas 6 to 8 are in `app.md`.
   ahead sweeps every 6 h up to then.
 - 2026-12-23 (ADR-007): On iOS `openNativeDatabase` marks the folder `Application Support/databases` as excluded from backups before it opens the driver,
   every time. Keep new storage files in that folder, or mark their own folder. A wipe removes files, never this folder.
+- 2026-12-23 (ADR-052 amendment 1): Schema 12 (11.sqm): `saved_voice`, a voice note in Saved whole in one row. Only Saved.sq may name the table (a test
+  reads the .sq files). `savedMessages` gives length and waveform; the audio is read by itself (`voiceData`), as the list runs again after every write.
+- 2026-12-23 (ADR-052 amendment 1, rule 8): Every file the voice notes write into the drafts folder goes through `DraftWrites`. The wipe's stop
+  (`AudioGate.shutDown`) closes it and waits for a write that is running, so a decode or a join that ends later leaves no file behind the wipe. A new writer
+  of voice files must take the graph's `DraftWrites`; an instance of its own is not stopped (`NativeAudioGraphTest`).
 - 2026-12-23 (R3): `outbox.expires_at` is applied to texts and voice notes (`MessageDao.expireOwn`), not to events. FAILED leaves only through `sendAgain`, which
   opens the EXPIRED entries again, so an ack that comes after the expiry must not make them DONE. A voice note's payloads are made again from `media_message` and
   `media_part`. Whoever closes or opens entries of stored messages tells delivery inside `DefaultMessaging.outboxLock`.
@@ -73,5 +78,5 @@ Older notes on schemas 6 to 8 are in `app.md`.
   flow needs `distinctUntilChanged` on the domain type; generated rows with a BLOB never compare equal.
 - 2026-12-22: SQLite before 3.32 (Android 10 and 11) binds at most 999 values. `limit_variable_number` in the JDBC properties gives a host test the same limit.
 - 2026-12-22: The newest migration's test compares the end of the chain with a fresh install; move that part along with each new schema
-  (now `ChatTouchedMigrationTest`). Hand-made old files (`MessageDaoTest`, `NativeMigrationTest`) need every table a later migration alters.
+  (now `SavedVoiceMigrationTest`). Hand-made old files (`MessageDaoTest`, `NativeMigrationTest`) need every table a later migration alters.
 - 2026-12-22: SavedToKeep takes its upper bound from `AppDatabase.Schema.version`, so a new schema is accepted by itself. Check that its SQL still fits.

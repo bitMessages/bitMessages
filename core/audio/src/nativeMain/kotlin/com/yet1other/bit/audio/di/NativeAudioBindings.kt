@@ -2,6 +2,7 @@ package com.yet1other.bit.audio.di
 
 import com.yet1other.bit.audio.AudioGate
 import com.yet1other.bit.audio.DraftFolder
+import com.yet1other.bit.audio.DraftWrites
 import com.yet1other.bit.audio.NativeAudioPlayer
 import com.yet1other.bit.audio.NativeAudioRecorder
 import com.yet1other.bit.audio.NativeDraftFolder
@@ -27,7 +28,8 @@ object NativeAudioBindings {
     /** The player and the recorder behind the wipe's stop: one of each per graph. */
     @SingleIn(AppScope::class)
     @Provides
-    internal fun provideAudioGate(): AudioGate = AudioGate(NativeAudioPlayer(), NativeAudioRecorder(NativeAudioPlayer()))
+    internal fun provideAudioGate(writes: DraftWrites): AudioGate =
+        AudioGate(NativeAudioPlayer(), NativeAudioRecorder(NativeAudioPlayer()), writes)
 
     @Provides
     internal fun provideAudioRecorder(gate: AudioGate): AudioRecorder = gate.recorder
@@ -39,7 +41,7 @@ object NativeAudioBindings {
     internal fun provideAudioShutdown(gate: AudioGate): AudioShutdown = gate
 
     @Provides
-    fun provideAudioJoiner(): AudioJoiner = WavJoiner()
+    fun provideAudioJoiner(writes: DraftWrites): AudioJoiner = WavJoiner(writes)
 
     @SingleIn(AppScope::class)
     @Provides

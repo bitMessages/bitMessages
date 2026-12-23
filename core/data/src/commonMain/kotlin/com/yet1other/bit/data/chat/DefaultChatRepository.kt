@@ -219,9 +219,10 @@ internal class DefaultChatRepository(
         }
     }
 
-    /** Private chats only: Saved messages keeps notes as text, and the Live area takes no voice (ADR-044 §12). */
+    /** In Saved messages the note is kept on this phone (ADR-052 amendment 1); the Live area takes no voice (ADR-044 §12). */
     override suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey?): SendResult {
-        if (saved.isSaved(chat) || live.isLive(chat)) return SendResult.NotAllowed
+        if (saved.isSaved(chat)) return saved.voice(voice, replyTo)
+        if (live.isLive(chat)) return SendResult.NotAllowed
         val note = VoiceNote(voice.content, voice.durationMs, voice.waveform)
         return when (messaging.sendVoice(chat.value, note, replyTo?.toMessageId())) {
             is SendVoiceResult.Committed -> SendResult.Committed
@@ -231,7 +232,8 @@ internal class DefaultChatRepository(
     }
 
     override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? {
-        if (saved.isSaved(chat) || live.isLive(chat)) return null
+        if (saved.isSaved(chat)) return saved.voiceContent(key)
+        if (live.isLive(chat)) return null
         val id = key.toMessageId()?.toBytes() ?: return null
         if (messages.details(chat.value, id) == null) return null
         return messages.mediaArrived(id)

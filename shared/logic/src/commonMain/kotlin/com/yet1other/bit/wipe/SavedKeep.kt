@@ -25,7 +25,8 @@ import kotlin.io.encoding.ExperimentalEncodingApi
  * Erase is the fallback: a choice that is missing or cannot be read, and a copy that fails or is slower than
  * [KEEP_MILLIS], leave the entry empty. Nothing here is logged: these are the user's notes.
  *
- * Limits: the copies get the time of the restore, not their own; files and voice notes are not in Saved messages yet.
+ * Limits: the copies get the time of the restore, not their own; files are not in Saved messages yet. Voice notes are never
+ * copied: an emergency wipe always erases them (ADR-052 amendment 1, SavedToKeep).
  * The entry shares the identity's store until `KeyVault.wipeAll()` comes; then it moves to a store of its own, where
  * [clear] also destroys the key (ADR-052).
  *

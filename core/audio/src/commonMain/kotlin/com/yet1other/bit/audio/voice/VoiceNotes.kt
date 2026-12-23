@@ -1,5 +1,6 @@
 package com.yet1other.bit.audio.voice
 
+import com.yet1other.bit.audio.DraftWrites
 import com.yet1other.bit.audio.wav.Pcm
 import com.yet1other.bit.audio.wav.Wav
 import com.yet1other.bit.domain.audio.EncodedVoice
@@ -27,6 +28,7 @@ import kotlin.time.TimeSource
  */
 class VoiceNotes(
     private val codec: SpeechCodec,
+    private val writes: DraftWrites = DraftWrites(),
     private val files: FileSystem = SystemFileSystem,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : VoiceNoteFiles {
@@ -71,9 +73,9 @@ class VoiceNotes(
             val decodeTook = decodeStart.elapsedNow()
             if (samples.size > most * SpeechFormat.FRAME_SAMPLES) return@withContext false
             val writeStart = TimeSource.Monotonic.markNow()
-            val written = runCatching {
-                files.sink(Path(target)).buffered().use { it.write(Wav.of(samples, SpeechFormat.SAMPLE_RATE)) }
-            }.isSuccess
+            val wav = Wav.of(samples, SpeechFormat.SAMPLE_RATE)
+            // Refused when the emergency wipe started while the codec ran.
+            val written = writes.write { files.sink(Path(target)).buffered().use { it.write(wav) } }
             Log.d(
                 TAG,
                 "voice decode: ${frames.size} of ${all.size} frames, codec ${decodeTook.inWholeMilliseconds} ms, " +

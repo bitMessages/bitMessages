@@ -109,4 +109,75 @@ class SavedDaoTest {
         assertFalse(saved.isSavedChat(-1))
         assertNotEquals(0L, database.messageQueries.countById(id(2)).awaitAsOne())
     }
+
+    private fun voice(bytes: Int = 4) = NewSavedVoice(codec = 2, durationMs = 1_500, waveform = byteArrayOf(1, 40, 255.toByte()), data = ByteArray(bytes) { 3 })
+
+    @Test
+    fun aVoiceNoteIsStoredWithItsRowAndReadBack() = runTest {
+        val saved = dao()
+        saved.insert(listOf(NewSaved(id(1), "text", atMs = 10, from = null)))
+
+        assertTrue(saved.insertVoice(NewSaved(id(2), "", atMs = 10, from = null, replyTo = id(1)), voice()))
+
+        val rows = saved.messages().first()
+        assertEquals(listOf("text", ""), rows.map { it.body })
+        assertEquals(listOf(null, 1_500L), rows.map { it.voice_duration_ms })
+        assertEquals(listOf(null, 2L), rows.map { it.voice_codec })
+        assertEquals(listOf(1, 40, 255), rows[1].voice_waveform!!.map { it.toInt() and 0xFF })
+        assertEquals("text", rows[1].reply_body)
+        assertEquals(1_500L, saved.summary().first()?.last_voice_ms)
+        assertEquals(List(4) { 3.toByte() }, saved.voiceData(id(2))!!.toList())
+        assertNull(saved.voiceData(id(1)), "a text has no voice")
+    }
+
+    @Test
+    fun aVoiceNoteWithATakenIdStoresNothing() = runTest {
+        val saved = dao()
+        saved.insert(listOf(NewSaved(id(1), "text", atMs = 10, from = null)))
+
+        assertFalse(saved.insertVoice(NewSaved(id(1), "", atMs = 20, from = null), voice()))
+
+        assertEquals(listOf("text"), saved.messages().first().map { it.body })
+        assertNull(saved.voiceData(id(1)))
+    }
+
+    @Test
+    fun deletingAVoiceNoteDeletesItsAudio() = runTest {
+        val saved = dao()
+        saved.insertVoice(NewSaved(id(1), "", atMs = 10, from = null), voice())
+        saved.insertVoice(NewSaved(id(2), "", atMs = 11, from = null), voice())
+
+        assertEquals(1, saved.delete(listOf(id(1))))
+
+        assertNull(saved.voiceData(id(1)))
+        assertEquals(1, database.savedQueries.savedMessages().executeAsList().count { it.voice_duration_ms != null })
+        assertTrue(saved.voiceData(id(2)) != null, "the other note keeps its audio")
+    }
+
+    @Test
+    fun aSavedVoiceNoteNeverReachesTheMeshQueries() = runTest {
+        val dispatchers = dispatchers()
+        val chats = DefaultChatDao(database, dispatchers)
+        val messages = DefaultMessageDao(database, dispatchers)
+        val saved = dao()
+        val chat = chats.ensurePrivateChat(nino, nowMs = 1)
+        val seqBefore = database.messageQueries.nextOwnSeq().awaitAsOne()
+
+        saved.insertVoice(NewSaved(id(1), "", atMs = 10, from = null), voice())
+
+        assertEquals(seqBefore, database.messageQueries.nextOwnSeq().awaitAsOne())
+        assertNull(messages.outgoingForSend(id(1)))
+        assertNull(messages.mediaArrived(id(1)), "the parts and media of private messages know nothing of it")
+        assertNull(messages.details(chat, id(1)))
+        assertEquals(0L, database.mediaQueries.mediaOf(id(1)).executeAsList().size.toLong())
+        assertEquals(1, chats.chatSummaries().first().size)
+    }
+
+    /** ADR-052 amendment 1: no query outside Saved.sq names the table, so none of the mesh can read it. */
+    @Test
+    fun onlySavedQueriesNameSavedVoice() {
+        val queries = java.io.File("src/commonMain/sqldelight").walkTopDown().filter { it.extension == "sq" }.toList()
+        assertTrue(queries.size > 5, "the .sq files were found")
+        assertEquals(listOf("Saved.sq"), queries.filter { "saved_voice" in it.readText() }.map { it.name })
+    }
 }

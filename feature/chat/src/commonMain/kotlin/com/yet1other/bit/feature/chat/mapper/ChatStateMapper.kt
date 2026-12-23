@@ -106,12 +106,14 @@ internal fun firstLineOf(kind: ChatKind?): Item.System? = when (kind) {
 
 private fun ChatStore.State.replyQuote(): Quote? =
     replyTo?.let { key -> messages.firstOrNull { it.key == key } }?.let {
-        val body = when {
-            it.needsUpdate -> Body.NeedsUpdate
-            else -> it.voice?.let { voice -> voiceBody(voice, mine = it.mine, played = true, playback = null) } ?: Body.Text(it.text)
-        }
-        Quote(it.key, mine = it.mine && it.forwardedFrom == null, body, from = it.forwardedFrom, author = it.author?.name ?: header?.peer?.name.takeUnless { _ -> it.mine })
+        Quote(it.key, mine = it.mine && it.forwardedFrom == null, it.quotedBody(), from = it.forwardedFrom, author = it.author?.name ?: header?.peer?.name.takeUnless { _ -> it.mine })
     }
+
+/** What a quote of this message shows: its text, or that it is a voice note or content this build cannot open. */
+private fun ChatMessage.quotedBody(): Body = when {
+    needsUpdate -> Body.NeedsUpdate
+    else -> voice?.let { voiceBody(it, mine, played = true, playback = null) } ?: Body.Text(text)
+}
 
 /** What the list needs to draw voice notes: the one that plays, and those played. */
 private class VoiceView(val playback: ChatStore.Playback?, val played: Set<MessageKey>)
@@ -169,8 +171,9 @@ private fun itemsOf(
 ): List<Item> {
     val today = now.toLocalDateTime(zone).date
     val items = ArrayList<Item>(entries.size + 4)
-    // A quote of a voice note shows it as one; the quote carries only its (empty) text.
-    val voiceNotes = entries.mapNotNull { entry -> (entry as? ChatMessage)?.takeIf { it.voice != null } }.associateBy { it.key }
+    // A quote carries only the text, which is empty for a voice note and for content this build cannot open: what it is
+    // comes from the original, which is in the list whenever the quote has a text.
+    val withoutText = entries.mapNotNull { entry -> (entry as? ChatMessage)?.takeIf { it.voice != null || it.needsUpdate } }.associateBy { it.key }
     var day: LocalDate? = null
     for ((index, entry) in entries.withIndex()) {
         val at = entry.at.toLocalDateTime(zone)
@@ -194,8 +197,7 @@ private fun itemsOf(
         val quote = message.replyTo?.let { quoted ->
             // A message this phone never got, or that is gone: said in the Live area (ADR-046 §6), no quote elsewhere.
             quoted.text?.let { text ->
-                val voice = voiceNotes[quoted.key]?.voice
-                val body = voice?.let { voiceBody(it, mine = quoted.mine == true, played = true, playback = null) } ?: Body.Text(text)
+                val body = withoutText[quoted.key]?.quotedBody() ?: Body.Text(text)
                 Quote(quoted.key, quoted.mine == true, body, quoted.from, quoted.author?.name ?: peer.takeUnless { quoted.mine == true })
             }
                 ?: Quote(quoted.key, mine = false, Body.Text(""), isHere = false).takeIf { showsMissingQuotes }

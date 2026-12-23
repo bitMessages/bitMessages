@@ -136,12 +136,13 @@ class ChatRepositoryRoutingTest {
     }
 
     @Test
-    fun aVoiceNoteGoesToMessagingOnlyFromAPrivateChat() = runTest {
+    fun aVoiceNoteGoesToMessagingOnlyFromAPrivateChatAndStaysHereInSaved() = runTest {
         val f = fixture()
         val voice = EncodedVoice(byteArrayOf(2, 0x11, 0x22), durationMs = 20, waveform = listOf(0, 255))
 
-        assertEquals(SendResult.NotAllowed, f.repository.sendVoice(SAVED, voice))
-        assertEquals(emptyList(), messaging.voices, "Saved messages take no voice note")
+        assertEquals(SendResult.Committed, f.repository.sendVoice(SAVED, voice, replyTo = KEY_A))
+        assertEquals(emptyList(), messaging.voices, "a voice note in Saved messages is never sent")
+        assertEquals(listOf<Pair<EncodedVoice, MessageKey?>>(voice to KEY_A), saved.voices)
 
         assertEquals(SendResult.Committed, f.repository.sendVoice(f.chatA, voice, replyTo = KEY_A))
         val (chat, note, replyTo) = messaging.voices.single()
@@ -169,7 +170,7 @@ class ChatRepositoryRoutingTest {
         assertEquals(listOf<Byte>(2, 1, 2), f.repository.voiceContent(f.chatA, MessageKey(note.toHex()))?.toList())
         assertEquals(null, f.repository.voiceContent(f.chatB, MessageKey(note.toHex())), "not through another chat")
         assertEquals(null, f.repository.voiceContent(f.chatA, KEY_A), "a text has none")
-        assertEquals(null, f.repository.voiceContent(SAVED, MessageKey(note.toHex())))
+        assertEquals(null, f.repository.voiceContent(SAVED, MessageKey(note.toHex())), "Saved messages has its own notes only")
     }
 
     @Test
@@ -227,6 +228,13 @@ class ChatRepositoryRoutingTest {
         override fun header(chat: ChatId): ChatHeader = error("not asked")
         override fun messages(): Flow<List<ChatMessage>> = emptyFlow()
         override suspend fun note(text: String, replyTo: MessageKey?): SendResult = error("not asked")
+
+        val voices = mutableListOf<Pair<EncodedVoice, MessageKey?>>()
+        override suspend fun voice(voice: EncodedVoice, replyTo: MessageKey?): SendResult {
+            voices += voice to replyTo
+            return SendResult.Committed
+        }
+        override suspend fun voiceContent(key: MessageKey): ByteArray? = null
 
         val reactions = mutableListOf<Pair<MessageKey, List<String>>>()
         override suspend fun setReactions(key: MessageKey, emoji: List<String>): SetReactionsResult {

@@ -1,12 +1,16 @@
 package com.yet1other.bit.audio.voice
 
+import com.yet1other.bit.audio.DraftWrites
 import com.yet1other.bit.audio.wav.Pcm
 import com.yet1other.bit.audio.wav.Wav
 import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.SpeechFormat
 import com.yet1other.bit.domain.audio.VoiceFormat
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -206,6 +210,26 @@ class VoiceNotesTest {
         assertEquals(decodedBefore, codec.decoded, "refused before it reached the decoder")
     }
 
+    /** The erase starts while the codec runs: its file would come after the wipe has emptied the drafts folder. */
+    @Test
+    fun aDecodeThatEndsAfterTheWipesStopWritesNoFile() = runTest {
+        val writes = DraftWrites()
+        val notes = VoiceNotes(codec, writes, dispatcher = StandardTestDispatcher(testScheduler))
+        val note = assertNotNull(notes.encode(write("draft.wav", Wav.of(ShortArray(16_000), 16_000))))
+        val target = Path(folder, "late.wav")
+        val codecRuns = CompletableDeferred<Unit>()
+        codec.beforeDecode = { codecRuns.await() }
+
+        val decode = async { notes.decode(note.content, target.toString(), durationMs = 1_000) }
+        runCurrent()
+        assertEquals(1, codec.decoded, "the codec has the note")
+        writes.shutDown()
+        codecRuns.complete(Unit)
+
+        assertFalse(decode.await())
+        assertFalse(SystemFileSystem.exists(target))
+    }
+
     @Test
     fun contentWithoutAWholeFrameOrWithAZeroLengthDoesNotDecode() = runTest {
         val notes = VoiceNotes(codec, dispatcher = StandardTestDispatcher(testScheduler))
@@ -258,10 +282,12 @@ class VoiceNotesTest {
         }
 
         var decoded = 0
+        var beforeDecode: suspend () -> Unit = {}
         var samplesPerFrame = SpeechFormat.FRAME_SAMPLES
 
         override suspend fun decode(frames: List<ByteArray>): ShortArray {
             decoded++
+            beforeDecode()
             return ShortArray(frames.size * samplesPerFrame) { i ->
                 val frame = frames[i / samplesPerFrame]
                 ((frame[0].toInt() and 0xFF) or (frame.getOrElse(1) { 0 }.toInt() shl 8)).toShort()

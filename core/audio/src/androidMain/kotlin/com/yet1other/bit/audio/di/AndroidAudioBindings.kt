@@ -1,6 +1,5 @@
 package com.yet1other.bit.audio.di
 
-import com.yet1other.bit.audio.AudioGate
 import android.content.Context
 import com.yet1other.bit.audio.AndroidAudioPlayer
 import com.yet1other.bit.audio.AndroidAudioRecorder
@@ -8,7 +7,9 @@ import com.yet1other.bit.audio.AndroidDraftFolder
 import com.yet1other.bit.audio.AndroidSpeechCodec
 import com.yet1other.bit.audio.androidMicrophoneAccess
 import com.yet1other.bit.audio.wav.WavJoiner
+import com.yet1other.bit.audio.AudioGate
 import com.yet1other.bit.audio.DraftFolder
+import com.yet1other.bit.audio.DraftWrites
 import com.yet1other.bit.domain.audio.AudioJoiner
 import com.yet1other.bit.domain.audio.AudioPlayer
 import com.yet1other.bit.domain.audio.AudioRecorder
@@ -28,7 +29,8 @@ object AndroidAudioBindings {
     /** The player and the recorder behind the wipe's stop: one of each per graph. */
     @SingleIn(AppScope::class)
     @Provides
-    internal fun provideAudioGate(context: Context): AudioGate = AudioGate(AndroidAudioPlayer(context), AndroidAudioRecorder(context))
+    internal fun provideAudioGate(context: Context, writes: DraftWrites): AudioGate =
+        AudioGate(AndroidAudioPlayer(context), AndroidAudioRecorder(context), writes)
 
     @Provides
     internal fun provideAudioRecorder(gate: AudioGate): AudioRecorder = gate.recorder
@@ -40,7 +42,7 @@ object AndroidAudioBindings {
     internal fun provideAudioShutdown(gate: AudioGate): AudioShutdown = gate
 
     @Provides
-    fun provideAudioJoiner(): AudioJoiner = WavJoiner()
+    fun provideAudioJoiner(writes: DraftWrites): AudioJoiner = WavJoiner(writes)
 
     @SingleIn(AppScope::class)
     @Provides

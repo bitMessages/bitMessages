@@ -362,6 +362,16 @@ class ChatsStoreTest {
     }
 
     @Test
+    fun aVoiceNoteInSavedMessagesShowsItsLengthInItsRow() {
+        savedSummary.value = SavedSummary(ChatId(99), lastText = "", lastActivity = Instant.parse("2026-11-27T09:12:00Z"), lastVoice = 12_300.milliseconds)
+
+        assertEquals(
+            ChatsComponent.Preview.Message("", mine = true, sender = null, status = null, voice = "0:13"),
+            rows().single().preview,
+        )
+    }
+
+    @Test
     fun savedMessagesStaysAboveTheNoChatsStateAndAboveTheChatsThatAreNotPinned() {
         savedSummary.value = SavedSummary(ChatId(99), lastText = "Gate code", lastActivity = Instant.parse("2026-11-27T09:12:00Z"))
 

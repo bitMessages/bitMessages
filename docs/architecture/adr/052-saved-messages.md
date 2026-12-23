@@ -66,7 +66,7 @@ Rejected:
 | Own store and key | with `KeyVault.wipeAll()`: protocol engineer. Until then the copy is `saved.keep.v1` in `secrets` |
 
 ## Amendment 1 (2026-12-23, accepted by Ruslan): voice notes in Saved messages
-Not in the code yet. It answers the open point of "Consequences" for voice notes; files are still without a rule.
+In the code since schema 12 (2026-12-23). It answers the open point of "Consequences" for voice notes; files are still without a rule.
 
 ### The chat
 - `ChatKind.Saved` gets `sendsVoice` (ADR-044). A note is recorded and played as in a private chat, up to 60 s, and is stored

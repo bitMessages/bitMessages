@@ -9,11 +9,15 @@
     <string name="saved_forwarded_from">Переслано от %1$s</string>
     <string name="saved_forwarded_snackbar">Сохранено в Избранное</string>
     <string name="saved_forward_failed">Не удалось сохранить в Избранное</string>
+    <string name="saved_text_failed">Не сохранено. Текст остался в поле.</string>
+    <string name="saved_save">Сохранить</string>
+    <string name="saved_save_voice">Сохранить голосовое</string>
+    <string name="saved_voice_failed">Не удалось сохранить голосовое</string>
     <string name="saved_forward_partly">Некоторые сообщения не сохранены</string>
 
     <string name="saved_wipe_header">Экстренное удаление</string>
     <string name="saved_wipe_erase">Стирать и Избранное</string>
     <string name="saved_wipe_erase_on">Стирается вместе со всеми чатами</string>
-    <string name="saved_wipe_erase_off">Обычно остаётся после удаления. Сначала выполняется стирание.</string>
+    <string name="saved_wipe_erase_off">Текстовые заметки обычно остаются после удаления. Голосовые сообщения стираются всегда.</string>
     <string name="saved_wipe_note">Чаты и ваша личность стираются всегда. Пересланные в Избранное сообщения могут показать, с кем вы общаетесь.</string>
 </resources>

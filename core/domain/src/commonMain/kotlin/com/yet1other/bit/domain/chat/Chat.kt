@@ -83,7 +83,7 @@ sealed interface ChatKind {
                 canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = true, canAttach = true, showsTyping = false,
                 canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
-                canPin = false, canMute = false, canArchive = false, canDelete = false, sendsVoice = false,
+                canPin = false, canMute = false, canArchive = false, canDelete = false, sendsVoice = true,
             )
             // What ADR-046 does not name stays off here (ADR-044 §12). Reactions, selection, forward and search come with W5.
             Live -> ChatCapabilities(
@@ -161,7 +161,10 @@ data class ChatCapabilities(
     val canMute: Boolean,
     val canArchive: Boolean,
     val canDelete: Boolean,
-    /** Voice notes are recorded and sent here (draft ADR-040 amendment 1): a private chat only. */
+    /**
+     * Voice notes are recorded here (draft ADR-040 amendment 1): sent in a private chat, kept on this phone in Saved messages
+     * (ADR-052 amendment 1). Not in the Live area.
+     */
     val sendsVoice: Boolean,
 ) {
     val canReact: Boolean

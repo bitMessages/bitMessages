@@ -125,6 +125,8 @@ import com.yet1other.bit.ui.screens.chat.component.ChatEmpty
 import com.yet1other.bit.ui.screens.chat.component.chatPlace
 import com.yet1other.bit.ui.screens.chat.component.composerWords
 import com.yet1other.bit.ui.screens.chat.component.emptyWords
+import com.yet1other.bit.ui.screens.chat.component.textFailedWords
+import com.yet1other.bit.ui.screens.chat.component.voiceFailedWords
 import com.yet1other.bit.ui.screens.chat.menu.author.AuthorMenu
 import com.yet1other.bit.ui.screens.chat.dialog.clear.ClearHistoryDialog
 import com.yet1other.bit.ui.screens.chat.dialog.delete.DeleteMessagesDialog
@@ -274,13 +276,14 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                         .voiceHoldTracking(holdState, haptics, rtl) { component.recorderSlot.value.child?.instance },
                 ) {
                     val recorder = recorderSlot.child?.instance
+                    val words = composerWords(model.kind, model.composer, peerName)
                     when {
                         model.composer.blocked -> BlockedComposer(peerName, component::onUnblockClicked)
-                        recorder != null -> key(recorder) { VoiceRecorder(recorder, holdState = holdState) }
+                        recorder != null -> key(recorder) { VoiceRecorder(recorder, sendLabel = words.sendVoice, holdState = holdState) }
                         else -> Column {
                             ChatComposer(
                                 composer = model.composer,
-                                words = composerWords(model.kind, model.composer, peerName),
+                                words = words,
                                 peerName = peerName,
                                 onTextChange = component::onTextChanged,
                                 onSendClick = component::onSendClicked,
@@ -418,7 +421,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                 is Notice.ReactionLimit -> getPluralString(Res.plurals.chat_reaction_limit, notice.max, notice.max)
                 Notice.ReactionFailed -> getString(Res.string.chat_reaction_failed)
                 Notice.DeleteFailed -> getString(Res.string.chat_delete_failed)
-                Notice.SendFailed -> getString(Res.string.chat_send_failed)
+                Notice.SendFailed -> getString(textFailedWords(component.model.value.kind))
                 Notice.GreetingFailed -> getString(Res.string.chat_greeting_failed)
                 Notice.SendAgainFailed -> getString(Res.string.outbox_send_again_failed)
                 Notice.TooOldToSendAgain -> getString(Res.string.outbox_send_again_too_old)
@@ -438,7 +441,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                     },
                 )
                 Notice.Copied -> getString(Res.string.chat_copied)
-                Notice.VoiceSendFailed -> getString(Res.string.chat_voice_send_failed)
+                Notice.VoiceSendFailed -> getString(voiceFailedWords(component.model.value.kind))
                 Notice.VoiceNotHereYet -> getString(Res.string.chat_voice_not_here)
                 Notice.VoiceNotPlayable -> getString(Res.string.chat_voice_not_playable)
                 is Notice.VoiceUnavailable -> getString(notice.reason.message)

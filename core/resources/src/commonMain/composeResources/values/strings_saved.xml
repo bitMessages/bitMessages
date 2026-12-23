@@ -10,12 +10,16 @@
     <string name="saved_forwarded_from">Forwarded from %1$s</string>
     <string name="saved_forwarded_snackbar">Saved to Saved messages</string>
     <string name="saved_forward_failed">Could not save to Saved messages</string>
+    <string name="saved_text_failed">Not saved. Your text is still here.</string>
+    <string name="saved_save">Save</string>
+    <string name="saved_save_voice">Save voice message</string>
+    <string name="saved_voice_failed">The voice message could not be saved</string>
     <string name="saved_forward_partly">Some messages were not saved</string>
 
     <!-- C10 Privacy and security, Emergency wipe group. -->
     <string name="saved_wipe_header">Emergency wipe</string>
     <string name="saved_wipe_erase">Also erase Saved messages</string>
     <string name="saved_wipe_erase_on">Erased with all chats</string>
-    <string name="saved_wipe_erase_off">Usually kept after a wipe. Erasing comes first.</string>
+    <string name="saved_wipe_erase_off">Text notes are usually kept after a wipe. Voice messages are always erased.</string>
     <string name="saved_wipe_note">Chats and your identity are always erased. Forwarded messages in Saved messages can show who you talk to.</string>
 </resources>

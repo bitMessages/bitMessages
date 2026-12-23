@@ -10,8 +10,8 @@ import com.yet1other.bit.domain.chat.ChatId
  * Send); Pause or 60 s stops into review (play, Delete, record more, Send). Never sends by itself. Screen readers
  * start straight in [Phase.Locked].
  *
- * The chat opens it in private chats (ChatCapabilities.sendsVoice); the note goes as parts inside the encrypted private
- * message (ADR-040 amendment), Opus at 12 kbps. The finger tracking, the level ring and the haptics are UI; the
+ * The chat opens it where ChatCapabilities.sendsVoice is true. In a private chat the note goes as parts inside the encrypted
+ * private message (ADR-040 amendment); in Saved messages it is kept whole on this phone (ADR-052 amendment 1). Opus at 12 kbps. The finger tracking, the level ring and the haptics are UI; the
  * component holds the phase and what the recording has.
  */
 interface VoiceRecorderComponent {

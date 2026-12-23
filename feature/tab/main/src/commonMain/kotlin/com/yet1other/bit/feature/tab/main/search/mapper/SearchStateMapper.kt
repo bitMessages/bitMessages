@@ -2,10 +2,12 @@ package com.yet1other.bit.feature.tab.main.search.mapper
 
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.LastMessage
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.main.search.store.SearchStore
+import kotlin.time.Duration
 
 internal fun SearchStore.State.toModel(origin: SearchComponent.Origin): SearchComponent.Model {
     val typed = query.isNotBlank()
@@ -27,7 +29,7 @@ internal fun SearchStore.State.toModel(origin: SearchComponent.Origin): SearchCo
     val everyone = if (active && !typed) {
         val onChats = origin == SearchComponent.Origin.Chats
         listOfNotNull(savedMessages?.takeIf { onChats }?.toHit(lineMatch = null)) +
-            chats.map { it.toHit(line = it.lastMessage?.text?.takeIf { onChats }) }
+            chats.map { it.toHit(last = it.lastMessage?.takeIf { onChats }) }
     } else {
         emptyList()
     }
@@ -63,15 +65,15 @@ internal fun List<ChatSummary>.search(
     val found = mapNotNull { chat ->
         val nickname = chat.name.nickname?.find(needle)
         val code = chat.name.code.find(if (needle.length > 1) needle.removePrefix("#") else needle)
-        val line = chat.lastMessage?.text?.takeIf { byLine }
-        val inLine = if (nickname == null && code == null) line?.find(needle) else null
+        val last = chat.lastMessage?.takeIf { byLine }
+        val inLine = if (nickname == null && code == null) last?.text?.find(needle) else null
         val rank = when {
             nickname?.first == 0 || code?.first == 0 -> 0
             nickname != null || code != null -> 1
             inLine != null -> 2
             else -> return@mapNotNull null
         }
-        rank to chat.toHit(nickname, code, line, inLine)
+        rank to chat.toHit(nickname, code, last, inLine)
     }.sortedBy { it.first }
     val (byName, byMessage) = found.partition { it.first < 2 }
     return byName.map { it.second } + listOfNotNull(saved) + byMessage.map { it.second }
@@ -92,6 +94,7 @@ private fun SavedSummary.toHit(lineMatch: IntRange?) = SearchComponent.ChatHit(
     lineMatch = lineMatch,
     avatar = null,
     kind = ChatKind.Saved,
+    voice = lastVoice?.let(::voiceLength),
 )
 
 private val ChatSummary.name: PeerName get() = peer?.name ?: PeerName(nickname = null, code = peerCode)
@@ -99,7 +102,7 @@ private val ChatSummary.name: PeerName get() = peer?.name ?: PeerName(nickname =
 private fun ChatSummary.toHit(
     nicknameMatch: IntRange? = null,
     codeMatch: IntRange? = null,
-    line: String?,
+    last: LastMessage?,
     lineMatch: IntRange? = null,
 ) = SearchComponent.ChatHit(
     id = id,
@@ -109,11 +112,19 @@ private fun ChatSummary.toHit(
     nearby = nearby,
     nicknameMatch = nicknameMatch,
     codeMatch = codeMatch,
-    line = line,
+    line = last?.text,
     lineMatch = lineMatch,
     avatar = peer?.avatar,
     kind = ChatKind.Private(peerCode),
+    voice = last?.voice?.let(::voiceLength),
+    needsUpdate = last?.needsUpdate == true,
 )
+
+/** "0:12", rounded up as on the Chats row (ChatsStateMapper). */
+private fun voiceLength(length: Duration): String {
+    val seconds = (length.inWholeMilliseconds + 999) / 1000
+    return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+}
 
 /** Same identity colour as the Chats rows: the first fingerprint byte mod 8. */
 private fun peerColorIndex(peerCode: String): Int? = peerCode.take(2).toIntOrNull(16)?.mod(8)

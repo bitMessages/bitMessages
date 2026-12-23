@@ -13,13 +13,16 @@ import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.setting.SettingDao
+import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessageVoice
 import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.messaging.Messaging
@@ -36,6 +39,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Saved messages over a real database: notes and copies stay on this phone; nothing reaches messaging. */
 class SavedMessagesRepositoryTest {
@@ -177,6 +181,65 @@ class SavedMessagesRepositoryTest {
         val gone = MessageKey("7f".repeat(16))
         assertEquals(DeleteMessagesResult.Committed(1), chats.deleteMessages(saved.chat(), listOf(key, gone, key), forEveryone = true))
         assertTrue(chats.messages(saved.chat()).first().isEmpty())
+    }
+
+    /** 2 frames of 2 and 1 bytes, as VoiceCodec.OpusFrames has them. */
+    private val frames = byteArrayOf(2, 0x11, 0x22, 1, 0x33)
+
+    @Test
+    fun aVoiceNoteIsKeptWholeAtOnceAndNeverSent() = runTest {
+        val id = saved.chat()
+        chats.sendText(id, "buy bread", replyTo = null)
+        val text = chats.messages(id).first().single().key
+
+        assertEquals(SendResult.Committed, chats.sendVoice(id, EncodedVoice(frames, durationMs = 1_200, waveform = listOf(0, 128, 255)), replyTo = text))
+
+        val note = chats.messages(id).first().last()
+        assertEquals("", note.text)
+        assertTrue(note.mine)
+        assertNull(note.status, "no ticks: it is saved")
+        assertEquals(MessageVoice(1_200.milliseconds, listOf(0, 128, 255), VoiceState.Complete, partsHere = 1, parts = 1), note.voice)
+        assertEquals(QuotedMessage(text, "buy bread", mine = true), note.replyTo)
+        assertEquals(frames.toList(), chats.voiceContent(id, note.key)?.toList())
+        assertNull(chats.voiceContent(id, text), "a text has no voice")
+        assertEquals(1_200.milliseconds, saved.summary.first().lastVoice)
+        assertEquals(emptyList(), database.outboxQueries.openEntries().executeAsList())
+        assertEquals(emptyList(), database.mediaQueries.mediaOf(note.key.value.hexToBytes()).executeAsList())
+    }
+
+    @Test
+    fun aVoiceNoteThatCannotBeIsRefusedAndNothingIsStored() = runTest {
+        val id = saved.chat()
+        val bad = listOf(
+            EncodedVoice(ByteArray(0), 1_000, listOf(1)),
+            EncodedVoice(byteArrayOf(3, 1, 2), 1_000, listOf(1)) /* the last frame is cut */,
+            EncodedVoice(byteArrayOf(0), 1_000, listOf(1)) /* an empty frame */,
+            EncodedVoice(frames, 0, listOf(1)),
+            EncodedVoice(frames, 60_001, listOf(1)),
+            EncodedVoice(frames, 1_000, emptyList()),
+            EncodedVoice(frames, 1_000, List(65) { 1 }),
+            EncodedVoice(frames, 1_000, listOf(256)),
+            EncodedVoice(ByteArray(93 * 1024 + 2) { if (it % 2 == 0) 1 else 0 }, 60_000, listOf(1)) /* too big */,
+        )
+        for (voice in bad) assertEquals(SendResult.Invalid, chats.sendVoice(id, voice))
+        assertTrue(chats.messages(id).first().isEmpty())
+
+        val longest = ByteArray(93 * 1024) { if (it % 2 == 0) 1 else 0 }
+        assertEquals(SendResult.Committed, chats.sendVoice(id, EncodedVoice(longest, 60_000, List(64) { 255 })))
+    }
+
+    @Test
+    fun deletingAVoiceNoteDeletesItsAudio() = runTest {
+        val id = saved.chat()
+        chats.sendVoice(id, EncodedVoice(frames, 1_000, listOf(1)))
+        chats.sendVoice(id, EncodedVoice(frames, 2_000, listOf(2)))
+        val (first, second) = chats.messages(id).first().map { it.key }
+
+        assertEquals(DeleteMessagesResult.Committed(1), chats.deleteMessages(id, listOf(first), forEveryone = false))
+
+        assertNull(chats.voiceContent(id, first))
+        assertEquals(frames.toList(), chats.voiceContent(id, second)?.toList(), "the other note keeps its audio")
+        assertEquals(listOf(2_000L), database.savedQueries.savedMessages().executeAsList().map { it.voice_duration_ms })
     }
 
     @Test
