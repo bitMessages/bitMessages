@@ -29,7 +29,7 @@ interface OutboxRepository {
     /**
      * Waiting: tries now, with no wait for the next attempt; its time limit stays. Failed: waits again with a new
      * [OutboxTimeLimit], as the same message with its own time and place in the chat, so a recipient who has it does not get it
-     * twice; of a voice note only the parts without an ack go. Committed when this returns.
+     * twice; a voice note goes whole, as the recipient may have given up on it. Committed when this returns.
      */
     suspend fun sendAgain(chat: ChatId, key: MessageKey): SendAgainResult
 }
