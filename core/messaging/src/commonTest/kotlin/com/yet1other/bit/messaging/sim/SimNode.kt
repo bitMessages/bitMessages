@@ -6,6 +6,7 @@ import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.mesh.wire.PacketType
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOne
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.crypto.KeyPair
@@ -243,6 +244,9 @@ class SimNode(
     suspend fun mediaState(id: MessageId): String? = daos.messages.media(id.toBytes())?.state
 
     suspend fun mediaContent(id: MessageId): ByteArray? = daos.messages.mediaContent(id.toBytes())
+
+    /** The parts of the voice note stored here. */
+    suspend fun mediaParts(id: MessageId): Long = database.mediaQueries.partCount(id.toBytes()).awaitAsOne()
 
     suspend fun react(target: MessageId, vararg emoji: String) {
         val result = runtime.setReactions(target, emoji.toList())
