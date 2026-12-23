@@ -213,8 +213,8 @@ class SearchStoreTest {
             assertEquals(PeerName("Sara", "3F2A") to FOX, hit.name to hit.avatar)
             assertEquals(null to 0..3, hit.nicknameMatch to hit.codeMatch)
         }
-        search("2a")
-        assertEquals(2..3, model.results!!.chats.single().codeMatch)
+        search("f2")
+        assertEquals(1..2, model.results!!.chats.single().codeMatch)
         search("#")
         assertEquals(emptyList(), model.results!!.chats)
     }
