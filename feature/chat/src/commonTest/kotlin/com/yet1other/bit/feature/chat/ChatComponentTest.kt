@@ -57,6 +57,7 @@ import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.store.ReactionsStoreFactory
 import com.yet1other.bit.feature.chat.store.ChatDrafts
 import com.yet1other.bit.feature.chat.store.ChatClearer
+import com.yet1other.bit.feature.chat.store.ChatOpener
 import com.yet1other.bit.feature.chat.store.ChatSender
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
 import com.yet1other.bit.feature.chat.store.TestAudioPlayer
@@ -166,10 +167,10 @@ class ChatComponentTest {
     }
     private val identity = object : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(
-            IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("fingerprint", colorIndex = 4, qrText = "qr"), Avatar.Shape(0, 0))),
+            IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("fingerprint", colorIndex = 4, qrText = "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0))),
         )
         override suspend fun prepare(): IdentityKeysView? = null
-        override suspend fun finish(nickname: String) = true
+        override suspend fun finish(nickname: String, avatar: Avatar?) = true
         override suspend fun rename(nickname: String) = true
         override suspend fun setAvatar(avatar: Avatar) = true
     }
@@ -261,7 +262,7 @@ class ChatComponentTest {
         val wallClock = WallClock { Instant.parse("2026-11-27T15:00:00Z").toEpochMilliseconds() }
         lifecycle.resume()
         return DefaultChatComponentFactory(
-            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(repository, AppDispatchers())),
+            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers())),
             wallClock = wallClock,
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),

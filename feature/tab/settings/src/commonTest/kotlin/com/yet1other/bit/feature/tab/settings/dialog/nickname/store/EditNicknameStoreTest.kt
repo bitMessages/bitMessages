@@ -33,7 +33,7 @@ class EditNicknameStoreTest {
     private val identity = object : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(IdentityState.Loading)
         override suspend fun prepare(): IdentityKeysView? = null
-        override suspend fun finish(nickname: String) = true
+        override suspend fun finish(nickname: String, avatar: Avatar?) = true
         override suspend fun rename(nickname: String): Boolean {
             renamed += nickname
             return renameSucceeds

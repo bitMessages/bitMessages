@@ -141,7 +141,7 @@ class SimNode(
                 // link wins and who initiates, so a seed reproduces a run only with fixed keys. Test code only.
                 store.put(IDENTITY_ENTRY, random.nextBytes(2 * KeyPair.KEY_SIZE).toHex())
                 check(vault.identity() is KeyVaultResult.Present)
-                daos.identities.create(name, 0)
+                daos.identities.create(name, avatarSeed = null, nowMs = 0)
             }
             test.runCurrent()
         }

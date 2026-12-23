@@ -3,6 +3,7 @@ package com.yet1other.bit.data.live
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.data.peer.PeerRetention
 import com.yet1other.bit.data.identity.DefaultIdentityRepository
 import com.yet1other.bit.data.settings.FakeSettingsRepository
 import com.yet1other.bit.database.identity.IdentityDao
@@ -65,6 +66,7 @@ class MeshLiveSourceTest {
         live = dao,
         source = source,
         retention = LiveRetention(dao, FakeSettingDao()),
+        strangers = PeerRetention(NoPeers, NoMessaging(), FakeSettingDao()),
         wall = WallClock { 1_000 },
         random = RandomBytes { ByteArray(it) { 42 } },
         dispatchers = dispatchers,
@@ -135,7 +137,7 @@ class MeshLiveSourceTest {
         val identities = object : IdentityDao {
             override suspend fun exists() = true
             override fun own(): Flow<OwnProfile?> = MutableStateFlow(OwnProfile("Me", null))
-            override suspend fun create(nickname: String, nowMs: Long) = Unit
+            override suspend fun create(nickname: String, avatarSeed: Int?, nowMs: Long) = Unit
             override suspend fun setNickname(nickname: String) = Unit
             override suspend fun setAvatarSeed(seed: Int) = true
         }
