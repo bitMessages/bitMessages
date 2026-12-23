@@ -182,6 +182,85 @@ class MediaDaoTest {
         assertEquals(30, details.delivered_at)
     }
 
+    private suspend fun DefaultMessageDao.statusOf(chat: Long, message: ByteArray) =
+        messages(chat).first().single { it.message_id.contentEquals(message) }.status
+
+    /** A text sent after the voice note of [outgoingVoice]: id(2), acked when [acked]. */
+    private suspend fun DefaultMessageDao.textAfterTheNote(chat: Long, acked: Boolean = true) {
+        insertOutgoing(NewOutgoing(id(2), chat, peer, "after the note", 20, 1_000, MessageStatus.SENDING))
+        markSent(id(2))
+        if (acked) markDelivered(id(2), atMs = 25)
+    }
+
+    @Test
+    fun aNoteBeforeTheReadTextIsReadOnceItsLastPartIsAcked() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat, expiresAtMs = 1_000)
+        messages.markSent(id(1))
+        messages.markDelivered(id(1), atMs = 20)
+        messages.markDelivered(id(0x40), atMs = 21)
+        messages.textAfterTheNote(chat)
+
+        messages.applyPeerRead(peer, id(2), atMs = 30)
+        assertEquals(MessageStatus.READ, messages.statusOf(chat, id(2)))
+        assertEquals(MessageStatus.SENT, messages.statusOf(chat, id(1)), "one part is still open")
+        assertEquals(30, messages.details(chat, id(1))?.read_at, "the mark on the later text covers the note")
+
+        messages.markDelivered(id(0x41), atMs = 40)
+        assertEquals(MessageStatus.READ, messages.statusOf(chat, id(1)), "read before its last part came: Read")
+        assertEquals(40, messages.details(chat, id(1))?.delivered_at)
+    }
+
+    @Test
+    fun aNoteBeforeTheReadTextStillFailsIfItsPartsDoNotArrive() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat, expiresAtMs = 1_000)
+        messages.markSent(id(1))
+        messages.markDelivered(id(1), atMs = 20)
+        messages.textAfterTheNote(chat)
+        messages.applyPeerRead(peer, id(2), atMs = 30)
+
+        messages.expireOwnMedia(nowMs = 1_000)
+        messages.markDelivered(id(0x41), atMs = 1_001)
+        assertEquals(MessageStatus.FAILED, messages.statusOf(chat, id(1)), "its 72 h are final")
+    }
+
+    @Test
+    fun aNoteWhoseOwnMessageIsNotAckedIsNotReadByAMarkOnALaterText() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat, expiresAtMs = 1_000)
+        messages.markSent(id(1))
+        messages.markDelivered(id(0x40), atMs = 21)
+        messages.textAfterTheNote(chat)
+
+        messages.applyPeerRead(peer, id(2), atMs = 30)
+        assertEquals(MessageStatus.SENT, messages.statusOf(chat, id(1)))
+        assertNull(messages.details(chat, id(1))?.read_at, "the peer may not have it yet")
+
+        messages.markDelivered(id(1), atMs = 40)
+        messages.markDelivered(id(0x41), atMs = 41)
+        assertEquals(MessageStatus.DELIVERED, messages.statusOf(chat, id(1)), "acked after the mark: Delivered only")
+    }
+
+    @Test
+    fun aTextNotAckedBeforeTheReadTextIsNotRead() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.insertOutgoing(NewOutgoing(id(1), chat, peer, "not acked", 10, 1_000, MessageStatus.SENDING))
+        messages.markSent(id(1))
+        messages.textAfterTheNote(chat)
+
+        messages.applyPeerRead(peer, id(2), atMs = 30)
+        assertEquals(MessageStatus.SENT, messages.statusOf(chat, id(1)))
+        assertNull(messages.details(chat, id(1))?.read_at, "it may not have arrived")
+
+        messages.markDelivered(id(1), atMs = 40)
+        assertEquals(MessageStatus.DELIVERED, messages.statusOf(chat, id(1)), "acked after the mark: Delivered only")
+    }
+
     @Test
     fun aNoteAckedWithNoReadMarkIsOnlyDelivered() = runTest {
         val (chats, messages) = daos()

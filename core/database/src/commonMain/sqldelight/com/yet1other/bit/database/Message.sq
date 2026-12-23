@@ -128,11 +128,22 @@ WHERE chat_id = :chat_id
     OR (status = 'DELIVERED' AND sender_seq < :seq)
   );
 
--- The marked own message, when markReadUpTo left it (a voice note with parts still open): the read mark's time is kept,
--- the status is not touched. setDelivered makes it READ when the last part is acked; the 72 h can still fail it.
+-- The own voice notes markReadUpTo left because parts are still open: the read mark's time is kept, the status is not
+-- touched. That is the marked message, and an earlier voice note of the chat whose own message is acked (the peer has
+-- it) while a part is not. setDelivered makes each READ when its last part is acked; the 72 h can still fail it. An
+-- earlier message whose own entry is not acked stays as it is: it may not have arrived yet.
 keepReadMark:
 UPDATE private_message SET read_at = coalesce(read_at, :at)
-WHERE message_id = :mark AND chat_id = :chat_id AND sender IS NULL AND status NOT IN ('READ', 'FAILED');
+WHERE chat_id = :chat_id AND sender IS NULL AND status NOT IN ('READ', 'FAILED')
+  AND (
+    message_id = :mark
+    OR (sender_seq < :seq
+      AND EXISTS (SELECT 1 FROM outbox o WHERE o.message_id = private_message.message_id AND o.state = 'DONE')
+      AND EXISTS (
+        SELECT 1 FROM media_part mp JOIN outbox o ON o.message_id = mp.part_id
+        WHERE mp.message_id = private_message.message_id AND o.state <> 'DONE'
+      ))
+  );
 
 -- A private message to delete: who wrote it (null: this phone), its chat's peer and its Outbox entry if it has one.
 messageForDelete:
