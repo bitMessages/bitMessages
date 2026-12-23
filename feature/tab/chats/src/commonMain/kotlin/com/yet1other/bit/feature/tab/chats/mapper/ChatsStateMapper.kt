@@ -161,6 +161,7 @@ private fun DeliveryStatus.toStatus(): ChatsComponent.Status =
         DeliveryStatus.Sent -> ChatsComponent.Status.Sent
         DeliveryStatus.Delivered -> ChatsComponent.Status.Delivered
         DeliveryStatus.Read -> ChatsComponent.Status.Read
+        DeliveryStatus.Failed -> ChatsComponent.Status.Failed
     }
 
 private fun Instant.toTime(zone: TimeZone, now: Instant): Time {

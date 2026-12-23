@@ -672,6 +672,17 @@ class ChatStoreTest {
     }
 
     @Test
+    fun aNoteTheOutboxGaveUpOnShowsNotDelivered() {
+        messages.value = listOf(ChatMessage(MessageKey("f"), "", mine = true, status = DeliveryStatus.Failed, at = NOW))
+
+        val item = store.state.toModel(TimeZone.UTC, NOW).items.filterIsInstance<ChatComponent.Item.Message>().single()
+
+        assertEquals(MessageStatus.Failed, item.status)
+        assertEquals(ChatComponent.Note.Failed, item.note)
+        assertFalse(item.sendAgain)
+    }
+
+    @Test
     fun contentThisBuildCannotOpenAsksForAnUpdateAndNeitherPlaysNorCopies() {
         messages.value = listOf(ChatMessage(MessageKey("u"), "", mine = false, status = null, at = NOW, needsUpdate = true))
 

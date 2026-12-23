@@ -193,7 +193,11 @@ private fun itemsOf(
             time = clockOf(at),
             status = if (message.mine) message.status?.toStatus() else null,
             // Under the last of a run of queued messages (Chat.dc.html "out-of-range", "no-peers").
-            note = if (message.notSent) Note.NotSent else Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true },
+            note = when {
+                message.notSent -> Note.NotSent
+                message.mine && message.status == DeliveryStatus.Failed -> Note.Failed
+                else -> Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true }
+            },
             sendAgain = message.notSent,
             canReply = !message.notSent,
             quote = quote,

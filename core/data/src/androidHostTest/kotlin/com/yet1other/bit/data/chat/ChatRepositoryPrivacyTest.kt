@@ -95,6 +95,12 @@ class ChatRepositoryPrivacyTest {
     }
 
     @Test
+    fun aMessageTheOutboxGaveUpOnIsFailedNotQueued() {
+        assertEquals(DeliveryStatus.Failed, MessageStatus.FAILED.toDeliveryStatus())
+        assertEquals(DeliveryStatus.Failed, MessageStatus.FAILED.toDeliveryStatus(showRead = false))
+    }
+
+    @Test
     fun withTheTypingIndicatorOffNoTypingGoesAndThePeerTypingIsNotShown() = runTest {
         messaging.typing.value = setOf(peer)
         assertTrue(repository.chat(ChatId(7)).first()!!.typing)

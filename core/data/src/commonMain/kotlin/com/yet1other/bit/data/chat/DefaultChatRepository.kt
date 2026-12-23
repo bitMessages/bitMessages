@@ -325,5 +325,6 @@ internal fun String.toDeliveryStatus(showRead: Boolean = true): DeliveryStatus =
     MessageStatus.SENT -> DeliveryStatus.Sent
     MessageStatus.DELIVERED -> DeliveryStatus.Delivered
     MessageStatus.READ -> if (showRead) DeliveryStatus.Read else DeliveryStatus.Delivered
+    MessageStatus.FAILED -> DeliveryStatus.Failed
     else -> DeliveryStatus.Queued
 }
