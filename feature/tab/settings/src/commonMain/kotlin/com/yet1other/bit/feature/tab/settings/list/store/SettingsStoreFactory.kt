@@ -9,6 +9,7 @@ import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.NotificationSettingsRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
 import dev.zacsweers.metro.Inject
@@ -63,7 +64,14 @@ internal class SettingsStoreFactory(
         override fun executeIntent(intent: SettingsStore.Intent) {
             when (intent) {
                 SettingsStore.Intent.ToggleFingerprint -> dispatch(SettingsStore.Msg.FingerprintToggled)
+                is SettingsStore.Intent.SetAvatar -> setAvatar(intent.avatar)
             }
+        }
+
+        /** The card follows identity.state. The avatar in use is not written again, so a default that was never changed stays one. */
+        private fun setAvatar(avatar: Avatar) {
+            if (avatar == state().identity?.avatar) return
+            scope.launch { identity.setAvatar(avatar) }
         }
     }
 
