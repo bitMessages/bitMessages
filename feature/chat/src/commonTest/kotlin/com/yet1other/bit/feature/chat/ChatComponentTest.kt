@@ -57,6 +57,7 @@ import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.store.ReactionsStoreFactory
 import com.yet1other.bit.feature.chat.store.ChatDrafts
 import com.yet1other.bit.feature.chat.store.ChatClearer
+import com.yet1other.bit.feature.chat.store.ChatOpener
 import com.yet1other.bit.feature.chat.store.ChatSender
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
 import com.yet1other.bit.feature.chat.store.TestAudioPlayer
@@ -252,6 +253,7 @@ class ChatComponentTest {
 
     /** What the open recorder hands to the chat. */
     private var recorderOutput: ((VoiceRecorderComponent.Output) -> Unit)? = null
+    private val recorderHandsFree = mutableListOf<Boolean>()
 
     private fun chat(
         context: ComponentContext = DefaultComponentContext(lifecycle, backHandler = back),
@@ -261,7 +263,7 @@ class ChatComponentTest {
         val wallClock = WallClock { Instant.parse("2026-11-27T15:00:00Z").toEpochMilliseconds() }
         lifecycle.resume()
         return DefaultChatComponentFactory(
-            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(repository, AppDispatchers())),
+            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers())),
             wallClock = wallClock,
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),
@@ -273,7 +275,8 @@ class ChatComponentTest {
             deleteMessages = DefaultDeleteMessagesComponentFactory(),
             clearHistory = DefaultClearHistoryComponentFactory(),
             forward = DefaultForwardComponentFactory(repository, saved, ForwardSender(repository, saved, AppDispatchers(default = Dispatchers.Unconfined))),
-            recorder = VoiceRecorderComponent.Factory { _, _, onOutput ->
+            recorder = VoiceRecorderComponent.Factory { _, _, handsFree, onOutput ->
+                recorderHandsFree += handsFree
                 recorderOutput = onOutput
                 PreviewVoiceRecorderComponent(onOutput = onOutput)
             },
@@ -833,6 +836,19 @@ class ChatComponentTest {
         assertNull(chat.recorderSlot.value.child)
     }
 
+    /** A screen reader's double tap or a keyboard: no finger holds the mic, so the recorder opens hands free. */
+    @Test
+    fun aClickOnTheMicOpensTheRecorderHandsFreeAndAPressDoesNot() {
+        val chat = chat()
+
+        chat.onMicClicked()
+        assertNotNull(chat.recorderSlot.value.child)
+        recorderOutput!!(VoiceRecorderComponent.Output.Cancelled)
+        chat.onMicPressed()
+
+        assertEquals(listOf(true, false), recorderHandsFree)
+    }
+
     @Test
     fun aNoteDoesNotPlayWhileTheRecorderIsOpen() {
         voiceIn = true
@@ -857,6 +873,18 @@ class ChatComponentTest {
 
         assertNull(chat.recorderSlot.value.child)
         assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.VoiceUnavailable(VoiceRecorderComponent.Reason.MicrophoneDenied)), notices)
+    }
+
+    @Test
+    fun aTapOnTheMicSaysToHoldIt() {
+        val chat = chat()
+        val notices = noticesOf(chat)
+
+        chat.onMicPressed()
+        recorderOutput!!(VoiceRecorderComponent.Output.TooShort)
+
+        assertNull(chat.recorderSlot.value.child)
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.HoldToRecord), notices)
     }
 
     @Test

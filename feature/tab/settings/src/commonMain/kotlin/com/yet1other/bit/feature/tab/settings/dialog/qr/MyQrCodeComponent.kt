@@ -2,9 +2,10 @@ package com.yet1other.bit.feature.tab.settings.dialog.qr
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.domain.peer.Avatar
 
 /**
- * C10 My QR code dialog: the identity colour and initial, the nickname, the QR code and the fingerprint. The QR text
+ * C10 My QR code dialog: your avatar, the nickname, the QR code and the fingerprint. The QR text
  * is a fingerprint placeholder until verification (M5) defines it.
  */
 interface MyQrCodeComponent {
@@ -15,7 +16,7 @@ interface MyQrCodeComponent {
     data class Model(
         val nickname: String,
         val initial: String,
-        val colorIndex: Int?,
+        val avatar: Avatar?,
         /** 8 groups of 4 hex digits. */
         val fingerprint: String,
         val qrText: String,

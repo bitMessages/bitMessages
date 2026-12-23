@@ -16,15 +16,19 @@ internal class TestVoiceNotes(
     val decoded = ArrayList<ByteArray>()
     val decodedFor = ArrayList<Long>()
 
+    /** The firstMs of each decode: null for a whole note. */
+    val decodedFirst = ArrayList<Long?>()
+
     /** When set, a decode waits for it, as a slow one would. */
     var decodeGate: CompletableDeferred<Unit>? = null
 
     override suspend fun encode(draft: String): EncodedVoice? = encoded
 
-    override suspend fun decode(content: ByteArray, target: String, durationMs: Long): Boolean {
+    override suspend fun decode(content: ByteArray, target: String, durationMs: Long, firstMs: Long?): Boolean {
         decodeGate?.await()
         decoded += content
         decodedFor += durationMs
+        decodedFirst += firstMs
         return decodes
     }
 }

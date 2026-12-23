@@ -1,0 +1,134 @@
+<resources>
+    <!-- The avatar picker (shared/ui screens/avatar, ADR-055 §8). -->
+    <string name="avatar_title">Choose an avatar</string>
+    <string name="avatar_close_label">Close without saving</string>
+    <string name="avatar_preview_label">Your avatar: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Default, made from your key</string>
+    <string name="avatar_caption_chosen">People nearby see it after your next announce</string>
+    <string name="avatar_shuffle">Shuffle</string>
+    <string name="avatar_kind_shapes">Shapes</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Letter</string>
+    <string name="avatar_color">Colour</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Letter %1$s</string>
+    <string name="avatar_letter_text">The first letter of your name, on the colour you pick. It changes when you change your name.</string>
+    <string name="avatar_use_default">Use default</string>
+    <string name="avatar_change_label">Change avatar</string>
+
+    <!-- In the order of AvatarShapes. -->
+    <string-array name="avatar_shape_names">
+        <item>Pebble</item>
+        <item>Diamond</item>
+        <item>Peak</item>
+        <item>Hexagon</item>
+        <item>Drop</item>
+        <item>Leaf</item>
+        <item>Heart</item>
+        <item>Crescent</item>
+        <item>Sparkle</item>
+        <item>Star</item>
+        <item>Burst</item>
+        <item>Sun</item>
+        <item>Asterisk</item>
+        <item>Hourglass</item>
+        <item>Pinwheel</item>
+        <item>Compass</item>
+        <item>Trefoil</item>
+        <item>Flower</item>
+        <item>Bloom</item>
+        <item>Rosette</item>
+        <item>Blossom</item>
+        <item>Ring</item>
+        <item>Target</item>
+        <item>Planet</item>
+        <item>Stripes</item>
+        <item>Waves</item>
+        <item>Zigzag</item>
+        <item>Chevrons</item>
+        <item>Rainbow</item>
+        <item>Signal</item>
+        <item>Equalizer</item>
+        <item>Bolt</item>
+        <item>Five</item>
+        <item>Triad</item>
+        <item>Halo</item>
+        <item>Cluster</item>
+        <item>Checker</item>
+        <item>Tiles</item>
+        <item>Pixel heart</item>
+        <item>Quilt</item>
+        <item>Smile</item>
+        <item>Wink</item>
+        <item>Ghost</item>
+        <item>Cat</item>
+        <item>Bot</item>
+        <item>Sprout</item>
+        <item>Mountain</item>
+        <item>Fish</item>
+        <item>Cloud</item>
+        <item>Snowflake</item>
+        <item>Pine</item>
+        <item>Mushroom</item>
+        <item>Flame</item>
+        <item>Cactus</item>
+        <item>Paw</item>
+        <item>Feather</item>
+        <item>Crown</item>
+        <item>Gem</item>
+        <item>Key</item>
+        <item>Anchor</item>
+        <item>Umbrella</item>
+        <item>Bell</item>
+        <item>Mug</item>
+        <item>Kite</item>
+        <item>Cube</item>
+        <item>Spiral</item>
+        <item>Infinity</item>
+        <item>Hash</item>
+        <item>Half</item>
+        <item>Quarters</item>
+        <item>Cycle</item>
+        <item>Links</item>
+        <item>Owl</item>
+        <item>Bird</item>
+        <item>Bunny</item>
+        <item>Bear</item>
+        <item>Frog</item>
+        <item>Fox</item>
+        <item>Butterfly</item>
+        <item>Snail</item>
+    </string-array>
+
+    <!-- In the order of AvatarPalette. -->
+    <string-array name="avatar_color_names">
+        <item>Light rose</item>
+        <item>Light apricot</item>
+        <item>Light mustard</item>
+        <item>Light moss</item>
+        <item>Light teal</item>
+        <item>Light sky</item>
+        <item>Light iris</item>
+        <item>Light orchid</item>
+        <item>Deep rose</item>
+        <item>Deep apricot</item>
+        <item>Deep mustard</item>
+        <item>Deep moss</item>
+        <item>Deep teal</item>
+        <item>Deep sky</item>
+        <item>Deep iris</item>
+        <item>Deep orchid</item>
+        <item>Stone</item>
+        <item>Mist</item>
+        <item>Graphite</item>
+        <item>Umber</item>
+        <item>Light coral</item>
+        <item>Light lime</item>
+        <item>Light ocean</item>
+        <item>Light violet</item>
+        <item>Deep coral</item>
+        <item>Deep lime</item>
+        <item>Deep ocean</item>
+        <item>Deep violet</item>
+    </string-array>
+</resources>

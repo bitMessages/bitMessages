@@ -284,7 +284,9 @@ sealed interface ChatKind { val capabilities: ChatCapabilities  // what screens 
 suspend fun ChatRepository.forwardText(chat: ChatId, text: String): SendResult  // the only way to forward; refuses Live
 interface LiveAreaRepository { suspend fun chat(): ChatId; val area: Flow<LiveArea> }
 interface PeerRepository { fun peer(id: PeerId): Flow<Peer>; fun peers(ids: Set<PeerId>): Flow<Map<PeerId, Peer>> }  // ADR-055
-// Planned in it: people() with the People tab, setFavorite and block (M5).
+// Planned in it: setFavorite and block (M5).
+interface PeopleRepository { val people: Flow<List<Person>> }      // C6: peer, private chat, nearby
 interface NetworkRepository { fun status(): Flow<NetworkStatus> }  // area counts, Bluetooth state, fast transfer
-interface OutboxRepository { fun items(): Flow<OutboxSummary> }    // "2 waiting · 1 failed", per-row reason, time left
+interface OutboxRepository { val items: Flow<List<OutboxItem>>     // waiting and failed, one query; Cancel is deleteMessages
+                             suspend fun sendAgain(chat: ChatId, key: MessageKey): SendAgainResult }  // retry now, or 72 h anew
 ```

@@ -32,13 +32,13 @@ import com.yet1other.bit.resources.onboarding_fingerprint_label
 import com.yet1other.bit.resources.settings_my_qr
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.FingerprintBlock
-import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.PeerAvatar
 import com.yet1other.bit.ui.common.QrTile
 import com.yet1other.bit.ui.screens.tab.settings.component.settingsButtonShapes
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C10 My QR code: the identity colour and initial with the nickname, the QR code, the fingerprint (spelled for
+ * C10 My QR code: your avatar with the nickname, the QR code, the fingerprint (spelled for
  * screen readers) and the "scanning comes later" note; Close. Follows a rename while open (the Model does).
  */
 @Composable
@@ -61,7 +61,7 @@ internal fun MyQrCodeDialog(component: MyQrCodeComponent, modifier: Modifier = M
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IdentityAvatar(model.initial, model.colorIndex, AvatarSize.Medium)
+                    model.avatar?.let { PeerAvatar(it, model.initial, AvatarSize.Medium) }
                     Text(model.nickname, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
                 QrTile(model.qrText, stringResource(Res.string.ob_qr_label))

@@ -92,7 +92,8 @@ import org.jetbrains.compose.resources.stringResource
  * The floating composer: Attach (when [Composer.canAttach]), the field (reply preview above the text, byte
  * counter below it), and Send while there is text, else the mic. Placeholder "Message (goes to Outbox)" while
  * the peer is out of range. [micModifier] goes on the mic when voice is available: the hold gesture
- * (VoiceRecorder.kt) starts there. With a hardware keyboard, Ctrl+Enter (Cmd+Enter on an iPad) sends when Send
+ * (VoiceRecorder.kt) starts there and takes every touch; [onMicClick] is the mic's click for screen readers and
+ * keyboards (hands free). With a hardware keyboard, Ctrl+Enter (Cmd+Enter on an iPad) sends when Send
  * could; a plain Enter stays a new line, as on the phone.
  *
  * [words] name whom the text is for. With nobody in the Live area a line above the text says so ([Composer.nobodyNear]);
@@ -111,7 +112,7 @@ internal fun ChatComposer(
     onTextChange: (String) -> Unit,
     onSendClick: () -> Unit,
     onAttachClick: () -> Unit,
-    onMicPress: () -> Unit,
+    onMicClick: () -> Unit,
     onReplyCancel: () -> Unit,
     modifier: Modifier = Modifier,
     micModifier: Modifier = Modifier,
@@ -147,7 +148,7 @@ internal fun ChatComposer(
                 label = if (counter?.over == true) stringResource(Res.string.chat_send_too_long) else words.send,
                 voice = composer.voice,
                 onSendClick = onSendClick,
-                onMicPress = onMicPress,
+                onMicClick = onMicClick,
                 micModifier = micModifier,
             )
         },
@@ -255,7 +256,7 @@ private fun SendOrMic(
     label: String,
     voice: Voice,
     onSendClick: () -> Unit,
-    onMicPress: () -> Unit,
+    onMicClick: () -> Unit,
     micModifier: Modifier,
 ) {
     val motion = rememberAppMotion()
@@ -280,24 +281,24 @@ private fun SendOrMic(
                 style = CircleIconButtonStyle.Filled,
             )
         } else {
-            MicButton(voice, onMicPress, micModifier)
+            MicButton(voice, onMicClick, micModifier)
         }
     }
 }
 
 /**
- * The mic. [Voice.Available]: pressing it starts the recorder (the hold gesture lives in [modifier]); screen
- * readers double tap it. [Voice.NotAvailable] (ADR-017): drawn disabled; a tap or long press shows the
+ * The mic. [Voice.Available]: pressing it starts the recorder (the hold gesture lives in [modifier] and takes the
+ * touch); a screen reader's double tap or a keyboard clicks it, [onMicClick], hands free. [Voice.NotAvailable] (ADR-017): drawn disabled; a tap or long press shows the
  * "Voice messages are not available yet" tooltip.
  */
 @Composable
-private fun MicButton(voice: Voice, onMicPress: () -> Unit, modifier: Modifier) {
+private fun MicButton(voice: Voice, onMicClick: () -> Unit, modifier: Modifier) {
     when (voice) {
         Voice.None -> Unit
         Voice.Available -> CircleIconButton(
             painter = painterResource(Res.drawable.ic_mic),
             contentDescription = stringResource(Res.string.chat_record_voice),
-            onClick = onMicPress,
+            onClick = onMicClick,
             modifier = modifier,
         )
         Voice.NotAvailable -> {

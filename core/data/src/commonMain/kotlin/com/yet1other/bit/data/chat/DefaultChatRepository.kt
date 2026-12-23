@@ -103,6 +103,8 @@ internal class DefaultChatRepository(
         return ChatId(chats.openPrivateChat(id.toBytes(), wall.nowEpochMs()))
     }
 
+    override suspend fun markOpened(chat: ChatId) = chats.markOpened(chat.value)
+
     override fun messages(id: ChatId): Flow<List<ChatMessage>> = flow {
         if (saved.isSaved(id)) {
             emitAll(saved.messages())

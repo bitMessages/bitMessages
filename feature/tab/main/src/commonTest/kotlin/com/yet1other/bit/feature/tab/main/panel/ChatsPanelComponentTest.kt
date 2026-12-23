@@ -43,6 +43,9 @@ class ChatsPanelComponentTest {
     private val chatOnScreen = ChatOnScreen()
     private val lifecycle = LifecycleRegistry()
 
+    /** Every chat a component was made for, in order. */
+    private val made = mutableListOf<ChatId>()
+
     /** Stands for a back callback of the list itself, like the open Archived page or a selection. */
     private var listBack: BackCallback? = null
 
@@ -56,7 +59,7 @@ class ChatsPanelComponentTest {
                 listBack?.let(context.backHandler::register)
                 PreviewChatsComponent()
             },
-            chat = { _, _, onOutput -> chatOutput = onOutput; PreviewChatComponent() },
+            chat = { _, id, onOutput -> made += id; chatOutput = onOutput; PreviewChatComponent() },
             profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
             search = searches,
             chatOnScreen = chatOnScreen,
@@ -230,6 +233,22 @@ class ChatsPanelComponentTest {
         panel.openChat(ChatId(3))
         assertEquals(ChatId(3), panel.chat())
         assertNull(panel.panels.value.extra)
+    }
+
+    /** The chat's own component tells the repository that it was opened (ADR-055 §7.6), so none may be opened without one. */
+    @Test
+    fun everyWayIntoAChatMakesItsComponent() {
+        val panel = panel(startChat = ChatId(1)) // a link or a notification that started the app
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(2)))
+        panel.search.onOpen()
+        panel.search.onResultClicked(ChatId(3))
+        panel.openProfile(ChatId(3))
+        profileOutput!!(ProfileComponent.Output.OpenChat(ChatId(4)))
+        chatOutput!!(ChatComponent.Output.OpenChat(ChatId(5))) // "Message privately"
+        panel.openChat(ChatId(6)) // a link, a notification or another tab
+        panel(saved = keeper.save()) // a restored screen
+
+        assertEquals(listOf(1L, 2, 3, 4, 5, 6, 6).map(::ChatId), made)
     }
 
     /** "Message privately" in the Live area. */

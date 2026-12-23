@@ -95,8 +95,10 @@ internal class AndroidSpeechCodec : SpeechCodec {
     }
 
     /**
-     * Feeds [inputs] buffers, one frame each, then the end of stream, and drains until the codec ends it. Null when the
-     * codec stops answering.
+     * Feeds [inputs] buffers, one frame each, then the end of stream, and drains until the codec ends it. Each pass hands
+     * the codec every input buffer it has free and takes every output that is ready, without waiting; it waits
+     * ([TIMEOUT_US]) only when a pass moved nothing, so a note's frames are not fed one per wait. Null when the codec
+     * stops answering for [MAX_IDLE] such waits in a row.
      */
     private inline fun pump(
         codec: MediaCodec,
@@ -110,33 +112,37 @@ internal class AndroidSpeechCodec : SpeechCodec {
         var ended = false
         var idle = 0
         while (true) {
-            if (!ended) {
-                val index = codec.dequeueInputBuffer(TIMEOUT_US)
-                if (index >= 0) {
-                    val time = fed.toLong() * SpeechFormat.FRAME_MS * 1_000
-                    if (fed < inputs) {
-                        val buffer = codec.getInputBuffer(index) ?: return null
-                        buffer.clear()
-                        codec.queueInputBuffer(index, 0, fill(buffer, fed), time, 0)
-                        fed++
-                    } else {
-                        codec.queueInputBuffer(index, 0, 0, time, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                        ended = true
+            var moved = false
+            while (!ended) {
+                val index = codec.dequeueInputBuffer(0)
+                if (index < 0) break
+                val time = fed.toLong() * SpeechFormat.FRAME_MS * 1_000
+                if (fed < inputs) {
+                    val buffer = codec.getInputBuffer(index) ?: return null
+                    buffer.clear()
+                    codec.queueInputBuffer(index, 0, fill(buffer, fed), time, 0)
+                    fed++
+                } else {
+                    codec.queueInputBuffer(index, 0, 0, time, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                    ended = true
+                }
+                moved = true
+            }
+            while (true) {
+                val index = codec.dequeueOutputBuffer(info, if (moved) 0 else TIMEOUT_US)
+                when {
+                    index >= 0 -> {
+                        moved = true
+                        val buffer = codec.getOutputBuffer(index)
+                        if (buffer != null && info.size > 0) take(buffer, info)
+                        codec.releaseOutputBuffer(index, false)
+                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return Unit
                     }
+                    index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> formatChanged(codec.outputFormat)
+                    index == MediaCodec.INFO_TRY_AGAIN_LATER -> break
                 }
             }
-            val index = codec.dequeueOutputBuffer(info, TIMEOUT_US)
-            when {
-                index >= 0 -> {
-                    idle = 0
-                    val buffer = codec.getOutputBuffer(index)
-                    if (buffer != null && info.size > 0) take(buffer, info)
-                    codec.releaseOutputBuffer(index, false)
-                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return Unit
-                }
-                index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> formatChanged(codec.outputFormat)
-                index == MediaCodec.INFO_TRY_AGAIN_LATER -> if (ended && ++idle > MAX_IDLE) return null
-            }
+            if (moved) idle = 0 else if (++idle > MAX_IDLE) return null
         }
     }
 
@@ -178,7 +184,7 @@ internal class AndroidSpeechCodec : SpeechCodec {
         const val SEEK_PRE_ROLL_NS = 80_000_000L
         const val TIMEOUT_US = 10_000L
 
-        /** About 2 s without output after the end of input. */
+        /** About 2 s in which the codec took no frame and gave nothing. */
         const val MAX_IDLE = 200
     }
 }

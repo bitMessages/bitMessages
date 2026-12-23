@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.ic_arrow_back
@@ -148,6 +149,21 @@ private fun DesignSystemSample() {
                     AvatarBadge(painterResource(Res.drawable.ic_photo_camera), size = 32.dp)
                 }
                 IdentityAvatar("?", colorIndex = null, size = AvatarSize.Hero)
+            }
+
+            SectionHeader("Generated avatars")
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PeerAvatar(Avatar.Shape(index = 34, color = 15), "S", size = AvatarSize.Small)
+                PeerAvatar(Avatar.Shape(index = 43, color = 5), "A", size = AvatarSize.Medium) {
+                    AvatarBadge(painterResource(Res.drawable.ic_radar))
+                }
+                PeerAvatar(Avatar.Emoji(index = 5, color = 1), "M", size = AvatarSize.Large)
+                PeerAvatar(Avatar.Letter(color = 18), "R", size = AvatarSize.ExtraLarge)
+                PeerAvatar(Avatar.Shape(index = 23, color = 3), "D", size = AvatarSize.Hero)
             }
 
             SectionHeader("Reactions and delivery status")

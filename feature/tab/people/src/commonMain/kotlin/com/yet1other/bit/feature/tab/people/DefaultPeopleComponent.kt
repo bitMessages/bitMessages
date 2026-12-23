@@ -1,28 +1,35 @@
 package com.yet1other.bit.feature.tab.people
 
 import com.arkivanov.decompose.ComponentContext
-import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.decompose.value.operator.map
+import com.arkivanov.mvikotlin.core.instancekeeper.getStore
+import com.yet1other.bit.common.decompose.asValue
+import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.feature.tab.people.mapper.toModel
+import com.yet1other.bit.feature.tab.people.store.PeopleStoreFactory
 import dev.zacsweers.metro.Inject
+import kotlinx.datetime.TimeZone
+import kotlin.time.Instant
 
-/** No people API until M3: the honest empty state, with nothing to search, scan or refresh. */
+/**
+ * The people in the area and those seen before. No search here yet, the QR codes come with pairing (M5), and there is no
+ * refresh: the Model hides them, and their intents do nothing.
+ */
 internal class DefaultPeopleComponent(
     componentContext: ComponentContext,
+    storeFactory: PeopleStoreFactory,
+    private val wallClock: WallClock,
     private val onOutput: (PeopleComponent.Output) -> Unit,
 ) : PeopleComponent, ComponentContext by componentContext {
 
-    override val model: Value<PeopleComponent.Model> = MutableValue(
-        PeopleComponent.Model(
-            query = "",
-            sections = emptyList(),
-            empty = true,
-            canShowMyQrCode = false,
-            canScanQrCode = false,
-            canRefresh = false,
-            refreshing = false,
-        ),
-    )
+    // Retained across configuration changes (instanceKeeper) and disposed with the component.
+    private val store = instanceKeeper.getStore { storeFactory.create() }
+    private val zone = TimeZone.currentSystemDefault()
+
+    override val model: Value<PeopleComponent.Model> =
+        store.asValue().map { it.toModel(zone, Instant.fromEpochMilliseconds(wallClock.nowEpochMs())) }
 
     override fun onSearchChanged(query: String) = Unit
 
@@ -36,9 +43,12 @@ internal class DefaultPeopleComponent(
 }
 
 @Inject
-internal class DefaultPeopleComponentFactory : PeopleComponent.Factory {
+internal class DefaultPeopleComponentFactory(
+    private val storeFactory: PeopleStoreFactory,
+    private val wallClock: WallClock,
+) : PeopleComponent.Factory {
     override fun invoke(
         componentContext: ComponentContext,
         onOutput: (PeopleComponent.Output) -> Unit,
-    ): PeopleComponent = DefaultPeopleComponent(componentContext, onOutput)
+    ): PeopleComponent = DefaultPeopleComponent(componentContext, storeFactory, wallClock, onOutput)
 }

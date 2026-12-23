@@ -211,6 +211,7 @@
 
     <!-- Запись голоса -->
     <string name="chat_rec_hold">Удерживайте для записи…</string>
+    <string name="chat_rec_hold_hint">Удерживайте для записи</string>
     <string name="chat_rec_cancel">Отмена</string>
     <string name="chat_rec_release_cancel">Отпустите для отмены</string>
     <string name="chat_rec_lock">Сдвиньте вверх, чтобы записывать без рук</string>

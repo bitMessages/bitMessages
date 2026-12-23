@@ -93,8 +93,9 @@ class SettingsStoreTest {
         val model = store.state.toModel(settings.about, controlsLockScreenText = true)
         assertEquals("Ruslan", model.nickname)
         assertEquals("R", model.initial)
-        assertEquals(4, model.colorIndex)
+        assertEquals(Avatar.Shape(0, 0), model.avatar)
         assertEquals("qr", store.state.toQrModel().qrText)
+        assertEquals(Avatar.Shape(0, 0), store.state.toQrModel().avatar)
 
         identityState.value = IdentityState.Ready(MyIdentity("Sam", IdentityKeysView("3F2A 9C1E 77B0 D45A", 4, "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
         assertEquals("Sam", store.state.toModel(settings.about, controlsLockScreenText = true).nickname)
@@ -148,7 +149,6 @@ class SettingsStoreTest {
             store.state.toModel(settings.about, controlsLockScreenText = true).rows[2],
         )
         assertEquals(true, model.canEmergencyWipe)
-        assertEquals(false, model.canEditPhoto)
         assertEquals(null, model.status)
         assertTrue(model.canShowMyQrCode)
     }
