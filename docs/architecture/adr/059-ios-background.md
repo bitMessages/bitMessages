@@ -48,6 +48,13 @@ and `createBlueFalconPeripheral()` without restoration identifiers.
   before the first unlock, so this is a safety net and not the usual path.
 - Nothing on iOS excludes the database from backups, although ADR-007 decides it (only voice drafts are excluded).
 - A wipe makes a new radio generation in the same process while the old one still exists (`RadioSwitch`).
+- Since step 3 (2026-12-23) the app asks iOS for time (`beginBackgroundTask`) when it leaves the screen while something
+  of ours is on its way to a peer we can reach (`DeliveryProgress`), and also when that starts just after. It gives the
+  time back at the last ack, on return to the screen, when a wipe starts and when the system says so; after the last
+  one it does not ask again until the app was on screen. What waits for a peer out of reach asks for nothing.
+  Before step 5 this helps mostly on links where the iPhone is the central: without `bluetooth-peripheral` iOS
+  answers a central's writes to an app in the background with an error ([guide][guide], "Foreground-Only Apps"), so an
+  ack on such a link cannot come in, and the message goes again when the app is back.
 
 ## Options
 | Option | Verdict |
