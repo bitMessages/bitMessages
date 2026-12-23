@@ -13,7 +13,8 @@ import platform.darwin.NSObjectProtocol
 /**
  * AVAudioRecorder: 16-bit PCM in WAV ([VoiceFormat]; the path's .wav picks the file type), encoded to Opus when the
  * note is sent; it writes no location. A call or another app (the audio
- * session's interruption) and an unplugged headset (route change, old device unavailable) end the part.
+ * session's interruption) and an unplugged headset (route change, old device unavailable) end the part. The audio
+ * session is given back when the part ends.
  */
 @OptIn(ExperimentalForeignApi::class)
 internal class NativeAudioRecorder(private val player: NativeAudioPlayer) : AudioRecorder {
@@ -35,7 +36,10 @@ internal class NativeAudioRecorder(private val player: NativeAudioPlayer) : Audi
             options = AVAudioSessionCategoryOptionDefaultToSpeaker,
             error = null,
         ) && session.setActive(true, error = null)
-        if (!ready) return false
+        if (!ready) {
+            releaseAudioSession()
+            return false
+        }
         val settings = mapOf<Any?, Any?>(
             AVFormatIDKey to kAudioFormatLinearPCM.toInt(),
             AVSampleRateKey to VoiceFormat.SAMPLE_RATE.toDouble(),
@@ -48,6 +52,7 @@ internal class NativeAudioRecorder(private val player: NativeAudioPlayer) : Audi
         created.meteringEnabled = true
         if (!created.prepareToRecord() || !created.record()) {
             created.deleteRecording()
+            releaseAudioSession()
             return false
         }
         recorder = created
@@ -87,6 +92,7 @@ internal class NativeAudioRecorder(private val player: NativeAudioPlayer) : Audi
         observers.forEach(NSNotificationCenter.defaultCenter::removeObserver)
         observers = emptyList()
         current.stop()
+        releaseAudioSession()
         return file != null && player.durationMs(file) != null
     }
 
