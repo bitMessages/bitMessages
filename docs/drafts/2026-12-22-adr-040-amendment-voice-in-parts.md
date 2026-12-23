@@ -57,10 +57,23 @@ M7 is far. One encrypted message holds at most 64 KiB after reassembly (§5.6) a
   shown as "This voice message could not be received" and its parts are deleted; the parts are acked anyway, because
   sending them again would not help.
 
+### 3a. Delivered and the 72 h limit (review of PR #59, 2026-12-23)
+- The sender shows the note **Delivered only when the MEDIA_MESSAGE and every part are acked**, in whatever order
+  the acks come. Until then the hop ack of the MEDIA_MESSAGE shows Sent.
+- The note goes for the Outbox period of ADR-025, **72 h** (`expires_at`). At each start and every 5 minutes the
+  sender closes a note whose message or parts are still open past it: those entries are EXPIRED, nothing of the note
+  goes again, and the note is **Failed** ("Not delivered"), a final status.
+- The receiver waits as long for the parts, **72 h from the arrival of the MEDIA_MESSAGE** (`received_at`), checked at
+  each start and every 5 minutes: a note still missing parts is then **broken** (`BROKEN`, parts deleted, final). A part
+  that comes after that wait is acked and not stored, so the sender stops sending it.
+- A received part keeps the id the peer gave it; that id never names an entry of this phone's Outbox.
+- Plain texts and other events do not expire yet; they get the same limit with the text Outbox expiry.
+
 ### 4. Storage
 A migration of its own (provisional number; renumbered after the lead's 10 and 11 before it reaches `main`):
 - `media_message`: message id (references `private_message`, cascade), mime, size, parts, sha256, codec, duration,
-  waveform, complete. The `private_message` row has an empty body.
+  waveform, state (`RECEIVING`, `COMPLETE`, `BROKEN`). The `private_message` row has an empty body; an own note that
+  did not arrive in time has the status `FAILED`, which needs no new column.
 - `media_part`: message id (cascade), index, data. Delete, Clear history, Delete chat and the wipe remove it with the
   message.
 - The sender keeps its own copy the same way, so its note plays from the database too, and the voice-drafts folder is
