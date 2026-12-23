@@ -61,7 +61,7 @@ messagesOfChat:
 SELECT m.message_id, m.sender IS NULL AS mine, m.body, m.status, m.sort_key, m.sent_at, m.delivered_at,
        m.reply_to, q.body AS reply_body, q.message_id IS NOT NULL AND q.sender IS NULL AS reply_mine,
        mm.mime AS media_mime, mm.parts AS media_parts, mm.state AS media_state, mm.duration_ms AS media_duration_ms,
-       mm.waveform AS media_waveform,
+       mm.waveform AS media_waveform, mm.codec AS media_codec,
        (SELECT count(*) FROM media_part p WHERE p.message_id = m.message_id) AS media_arrived
 FROM private_message m LEFT JOIN private_message q ON q.message_id = m.reply_to AND q.chat_id = m.chat_id
      LEFT JOIN media_message mm ON mm.message_id = m.message_id

@@ -202,6 +202,11 @@ data class ChatMessage(
     val notSent: Boolean = false,
     /** The voice note this message is (its [text] is empty then); null for a text message. */
     val voice: MessageVoice? = null,
+    /**
+     * Content in parts that this build cannot open: a kind it does not know, or a voice note in a codec it cannot
+     * play. Its [text] is empty and [voice] null; the bubble asks to update BitMessage.
+     */
+    val needsUpdate: Boolean = false,
 ) : ChatEntry
 
 /**

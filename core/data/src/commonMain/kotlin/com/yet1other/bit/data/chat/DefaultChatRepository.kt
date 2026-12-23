@@ -15,6 +15,7 @@ import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MediaState
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.domain.audio.EncodedVoice
+import com.yet1other.bit.domain.audio.VoiceCodec
 import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
@@ -280,11 +281,17 @@ internal fun MessagesOfChat.toDomain(showRead: Boolean = true): ChatMessage {
             QuotedMessage(MessageKey(id.toHex()), text = reply_body, mine = reply_mine.takeIf { reply_body != null })
         },
         voice = voice(),
+        needsUpdate = media_mime != null && voice() == null,
     )
 }
 
-/** Audio only: a picture in parts (later) has no length. */
+/** The mime of a voice note this build plays (InnerPayload.VOICE_MIME). */
+private const val PLAYABLE_VOICE_MIME = "audio/opus"
+
+/** A voice note this build can play; any other content in parts (a later kind, a later codec) is null. */
 private fun MessagesOfChat.voice(): MessageVoice? {
+    if (media_mime != PLAYABLE_VOICE_MIME) return null
+    if (media_codec?.let { VoiceCodec.of(it.toInt()) } != VoiceCodec.OpusFrames) return null
     val duration = media_duration_ms ?: return null
     val parts = media_parts ?: return null
     return MessageVoice(

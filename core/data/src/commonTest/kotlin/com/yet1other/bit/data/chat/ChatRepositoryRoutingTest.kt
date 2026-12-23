@@ -172,6 +172,30 @@ class ChatRepositoryRoutingTest {
         assertEquals(null, f.repository.voiceContent(SAVED, MessageKey(note.toHex())))
     }
 
+    @Test
+    fun contentThisBuildCannotOpenAsksForAnUpdateAndIsNoVoiceNote() = runTest {
+        val f = fixture()
+        val peer = ByteArray(8) { 1 }
+        val laterCodec = id(0x40)
+        val laterKind = id(0x41)
+        f.daos.messages.insertIncomingMedia(
+            NewIncoming(laterCodec, f.chatA.value, peer, senderSeq = 1, sentAtMs = 20, receivedAtMs = 21, body = "", hops = 0),
+            NewMedia("audio/opus", size = 6, parts = 2, sha256 = ByteArray(32), codec = 9, durationMs = 40, waveform = byteArrayOf(9)),
+        ) { 20 }
+        f.daos.messages.insertIncomingMedia(
+            NewIncoming(laterKind, f.chatA.value, peer, senderSeq = 2, sentAtMs = 22, receivedAtMs = 23, body = "", hops = 0),
+            NewMedia("image/webp", size = 6, parts = 2, sha256 = ByteArray(32)),
+        ) { 22 }
+
+        val shown = f.repository.messages(f.chatA).first().associateBy { it.key }
+        for (id in listOf(laterCodec, laterKind)) {
+            val message = shown.getValue(MessageKey(id.toHex()))
+            assertEquals(null, message.voice)
+            assertEquals(true, message.needsUpdate)
+        }
+        assertEquals(false, shown.getValue(KEY_A).needsUpdate, "a text opens")
+    }
+
     private class FakeSavedChat : SavedChat {
         val deletes = mutableListOf<List<MessageKey>>()
         override suspend fun isSaved(chat: ChatId) = chat == SAVED
