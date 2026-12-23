@@ -94,6 +94,7 @@ import com.yet1other.bit.resources.wipe_title
 import com.yet1other.bit.resources.wipe_title_keep_saved
 import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.FloatingTopBar
+import com.yet1other.bit.ui.common.HideOtherWindows
 import com.yet1other.bit.ui.common.focusRing
 import com.yet1other.bit.ui.common.refuseCoveredTouches
 import com.yet1other.bit.ui.common.rememberAppMotion
@@ -113,7 +114,8 @@ import org.jetbrains.compose.resources.stringResource
  * under reduce motion, the progress bar stays.
  *
  * A touch on the hold button through another app's window erases nothing, and a line over the button says why
- * ([refuseCoveredTouches]). Close and Cancel work under any window.
+ * ([refuseCoveredTouches]). Close and Cancel work under any window. From Android 12 no such window is shown over this
+ * screen at all ([HideOtherWindows]).
  */
 @Composable
 fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
@@ -125,6 +127,7 @@ fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
     var touchRefused by remember { mutableStateOf(false) }
     val screenTitle = stringResource(Res.string.wipe_screen_title)
 
+    HideOtherWindows()
     LaunchedEffect(erasing) {
         if (erasing) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
     }
