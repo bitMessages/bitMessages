@@ -50,6 +50,7 @@
 - 2026-12-23 (C6): PeopleStore keeps who stands in the area; `Reach` says the truth, so a row that waits out its 10 s says "Seen". The search over people is not there yet: it goes into the tab's SearchComponent after R5a, not into PeopleComponent.
 - 2026-12-23 (ADR-055 §7.6): `ChatStoreFactory` marks the chat as opened (`ChatOpener`), as every way into a chat makes its store. A new way to send from the chat must wait for that job (`after`), as text and voice do. The repository leaves Saved messages and Live alone; the store does not know the kind yet.
 - 2026-12-23 (voice, as in Telegram): Sliding the held mic 120 dp to the start throws the recording away at once, not at the lift; the UI calls `onHoldCancelled` and there is no armed state. The finger is still down over the composer that came back, so `voiceHoldTracking` eats the rest of its touch and the mic takes no press until it lifts (`VoiceHoldState.cancelled`).
+- 2026-12-23: Send again for a Failed message ends 30 days after it was written (`canSendAgain`); Live's `notSent` has no limit. Past it the chat's note and the Outbox card's last line say so and only Delete is left. An open chat looks at the time again only when its state changes, the Outbox also when its tab comes back, so `SendAgainResult.TooOld` is a notice and nothing else.
 
 ## Pitfalls
 - 2026-12-23: A spring overshoots. A value from `animateDpAsState` with a spatial spec that ends in a padding, size or shape needs `coerceAtLeast(0.dp)`, or it throws (the floating bar crashed Chats in a window without a bottom inset).

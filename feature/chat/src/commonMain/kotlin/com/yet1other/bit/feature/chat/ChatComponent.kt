@@ -449,6 +449,9 @@ interface ChatComponent {
         /** "Not delivered. The Outbox time limit ended." in the error colour (M4). */
         data object Failed : Note
 
+        /** "Not delivered. Too old to send again." in the error colour: failed, and past the limit for Send again. */
+        data object TooOldToSendAgain : Note
+
         /** "Not sent" in the error colour: nobody in the Live area took it. */
         data object NotSent : Note
 
@@ -587,6 +590,9 @@ interface ChatComponent {
 
         /** A failed message could not be sent again; it is still there. */
         data object SendAgainFailed : Notice
+
+        /** Send again: the message got too old for it while it was on screen; it stays failed. */
+        data object TooOldToSendAgain : Notice
 
         /** Message privately: the private chat could not be opened. */
         data object NoPrivateChat : Notice

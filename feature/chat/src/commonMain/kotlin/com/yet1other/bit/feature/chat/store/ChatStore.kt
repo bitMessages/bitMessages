@@ -153,6 +153,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** A failed message could not go back to the Outbox; it is still failed. */
         data object NotQueuedAgain : Label
 
+        /** A failed message is past the limit for Send again; it is still failed. */
+        data object TooOldToSendAgain : Label
+
         data class OpenChat(val chat: ChatId) : Label
 
         /** Message privately: there is no chat to open. */

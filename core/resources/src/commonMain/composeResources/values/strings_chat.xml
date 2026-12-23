@@ -78,6 +78,7 @@
     <string name="chat_note_waits_file">This file goes when %1$s is nearby.</string>
     <string name="chat_note_waits_message">This message goes when %1$s is nearby.</string>
     <string name="chat_note_failed">Not delivered. The Outbox time limit ended.</string>
+    <string name="chat_note_too_old">Not delivered. Too old to send again.</string>
     <string name="chat_note_paused">Paused: %1$s is out of range. Resumes when %1$s is back.</string>
     <string name="chat_quote_missing">The original message is not here</string>
     <string name="chat_send_again">Send again</string>

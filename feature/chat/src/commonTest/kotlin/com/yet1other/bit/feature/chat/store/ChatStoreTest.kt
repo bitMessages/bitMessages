@@ -47,6 +47,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -805,6 +806,20 @@ class ChatStoreTest {
         assertEquals(MessageStatus.Failed, item.status)
         assertEquals(ChatComponent.Note.Failed, item.note)
         assertTrue(item.sendAgain)
+    }
+
+    @Test
+    fun aFailedMessageCanBeSentAgainFor30Days() {
+        messages.value = listOf(29, 31).map { days ->
+            ChatMessage(MessageKey("$days"), "hi", mine = true, status = DeliveryStatus.Failed, at = NOW - days.days)
+        } + ChatMessage(MessageKey("live"), "hi", mine = true, status = null, at = NOW - 31.days, notSent = true)
+
+        val items = store.state.toModel(TimeZone.UTC, NOW).items.filterIsInstance<ChatComponent.Item.Message>()
+
+        assertEquals(
+            listOf(ChatComponent.Note.Failed to true, ChatComponent.Note.TooOldToSendAgain to false, ChatComponent.Note.NotSent to true),
+            items.map { it.note to it.sendAgain },
+        )
     }
 
     @Test

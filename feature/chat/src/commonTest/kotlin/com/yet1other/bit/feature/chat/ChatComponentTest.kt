@@ -91,6 +91,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -130,7 +132,7 @@ class ChatComponentTest {
                     "On my way",
                     mine = true,
                     status = statusOfB,
-                    at = at,
+                    at = at - ageOfB,
                     reactions = com.yet1other.bit.domain.chat.MessageReactions(listOf("🔥"), mineOnB, emptySet()),
                 ),
             ) + listOfNotNull(
@@ -213,7 +215,9 @@ class ChatComponentTest {
 
     /** Your message "b" of the private chat; a test sets it before [chat]. */
     private var statusOfB = DeliveryStatus.Sent
+    private var ageOfB = Duration.ZERO
     private var outboxFails = false
+    private var queuedAgainResult = SendAgainResult.Queued
     private val queuedAgain = mutableListOf<Pair<ChatId, MessageKey>>()
     private val outbox = object : OutboxRepository {
         override val items: Flow<List<OutboxItem>> = emptyFlow()
@@ -221,7 +225,7 @@ class ChatComponentTest {
             queuedAgain += chat to key
             againGate?.await()
             check(!outboxFails) { "disk full" }
-            return SendAgainResult.Queued
+            return queuedAgainResult
         }
     }
 
@@ -1482,6 +1486,31 @@ class ChatComponentTest {
         chat.onSendAgainClicked(MessageKey("b"))
 
         assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.SendAgainFailed, ChatComponent.Notice.SendAgainFailed), notices)
+    }
+
+    @Test
+    fun aFailedMessagePast30DaysHasNoSendAgainInItsMenuButDelete() {
+        statusOfB = DeliveryStatus.Failed
+        ageOfB = 31.days
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("b"))
+        val actions = chat.messageMenu().model.value.actions
+
+        assertFalse(MessageMenuComponent.MessageAction.SendAgain in actions)
+        assertTrue(MessageMenuComponent.MessageAction.Delete in actions)
+    }
+
+    @Test
+    fun aFailedMessageThatGotTooOldMeanwhileSaysSoAndStays() {
+        statusOfB = DeliveryStatus.Failed
+        queuedAgainResult = SendAgainResult.TooOld
+        val chat = chat()
+        val notices = noticesOf(chat)
+        val before = chat.model.value
+        chat.onSendAgainClicked(MessageKey("b"))
+
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.TooOldToSendAgain), notices)
+        assertEquals(before, chat.model.value)
     }
 
     @Test

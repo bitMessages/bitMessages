@@ -90,8 +90,8 @@ interface MessageMenuComponent {
             can: ChatCapabilities,
             /** Nobody took the message: Send again, and no Reply. */
             notSent: Boolean,
-            /** Its Outbox time limit ended: Send again. */
-            failed: Boolean,
+            /** Its Outbox time limit ended, and it is not too old to send again: Send again. */
+            canRetry: Boolean,
             onOutput: (Output) -> Unit,
         ): MessageMenuComponent
     }

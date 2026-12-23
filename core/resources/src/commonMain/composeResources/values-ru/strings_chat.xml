@@ -83,6 +83,7 @@
     <string name="chat_note_waits_file">Файл уйдёт, когда %1$s будет рядом.</string>
     <string name="chat_note_waits_message">Сообщение уйдёт, когда %1$s будет рядом.</string>
     <string name="chat_note_failed">Не доставлено. Время ожидания в Исходящих истекло.</string>
+    <string name="chat_note_too_old">Не доставлено. Отправить снова уже нельзя: прошло больше 30 дней.</string>
     <string name="chat_note_paused">Пауза: %1$s вне зоны. Продолжим, когда %1$s вернётся.</string>
     <string name="chat_quote_missing">Исходного сообщения здесь нет</string>
     <string name="chat_send_again">Отправить снова</string>

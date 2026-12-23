@@ -282,6 +282,7 @@ internal class ChatStoreFactory(
                     when (outbox.sendAgain(chat, key)) {
                         // Not there: delivered meanwhile or deleted, and the list shows it.
                         SendAgainResult.Queued, SendAgainResult.NotInOutbox -> Unit
+                        SendAgainResult.TooOld -> publish(ChatStore.Label.TooOldToSendAgain)
                     }
                 } catch (e: CancellationException) {
                     throw e
