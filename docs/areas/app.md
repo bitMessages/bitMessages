@@ -41,6 +41,7 @@
 - 2026-12-23: C11 also hides other apps' windows while it is composed (HideOtherWindows, Android 12+, HIDE_OVERLAY_WINDOWS in the app manifest; without the permission the system throws). Only C11: the rest of the app leaves bubbles and dimmers alone.
 
 ## Pitfalls
+- 2026-12-23: A spring overshoots. A value from `animateDpAsState` with a spatial spec that ends in a padding, size or shape needs `coerceAtLeast(0.dp)`, or it throws (the floating bar crashed Chats in a window without a bottom inset).
 - 2026-12-22: Decompose's ChildPanels breaks Back when a details page is replaced by another on one pane (first press does nothing, a gesture ends on a blank screen): its two stacks then hold different broadcast handlers. AppChildPanels gives the list a new key on such a replacement and keeps the list's saved state itself. The same would happen if the extra page were replaced over the same details page; nothing does that today.
 - 2026-12-22: Decompose reads predictiveBackParams once per set of stack keys. What can change while a page is open (window mode, reduce motion) must be read later, through a handler or a lambda.
 - 2026-12-22: rememberSaveable finds its value by its place in the composition, `key(...)` values included. Under a changed key it starts anew even in a SaveableStateHolder; movableContentOf makes the place independent.
