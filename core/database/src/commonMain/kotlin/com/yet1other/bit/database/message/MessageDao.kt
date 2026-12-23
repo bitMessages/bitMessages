@@ -8,6 +8,7 @@ import app.cash.sqldelight.coroutines.mapToList
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.MessageDetails
+import com.yet1other.bit.database.MessageForDelete
 import com.yet1other.bit.database.MessagesOfChat
 import com.yet1other.bit.database.OpenEntries
 import com.yet1other.bit.database.EventToSend
@@ -443,6 +444,7 @@ internal class DefaultMessageDao(
                 // Every one gets a DELETE, even one this phone never wrote to a link: a send already under way when the
                 // user deleted can still reach the peer, and the peer's tombstone makes a DELETE for a message it never
                 // got harmless and keeps that late copy out.
+                lowerUnreadFor(rows)
                 val cancelled = rows.flatMap { remove(it.message_id) }
                 val events = if (recipient == null) emptyList() else rows.chunked(MAX_DELETE_TARGETS).map { chunk ->
                     val event = delete.newEventId()
@@ -458,6 +460,7 @@ internal class DefaultMessageDao(
             database.transactionWithResult {
                 val rows = messageIds.mapNotNull { messages.messageForDelete(it).awaitAsOneOrNull() }
                 rows.forEach { row -> row.sender?.let { deleted.insertTombstone(row.message_id, it, nowMs) } }
+                lowerUnreadFor(rows)
                 DeleteResult.Committed(rows.size, rows.flatMap { remove(it.message_id) })
             }
         }
@@ -465,8 +468,7 @@ internal class DefaultMessageDao(
     override suspend fun applyPeerDelete(delete: PeerDelete): DeleteResult.Committed = withContext(dispatchers.io) {
         database.transactionWithResult {
             outbox.insertPendingAck(delete.eventId, delete.sender, delete.receivedAtMs)
-            var count = 0
-            val cancelled = mutableListOf<ByteArray>()
+            val removing = mutableListOf<MessageForDelete>()
             for (target in delete.targets) {
                 val row = messages.messageForDelete(target).awaitAsOneOrNull()
                 if (row == null) {
@@ -481,10 +483,10 @@ internal class DefaultMessageDao(
                 // Only the sender's own message, and only in its chat with that sender.
                 if (row.sender?.contentEquals(delete.sender) != true || row.peer_id?.contentEquals(delete.sender) != true) continue
                 deleted.insertTombstone(target, delete.sender, delete.receivedAtMs)
-                cancelled += remove(target)
-                count++
+                removing += row
             }
-            DeleteResult.Committed(count, cancelled)
+            lowerUnreadFor(removing)
+            DeleteResult.Committed(removing.size, removing.flatMap { remove(it.message_id) })
         }
     }
 
@@ -522,14 +524,28 @@ internal class DefaultMessageDao(
         }
     }
 
-    /** Removes one message, its reactions and its open Outbox entries (and its place in the unread count); returns the entries it closed. */
+    /**
+     * Lowers the unread count of each chat by the peer messages of [rows] that are unread, before any of them is removed:
+     * the unread ones are the newest `unread` peer messages of the chat, read once per chat. Clearing a chat of 8 000
+     * messages took seconds when each removal counted the chat again.
+     */
+    private suspend fun lowerUnreadFor(rows: List<MessageForDelete>) {
+        rows.filter { it.sender != null }.groupBy { it.chat_id }.forEach { (chat, removed) ->
+            val unread = chats.unreadOfPrivateChat(chat).awaitAsOneOrNull() ?: return@forEach
+            if (unread == 0L) return@forEach
+            val newest = chats.newestPeerMessages(chat, unread).awaitAsList().mapTo(HashSet()) { it.toList() }
+            val gone = removed.count { it.message_id.toList() in newest }
+            if (gone > 0) chats.lowerUnreadBy(removed = gone.toLong(), chat_id = chat)
+        }
+    }
+
+    /** Removes one message, its reactions and its open Outbox entries; returns the entries it closed. [lowerUnreadFor] first. */
     private suspend fun remove(messageId: ByteArray): List<ByteArray> {
         val entries = listOfNotNull(messageId, reactions.ownEventOf(messageId).awaitAsOneOrNull())
         val open = entries.filter { (outbox.stateOf(it).awaitAsOneOrNull() ?: "DONE") != "DONE" }
         open.forEach { outbox.markDone(it) }
         reactions.deleteReactionsOfMessage(messageId)
         reactions.deleteSetsOfMessage(messageId)
-        database.chatQueries.lowerUnreadForRemoved(messageId)
         messages.deleteMessage(messageId)
         return open
     }
