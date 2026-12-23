@@ -24,6 +24,8 @@ import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessageVoice
+import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.identity.IdentityKeysView
@@ -55,6 +57,7 @@ import com.yet1other.bit.feature.chat.sheet.reactions.store.ReactionsStoreFactor
 import com.yet1other.bit.feature.chat.store.ChatDrafts
 import com.yet1other.bit.feature.chat.store.ChatSender
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
+import com.yet1other.bit.feature.chat.store.TestAudioPlayer
 import com.yet1other.bit.feature.chat.store.testChatVoices
 import com.yet1other.bit.feature.chat.voice.PreviewVoiceRecorderComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
@@ -82,6 +85,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -123,8 +127,14 @@ class ChatComponentTest {
                     at = at,
                     reactions = com.yet1other.bit.domain.chat.MessageReactions(listOf("🔥"), mineOnB, emptySet()),
                 ),
+            ) + listOfNotNull(
+                ChatMessage(
+                    MessageKey("v"), "", mine = false, status = null, at = at,
+                    voice = MessageVoice(4.seconds, listOf(0, 128, 255), VoiceState.Complete, partsHere = 2, parts = 2),
+                ).takeIf { voiceIn },
             ),
         )
+        override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? = byteArrayOf(9).takeIf { voiceIn }
         override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult = sendResult
         override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult {
             sentAgain += key
@@ -177,6 +187,10 @@ class ChatComponentTest {
     /** Saving waits for this; the texts in [refused] are not stored. */
     private var hold: CompletableDeferred<Unit>? = null
     private var refused = emptySet<String>()
+
+    /** The private chat also holds the voice note "v"; a test sets it before [chat]. */
+    private var voiceIn = false
+    private val player = TestAudioPlayer()
 
     /** The chat is Saved messages; a test sets it before [chat]. */
     private var savedChat = false
@@ -245,7 +259,7 @@ class ChatComponentTest {
         val wallClock = WallClock { Instant.parse("2026-11-27T15:00:00Z").toEpochMilliseconds() }
         lifecycle.resume()
         return DefaultChatComponentFactory(
-            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository)),
+            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player)),
             wallClock = wallClock,
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),
@@ -784,6 +798,20 @@ class ChatComponentTest {
         recorderOutput!!(VoiceRecorderComponent.Output.Sent("0:04", emptyList(), "draft-x"))
 
         assertNull(chat.recorderSlot.value.child)
+    }
+
+    @Test
+    fun aNoteDoesNotPlayWhileTheRecorderIsOpen() {
+        voiceIn = true
+        val chat = chat()
+
+        chat.onMicPressed()
+        chat.onVoiceClicked(MessageKey("v"))
+        assertTrue(player.started.isEmpty(), "the recorder has the audio")
+
+        recorderOutput!!(VoiceRecorderComponent.Output.Cancelled)
+        chat.onVoiceClicked(MessageKey("v"))
+        assertEquals(1, player.started.size)
     }
 
     @Test

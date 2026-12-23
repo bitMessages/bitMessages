@@ -474,11 +474,13 @@ internal class DefaultChatComponent(
         }
     }
 
+    /** A note does not play while the recorder is open: the recorder has the audio. */
     override fun onVoiceClicked(key: MessageKey) {
         if (selecting()) {
             store.accept(ChatStore.Intent.ToggleSelection(key))
             return
         }
+        if (recorderSlot.value.child != null) return
         store.accept(ChatStore.Intent.ToggleVoice(key))
     }
 
