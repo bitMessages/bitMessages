@@ -198,7 +198,10 @@ fun ProfileContent(component: ProfileComponent, modifier: Modifier = Modifier) {
 /** The bar is 56 dp (48 dp slots and 4 dp padding); the hero starts 8 dp under it. */
 private val ContentTop = 64.dp
 
-/** Avatar (38 % when blocked), "Sam K. #7C41" with the verified badge (a heading; the nickname wraps, it is never cut here), the status line and the reach line. */
+/**
+ * Avatar (38 % when blocked), "Sam K. #7C41" with the verified badge (a heading), the status line and the reach line. The
+ * nickname wraps here and is never cut.
+ */
 @Composable
 private fun Hero(peer: ProfileComponent.Peer, reach: Reach, nameLabel: String) {
     Column(
