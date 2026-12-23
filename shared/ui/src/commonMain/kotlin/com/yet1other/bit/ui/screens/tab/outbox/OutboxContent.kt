@@ -114,6 +114,7 @@ import com.yet1other.bit.ui.common.PeerAvatar
 import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.isApplePlatform
 import com.yet1other.bit.ui.common.isLargeText
+import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.common.peerNameText
 import com.yet1other.bit.ui.screens.tab.chats.component.rowAnimation
 import com.yet1other.bit.ui.screens.tab.main.TabHeading
@@ -244,7 +245,7 @@ private fun OutboxCard(
     val reasonText = reason.text(name)
     val label = stringResource(
         if (item.recipient is Recipient.Group) Res.string.outbox_card_group_label else Res.string.outbox_card_label,
-        name,
+        (item.recipient as? Recipient.Person)?.let { peerNameSpoken(it.name) } ?: name,
         item.preview.label(),
         reasonText.trimEnd('.'),
         timeLeft.label(),
