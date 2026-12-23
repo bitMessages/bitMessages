@@ -8,6 +8,7 @@ import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.settings.Appearance
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
+import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
 
@@ -35,6 +36,12 @@ interface RootComponent : BackHandlerOwner {
     /** Opens C11 (Settings > Emergency wipe, the Android app shortcut, the iOS quick action). */
     fun openWipe()
 
+    /**
+     * Opens what [link] names in a running app (ADR-057). While the identity is not ready it takes the place of the start
+     * link; onboarding drops it. Ignored when the chat does not exist, or once a wipe started. C11 stays on top.
+     */
+    fun openLink(link: AppLink)
+
     sealed class Child {
         /** Before the identity is known; [blocked] when the keys cannot be read (locked phone) or failed. */
         data class Waiting(val blocked: Boolean) : Child()
@@ -42,7 +49,11 @@ interface RootComponent : BackHandlerOwner {
         class Tab(val component: TabComponent) : Child()
     }
 
+    /**
+     * [startLink] is what the app was started with (ADR-057): the tabs are made on it once the identity is ready. It
+     * shapes only a new root; over a restored one use [openLink].
+     */
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext): RootComponent
+        operator fun invoke(componentContext: ComponentContext, startLink: AppLink?): RootComponent
     }
 }

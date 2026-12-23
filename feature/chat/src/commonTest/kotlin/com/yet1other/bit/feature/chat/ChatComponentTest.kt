@@ -37,6 +37,7 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
+import com.yet1other.bit.feature.chat.dialog.clear.DefaultClearHistoryComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DefaultDeleteMessagesComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.menu.author.DefaultAuthorMenuComponentFactory
@@ -55,6 +56,7 @@ import com.yet1other.bit.feature.chat.sheet.reactions.DefaultReactionsComponentF
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.store.ReactionsStoreFactory
 import com.yet1other.bit.feature.chat.store.ChatDrafts
+import com.yet1other.bit.feature.chat.store.ChatClearer
 import com.yet1other.bit.feature.chat.store.ChatSender
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
 import com.yet1other.bit.feature.chat.store.TestAudioPlayer
@@ -259,7 +261,7 @@ class ChatComponentTest {
         val wallClock = WallClock { Instant.parse("2026-11-27T15:00:00Z").toEpochMilliseconds() }
         lifecycle.resume()
         return DefaultChatComponentFactory(
-            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player)),
+            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(repository, AppDispatchers())),
             wallClock = wallClock,
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),
@@ -269,6 +271,7 @@ class ChatComponentTest {
             emojiPanel = DefaultEmojiPanelComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             reactions = DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, identity)),
             deleteMessages = DefaultDeleteMessagesComponentFactory(),
+            clearHistory = DefaultClearHistoryComponentFactory(),
             forward = DefaultForwardComponentFactory(repository, saved, ForwardSender(repository, saved, AppDispatchers(default = Dispatchers.Unconfined))),
             recorder = VoiceRecorderComponent.Factory { _, _, onOutput ->
                 recorderOutput = onOutput
@@ -696,6 +699,31 @@ class ChatComponentTest {
     }
 
     @Test
+    fun clearHistoryAsksFirstThenDeletesEveryMessageOnThisPhoneOnly() {
+        val chat = chat()
+
+        chat.onMoreClicked()
+        assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
+            .onItemClicked(ChatMenuComponent.ChatMenuItem.ClearHistory)
+        assertNull(chat.menuSlot.value.child)
+        val cancel = assertIs<ChatComponent.Dialog.ClearHistory>(chat.dialogSlot.value.child?.instance).component
+        assertEquals("3F2A", cancel.peer.code)
+        cancel.onCancelClicked()
+
+        assertNull(chat.dialogSlot.value.child)
+        assertEquals(emptyList(), deleted, "Cancel deletes nothing")
+
+        chat.onMoreClicked()
+        assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
+            .onItemClicked(ChatMenuComponent.ChatMenuItem.ClearHistory)
+        assertIs<ChatComponent.Dialog.ClearHistory>(chat.dialogSlot.value.child?.instance).component.onClearClicked()
+
+        assertNull(chat.dialogSlot.value.child)
+        assertEquals(listOf(listOf(MessageKey("a"), MessageKey("b")) to false), deleted)
+        assertEquals(listOf(ChatId(1)), askedIn)
+    }
+
+    @Test
     fun theTitleAndViewProfileOpenTheProfile() {
         val chat = chat()
 
@@ -703,7 +731,12 @@ class ChatComponentTest {
         chat.onMoreClicked()
         val menu = assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
         assertEquals(
-            listOf(ChatMenuComponent.ChatMenuItem.ViewProfile, ChatMenuComponent.ChatMenuItem.Search, ChatMenuComponent.ChatMenuItem.Mute),
+            listOf(
+                ChatMenuComponent.ChatMenuItem.ViewProfile,
+                ChatMenuComponent.ChatMenuItem.Search,
+                ChatMenuComponent.ChatMenuItem.Mute,
+                ChatMenuComponent.ChatMenuItem.ClearHistory,
+            ),
             menu.model.value.items,
         )
         menu.onItemClicked(ChatMenuComponent.ChatMenuItem.ViewProfile)

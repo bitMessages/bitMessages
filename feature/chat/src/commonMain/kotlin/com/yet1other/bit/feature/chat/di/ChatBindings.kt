@@ -2,6 +2,8 @@ package com.yet1other.bit.feature.chat.di
 
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.DefaultChatComponentFactory
+import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
+import com.yet1other.bit.feature.chat.dialog.clear.DefaultClearHistoryComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DefaultDeleteMessagesComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
@@ -60,6 +62,9 @@ abstract class ChatBindings {
 
     @Binds
     internal abstract val DefaultDeleteMessagesComponentFactory.bindDeleteMessagesComponentFactory: DeleteMessagesComponent.Factory
+
+    @Binds
+    internal abstract val DefaultClearHistoryComponentFactory.bindClearHistoryComponentFactory: ClearHistoryComponent.Factory
 
     @Binds
     internal abstract val DefaultForwardComponentFactory.bindForwardComponentFactory: ForwardComponent.Factory

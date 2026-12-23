@@ -46,6 +46,8 @@
     <string name="ob_perm_bt_ios">Bluetooth</string>
     <string name="ob_perm_required">Обязательно</string>
     <string name="ob_perm_bt_why">Находит телефоны рядом и отправляет сообщения.</string>
+    <string name="ob_perm_optional">По желанию</string>
+    <string name="ob_perm_notif_why">Сообщают о новых сообщениях, пока приложение в фоне.</string>
     <string name="ob_perm_note_android">На Android 11 и старше приложение просит доступ к местоположению: без него Android не ищет Bluetooth-устройства.</string>
     <string name="ob_refused_title">Нужен Bluetooth</string>
     <string name="ob_refused_android">Без доступа к устройствам поблизости приложение не работает. Разрешите его в настройках.</string>

@@ -61,6 +61,7 @@ class ChatStoreTest {
     private val voicesSent = mutableListOf<Pair<EncodedVoice, MessageKey?>>()
     private var voiceResult: SendResult = SendResult.Committed
     private val voiceBytes = mutableMapOf<MessageKey, ByteArray>()
+    private var deleteGate: CompletableDeferred<Unit>? = null
 
     private var reactionResult: SetReactionsResult = SetReactionsResult.Committed
 
@@ -113,6 +114,7 @@ class ChatStoreTest {
         }
         override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? = voiceBytes[key]
         override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult {
+            deleteGate?.await()
             askedIn += chat
             deleted += keys to forEveryone
             return if (refuseDelete) DeleteMessagesResult.NotOwn else DeleteMessagesResult.Committed(keys.size)
@@ -153,6 +155,33 @@ class ChatStoreTest {
         store.accept(ChatStore.Intent.SetMuted(on = true))
 
         assertEquals(listOf(setOf(ChatId(1)) to true), mutedAsked, "Saved messages cannot be muted")
+    }
+
+    @Test
+    fun clearHistoryDeletesEveryMessageOnThisPhoneAndSavedIsNotCleared() {
+        messages.value = listOf(message("a", "hi"), message("b", "yo"))
+        store.accept(ChatStore.Intent.ClearHistory)
+        assertEquals(listOf(listOf(MessageKey("a"), MessageKey("b")) to false), deleted)
+
+        store.dispose()
+        kind = ChatKind.Saved
+        store = storeFor(ChatId(2))
+        store.accept(ChatStore.Intent.ClearHistory)
+
+        assertEquals(1, deleted.size, "Saved messages has no Clear history")
+    }
+
+    @Test
+    fun closingTheChatRightAfterTheConfirmStillClearsIt() {
+        messages.value = listOf(message("a", "hi"), message("b", "yo"))
+        val gate = CompletableDeferred<Unit>()
+        deleteGate = gate
+        store.accept(ChatStore.Intent.ClearHistory)
+
+        store.dispose()
+        gate.complete(Unit)
+
+        assertEquals(listOf(listOf(MessageKey("a"), MessageKey("b")) to false), deleted)
     }
 
     @Test
@@ -436,7 +465,7 @@ class ChatStoreTest {
         assertNull(store.state.search)
     }
 
-    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts, sender, voices).create(chat)
+    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts, sender, voices, ChatClearer(repository, AppDispatchers())).create(chat)
 
     @Test
     fun thePeersMessagesAreMarkedReadOnlyWhileTheChatIsOnScreen() {

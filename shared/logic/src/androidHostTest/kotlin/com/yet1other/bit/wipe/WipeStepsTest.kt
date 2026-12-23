@@ -12,9 +12,10 @@ import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.saved.SavedToKeep
 import com.yet1other.bit.database.saved.savedToKeep
 import com.yet1other.bit.di.AppGraph
-import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.device.NotificationAccess
+import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
@@ -540,7 +541,6 @@ class WipeStepsTest {
 
 @DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class])
 internal interface WipeTestGraph : AppGraph, HostAudio {
-    val chatRepository: ChatRepository
     val savedMessages: SavedMessagesRepository
 
     @Provides
@@ -550,6 +550,14 @@ internal interface WipeTestGraph : AppGraph, HostAudio {
     fun bluetooth(): BluetoothAccess = object : BluetoothAccess {
         override val permission = MutableStateFlow(BluetoothPermission.Denied)
         override suspend fun request() = BluetoothPermission.Denied
+        override fun openSettings() = Unit
+    }
+
+    @Provides
+    fun notifications(): NotificationAccess = object : NotificationAccess {
+        override val permission = MutableStateFlow(NotificationPermission.Denied)
+        override val controlsLockScreenText = true
+        override suspend fun request() = NotificationPermission.Denied
         override fun openSettings() = Unit
     }
 

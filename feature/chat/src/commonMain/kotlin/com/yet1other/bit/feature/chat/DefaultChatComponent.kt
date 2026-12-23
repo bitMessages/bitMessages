@@ -29,6 +29,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Output
 import com.yet1other.bit.feature.chat.ChatComponent.Panel
 import com.yet1other.bit.feature.chat.ChatComponent.SelectionAction
 import com.yet1other.bit.feature.chat.ChatComponent.Sheet
+import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.mapper.clockOf
@@ -60,7 +61,7 @@ import kotlin.time.Instant
 /**
  * The chat as M2 can do it: text, the composer, selection with Copy, Forward and Delete, search in the chat, and the
  * overlays that have a Default (the message menu, the chat menu, message info, the emoji picker, who reacted, the delete
- * dialog, Forward of texts), and voice messages in private chats: the recorder in [recorderSlot], sending and playing.
+ * and clear history dialogs, Forward of texts), and voice messages in private chats: the recorder in [recorderSlot], sending and playing.
  * Intents for what the Model does not offer do nothing.
  */
 internal class DefaultChatComponent(
@@ -75,6 +76,7 @@ internal class DefaultChatComponent(
     private val emojiPanel: EmojiPanelComponent.Factory,
     private val reactions: ReactionsComponent.Factory,
     private val deleteMessages: DeleteMessagesComponent.Factory,
+    private val clearHistory: ClearHistoryComponent.Factory,
     private val forward: ForwardComponent.Factory,
     private val recorder: VoiceRecorderComponent.Factory,
     private val chat: ChatId,
@@ -314,6 +316,12 @@ internal class DefaultChatComponent(
                     },
                 )
             }
+            DialogConfig.ClearHistory -> Dialog.ClearHistory(
+                clearHistory(context, model.value.peer.name) { output ->
+                    dialogNavigation.dismiss()
+                    if (output == ClearHistoryComponent.Output.Cleared) store.accept(ChatStore.Intent.ClearHistory)
+                },
+            )
         }
 
     /** Delete for everyone is offered only when every message is yours (and still here). */
@@ -362,8 +370,9 @@ internal class DefaultChatComponent(
             ChatMenuComponent.ChatMenuItem.Search -> if (can { it.canSearch }) store.accept(ChatStore.Intent.OpenSearch)
             ChatMenuComponent.ChatMenuItem.Mute -> store.accept(ChatStore.Intent.SetMuted(on = true))
             ChatMenuComponent.ChatMenuItem.Unmute -> store.accept(ChatStore.Intent.SetMuted(on = false))
+            ChatMenuComponent.ChatMenuItem.ClearHistory ->
+                if (can { it.canDelete && it.canDeleteMessages }) dialogNavigation.activate(DialogConfig.ClearHistory)
             // Not offered by the Default menu.
-            ChatMenuComponent.ChatMenuItem.ClearHistory,
             ChatMenuComponent.ChatMenuItem.Block,
             -> Unit
         }
@@ -558,6 +567,9 @@ internal class DefaultChatComponent(
     private sealed interface DialogConfig {
         @Serializable
         data class Delete(val keys: List<String>, val allMine: Boolean) : DialogConfig
+
+        @Serializable
+        data object ClearHistory : DialogConfig
     }
 
     @Serializable
@@ -589,13 +601,14 @@ internal class DefaultChatComponentFactory(
     private val emojiPanel: EmojiPanelComponent.Factory,
     private val reactions: ReactionsComponent.Factory,
     private val deleteMessages: DeleteMessagesComponent.Factory,
+    private val clearHistory: ClearHistoryComponent.Factory,
     private val forward: ForwardComponent.Factory,
     private val recorder: VoiceRecorderComponent.Factory,
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
             componentContext, storeFactory, wallClock, messageMenu, chatMenu, authorMenu, messageInfo, emojiPicker, emojiPanel, reactions,
-            deleteMessages, forward, recorder,
+            deleteMessages, clearHistory, forward, recorder,
             chat,
             onOutput,
         )

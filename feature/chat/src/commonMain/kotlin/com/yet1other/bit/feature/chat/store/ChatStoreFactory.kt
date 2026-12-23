@@ -23,6 +23,7 @@ internal class ChatStoreFactory(
     private val drafts: ChatDrafts,
     private val sender: ChatSender,
     private val voices: ChatVoices,
+    private val clearer: ChatClearer,
 ) {
     fun create(chat: ChatId): ChatStore =
         object : ChatStore, Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> by storeFactory.create(
@@ -97,6 +98,10 @@ internal class ChatStoreFactory(
                 is ChatStore.Intent.ToggleReaction -> toggleReaction(intent.key, intent.emoji)
                 is ChatStore.Intent.Delete -> delete(intent.keys, intent.forEveryone)
                 is ChatStore.Intent.SendAgain -> sendAgain(intent.key)
+                ChatStore.Intent.ClearHistory -> {
+                    val can = state().can
+                    if (can?.canDelete == true && can.canDeleteMessages) clearHistory()
+                }
                 is ChatStore.Intent.SetMuted ->
                     if (state().can?.canMute == true) scope.launch { chats.setMuted(setOf(chat), intent.on) }
                 is ChatStore.Intent.MessagePrivately -> scope.launch {
@@ -148,6 +153,15 @@ internal class ChatStoreFactory(
         /** A read receipt for what is on screen. The repository sends nothing when the newest peer message is known. */
         private fun markRead() {
             if (visible && state().messages.any { !it.mine }) scope.launch { chats.markRead(chat) }
+        }
+
+        /** Not in this store's scope: closing the chat right after the confirm must not stop it. */
+        private fun clearHistory() {
+            val keys = state().messages.map { it.key }
+            if (keys.isEmpty()) return
+            dispatch(ChatStore.Msg.SelectionCleared)
+            if (state().replyTo != null) dispatch(ChatStore.Msg.ReplyChanged(null))
+            clearer.clear(chat, keys)
         }
 
         private fun delete(keys: List<MessageKey>, forEveryone: Boolean) {

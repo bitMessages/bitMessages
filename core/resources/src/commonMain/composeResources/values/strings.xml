@@ -46,6 +46,8 @@
     <string name="ob_perm_bt_ios">Bluetooth</string>
     <string name="ob_perm_required">Required</string>
     <string name="ob_perm_bt_why">Finds phones near you and sends messages.</string>
+    <string name="ob_perm_optional">Optional</string>
+    <string name="ob_perm_notif_why">Tells you about new messages while the app is in the background.</string>
     <string name="ob_perm_note_android">On Android 11 and earlier, the app asks for Location. Android needs it to scan for Bluetooth.</string>
     <string name="ob_refused_title">Bluetooth is needed</string>
     <string name="ob_refused_android">The app cannot work without Nearby devices. Allow it for this app in Settings.</string>

@@ -8,10 +8,11 @@ import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.database.driver.DriverResult
-import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.device.NotificationAccess
+import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.domain.wipe.WipeService
@@ -56,8 +57,6 @@ private object SilentRadio : BleRadio {
 /** The real graph with every module's contributions, over in-memory platform parts. */
 @DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class])
 internal interface TestAppGraph : AppGraph, HostAudio {
-    val chatRepository: ChatRepository
-
     @Provides
     fun databaseDriverFactory(): DatabaseDriverFactory = DatabaseDriverFactory {
         DriverResult.Ok(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { AppDatabase.Schema.synchronous().create(it) })
@@ -83,6 +82,14 @@ internal interface TestAppGraph : AppGraph, HostAudio {
     }
 
     @Provides
+    fun notifications(): NotificationAccess = object : NotificationAccess {
+        override val permission = MutableStateFlow(NotificationPermission.Granted)
+        override val controlsLockScreenText = true
+        override suspend fun request() = NotificationPermission.Granted
+        override fun openSettings() = Unit
+    }
+
+    @Provides
     fun version(): AppVersion = AppVersion("test")
 
     @Provides
@@ -103,7 +110,7 @@ class AppGraphTest {
         isAssertOnMainThreadEnabled = false
         Dispatchers.setMain(StandardTestDispatcher())
         try {
-            val root = graph.rootComponentFactory(DefaultComponentContext(LifecycleRegistry()))
+            val root = graph.rootComponentFactory(DefaultComponentContext(LifecycleRegistry()), startLink = null)
             assertIs<RootComponent.Child.Waiting>(root.stack.value.active.instance)
         } finally {
             Dispatchers.resetMain()

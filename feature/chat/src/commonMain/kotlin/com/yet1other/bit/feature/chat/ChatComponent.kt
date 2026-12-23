@@ -8,6 +8,7 @@ import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
@@ -35,11 +36,13 @@ import kotlinx.coroutines.flow.Flow
  *   reachability.
  * - M4: Read and Failed, the Outbox time limit and Send again, reply and quotes, reactions (the quick six),
  *   per-step times in message info, Delete on this phone ([Dialog.DeleteMessages]).
+ * - In the code although not in the milestones: Mute in the chat menu, and Clear history on this phone
+ *   ([Dialog.ClearHistory]), which deletes the chat's messages here as Delete on this phone does.
  * - M5: verified, favorite, blocked (Unblock in place of the composer), Block in the chat menu.
  * - M7: files, albums and transfers, the attachment sheet ([Sheet.Attach]), avatar photos (ADR-016).
  * - M10: fast transfer ([Transport.FastTransfer], "Needs fast transfer").
  * - Not in the milestones (design only): Forward of photos, files and to groups ([Sheet.Forward] sends texts to private
- *   chats and Saved messages), Mute, Clear history on this phone, the
+ *   chats and Saved messages), the
  *   "2 new messages" divider, and Pass 5 reactions (any emoji, several per person: [Sheet.EmojiPicker],
  *   [Sheet.Reactions]).
  * - Voice messages (ADR-040 amendment): private chats record in [recorderSlot] and send the note in parts; Saved
@@ -551,6 +554,9 @@ interface ChatComponent {
 
     sealed interface Dialog {
         class DeleteMessages(val component: DeleteMessagesComponent) : Dialog
+
+        /** Clear history on this phone, from the chat menu. */
+        class ClearHistory(val component: ClearHistoryComponent) : Dialog
     }
 
     sealed interface Notice {
