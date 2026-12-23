@@ -140,6 +140,8 @@
     <string name="chat_album_more">+%1$d</string>
     <string name="chat_voice_label">Voice message, %1$s</string>
     <string name="chat_voice_unplayed">Not played</string>
+    <string name="chat_voice_received_parts">%1$d of %2$d received</string>
+    <string name="chat_voice_not_received">Not received</string>
     <string name="chat_voice_play">Play</string>
     <string name="chat_voice_pause">Pause</string>
     <string name="chat_voice_send_failed">The voice message wasn’t sent</string>

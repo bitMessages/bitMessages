@@ -376,10 +376,21 @@ interface ChatComponent {
             val progress: Float?,
             /** It plays now: the circle shows pause. Paused keeps [position] and [progress]. */
             val playing: Boolean = false,
+            /** An incoming note that is not all here; null once it is (and always for your own). */
+            val arrival: VoiceArrival? = null,
         ) : Body
 
         /** Content this build cannot open (ChatMessage.needsUpdate): "Update BitMessage to open this". */
         data object NeedsUpdate : Body
+    }
+
+    /** How much of an incoming voice note is on this phone. */
+    sealed interface VoiceArrival {
+        /** "3 of 12 received": parts still on their way. */
+        data class Partly(val here: Int, val of: Int) : VoiceArrival
+
+        /** "Not received": the parts did not make the note, or the sender's 72 h passed. */
+        data object NotReceived : VoiceArrival
     }
 
     data class Transfer(

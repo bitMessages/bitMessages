@@ -9,6 +9,7 @@ import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.chat.MessageVoice
+import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.peer.Peer as DomainPeer
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
@@ -122,6 +123,11 @@ internal fun voiceBody(voice: MessageVoice, mine: Boolean, played: Boolean, play
         position = playback?.let { voiceClock(it.positionMs) },
         progress = playback?.let { if (total > 0) (it.positionMs.toFloat() / total).coerceIn(0f, 1f) else 0f },
         playing = playback?.playing == true,
+        arrival = if (mine) null else when (voice.state) {
+            VoiceState.Complete -> null
+            VoiceState.Receiving -> ChatComponent.VoiceArrival.Partly(voice.partsHere, voice.parts)
+            VoiceState.Broken -> ChatComponent.VoiceArrival.NotReceived
+        },
     )
 }
 

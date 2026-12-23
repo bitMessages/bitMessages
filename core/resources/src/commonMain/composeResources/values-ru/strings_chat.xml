@@ -153,6 +153,8 @@
     <string name="chat_album_more">+%1$d</string>
     <string name="chat_voice_label">Голосовое сообщение, %1$s</string>
     <string name="chat_voice_unplayed">Не прослушано</string>
+    <string name="chat_voice_received_parts">получено %1$d из %2$d</string>
+    <string name="chat_voice_not_received">не получено</string>
     <string name="chat_voice_play">Слушать</string>
     <string name="chat_voice_pause">Пауза</string>
     <string name="chat_voice_send_failed">Голосовое не отправилось</string>

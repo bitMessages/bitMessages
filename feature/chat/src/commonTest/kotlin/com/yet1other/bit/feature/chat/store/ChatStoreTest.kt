@@ -672,6 +672,23 @@ class ChatStoreTest {
     }
 
     @Test
+    fun anIncomingNoteSaysHowManyPartsAreHereOrThatItWasNotReceived() {
+        messages.value = listOf(
+            voiceMessage("r", partsHere = 3, parts = 12),
+            voiceMessage("b", partsHere = 3, parts = 12, state = VoiceState.Broken),
+            voiceMessage("c", partsHere = 12, parts = 12),
+        )
+
+        val arrivals = store.state.toModel(TimeZone.UTC, NOW).items.filterIsInstance<ChatComponent.Item.Message>()
+            .map { (it.body as ChatComponent.Body.Voice).arrival }
+
+        assertEquals(
+            listOf(ChatComponent.VoiceArrival.Partly(3, 12), ChatComponent.VoiceArrival.NotReceived, null),
+            arrivals,
+        )
+    }
+
+    @Test
     fun aNoteTheOutboxGaveUpOnShowsNotDelivered() {
         messages.value = listOf(ChatMessage(MessageKey("f"), "", mine = true, status = DeliveryStatus.Failed, at = NOW))
 

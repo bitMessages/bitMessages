@@ -402,7 +402,8 @@ internal fun bodyLabel(body: Body, mine: Boolean, peerName: String): String = wh
     }
     is Body.Voice -> spokenLine(
         stringResource(Res.string.chat_voice_label, body.duration),
-        if (!mine && !body.played) stringResource(Res.string.chat_voice_unplayed) else null,
+        body.arrival?.let { voiceArrivalText(it) }
+            ?: if (!mine && !body.played) stringResource(Res.string.chat_voice_unplayed) else null,
     )
     Body.NeedsUpdate -> stringResource(Res.string.chat_body_needs_update)
 }
