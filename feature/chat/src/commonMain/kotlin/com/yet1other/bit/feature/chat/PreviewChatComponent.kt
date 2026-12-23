@@ -60,6 +60,7 @@ import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.info.PreviewMessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.PreviewReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
+import com.yet1other.bit.feature.chat.store.Greeting
 import com.yet1other.bit.feature.chat.voice.PreviewVoiceRecorderComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import kotlinx.coroutines.channels.BufferOverflow
@@ -308,11 +309,25 @@ class PreviewChatComponent(
 
     override fun onSendClicked() {
         if (!current.value.composer.canSend) return
+        val sent = ownMessage(text.trim(), reply)
+        entries = entries + sent
+        text = ""
+        reply = null
+        render()
+    }
+
+    override fun onGreetingClicked() {
+        val greeting = current.value.greeting ?: return
+        entries = entries + ownMessage(greeting, reply = null)
+        render()
+    }
+
+    private fun ownMessage(text: String, reply: MessageKey?): PreviewEntry.Message {
         val nobody = inArea == 0
-        val sent = PreviewEntry.Message(
+        return PreviewEntry.Message(
             key = MessageKey("p${nextKey++}"),
             mine = true,
-            body = Body.Text(text.trim()),
+            body = Body.Text(text, bigEmoji = EmojiText.bigEmoji(text)),
             time = nextTime(),
             status = when {
                 !can.hasDeliveryInfo -> null
@@ -327,10 +342,6 @@ class PreviewChatComponent(
             sendAgain = nobody,
             quote = reply,
         )
-        entries = entries + sent
-        text = ""
-        reply = null
-        render()
     }
 
     override fun onAttachClicked() = openAttach(PreviewAttachComponent.Mode.Full)
@@ -608,6 +619,7 @@ class PreviewChatComponent(
             transport = transport,
             noPeers = noPeers,
             inArea = inArea,
+            greeting = Greeting.takeIf { can.hasGreeting && entries.isEmpty() && !blocked },
             hasMenu = can.hasMenu,
             canSelect = can.canSelect,
             canReply = !blocked && can.canReply,

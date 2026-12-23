@@ -17,6 +17,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data class ChangeText(val text: String) : Intent
         data object Send : Intent
 
+        /** Sends [Greeting] as a message, past the draft and the reply. Only while [State.canGreet]. */
+        data object Greet : Intent
+
         /** Adds [key] to the selection or removes it; starts selection mode when it was empty. */
         data class ToggleSelection(val key: MessageKey) : Intent
 
@@ -125,6 +128,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
         val canSend: Boolean
             get() = can.let { it != null && !committing && MessageText.normalize(text, it.maxTextBytes) != null }
+
+        /** The chat has no line yet, and its kind greets. */
+        val canGreet: Boolean get() = can?.hasGreeting == true && loaded && entries.isEmpty()
     }
 
     /** [positionMs] into the note [key]; [playing] false while paused. */
@@ -146,6 +152,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
         /** The text was not stored and not sent; it is still in the field. */
         data object SendRefused : Label
+
+        /** The wave was not stored and not sent; it can be tapped again. */
+        data object GreetingRefused : Label
 
         /** Send again found nobody either; the message stays as it is. */
         data object StillNobodyNear : Label
@@ -192,3 +201,6 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
 /** Yours, and its Outbox time limit ended. It stays until you send it again or delete it. */
 internal val ChatMessage.failed: Boolean get() = mine && status == DeliveryStatus.Failed
+
+/** What the wave of an empty chat sends: an ordinary text message. */
+internal const val Greeting: String = "\uD83D\uDC4B"

@@ -248,12 +248,14 @@ class ChatsComponentTest {
 
         page.onChatAction(ChatId(2), ArchiveComponent.Action.Mute)
         assertTrue(page.model.value.rows.single().muted)
+        assertFalse(page.model.value.empty)
         page.onChatAction(ChatId(2), ArchiveComponent.Action.Mute)
         page.onChatAction(ChatId(2), ArchiveComponent.Action.Unarchive)
 
         assertEquals(listOf(setOf(ChatId(2)) to true, setOf(ChatId(2)) to false), muted)
         assertEquals(listOf(setOf(ChatId(2)) to true, setOf(ChatId(2)) to false), archived)
         assertEquals(emptyList(), page.model.value.rows)
+        assertTrue(page.model.value.empty)
         assertNull(component.model.value.archived)
     }
 
