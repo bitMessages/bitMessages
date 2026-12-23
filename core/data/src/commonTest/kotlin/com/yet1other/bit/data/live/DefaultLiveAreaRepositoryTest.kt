@@ -5,8 +5,11 @@ import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.peer.PeerRetention
+import com.yet1other.bit.database.PeersByIds
+import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
+import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatNote
 import com.yet1other.bit.domain.chat.MessageKey
@@ -249,6 +252,35 @@ class DefaultLiveAreaRepositoryTest {
         advanceTimeBy(LiveRetention.SWEEP_EVERY_MS + 1)
 
         assertEquals(emptyList(), repository.lines().first())
+    }
+
+    /** A full disk: neither sweep ends the app or stops the other one, and the next one tries again. */
+    @Test
+    fun aSweepThatFailsIsTriedAgain() = liveTest {
+        val tried = mutableListOf<String>()
+        var broken = true
+        fun sweeps(name: String) {
+            tried += name
+            if (broken) throw IllegalStateException("disk full")
+        }
+        val rows = object : LiveDao by dao {
+            override suspend fun deleteBefore(cutMs: Long) = sweeps("Live")
+        }
+        val peers = object : PeerDao by NoPeers {
+            override suspend fun deleteUntouched(seenBeforeMs: Long, stays: (PeersByIds) -> Boolean) = 0.also { sweeps("strangers") }
+        }
+        val marks = FakeSettingDao().apply { put(PeerRetention.LAST_KEY, "$now") }
+        val repository = DefaultLiveAreaRepository(
+            rows, source, LiveRetention(rows, settings), PeerRetention(peers, NoMessaging(), marks), WallClock { now },
+            RandomBytes { ByteArray(it) }, AppDispatchers(default = StandardTestDispatcher(testScheduler)),
+        ).also { made += it }
+
+        repository.start()
+        runCurrent()
+        assertEquals(listOf("Live", "strangers"), tried)
+        broken = false
+        advanceTimeBy(LiveRetention.SWEEP_EVERY_MS + 1)
+        assertEquals(listOf("Live", "strangers", "Live", "strangers"), tried)
     }
 
     @Test

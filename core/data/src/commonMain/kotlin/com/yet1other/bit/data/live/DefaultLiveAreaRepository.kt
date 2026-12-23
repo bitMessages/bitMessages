@@ -1,6 +1,7 @@
 package com.yet1other.bit.data.live
 
 import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.common.Log
 import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
@@ -23,6 +24,7 @@ import com.yet1other.bit.domain.live.LiveText
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,6 +42,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+private const val TAG = "LiveArea"
 
 /**
  * The Live area (C5, ADR-011) over the `live_message` rows and a [LiveSource]. Once [start]ed (with the
@@ -93,8 +97,8 @@ internal class DefaultLiveAreaRepository(
         scope.launch {
             while (true) {
                 // The one sweep job of the app (§6.4).
-                retention.sweep(wall.nowEpochMs())
-                strangers.sweep(wall.nowEpochMs())
+                attempt("Live") { retention.sweep(wall.nowEpochMs()) }
+                attempt("strangers") { strangers.sweep(wall.nowEpochMs()) }
                 delay(LiveRetention.SWEEP_EVERY_MS)
             }
         }
@@ -104,6 +108,17 @@ internal class DefaultLiveAreaRepository(
                 delay(LiveRetention.IN_AREA_MARK_EVERY_MS)
                 lock.withLock { if (inArea > 0) markInArea(wall.nowEpochMs(), force = false) }
             }
+        }
+    }
+
+    /** A database error (a full disk) would end the app on Android. The next sweep tries again; the message is not logged. */
+    private suspend fun attempt(sweep: String, block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "the sweep failed ($sweep): ${e::class.simpleName}")
         }
     }
 
