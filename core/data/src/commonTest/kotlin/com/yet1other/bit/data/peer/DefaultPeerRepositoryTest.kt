@@ -5,6 +5,7 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toBytes
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.PeersByIds
+import com.yet1other.bit.database.People
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.message.MessageStatus
@@ -176,6 +177,7 @@ class DefaultPeerRepositoryTest {
             override fun peer(peerId: ByteArray): Flow<PeersByIds?> = error("not used")
             override fun peers(peerIds: Collection<ByteArray>): Flow<List<PeersByIds>> = flowOf(rows)
             override fun ids(): Flow<List<ByteArray>> = error("not used")
+            override fun people(): Flow<List<People>> = error("not used")
             override suspend fun setAnnounced(announced: AnnouncedPeer) = error("not used")
             override suspend fun setSeen(announced: AnnouncedPeer, seenAtMs: Long) = error("not used")
         }

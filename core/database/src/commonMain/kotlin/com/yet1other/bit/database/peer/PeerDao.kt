@@ -6,6 +6,7 @@ import app.cash.sqldelight.coroutines.mapToList
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.PeersByIds
+import com.yet1other.bit.database.People
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -45,6 +46,9 @@ interface PeerDao {
     /** The rows there are of [peerIds] (distinct, any number), in no order. Emits as [peer] does. */
     fun peers(peerIds: Collection<ByteArray>): Flow<List<PeersByIds>>
 
+    /** The peers this phone had a session with, each with its private chat, in no order. Emits as [peer] does. */
+    fun people(): Flow<List<People>>
+
     /** The peers that have a row. Emits as [peer] does. */
     fun ids(): Flow<List<ByteArray>>
 
@@ -76,6 +80,8 @@ internal class DefaultPeerDao(
         }
         return parts.singleOrNull() ?: combine(parts) { rows -> rows.flatMap { it } }
     }
+
+    override fun people(): Flow<List<People>> = database.peerQueries.people().asFlow().mapToList(dispatchers.io)
 
     override fun ids(): Flow<List<ByteArray>> = database.peerQueries.peerIds().asFlow().mapToList(dispatchers.io)
 
