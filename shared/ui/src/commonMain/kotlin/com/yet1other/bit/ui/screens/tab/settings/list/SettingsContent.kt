@@ -55,6 +55,7 @@ import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.action_edit
+import com.yet1other.bit.resources.avatar_change_label
 import com.yet1other.bit.resources.common_collapsed
 import com.yet1other.bit.resources.common_expanded
 import com.yet1other.bit.resources.ic_bluetooth
@@ -67,7 +68,6 @@ import com.yet1other.bit.resources.ic_info
 import com.yet1other.bit.resources.ic_lock
 import com.yet1other.bit.resources.ic_notifications
 import com.yet1other.bit.resources.ic_palette
-import com.yet1other.bit.resources.ic_photo_camera
 import com.yet1other.bit.resources.ic_qr_code
 import com.yet1other.bit.resources.ic_warning
 import com.yet1other.bit.resources.settings_about
@@ -96,7 +96,6 @@ import com.yet1other.bit.resources.settings_notif_summary_shown
 import com.yet1other.bit.resources.settings_notifications
 import com.yet1other.bit.resources.settings_outbox_short
 import com.yet1other.bit.resources.settings_paired_short
-import com.yet1other.bit.resources.settings_photo_change_label
 import com.yet1other.bit.resources.settings_privacy
 import com.yet1other.bit.resources.settings_receipts_off
 import com.yet1other.bit.resources.settings_receipts_on
@@ -112,8 +111,9 @@ import com.yet1other.bit.ui.common.AvatarBadge
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.GroupedListDefaults
 import com.yet1other.bit.ui.common.GroupedListSection
-import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.PeerAvatar
 import com.yet1other.bit.ui.common.isLargeText
+import com.yet1other.bit.ui.screens.avatar.AvatarPickerSheet
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsChevron
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsNavRow
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsNote
@@ -122,7 +122,6 @@ import com.yet1other.bit.ui.screens.tab.settings.component.SettingsRowMinHeight
 import com.yet1other.bit.ui.screens.tab.settings.component.settingsButtonShapes
 import com.yet1other.bit.ui.screens.tab.settings.dialog.nickname.EditNicknameDialog
 import com.yet1other.bit.ui.screens.tab.settings.dialog.qr.MyQrCodeDialog
-import com.yet1other.bit.ui.screens.tab.settings.sheet.photo.ProfilePhotoSheet
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -210,8 +209,7 @@ internal fun SettingsContent(
         val sheetSlot by component.sheetSlot.subscribeAsState()
         sheetSlot.child?.instance?.let { sheet ->
             when (sheet) {
-                is SettingsComponent.Sheet.Photo ->
-                    ProfilePhotoSheet(sheet.component, onDismissRequest = component::onSheetDismissed)
+                is SettingsComponent.Sheet.AvatarPicker -> AvatarPickerSheet(sheet.component)
             }
         }
     }
@@ -238,11 +236,11 @@ private fun IdentityCard(model: SettingsComponent.Model, component: SettingsComp
             }
             if (isLargeText) {
                 // At 200% and up the name and the fingerprint take the full width under the avatar.
-                CardAvatar(model, cardColor, component::onPhotoClicked)
+                CardAvatar(model, cardColor, component::onAvatarClicked)
                 details(Modifier.fillMaxWidth())
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CardAvatar(model, cardColor, component::onPhotoClicked)
+                    CardAvatar(model, cardColor, component::onAvatarClicked)
                     details(Modifier.weight(1f))
                 }
             }
@@ -283,18 +281,20 @@ private fun SmallButtonIcon(painter: Painter) {
     Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(ButtonDefaults.MinHeight)))
 }
 
-/** 72 dp avatar; with photo editing it is a button with a camera badge ringed in the card colour. */
+/** The 72 dp avatar, a button that opens the picker, with an edit badge ringed in the card colour. */
 @Composable
-private fun CardAvatar(model: SettingsComponent.Model, cardColor: Color, onPhotoClicked: () -> Unit) {
-    if (!model.canEditPhoto) {
-        IdentityAvatar(initial = model.initial, colorIndex = model.colorIndex, size = AvatarSize.ExtraLarge)
+private fun CardAvatar(model: SettingsComponent.Model, cardColor: Color, onClick: () -> Unit) {
+    val avatar = model.avatar
+    if (avatar == null) {
+        // The identity is read in a moment: only the place, so nothing jumps and no other avatar flashes.
+        Spacer(Modifier.size(AvatarSize.ExtraLarge))
         return
     }
     val colors = MaterialTheme.colorScheme
-    val label = stringResource(Res.string.settings_photo_change_label)
-    IdentityAvatar(
+    val label = stringResource(Res.string.avatar_change_label)
+    PeerAvatar(
+        avatar = avatar,
         initial = model.initial,
-        colorIndex = model.colorIndex,
         size = AvatarSize.ExtraLarge,
         // Outer to the avatar's own clearAndSetSemantics, so the button and its label stay. Unbounded ripple: a clip
         // would cut the badge, which sits partly outside the circle.
@@ -303,16 +303,17 @@ private fun CardAvatar(model: SettingsComponent.Model, cardColor: Color, onPhoto
                 interactionSource = null,
                 indication = ripple(bounded = false, radius = AvatarSize.ExtraLarge / 2),
                 role = Role.Button,
-                onClick = onPhotoClicked,
+                onClick = onClick,
             )
             .semantics { contentDescription = label },
         badge = {
             AvatarBadge(
-                icon = painterResource(Res.drawable.ic_photo_camera),
+                icon = painterResource(Res.drawable.ic_edit),
                 size = 28.dp,
+                iconSize = 20.dp,
                 ringColor = cardColor,
-                containerColor = colors.secondaryContainer,
-                contentColor = colors.onSecondaryContainer,
+                containerColor = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
             )
         },
     )
