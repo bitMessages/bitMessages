@@ -82,8 +82,7 @@
     <string name="ob_location_title">Включите геолокацию</string>
     <string name="ob_location_body">На Android 11 и старше Bluetooth не находит телефоны, пока геолокация выключена. Приложение не использует ваше местоположение.</string>
     <string name="action_open_location">Открыть настройки геолокации</string>
-    <string name="chat_empty_body">Сообщения с %1$s защищены сквозным шифрованием.</string>
-    <string name="chat_empty_nearby">%1$s сейчас рядом.</string>
+    <string name="chat_empty_hint">Этот чат видите только вы двое.</string>
     <string name="transport_ble">Bluetooth-сеть</string>
     <string name="tab_people">Люди</string>
     <string name="tab_outbox">Исходящие</string>

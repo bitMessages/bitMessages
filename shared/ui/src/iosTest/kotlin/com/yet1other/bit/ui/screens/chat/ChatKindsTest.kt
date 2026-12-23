@@ -99,7 +99,7 @@ class ChatKindsTest {
     fun anEmptyLiveAreaAlsoSaysItIsPublic() = runComposeUiTest {
         show(State.LiveEmpty)
 
-        onAllNodesWithText(words(Res.string.live_banner_public), substring = true, useUnmergedTree = true).assertCountEquals(1)
+        onAllNodesWithText(words(Res.string.live_empty_hint), useUnmergedTree = true).assertCountEquals(1)
     }
 
     @Test

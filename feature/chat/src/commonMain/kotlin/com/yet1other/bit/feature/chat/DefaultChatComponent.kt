@@ -139,6 +139,7 @@ internal class DefaultChatComponent(
                 ChatStore.Label.ReactionRefused -> Notice.ReactionFailed
                 ChatStore.Label.DeleteRefused -> Notice.DeleteFailed
                 ChatStore.Label.SendRefused -> Notice.SendFailed
+                ChatStore.Label.GreetingRefused -> Notice.GreetingFailed
                 ChatStore.Label.StillNobodyNear -> Notice.StillNobodyNear
                 ChatStore.Label.NoPrivateChat -> Notice.NoPrivateChat
                 ChatStore.Label.VoiceSendRefused -> Notice.VoiceSendFailed
@@ -463,6 +464,8 @@ internal class DefaultChatComponent(
     override fun onComposerFocused() = panelNavigation.dismiss()
 
     override fun onSendClicked() = store.accept(ChatStore.Intent.Send)
+
+    override fun onGreetingClicked() = store.accept(ChatStore.Intent.Greet)
 
     override fun onAttachClicked() = Unit
 

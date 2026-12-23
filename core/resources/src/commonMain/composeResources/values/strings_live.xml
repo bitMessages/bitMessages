@@ -27,10 +27,7 @@
 
     <!-- Empty state -->
     <string name="live_empty_title">No messages yet</string>
-    <plurals name="live_empty_body">
-        <item quantity="one">%1$d person in this area can read what you send here.</item>
-        <item quantity="other">%1$d people in this area can read what you send here.</item>
-    </plurals>
+    <string name="live_empty_hint">Public: anyone in this area can read it.</string>
 
     <!-- Composer -->
     <string name="live_composer_placeholder">Message everyone in this area</string>

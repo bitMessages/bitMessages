@@ -4,9 +4,7 @@ import androidx.compose.runtime.Composable
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Model
-import com.yet1other.bit.feature.chat.ChatComponent.Reach
 import com.yet1other.bit.resources.*
-import com.yet1other.bit.ui.common.peerNameText
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -47,25 +45,17 @@ internal fun chatPlace(model: Model): ChatPlace? = when (model.kind) {
     is ChatKind.Private, ChatKind.Group, null -> null
 }
 
-/** The empty list: "No messages yet" and who can read what is written here. */
+/** The empty list: "No messages yet" and in a line who can read what is written here. */
 internal class EmptyWords(val title: String, val body: String, val icon: DrawableResource)
 
 @Composable
 internal fun emptyWords(model: Model): EmptyWords = when (model.kind) {
     ChatKind.Saved ->
-        EmptyWords(stringResource(Res.string.saved_title), stringResource(Res.string.saved_empty_body), Res.drawable.ic_bookmark)
-    ChatKind.Live -> {
-        val public = stringResource(Res.string.live_banner_public)
-        val inArea = model.inArea ?: 0
-        val readers = if (inArea == 0) null else pluralStringResource(Res.plurals.live_empty_body, inArea, inArea)
-        EmptyWords(stringResource(Res.string.live_empty_title), listOfNotNull(public, readers).joinToString(" "), Res.drawable.ic_public)
-    }
-    is ChatKind.Private, ChatKind.Group, null -> {
-        val name = peerNameText(model.peer.name)
-        val nearby = if (model.reach == Reach.Nearby) stringResource(Res.string.chat_empty_nearby, name) else null
-        val body = listOfNotNull(stringResource(Res.string.chat_empty_body, name), nearby).joinToString(" ")
-        EmptyWords(stringResource(Res.string.chat_empty), body, Res.drawable.ic_lock)
-    }
+        EmptyWords(stringResource(Res.string.saved_title), stringResource(Res.string.saved_empty_hint), Res.drawable.ic_bookmark)
+    ChatKind.Live ->
+        EmptyWords(stringResource(Res.string.live_empty_title), stringResource(Res.string.live_empty_hint), Res.drawable.ic_public)
+    is ChatKind.Private, ChatKind.Group, null ->
+        EmptyWords(stringResource(Res.string.chat_empty), stringResource(Res.string.chat_empty_hint), Res.drawable.ic_lock)
 }
 
 /** The composer's words: whom or what the text is for. */

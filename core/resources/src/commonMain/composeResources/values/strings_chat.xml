@@ -161,6 +161,9 @@
     <string name="chat_composer_label">Message to %1$s</string>
     <!-- A snackbar; the text is still in the field. -->
     <string name="chat_send_failed">Message not sent. Your text is still here.</string>
+    <!-- The waving hand in an empty chat; read by screen readers. -->
+    <string name="chat_greeting">Send a wave</string>
+    <string name="chat_greeting_failed">Not sent. Tap to try again.</string>
     <string name="chat_send_message">Send message</string>
     <string name="chat_send_too_long">Send message. Too long to send</string>
     <string name="chat_counter_left">%1$d left</string>
