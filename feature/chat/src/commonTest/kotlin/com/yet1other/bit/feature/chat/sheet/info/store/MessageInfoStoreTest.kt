@@ -145,6 +145,22 @@ class MessageInfoStoreTest {
     }
 
     @Test
+    fun aReadTimeIsShownOnlyOnceTheMessageIsRead() {
+        details["b"] = MessageDetails(
+            sentAt = Instant.parse("2026-11-27T14:03:00Z"),
+            deliveredAt = Instant.parse("2026-11-27T14:05:00Z"),
+            readAt = Instant.parse("2026-11-27T14:04:00Z"),
+        )
+        messages.value = messages.value.map { if (it.mine) it.copy(status = DeliveryStatus.Delivered) else it }
+
+        assertEquals(
+            listOf(MessageInfoComponent.StepKind.Sent, MessageInfoComponent.StepKind.Delivered),
+            store("b").state.toModel(TimeZone.UTC, NOW).steps.map { it.kind },
+            "a voice note's read mark is kept while its parts arrive; Delivered shows no read time",
+        )
+    }
+
+    @Test
     fun aQueuedMessageHasNoStepsButItsStatus() {
         messages.value = messages.value.map { if (it.mine) it.copy(status = DeliveryStatus.Queued) else it }
         details["b"] = MessageDetails(sentAt = at)

@@ -93,9 +93,14 @@ setStatus:
 UPDATE private_message SET status = ? WHERE message_id = ? AND sender IS NULL AND status NOT IN ('DELIVERED', 'READ', 'FAILED');
 
 -- A READ message keeps READ; the delivery time is still recorded when the ack comes after the read mark. A FAILED one
--- stays FAILED: its entries were closed, an ack at that moment does not undo it.
+-- stays FAILED: its entries were closed, an ack at that moment does not undo it. A voice note the peer's read mark
+-- reached while parts were still open (read_at set, status not READ) becomes READ once its last part is acked.
 setDelivered:
-UPDATE private_message SET status = CASE status WHEN 'READ' THEN 'READ' WHEN 'FAILED' THEN 'FAILED' ELSE 'DELIVERED' END,
+UPDATE private_message SET status = CASE
+           WHEN status = 'READ' THEN 'READ'
+           WHEN status = 'FAILED' THEN 'FAILED'
+           WHEN read_at IS NOT NULL THEN 'READ'
+           ELSE 'DELIVERED' END,
        delivered_at = CASE status WHEN 'FAILED' THEN delivered_at ELSE coalesce(delivered_at, ?) END
 WHERE message_id = ? AND sender IS NULL;
 
@@ -122,6 +127,12 @@ WHERE chat_id = :chat_id
     ))
     OR (status = 'DELIVERED' AND sender_seq < :seq)
   );
+
+-- The marked own message, when markReadUpTo left it (a voice note with parts still open): the read mark's time is kept,
+-- the status is not touched. setDelivered makes it READ when the last part is acked; the 72 h can still fail it.
+keepReadMark:
+UPDATE private_message SET read_at = coalesce(read_at, :at)
+WHERE message_id = :mark AND chat_id = :chat_id AND sender IS NULL AND status NOT IN ('READ', 'FAILED');
 
 -- A private message to delete: who wrote it (null: this phone), its chat's peer and its Outbox entry if it has one.
 messageForDelete:
