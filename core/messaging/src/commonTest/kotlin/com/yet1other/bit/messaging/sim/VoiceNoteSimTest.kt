@@ -4,6 +4,8 @@ import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshSendResult
 import com.yet1other.bit.mesh.ReceivedPacket
 import com.yet1other.bit.mesh.wire.PacketType
+import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.LinkId
@@ -38,6 +40,19 @@ class VoiceNoteSimTest {
                 val drop = packet.type == PacketType.NoiseTransport && packet.payload.size > 2_000 && lost.size < count
                 if (drop) lost += packet.payload.size
                 !drop
+            }
+        }
+    }
+
+    /** A router that lets the first [kept] packets big enough to be a part through, then none, in every run. */
+    private fun keepingOnly(kept: Int): (MeshRouter) -> MeshRouter {
+        var arrived = 0
+        return { router ->
+            object : MeshRouter by router {
+                override val received: Flow<ReceivedPacket> = router.received.filter { packet ->
+                    val big = packet.type == PacketType.NoiseTransport && packet.payload.size > 2_000
+                    !big || arrived++ < kept
+                }
             }
         }
     }
@@ -124,5 +139,116 @@ class VoiceNoteSimTest {
         b.start()
         awaitUntil("the note is whole at B after its new session", maxMs = 10 * 60_000L) { b.mediaState(id) == "COMPLETE" }
         assertContentEquals(frames.copyOf(31 * 50), b.mediaContent(id))
+    }
+
+    private val period = VoiceParts.PERIOD_MS
+
+    /** A sends the 60 s note to B, which takes only the first [kept] parts; both wait until nothing more arrives. */
+    private suspend fun TestScope.partlyDelivered(seed: Long, kept: Int, bigSends: MutableList<Int> = mutableListOf()): Triple<SimNode, SimNode, MessageId> {
+        val air = SimAir(backgroundScope, seed) { testScheduler.currentTime }
+        val a = SimNode("A", air, this, seed * 31 + 1, capabilities = voice, wrapRouter = countingParts(bigSends)).also { it.start() }
+        val b = SimNode("B", air, this, seed * 31 + 2, capabilities = voice, wrapRouter = keepingOnly(kept)).also { it.start() }
+        linked(a, b)
+        val id = a.sendVoice(a.chatWith(b), frames)
+        awaitUntil("the note's message at B") { b.mediaState(id) == "RECEIVING" && b.mediaParts(id) == kept.toLong() }
+        advanceTimeBy(15 * 60_000L) // the missing parts go again and again, and never arrive
+        return Triple(a, b, id)
+    }
+
+    private fun SimNode.shiftWall(ms: Long) { wallShiftMs += ms }
+
+    @Test
+    fun threePartsOfTwelveLeaveTheNoteSentNotDeliveredAndIncompleteAtTheReceiver() = runTest {
+        val (a, b, id) = partlyDelivered(seed = 131, kept = 3)
+
+        assertEquals("SENT", a.sentStatus()[""], "the message is acked, nine parts are not")
+        assertEquals("RECEIVING", b.mediaState(id))
+        assertEquals(3, b.mediaParts(id))
+        assertEquals(9, a.runtime.diagnostics().openDeliveries)
+    }
+
+    @Test
+    fun noPartLeavesTheNoteSentAndEmptyAtTheReceiver() = runTest {
+        val (a, b, id) = partlyDelivered(seed = 132, kept = 0)
+
+        assertEquals("SENT", a.sentStatus()[""])
+        assertEquals("RECEIVING", b.mediaState(id))
+        assertEquals(0, b.mediaParts(id))
+    }
+
+    @Test
+    fun after72HoursTheSenderGivesUpAndTheReceiverBreaksTheNote() = runTest {
+        val bigSends = mutableListOf<Int>()
+        val (a, b, id) = partlyDelivered(seed = 133, kept = 3, bigSends = bigSends)
+
+        a.shiftWall(period)
+        b.shiftWall(period)
+        advanceTimeBy(VoiceParts.EXPIRY_CHECK_MS + 1_000)
+
+        assertEquals("FAILED", a.sentStatus()[""])
+        assertEquals(0, a.runtime.diagnostics().openDeliveries)
+        assertEquals("BROKEN", b.mediaState(id))
+        assertEquals(0, b.mediaParts(id))
+        val sends = bigSends.size
+        advanceTimeBy(30 * 60_000L)
+        assertEquals(sends, bigSends.size, "no part goes again")
+        assertEquals("FAILED", a.sentStatus()[""])
+    }
+
+    @Test
+    fun aRestartAfterThe72HoursClosesTheNoteOnBothSidesAtOnce() = runTest {
+        val bigSends = mutableListOf<Int>()
+        val (a, b, id) = partlyDelivered(seed = 134, kept = 3, bigSends = bigSends)
+        a.kill()
+        b.kill()
+        a.shiftWall(period)
+        b.shiftWall(period)
+
+        a.start()
+        b.start()
+
+        assertEquals("FAILED", a.sentStatus()[""], "at the start, before the first timer")
+        assertEquals(0, a.runtime.diagnostics().openDeliveries)
+        assertEquals("BROKEN", b.mediaState(id))
+        val sends = bigSends.size
+        advanceTimeBy(30 * 60_000L)
+        assertEquals(sends, bigSends.size, "nothing of the note goes after the restart")
+    }
+
+    @Test
+    fun aRestartBeforeThe72HoursKeepsSendingAndWaiting() = runTest {
+        val (a, b, id) = partlyDelivered(seed = 135, kept = 3)
+        a.kill()
+        b.kill()
+        a.shiftWall(period - 60 * 60_000L)
+        b.shiftWall(period - 60 * 60_000L)
+
+        a.start()
+        b.start()
+        advanceTimeBy(VoiceParts.EXPIRY_CHECK_MS + 1_000)
+
+        assertEquals("SENT", a.sentStatus()[""])
+        assertEquals(9, a.runtime.diagnostics().openDeliveries)
+        assertEquals("RECEIVING", b.mediaState(id))
+        assertEquals(3, b.mediaParts(id))
+    }
+
+    @Test
+    fun aNoteTheSenderDeletedOnlyOnItsPhoneStopsThereAndBreaksAtTheReceiverAfter72Hours() = runTest {
+        val bigSends = mutableListOf<Int>()
+        val (a, b, id) = partlyDelivered(seed = 136, kept = 3, bigSends = bigSends)
+
+        a.delete(id, forEveryone = false)
+        val sends = bigSends.size
+        advanceTimeBy(30 * 60_000L)
+
+        assertEquals(0, a.runtime.diagnostics().openDeliveries)
+        assertEquals(sends, bigSends.size, "no part goes after the delete")
+        assertEquals("RECEIVING", b.mediaState(id), "the receiver cannot know yet")
+        b.shiftWall(period)
+        a.shiftWall(period) // the mesh drops packets from a clock this far off: both move
+        advanceTimeBy(VoiceParts.EXPIRY_CHECK_MS + 1_000)
+        assertEquals("BROKEN", b.mediaState(id))
+        assertEquals(0, b.mediaParts(id))
     }
 }

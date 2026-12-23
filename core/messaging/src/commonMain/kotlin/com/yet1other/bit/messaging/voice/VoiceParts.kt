@@ -9,6 +9,16 @@ import com.yet1other.bit.messaging.inner.InnerPayload
 object VoiceParts {
 
     /**
+     * How long a voice note is sent: its Outbox period (ADR-025, 72 h). Past it the sender closes the note's open
+     * entries and shows it as not delivered. The receiver waits as long for the parts, from its message's arrival;
+     * then the note is broken, and a part that comes later is acked and not stored.
+     */
+    const val PERIOD_MS = 72 * 60 * 60_000L
+
+    /** How often the runtime closes the notes past their period; it does at each start too. */
+    const val EXPIRY_CHECK_MS = 5 * 60_000L
+
+    /**
      * The parts of [content] in order, or null when it is empty, is not whole frames, or needs more than
      * [InnerPayload.MAX_PARTS] parts.
      */

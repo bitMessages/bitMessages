@@ -17,6 +17,7 @@ import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.delivery.DeliveryLimits
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.protocol.InboundPayload
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionLayer
@@ -74,6 +75,8 @@ data class InboxCounters(
     /** Voice notes made whole by their last part, and those whose parts did not match their size and SHA-256 (dropped). */
     val mediaCompleted: Long = 0,
     val mediaBroken: Long = 0,
+    /** Parts that came after their note's 72 h wait: acked, not stored (the note is broken then). */
+    val partsLate: Long = 0,
 )
 
 /**
@@ -425,6 +428,7 @@ class Inbox(
      * so the sender's Outbox sends it again.
      */
     private suspend fun part(payload: InboundPayload, part: InnerPayload.MediaPart) {
+        val now = wall.nowEpochMs()
         val result = messages.applyPeerPart(
             PeerPart(
                 partId = part.partId.toBytes(),
@@ -432,9 +436,10 @@ class Inbox(
                 sender = payload.from.toBytes(),
                 index = part.index,
                 data = part.data,
-                receivedAtMs = wall.nowEpochMs(),
+                receivedAtMs = now,
             ),
             Sha256::hash,
+            staleUpToMs = now - VoiceParts.PERIOD_MS,
         )
         mutableCounters.update {
             when (result) {
@@ -442,6 +447,7 @@ class Inbox(
                 PartResult.Complete -> it.copy(partsStored = it.partsStored + 1, mediaCompleted = it.mediaCompleted + 1)
                 PartResult.Broken -> it.copy(partsStored = it.partsStored + 1, mediaBroken = it.mediaBroken + 1)
                 PartResult.Ignored -> it.copy(partsIgnored = it.partsIgnored + 1)
+                PartResult.Late -> it.copy(partsLate = it.partsLate + 1)
                 PartResult.NoMessage -> it.copy(partsBeforeTheirMessage = it.partsBeforeTheirMessage + 1)
             }
         }

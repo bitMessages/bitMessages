@@ -1,5 +1,6 @@
--- The sender-side Outbox (architecture §6.1, ADR-009), basic M1 form: no expiry, no Failed (M4).
--- state: PENDING (waits for a send), IN_FLIGHT (written to a link, waits for the ack), DONE (acked).
+-- The sender-side Outbox (architecture §6.1, ADR-009), basic M1 form: no Failed for texts yet (M4).
+-- state: PENDING (waits for a send), IN_FLIGHT (written to a link, waits for the ack), DONE (acked), EXPIRED (a voice
+-- note's entry still open at expires_at: closed unacked, the note is FAILED; texts and events do not expire yet).
 CREATE TABLE outbox (
     outbox_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     -- A PRIVATE_TEXT entry: the message's id. An event entry (REACTION; ADR draft 2026-12-11): the event's id, which
@@ -38,8 +39,9 @@ SELECT o.message_id, o.recipient, o.state, o.attempts, m.status
 FROM outbox o LEFT JOIN private_message m ON m.message_id = o.message_id
 WHERE o.state IN ('PENDING', 'IN_FLIGHT') ORDER BY o.outbox_id;
 
+-- Not on a closed entry: a write that was under way when the entry expired does not open it again.
 markInFlight:
-UPDATE outbox SET state = 'IN_FLIGHT', attempts = attempts + 1, last_packet_id = ? WHERE message_id = ? AND state <> 'DONE';
+UPDATE outbox SET state = 'IN_FLIGHT', attempts = attempts + 1, last_packet_id = ? WHERE message_id = ? AND state IN ('PENDING', 'IN_FLIGHT');
 
 markPending:
 UPDATE outbox SET state = 'PENDING' WHERE message_id = ? AND state = 'IN_FLIGHT';
@@ -47,6 +49,9 @@ UPDATE outbox SET state = 'PENDING' WHERE message_id = ? AND state = 'IN_FLIGHT'
 markDone:
 -- An event's payload is not needed once acked (a voice note's parts are 8 KiB each).
 UPDATE outbox SET state = 'DONE', payload = NULL WHERE message_id = ? AND state <> 'DONE';
+
+markExpired:
+UPDATE outbox SET state = 'EXPIRED', payload = NULL WHERE message_id = ? AND state IN ('PENDING', 'IN_FLIGHT');
 
 stateOf:
 SELECT state FROM outbox WHERE message_id = ?;

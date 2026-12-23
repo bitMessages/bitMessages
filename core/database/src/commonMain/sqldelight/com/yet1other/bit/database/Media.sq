@@ -1,6 +1,7 @@
 -- Content that comes in parts (draft ADR-040 amendment 1): a voice note now, a picture later. One row per private
 -- message that has it; the message's body is empty. Schema 10 (provisional number, see 9.sqm).
--- state: RECEIVING (parts missing), COMPLETE (every part in, sizes and SHA-256 match), BROKEN (they did not: parts gone).
+-- state: RECEIVING (parts missing), COMPLETE (every part in, sizes and SHA-256 match), BROKEN (they did not, or parts
+-- were still missing 72 h after the message came: parts gone, final).
 -- codec, duration_ms and waveform are set for audio only, all three or none.
 CREATE TABLE media_message (
     message_id BLOB NOT NULL PRIMARY KEY REFERENCES private_message(message_id) ON DELETE CASCADE,
@@ -20,7 +21,8 @@ CREATE TABLE media_message (
 );
 
 -- One part of the content, cut on a frame border; joined in part_index order they are the content. part_id is the
--- part's Outbox event: on the sender, so a delete closes it; on the receiver, the id it came with.
+-- part's Outbox event: on the sender, so a delete closes it; on the receiver, the id it came with, which is the
+-- peer's and never names an entry of this phone's Outbox.
 CREATE TABLE media_part (
     message_id BLOB NOT NULL REFERENCES media_message(message_id) ON DELETE CASCADE,
     part_index INTEGER NOT NULL,
@@ -38,10 +40,10 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 insertPart:
 INSERT OR IGNORE INTO media_part(message_id, part_index, part_id, data) VALUES (?, ?, ?, ?);
 
--- The media of a message and who sent it (null: this phone), with the peer of its chat.
+-- The media of a message, who sent it (null: this phone) and when it came, with the peer of its chat.
 mediaOf:
 SELECT mm.message_id, mm.mime, mm.size, mm.parts, mm.sha256, mm.codec, mm.duration_ms, mm.waveform, mm.state,
-       m.sender, c.peer_id
+       m.sender, c.peer_id, m.received_at
 FROM media_message mm JOIN private_message m ON m.message_id = mm.message_id JOIN chat c ON c.chat_id = m.chat_id
 WHERE mm.message_id = ?;
 
@@ -52,9 +54,40 @@ SELECT count(*) FROM media_part WHERE message_id = ?;
 partsOf:
 SELECT part_index, data FROM media_part WHERE message_id = ? ORDER BY part_index;
 
--- This phone's part events of a message, to close their Outbox entries when the message is deleted.
+-- This phone's part events of its own message, to close their Outbox entries when the message is deleted. None for
+-- a peer's message: its part ids are the peer's and may equal an id of this phone's Outbox.
 partEventsOf:
-SELECT part_id FROM media_part WHERE message_id = ?;
+SELECT mp.part_id FROM media_part mp JOIN private_message m ON m.message_id = mp.message_id
+WHERE mp.message_id = ? AND m.sender IS NULL;
+
+-- The own message whose part is the Outbox event [part_id]; none for any other id (a peer's part ids are theirs).
+ownMessageOfPart:
+SELECT mp.message_id FROM media_part mp JOIN private_message m ON m.message_id = mp.message_id
+WHERE mp.part_id = ? AND m.sender IS NULL;
+
+-- Outbox entries of an own message and of its parts that are not acked yet: it is Delivered once there are none.
+unackedEntriesOf:
+SELECT count(*) FROM outbox
+WHERE state <> 'DONE' AND (message_id = :id OR message_id IN (SELECT part_id FROM media_part WHERE message_id = :id));
+
+-- Own voice notes with an entry (the message or a part) still open at its expiry.
+expiredOwnMedia:
+SELECT mm.message_id FROM media_message mm JOIN private_message m ON m.message_id = mm.message_id
+WHERE m.sender IS NULL AND EXISTS (
+    SELECT 1 FROM outbox o
+    WHERE o.state IN ('PENDING', 'IN_FLIGHT') AND o.expires_at <= :now
+      AND (o.message_id = mm.message_id OR o.message_id IN (SELECT part_id FROM media_part WHERE message_id = mm.message_id))
+);
+
+-- The open Outbox entries of an own message and of its parts.
+openEntriesOf:
+SELECT message_id FROM outbox
+WHERE state IN ('PENDING', 'IN_FLIGHT') AND (message_id = :id OR message_id IN (SELECT part_id FROM media_part WHERE message_id = :id));
+
+-- Peers' notes still missing parts that came at or before :upTo: their wait is over.
+staleReceiving:
+SELECT mm.message_id FROM media_message mm JOIN private_message m ON m.message_id = mm.message_id
+WHERE mm.state = 'RECEIVING' AND m.sender IS NOT NULL AND m.received_at <= :upTo;
 
 setState:
 UPDATE media_message SET state = ? WHERE message_id = ?;
