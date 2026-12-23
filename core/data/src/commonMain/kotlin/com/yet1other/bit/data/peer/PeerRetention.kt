@@ -37,20 +37,26 @@ internal class PeerRetention(
      * Only a clock that jumps ahead again and again, and never back, could end it early.
      */
     private suspend fun waits(nowMs: Long): Boolean {
-        val stored = settings.value(WAIT_KEY).first()?.split('@') ?: return false
-        val left = stored[0].toIntOrNull() ?: 0
-        if (left <= 0) return false
+        val stored = settings.value(WAIT_KEY).first() ?: return false
+        val (left, last) = waitOf(stored)
+        if (left == 0) return false
         val today = nowMs / DAY_MS
-        val last = stored.getOrNull(1)?.toLongOrNull()
         if (last != null && today in last - STEADY_MS / DAY_MS..last) return true
         val now = if (last == null) left else if (today > last) left - 1 else WAIT_DAYS
         settings.put(WAIT_KEY, "$now@$today")
         return now > 0
     }
 
+    /** The days left and the last day counted. What cannot be read is a wait from the start, never one that is over. */
+    private fun waitOf(stored: String): Pair<Int, Long?> {
+        val left = stored.substringBefore('@').toIntOrNull()?.takeIf { it in 0..WAIT_DAYS }
+        val last = stored.substringAfter('@', "").toLongOrNull()
+        return if (left == null || last == null) WAIT_DAYS to null else left to last
+    }
+
     /**
      * Whether the clock moved by at most [STEADY_MS], forward or back, since the last sweep. After a jump, and at the first sweep of
-     * all, `last_seen` cannot be compared with the clock, so nobody goes. The sweep after that takes the clock as it is.
+     * all or when the stored time cannot be read, `last_seen` cannot be compared with the clock, so nobody goes. The sweep after that takes the clock as it is.
      */
     private suspend fun steady(nowMs: Long): Boolean {
         val last = settings.value(LAST_KEY).first()?.toLongOrNull()

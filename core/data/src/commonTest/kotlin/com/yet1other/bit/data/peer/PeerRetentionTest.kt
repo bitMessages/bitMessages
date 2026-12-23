@@ -188,6 +188,22 @@ class PeerRetentionTest {
         }
     }
 
+    @Test
+    fun aWaitOrATimeThatCannotBeReadIsNeverOver() = runTest {
+        for (stored in listOf("", "x", "x@400", "-1@3", "0", "0@", "0@x", "32@400", "5@x", "0@400@1")) {
+            val daos = daos()
+            daos.chats.ensurePrivateChat(1L.toBytes(), nowMs = 0)
+            daos.settings.put(PeerRetention.WAIT_KEY, stored)
+            daos.sweptBefore(400 * day)
+            assertEquals(0, PeerRetention(daos.peers, messaging, daos.settings).sweep(400 * day), stored)
+            assertEquals("31@400", daos.settings.value(PeerRetention.WAIT_KEY).first(), stored)
+        }
+        val daos = daos()
+        daos.chats.ensurePrivateChat(1L.toBytes(), nowMs = 0)
+        daos.settings.put(PeerRetention.LAST_KEY, "x")
+        assertEquals(0, PeerRetention(daos.peers, messaging, daos.settings).sweep(400 * day))
+    }
+
     /** A restart in between goes on from what is stored. */
     @Test
     fun theWaitOutlivesARestartAndIsOverForGood() = runTest {
