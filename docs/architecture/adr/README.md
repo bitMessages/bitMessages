@@ -60,3 +60,4 @@ developer's other agents (Claude Duet) propose ADRs from 050 up, so two branches
 | [056](056-permissions-through-grant.md) | Runtime permissions (Bluetooth, microphone) through Grant, one implementation in common code | Proposed 2026-12-22, host-tested, compiled for Android and iOS, not device-verified |
 | [057](057-link-to-a-chat.md) | A link opens a chat (`bitmessage://chat/<id>`): the root is kept and told; only the app itself makes such links | Proposed 2026-12-22, host-tested, not device-verified |
 | [058](058-message-notifications.md) | Message notifications: one common notifier over the chat list, two thin platform presenters, no library; text off the lock screen by default | Proposed 2026-12-22, host-tested, not device-verified |
+| [059](059-ios-background.md) | The iPhone in the background: both CoreBluetooth modes, restoration identifiers, links that stay; no scheduler, no location | Draft 2026-12-22, plan only; radio steps wait for PR 38 |

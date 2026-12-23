@@ -64,9 +64,9 @@ flowchart TB
 | Background modes | `bluetooth-central`, `bluetooth-peripheral` | Core Bluetooth background processing guide: <https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/CoreBluetoothBackgroundProcessingForIOSApps/PerformingTasksWhileYourAppIsInTheBackground.html> |
 | Background advertising | service UUID goes to the overflow area; only devices scanning for that UUID find it | same guide |
 | Background scanning | always with the service UUID filter; duplicates are coalesced | same guide |
-| State restoration | restore identifiers on central and peripheral managers. Scan restoration works with Blue Falcon #339 (open, not on `master`); connections are not restored: rebuild links from scratch | Blue Falcon PR #339 (open); `master` f3d4d64 `AppleEngine.kt:135` reports `restoration = false` |
+| State restoration | restoration identifiers on the central and the peripheral manager, made at launch ([ADR-059](adr/059-ios-background.md), draft; the app sets none yet). Blue Falcon restores the scan since 3.8.0 (#339); connections are not restored: rebuild links from scratch | ADR-003, ADR-059 |
 | Launch options | do not read `launchOptions[.bluetoothCentrals]` (nil on iOS 27) | task input, not verified |
-| Force-quit | iOS does not relaunch after the user force-quits; the banner "Delivery is slower when the app is not open." covers it | Core Bluetooth guide, design C3/C9 |
+| Force-quit | iOS does not relaunch after the user force-quits; the banner "Delivery is slower when the app is not open." covers it | TN3115 (ADR-059), design C3/C9 |
 | Before first unlock | runtime `Locked` (§3.8): Keychain `AfterFirstUnlock` items and class C files are unavailable | KSafe `SECURITY_MODEL.md` (default accessibility after first unlock); <https://developer.apple.com/documentation/foundation/nsfileprotectioncompleteuntilfirstuserauthentication> |
 | Quick action | static `UIApplicationShortcutItems` "Emergency wipe" → C11 | design Wipe-entry board |
 | Link to a chat | `openLink` from inside the app (ADR-057); a release build ignores chat links in `openUrl` | ADR-057 |
