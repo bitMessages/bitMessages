@@ -59,3 +59,4 @@ developer's other agents (Claude Duet) propose ADRs from 050 up, so two branches
 | [055](055-peer-and-avatar.md) | One peer entity, the name "nick #CODE", a generated avatar from a 3-byte seed in the announce | Decided 2026-12-22, parts A (types, storage) and B (announce) implemented |
 | [056](056-permissions-through-grant.md) | Runtime permissions (Bluetooth, microphone) through Grant, one implementation in common code | Proposed 2026-12-22, host-tested, compiled for Android and iOS, not device-verified |
 | [057](057-link-to-a-chat.md) | A link opens a chat (`bitmessage://chat/<id>`): the root is kept and told; only the app itself makes such links | Proposed 2026-12-22, host-tested, not device-verified |
+| [059](059-ios-background.md) | The iPhone in the background: both CoreBluetooth modes, restoration identifiers, links that stay; no scheduler, no location | Draft 2026-12-22, plan only; radio steps wait for PR 38 |
