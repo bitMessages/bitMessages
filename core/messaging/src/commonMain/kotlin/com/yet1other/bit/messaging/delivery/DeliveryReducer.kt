@@ -80,7 +80,10 @@ data class DeliveryState(
      * link's [DeliveryEvent.LinkDropped] (review 3.6 finding 3): such a link is no part of the attempt.
      */
     val goneLinks: Set<LinkId> = emptySet(),
-)
+) {
+    /** An entry whose ack can still come now: its peer has a path and takes it ([Delivery.parked]). */
+    val delivering: Boolean get() = entries.values.any { !it.parked && it.to in reachable }
+}
 
 /**
  * ADR-031 item 3, data for the owed-traffic check C (M3). Counting only; nothing closes a link. Per link:
