@@ -20,7 +20,8 @@ CREATE TABLE media_message (
 );
 
 -- One part of the content, cut on a frame border; joined in part_index order they are the content. part_id is the
--- part's Outbox event: on the sender, so a delete closes it; on the receiver, the id it came with.
+-- part's Outbox event: on the sender, so a delete closes it; on the receiver, the id it came with, which is the
+-- peer's and never names an entry of this phone's Outbox.
 CREATE TABLE media_part (
     message_id BLOB NOT NULL REFERENCES media_message(message_id) ON DELETE CASCADE,
     part_index INTEGER NOT NULL,
@@ -52,9 +53,11 @@ SELECT count(*) FROM media_part WHERE message_id = ?;
 partsOf:
 SELECT part_index, data FROM media_part WHERE message_id = ? ORDER BY part_index;
 
--- This phone's part events of a message, to close their Outbox entries when the message is deleted.
+-- This phone's part events of its own message, to close their Outbox entries when the message is deleted. None for
+-- a peer's message: its part ids are the peer's and may equal an id of this phone's Outbox.
 partEventsOf:
-SELECT part_id FROM media_part WHERE message_id = ?;
+SELECT mp.part_id FROM media_part mp JOIN private_message m ON m.message_id = mp.message_id
+WHERE mp.message_id = ? AND m.sender IS NULL;
 
 -- The own message whose part is the Outbox event [part_id]; none for any other id (a peer's part ids are theirs).
 ownMessageOfPart:

@@ -165,6 +165,35 @@ class MediaDaoTest {
     }
 
     @Test
+    fun deletingAPeersNoteLeavesAnOwnEntryWithTheSameIdAsOneOfItsPartsOpen() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.incomingVoice(chat)
+        // An own text whose id the peer used for a part (by chance, or because it saw the id).
+        messages.insertOutgoing(NewOutgoing(id(0x40), chat, peer, "hi", 20, 999, MessageStatus.QUEUED))
+        messages.applyPeerPart(part(0), ::sha256)
+
+        val result = messages.deleteOnThisPhone(listOf(id(1)), nowMs = 100)
+
+        assertEquals(emptyList(), (result as DeleteResult.Committed).cancelled)
+        assertEquals(listOf(id(0x40)).asLists(), messages.openOutbox().map { it.message_id }.asLists())
+        assertEquals(listOf("hi"), messages.messages(chat).first().map { it.body })
+    }
+
+    @Test
+    fun anOwnTextWithTheIdOfAPeersPartIsDeliveredByItsOwnAck() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.incomingVoice(chat)
+        messages.applyPeerPart(part(0), ::sha256)
+        messages.insertOutgoing(NewOutgoing(id(0x40), chat, peer, "hi", 20, 999, MessageStatus.SENDING))
+
+        messages.markDelivered(id(0x40), atMs = 30)
+
+        assertEquals(MessageStatus.DELIVERED, messages.messages(chat).first().single { it.body == "hi" }.status)
+    }
+
+    @Test
     fun partsInAnyOrderMakeTheNoteWholeOnceAndEachIsOwedAnAck() = runTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
