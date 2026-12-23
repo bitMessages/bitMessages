@@ -9,18 +9,26 @@ import com.arkivanov.decompose.router.slot.SlotNavigation
 import com.arkivanov.decompose.router.slot.activate
 import com.arkivanov.decompose.router.slot.childSlot
 import com.arkivanov.decompose.router.slot.dismiss
+import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.essenty.backhandler.BackCallback
+import com.arkivanov.essenty.lifecycle.Lifecycle
 import com.arkivanov.essenty.lifecycle.doOnDestroy
+import com.arkivanov.essenty.lifecycle.doOnPause
+import com.arkivanov.essenty.lifecycle.doOnStop
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
+import com.yet1other.bit.domain.wipe.WipeService
+import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.FabAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Output
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Page
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Sheet
+import com.yet1other.bit.feature.tab.chats.ChatsComponent.WipeCountdown
 import com.yet1other.bit.feature.tab.chats.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.mapper.toNetworkSheetModel
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
@@ -28,6 +36,9 @@ import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
 import com.yet1other.bit.feature.tab.chats.store.ChatsStore
 import com.yet1other.bit.feature.tab.chats.store.ChatsStoreFactory
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onStart
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
 import kotlin.time.Clock
@@ -42,6 +53,8 @@ internal class DefaultChatsComponent(
     storeFactory: ChatsStoreFactory,
     private val networkSheet: NetworkSheetComponent.Factory,
     private val archive: ArchiveComponent.Factory,
+    private val wipe: WipeService,
+    private val saved: SavedMessagesRepository,
     private val onOutput: (Output) -> Unit,
 ) : ChatsComponent, ComponentContext by componentContext {
 
@@ -56,17 +69,54 @@ internal class DefaultChatsComponent(
     /** Back ends selection mode before it leaves the tab. */
     private val selectionBack = BackCallback(isEnabled = false) { store.accept(ChatsStore.Intent.ClearSelection) }
 
+    private val mutableWipeCountdown = MutableValue<WipeCountdown>(WipeCountdown.Hidden)
+    override val wipeCountdown: Value<WipeCountdown> = mutableWipeCountdown
+
+    /** Back stops the countdown before anything else it could do: the first thing a frightened user reaches for. */
+    private val wipeBack = BackCallback(isEnabled = false, priority = BackCallback.PRIORITY_MAX) { stopWipe() }
+
     init {
         backHandler.register(selectionBack)
+        backHandler.register(wipeBack)
         val watch = store.asValue().subscribe { selectionBack.isEnabled = it.selection.isNotEmpty() }
         lifecycle.doOnDestroy(watch::cancel)
-        coroutineScope().launch {
+        val scope = coroutineScope()
+        scope.launch {
             store.labels.collect { label ->
                 when (label) {
                     is ChatsStore.Label.OpenChat -> onOutput(Output.OpenChat(label.id))
                 }
             }
         }
+        // As in the wipe itself, a choice that cannot be read counts as erase (ADR-052, rule 1).
+        val eraseSaved = saved.eraseOnWipe.catch { emit(true) }.onStart { emit(true) }
+        scope.launch { combine(wipe.state, eraseSaved, ::Pair).collect { (state, erase) -> onWipeState(state, !erase) } }
+        // In the call itself, not in a collector: a collector may run only after the app is back (ADR-039). This is
+        // the list leaving the screen for any reason: a dark screen, another app, another tab, a chat over the list.
+        lifecycle.doOnStop { stopWipe(leftScreen = true) }
+        // Still on screen but maybe covered: Control Center and system dialogs on iOS, a permission dialog on Android.
+        // The shade on Android is no pause: see [onWindowFocusLost].
+        lifecycle.doOnPause { stopWipe(leftScreen = true) }
+        lifecycle.doOnDestroy { wipe.countdownCancelled() }
+    }
+
+    private fun onWipeState(state: WipeState, keepsSaved: Boolean) {
+        if (state is WipeState.CountingDown) {
+            showWipe(WipeCountdown.Running(state.secondsLeft, WipeService.COUNTDOWN_SECONDS, keepsSaved))
+        } else if (mutableWipeCountdown.value is WipeCountdown.Running) {
+            showWipe(WipeCountdown.Hidden)
+        }
+    }
+
+    private fun showWipe(countdown: WipeCountdown) {
+        wipeBack.isEnabled = countdown is WipeCountdown.Running
+        mutableWipeCountdown.value = countdown
+    }
+
+    private fun stopWipe(leftScreen: Boolean = false) {
+        if (wipe.state.value !is WipeState.CountingDown) return
+        wipe.countdownCancelled()
+        showWipe(WipeCountdown.Stopped(leftScreen))
     }
 
     override val sheetSlot: Value<ChildSlot<*, Sheet>> = childSlot(
@@ -130,13 +180,19 @@ internal class DefaultChatsComponent(
 
     private fun selecting(): Boolean = store.state.selection.isNotEmpty()
 
-    override fun onNetworkClicked() = sheetNavigation.activate(SheetConfig.Network)
+    override fun onNetworkClicked() {
+        stopWipe(leftScreen = true) // The sheet covers the countdown, and one that nobody sees must not run.
+        sheetNavigation.activate(SheetConfig.Network)
+    }
 
     override fun onBluetoothActionClicked() = store.accept(ChatsStore.Intent.FixBluetooth)
 
     override fun onLiveAreaClicked() = store.accept(ChatsStore.Intent.OpenLiveArea)
 
-    override fun onArchivedClicked() = pageNavigation.activate(PageConfig.Archive)
+    override fun onArchivedClicked() {
+        stopWipe(leftScreen = true) // As under the network sheet.
+        pageNavigation.activate(PageConfig.Archive)
+    }
 
     override fun onFabActionClicked(action: FabAction) = Unit
 
@@ -145,6 +201,23 @@ internal class DefaultChatsComponent(
     override fun onSnackbarDismissed() = Unit
 
     override fun onSheetDismissed() = sheetNavigation.dismiss()
+
+    /**
+     * The title is not there while rows are selected. A press that arrives after the app lost the front starts
+     * nothing: its onPause has already gone by and would not stop it.
+     */
+    override fun onTitleLongPressed() {
+        if (selecting() || lifecycle.state < Lifecycle.State.RESUMED) return
+        wipe.countdownStarted()
+    }
+
+    override fun onWipeCancelled() = stopWipe()
+
+    override fun onWindowFocusLost() = stopWipe(leftScreen = true)
+
+    override fun onWipeNoticeDismissed() {
+        if (mutableWipeCountdown.value is WipeCountdown.Stopped) showWipe(WipeCountdown.Hidden)
+    }
 
     @Serializable
     private sealed interface SheetConfig {
@@ -164,7 +237,9 @@ internal class ChatsComponentFactory(
     private val storeFactory: ChatsStoreFactory,
     private val networkSheet: NetworkSheetComponent.Factory,
     private val archive: ArchiveComponent.Factory,
+    private val wipe: WipeService,
+    private val saved: SavedMessagesRepository,
 ) : ChatsComponent.Factory {
     override fun invoke(componentContext: ComponentContext, onOutput: (Output) -> Unit): ChatsComponent =
-        DefaultChatsComponent(componentContext, storeFactory, networkSheet, archive, onOutput)
+        DefaultChatsComponent(componentContext, storeFactory, networkSheet, archive, wipe, saved, onOutput)
 }

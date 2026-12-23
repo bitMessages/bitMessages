@@ -325,6 +325,15 @@ class MessageNotifierTest {
         assertEquals(1, presenter.log.size)
     }
 
+    /** Nothing is erased while the countdown from the title runs, and it can still be cancelled. */
+    @Test
+    fun aMessageDuringTheCountdownAlerts() = runTest {
+        start(chat())
+        wipe.value = WipeState.CountingDown(secondsLeft = 3)
+        chats(chat(unread = 1))
+        assertEquals(1, presenter.log.size)
+    }
+
     @Test
     fun theNewGraphAfterAWipeNotifies() = runTest {
         wipe.value = WipeState.Done

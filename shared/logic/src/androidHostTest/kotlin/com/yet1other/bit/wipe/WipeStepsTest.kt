@@ -569,6 +569,8 @@ internal interface WipeTestGraph : AppGraph, HostAudio {
         override val state = MutableStateFlow<WipeState>(WipeState.Idle)
         override fun holdStarted() = Unit
         override fun holdReleased() = Unit
+        override fun countdownStarted() = Unit
+        override fun countdownCancelled() = Unit
     }
 
     @DependencyGraph.Factory

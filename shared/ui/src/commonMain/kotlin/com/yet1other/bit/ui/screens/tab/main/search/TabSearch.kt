@@ -108,7 +108,7 @@ internal fun SearchComponent.rememberBackProgress(): State<Float> {
  */
 internal val LocalSearchInTopRow = staticCompositionLocalOf { false }
 
-/** "Search chats" or "Search people": the bar button's name and the field's hint. */
+/** "Search chats" or "Search people": what the closed field says and the open one hints. */
 @Composable
 internal fun searchPlaceholder(origin: SearchComponent.Origin): String = stringResource(
     when (origin) {
