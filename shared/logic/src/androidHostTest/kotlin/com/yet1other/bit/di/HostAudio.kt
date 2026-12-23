@@ -1,29 +1,23 @@
 package com.yet1other.bit.di
 
+import com.yet1other.bit.audio.DraftFolder
 import com.yet1other.bit.domain.audio.AudioJoiner
 import com.yet1other.bit.domain.audio.AudioPlayer
 import com.yet1other.bit.domain.audio.AudioRecorder
 import com.yet1other.bit.domain.audio.MicrophoneAccess
 import com.yet1other.bit.domain.audio.MicrophonePermission
-import com.yet1other.bit.domain.audio.VoiceDrafts
-import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.BindingContainer
-import dev.zacsweers.metro.ContributesTo
+import com.yet1other.bit.domain.audio.SpeechCodec
 import dev.zacsweers.metro.Provides
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
- * The voice-note parts of an Apple build without the debug tools (Xcode Release, CI): core:audio is not linked, so
- * the release binary holds no AVAudioRecorder and no microphone request while the microphone is off and
- * Info.plist has no microphone text (ADR-017, ADR-040). The recorder never starts and the microphone reads as
- * denied, so the chat shows the recorder as unavailable.
+ * The audio parts of a graph built on the JVM, in place of the Android ones, which need a Context. A test graph
+ * excludes AndroidAudioBindings and extends this: nothing records or plays, and the microphone reads as denied.
  */
-@ContributesTo(AppScope::class)
-@BindingContainer
-object NoVoiceNotesBindings {
+internal interface HostAudio {
     @Provides
-    fun provideAudioRecorder(): AudioRecorder = object : AudioRecorder {
+    fun hostAudioRecorder(): AudioRecorder = object : AudioRecorder {
         override fun start(path: String) = false
         override fun level() = 0f
         override fun stop() = false
@@ -31,7 +25,7 @@ object NoVoiceNotesBindings {
     }
 
     @Provides
-    fun provideAudioPlayer(): AudioPlayer = object : AudioPlayer {
+    fun hostAudioPlayer(): AudioPlayer = object : AudioPlayer {
         override fun play(path: String, fromMs: Long) = false
         override fun pause() = Unit
         override fun stop() = Unit
@@ -41,18 +35,24 @@ object NoVoiceNotesBindings {
     }
 
     @Provides
-    fun provideAudioJoiner(): AudioJoiner = AudioJoiner { _, _ -> false }
+    fun hostAudioJoiner(): AudioJoiner = AudioJoiner { _, _ -> false }
 
     @Provides
-    fun provideMicrophoneAccess(): MicrophoneAccess = object : MicrophoneAccess {
+    fun hostMicrophone(): MicrophoneAccess = object : MicrophoneAccess {
         override suspend fun current() = MicrophonePermission.Denied
         override suspend fun request() = MicrophonePermission.Denied
     }
 
     @Provides
-    fun provideVoiceDrafts(): VoiceDrafts = object : VoiceDrafts {
-        override fun newPath() = ""
+    fun hostSpeechCodec(): SpeechCodec = object : SpeechCodec {
+        override suspend fun encode(pcm: ShortArray): List<ByteArray>? = null
+        override suspend fun decode(frames: List<ByteArray>): ShortArray? = null
+    }
+
+    @Provides
+    fun hostDraftFolder(): DraftFolder = object : DraftFolder {
+        override fun path(name: String) = "/nowhere/$name"
         override fun delete(path: String) = Unit
-        override fun clean() = Unit
+        override fun deleteAll() = Unit
     }
 }

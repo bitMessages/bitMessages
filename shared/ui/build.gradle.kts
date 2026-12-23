@@ -63,8 +63,7 @@ composeCompiler {
     stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
 }
 
-// The iOS release framework never contains the debug tools (raw mode before M2, ADR-027) nor the voice-note recorder
-// and microphone request, which App Store review refuses without microphone text in Info.plist (ADR-017, ADR-040).
+// The iOS release framework never contains the debug tools (raw mode before M2, ADR-027).
 // Links the release framework without the debug-tools property (as Xcode Release does) and scans the binary.
 abstract class VerifyFrameworkHasNoDebugTools : DefaultTask() {
     @get:InputDirectory abstract val frameworkDir: DirectoryProperty
@@ -83,14 +82,12 @@ abstract class VerifyFrameworkHasNoDebugTools : DefaultTask() {
 
 tasks.register<VerifyFrameworkHasNoDebugTools>("verifyReleaseFrameworkHasNoDebugTools") {
     group = "verification"
-    description = "Links the iosArm64 release framework and fails if it contains the debug tools or the recorder."
+    description = "Links the iosArm64 release framework and fails if it contains the debug tools."
     dependsOn("linkReleaseFrameworkIosArm64")
     frameworkDir.set(layout.buildDirectory.dir("bin/iosArm64/releaseFramework/SharedUI.framework"))
     forbidden.set(
         listOf(
             providers.gradleProperty("app.basePackage").get() + ".debugtools",
-            "AVAudioRecorder",
-            "requestRecordPermission",
         ),
     )
 }

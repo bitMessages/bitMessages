@@ -15,6 +15,7 @@ import java.security.MessageDigest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -159,6 +160,117 @@ class MediaDaoTest {
         assertEquals(MessageStatus.SENT, messages.statusIn(chat), "the peer opened its message, one part is still open")
         assertEquals(listOf(id(0x41)).asLists(), messages.expireOwnMedia(nowMs = 1_000).asLists(), "its 72 h still fail it")
         assertEquals(MessageStatus.FAILED, messages.statusIn(chat))
+    }
+
+    @Test
+    fun aNoteReadWhileItsPartsWereOpenIsReadOnceTheLastPartIsAcked() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat, expiresAtMs = 1_000)
+        messages.markSent(id(1))
+        messages.markDelivered(id(1), atMs = 20)
+        messages.markDelivered(id(0x40), atMs = 21)
+
+        messages.applyPeerRead(peer, id(1), atMs = 22)
+        assertEquals(MessageStatus.SENT, messages.statusIn(chat), "one part is still open")
+        assertEquals(22, messages.details(chat, id(1))?.read_at, "the read mark's time is kept")
+
+        messages.markDelivered(id(0x41), atMs = 30)
+        assertEquals(MessageStatus.READ, messages.statusIn(chat), "the peer already read it: Read, not Delivered")
+        val details = assertNotNull(messages.details(chat, id(1)))
+        assertEquals(22, details.read_at)
+        assertEquals(30, details.delivered_at)
+    }
+
+    private suspend fun DefaultMessageDao.statusOf(chat: Long, message: ByteArray) =
+        messages(chat).first().single { it.message_id.contentEquals(message) }.status
+
+    /** A text sent after the voice note of [outgoingVoice]: id(2), acked when [acked]. */
+    private suspend fun DefaultMessageDao.textAfterTheNote(chat: Long, acked: Boolean = true) {
+        insertOutgoing(NewOutgoing(id(2), chat, peer, "after the note", 20, 1_000, MessageStatus.SENDING))
+        markSent(id(2))
+        if (acked) markDelivered(id(2), atMs = 25)
+    }
+
+    @Test
+    fun aNoteBeforeTheReadTextIsReadOnceItsLastPartIsAcked() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat, expiresAtMs = 1_000)
+        messages.markSent(id(1))
+        messages.markDelivered(id(1), atMs = 20)
+        messages.markDelivered(id(0x40), atMs = 21)
+        messages.textAfterTheNote(chat)
+
+        messages.applyPeerRead(peer, id(2), atMs = 30)
+        assertEquals(MessageStatus.READ, messages.statusOf(chat, id(2)))
+        assertEquals(MessageStatus.SENT, messages.statusOf(chat, id(1)), "one part is still open")
+        assertEquals(30, messages.details(chat, id(1))?.read_at, "the mark on the later text covers the note")
+
+        messages.markDelivered(id(0x41), atMs = 40)
+        assertEquals(MessageStatus.READ, messages.statusOf(chat, id(1)), "read before its last part came: Read")
+        assertEquals(40, messages.details(chat, id(1))?.delivered_at)
+    }
+
+    @Test
+    fun aNoteBeforeTheReadTextStillFailsIfItsPartsDoNotArrive() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat, expiresAtMs = 1_000)
+        messages.markSent(id(1))
+        messages.markDelivered(id(1), atMs = 20)
+        messages.textAfterTheNote(chat)
+        messages.applyPeerRead(peer, id(2), atMs = 30)
+
+        messages.expireOwnMedia(nowMs = 1_000)
+        messages.markDelivered(id(0x41), atMs = 1_001)
+        assertEquals(MessageStatus.FAILED, messages.statusOf(chat, id(1)), "its 72 h are final")
+    }
+
+    @Test
+    fun aNoteWhoseOwnMessageIsNotAckedIsNotReadByAMarkOnALaterText() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat, expiresAtMs = 1_000)
+        messages.markSent(id(1))
+        messages.markDelivered(id(0x40), atMs = 21)
+        messages.textAfterTheNote(chat)
+
+        messages.applyPeerRead(peer, id(2), atMs = 30)
+        assertEquals(MessageStatus.SENT, messages.statusOf(chat, id(1)))
+        assertNull(messages.details(chat, id(1))?.read_at, "the peer may not have it yet")
+
+        messages.markDelivered(id(1), atMs = 40)
+        messages.markDelivered(id(0x41), atMs = 41)
+        assertEquals(MessageStatus.DELIVERED, messages.statusOf(chat, id(1)), "acked after the mark: Delivered only")
+    }
+
+    @Test
+    fun aTextNotAckedBeforeTheReadTextIsNotRead() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.insertOutgoing(NewOutgoing(id(1), chat, peer, "not acked", 10, 1_000, MessageStatus.SENDING))
+        messages.markSent(id(1))
+        messages.textAfterTheNote(chat)
+
+        messages.applyPeerRead(peer, id(2), atMs = 30)
+        assertEquals(MessageStatus.SENT, messages.statusOf(chat, id(1)))
+        assertNull(messages.details(chat, id(1))?.read_at, "it may not have arrived")
+
+        messages.markDelivered(id(1), atMs = 40)
+        assertEquals(MessageStatus.DELIVERED, messages.statusOf(chat, id(1)), "acked after the mark: Delivered only")
+    }
+
+    @Test
+    fun aNoteAckedWithNoReadMarkIsOnlyDelivered() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat)
+        messages.markSent(id(1))
+        listOf(id(1), id(0x40), id(0x41)).forEachIndexed { i, entry -> messages.markDelivered(entry, atMs = 20L + i) }
+
+        assertEquals(MessageStatus.DELIVERED, messages.statusIn(chat))
+        assertEquals(null, messages.details(chat, id(1))?.read_at)
     }
 
     @Test
@@ -307,6 +419,58 @@ class MediaDaoTest {
         assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0))
 
         assertEquals(listOf(id(0x40)).asLists(), messages.pendingAcks(peer).asLists())
+    }
+
+    @Test
+    fun whatHasArrivedFromPartZeroCanBePlayedBeforeTheEnd() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.incomingVoice(chat)
+        assertNull(messages.mediaArrived(id(1)), "nothing here yet")
+
+        messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0)
+        assertNull(messages.mediaArrived(id(1)), "part 0 is missing")
+
+        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        assertContentEquals(content, messages.mediaArrived(id(1)))
+        assertNull(messages.mediaArrived(id(2)), "no such note")
+    }
+
+    @Test
+    fun aChatsMessagesCarryTheirNoteAndHowManyPartsAreHere() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.incomingVoice(chat)
+        messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0)
+
+        val row = messages.messages(chat).first().single()
+        assertEquals("audio/opus", row.media_mime)
+        assertEquals(2L, row.media_parts)
+        assertEquals(MediaState.RECEIVING, row.media_state)
+        assertEquals(6000L, row.media_duration_ms)
+        assertContentEquals(byteArrayOf(1, 2, 3), row.media_waveform)
+        assertEquals(1L, row.media_arrived)
+    }
+
+    @Test
+    fun onlyTheRunFromPartZeroHasArrived() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.incomingVoice(chat)
+
+        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        assertContentEquals(chunks[0], messages.mediaArrived(id(1)))
+    }
+
+    @Test
+    fun aBrokenNoteHasNothingToPlay() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.incomingVoice(chat, voice(sha = ByteArray(32)))
+        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0)
+
+        assertNull(messages.mediaArrived(id(1)))
     }
 
     @Test

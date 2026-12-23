@@ -13,15 +13,20 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
 
 /**
  * Notifies about new messages for as long as [this] graph lives (ADR-058): until the process ends or an emergency wipe
  * starts. Main thread, once per graph. [locked]: is the phone locked; false on iOS, where the system hides the text
- * itself. [newMessage] reads the label "New message" in the language of the phone.
+ * itself. [newMessage] reads the label "New message" in the language of the phone, [voiceMessage] the text of a voice
+ * note ("Voice message, 0:12", as the chat list shows it) for its length ("0:12"), [needsUpdate] the text of content
+ * this build cannot open ("Update BitMessage to open this", as the chat list and the chat show it).
  */
 fun AppGraph.notifyAboutMessages(
     presenter: MessageNotificationPresenter,
     locked: Flow<Boolean>,
+    voiceMessage: suspend (length: String) -> String,
+    needsUpdate: suspend () -> String,
     newMessage: suspend () -> String,
 ) {
     MessageNotifier(
@@ -36,6 +41,8 @@ fun AppGraph.notifyAboutMessages(
         wipe = wipeService.state,
         presenter = presenter,
         newMessage = newMessage,
+        voiceMessage = voiceMessage,
+        needsUpdate = needsUpdate,
         scope = MainScope(),
     ).start()
 }
@@ -56,6 +63,8 @@ internal class MessageNotifier(
     private val wipe: StateFlow<WipeState>,
     private val presenter: MessageNotificationPresenter,
     private val newMessage: suspend () -> String,
+    private val voiceMessage: suspend (length: String) -> String,
+    private val needsUpdate: suspend () -> String,
     private val scope: CoroutineScope,
 ) {
     data class Inputs(
@@ -82,13 +91,26 @@ internal class MessageNotifier(
             // The latest wins: when a chat is opened while this reads the label, the message in it is not announced.
             inputs.collectLatest { now ->
                 val label = newMessage()
+                val voices = now.voiceTexts()
                 val shown = presenter.shown()
-                if (wipe.value.mayNotify()) update(now, label, shown)
+                if (wipe.value.mayNotify()) update(now, label, voices, shown)
             }
         }
     }
 
-    private fun update(now: Inputs, label: String, shown: Set<ChatId>) {
+    /**
+     * The text of each chat whose newest message has no text of its own: a voice note, or content this build cannot
+     * open.
+     */
+    private suspend fun Inputs.voiceTexts(): Map<ChatId, String> =
+        chats.filter { it.unread > 0 }
+            .mapNotNull { chat ->
+                val last = chat.lastMessage ?: return@mapNotNull null
+                if (last.needsUpdate) chat.id to needsUpdate() else last.voice?.let { chat.id to voiceMessage(voiceLength(it)) }
+            }
+            .toMap()
+
+    private fun update(now: Inputs, label: String, voices: Map<ChatId, String>, shown: Set<ChatId>) {
         val previous = before
         before = now.chats.associate { it.id to it.unread }
 
@@ -99,7 +121,7 @@ internal class MessageNotifier(
         }
         for (chat in wanted) {
             val isNew = previous != null && chat.unread > (previous[chat.id] ?: 0)
-            val notification = now.notification(chat, label)
+            val notification = now.notification(chat, label, voices[chat.id])
             if (isNew || (chat.id in shown && notification != drawn[chat.id])) {
                 drawn[chat.id] = notification
                 presenter.show(notification.copy(alert = isNew))
@@ -107,13 +129,14 @@ internal class MessageNotifier(
         }
     }
 
-    private fun Inputs.notification(chat: ChatSummary, label: String): MessageNotification {
+    private fun Inputs.notification(chat: ChatSummary, label: String, voice: String?): MessageNotification {
         // After your own answer the last message is yours, and what is still unread is not known here.
         val last = chat.lastMessage?.takeUnless { it.mine }
         return MessageNotification(
             chat = chat.id,
             name = chat.peerCode,
-            text = last?.text?.takeIf { !locked || textOnLockScreen },
+            text = (if (last?.voice != null || last?.needsUpdate == true) voice else last?.text)
+                ?.takeIf { !locked || textOnLockScreen },
             label = label,
             textOnLockScreen = textOnLockScreen,
             unread = chat.unread,
@@ -124,4 +147,10 @@ internal class MessageNotifier(
 
     /** [WipeState.Done] too: right after a wipe on iOS a new graph starts before the state goes back to Idle. */
     private fun WipeState.mayNotify() = this is WipeState.Idle || this is WipeState.Holding || this is WipeState.Done
+}
+
+/** "0:12": a voice note's length as the chat list shows it, whole seconds rounded up so a short note never reads 0:00. */
+internal fun voiceLength(length: Duration): String {
+    val seconds = (length.inWholeMilliseconds + 999) / 1000
+    return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
 }

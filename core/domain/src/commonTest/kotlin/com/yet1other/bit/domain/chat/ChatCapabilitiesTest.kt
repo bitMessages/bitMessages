@@ -20,6 +20,7 @@ class ChatCapabilitiesTest {
             if (canSearch) add("search")
             if (canDeleteMessages) add("delete messages")
             if (canAttach) add("attach")
+            if (sendsVoice) add("voice")
             if (showsTyping) add("typing")
             if (canPin) add("pin")
             if (canMute) add("mute")
@@ -32,7 +33,7 @@ class ChatCapabilitiesTest {
     fun aPrivateChatCanDoEverything() = assertEquals(
         setOf(
             "profile", "reply", "react 8", "delete for everyone", "info", "forward into", "select", "forward",
-            "search", "delete messages", "attach", "typing",
+            "search", "delete messages", "attach", "voice", "typing",
             "pin", "mute", "archive", "delete chat",
         ),
         of(ChatKind.Private("3F2A")),
@@ -66,7 +67,7 @@ class ChatCapabilitiesTest {
         val FLAGS = listOf(
             "hasProfile", "showsAuthors", "canReply", "reactionsPerPerson", "canDeleteForEveryone", "hasDeliveryInfo",
             "maxTextBytes", "acceptsForwards", "canSelect", "canForward", "canSearch", "canDeleteMessages", "canAttach",
-            "showsTyping", "canPin", "canMute", "canArchive", "canDelete",
+            "showsTyping", "canPin", "canMute", "canArchive", "canDelete", "sendsVoice",
         )
     }
 

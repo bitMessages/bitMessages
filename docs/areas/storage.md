@@ -44,6 +44,8 @@ Older notes on schemas 6 to 8 are in `app.md`.
   `setting` makes `PeerRetention` count 31 changes of the day before its first deletion. A new database has no such row.
 - 2026-12-23 (ADR-055 §7.6): `stranger_sweep_last` is the time of the last sweep. The first sweep and one after a jump of the clock (more than 2 days) delete nobody,
   so a test of the sweep needs one before it.
+- 2026-12-23 (ADR-007): On iOS `openNativeDatabase` marks the folder `Application Support/databases` as excluded from backups before it opens the driver,
+  every time. Keep new storage files in that folder, or mark their own folder. A wipe removes files, never this folder.
 
 ## Pitfalls
 - 2026-12-22: Only the newest schema works with today's DAOs. An older migration's test that reads through a DAO first migrates to `schema.version`.

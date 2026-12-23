@@ -1,15 +1,17 @@
 package com.yet1other.bit.audio.di
 
 import com.yet1other.bit.audio.DraftFolder
-import com.yet1other.bit.audio.NativeAudioJoiner
 import com.yet1other.bit.audio.NativeAudioPlayer
 import com.yet1other.bit.audio.NativeAudioRecorder
 import com.yet1other.bit.audio.NativeDraftFolder
+import com.yet1other.bit.audio.NativeSpeechCodec
 import com.yet1other.bit.audio.nativeMicrophoneAccess
+import com.yet1other.bit.audio.wav.WavJoiner
 import com.yet1other.bit.domain.audio.AudioJoiner
 import com.yet1other.bit.domain.audio.AudioPlayer
 import com.yet1other.bit.domain.audio.AudioRecorder
 import com.yet1other.bit.domain.audio.MicrophoneAccess
+import com.yet1other.bit.domain.audio.SpeechCodec
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
@@ -29,11 +31,14 @@ object NativeAudioBindings {
     fun provideAudioPlayer(): AudioPlayer = NativeAudioPlayer()
 
     @Provides
-    fun provideAudioJoiner(): AudioJoiner = NativeAudioJoiner()
+    fun provideAudioJoiner(): AudioJoiner = WavJoiner()
 
     @SingleIn(AppScope::class)
     @Provides
     fun provideMicrophoneAccess(): MicrophoneAccess = nativeMicrophoneAccess()
+
+    @Provides
+    fun provideSpeechCodec(): SpeechCodec = NativeSpeechCodec()
 
     @Provides
     fun provideDraftFolder(): DraftFolder = NativeDraftFolder()

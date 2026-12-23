@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -102,6 +103,8 @@ internal fun MessageBubble(
     header: String? = null,
     /** Plays the emoji of a big-emoji message; without it they stay still. */
     playback: EmojiPlayback? = null,
+    /** The play circle of a voice message; null draws it without a click (the message menu). */
+    onVoiceClick: (() -> Unit)? = null,
 ) {
     val shape = BubbleDefaults.shape(mine, joined)
     when {
@@ -141,7 +144,16 @@ internal fun MessageBubble(
                         FileBody(body, mine)
                         BubbleTimeRow(time, status, Modifier.align(Alignment.End))
                     }
-                    is Body.Voice -> VoiceBody(body, mine, time, status)
+                    is Body.Voice -> VoiceBody(body, mine, time, status, onVoiceClick)
+                    Body.NeedsUpdate -> {
+                        Text(
+                            stringResource(Res.string.chat_body_needs_update),
+                            style = messageTextStyle(),
+                            fontStyle = FontStyle.Italic,
+                            modifier = Modifier.clearAndSetSemantics { },
+                        )
+                        BubbleTimeRow(time, status, Modifier.align(Alignment.End))
+                    }
                     is Body.Album -> Unit
                 }
             }

@@ -65,6 +65,7 @@ only capabilities tell them apart.
 | `canAttach`: the attach and voice buttons | yes | as today | no |
 | `canHide`: "Hide on this phone" instead of Delete | no | no | yes, with ADR-046 |
 | `canSendAgain`: a message that was not sent stays in the list | with M4 | no | yes, with ADR-046 |
+| `sendsVoice`: the mic (added with voice notes, 2026-12-23) | yes | yes, with ADR-052 amendment 1 | no |
 | `canReply` | yes | yes | yes |
 | `hasProfile`, `canDeleteForEveryone`, `hasDeliveryInfo`, `canPin`, `canMute`, `canArchive`, `canDelete` | as before | as before | no |
 

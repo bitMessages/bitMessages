@@ -24,7 +24,7 @@ class AndroidWipeFoldersTest {
 
     @Test
     fun the_voice_drafts_and_the_app_folders_are_emptied_and_the_marker_stays() {
-        val draft = File(noBackup, "${VoiceDrafts.FOLDER}/draft-1.m4a").also { it.parentFile.mkdirs(); it.writeText("a") }
+        val draft = File(noBackup, "${VoiceDrafts.FOLDER}/draft-1.wav").also { it.parentFile.mkdirs(); it.writeText("a") }
         val marker = File(noBackup, "wipe.marker").also { it.writeText("1") }
         val media = File(files, "media/photo.jpg").also { it.parentFile.mkdirs(); it.writeText("b") }
         val cached = File(cache, "c/d.bin").also { it.parentFile.mkdirs(); it.writeText("c") }

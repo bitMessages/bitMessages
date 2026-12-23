@@ -54,6 +54,7 @@ import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.link.DefaultLinkManager
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.IdentityKeys
+import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -117,6 +118,12 @@ class SimNode(
     var tamper: (ReceivedPacket) -> ReceivedPacket = { it }
 
     private val vault = DefaultKeyVault(store)
+
+    /** The phone refuses its keys, as iOS does before the first unlock: [start] ends in [RuntimeMode.Locked]. */
+    var keysRefused = false
+    private val guardedVault = object : KeyVault by vault {
+        override suspend fun identity() = if (keysRefused) KeyVaultResult.Unavailable else vault.identity()
+    }
     private var job: Job? = null
     private var identityMade = false
     lateinit var runtime: DefaultMessaging
@@ -144,7 +151,7 @@ class SimNode(
         radio = air.radio(name)
         val radioNow = radio
         runtime = DefaultMessaging(
-            vault = vault,
+            vault = guardedVault,
             identities = daos.identities,
             chats = daos.chats,
             peers = peers,
@@ -167,7 +174,7 @@ class SimNode(
         scope.launch(start = CoroutineStart.UNDISPATCHED) { events.collect { onLive(it); live += it } }
         runtime.start()
         test.runCurrent()
-        check(runtime.mode.value == RuntimeMode.Foreground) { "$name: ${runtime.mode.value}" }
+        check(runtime.mode.value == if (keysRefused) RuntimeMode.Locked else RuntimeMode.Foreground) { "$name: ${runtime.mode.value}" }
     }
 
     /** The link manager of this run, wrapped. */

@@ -65,6 +65,12 @@ internal class DefaultVoiceRecorderComponent(
     private var finished = false
     private var destroyed = false
 
+    /**
+     * The finger went up, or the app to the background, before the microphone's answer came: [begin] then records
+     * nothing, so the microphone is never left on with no finger on the button.
+     */
+    private var endedBeforeStart = false
+
     init {
         lifecycle.doOnStop { onBackground() }
         lifecycle.doOnDestroy { release() }
@@ -75,7 +81,7 @@ internal class DefaultVoiceRecorderComponent(
 
     private suspend fun begin() {
         when (microphone.current()) {
-            MicrophonePermission.Granted -> startPart()
+            MicrophonePermission.Granted -> if (endedBeforeStart) finish(Output.Cancelled) else startPart()
             MicrophonePermission.Denied -> finish(Output.Unavailable(Reason.MicrophoneDenied))
             // The system dialog ends the hold: the first hold only asks, the next one records.
             MicrophonePermission.NotAsked -> when (microphone.request()) {
@@ -86,10 +92,20 @@ internal class DefaultVoiceRecorderComponent(
     }
 
     override fun onReleased() {
+        if (waitingToStart()) endedBeforeStart = true
         if (recording == null || joining != null) return
         when (state.value.phase) {
             Phase.Holding, Phase.SlideToCancel -> discard()
             Phase.Recording -> send()
+            Phase.Locked, Phase.Review -> Unit
+        }
+    }
+
+    override fun onHoldCancelled() {
+        if (waitingToStart()) endedBeforeStart = true
+        if (recording == null || joining != null) return
+        when (state.value.phase) {
+            Phase.Holding, Phase.Recording, Phase.SlideToCancel -> discard()
             Phase.Locked, Phase.Review -> Unit
         }
     }
@@ -287,10 +303,15 @@ internal class DefaultVoiceRecorderComponent(
 
     /** The app went to the background: as an interruption. */
     private fun onBackground() {
+        if (waitingToStart()) endedBeforeStart = true
         if (state.value.playing) pause()
         if (recording == null || joining != null) return
         if (state.value.phase == Phase.Holding) discard() else stopIntoReview()
     }
+
+    /** Pressed, and the first part has not started: [begin] still waits for the microphone. */
+    private fun waitingToStart(): Boolean =
+        !finished && recording == null && parts.isEmpty() && state.value.phase == Phase.Holding
 
     private fun discard() {
         joining?.cancel()

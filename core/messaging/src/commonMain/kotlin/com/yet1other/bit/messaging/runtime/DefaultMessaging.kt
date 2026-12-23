@@ -28,6 +28,7 @@ import com.yet1other.bit.mesh.MeshRouterFactory
 import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.isReachable
+import com.yet1other.bit.messaging.DeliveryProgress
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.MessageId
@@ -146,7 +147,7 @@ class DefaultMessaging(
     private val directories: (MeshRouter, CoroutineScope) -> PeerDirectory = { mesh, owner ->
         LinkPeerDirectory(mesh.neighborLinks, owner)
     },
-) : Messaging, MeshRuntime {
+) : Messaging, MeshRuntime, DeliveryProgress {
 
     private class Stack(
         val self: PeerId,
@@ -176,6 +177,9 @@ class DefaultMessaging(
     override val mode: StateFlow<RuntimeMode> = mutableMode.asStateFlow()
     override val nearby: StateFlow<Set<PeerId>> = mutableNearby.asStateFlow()
     override val connected: Set<PeerId> get() = stack?.let { it.mesh.neighbors.value + it.session.established.value }.orEmpty()
+
+    private val mutableDelivering = MutableStateFlow(false)
+    override val delivering: StateFlow<Boolean> = mutableDelivering.asStateFlow()
 
     private val mutableTyping = MutableStateFlow<Set<PeerId>>(emptySet())
     override val typing: StateFlow<Set<PeerId>> = mutableTyping.asStateFlow()
@@ -236,7 +240,7 @@ class DefaultMessaging(
 
     override fun start() {
         val from = mutableMode.value
-        if (from != RuntimeMode.Stopped && from != RuntimeMode.NoIdentity) return
+        if (from != RuntimeMode.Stopped && from != RuntimeMode.NoIdentity && from != RuntimeMode.Locked) return
         if (!mutableMode.compareAndSet(from, RuntimeMode.Starting)) return
         Log.i(TAG, "starting")
         scope.launch {
@@ -318,6 +322,7 @@ class DefaultMessaging(
             )
         }
         delivery.offer(DeliveryEvent.Restored(open))
+        scope.launch { delivery.state.collect { mutableDelivering.value = it.delivering } }
 
         scope.launch {
             session.peers.collect { peer ->

@@ -94,7 +94,7 @@ authenticated: shown, never used for a decision.
 
 ## Storage
 Schema 9 (`8.sqm`, ADR-055): `live_message.hops` and the status `NOT_SENT`.
-Schema 12 (`11.sqm`, with this feature; schema 10 is for the voice notes, 11 for ADR-055 §7.6):
+Schema 13 (`12.sqm`, with this feature; 10 went to voice notes, 11 is the auto-cleanup, 12 voice in Saved messages):
 
 | Table | Key | Columns |
 |---|---|---|

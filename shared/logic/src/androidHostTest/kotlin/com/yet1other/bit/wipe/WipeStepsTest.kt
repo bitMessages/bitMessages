@@ -33,6 +33,8 @@ import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.KeyVaultResult
 import com.yet1other.bit.vault.SecretStore
 import dev.zacsweers.metro.AppScope
+import com.yet1other.bit.audio.di.AndroidAudioBindings
+import com.yet1other.bit.di.HostAudio
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraphFactory
@@ -537,8 +539,8 @@ class WipeStepsTest {
     )
 }
 
-@DependencyGraph(AppScope::class)
-internal interface WipeTestGraph : AppGraph {
+@DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class])
+internal interface WipeTestGraph : AppGraph, HostAudio {
     val savedMessages: SavedMessagesRepository
 
     @Provides

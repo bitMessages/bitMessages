@@ -100,7 +100,8 @@ interface MeshRuntime {
 
     /**
      * Opens the vault, then builds and starts the stack. Without an identity (onboarding not done) it stops in
-     * [RuntimeMode.NoIdentity] and may be started again later. Idempotent while running.
+     * [RuntimeMode.NoIdentity], and with keys the phone still refuses in [RuntimeMode.Locked]; from both it may be
+     * started again later. Idempotent while running.
      */
     fun start()
 }

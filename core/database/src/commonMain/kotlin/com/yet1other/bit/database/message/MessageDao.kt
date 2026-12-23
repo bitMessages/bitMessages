@@ -273,6 +273,12 @@ interface MessageDao {
     /** The whole content of [messageId], only once it is [MediaState.COMPLETE]. */
     suspend fun mediaContent(messageId: ByteArray): ByteArray?
 
+    /**
+     * The parts of [messageId] that are here, from part 0 up to the first one missing, joined: what can be played before
+     * the rest arrives. Null when part 0 is not here or the content is [MediaState.BROKEN].
+     */
+    suspend fun mediaArrived(messageId: ByteArray): ByteArray?
+
     /** When [sender]'s incoming message [messageId] arrived; null when the row is gone, has no time, or is not from [sender]. */
     suspend fun receivedAt(sender: ByteArray, messageId: ByteArray): Long?
 
@@ -370,7 +376,8 @@ interface MessageDao {
 
     /**
      * [peer] read up to [mark], an own message in its private chat: it and the delivered own messages sent before
-     * it become READ. Returns how many changed; 0 for a mark that is not such a message.
+     * it become READ. A marked voice note with parts still open keeps the mark's time and its status; it becomes READ
+     * when its last part is acked ([markDelivered]). Returns how many became READ; 0 for a mark that is not such a message.
      */
     suspend fun applyPeerRead(peer: ByteArray, mark: ByteArray, atMs: Long): Long
 }
@@ -524,6 +531,16 @@ internal class DefaultMessageDao(
         database.transactionWithResult {
             if (mediaRows.mediaOf(messageId).awaitAsOneOrNull()?.state != MediaState.COMPLETE) return@transactionWithResult null
             mediaRows.partsOf(messageId).awaitAsList().fold(ByteArray(0)) { all, it -> all + it.data_ }
+        }
+    }
+
+    override suspend fun mediaArrived(messageId: ByteArray): ByteArray? = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            val state = mediaRows.mediaOf(messageId).awaitAsOneOrNull()?.state
+            if (state == null || state == MediaState.BROKEN) return@transactionWithResult null
+            val parts = mediaRows.partsOf(messageId).awaitAsList()
+            val run = parts.withIndex().takeWhile { (i, part) -> part.part_index == i.toLong() }.map { it.value.data_ }
+            if (run.isEmpty()) null else run.fold(ByteArray(0)) { all, data -> all + data }
         }
     }
 
@@ -757,7 +774,9 @@ internal class DefaultMessageDao(
     override suspend fun applyPeerRead(peer: ByteArray, mark: ByteArray, atMs: Long): Long = withContext(dispatchers.io) {
         database.transactionWithResult {
             val own = messages.ownMessageForRead(mark, peer).awaitAsOneOrNull() ?: return@transactionWithResult 0L
-            messages.markReadUpTo(at = atMs, chat_id = own.chat_id, mark = mark, seq = own.sender_seq)
+            val read = messages.markReadUpTo(at = atMs, chat_id = own.chat_id, mark = mark, seq = own.sender_seq)
+            messages.keepReadMark(at = atMs, chat_id = own.chat_id, mark = mark, seq = own.sender_seq)
+            read
         }
     }
 

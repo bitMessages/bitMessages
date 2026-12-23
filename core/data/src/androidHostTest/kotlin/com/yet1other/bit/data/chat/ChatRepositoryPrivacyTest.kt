@@ -50,6 +50,7 @@ class ChatRepositoryPrivacyTest {
     private val myReadMessage = MessagesOfChat(
         message_id = ByteArray(16) { 1 }, mine = true, body = "hi", status = MessageStatus.READ, sort_key = 1,
         sent_at = 1, delivered_at = 2, reply_to = null, reply_body = null, reply_mine = false,
+        media_mime = null, media_parts = null, media_state = null, media_duration_ms = null, media_waveform = null, media_codec = null, media_arrived = 0,
     )
 
     private val repository = DefaultChatRepository(
@@ -91,6 +92,12 @@ class ChatRepositoryPrivacyTest {
         assertEquals(listOf("clearUnread" to listOf<Any?>(7L)), calls.filter { it.first == "clearUnread" }, "the badge clears all the same")
         assertEquals(DeliveryStatus.Delivered, repository.messages(ChatId(7)).first().single().status)
         assertEquals(DeliveryStatus.Delivered, MessageStatus.READ.toDeliveryStatus(showRead = false))
+    }
+
+    @Test
+    fun aMessageTheOutboxGaveUpOnIsFailedNotQueued() {
+        assertEquals(DeliveryStatus.Failed, MessageStatus.FAILED.toDeliveryStatus())
+        assertEquals(DeliveryStatus.Failed, MessageStatus.FAILED.toDeliveryStatus(showRead = false))
     }
 
     @Test

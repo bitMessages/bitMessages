@@ -1,5 +1,6 @@
 package com.yet1other.bit.domain.chat
 
+import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.peer.PeerId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -39,6 +40,20 @@ interface ChatRepository {
      * [ChatMessage.notSent] ([SendResult.OutOfArea]).
      */
     suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey? = null): SendResult
+
+    /**
+     * Sends a recorded voice note to a private chat (draft ADR-040 amendment 1); returns once it is committed, like
+     * [sendText]. [SendResult.NotAllowed] in a chat that takes no voice notes (Saved messages, the Live area),
+     * [SendResult.Invalid] when [voice] is empty or too long.
+     */
+    suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey? = null): SendResult = SendResult.NotAllowed
+
+    /**
+     * The content of the voice note [key] of [chat] that can be played now: the whole note once it is
+     * [VoiceState.Complete], while it is [VoiceState.Receiving] the parts from part 0 up to the first one missing. Null
+     * when nothing can be played yet, the note is [VoiceState.Broken], or [key] is no voice note.
+     */
+    suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? = null
 
     /**
      * Sends your [ChatMessage.notSent] message once more, the same one with a new time, and moves it to the end. Only when
