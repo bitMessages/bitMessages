@@ -53,7 +53,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
             colorIndex = identityColorOf(code),
             verified = false,
             favorite = false,
-            muted = false,
+            muted = header?.muted == true,
         ),
         reach = if (nearby) Reach.Nearby else Reach.OutOfRange(lastSeen = null),
         typing = nearby && can?.showsTyping == true && header?.typing == true,
