@@ -164,6 +164,21 @@ class VoiceNoteSimTest {
 
     private fun SimNode.shiftWall(ms: Long) { wallShiftMs += ms }
 
+    /**
+     * [ms] of wall time pass on [nodes] in steps of 20 h with an expiry check after each, as a phone asleep with the
+     * app running sees them: each step is less than a jump ([com.yet1other.bit.messaging.voice.VoiceClock.JUMP_MS]),
+     * and the monotonic clock moves only by the checks. 72 h of resends in the simulation take too long to run.
+     */
+    private fun TestScope.hoursPass(nodes: List<SimNode>, ms: Long) {
+        var left = ms
+        while (left > 0) {
+            val step = minOf(left, 20 * 60 * 60_000L)
+            nodes.forEach { it.shiftWall(step) }
+            advanceTimeBy(VoiceParts.EXPIRY_CHECK_MS + 1_000)
+            left -= step
+        }
+    }
+
     @Test
     fun threePartsOfTwelveLeaveTheNoteSentNotDeliveredAndIncompleteAtTheReceiver() = runTest {
         val (a, b, id) = partlyDelivered(seed = 131, kept = 3)
@@ -188,9 +203,7 @@ class VoiceNoteSimTest {
         val bigSends = mutableListOf<Int>()
         val (a, b, id) = partlyDelivered(seed = 133, kept = 3, bigSends = bigSends)
 
-        a.shiftWall(period)
-        b.shiftWall(period)
-        advanceTimeBy(VoiceParts.EXPIRY_CHECK_MS + 1_000)
+        hoursPass(listOf(a, b), period)
 
         assertEquals("FAILED", a.sentStatus()[""])
         assertEquals(0, a.runtime.diagnostics().openDeliveries)
@@ -252,11 +265,23 @@ class VoiceNoteSimTest {
         assertEquals(0, a.runtime.diagnostics().openDeliveries)
         assertEquals(sends, bigSends.size, "no part goes after the delete")
         assertEquals("RECEIVING", b.mediaState(id), "the receiver cannot know yet")
-        b.shiftWall(period)
-        a.shiftWall(period) // the mesh drops packets from a clock this far off: both move
-        advanceTimeBy(VoiceParts.EXPIRY_CHECK_MS + 1_000)
+        hoursPass(listOf(a, b), period)
         assertEquals("BROKEN", b.mediaState(id))
         assertEquals(0, b.mediaParts(id))
+    }
+
+    @Test
+    fun aWallClockSetDaysAheadWhileTheAppRunsFailsNoNoteAndBreaksNone() = runTest {
+        val (a, b, id) = partlyDelivered(seed = 138, kept = 3)
+
+        a.shiftWall(period + 24 * 60 * 60_000L)
+        b.shiftWall(period + 24 * 60 * 60_000L)
+        advanceTimeBy(3 * VoiceParts.EXPIRY_CHECK_MS)
+
+        assertEquals("SENT", a.sentStatus()[""])
+        assertEquals(9, a.runtime.diagnostics().openDeliveries)
+        assertEquals("RECEIVING", b.mediaState(id))
+        assertEquals(3, b.mediaParts(id))
     }
 
     /** Voice-note expiry checks to fail, as a full or busy database does. */

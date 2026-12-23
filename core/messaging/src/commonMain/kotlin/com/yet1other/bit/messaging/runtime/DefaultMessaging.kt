@@ -48,6 +48,7 @@ import com.yet1other.bit.messaging.live.AnnounceSchedule
 import com.yet1other.bit.messaging.live.AnnounceSequence
 import com.yet1other.bit.messaging.live.KnownPeers
 import com.yet1other.bit.messaging.live.LiveFeed
+import com.yet1other.bit.messaging.voice.VoiceClock
 import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.messaging.peer.PeerWriter
 import com.yet1other.bit.protocol.IdentityPacketSigner
@@ -288,6 +289,7 @@ class DefaultMessaging(
         gate.attach(session)
         val deliveryScope = CoroutineScope(scope.coroutineContext + ownerDispatcher())
         val delivery = DeliveryEngine(deliveryScope, session, messages, clock, wall) { timeline.record(Timeline.Phase.Resend) }
+        val voiceClock = VoiceClock(wall, clock)
         val inbox = Inbox(
             CoroutineScope(scope.coroutineContext + ownerDispatcher()),
             session,
@@ -295,6 +297,7 @@ class DefaultMessaging(
             messages,
             wall,
             readyLinks = { links.links.value.keys },
+            voiceNow = voiceClock::nowMs,
             toDelivery = delivery::offer,
         )
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;
@@ -304,7 +307,7 @@ class DefaultMessaging(
         stack = Stack(self, links, mesh, session, delivery, inbox, announces, writer)
         messages.purgeDeleted(beforeMs = wall.nowEpochMs() - DELETED_KEPT_MS)
         // Before the Outbox is read, so a note that expired while the app was closed is not sent again.
-        expireVoiceNotes(delivery)
+        expireVoiceNotes(delivery, voiceClock)
 
         val open = messages.openOutbox().map { row ->
             RestoredEntry(
@@ -394,7 +397,7 @@ class DefaultMessaging(
         scope.launch {
             while (true) {
                 delay(VoiceParts.EXPIRY_CHECK_MS)
-                expireVoiceNotes(delivery)
+                expireVoiceNotes(delivery, voiceClock)
             }
         }
         links.start()
@@ -402,12 +405,13 @@ class DefaultMessaging(
 
     /**
      * Closes the voice notes past their period (draft ADR-040 amendment 1): own ones not delivered (delivery drops their
-     * open entries), and peers' ones still missing parts. A check the database fails (full, busy) is logged and the
-     * next one tries again: it neither stops the runtime at its start nor ends the checks.
+     * open entries), and peers' ones still missing parts, by [VoiceClock], so a clock set ahead fails none. A check the
+     * database fails (full, busy) is logged and the next one tries again: it neither stops the runtime at its start
+     * nor ends the checks.
      */
-    private suspend fun expireVoiceNotes(delivery: DeliveryEngine) {
+    private suspend fun expireVoiceNotes(delivery: DeliveryEngine, voiceClock: VoiceClock) {
         try {
-            val now = wall.nowEpochMs()
+            val now = voiceClock.nowMs()
             val closed = messages.expireOwnMedia(now)
             if (closed.isNotEmpty()) delivery.offer(DeliveryEvent.Cancelled(closed.map(MessageId::of)))
             val broken = messages.expirePeerMedia(receivedUpToMs = now - VoiceParts.PERIOD_MS)

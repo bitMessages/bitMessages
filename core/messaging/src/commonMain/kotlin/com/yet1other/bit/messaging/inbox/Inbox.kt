@@ -110,6 +110,8 @@ class Inbox(
      * counter: once it left this set it never comes back.
      */
     private val readyLinks: () -> Set<LinkId>,
+    /** Now for a voice note's 72 h: [com.yet1other.bit.messaging.voice.VoiceClock] in the runtime. */
+    private val voiceNow: () -> Long = { wall.nowEpochMs() },
     /** To delivery: an ack received, or this phone's own entries a peer's delete made pointless. */
     private val toDelivery: (DeliveryEvent) -> Unit,
 ) {
@@ -439,7 +441,7 @@ class Inbox(
                 receivedAtMs = now,
             ),
             Sha256::hash,
-            staleUpToMs = now - VoiceParts.PERIOD_MS,
+            staleUpToMs = voiceNow() - VoiceParts.PERIOD_MS,
         )
         mutableCounters.update {
             when (result) {
