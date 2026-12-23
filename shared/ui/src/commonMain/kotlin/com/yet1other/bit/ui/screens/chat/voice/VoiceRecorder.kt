@@ -51,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -105,11 +106,16 @@ internal class VoiceHoldState {
 @Composable
 internal fun rememberVoiceHoldState(): VoiceHoldState = remember { VoiceHoldState() }
 
-/** On the mic: a press marks the finger and calls [onPress] (the recorder opens in Holding). */
+/**
+ * On the mic: a press marks the finger and calls [onPress] (the recorder opens in Holding). The press is taken in the
+ * first pass, before the button under this modifier sees it: the button's click would take the touch and fire on the
+ * lift, opening the recorder with no finger on it. The button keeps its click for screen readers and keyboards.
+ */
 internal fun Modifier.voiceHoldStart(state: VoiceHoldState, onPress: () -> Unit): Modifier =
     pointerInput(state, onPress) {
         awaitEachGesture {
-            val down = awaitFirstDown()
+            val down = awaitFirstDown(pass = PointerEventPass.Initial)
+            down.consume()
             state.reset()
             state.pointer = down.id
             onPress()
