@@ -3,9 +3,10 @@ package com.yet1other.bit.ui.screens.tab.main
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.main.search.PreviewSearchComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.resources.AppTheme
@@ -37,6 +38,16 @@ class SearchVoiceLineTest {
     }
 
     private fun hit(id: Long, kind: ChatKind) = SearchComponent.ChatHit(
-        ChatId(id), "Levan", "L", colorIndex = 1, nearby = false, nameMatch = null, line = "", lineMatch = null, kind = kind,
+        id = ChatId(id),
+        name = (kind as? ChatKind.Private)?.let { PeerName("Levan", it.peerCode) },
+        initials = "L",
+        colorIndex = 1,
+        nearby = false,
+        nicknameMatch = null,
+        codeMatch = null,
+        line = "",
+        lineMatch = null,
+        avatar = null,
+        kind = kind,
     )
 }
