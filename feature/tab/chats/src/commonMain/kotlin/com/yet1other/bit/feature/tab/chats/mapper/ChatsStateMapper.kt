@@ -116,7 +116,7 @@ private fun SavedSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Ro
     pinned = false,
     muted = false,
     unread = 0,
-    preview = lastText?.let { ChatsComponent.Preview.Message(text = it, mine = true, sender = null, status = null) },
+    preview = lastText?.let { ChatsComponent.Preview.Message(text = it, mine = true, sender = null, status = null, voice = lastVoice?.let(::voiceLength)) },
     time = lastActivity.toTime(zone, now),
 )
 
