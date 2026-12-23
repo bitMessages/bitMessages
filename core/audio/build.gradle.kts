@@ -22,3 +22,9 @@ kotlin {
         }
     }
 }
+
+// The native tests run the phones' real codec and player on the simulator in CI; what they measured (frames,
+// samples) goes to the CI log, since the reports are not otherwise read.
+tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest>().configureEach {
+    testLogging { showStandardStreams = true }
+}
