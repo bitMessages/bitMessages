@@ -896,6 +896,29 @@ class InboxTest {
         }
     }
 
+    /** The hop ack comes once. Its mark is no longer on the way, so it rides on the next ack and is settled with it. */
+    @Test
+    fun anAckWithAMarkWhoseHopAckCannotBeStoredGoesAgainWithTheMark() = runTest {
+        val f = received()
+        f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
+        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.inbox.peerReachable(peer)
+        runCurrent()
+        assertEquals(listOf(null, message), f.session.sentAckReads)
+
+        f.driver.fails = { "DELETE FROM pending_ack" in it }
+        f.inbox.onHopAck(listOf(2), epoch = 1)
+        advanceTimeBy(1_100)
+        assertEquals(1, f.owed())
+        assertEquals(listOf(null, message, message), f.session.sentAckReads)
+
+        f.driver.works()
+        f.inbox.onHopAck(listOf(3), epoch = 1)
+        runCurrent()
+        assertEquals(0, f.owed())
+        assertNull(f.owedRead())
+    }
+
     /** It was acked when it came, so the peer does not send it again. */
     @Test
     fun aHeldSetThatCannotBeStoredWithItsMessageIsStoredLater() = runTest {

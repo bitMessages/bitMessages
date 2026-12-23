@@ -4,6 +4,7 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.readLongAt
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.crypto.DefaultAvatar
+import com.yet1other.bit.data.FailingDriver
 import com.yet1other.bit.data.live.LiveRecording
 import com.yet1other.bit.data.settings.FakeSettingsRepository
 import com.yet1other.bit.database.AppDatabase
@@ -43,7 +44,8 @@ import kotlin.test.assertTrue
 /** Your own nickname and avatar, over a real database, on the JVM and on iOS. */
 class DefaultIdentityRepositoryTest {
     private val vault = DefaultKeyVault(MemorySecretStore())
-    private val database = AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+    private val disk = FailingDriver((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+    private val database = AppDatabase(disk)
     private val io = Dispatchers.Default.limitedParallelism(1)
     private val daos = DatabaseDaos.create(database, AppDispatchers(default = io, io = io, unconfined = io))
 
@@ -102,6 +104,16 @@ class DefaultIdentityRepositoryTest {
 
         daos.identities.setNickname("Kim")
         assertEquals(Avatar.Letter(18), repository().await("a name") { it.nickname == "Kim" }.avatar)
+    }
+
+    /** The screen of the app and the start of the mesh hang on this one read. */
+    @Test
+    fun aProfileThatCannotBeReadIsReadAgain() = runTest {
+        assertTrue(repository().finish("Kim", avatar = null))
+        var refused = 0
+        disk.fails = { sql -> sql.trimStart().startsWith("SELECT") && refused++ == 0 }
+        assertEquals("Kim", repository().await("the second read") { true }.nickname)
+        assertTrue(refused > 1)
     }
 
     @Test

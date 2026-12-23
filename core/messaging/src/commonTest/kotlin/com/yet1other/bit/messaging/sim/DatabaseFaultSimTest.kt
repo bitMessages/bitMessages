@@ -177,6 +177,22 @@ class DatabaseFaultSimTest {
         textsStillGo(p)
     }
 
+    /** The note is there, its sound cannot be stored. */
+    @Test
+    fun partsThatCannotBeStoredComeAgain() = runTest(timeout = 10.minutes) {
+        val p = two(713)
+        p.b.disk.fails = { "INTO media_part" in it }
+        val note = p.a.sendVoice(p.chat, List(600) { byteArrayOf(30) + ByteArray(30) }.reduce(ByteArray::plus))
+        advanceTimeBy(20_000)
+        assertTrue(p.b.runtime.diagnostics().inbox.payloadsNotStored > 0)
+        assertTrue(p.b.mediaState(note) != "COMPLETE")
+        assertTrue(p.a.runtime.diagnostics().openDeliveries > 0, "not acked")
+
+        p.b.disk.works()
+        awaitUntil("whole") { p.b.mediaState(note) == "COMPLETE" && p.a.runtime.diagnostics().openDeliveries == 0 }
+        textsStillGo(p)
+    }
+
     /** A session is told once: without the row the person would be in no list. */
     @Test
     fun aPeerMetWhileTheDiskIsFullIsStoredLater() = runTest(timeout = 10.minutes) {
