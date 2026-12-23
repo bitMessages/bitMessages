@@ -160,7 +160,7 @@ class ChatRepositoryRoutingTest {
             NewIncoming(note, f.chatA.value, peer, senderSeq = 1, sentAtMs = 20, receivedAtMs = 21, body = "", hops = 0),
             NewMedia("audio/opus", size = 6, parts = 2, sha256 = ByteArray(32), codec = 2, durationMs = 40, waveform = byteArrayOf(9, -1)),
         ) { 20 }
-        f.daos.messages.applyPeerPart(PeerPart(id(0x31), note, peer, index = 0, data = byteArrayOf(2, 1, 2), receivedAtMs = 22)) { ByteArray(32) }
+        f.daos.messages.applyPeerPart(PeerPart(id(0x31), note, peer, index = 0, data = byteArrayOf(2, 1, 2), receivedAtMs = 22), { ByteArray(32) }, staleUpToMs = 0)
 
         val shown = f.repository.messages(f.chatA).first().single { it.key == MessageKey(note.toHex()) }
         assertEquals(MessageVoice(40.milliseconds, listOf(9, 255), VoiceState.Receiving, partsHere = 1, parts = 2), shown.voice)

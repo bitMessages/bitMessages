@@ -27,6 +27,12 @@ object MessageStatus {
 
     /** The peer's read mark reached it (schema 5). Never goes back. */
     const val READ = "READ"
+
+    /**
+     * Not delivered within the Outbox period (ADR-025, 72 h): its open entries were closed. Final. Voice notes only for
+     * now; texts get it with the Outbox expiry of M4.
+     */
+    const val FAILED = "FAILED"
     const val RECEIVED = "RECEIVED"
 }
 
@@ -95,6 +101,9 @@ enum class PartResult {
 
     /** A copy of a part already here, one of a whole or broken note, or one that does not fit its message. */
     Ignored,
+
+    /** The note's wait was over: it is broken now, its parts gone, and this part is not stored. */
+    Late,
 
     /** Its message is not here (yet): not acked, so the sender sends it again. */
     NoMessage,
@@ -239,9 +248,23 @@ interface MessageDao {
 
     /**
      * Stores a peer's part of a message it sent, and owes the ack in the same transaction unless the message is not
-     * here yet. With the last part in, checks the content against its message with [sha256].
+     * here yet. With the last part in, checks the content against its message with [sha256]. A note whose message came
+     * at or before [staleUpToMs] waited long enough: it is broken instead, and the part only acked.
      */
-    suspend fun applyPeerPart(part: PeerPart, sha256: (ByteArray) -> ByteArray): PartResult
+    suspend fun applyPeerPart(part: PeerPart, sha256: (ByteArray) -> ByteArray, staleUpToMs: Long): PartResult
+
+    /**
+     * Peers' notes still missing parts whose message came at or before [receivedUpToMs]: they are BROKEN, their parts
+     * deleted (final). Returns how many.
+     */
+    suspend fun expirePeerMedia(receivedUpToMs: Long): Int
+
+    /**
+     * Closes this phone's voice notes that are not delivered at [nowMs], their expiry (draft ADR-040 amendment 1): the
+     * open entries of the message and of its parts are EXPIRED and the note is [MessageStatus.FAILED]. Returns the
+     * entries closed; delivery must drop them.
+     */
+    suspend fun expireOwnMedia(nowMs: Long): List<ByteArray>
 
     /** The media of [messageId], with who sent it; null for a message without media. */
     suspend fun media(messageId: ByteArray): MediaOf?
@@ -274,7 +297,10 @@ interface MessageDao {
     /** Message SENT: the next phone acknowledged it (hop ack, ADR-028). The Outbox entry stays IN_FLIGHT. */
     suspend fun markSent(messageId: ByteArray)
 
-    /** Outbox DONE + message DELIVERED. Idempotent. */
+    /**
+     * Outbox DONE + message DELIVERED. Idempotent. A voice note and its parts are entries of their own: the note is
+     * DELIVERED by the ack that leaves none of them open ([messageId] is the note or one of its parts).
+     */
     suspend fun markDelivered(messageId: ByteArray, atMs: Long)
 
     suspend fun pendingAcks(peer: ByteArray): List<ByteArray>
@@ -434,7 +460,7 @@ internal class DefaultMessageDao(
             }
         }
 
-    override suspend fun applyPeerPart(part: PeerPart, sha256: (ByteArray) -> ByteArray): PartResult = withContext(dispatchers.io) {
+    override suspend fun applyPeerPart(part: PeerPart, sha256: (ByteArray) -> ByteArray, staleUpToMs: Long): PartResult = withContext(dispatchers.io) {
         database.transactionWithResult {
             val row = mediaRows.mediaOf(part.messageId).awaitAsOneOrNull()
             if (row == null) {
@@ -450,6 +476,10 @@ internal class DefaultMessageDao(
             if (!fromItsSender || part.index >= row.parts || row.state != MediaState.RECEIVING) {
                 return@transactionWithResult PartResult.Ignored
             }
+            if ((row.received_at ?: Long.MAX_VALUE) <= staleUpToMs) {
+                breakMedia(part.messageId)
+                return@transactionWithResult PartResult.Late
+            }
             val media = mediaRows
             val before = media.partCount(part.messageId).awaitAsOne()
             media.insertPart(part.messageId, part.index.toLong(), part.partId, part.data)
@@ -461,9 +491,32 @@ internal class DefaultMessageDao(
                 media.setState(MediaState.COMPLETE, part.messageId)
                 PartResult.Complete
             } else {
-                media.deleteParts(part.messageId)
-                media.setState(MediaState.BROKEN, part.messageId)
+                breakMedia(part.messageId)
                 PartResult.Broken
+            }
+        }
+    }
+
+    override suspend fun expirePeerMedia(receivedUpToMs: Long): Int = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            val stale = mediaRows.staleReceiving(receivedUpToMs).awaitAsList()
+            stale.forEach { breakMedia(it) }
+            stale.size
+        }
+    }
+
+    private suspend fun breakMedia(messageId: ByteArray) {
+        mediaRows.deleteParts(messageId)
+        mediaRows.setState(MediaState.BROKEN, messageId)
+    }
+
+    override suspend fun expireOwnMedia(nowMs: Long): List<ByteArray> = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            mediaRows.expiredOwnMedia(nowMs).awaitAsList().flatMap { message ->
+                val open = mediaRows.openEntriesOf(message).awaitAsList()
+                open.forEach { outbox.markExpired(it) }
+                messages.setFailed(message)
+                open
             }
         }
     }
@@ -568,7 +621,9 @@ internal class DefaultMessageDao(
     override suspend fun markDelivered(messageId: ByteArray, atMs: Long) = withContext(dispatchers.io) {
         database.transaction {
             outbox.markDone(messageId)
-            messages.setDelivered(atMs, messageId)
+            // A voice note is Delivered once its message and every part are acked, in whatever order the acks come.
+            val message = mediaRows.ownMessageOfPart(messageId).awaitAsOneOrNull() ?: messageId
+            if (mediaRows.unackedEntriesOf(message).awaitAsOne() == 0L) messages.setDelivered(atMs, message)
         }
     }
 
@@ -724,7 +779,7 @@ internal class DefaultMessageDao(
     private suspend fun remove(messageId: ByteArray): List<ByteArray> {
         val entries = listOfNotNull(messageId, reactions.ownEventOf(messageId).awaitAsOneOrNull()) +
             mediaRows.partEventsOf(messageId).awaitAsList()
-        val open = entries.filter { (outbox.stateOf(it).awaitAsOneOrNull() ?: "DONE") != "DONE" }
+        val open = entries.filter { outbox.stateOf(it).awaitAsOneOrNull() in OPEN }
         open.forEach { outbox.markDone(it) }
         reactions.deleteReactionsOfMessage(messageId)
         reactions.deleteSetsOfMessage(messageId)
@@ -747,5 +802,8 @@ internal class DefaultMessageDao(
         const val KIND_DELETE = "DELETE"
         const val KIND_MEDIA_MESSAGE = "MEDIA_MESSAGE"
         const val KIND_MEDIA_PART = "MEDIA_PART"
+
+        /** Outbox states of an entry still to send. */
+        val OPEN = setOf("PENDING", "IN_FLIGHT")
     }
 }

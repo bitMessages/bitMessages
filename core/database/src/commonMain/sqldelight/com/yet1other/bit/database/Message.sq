@@ -90,12 +90,18 @@ FROM private_message m JOIN chat c ON c.chat_id = m.chat_id
 WHERE m.message_id = ? AND m.sender IS NULL;
 
 setStatus:
-UPDATE private_message SET status = ? WHERE message_id = ? AND sender IS NULL AND status NOT IN ('DELIVERED', 'READ');
+UPDATE private_message SET status = ? WHERE message_id = ? AND sender IS NULL AND status NOT IN ('DELIVERED', 'READ', 'FAILED');
 
--- A READ message keeps READ; the delivery time is still recorded when the ack comes after the read mark.
+-- A READ message keeps READ; the delivery time is still recorded when the ack comes after the read mark. A FAILED one
+-- stays FAILED: its entries were closed, an ack at that moment does not undo it.
 setDelivered:
-UPDATE private_message SET status = CASE status WHEN 'READ' THEN 'READ' ELSE 'DELIVERED' END, delivered_at = coalesce(delivered_at, ?)
+UPDATE private_message SET status = CASE status WHEN 'READ' THEN 'READ' WHEN 'FAILED' THEN 'FAILED' ELSE 'DELIVERED' END,
+       delivered_at = CASE status WHEN 'FAILED' THEN delivered_at ELSE coalesce(delivered_at, ?) END
 WHERE message_id = ? AND sender IS NULL;
+
+-- Not delivered within its Outbox period: final.
+setFailed:
+UPDATE private_message SET status = 'FAILED' WHERE message_id = ? AND sender IS NULL AND status NOT IN ('DELIVERED', 'READ');
 
 -- An own message named by a peer's read mark, if it is in that peer's private chat.
 ownMessageForRead:
@@ -107,7 +113,7 @@ WHERE m.message_id = ? AND m.sender IS NULL AND c.peer_id = ?;
 markReadUpTo:
 UPDATE private_message SET status = 'READ', read_at = :at
 WHERE chat_id = :chat_id
-  AND sender IS NULL AND status <> 'READ'
+  AND sender IS NULL AND status NOT IN ('READ', 'FAILED')
   AND (message_id = :mark OR (status = 'DELIVERED' AND sender_seq < :seq));
 
 -- A private message to delete: who wrote it (null: this phone), its chat's peer and its Outbox entry if it has one.
