@@ -2,6 +2,8 @@ package com.yet1other.bit.messaging.live
 
 import com.yet1other.bit.common.Log
 import com.yet1other.bit.crypto.DefaultAvatar
+import com.yet1other.bit.database.failure.databaseCall
+import com.yet1other.bit.database.failure.readAgain
 import com.yet1other.bit.database.identity.OwnProfile
 import com.yet1other.bit.domain.identity.Nickname
 import com.yet1other.bit.mesh.AnnounceTiming
@@ -11,7 +13,6 @@ import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.LinkInfo
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
@@ -50,7 +51,7 @@ internal class AnnounceSchedule(
 
     fun start(scope: CoroutineScope) {
         scope.launch {
-            own.distinctUntilChanged().collect { new ->
+            own.readAgain("read the own profile").distinctUntilChanged().collect { new ->
                 turn.withLock {
                     profile = new
                     announce { mesh.broadcast(it) }
@@ -85,13 +86,7 @@ internal class AnnounceSchedule(
         if (ready.value.isEmpty()) return
         // Not normalize: a name of an older build that it refuses ("C#") would silence this phone.
         val name = Nickname.announced(profile.nickname)
-        val seq = try {
-            sequence.next()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
+        val seq = databaseCall("store the announce sequence") { sequence.next() }.getOrNull()
         if (seq == null) {
             // Not stored, so not sent: the next interval tries again.
             failed++

@@ -6,6 +6,8 @@ import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.StateOwner
 import com.yet1other.bit.common.state.Timers
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.database.failure.UntilStored
+import com.yet1other.bit.database.failure.databaseCall
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.messaging.MessageId
@@ -34,6 +36,9 @@ class DeliveryEngine(
 
     private val transmits = Channel<DeliveryEffect.Transmit>(Channel.UNLIMITED)
     private val persists = Channel<DeliveryEffect.Persist>(Channel.UNLIMITED)
+
+    /** One the database failed is written later: nothing brings an ack a second time, and an entry acked has left the state. */
+    private val statuses = UntilStored<MessageId, DeliveryEffect.Persist>(scope, "store a delivery state") { _, effect -> persist(effect) }
     private val timers = Timers<DeliveryTimer>(scope, clock) { offer(DeliveryEvent.Timer(it)) }
 
     private val owner = ActorStateOwner(
@@ -50,7 +55,7 @@ class DeliveryEngine(
 
     init {
         scope.launch { for (t in transmits) transmit(t) }
-        scope.launch { for (p in persists) persist(p) }
+        scope.launch { for (p in persists) statuses.put(p.id, p) }
     }
 
     private fun interpret(effect: DeliveryEffect) {
@@ -66,7 +71,11 @@ class DeliveryEngine(
     private suspend fun transmit(effect: DeliveryEffect.Transmit) {
         val resend = (state.value.entries[effect.id]?.attempts ?: 0) > 0
         // An event first: a voice note is a message row too, but goes as its stored payload.
-        val inner = encodeEvent(effect) ?: encodeMessage(effect.id)
+        val inner = databaseCall("read a message to send") { encodeEvent(effect) ?: encodeMessage(effect.id) }.getOrElse {
+            // Not a missing message: the same short wait as for a full queue, then it is read again.
+            offer(DeliveryEvent.Transmitted(effect.id, SessionSendResult.Backpressure))
+            return
+        }
         if (inner === NOT_NOW) return
         if (inner == null) {
             offer(DeliveryEvent.Transmitted(effect.id, SessionSendResult.NoRoute))

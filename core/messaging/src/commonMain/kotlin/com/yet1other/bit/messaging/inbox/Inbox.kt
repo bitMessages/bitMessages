@@ -5,6 +5,9 @@ import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.crypto.Sha256
 import com.yet1other.bit.database.chat.ChatDao
+import com.yet1other.bit.database.failure.UntilStored
+import com.yet1other.bit.database.failure.databaseCall
+import com.yet1other.bit.database.failure.databasePauseMs
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.NewIncoming
 import com.yet1other.bit.database.message.NewMedia
@@ -77,6 +80,10 @@ data class InboxCounters(
     val mediaBroken: Long = 0,
     /** Parts of a broken note, mostly after its 72 h wait: not stored, not acked. */
     val partsLate: Long = 0,
+    /** Payloads the database did not take: nothing of them is stored and they are not acked, so the sender sends them again. */
+    val payloadsNotStored: Long = 0,
+    /** Every database call that failed here, those payloads and tries again included. */
+    val databaseFailures: Long = 0,
 )
 
 /**
@@ -98,6 +105,9 @@ data class InboxCounters(
  *
  * TYPING is taken only over a direct link (hops 0) and kept for [TYPING_TIMEOUT_MS] unless renewed; a message from
  * the peer or its stop ends it at once.
+ *
+ * A database that refuses (a full disk) ends no job here. What a peer sends again is not acked; what it does not (its read
+ * mark, an early reaction, already acked) is written later ([UntilStored]); the acks and the mark owed to a peer are read again later ([owing]).
  */
 class Inbox(
     private val scope: CoroutineScope,
@@ -165,13 +175,28 @@ class Inbox(
     /** Early reaction sets by target and reactor, oldest first, each with its drop timer. Confined to [scope]. */
     private val early = LinkedHashMap<Pair<MessageId, PeerId>, Pair<PeerReactions, Job>>()
 
+    /** Peers whose owed acks and mark wait to be read again after a failure. */
+    private val owedLater = HashSet<PeerId>()
+
+    /** Peers' read marks with their time: a mark is sent once. A newer one covers the ones before it. */
+    private val peerReads = UntilStored<PeerId, Pair<MessageId, Long>>(scope, "store a peer's read mark", ::countFailure) { peer, (mark, at) ->
+        messages.applyPeerRead(peer.toBytes(), mark.toBytes(), at)
+    }
+
+    /** Early reaction sets whose message is here now. They were acked when they came. */
+    private val earlyApplied = UntilStored<Pair<MessageId, PeerId>, PeerReactions>(scope, "store an early reaction", ::countFailure) { _, set ->
+        if (messages.applyPeerReactions(set, oweAck = false) == PeerReactionsResult.Applied) {
+            mutableCounters.update { it.copy(earlyReactionsApplied = it.earlyReactionsApplied + 1) }
+        }
+    }
+
     init {
         scope.launch { session.received.collect { receive(it) } }
         scope.launch { batchAcks() }
         scope.launch {
             session.capabilities.collect { all ->
                 val now = all.filterValues { it.has(PeerCapabilities.READ) }.keys
-                (now - readPeers).forEach { sendOwedRead(it) }
+                (now - readPeers).forEach { owing(it) { sendOwedRead(it) } }
                 readPeers = now
             }
         }
@@ -181,7 +206,31 @@ class Inbox(
     fun readMarked(peer: PeerId) {
         scope.launch {
             delay(READ_DELAY_MS)
-            sendOwedRead(peer)
+            owing(peer) { sendOwedRead(peer) }
+        }
+    }
+
+    private fun countFailure() = mutableCounters.update { it.copy(databaseFailures = it.databaseFailures + 1) }
+
+    /** Stores what a payload carries and owes its ack; the ack comes last, so nothing that is not stored is acked. */
+    private suspend fun storing(store: suspend () -> Unit) {
+        if (databaseCall("store a payload", ::countFailure, store).isFailure) {
+            mutableCounters.update { it.copy(payloadsNotStored = it.payloadsNotStored + 1) }
+        }
+    }
+
+    /**
+     * Work on what is owed to [peer]. The rows say what is owed, so after a failure everything goes again from them, later;
+     * the peer takes an ack it already had for a copy.
+     */
+    private suspend fun owing(peer: PeerId, attempt: Int = 0, onFailure: () -> Unit = {}, work: suspend () -> Unit) {
+        if (databaseCall("read or settle owed acks", ::countFailure, work).isSuccess) return
+        onFailure()
+        if (!owedLater.add(peer)) return
+        scope.launch {
+            delay(databasePauseMs(attempt))
+            owedLater -= peer
+            owing(peer, attempt + 1) { sendOwed(peer) }
         }
     }
 
@@ -196,7 +245,7 @@ class Inbox(
                 val ack = acksInFlight[id] ?: continue
                 if (epoch == 0 || epoch != ack.epoch) continue
                 acksInFlight.remove(id)
-                settle(ack)
+                owing(ack.peer, onFailure = { takeBack(ack.peer, ack.read) }) { settle(ack) }
             }
         }
     }
@@ -246,7 +295,7 @@ class Inbox(
 
     /** The peer has a path again: send every ack it is still owed (they survive restarts in the database). */
     fun peerReachable(peer: PeerId) {
-        scope.launch { sendOwed(peer) }
+        scope.launch { owing(peer) { sendOwed(peer) } }
     }
 
     /**
@@ -257,8 +306,10 @@ class Inbox(
     fun sessionEstablished(peer: PeerId, epoch: Int) {
         scope.launch {
             forget(acksInFlight.filterValues { it.peer == peer && it.epoch != epoch })
-            sendOwed(peer)
-            sendGivenUpRead(peer)
+            owing(peer) {
+                sendOwed(peer)
+                sendGivenUpRead(peer)
+            }
         }
     }
 
@@ -294,7 +345,7 @@ class Inbox(
         if (lost.isEmpty()) return
         forget(lost)
         mutableCounters.update { it.copy(acksResentOnLinkDrop = it.acksResentOnLinkDrop + 1) }
-        lost.values.map { it.peer }.distinct().forEach { sendOwed(it) }
+        lost.values.map { it.peer }.distinct().forEach { peer -> owing(peer) { sendOwed(peer) } }
     }
 
     /**
@@ -346,7 +397,7 @@ class Inbox(
             is Decoded.Ok -> when (val inner = decoded.value) {
                 is InnerPayload.PrivateMessage -> {
                     typing(payload.from, false)
-                    store(payload, inner)
+                    storing { store(payload, inner) }
                     inner.readUpTo?.let { read(payload.from, it) }
                 }
                 is InnerPayload.DeliveryAck -> {
@@ -354,17 +405,17 @@ class Inbox(
                     toDelivery(DeliveryEvent.Acked(inner.messageIds, payload.from))
                     inner.readUpTo?.let { read(payload.from, it) }
                 }
-                is InnerPayload.Reactions -> react(payload, inner)
-                is InnerPayload.Delete -> delete(payload, inner)
+                is InnerPayload.Reactions -> storing { react(payload, inner) }
+                is InnerPayload.Delete -> storing { delete(payload, inner) }
                 is InnerPayload.Read -> read(payload.from, inner.readUpTo)
                 // Over a relay it would come late and cost the mesh airtime: a relayed one is dropped.
                 is InnerPayload.Typing -> if (payload.hops == 0) typing(payload.from, inner.typing)
                 is InnerPayload.MediaMessage -> {
                     typing(payload.from, false)
-                    storeMedia(payload, inner)
+                    storing { storeMedia(payload, inner) }
                     inner.readUpTo?.let { read(payload.from, it) }
                 }
-                is InnerPayload.MediaPart -> part(payload, inner)
+                is InnerPayload.MediaPart -> storing { part(payload, inner) }
             }
         }
     }
@@ -397,9 +448,7 @@ class Inbox(
         if (inserted) early.remove(message.messageId to payload.from)?.let { (set, timer) ->
             timer.cancel()
             // Acked when it came: no second ack.
-            if (messages.applyPeerReactions(set, oweAck = false) == PeerReactionsResult.Applied) {
-                mutableCounters.update { it.copy(earlyReactionsApplied = it.earlyReactionsApplied + 1) }
-            }
+            earlyApplied.put(message.messageId to payload.from, set)
         }
     }
 
@@ -522,7 +571,7 @@ class Inbox(
     private suspend fun read(peer: PeerId, mark: MessageId) {
         mutableCounters.update { it.copy(readMarksReceived = it.readMarksReceived + 1) }
         toDelivery(DeliveryEvent.Acked(listOf(mark), peer))
-        messages.applyPeerRead(peer.toBytes(), mark.toBytes(), wall.nowEpochMs())
+        peerReads.put(peer, mark to wall.nowEpochMs())
     }
 
     private fun typing(peer: PeerId, typing: Boolean) {
@@ -548,9 +597,11 @@ class Inbox(
                 }
             }
             batch.forEach { (peer, ids) ->
-                val read = owedRead(peer)
-                ids.distinct().chunked(InnerPayload.MAX_ACK_IDS).forEachIndexed { i, chunk ->
-                    sendAck(peer, chunk, read.takeIf { i == 0 })
+                owing(peer) {
+                    val read = owedRead(peer)
+                    ids.distinct().chunked(InnerPayload.MAX_ACK_IDS).forEachIndexed { i, chunk ->
+                        sendAck(peer, chunk, read.takeIf { i == 0 })
+                    }
                 }
             }
         }
@@ -610,12 +661,14 @@ class Inbox(
                         forget(stale)
                         if (resends < UNCONFIRMED_RESENDS) {
                             stale.values.distinct().forEach { ack ->
-                                if (resend(ack, resends + 1)) {
-                                    mutableCounters.update { it.copy(acksResentUnconfirmed = it.acksResentUnconfirmed + 1) }
+                                owing(ack.peer) {
+                                    if (resend(ack, resends + 1)) {
+                                        mutableCounters.update { it.copy(acksResentUnconfirmed = it.acksResentUnconfirmed + 1) }
+                                    }
                                 }
                             }
                         } else {
-                            stale.values.distinct().forEach { settle(it, keep = acksInFlight.values, givenUp = true) }
+                            stale.values.distinct().forEach { ack -> owing(ack.peer) { settle(ack, keep = acksInFlight.values, givenUp = true) } }
                             mutableCounters.update { it.copy(acksGivenUp = it.acksGivenUp + 1) }
                         }
                     }
@@ -634,8 +687,10 @@ class Inbox(
             }
             if (takeBack(peer, read)) {
                 scope.launch {
-                    sendOwedRead(peer)
-                    sendGivenUpRead(peer)
+                    owing(peer) {
+                        sendOwedRead(peer)
+                        sendGivenUpRead(peer)
+                    }
                 }
             }
         }
@@ -645,8 +700,10 @@ class Inbox(
 
     private fun sendOwedAgain(peer: PeerId, skipped: Boolean) {
         scope.launch {
-            sendOwed(peer)
-            if (skipped) sendGivenUpRead(peer)
+            owing(peer) {
+                sendOwed(peer)
+                if (skipped) sendGivenUpRead(peer)
+            }
         }
     }
 

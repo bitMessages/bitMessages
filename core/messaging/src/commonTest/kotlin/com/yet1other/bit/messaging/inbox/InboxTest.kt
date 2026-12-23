@@ -9,6 +9,7 @@ import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.messaging.sim.FailingDriver
 import com.yet1other.bit.protocol.EstablishedPeer
 import com.yet1other.bit.protocol.InboundPayload
 import com.yet1other.bit.protocol.PeerCapabilities
@@ -40,6 +41,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.test.assertNotNull
 
 /**
@@ -98,7 +100,7 @@ class InboxTest {
 
     private class Fixture(val test: TestScope, context: CoroutineContext = EmptyCoroutineContext) {
         val dispatcher = StandardTestDispatcher(test.testScheduler)
-        val driver = (inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver
+        val driver = FailingDriver((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
         val daos = DatabaseDaos.create(
             AppDatabase(driver),
             AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
@@ -384,13 +386,12 @@ class InboxTest {
         f.session.failure = IllegalStateException("test")
         gate.complete(Unit)
         runCurrent()
-        assertEquals(1, thrown.size)
         assertEquals(message, f.owedRead())
 
         f.session.failure = null
-        f.inbox.peerReachable(peer)
-        runCurrent()
+        advanceTimeBy(1_100) // the pause after a failure; nothing asks for it
         assertEquals(listOf(message), f.session.sentReads)
+        assertEquals(emptyList(), thrown, "it would end the app")
         f.inbox.onHopAck(listOf(2), epoch = 1)
         runCurrent()
         job.cancel()
@@ -893,6 +894,26 @@ class InboxTest {
             assertEquals(if (newer) emptyList() else listOf("👍"), shown, "newer all-unknown set: $newer")
             assertEquals(1, f.inbox.counters.value.earlyReactionsApplied)
         }
+    }
+
+    /** It was acked when it came, so the peer does not send it again. */
+    @Test
+    fun aHeldSetThatCannotBeStoredWithItsMessageIsStoredLater() = runTest {
+        val f = Fixture(this)
+        runCurrent()
+        f.session.inbound.emit(InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = set(event = 1, version = 5, "👍")))
+        advanceTimeBy(300)
+        f.driver.fails = { "INSERT INTO reaction" in it }
+        deliver(f)
+        advanceTimeBy(60_000)
+        suspend fun shown() = f.daos.messages.reactions(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)).first().map { it.emoji }
+        assertEquals(emptyList(), shown())
+        assertTrue(f.inbox.counters.value.databaseFailures > 1)
+
+        f.driver.works()
+        advanceTimeBy(60_000)
+        assertEquals(listOf("👍"), shown())
+        assertEquals(1, f.inbox.counters.value.earlyReactionsApplied)
     }
 
     @Test

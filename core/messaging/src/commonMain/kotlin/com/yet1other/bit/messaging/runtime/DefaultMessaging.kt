@@ -1,11 +1,14 @@
 package com.yet1other.bit.messaging.runtime
 
 import com.yet1other.bit.common.Log
-import kotlin.coroutines.cancellation.CancellationException
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.crypto.Sha256
+import com.yet1other.bit.database.failure.UntilStored
+import com.yet1other.bit.database.failure.databaseCall
+import com.yet1other.bit.database.failure.databaseCallUntilDone
+import com.yet1other.bit.database.failure.databasePauseMs
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.identity.IdentityDao
@@ -265,7 +268,7 @@ class DefaultMessaging(
         if (!mutableMode.compareAndSet(from, RuntimeMode.Starting)) return
         Log.i(TAG, "starting")
         scope.launch {
-            val keys = openIdentity() ?: return@launch
+            val keys = databaseCallUntilDone("open the identity") { openIdentity() } ?: return@launch
             build(keys)
             mutableMode.value = RuntimeMode.Foreground
         }
@@ -331,30 +334,31 @@ class DefaultMessaging(
         val announces = AnnounceSchedule(keys, mesh, links.links, identities.own(), AnnounceSequence(settings, wall))
         val writer = PeerWriter(CoroutineScope(scope.coroutineContext + ownerDispatcher()), peers, clock, wall)
         stack = Stack(self, links, mesh, session, delivery, inbox, announces, writer)
-        messages.purgeDeleted(beforeMs = wall.nowEpochMs() - DELETED_KEPT_MS)
+        // Failed: the next start does it.
+        databaseCall("purge the deleted ids") { messages.purgeDeleted(beforeMs = wall.nowEpochMs() - DELETED_KEPT_MS) }
         // Before the Outbox is read, so a message that expired while the app was closed is not sent again.
         expireOutbox(delivery, voiceClock)
-
-        val open = messages.openOutbox().map { row ->
-            RestoredEntry(
-                MessageId.of(row.message_id),
-                PeerId.of(row.recipient),
-                sent = row.state == "IN_FLIGHT" && row.status == MessageStatus.SENT,
-            )
+        if (databaseCall("read the Outbox") { restoreOutbox(delivery) }.isFailure) {
+            // The rest of the phone does not wait for it. Delivery skips an entry it already has.
+            scope.launch {
+                databaseCallUntilDone("read the Outbox") {
+                    delay(databasePauseMs(0))
+                    expireOutbox(delivery, voiceClock)
+                    restoreOutbox(delivery)
+                }
+            }
         }
-        delivery.offer(DeliveryEvent.Restored(open))
         scope.launch { delivery.state.collect { mutableDelivering.value = it.delivering } }
 
+        // The row and the chat of a peer: a session is told once, and without them nobody can write to the peer.
+        val proven = UntilStored<PeerId, ProvenPeer>(scope, "store a proven peer") { _, peer -> chats.recordPeer(peer, wall.nowEpochMs()) }
         scope.launch {
             session.peers.collect { peer ->
                 delivery.offer(DeliveryEvent.SessionEstablished(peer.peer, peer.epoch))
                 // A new session may replace one in place (the peer never left the reachable set): the acks it is
                 // owed may have been lost with the old one, so they go out again now.
                 inbox.sessionEstablished(peer.peer, peer.epoch)
-                chats.recordPeer(
-                    ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey),
-                    wall.nowEpochMs(),
-                )
+                proven.put(peer.peer, ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey))
             }
         }
         scope.launch {
@@ -420,7 +424,7 @@ class DefaultMessaging(
         liveFeed.start(scope, ownerDispatcher(), mesh, links.links)
         writer.start(mesh.broadcasts, mesh.neighbors)
         announces.start(CoroutineScope(scope.coroutineContext + ownerDispatcher()))
-        scope.launch { known.load() }
+        scope.launch { databaseCallUntilDone("read the known peers") { known.load() } }
         scope.launch {
             while (true) {
                 delay(VoiceParts.EXPIRY_CHECK_MS)
@@ -430,14 +434,25 @@ class DefaultMessaging(
         links.start()
     }
 
+    private suspend fun restoreOutbox(delivery: DeliveryEngine) {
+        val open = messages.openOutbox().map { row ->
+            RestoredEntry(
+                MessageId.of(row.message_id),
+                PeerId.of(row.recipient),
+                sent = row.state == "IN_FLIGHT" && row.status == MessageStatus.SENT,
+            )
+        }
+        delivery.offer(DeliveryEvent.Restored(open))
+    }
+
     /**
      * Closes this phone's texts and voice notes past [OutboxTimeLimit] that are not delivered (delivery drops their open entries),
      * and peers' notes still missing parts (draft ADR-040 amendment 1), by [VoiceClock], so a clock set ahead fails none. A check the
-     * database fails (full, busy) is logged and the next one tries again: it neither stops the runtime at its start
-     * nor ends the checks.
+     * database fails is logged and the next one, in [VoiceParts.EXPIRY_CHECK_MS], tries again: it neither stops the runtime at
+     * its start nor ends the checks.
      */
     private suspend fun expireOutbox(delivery: DeliveryEngine, voiceClock: VoiceClock) {
-        try {
+        databaseCall("expire the Outbox") {
             val now = voiceClock.nowMs()
             outboxLock.withLock {
                 val closed = messages.expireOwn(now)
@@ -445,10 +460,6 @@ class DefaultMessaging(
             }
             val broken = messages.expirePeerMedia(receivedUpToMs = now - VoiceParts.PERIOD_MS)
             if (broken > 0) Log.i(TAG, "$broken incomplete voice notes past their wait")
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "expiry check failed (${e::class.simpleName}); next in ${VoiceParts.EXPIRY_CHECK_MS / 60_000} min")
         }
     }
 
