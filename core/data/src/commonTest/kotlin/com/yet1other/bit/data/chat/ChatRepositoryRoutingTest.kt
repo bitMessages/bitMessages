@@ -68,7 +68,7 @@ class ChatRepositoryRoutingTest {
         }
         val chatA = chatWith(1)
         val chatB = chatWith(2)
-        val repository = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, NoVault) { 0 }
+        val repository = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, NoVault, dispatchers) { 0 }
         return Fixture(repository, chatA, chatB, daos)
     }
 

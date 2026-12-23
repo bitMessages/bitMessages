@@ -63,6 +63,9 @@ Older notes on schemas 6 to 8 are in `app.md`.
   the note off first (its 72 h ended before the sender's), the sender is still on its first attempt, and the ack of the first message was lost while acks of
   parts arrived. Then the first message goes again and opens the note, the parts acked before are not sent again, and the last open part completes the sender's
   acks. The packet does not say which attempt it is from; closing this needs a wire change.
+- 2026-12-23 (ADR-055, step E): `chatSummaries` and `chatById` join the `peer` row, so a chat's row and header carry their `Peer` from one query, with no list
+  of ids to bind. `peerOf` maps it, as everywhere. `DefaultChatRepository` passes on only a changed list or header; a new `last_seen` is a change (every
+  session, and at most every 5 minutes for a peer near). When M5 stores verified, favorite and blocked, both queries need them too.
 
 ## Pitfalls
 - 2026-12-22: Only the newest schema works with today's DAOs. An older migration's test that reads through a DAO first migrates to `schema.version`.
