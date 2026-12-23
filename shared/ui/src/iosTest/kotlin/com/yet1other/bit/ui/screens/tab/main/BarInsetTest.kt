@@ -2,6 +2,7 @@ package com.yet1other.bit.ui.screens.tab.main
 
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
@@ -20,8 +21,14 @@ import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.search.PreviewSearchComponent
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
+import com.yet1other.bit.feature.tab.outbox.PreviewOutboxComponent
 import com.yet1other.bit.resources.AppTheme
+import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.tab_settings
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class BarInsetTest {
@@ -41,6 +48,26 @@ class BarInsetTest {
         repeat(120) { mainClock.advanceTimeByFrame() }
     }
 
+    /** The list may still fly when another tab opens. The bar comes back with the tab, and that fling can't hide it. */
+    @Test
+    fun aFastFlingDoesNotTakeTheBarAwayFromTheNextTab() = runSkikoComposeUiTest(size = Size(400f, 500f)) {
+        mainClock.autoAdvance = false
+        val tabs = ChatsAlone()
+        setContent { AppTheme(darkTheme = false) { MainTabContent(tabs) } }
+        repeat(30) { mainClock.advanceTimeByFrame() }
+        // A tab of the bar that is never the open one: the open tab's page carries the tab's name too.
+        val settings = onNodeWithContentDescription(runBlocking { getString(Res.string.tab_settings) })
+        val place = settings.fetchSemanticsNode().boundsInRoot
+        onRoot().performTouchInput { swipeUp(durationMillis = 40) }
+        repeat(6) { mainClock.advanceTimeByFrame() }
+
+        tabs.openOutbox()
+        repeat(120) { mainClock.advanceTimeByFrame() }
+
+        assertEquals(place, settings.fetchSemanticsNode().boundsInRoot)
+    }
+
+    /** Chats, and an empty Outbox to go to. */
     private class ChatsAlone : TabComponent {
         override val childStack = MutableValue(
             ChildStack<Any, TabComponent.MainChild>(Child.Created("chats", TabComponent.MainChild.ChatsChild(Chats()))),
@@ -50,7 +77,11 @@ class BarInsetTest {
 
         override fun openChats() = Unit
         override fun openPeople() = Unit
-        override fun openOutbox() = Unit
+        override fun openOutbox() {
+            childStack.value = ChildStack(
+                Child.Created("outbox", TabComponent.MainChild.OutboxChild(PreviewOutboxComponent())),
+            )
+        }
         override fun openSettings() = Unit
         override fun openChat(id: ChatId) = Unit
         override fun setPanelsMode(mode: ChildPanelsMode) = Unit
