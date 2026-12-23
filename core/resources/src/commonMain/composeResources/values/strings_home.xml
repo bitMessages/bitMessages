@@ -40,6 +40,12 @@
         <item quantity="one">Live area, public chat. %1$d peer in this area</item>
         <item quantity="other">Live area, public chat. %1$d peers in this area</item>
     </plurals>
+    <!-- Under Live area when no one is there or the mesh cannot run; also spoken in home_live_area_label_state. -->
+    <string name="home_live_area_nobody">Nobody in this area right now</string>
+    <string name="home_live_area_bluetooth_off">Turn on Bluetooth to join</string>
+    <string name="home_live_area_not_allowed">Allow Bluetooth to join</string>
+    <string name="home_live_area_location_off">Turn on location to join</string>
+    <string name="home_live_area_label_state">Live area, public chat. %1$s</string>
 
     <!-- Chat rows. The row is read as "Sam K., group, pinned, muted. Nearby. You: text, delivered. 14:20. 2 unread". -->
     <string name="home_row_group">group</string>

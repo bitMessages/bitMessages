@@ -73,10 +73,9 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
                 else -> ChatsComponent.NetworkChip(Bluetooth.On, inArea = 12)
             },
             liveArea = when (state) {
-                State.Normal, State.Network, State.Swipe, State.Select, State.Deleted, State.Reaction ->
-                    ChatsComponent.LiveArea(inArea = 12)
                 State.Empty -> ChatsComponent.LiveArea(inArea = 3)
-                State.NoPeers, State.Error, State.MutedArchive, State.Archived -> null
+                State.NoPeers, State.Error -> ChatsComponent.LiveArea(inArea = 0)
+                else -> ChatsComponent.LiveArea(inArea = 12)
             },
             rows = shown(""),
             archived = if (state == State.MutedArchive || state == State.Archived) 2 else null,

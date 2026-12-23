@@ -131,7 +131,12 @@ import com.yet1other.bit.resources.home_fab_new_chat
 import com.yet1other.bit.resources.home_fab_new_group
 import com.yet1other.bit.resources.home_fab_scan
 import com.yet1other.bit.resources.home_live_area
+import com.yet1other.bit.resources.home_live_area_bluetooth_off
 import com.yet1other.bit.resources.home_live_area_label
+import com.yet1other.bit.resources.home_live_area_label_state
+import com.yet1other.bit.resources.home_live_area_location_off
+import com.yet1other.bit.resources.home_live_area_nobody
+import com.yet1other.bit.resources.home_live_area_not_allowed
 import com.yet1other.bit.resources.home_live_area_sub
 import com.yet1other.bit.resources.home_location_off_body
 import com.yet1other.bit.resources.home_location_off_title
@@ -403,7 +408,7 @@ private fun HomeList(
         }
         model.liveArea?.let { live ->
             item(key = "live", contentType = "live") {
-                LiveAreaRow(live, onClick = component::onLiveAreaClicked)
+                LiveAreaRow(live, model.network.bluetooth, onClick = component::onLiveAreaClicked)
             }
         }
         items(model.rows, key = { "r-${it.id.value}" }, contentType = { "row" }) { row ->
@@ -658,50 +663,59 @@ private class CardText(
     val actionIcon: DrawableResource?,
 )
 
-/** "Live area · 12 in this area · Public": the public chat of everyone in range. */
+/**
+ * "Live area · 12 in this area · Public": the public chat of everyone in range, always the first row. While the mesh
+ * cannot run it says what to turn on to join.
+ */
 @Composable
-private fun LiveAreaRow(live: ChatsComponent.LiveArea, onClick: () -> Unit) {
+private fun LiveAreaRow(live: ChatsComponent.LiveArea, bluetooth: Bluetooth, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val label = pluralStringResource(Res.plurals.home_live_area_label, live.inArea, live.inArea)
+    val title = stringResource(Res.string.home_live_area)
+    val toJoin = when (bluetooth) {
+        Bluetooth.On -> if (live.inArea == 0) Res.string.home_live_area_nobody else null
+        Bluetooth.Off -> Res.string.home_live_area_bluetooth_off
+        Bluetooth.NotAllowed -> Res.string.home_live_area_not_allowed
+        Bluetooth.LocationOff -> Res.string.home_live_area_location_off
+    }?.let { stringResource(it) }
+    val sub = toJoin ?: pluralStringResource(Res.plurals.home_live_area_sub, live.inArea, live.inArea)
+    val label = if (toJoin != null) {
+        stringResource(Res.string.home_live_area_label_state, toJoin)
+    } else {
+        pluralStringResource(Res.plurals.home_live_area_label, live.inArea, live.inArea)
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = label }
-            .heightIn(min = AppTokens.Spacing.space800)
+            .heightIn(min = AppTokens.Spacing.space900)
             .padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space100),
         horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(AvatarSize.Medium).clip(CircleShape).background(colors.surfaceContainerHighest),
+            modifier = Modifier.size(AvatarSize.Medium).clip(CircleShape).background(colors.secondaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(Res.drawable.ic_public),
                 contentDescription = null,
-                tint = colors.onSurfaceVariant,
+                tint = colors.onSecondaryContainer,
                 modifier = Modifier.size(AppTokens.Size.icon),
             )
         }
         Column(Modifier.weight(1f)) {
             Text(
-                text = stringResource(Res.string.home_live_area),
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = colors.onSurface,
             )
             Text(
-                text = pluralStringResource(Res.plurals.home_live_area_sub, live.inArea, live.inArea),
+                text = sub,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
             )
         }
-        Icon(
-            painter = painterResource(Res.drawable.ic_chevron_right),
-            contentDescription = null,
-            tint = colors.onSurfaceVariant,
-            modifier = Modifier.size(AppTokens.Size.icon),
-        )
     }
 }
 

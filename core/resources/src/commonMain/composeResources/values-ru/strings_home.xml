@@ -41,6 +41,11 @@
         <item quantity="many">Зона рядом, общий чат. %1$d собеседников в этой зоне</item>
         <item quantity="other">Зона рядом, общий чат. %1$d собеседника в этой зоне</item>
     </plurals>
+    <string name="home_live_area_nobody">Сейчас в этой зоне никого нет</string>
+    <string name="home_live_area_bluetooth_off">Включите Bluetooth, чтобы присоединиться</string>
+    <string name="home_live_area_not_allowed">Разрешите Bluetooth, чтобы присоединиться</string>
+    <string name="home_live_area_location_off">Включите геолокацию, чтобы присоединиться</string>
+    <string name="home_live_area_label_state">Зона рядом, общий чат. %1$s</string>
 
     <string name="home_row_group">группа</string>
     <string name="home_row_pinned">закреплён</string>
