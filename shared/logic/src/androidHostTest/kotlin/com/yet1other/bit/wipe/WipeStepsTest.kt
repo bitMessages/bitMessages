@@ -527,6 +527,7 @@ class WipeStepsTest {
             override fun deleteFiles() = onFiles()
             override fun clearSystemTraces() = Unit
         },
+        AudioSwitch(),
     )
 
     private fun graph(): WipeTestGraph = createGraphFactory<WipeTestGraph.Factory>().create(
@@ -577,7 +578,7 @@ internal interface WipeTestGraph : AppGraph, HostAudio {
     }
 }
 
-private class MapSecretStore : SecretStore {
+internal class MapSecretStore : SecretStore {
     private val values = ConcurrentHashMap<String, String>()
     override suspend fun get(key: String) = values[key]
     override suspend fun put(key: String, value: String) {
@@ -617,7 +618,7 @@ private class TroubledStore(private val store: SecretStore) : SecretStore {
     suspend fun idle() = queue.withLock { }
 }
 
-private class MemoryMarker : WipeMarker {
+internal class MemoryMarker : WipeMarker {
     private var present = false
     override fun exists() = present
     override fun write() {
@@ -628,7 +629,7 @@ private class MemoryMarker : WipeMarker {
     }
 }
 
-private object QuietRadio : BleRadio {
+internal object QuietRadio : BleRadio {
     override val events: Flow<RadioEvent> = emptyFlow()
     override fun startScan() = Unit
     override fun stopScan() = Unit
