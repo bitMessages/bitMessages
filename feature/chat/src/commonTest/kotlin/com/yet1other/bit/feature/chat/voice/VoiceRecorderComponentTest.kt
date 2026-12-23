@@ -390,6 +390,26 @@ class VoiceRecorderComponentTest {
         assertTrue(folder.files.isEmpty())
     }
 
+    /** A quick slide up before the microphone answers: the lock is kept and the recording starts locked. */
+    @Test
+    fun a_lock_before_the_microphone_answers_starts_the_recording_locked() {
+        microphone.answersAfterMs = 300
+        val component = recorder()
+        pass(100)
+        component.onLocked()
+        assertEquals(Phase.Locked, component.now.phase, "the buttons show at once")
+        pass(300)
+        assertTrue(recorder.running)
+        component.onReleased()
+        pass(1_000)
+        assertEquals(Phase.Locked, component.now.phase, "never recording without a finger or a button")
+        assertTrue(outputs.isEmpty())
+        component.onStopClicked()
+        assertEquals(Phase.Review, component.now.phase)
+        component.onSendClicked()
+        assertIs<Output.Sent>(outputs.single())
+    }
+
     @Test
     fun the_app_going_away_before_the_microphone_answers_records_nothing() {
         microphone.answersAfterMs = 300

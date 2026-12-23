@@ -128,9 +128,12 @@ internal class DefaultVoiceRecorderComponent(
     }
 
     override fun onLocked() {
-        if (recording == null) return
         val phase = state.value.phase
-        if (phase == Phase.Holding || phase == Phase.Recording) render(Phase.Locked)
+        if (phase != Phase.Holding && phase != Phase.Recording) return
+        // Before the microphone's answer too: the finger has gone, so the note starts locked, with its buttons, and
+        // never records with neither a finger nor a button to end it.
+        if (recording == null && !waitingToStart()) return
+        render(Phase.Locked)
     }
 
     override fun onStopClicked() {
