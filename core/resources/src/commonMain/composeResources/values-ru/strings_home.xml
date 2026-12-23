@@ -165,6 +165,7 @@
 
     <string name="home_archive_back">Назад к чатам</string>
     <string name="home_archive_note">Чат вернётся в «Чаты», когда придёт новое сообщение. Чаты без звука остаются здесь.</string>
+    <string name="home_archive_empty">В архиве нет чатов</string>
 
     <string-array name="home_weekdays">
         <item>Пн</item>

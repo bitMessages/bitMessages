@@ -24,7 +24,7 @@ class PreviewArchiveComponent(
         state.value =
             when (action) {
                 ArchiveComponent.Action.Unarchive, ArchiveComponent.Action.Delete ->
-                    model.copy(rows = model.rows.filterNot { it.id == id })
+                    model.rows.filterNot { it.id == id }.let { rows -> model.copy(rows = rows, empty = rows.isEmpty()) }
                 ArchiveComponent.Action.Mute ->
                     model.copy(rows = model.rows.map { if (it.id == id) it.copy(muted = !it.muted) else it })
             }
