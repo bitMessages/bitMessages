@@ -56,6 +56,16 @@ SELECT part_index, data FROM media_part WHERE message_id = ? ORDER BY part_index
 partEventsOf:
 SELECT part_id FROM media_part WHERE message_id = ?;
 
+-- The own message whose part is the Outbox event [part_id]; none for any other id (a peer's part ids are theirs).
+ownMessageOfPart:
+SELECT mp.message_id FROM media_part mp JOIN private_message m ON m.message_id = mp.message_id
+WHERE mp.part_id = ? AND m.sender IS NULL;
+
+-- Outbox entries of an own message and of its parts that are not acked yet: it is Delivered once there are none.
+unackedEntriesOf:
+SELECT count(*) FROM outbox
+WHERE state <> 'DONE' AND (message_id = :id OR message_id IN (SELECT part_id FROM media_part WHERE message_id = :id));
+
 setState:
 UPDATE media_message SET state = ? WHERE message_id = ?;
 

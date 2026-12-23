@@ -268,7 +268,10 @@ interface MessageDao {
     /** Message SENT: the next phone acknowledged it (hop ack, ADR-028). The Outbox entry stays IN_FLIGHT. */
     suspend fun markSent(messageId: ByteArray)
 
-    /** Outbox DONE + message DELIVERED. Idempotent. */
+    /**
+     * Outbox DONE + message DELIVERED. Idempotent. A voice note and its parts are entries of their own: the note is
+     * DELIVERED by the ack that leaves none of them open ([messageId] is the note or one of its parts).
+     */
     suspend fun markDelivered(messageId: ByteArray, atMs: Long)
 
     suspend fun pendingAcks(peer: ByteArray): List<ByteArray>
@@ -552,7 +555,9 @@ internal class DefaultMessageDao(
     override suspend fun markDelivered(messageId: ByteArray, atMs: Long) = withContext(dispatchers.io) {
         database.transaction {
             outbox.markDone(messageId)
-            messages.setDelivered(atMs, messageId)
+            // A voice note is Delivered once its message and every part are acked, in whatever order the acks come.
+            val message = mediaRows.ownMessageOfPart(messageId).awaitAsOneOrNull() ?: messageId
+            if (mediaRows.unackedEntriesOf(message).awaitAsOne() == 0L) messages.setDelivered(atMs, message)
         }
     }
 

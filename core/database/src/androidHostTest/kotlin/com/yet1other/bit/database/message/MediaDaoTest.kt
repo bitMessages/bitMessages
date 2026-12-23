@@ -104,6 +104,48 @@ class MediaDaoTest {
         assertEquals(listOf(id(1), id(0x41)).asLists(), messages.openOutbox().map { it.message_id }.asLists())
     }
 
+    private suspend fun DefaultMessageDao.outgoingVoice(chat: Long, status: String = MessageStatus.SENDING, expiresAtMs: Long = 999) =
+        insertOutgoingMedia(
+            NewOutgoing(id(1), chat, peer, "", 10, expiresAtMs, status),
+            voice(),
+            chunks.mapIndexed { i, data -> NewPart(i, id(0x40 + i), data) },
+            encodeMessage = { byteArrayOf(0x13) },
+            encodePart = { byteArrayOf(0x14) },
+        )
+
+    private suspend fun DefaultMessageDao.statusIn(chat: Long) = messages(chat).first().single().status
+
+    @Test
+    fun aNoteIsDeliveredOnlyOnceItsMessageAndEveryPartAreAcked() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat)
+        messages.markSent(id(1))
+
+        messages.markDelivered(id(1), atMs = 20)
+        assertEquals(MessageStatus.SENT, messages.statusIn(chat), "its message is acked, no part yet")
+        messages.markDelivered(id(0x40), atMs = 21)
+        assertEquals(MessageStatus.SENT, messages.statusIn(chat), "one part is still open")
+
+        messages.markDelivered(id(0x41), atMs = 22)
+        assertEquals(MessageStatus.DELIVERED, messages.statusIn(chat))
+        assertEquals(listOf<String?>("22"), driver.rows("SELECT delivered_at FROM private_message"))
+    }
+
+    @Test
+    fun theLastAckMakesTheNoteDeliveredWhicheverEntryItIs() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.outgoingVoice(chat)
+
+        messages.markDelivered(id(0x41), atMs = 20)
+        messages.markDelivered(id(0x40), atMs = 21)
+        assertEquals(MessageStatus.SENDING, messages.statusIn(chat), "every part, but not its message")
+
+        messages.markDelivered(id(1), atMs = 22)
+        assertEquals(MessageStatus.DELIVERED, messages.statusIn(chat))
+    }
+
     @Test
     fun deletingAnOwnNoteClosesTheEntriesOfItsParts() = runTest {
         val (chats, messages) = daos()
