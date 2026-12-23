@@ -12,9 +12,14 @@ class VoiceCodecTest {
     }
 
     @Test
+    fun id_2_is_opus_frames() {
+        assertEquals(VoiceCodec.OpusFrames, VoiceCodec.of(2))
+    }
+
+    @Test
     fun zero_and_unknown_ids_have_no_codec() {
         assertNull(VoiceCodec.of(0), "0 is invalid")
-        assertNull(VoiceCodec.of(2), "a codec this build does not know")
+        assertNull(VoiceCodec.of(3), "a codec this build does not know")
         assertNull(VoiceCodec.of(-1))
     }
 

@@ -330,6 +330,9 @@ class Inbox(
                 is InnerPayload.Read -> read(payload.from, inner.readUpTo)
                 // Over a relay it would come late and cost the mesh airtime: a relayed one is dropped.
                 is InnerPayload.Typing -> if (payload.hops == 0) typing(payload.from, inner.typing)
+                // Not announced yet (PeerCapabilities.VOICE is not in SUPPORTED), so no peer should send them. Not acked:
+                // a peer that did keeps them in its Outbox until this phone can store them.
+                is InnerPayload.MediaMessage, is InnerPayload.MediaPart -> Log.w(TAG, "media before voice notes are on: dropped")
             }
         }
     }
