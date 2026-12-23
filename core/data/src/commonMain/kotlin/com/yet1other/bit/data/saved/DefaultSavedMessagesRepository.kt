@@ -23,6 +23,7 @@ import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
+import com.yet1other.bit.database.failure.readAgain
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -58,7 +59,8 @@ internal class DefaultSavedMessagesRepository(
                 )
             },
         )
-    }
+        // It makes the chat's row first, and the lists that show it are read as long as the app is open.
+    }.readAgain("make the Saved messages chat")
 
     /** A blank or too long text is left out and the others are stored; false when any was left out. */
     override suspend fun save(items: List<SavedItem>): Boolean {

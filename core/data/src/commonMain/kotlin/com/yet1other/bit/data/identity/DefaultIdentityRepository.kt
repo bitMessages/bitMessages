@@ -5,6 +5,7 @@ import com.yet1other.bit.crypto.Fingerprint
 import com.yet1other.bit.data.live.LiveRecording
 import com.yet1other.bit.data.peer.avatarOf
 import com.yet1other.bit.data.peer.toDomain
+import com.yet1other.bit.database.failure.readAgain
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.identity.OwnProfile
 import com.yet1other.bit.domain.device.BluetoothAccess
@@ -72,7 +73,7 @@ internal class DefaultIdentityRepository(
 
     init {
         scope.launch {
-            identities.own().collect { own -> refresh(own) }
+            identities.own().readAgain(READ).collect { own -> refresh(own) }
         }
         scope.launch {
             combine(mutableState, bluetooth.permission, meshOnOrOff(), unlocks) { state, permission, meshOn, unlock ->
@@ -102,7 +103,7 @@ internal class DefaultIdentityRepository(
     override fun unlocked() {
         unlocks.update { it + 1 }
         scope.launch {
-            lock.withLock { if (mutableState.value == IdentityState.Locked) read(identities.own().first()) }
+            lock.withLock { if (mutableState.value == IdentityState.Locked) read(identities.own().readAgain(READ).first()) }
         }
     }
 
@@ -171,6 +172,7 @@ internal class DefaultIdentityRepository(
 
     private companion object {
         const val IDENTITY_COLORS = 8
+        const val READ = "read the own profile"
         const val QR_PLACEHOLDER = "bitmessage:verify-in-a-later-version"
     }
 }

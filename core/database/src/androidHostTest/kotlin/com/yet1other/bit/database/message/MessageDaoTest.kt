@@ -502,7 +502,7 @@ class MessageDaoTest {
         messages.insertIncoming(NewIncoming(id(2), chat, peer, 1, 10, 10, "a", 0))
         assertContentEquals(peer, messages.markChatRead(chat))
 
-        messages.dropOwedReadMarks()
+        messages.dropOwedReadMarks("read_receipts", "off")
 
         assertEquals(null, messages.owedReadMark(peer), "a mark set while on does not go out later")
         assertEquals(null, messages.markChatRead(chat), "the mark itself stays: reading the same chat again owes nothing")

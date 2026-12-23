@@ -30,11 +30,9 @@ internal class DefaultSettingsRepository(
 
     override val readReceipts: Flow<Boolean> = settings.value(READ_RECEIPTS).map { it != OFF }
 
-    /** Off also drops the marks still owed: a chat read while it was on must not tell the peer later. */
-    override suspend fun setReadReceipts(on: Boolean) {
-        settings.put(READ_RECEIPTS, if (on) ON else OFF)
-        if (!on) messages.dropOwedReadMarks()
-    }
+    /** Off also drops the marks still owed, in one transaction: a chat read while it was on must not tell the peer later. */
+    override suspend fun setReadReceipts(on: Boolean) =
+        if (on) settings.put(READ_RECEIPTS, ON) else messages.dropOwedReadMarks(READ_RECEIPTS, OFF)
 
     override val typingIndicator: Flow<Boolean> = settings.value(TYPING_INDICATOR).map { it != OFF }
 
