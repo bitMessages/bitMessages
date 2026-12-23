@@ -73,3 +73,11 @@ to start it and changes nothing about what is erased. "Also erase Saved messages
 
 Tests: zero erases once; each way to stop, also at the last tick; `onStop` followed at once by `onStart`; a rotation; a second long
 press while it counts; the hold screen opened during a countdown. On the phones: the haptic, and the screen turned off mid-count.
+
+## Amendment (2026-12-22, the lead): the marker on disk, and who can open C11
+- The marker is synced before anything is erased: `F_FULLFSYNC` on Apple (`fsync` where it is refused), `fsync` on Android. Its
+  folder is synced too, after the marker is made and after it is deleted: a deleted marker that came back after a power loss would
+  wipe the next identity. The folder sync is best effort, a device that refuses it still wipes.
+- **Accepted:** on Android `MainActivity` is exported, so another app can send the shortcut's action and put C11 over the app. It cannot
+  wipe, the 3 s hold is still needed. A target that is not exported would need an activity of its own and could break shortcuts
+  that are pinned already. The wipe gesture on the title is not reachable this way.

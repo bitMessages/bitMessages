@@ -7,7 +7,7 @@
 - 2026-12-11: Live message ids stay in live_seen for 30 min whatever the history setting (replay inside the mesh's ±15 min window). Received text and nicknames go through the domain's MessageText and nickname rules (no C0/C1, bidi embeddings/overrides/isolates; LRM/RLM/ALM kept; trimmed; empty text dropped, empty nickname = suffix).
 - 2026-12-11: Live recording starts with the mesh runtime (DefaultIdentityRepository calls LiveRecording.start() before runtime.start()).
 - 2026-12-11: The mesh seam for the Live area is core:data LiveSource, the app's internal port: ONE ordered events flow (AreaChanged, Message, Joined) and broadcast. messaging exposes its own ordered stream; an adapter in core:data implements LiveSource (no cycle). The repository keeps the in-area count from the events (Send, screen). MeshLiveSource is that adapter (2026-12-13): a plain map over LiveStream.events.
-- 2026-12-13: A Live send can be refused while the area still counts a peer (10 s after the last link): no row, the draft stays, LiveStore.State.notSent shows "Not sent. Nobody is in range right now." until an edit, a new send or count 0. Broadcast + own row run NonCancellable, so closing the screen never loses the row of a sent text.
+- 2026-12-13: A Live send can be refused while the area still counts a peer (10 s after the last link); since 2026-12-22 it is then stored as not sent. Broadcast + own row run NonCancellable, so closing the screen never loses the row of a sent text.
 - 2026-12-13: LiveTwoPhonesTest (core:data) runs two repositories over the real stack on core:testing's SimAir.
 - 2026-12-11: LiveRecording.start() collects with CoroutineStart.UNDISPATCHED: subscribed when it returns. The in-area mark is its own loop under a Mutex, never merged with source events.
 - 2026-12-11: entries() hides rows older than 1 day at read time and re-emits when the oldest row reaches the limit; the 6 h sweep only frees space.
@@ -29,7 +29,13 @@
 - 2026-12-22: A full page kept in a ChildSlot (Archived, Verify, group members) goes through AppPageSlot, which shows the slot as a two-entry stack: same transition, no navigation change. The owning component exposes its backHandler (BackHandlerOwner) for the gesture. LocalTwoPanes (set by AppChildPanels) makes it change at once.
 - 2026-12-22: One chat screen (ADR-044): private chats, Saved messages and the Live area are ChatComponent and ChatContent. The Model carries what the capabilities allow; the component checks them again, so a forbidden action does nothing when it is called. Only ChatKindWords.kt (words) and the mapper (first line, title) ask for the kind.
 - 2026-12-22: The Live row asks LiveAreaRepository.chat() in ChatsStore and leaves as Output.OpenChat, so the panel knows only chats. DetailsConfig.Live stays for saved states from before that day; they open on the list.
+- 2026-12-22: Live, not sent (ADR-046 §7): the field stays on with nobody near; OutOfArea means stored, so the composer clears and the row says "Not sent" with Send again. ChatStore keeps the keys on their way, and NotAllowed after a quick second tap is silent: the message went already.
 - 2026-12-22: The author menu names its message (Menu.Author.message): the dropdown is drawn in that row, at the name.
+- 2026-12-22: A text lives in ChatSender (app scope) from Send on, and stays the draft until it is stored; a chat opened again meanwhile follows that send. Nothing else may clear a draft.
+- 2026-12-22: A menu drawn at a message closes when the message leaves the list (author menu); the message menu keeps its own snapshot and stays.
+- 2026-12-22: A page that replaces another while that one still slides in is in place at once (AppChildPanels, key on replacements during a push). Decompose queues it behind the push, and a Back meanwhile left a blank screen.
+- 2026-12-22: MainActivity answers its intent only for a new start (isNewLaunchRequest, shared/logic androidMain) and in onNewIntent: not after a rotation or a process death, and not from Recents, where the task keeps the shortcut's intent.
+- 2026-12-22: The wipe marker's folder is synced after the marker is made and after it is deleted, best effort: a folder that cannot be opened never stops a wipe.
 
 ## Pitfalls
 - 2026-12-22: Decompose's ChildPanels breaks Back when a details page is replaced by another on one pane (first press does nothing, a gesture ends on a blank screen): its two stacks then hold different broadcast handlers. AppChildPanels gives the list a new key on such a replacement and keeps the list's saved state itself. The same would happen if the extra page were replaced over the same details page; nothing does that today.
@@ -38,6 +44,7 @@
 - 2026-12-22: Decompose's ChildPanels has no animation unless `animators` is passed, gesture or not: open panels through AppChildPanels.
 - 2026-12-22: A StackAnimator must start an animation on `transition` for both pages, also for one that stays still. A page without one leaves the composition at once and the background shows.
 - 2026-12-22: ChildPanels does not clip. A page that slides would show over the navigation rail; AppChildPanels clips.
+- 2026-12-22: Back and page transitions (PageBackHandler): the component closes its page at once on every Back, and only the picture waits until the page has moved out. Never let the UI hold or count a press: Decompose drops a gesture when it replaces its callback, one composition after a page opens, or when a page is replaced during a push.
 - 2026-12-16: StateKeeperDispatcher.save() writes again what was restored and never consumed. A state that must go has to be consumed, not ignored.
 - 2026-12-16: Do not use retainedComponent's discardSavedState or isStateSavingAllowed to drop state: without its saved marker a rotation destroys the retained tree and makes a new one.
 - 2026-12-16: AboutLibraries merges an artifact and its -android variant only when their license and description are equal: add a libraries/<name>-android.json too, or the export lists the variant with a bare "MIT" and LibrariesTest fails.
@@ -57,6 +64,6 @@
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.
-- 2026-12-11: Open: Live nickname menu and Block need a PeerKey -> ChatId way (domain) and PeerRepository.block (M5); the Default keeps them closed.
+- 2026-12-11: Open: Block in the Live nickname menu needs PeerRepository.block (M5). Message privately works since 2026-12-22 (ChatRepository.privateChat).
 - 2026-12-04: Open: TabComponent needs openChat(id) (bring Chats to front and open details) for People and for notifications in M8.
 - 2026-12-04: Open: architecture tests (Konsist) for the component-tree rules in .claude/agents/app-engineer.md. Needs a lead decision to add the dependency.

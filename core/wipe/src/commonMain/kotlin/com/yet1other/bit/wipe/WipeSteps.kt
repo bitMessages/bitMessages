@@ -29,7 +29,7 @@ interface WipeSteps {
 interface WipeMarker {
     fun exists(): Boolean
 
-    /** Creates the marker and syncs it to disk (fsync). Throws if it could not. */
+    /** Creates the marker and syncs it to disk. Throws if it could not. */
     fun write()
 
     /** Removes it; a missing marker is not an error. Throws if it could not. */

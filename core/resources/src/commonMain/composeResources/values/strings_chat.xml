@@ -80,6 +80,7 @@
     <string name="chat_note_failed">Not delivered. The Outbox time limit ended.</string>
     <string name="chat_note_paused">Paused: %1$s is out of range. Resumes when %1$s is back.</string>
     <string name="chat_reachable_now">%1$s is reachable now.</string>
+    <string name="chat_quote_missing">The original message is not here</string>
     <string name="chat_send_again">Send again</string>
     <string name="chat_send_again_label">Send again: %1$s</string>
 

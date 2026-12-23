@@ -35,11 +35,16 @@
     <!-- Composer -->
     <string name="live_composer_placeholder">Message everyone in this area</string>
     <string name="live_send">Send to everyone in this area</string>
-    <string name="live_composer_left">You can read this history. Sending is off until you are back in the area.</string>
-    <string name="live_composer_not_sent">Not sent. Nobody is in range right now.</string>
+    <string name="live_nobody_near">Nobody is near right now.</string>
+    <!-- Under a message that nobody took, with chat_send_again. -->
+    <string name="live_not_sent">Not sent</string>
+    <!-- After Send again, when nobody takes it either. -->
+    <string name="live_still_nobody">Still nobody near. Not sent.</string>
     <string name="live_counter_hint">Live messages fit one packet.</string>
     <string name="live_counter_hint_over">Too long for the Live area. Shorten it.</string>
 
     <string name="live_action_message_privately">Message privately</string>
+    <!-- After Message privately, when the chat cannot be opened. -->
+    <string name="live_no_private_chat">Could not open the private chat.</string>
 
 </resources>
