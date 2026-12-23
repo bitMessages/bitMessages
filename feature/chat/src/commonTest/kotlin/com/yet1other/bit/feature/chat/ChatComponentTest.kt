@@ -218,6 +218,7 @@ class ChatComponentTest {
         override val items: Flow<List<OutboxItem>> = emptyFlow()
         override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendAgainResult {
             queuedAgain += chat to key
+            againGate?.await()
             check(!outboxFails) { "disk full" }
             return SendAgainResult.Queued
         }
@@ -1423,6 +1424,24 @@ class ChatComponentTest {
         assertNull(chat.menuSlot.value.child)
         assertEquals(listOf(ChatId(1) to MessageKey("b")), queuedAgain)
         assertEquals(emptyList(), sentAgain, "not the Live area's way")
+    }
+
+    @Test
+    fun aFailedMessageHasSendAgainUnderItAndTwoQuickTapsAreOneSend() {
+        statusOfB = DeliveryStatus.Failed
+        againGate = CompletableDeferred()
+        val chat = chat()
+        val failed = chat.model.value.items.filterIsInstance<ChatComponent.Item.Message>().single { it.key == MessageKey("b") }
+        assertEquals(ChatComponent.Note.Failed to true, failed.note to failed.sendAgain)
+
+        chat.onSendAgainClicked(MessageKey("b"))
+        chat.onSendAgainClicked(MessageKey("b"))
+        assertEquals(listOf(ChatId(1) to MessageKey("b")), queuedAgain)
+
+        againGate?.complete(Unit)
+        chat.onMessageLongPressed(MessageKey("b"))
+        chat.onSendAgainClicked(MessageKey("b"))
+        assertEquals(1, queuedAgain.size, "nothing is sent while messages are selected")
     }
 
     @Test

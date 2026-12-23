@@ -733,7 +733,7 @@ class ChatStoreTest {
 
         assertEquals(MessageStatus.Failed, item.status)
         assertEquals(ChatComponent.Note.Failed, item.note)
-        assertFalse(item.sendAgain)
+        assertTrue(item.sendAgain)
     }
 
     @Test

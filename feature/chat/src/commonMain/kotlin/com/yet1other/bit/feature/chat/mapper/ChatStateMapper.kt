@@ -32,6 +32,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.SystemEvent
 import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.feature.chat.store.ChatStore
+import com.yet1other.bit.feature.chat.store.failed
 import com.yet1other.bit.feature.chat.store.searchMatches
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -201,10 +202,10 @@ private fun itemsOf(
             // Under the last of a run of queued messages (Chat.dc.html "out-of-range", "no-peers").
             note = when {
                 message.notSent -> Note.NotSent
-                message.mine && message.status == DeliveryStatus.Failed -> Note.Failed
+                message.failed -> Note.Failed
                 else -> Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true }
             },
-            sendAgain = message.notSent,
+            sendAgain = message.notSent || message.failed,
             canReply = !message.notSent,
             quote = quote,
             reactions = message.reactions.let { reactionsOf(it.peer, it.mine, it.pending) },

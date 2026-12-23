@@ -15,7 +15,6 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -320,7 +320,7 @@ internal fun MessageRow(
             }
             message.note?.let { NoteLine(it, message.body, peerName) }
             if (message.sendAgain) {
-                SendAgainRow(message.body, peerName.takeIf { message.note !is Note.NotSent }, onSendAgainClick)
+                SendAgainButton(message.body, shown = !selecting, onClick = onSendAgainClick)
             }
         }
     }
@@ -437,37 +437,31 @@ private fun NoteLine(note: Note, body: Body, peerName: String) {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (note is Note.NotSent) {
+        if (note is Note.Failed || note is Note.NotSent) {
             Icon(painterResource(Res.drawable.ic_error), contentDescription = null, tint = color, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
         }
         Text(noteText(note, body, peerName), style = MaterialTheme.typography.labelMedium, color = color)
     }
 }
 
-/** A small text button "Send again" (send icon), after "Sam is reachable now." where one peer is waited for ([reachable]). */
+/**
+ * A small text button "Send again" (send icon) with a 48 dp touch area. Not [shown] while messages are selected: it keeps
+ * its place then, so the list does not move, and a tap goes to the row.
+ */
 @Composable
-private fun SendAgainRow(body: Body, reachable: String?, onClick: () -> Unit) {
+private fun SendAgainButton(body: Body, shown: Boolean, onClick: () -> Unit) {
     val label = stringResource(Res.string.chat_send_again_label, bodySummary(body))
-    FlowRow(
-        modifier = Modifier.padding(start = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    TextButton(
+        onClick = onClick,
+        enabled = shown,
+        contentPadding = ButtonDefaults.SmallContentPadding,
+        modifier = Modifier
+            .padding(start = 4.dp)
+            .then(if (shown) Modifier.semantics { contentDescription = label } else Modifier.alpha(0f).clearAndSetSemantics { }),
     ) {
-        if (reachable != null) {
-            Text(
-                stringResource(Res.string.chat_reachable_now, reachable),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        TextButton(
-            onClick = onClick,
-            contentPadding = ButtonDefaults.SmallContentPadding,
-            modifier = Modifier.semantics { contentDescription = label },
-        ) {
-            Icon(painterResource(Res.drawable.ic_send), contentDescription = null, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(stringResource(Res.string.chat_send_again), modifier = Modifier.clearAndSetSemantics { })
-        }
+        Icon(painterResource(Res.drawable.ic_send), contentDescription = null, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(stringResource(Res.string.chat_send_again), modifier = Modifier.clearAndSetSemantics { })
     }
 }
 

@@ -112,7 +112,7 @@ interface ChatComponent {
     fun onMoreReactionsClicked(key: MessageKey)
 
     /**
-     * "Send again" for a message that failed (in its menu) or that nobody in the Live area took ([Item.Message.sendAgain]).
+     * "Send again" under a message that failed or that nobody in the Live area took ([Item.Message.sendAgain]).
      * [Notice.StillNobodyNear] when nobody takes it now either.
      */
     fun onSendAgainClicked(key: MessageKey)
@@ -291,7 +291,7 @@ interface ChatComponent {
             val selected: Boolean = false,
             /** The original of a tapped quote, highlighted for a moment (M4). */
             val highlighted: Boolean = false,
-            /** Send again under the message: [Note.NotSent], or a failed one whose peer is reachable (M4). */
+            /** Send again under the message: [Note.NotSent] or [Note.Failed]. */
             val sendAgain: Boolean = false,
             /** False for a message that nobody has: there is nothing to answer. */
             val canReply: Boolean = true,
