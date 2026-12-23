@@ -1,6 +1,7 @@
 package com.yet1other.bit.database.peer
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
@@ -207,6 +208,18 @@ class PeerDaoTest {
         assertEquals(listOf(1L), swept(seenBefore = 101))
         assertEquals(1, database.chatQueries.liveChatId().awaitAsList().size)
         assertEquals(1, chats().chatSummaries().first().size)
+    }
+
+    /** A way to store a message that forgets the flag must not lose it: the chat's delete cascades. */
+    @Test
+    fun aChatWithAMessageStaysWhateverItsFlagSays() = runTest {
+        val chat = met(1)
+        met(2)
+        DefaultMessageDao(database, dispatchers()).insertIncoming(NewIncoming(ByteArray(16) { 1 }, chat, 1L.toBytes(), 1, 0, 0, "hi", 0)) { 0 }
+        driver.execute(null, "UPDATE chat SET touched = 0", 0)
+
+        assertEquals(listOf(2L), swept())
+        assertEquals(1, database.messageQueries.countById(ByteArray(16) { 1 }).awaitAsOne())
     }
 
     @Test
