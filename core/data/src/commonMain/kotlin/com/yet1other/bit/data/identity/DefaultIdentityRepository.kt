@@ -134,10 +134,11 @@ internal class DefaultIdentityRepository(
         view(made)
     }
 
-    override suspend fun finish(nickname: String): Boolean {
+    override suspend fun finish(nickname: String, avatar: Avatar?): Boolean {
         val name = Nickname.normalize(nickname) ?: return false
+        val seed = avatar?.let { AvatarSeed.of(it).bits }
         if (prepare() == null) return false
-        identities.create(name, wall.nowEpochMs()) // the nickname flow moves the state to Ready
+        identities.create(name, seed, wall.nowEpochMs()) // the nickname flow moves the state to Ready
         return true
     }
 
@@ -153,8 +154,11 @@ internal class DefaultIdentityRepository(
         nickname = own.nickname,
         keys = view(keys),
         // Over the nickname as others see it, so a letter is the same letter on every phone.
-        avatar = avatarOf(TransportPeerId.of(keys.peerId).toDomain(), own.avatarSeed?.toLong(), Nickname.shown(own.nickname)),
+        avatar = avatar(keys, own.avatarSeed, Nickname.shown(own.nickname)),
     )
+
+    private fun avatar(keys: IdentityKeys, seed: Int?, nickname: String?) =
+        avatarOf(TransportPeerId.of(keys.peerId).toDomain(), seed?.toLong(), nickname)
 
     private fun view(keys: IdentityKeys) = IdentityKeysView(
         fingerprint = Fingerprint.display(keys.fingerprint),
@@ -162,6 +166,7 @@ internal class DefaultIdentityRepository(
         // Placeholder until verification (M5) defines the rotating one-time QR payload (ADR-013). It carries
         // nothing of the identity: no PeerId, no fingerprint, no key.
         qrText = QR_PLACEHOLDER,
+        defaultAvatar = avatar(keys, seed = null, nickname = null),
     )
 
     private companion object {

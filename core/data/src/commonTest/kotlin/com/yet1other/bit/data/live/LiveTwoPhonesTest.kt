@@ -82,7 +82,7 @@ class LiveTwoPhonesTest {
         val wall = WallClock { 1_800_000_000_000L + testScheduler.currentTime }
         val vault = DefaultKeyVault(MemorySecretStore())
         val keys = assertIs<KeyVaultResult.Present<IdentityKeys>>(vault.createIdentity()).value
-        daos.identities.create(nickname, 0)
+        daos.identities.create(nickname, avatarSeed = null, nowMs = 0)
         val radio = air.radio(name)
         val messaging = DefaultMessaging(
             vault, daos.identities, daos.chats, daos.peers, daos.messages, daos.settings,
