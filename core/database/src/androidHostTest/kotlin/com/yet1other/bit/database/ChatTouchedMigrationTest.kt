@@ -12,12 +12,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * 10 -> 11 (ADR-055 §7.6: `chat.touched`), with foreign keys on, as the app's drivers do. As the newest migration's test it also
- * checks that the migrated file ends as a fresh install, from every schema with Live rows.
+ * 10 -> 11 (ADR-055 §7.6: `chat.touched`), with foreign keys on, as the app's drivers do.
  */
 class ChatTouchedMigrationTest {
 
-    /** The schema before `chat.touched`: the only number to change here when the migration gets another one. */
+    /** The schema before `chat.touched`. */
     private val before = 10L
 
     private val file: File = Files.createTempFile("schema", ".db").toFile()
@@ -166,42 +165,4 @@ class ChatTouchedMigrationTest {
         db.execute(null, "INSERT INTO chat(kind, unread, last_activity) VALUES ('PRIVATE', 0, 1)", 0)
         assertEquals(listOf<String?>("0"), db.rows("SELECT touched FROM chat ORDER BY chat_id DESC LIMIT 1"))
     }
-
-    @Test
-    fun theMigratedFileEndsAsAFreshInstall() {
-        assertEquals(before + 1, schema.version)
-        val old = listOf("INSERT INTO chat(chat_id, kind, unread, last_activity) VALUES (1, 'LIVE', 0, 40)")
-        for (version in 6L..before) assertSameAsFresh(migrate(version, old))
-    }
-
-    /** Tables, indexes, columns in their order, references and CHECKs. */
-    private fun assertSameAsFresh(db: SqlDriver) {
-        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { fresh ->
-            schema.create(fresh)
-            assertEquals(fresh.names("table"), db.names("table"))
-            assertEquals(fresh.indexes(), db.indexes())
-            for (table in fresh.names("table")) {
-                assertEquals(fresh.columns(table), db.columns(table), table)
-                assertEquals(fresh.references(table), db.references(table), table)
-                assertEquals(fresh.checks(table), db.checks(table), "the CHECKs of $table")
-            }
-        }
-    }
-
-    private fun SqlDriver.names(type: String): List<String> =
-        rows("SELECT name FROM sqlite_master WHERE type = '$type' AND name NOT LIKE 'sqlite_%' ORDER BY name").filterNotNull()
-
-    private fun SqlDriver.indexes(): List<String> =
-        rows("SELECT sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL ORDER BY name").filterNotNull()
-
-    private fun SqlDriver.columns(table: String): List<String> =
-        rows("SELECT name || ' ' || type || ' ' || \"notnull\" || ' ' || coalesce(dflt_value, '') || ' ' || pk FROM pragma_table_info('$table') ORDER BY cid")
-            .filterNotNull()
-
-    private fun SqlDriver.references(table: String): List<String> =
-        rows("SELECT \"from\" || ' ' || \"table\" || ' ' || on_delete FROM pragma_foreign_key_list('$table') ORDER BY id").filterNotNull()
-
-    private fun SqlDriver.checks(table: String): List<String> =
-        rows("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = '$table'").single().orEmpty()
-            .lines().map { it.trim().removeSuffix(",") }.filter { it.startsWith("CHECK") }
 }

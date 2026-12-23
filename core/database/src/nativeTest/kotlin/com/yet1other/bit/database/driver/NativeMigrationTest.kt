@@ -132,7 +132,7 @@ class NativeMigrationTest {
         driver.close()
     }
 
-    /** What both test phones do: 9 -> 10 (voice notes) -> 11 (`chat.touched`) at one start. */
+    /** What both test phones do: 9 -> 10 (voice notes) -> 11 (`chat.touched`) -> on to the newest at one start. */
     @Test
     fun opening_a_schema_nine_file_keeps_its_chats_and_marks_those_with_something_in_them() {
         oldFile(
@@ -156,7 +156,7 @@ class NativeMigrationTest {
         assertEquals(listOf<String?>("31"), driver.rows("SELECT value FROM setting WHERE key = 'stranger_sweep_wait'"))
         assertEquals(listOf<String?>("0"), driver.rows("SELECT CAST(count(*) AS TEXT) FROM media_message"))
         assertEquals(emptyList(), driver.rows("SELECT \"table\" FROM pragma_foreign_key_check"))
-        assertEquals(listOf<String?>("11"), driver.rows("SELECT CAST(user_version AS TEXT) FROM pragma_user_version"))
+        assertEquals(listOf<String?>(AppDatabase.Schema.version.toString()), driver.rows("SELECT CAST(user_version AS TEXT) FROM pragma_user_version"))
         driver.close()
     }
 }
