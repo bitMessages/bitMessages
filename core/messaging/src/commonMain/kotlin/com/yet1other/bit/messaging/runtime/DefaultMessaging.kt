@@ -235,7 +235,7 @@ class DefaultMessaging(
 
     override fun start() {
         val from = mutableMode.value
-        if (from != RuntimeMode.Stopped && from != RuntimeMode.NoIdentity) return
+        if (from != RuntimeMode.Stopped && from != RuntimeMode.NoIdentity && from != RuntimeMode.Locked) return
         if (!mutableMode.compareAndSet(from, RuntimeMode.Starting)) return
         Log.i(TAG, "starting")
         scope.launch {
