@@ -64,6 +64,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -428,8 +429,10 @@ private fun TabBarRow(
     }
 
     fun pick(index: Int) {
+        // The selection is of the last frame. A pick made since then is not in it yet, and going back from that is a pick.
+        val changed = index != currentSelected || (pickedHere >= 0 && pickedHere != index)
         pickedHere = index
-        if (index != currentSelected) currentOnSelect(index)
+        if (changed) currentOnSelect(index)
     }
 
     val gestures = Modifier.pointerInput(tabs.size, slotPx, rtl) {
@@ -493,10 +496,9 @@ private fun TabBarRow(
                 release = scope.launch {
                     // The new selection leaves the pill alone while the lens is over a tab, so nothing pulls at it twice.
                     pill.release(centerOf(target), pillPx, motion)
-                    if (lensIndex != target) return@launch
-                    lensIndex = -1
+                    if (lensIndex == target) lensIndex = -1
                     // The selection went elsewhere meanwhile.
-                    if (currentSelected != target) pill.moveTo(centerOf(currentSelected), pillPx, motion)
+                    if (lensIndex < 0 && currentSelected != target) pill.moveTo(centerOf(currentSelected), pillPx, motion)
                 }
             }
         }
@@ -657,12 +659,14 @@ private fun GlassPill(
     val restAlpha = if (apple) 0.09f else 0.62f
     val lensAlpha = if (apple) 0.04f else 0.30f
     val solidColor = if (apple) colors.surfaceContainerHighest else colors.secondaryContainer
+    // Not at the top of the file: graphics objects need a running Compose, which a plain test of this file lacks.
+    val saturation = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.8f) }) }
     val style = remember(colors.surface, solidColor) {
         HazeBlurStyle {
             blurRadius(PillBlur)
             noiseFactor(0f)
             backgroundColor(colors.surface)
-            colorEffects(listOf(HazeColorEffect.colorFilter(SaturationFilter)))
+            colorEffects(listOf(HazeColorEffect.colorFilter(saturation)))
             fallbackColorEffect(HazeColorEffect.tint(solidColor))
         }
     }
@@ -776,7 +780,6 @@ private const val LensScaleX = 1.16f
 private const val LensScaleY = 1.24f
 private const val PressedIconScale = 0.86f
 private const val LensIconScale = 1.14f
-private val SaturationFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.8f) })
 
 /**
  * One 72 x 56 dp slot. Touch goes through the bar's gesture handler; here are the parts a keyboard and a screen
