@@ -198,7 +198,6 @@
     <!-- After a tap on the mic: a tap records nothing. -->
     <string name="chat_rec_hold_hint">Hold to record</string>
     <string name="chat_rec_cancel">Cancel</string>
-    <string name="chat_rec_release_cancel">Release to cancel</string>
     <string name="chat_rec_lock">Slide up to record hands free</string>
     <string name="chat_rec_recording">Recording, %1$s</string>
     <string name="chat_rec_locked">Recording hands free</string>

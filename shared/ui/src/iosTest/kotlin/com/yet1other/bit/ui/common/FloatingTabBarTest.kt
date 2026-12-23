@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -77,21 +76,36 @@ class FloatingTabBarTest {
     private fun ComposeUiTest.tab(index: Int): Rect =
         onNodeWithContentDescription(NAMES[index]).fetchSemanticsNode().boundsInRoot
 
-    /** Where the bubble's color shows over the tabs, on both sides of its name. */
-    private fun ComposeUiTest.bubble(): Rect {
+    /**
+     * The bubble over [tab]: the area of its color that holds the first such pixel above the tab's middle. The glass of
+     * the search field runs through many tones without a blur, the bubble's too, so the color alone is not enough.
+     */
+    private fun ComposeUiTest.bubble(tab: Rect): Rect {
         val pixels = onRoot().captureToImage().toPixelMap()
-        val bar = tab(0).top.toInt()
-        var found: Rect? = null
-        for (y in bar - 90 until bar) for (x in 0 until pixels.width) {
-            if (!pixels[x, y].isNear(bubbleColor)) continue
-            val pixel = Rect(Offset(x.toFloat(), y.toFloat()), Size(1f, 1f))
-            found = found?.let { Rect(minOf(it.left, pixel.left), minOf(it.top, pixel.top), maxOf(it.right, pixel.right), maxOf(it.bottom, pixel.bottom)) } ?: pixel
+        val x = tab.center.x.toInt()
+        val start = (tab.top.toInt() downTo 0).firstOrNull { y -> pixels[x, y].isNear(bubbleColor) }
+        val open = ArrayDeque(listOf(x to checkNotNull(start) { "no bubble over $tab" }))
+        val seen = open.toMutableSet()
+        while (open.isNotEmpty()) {
+            val (px, py) = open.removeFirst()
+            for (next in listOf(px - 1 to py, px + 1 to py, px to py - 1, px to py + 1)) {
+                val (nx, ny) = next
+                if (nx !in 0 until pixels.width || ny !in 0 until pixels.height || next in seen) continue
+                if (!pixels[nx, ny].isNear(bubbleColor)) continue
+                seen += next
+                open += next
+            }
         }
-        return checkNotNull(found) { "no bubble over the tabs" }
+        return Rect(
+            left = seen.minOf { it.first }.toFloat(),
+            top = seen.minOf { it.second }.toFloat(),
+            right = seen.maxOf { it.first } + 1f,
+            bottom = seen.maxOf { it.second } + 1f,
+        )
     }
 
     private fun Color.isNear(other: Color) =
-        abs(red - other.red) < 0.02f && abs(green - other.green) < 0.02f && abs(blue - other.blue) < 0.02f
+        abs(red - other.red) < 0.005f && abs(green - other.green) < 0.005f && abs(blue - other.blue) < 0.005f
 
     /** The search field is 48 dp tall and 8 dp over the bar, just where the bubble stands: 32 dp tall, 10 dp over the lens. */
     @Test
@@ -101,7 +115,7 @@ class FloatingTabBarTest {
         onRoot().performTouchInput { down(held.center) }
         frames(90)
 
-        val bubble = bubble()
+        val bubble = bubble(held)
         assertEquals(32f, bubble.height, 1f, "$bubble")
         assertEquals(held.center.x, bubble.center.x, 1f, "$bubble over $held")
         assertTrue(bubble.bottom < held.top, "$bubble over $held")
@@ -116,7 +130,7 @@ class FloatingTabBarTest {
             onRoot().performTouchInput { down(held.center) }
             frames(90)
 
-            val bubble = bubble()
+            val bubble = bubble(held)
             assertTrue(bubble.left >= 7f && bubble.right <= 313f, "tab $index: $bubble")
             onRoot().performTouchInput { up() }
         }
@@ -156,6 +170,7 @@ class FloatingTabBarTest {
         assertEquals(listOf(2, 1, 3), picks)
     }
 
+    /** Both touches may come before the next frame: the phone queues them while a tab opens for the first time. */
     @Test
     fun aTapWhileThePillSettlesSwitchesToo() = runSkikoComposeUiTest(size = Size(412f, 700f)) {
         show()
@@ -166,6 +181,7 @@ class FloatingTabBarTest {
         frames(120)
 
         assertEquals(listOf(2, 0), picks)
+        assertEquals(0, selected)
     }
 
     @Test

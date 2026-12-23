@@ -19,7 +19,7 @@ class PreviewVoiceRecorderComponent(
 
     override fun onHoldCancelled() {
         when (current.value.phase) {
-            Phase.Holding, Phase.Recording, Phase.SlideToCancel -> onOutput(Output.Cancelled)
+            Phase.Holding, Phase.Recording -> onOutput(Output.Cancelled)
             Phase.Locked, Phase.Review -> Unit
         }
     }
@@ -28,15 +28,8 @@ class PreviewVoiceRecorderComponent(
         when (current.value.phase) {
             Phase.Holding -> onOutput(Output.Cancelled)
             Phase.Recording -> send()
-            Phase.SlideToCancel -> onOutput(Output.Cancelled)
             Phase.Locked, Phase.Review -> Unit
         }
-    }
-
-    override fun onCancelArmed(armed: Boolean) {
-        val phase = current.value.phase
-        if (phase == Phase.Recording && armed) current.value = modelOf(Phase.SlideToCancel)
-        if (phase == Phase.SlideToCancel && !armed) current.value = modelOf(Phase.Recording)
     }
 
     override fun onLocked() {
@@ -85,7 +78,6 @@ class PreviewVoiceRecorderComponent(
             val tenths = when (phase) {
                 Phase.Holding -> 0
                 Phase.Recording -> 70
-                Phase.SlideToCancel -> 90
                 Phase.Locked, Phase.Review -> 120
             }
             return VoiceRecorderComponent.Model(
