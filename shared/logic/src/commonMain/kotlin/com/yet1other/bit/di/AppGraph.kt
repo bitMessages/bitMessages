@@ -2,6 +2,7 @@ package com.yet1other.bit.di
 
 import com.yet1other.bit.data.identity.UnlockRetry
 import com.yet1other.bit.data.saved.SavedRestore
+import com.yet1other.bit.domain.audio.AudioShutdown
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.settings.NotificationSettingsRepository
@@ -35,6 +36,9 @@ interface AppGraph {
 
     /** While it wipes, the launch saves no state of the tree. */
     val wipeService: WipeService
+
+    /** The wipe stops a voice note that plays or records through it (ADR-052 amendment 1, rule 8). */
+    val audioShutdown: AudioShutdown
 
     /** The mode of the mesh: the Android foreground service follows it. */
     val meshRuntime: MeshRuntime
