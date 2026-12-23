@@ -37,8 +37,8 @@ interface RootComponent : BackHandlerOwner {
     fun openWipe()
 
     /**
-     * Opens what [link] names (ADR-057). Before the tabs are shown the newest link waits for them; onboarding drops it.
-     * Ignored when the chat does not exist, or once a wipe started. C11 stays on top.
+     * Opens what [link] names in a running app (ADR-057). While the identity is not ready it takes the place of the start
+     * link; onboarding drops it. Ignored when the chat does not exist, or once a wipe started. C11 stays on top.
      */
     fun openLink(link: AppLink)
 
@@ -49,7 +49,11 @@ interface RootComponent : BackHandlerOwner {
         class Tab(val component: TabComponent) : Child()
     }
 
+    /**
+     * [startLink] is what the app was started with (ADR-057): the tabs are made on it once the identity is ready. It
+     * shapes only a new root; over a restored one use [openLink].
+     */
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext): RootComponent
+        operator fun invoke(componentContext: ComponentContext, startLink: AppLink?): RootComponent
     }
 }

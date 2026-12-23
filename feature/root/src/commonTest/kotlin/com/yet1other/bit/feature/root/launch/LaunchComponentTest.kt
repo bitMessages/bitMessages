@@ -39,7 +39,7 @@ class LaunchComponentTest {
     private val roots = mutableListOf<FakeRoot>()
     private var wipesMade = 0
 
-    private val rootFactory = RootComponent.Factory { context -> FakeRoot(context).also { roots += it } }
+    private val rootFactory = RootComponent.Factory { context, _ -> FakeRoot(context).also { roots += it } }
     private val wipeFactory = WipeComponent.Factory { _, _ -> wipesMade++; PreviewWipeComponent() }
 
     private val wipeState = MutableStateFlow<WipeState>(WipeState.Idle)

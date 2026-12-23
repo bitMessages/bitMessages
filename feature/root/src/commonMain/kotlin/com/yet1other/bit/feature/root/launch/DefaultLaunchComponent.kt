@@ -78,7 +78,7 @@ internal class DefaultLaunchComponent(
     }
 
     private fun child(config: Config, context: ComponentContext): Child = when (config) {
-        is Config.Main -> Child.Main(checkNotNull(app) { "No app graph" }.root(context))
+        is Config.Main -> Child.Main(checkNotNull(app) { "No app graph" }.root(context, null))
         // Its outputs need nothing here: it cannot be left, and a finished wipe restarts (Android) or calls showApp.
         Config.WipeUnfinished -> Child.WipeUnfinished(checkNotNull(wipeFactory) { "No wipe service" }(context) {})
         Config.DatabaseNewer -> Child.DatabaseNewer
