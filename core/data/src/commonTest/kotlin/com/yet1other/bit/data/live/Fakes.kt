@@ -10,6 +10,7 @@ import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.LiveStatus
 import com.yet1other.bit.database.live.NewLiveEntry
+import com.yet1other.bit.database.People
 import com.yet1other.bit.database.PeersByIds
 import com.yet1other.bit.database.peer.AnnounceWrite
 import com.yet1other.bit.database.peer.AnnouncedPeer
@@ -57,6 +58,7 @@ internal object NoPeers : PeerDao {
     override fun peer(peerId: ByteArray): Flow<PeersByIds?> = error("not asked")
     override fun peers(peerIds: Collection<ByteArray>): Flow<List<PeersByIds>> = error("not asked")
     override fun ids(): Flow<List<ByteArray>> = error("not asked")
+    override fun people(): Flow<List<People>> = error("not asked")
     override suspend fun setAnnounced(announced: AnnouncedPeer): AnnounceWrite = error("not asked")
     override suspend fun setSeen(announced: AnnouncedPeer, seenAtMs: Long): AnnounceWrite = error("not asked")
     override suspend fun deleteUntouched(seenBeforeMs: Long, stays: (PeersByIds) -> Boolean) = 0
