@@ -81,8 +81,17 @@ class NewMedia(
 /** One part of this phone's own content, with the id of its Outbox event. */
 class NewPart(val index: Int, val partId: ByteArray, val data: ByteArray)
 
-/** What [MessageDao.sendAgain] left to send: the message first, then its parts in order. */
-class SentAgain(val recipient: ByteArray, val entries: List<ByteArray>)
+/** What [MessageDao.sendAgain] did. */
+sealed interface SentAgain {
+    /** It waits. [entries]: what is left to send, the message first, then its parts in order. */
+    class Waits(val recipient: ByteArray, val entries: List<ByteArray>) : SentAgain
+
+    /** No own message of that chat that is waiting or failed. Nothing changed. */
+    data object NotInOutbox : SentAgain
+
+    /** Failed, and too old to go again. Nothing changed. */
+    data object TooOld : SentAgain
+}
 
 /** A part as received from [sender]. */
 class PeerPart(
@@ -285,16 +294,18 @@ interface MessageDao {
      * Send again: a [MessageStatus.FAILED] message waits anew, in one transaction, with [expiresAtMs]. It
      * keeps its id, sequence, time and place. A voice note goes whole, also what was acked: the peer may have dropped its parts
      * since. A message that waits already is left as it is. [encodeMessage] and
-     * [encodePart] make a voice note's payloads again. Null: no own message of [chatId] that is waiting or failed.
+     * [encodePart] make a voice note's payloads again. [allowed] decides by its own
+     * time whether a failed one may go again; one that waits always may.
      */
     suspend fun sendAgain(
         chatId: Long,
         messageId: ByteArray,
         expiresAtMs: Long,
+        allowed: (sentAtMs: Long) -> Boolean,
         status: (recipient: ByteArray) -> String,
         encodeMessage: (OwnMessage, MediaOf) -> ByteArray,
         encodePart: (NewPart) -> ByteArray,
-    ): SentAgain?
+    ): SentAgain
 
     /** The media of [messageId], with who sent it; null for a message without media. */
     suspend fun media(messageId: ByteArray): MediaOf?
@@ -578,17 +589,19 @@ internal class DefaultMessageDao(
         chatId: Long,
         messageId: ByteArray,
         expiresAtMs: Long,
+        allowed: (sentAtMs: Long) -> Boolean,
         status: (recipient: ByteArray) -> String,
         encodeMessage: (OwnMessage, MediaOf) -> ByteArray,
         encodePart: (NewPart) -> ByteArray,
-    ): SentAgain? = withContext(dispatchers.io) {
+    ): SentAgain = withContext(dispatchers.io) {
         database.transactionWithResult {
-            val message = messages.ownMessage(messageId, chatId).awaitAsOneOrNull() ?: return@transactionWithResult null
-            val recipient = message.peer_id ?: return@transactionWithResult null
-            if (message.status == MessageStatus.DELIVERED || message.status == MessageStatus.READ) return@transactionWithResult null
+            val message = messages.ownMessage(messageId, chatId).awaitAsOneOrNull() ?: return@transactionWithResult SentAgain.NotInOutbox
+            val recipient = message.peer_id ?: return@transactionWithResult SentAgain.NotInOutbox
+            if (message.status == MessageStatus.DELIVERED || message.status == MessageStatus.READ) return@transactionWithResult SentAgain.NotInOutbox
             val failed = message.status == MessageStatus.FAILED
+            if (failed && !allowed(message.sent_at)) return@transactionWithResult SentAgain.TooOld
             val left = outbox.entriesOf(messageId).awaitAsList().filter { failed || it.state in OPEN }
-            if (left.isEmpty()) return@transactionWithResult null
+            if (left.isEmpty()) return@transactionWithResult SentAgain.NotInOutbox
             if (failed) {
                 for (entry in left) {
                     val payload = when (entry.kind) {
@@ -601,7 +614,7 @@ internal class DefaultMessageDao(
                 }
                 messages.queuedAgain(status(recipient), messageId)
             }
-            SentAgain(recipient, left.map { it.message_id })
+            SentAgain.Waits(recipient, left.map { it.message_id })
         }
     }
 

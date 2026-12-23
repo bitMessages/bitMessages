@@ -18,11 +18,15 @@ import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.message.DeleteResult
 import com.yet1other.bit.database.message.OwnDelete
+import com.yet1other.bit.database.message.SentAgain
 import com.yet1other.bit.database.message.OwnReactions
 import com.yet1other.bit.database.message.OwnReactionsResult
 import com.yet1other.bit.domain.audio.VoiceCodec
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.outbox.OutboxTimeLimit
+import com.yet1other.bit.domain.outbox.SendAgainLimit
+import com.yet1other.bit.domain.outbox.SendAgainResult
+import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshRouterFactory
@@ -81,6 +85,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 
 /** A snapshot of the counters for logs and the device tests (no identifiers, architecture §9.2). */
 data class Diagnostics(
@@ -123,6 +129,13 @@ data class Diagnostics(
     val peerWritesFailed: Long = 0,
     val timeline: List<Timeline.Entry> = emptyList(),
 )
+
+/**
+ * How long the id of a deleted message is remembered. A sender whose ack was lost can send the message again until it is
+ * [SendAgainLimit] old, and that try can take [OutboxTimeLimit] more: with the id forgotten, the message would come back here as
+ * a new one. The rest is for clocks that differ and for the purge, which runs only at a start.
+ */
+internal val DELETED_KEPT_MS = (SendAgainLimit + OutboxTimeLimit + 7.days).inWholeMilliseconds
 
 /**
  * The runtime: opens the vault and the `identity` row (both written by onboarding, ADR-005), then builds the
@@ -517,12 +530,14 @@ class DefaultMessaging(
     private fun encodePart(message: MessageId, part: NewPart): ByteArray =
         InnerPayload.encode(InnerPayload.MediaPart(MessageId.of(part.partId), message, part.index, part.data))
 
-    override suspend fun sendAgain(chatId: Long, id: MessageId): Boolean = outboxLock.withLock {
+    override suspend fun sendAgain(chatId: Long, id: MessageId): SendAgainResult = outboxLock.withLock {
         val running = stack
+        val now = Instant.fromEpochMilliseconds(wall.nowEpochMs())
         val again = messages.sendAgain(
             chatId,
             id.toBytes(),
-            expiresAtMs = wall.nowEpochMs() + OutboxTimeLimit.inWholeMilliseconds,
+            expiresAtMs = (now + OutboxTimeLimit).toEpochMilliseconds(),
+            allowed = { sentAtMs -> canSendAgain(Instant.fromEpochMilliseconds(sentAtMs), now) },
             status = { if (running != null && PeerId.of(it) in reachable.value) MessageStatus.SENDING else MessageStatus.QUEUED },
             // As sendVoice made them.
             encodeMessage = { message, media ->
@@ -537,9 +552,15 @@ class DefaultMessaging(
                 )
             },
             encodePart = { encodePart(id, it) },
-        ) ?: return false
-        running?.delivery?.offer(DeliveryEvent.SendNow(again.entries.map(MessageId::of), PeerId.of(again.recipient)))
-        true
+        )
+        when (again) {
+            is SentAgain.Waits -> {
+                running?.delivery?.offer(DeliveryEvent.SendNow(again.entries.map(MessageId::of), PeerId.of(again.recipient)))
+                SendAgainResult.Queued
+            }
+            SentAgain.NotInOutbox -> SendAgainResult.NotInOutbox
+            SentAgain.TooOld -> SendAgainResult.TooOld
+        }
     }
 
     override suspend fun setReactions(target: MessageId, emoji: List<String>): SetReactionsResult {
@@ -627,8 +648,5 @@ class DefaultMessaging(
 
         /** How long the peer shows a start without a renewal (the Inbox's typing timeout). */
         const val PEER_TYPING_TIMEOUT_MS = 15_000L
-
-        /** A deleted message is remembered for the Outbox period and a day more: no resend of it outlives that. */
-        val DELETED_KEPT_MS = OutboxTimeLimit.inWholeMilliseconds + 24 * 60 * 60_000L
     }
 }

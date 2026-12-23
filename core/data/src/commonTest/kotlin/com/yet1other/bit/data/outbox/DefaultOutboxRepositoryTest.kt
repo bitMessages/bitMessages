@@ -37,7 +37,7 @@ class DefaultOutboxRepositoryTest {
     private val peer = PeerId(7)
     private val nearby = MutableStateFlow(emptySet<PeerId>())
     private val asked = mutableListOf<Pair<Long, MessageId>>()
-    private var waits = true
+    private var answer = SendAgainResult.Queued
 
     private val messaging = object : Messaging {
         override val nearby = this@DefaultOutboxRepositoryTest.nearby
@@ -51,9 +51,9 @@ class DefaultOutboxRepositoryTest {
         override suspend fun chatWith(peer: PeerId) = error("chatWith")
     }
     private val control = object : OutboxControl {
-        override suspend fun sendAgain(chatId: Long, id: MessageId): Boolean {
+        override suspend fun sendAgain(chatId: Long, id: MessageId): SendAgainResult {
             asked += chatId to id
-            return waits
+            return answer
         }
     }
 
@@ -109,9 +109,11 @@ class DefaultOutboxRepositoryTest {
         val repository = DefaultOutboxRepository(daos.messages, messaging, control, dispatchers)
 
         assertEquals(SendAgainResult.Queued, repository.sendAgain(ChatId(4), MessageKey(id(1).toHex())))
-        waits = false
-        assertEquals(SendAgainResult.NotInOutbox, repository.sendAgain(ChatId(4), MessageKey(id(1).toHex())))
+        for (no in listOf(SendAgainResult.NotInOutbox, SendAgainResult.TooOld)) {
+            answer = no
+            assertEquals(no, repository.sendAgain(ChatId(4), MessageKey(id(1).toHex())))
+        }
         assertEquals(SendAgainResult.NotInOutbox, repository.sendAgain(ChatId(4), MessageKey("no id")))
-        assertEquals(List(2) { 4L to MessageId.of(id(1)) }, asked)
+        assertEquals(List(3) { 4L to MessageId.of(id(1)) }, asked)
     }
 }
