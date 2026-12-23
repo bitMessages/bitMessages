@@ -205,11 +205,12 @@ private suspend fun AwaitPointerEventScope.consumeUntilLifted(pointer: PointerId
  * above the mic and a ring that follows the level.
  * Locked: two rows with Delete, Pause and Send. Review: play and the whole waveform, then Delete, record more
  * and Send. Under reduce motion: no ring, no blink, no scrolling; the waveform fills in place and phases fade.
- * [holdState] moves the mic with the finger (the screen passes the one its gesture uses).
+ * [sendLabel] names Send for a screen reader. [holdState] moves the mic with the finger (the screen passes the one its gesture uses).
  */
 @Composable
 internal fun VoiceRecorder(
     component: VoiceRecorderComponent,
+    sendLabel: String,
     modifier: Modifier = Modifier,
     holdState: VoiceHoldState? = null,
 ) {
@@ -226,7 +227,7 @@ internal fun VoiceRecorder(
         label = "recorderRows",
     ) { expanded ->
         if (expanded) {
-            HandsFreePanel(model, component)
+            HandsFreePanel(model, sendLabel, component)
         } else {
             HoldRow(model, holdState)
         }
@@ -395,7 +396,7 @@ private fun share(x: Float, width: Int, rtl: Boolean): Float {
 
 /** Locked and Review: the recording on the first row, the buttons on the second. */
 @Composable
-private fun HandsFreePanel(model: VoiceRecorderComponent.Model, component: VoiceRecorderComponent) {
+private fun HandsFreePanel(model: VoiceRecorderComponent.Model, sendLabel: String, component: VoiceRecorderComponent) {
     val colors = MaterialTheme.colorScheme
     val review = model.phase == Phase.Review
     val label = stringResource(if (review) Res.string.chat_rec_review else Res.string.chat_rec_recording, model.elapsed)
@@ -491,7 +492,7 @@ private fun HandsFreePanel(model: VoiceRecorderComponent.Model, component: Voice
                 ) {
                     Icon(
                         painterResource(Res.drawable.ic_send),
-                        contentDescription = stringResource(Res.string.chat_rec_send),
+                        contentDescription = sendLabel,
                         modifier = Modifier.size(AppTokens.Size.icon),
                     )
                 }
@@ -564,7 +565,7 @@ private fun Timer(elapsed: String, alert: Boolean) {
 private fun RecorderPreview(phase: Phase, dark: Boolean) {
     AppTheme(darkTheme = dark) {
         Surface(color = MaterialTheme.colorScheme.surface) {
-            VoiceRecorder(PreviewVoiceRecorderComponent(phase = phase))
+            VoiceRecorder(PreviewVoiceRecorderComponent(phase = phase), sendLabel = stringResource(Res.string.chat_rec_send))
         }
     }
 }
