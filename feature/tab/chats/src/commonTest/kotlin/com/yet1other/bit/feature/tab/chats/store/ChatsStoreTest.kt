@@ -19,6 +19,10 @@ import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.live.LiveAreaRepository
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
@@ -26,6 +30,7 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.mapper.voiceLength
 import com.yet1other.bit.feature.tab.chats.mapper.toNetworkSheetModel
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -145,6 +150,7 @@ class ChatsStoreTest {
         archived: Boolean = false,
         muted: Boolean = false,
         unread: Int = 0,
+        peer: Peer? = null,
     ) = ChatSummary(
         ChatId(id),
         code,
@@ -155,7 +161,59 @@ class ChatsStoreTest {
         archived = archived,
         muted = muted,
         unread = unread,
+        peer = peer,
     )
+
+    private fun peer(code: String, nickname: String?, avatar: Avatar = Avatar.Shape(index = 3, color = 9)) = Peer(
+        PeerId(code.toLong(16) shl 48), nickname, avatar, verified = false, favorite = false, blocked = false, lastSeen = null, known = true,
+    )
+
+    @Test
+    fun aRowHasTheNicknameTheCodeAndTheAvatarOfItsPeerAndFollowsThem() {
+        chats.value = listOf(summary(1, "3F2A", "hi", peer = peer("3F2A", "nino")), summary(2, "91C0", "ok", peer = peer("91C0", null)))
+
+        assertEquals(listOf(PeerName("nino", "3F2A"), PeerName(null, "91C0")), rows().map { it.peer })
+        assertEquals(listOf("N", "9"), rows().map { it.initials })
+        assertEquals(listOf("nino", "91C0"), rows().map { it.name }, "the code alone without a nickname")
+        assertEquals(listOf<Int?>(0x3F % 8, 0x91 % 8), rows().map { it.colorIndex })
+
+        val fox = Avatar.Emoji(index = 5, color = 1)
+        chats.value = listOf(summary(1, "3F2A", "hi", peer = peer("3F2A", "Nina", fox)))
+        assertEquals(PeerName("Nina", "3F2A") to fox, rows().single().let { it.peer to it.avatar })
+    }
+
+    /** It changes every few minutes for a peer that stays near, and no row shows it. */
+    @Test
+    fun aRowDoesNotChangeWhenThePeerWasOnlySeenAgain() {
+        val nino = peer("3F2A", "Nino")
+        chats.value = listOf(summary(1, "3F2A", "hi", peer = nino.copy(lastSeen = now)))
+        val before = model()
+
+        chats.value = listOf(summary(1, "3F2A", "hi", peer = nino.copy(lastSeen = now + 5.minutes)))
+
+        assertEquals(before, model())
+    }
+
+    @Test
+    fun aRowWithoutAPeerHasTheCodeAndNoAvatar() {
+        chats.value = listOf(summary(1, "3F2A", "hi"))
+
+        assertEquals(PeerName(null, "3F2A") to null, rows().single().let { it.peer to it.avatar })
+    }
+
+    @Test
+    fun aSearchFindsTheNicknameAndTheCode() {
+        chats.value = listOf(summary(1, "3F2A", "a", peer = peer("3F2A", "Nino")), summary(2, "91C0", "b", peer = peer("91C0", "Sam")))
+        fun found(query: String): List<ChatId> {
+            store.accept(ChatsStore.Intent.Search(query))
+            return rows().map { it.id }
+        }
+
+        assertEquals(listOf(ChatId(1)), found("nin"))
+        assertEquals(listOf(ChatId(2)), found("91c"))
+        assertEquals(listOf(ChatId(2)), found("#91C0"))
+        assertEquals(emptyList(), found("#"))
+    }
 
     @Test
     fun rowsFollowTheRepositoryWithTheOwnStatusAndTime() {

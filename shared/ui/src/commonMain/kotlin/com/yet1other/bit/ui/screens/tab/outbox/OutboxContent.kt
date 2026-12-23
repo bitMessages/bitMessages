@@ -109,11 +109,12 @@ import com.yet1other.bit.resources.tab_outbox
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.EmptyPage
 import com.yet1other.bit.ui.common.EmptyState
-import com.yet1other.bit.ui.common.IdentityAvatar
 import com.yet1other.bit.ui.common.LocalFloatingBarInsets
+import com.yet1other.bit.ui.common.PeerAvatar
 import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.isApplePlatform
 import com.yet1other.bit.ui.common.isLargeText
+import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.common.peerNameText
 import com.yet1other.bit.ui.screens.tab.chats.component.rowAnimation
 import com.yet1other.bit.ui.screens.tab.main.TabHeading
@@ -244,7 +245,7 @@ private fun OutboxCard(
     val reasonText = reason.text(name)
     val label = stringResource(
         if (item.recipient is Recipient.Group) Res.string.outbox_card_group_label else Res.string.outbox_card_label,
-        name,
+        (item.recipient as? Recipient.Person)?.let { peerNameSpoken(it.name) } ?: name,
         item.preview.label(),
         reasonText.trimEnd('.'),
         timeLeft.label(),
@@ -262,7 +263,7 @@ private fun OutboxCard(
                     horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space150),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IdentityAvatar(initial = item.initials, colorIndex = item.colorIndex, size = AvatarSize.Medium)
+                    PeerAvatar(item.avatar, item.initials, item.colorIndex, AvatarSize.Medium)
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space25),
@@ -287,7 +288,7 @@ private fun OutboxCard(
                         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                     }
                     InfoLine(
-                        icon = if (item.failed) Res.drawable.ic_error else Res.drawable.ic_outbox,
+                        icon = if (item.failed) Res.drawable.ic_schedule else Res.drawable.ic_outbox,
                         text = timeLeft.text(),
                         color = colors.onSurfaceVariant,
                     )

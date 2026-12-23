@@ -4,6 +4,8 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
 import kotlinx.coroutines.Deferred
 
@@ -44,7 +46,7 @@ interface ForwardComponent {
     data class Target(
         val chat: ChatId,
         val kind: TargetKind,
-        /** Empty for [TargetKind.Saved]: the UI writes "Saved messages". */
+        /** The nickname, else the code; the group's name. Empty for [TargetKind.Saved]: the UI writes "Saved messages". */
         val name: String,
         /** "N", "CB". */
         val initials: String,
@@ -53,6 +55,10 @@ interface ForwardComponent {
         /** False: 38 % opacity, not checkable, "Not available" for the screen reader. */
         val available: Boolean,
         val checked: Boolean,
+        /** Who a [TargetKind.Person] is: drawn as the nickname and the code apart (ADR-055 §2). */
+        val peer: PeerName? = null,
+        /** Null when it is not known: [initials] on [colorIndex]. */
+        val avatar: Avatar? = null,
     )
 
     enum class TargetKind {

@@ -6,6 +6,8 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
 import kotlinx.datetime.DayOfWeek
@@ -132,7 +134,7 @@ interface ChatsComponent : BackHandlerOwner {
 
     data class Row(
         val id: ChatId,
-        /** The peer's or the group's name ("3F2A" until nicknames arrive with M3). */
+        /** The nickname, else the code ("3F2A"); the group's name; empty for Saved messages. */
         val name: String,
         /** One letter for a person, two for a group ("CB"). */
         val initials: String,
@@ -141,7 +143,7 @@ interface ChatsComponent : BackHandlerOwner {
         /**
          * What kind of chat this row is. [ChatKind.Saved] (C16): the bookmark avatar and its own name; always
          * [pinned], never selected, unpinned or archived. [ChatKind.Group]: the group icon. [ChatKind.Private]: a
-         * peer by [name].
+         * peer, named by [peer].
          */
         val kind: ChatKind,
         val reach: Reach,
@@ -152,6 +154,10 @@ interface ChatsComponent : BackHandlerOwner {
         /** Null when the chat has no message yet. */
         val preview: Preview?,
         val time: Time,
+        /** Who the chat is with: drawn as the nickname and the code apart (ADR-055 §2). Null when it is not with one person. */
+        val peer: PeerName? = null,
+        /** Null when it is not known: [initials] on [colorIndex]. */
+        val avatar: Avatar? = null,
     )
 
     /** Read in the row's label; the avatar has the radar badge for [Nearby] and [ViaHops]. */

@@ -4,6 +4,7 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Item
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Preview
@@ -62,6 +63,11 @@ class PreviewOutboxComponent(state: State = State.Normal) : OutboxComponent {
         val SAM = ChatId(2)
         val CAMP_B = ChatId(5)
         val CODES = mapOf(LEVAN to "0D44", MARIAM to "C7E1", SAM to "7C41")
+        val AVATARS = mapOf(
+            LEVAN to Avatar.Letter(color = 11),
+            MARIAM to Avatar.Shape(index = 17, color = 0),
+            SAM to Avatar.Emoji(index = 5, color = 13),
+        )
 
         fun item(
             key: String,
@@ -85,6 +91,7 @@ class PreviewOutboxComponent(state: State = State.Normal) : OutboxComponent {
             progress = progress,
             timeLeft = timeLeft,
             failed = failed,
+            avatar = AVATARS[chat],
         )
 
         fun levan(reason: Reason, hours: Int) =

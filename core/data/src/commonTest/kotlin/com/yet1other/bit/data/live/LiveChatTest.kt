@@ -134,7 +134,7 @@ class LiveChatTest {
             }
             val self = (vault.createIdentity() as KeyVaultResult.Present).value.peerId
             val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
-            val chats = DefaultChatRepository(daos.chats, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, vault, wall)
+            val chats = DefaultChatRepository(daos.chats, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, vault, dispatchers, wall)
             area.start()
             runCurrent()
             val fixture = Fixture(this, source, daos, area, chats, area.chat(), driver, self, keysReadable, saved.chat())
@@ -582,7 +582,8 @@ class LiveChatTest {
         assertEquals(chat to at(now), row.id to row.lastActivity)
 
         daos.chats.recordPeer(proven, nowMs = now + 1_000)
-        assertEquals(row, chats.chats().first().single(), "the next session moves nothing")
+        val next = row.copy(peer = row.peer?.copy(lastSeen = at(now + 1_000)))
+        assertEquals(next, chats.chats().first().single(), "the next session moves nothing, the peer was only seen again")
     }
 
     /** ADR-055 §7.6, by the sweep that runs in the app. */

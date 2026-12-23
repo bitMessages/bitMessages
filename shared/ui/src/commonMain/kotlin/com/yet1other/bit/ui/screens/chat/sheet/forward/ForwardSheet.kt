@@ -46,8 +46,10 @@ import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.AppModalBottomSheet
 import com.yet1other.bit.ui.common.AppSearchBar
 import com.yet1other.bit.ui.common.AvatarSize
-import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.PeerAvatar
+import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.SavedAvatar
+import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.screens.chat.sheet.SheetQuote
 import com.yet1other.bit.ui.screens.chat.sheet.sheetButtonShapes
 import org.jetbrains.compose.resources.DrawableResource
@@ -149,7 +151,9 @@ private fun TargetRow(target: Target, onClick: () -> Unit) {
     val saved = target.kind == ForwardComponent.TargetKind.Saved
     val name = if (saved) stringResource(Res.string.saved_title) else target.name
     val notAvailable = stringResource(Res.string.chatsheet_forward_not_available)
-    val label = listOfNotNull(name, reach, notAvailable.takeUnless { target.available }).joinToString(". ")
+    val peer = target.peer
+    val spoken = if (peer?.nickname != null) peerNameSpoken(peer) else name
+    val label = listOfNotNull(spoken, reach, notAvailable.takeUnless { target.available }).joinToString(". ")
     val contentAlpha = if (target.available) 1f else AppTokens.Opacity.disabledContent
     Row(
         modifier = Modifier
@@ -164,7 +168,8 @@ private fun TargetRow(target: Target, onClick: () -> Unit) {
         if (saved) {
             SavedAvatar(size = AvatarSize.Medium, modifier = Modifier.alpha(contentAlpha))
         } else {
-            IdentityAvatar(
+            PeerAvatar(
+                avatar = target.avatar,
                 initial = target.initials,
                 colorIndex = target.colorIndex,
                 size = AvatarSize.Medium,
@@ -172,7 +177,11 @@ private fun TargetRow(target: Target, onClick: () -> Unit) {
             )
         }
         Column(Modifier.weight(1f).alpha(contentAlpha)) {
-            Text(name, style = MaterialTheme.typography.bodyLarge)
+            if (peer != null) {
+                PeerNameLine(peer, MaterialTheme.typography.bodyLarge, codeAlone = true)
+            } else {
+                Text(name, style = MaterialTheme.typography.bodyLarge)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     painter = painterResource(reachIcon(target.reach)),

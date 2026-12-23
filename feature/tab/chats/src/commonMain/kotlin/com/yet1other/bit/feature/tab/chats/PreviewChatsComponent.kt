@@ -7,6 +7,8 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Empty
@@ -249,6 +251,13 @@ class PreviewChatsComponent(
         val HIKE_CREW = ChatId(6)
         val MARKET_SQUARE = ChatId(7)
         val SAVED = ChatId(8)
+        val CODES = mapOf(MARIAM to "C7E1", SAM to "7C41", LEVAN to "0D44", NINO to "62A4")
+        val AVATARS = mapOf(
+            MARIAM to Avatar.Shape(index = 17, color = 0),
+            SAM to Avatar.Emoji(index = 5, color = 13),
+            LEVAN to Avatar.Letter(color = 11),
+            NINO to Avatar.Shape(index = 43, color = 22),
+        )
 
         fun Row.matches(needle: String): Boolean =
             name.contains(needle, ignoreCase = true) ||
@@ -268,11 +277,12 @@ class PreviewChatsComponent(
             reach: Reach,
             time: Time,
             preview: Preview,
-            kind: ChatKind = ChatKind.Private(peerCode = name),
+            kind: ChatKind = ChatKind.Private(CODES[id].orEmpty()),
             pinned: Boolean = false,
             muted: Boolean = false,
             unread: Int = 0,
-        ) = Row(id, name, initials, colorIndex, kind, reach, pinned, muted, unread, preview, time)
+        ) = Row(id, name, initials, colorIndex, kind, reach, pinned, muted, unread, preview, time,
+            peer = CODES[id]?.let { PeerName(name, it) }, avatar = AVATARS[id])
 
         /** In the order of the list: Saved messages and the pinned chat, then the others newest first. */
         fun rows(state: State): List<Row> {

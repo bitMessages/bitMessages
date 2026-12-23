@@ -13,6 +13,7 @@ import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
 import com.yet1other.bit.feature.chat.ChatComponent.Item
@@ -319,15 +320,44 @@ class ChatStateMapperTest {
     }
 
     @Test
-    fun theInitialIsTheFirstCharacterAPersonSeesWhole() {
-        val cases = mapOf(
-            "" to "?", "alex" to "A", "7C41" to "7", "\u200B\u2060alex" to "A", "\u200F\u05D3\u05E0" to "\u05D3",
-            "\u3164\u200B" to "?", "\u00DFen" to "\u00DF", "e\u0301lla" to "E\u0301",
-            "\uD83D\uDC4D\uD83C\uDFFDx" to "\uD83D\uDC4D\uD83C\uDFFD",
-            "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67 fam" to "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67",
-            "\uD83C\uDDEC\uD83C\uDDEANino" to "\uD83C\uDDEC\uD83C\uDDEA",
+    fun theHeaderHasTheNicknameTheAvatarAndTheTrustOfThePeer() {
+        val nino = peer(0x3F2A_0000_0000_0001, "nino").copy(avatar = Avatar.Emoji(index = 5, color = 1), verified = true)
+        val header = ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true, muted = true, peer = nino)
+
+        assertEquals(
+            ChatComponent.Peer(
+                PeerName("nino", "3F2A"), initial = "N", colorIndex = 0x3F % 8, verified = true, favorite = false, muted = true,
+                avatar = Avatar.Emoji(index = 5, color = 1),
+            ),
+            state(header).toModel(TimeZone.UTC, NOW).peer,
         )
-        assertEquals(cases, cases.keys.associateWith(::initialOf))
+        val renamed = header.copy(peer = nino.copy(nickname = "Nina"))
+        assertEquals(PeerName("Nina", "3F2A"), state(renamed).toModel(TimeZone.UTC, NOW).peer.name)
+    }
+
+    @Test
+    fun aQuoteNamesThePeerWithTheirCodeAndYouAsBefore() {
+        val nino = peer(0x3F2A_0000_0000_0001, "Nino")
+        val header = ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true, peer = nino)
+        val lines = listOf(
+            message("a").copy(replyTo = QuotedMessage(MessageKey("x"), text = "theirs", mine = false)),
+            message("b").copy(replyTo = QuotedMessage(MessageKey("y"), text = "yours", mine = true)),
+        )
+        fun quoted(header: ChatHeader) =
+            state(header, lines).toModel(TimeZone.UTC, NOW).items.filterIsInstance<Item.Message>().map { it.quote?.author }
+
+        assertEquals(listOf(PeerName("Nino", "3F2A"), null), quoted(header))
+        assertEquals(listOf<PeerName?>(null, null), quoted(header.copy(peer = null)))
+        val reply = ChatStore.State(header = header, entries = listOf(message("c", mine = false, status = null)), replyTo = MessageKey("c"))
+        assertEquals(PeerName("Nino", "3F2A"), reply.toModel(TimeZone.UTC, NOW).composer.reply?.author)
+    }
+
+    @Test
+    fun aHeaderWithoutAPeerHasTheCodeAndNoAvatar() {
+        assertEquals(
+            ChatComponent.Peer(PeerName(null, "3F2A"), initial = "3", colorIndex = 0x3F % 8, verified = false, favorite = false, muted = false),
+            state().toModel(TimeZone.UTC, NOW).peer,
+        )
     }
 
     private fun peer(id: Long, nickname: String?) = Peer(

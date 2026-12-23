@@ -2,6 +2,7 @@ package com.yet1other.bit.data.chat
 
 import com.yet1other.bit.data.live.NoVault
 import com.yet1other.bit.data.live.NoLiveChat
+import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
@@ -54,7 +55,7 @@ class ChatRepositoryPrivacyTest {
     )
 
     private val repository = DefaultChatRepository(
-        chats = stub<ChatDao>("chat" to flowOf(ChatById(chat_id = 7, peer_id = peer.toBytes(), muted = 0)), "clearUnread" to Unit),
+        chats = stub<ChatDao>("chat" to flowOf(ChatById(chat_id = 7, peer_id = peer.toBytes(), muted = 0, user_wrote = 0, nickname = null, avatar_seed = null, last_seen = 1)), "clearUnread" to Unit),
         messages = stub<MessageDao>(
             "messages" to flowOf(listOf(myReadMessage)),
             "reactions" to flowOf(emptyList<ReactionsOfChat>()),
@@ -70,6 +71,7 @@ class ChatRepositoryPrivacyTest {
         ),
         live = NoLiveChat,
         vault = NoVault,
+        dispatchers = AppDispatchers(),
         wall = WallClock { 0 },
     )
 

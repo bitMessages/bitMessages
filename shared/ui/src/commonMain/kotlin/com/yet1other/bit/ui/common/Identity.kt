@@ -128,6 +128,24 @@ internal fun PeerAvatar(
     }
 }
 
+/** The avatar of somebody whose [avatar] may not be known yet: then the [initial] on their identity colour, as before ADR-055. */
+@Composable
+internal fun PeerAvatar(
+    avatar: Avatar?,
+    initial: String,
+    colorIndex: Int?,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    badge: (@Composable BoxScope.() -> Unit)? = null,
+) {
+    if (avatar != null) {
+        PeerAvatar(avatar, initial, size, modifier, selected, badge)
+    } else {
+        IdentityAvatar(initial, colorIndex, size, modifier, selected = selected, badge = badge)
+    }
+}
+
 /** What stands on the circle of [PeerAvatar]: [height] is a part of the avatar, so it does not grow with the font scale. */
 @Composable
 private fun AvatarText(text: String, height: Dp, color: Color) {

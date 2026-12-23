@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
 
@@ -11,8 +12,6 @@ import com.yet1other.bit.feature.chat.ChatComponent
  * Who reacted (Reactions-more "+2 opens who reacted", Chat.dc.html "reaction-sheet"): "7 reactions", the quoted
  * message, then one row per person with their emoji as chips. Your chips are selected; a tap removes one. The
  * add_reaction button opens the emoji picker.
- *
- * The Default ([DefaultReactionsComponent]) names the peer by its code until M3 brings nicknames.
  */
 interface ReactionsComponent {
     val model: Value<Model>
@@ -40,6 +39,8 @@ interface ReactionsComponent {
         val name: PeerName?,
         val initial: String,
         val colorIndex: Int?,
+        /** Null when it is not known: [initial] on [colorIndex]. */
+        val avatar: Avatar?,
         /** In the order they were added. */
         val emoji: List<String>,
     )

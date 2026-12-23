@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.tab.people
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -64,8 +65,7 @@ interface PeopleComponent {
         val chat: ChatId,
         val name: PeerName,
         val initial: String,
-        /** Identity colour 0..7; null when unknown. */
-        val colorIndex: Int?,
+        val avatar: Avatar,
         val reach: Reach,
         val verified: Boolean,
         val favorite: Boolean,

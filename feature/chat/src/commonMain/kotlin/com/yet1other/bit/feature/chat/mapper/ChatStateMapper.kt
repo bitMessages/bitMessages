@@ -42,24 +42,25 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * What the chat's kind and the domain give today: text messages, the draft, and for a private chat the peer's code and whether
- * they are near (the only bearer is Bluetooth GATT). [now] names the days (Today, Yesterday, a date).
+ * What the chat's kind and the domain give today: text messages, the draft, and for a private chat the peer and whether they
+ * are near (the only bearer is Bluetooth GATT). [now] names the days (Today, Yesterday, a date).
  */
 internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
-    val code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty()
+    val name = header?.peer?.name ?: PeerName(nickname = null, code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty())
     val nearby = header?.nearby == true
     // The search match while searching, else the original of the last tapped quote.
     val voices = VoiceView(playback, played)
-    val lines = itemsOf(entries, selection, search?.current ?: original, can?.showsAuthors == true, voices, zone, now)
+    val lines = itemsOf(entries, selection, search?.current ?: original, can?.showsAuthors == true, header?.peer?.name, voices, zone, now)
     return Model(
         kind = header?.kind,
         peer = Peer(
-            name = PeerName(nickname = null, code = code),
-            initial = initialOf(code),
-            colorIndex = identityColorOf(code),
-            verified = false,
-            favorite = false,
+            name = name,
+            initial = name.initial,
+            colorIndex = identityColorOf(name.code),
+            verified = header?.peer?.verified == true,
+            favorite = header?.peer?.favorite == true,
             muted = header?.muted == true,
+            avatar = header?.peer?.avatar,
         ),
         reach = if (nearby) Reach.Nearby else Reach.OutOfRange(lastSeen = null),
         typing = nearby && can?.showsTyping == true && header?.typing == true,
@@ -109,7 +110,7 @@ private fun ChatStore.State.replyQuote(): Quote? =
             it.needsUpdate -> Body.NeedsUpdate
             else -> it.voice?.let { voice -> voiceBody(voice, mine = it.mine, played = true, playback = null) } ?: Body.Text(it.text)
         }
-        Quote(it.key, mine = it.mine && it.forwardedFrom == null, body, from = it.forwardedFrom, author = it.author?.name)
+        Quote(it.key, mine = it.mine && it.forwardedFrom == null, body, from = it.forwardedFrom, author = it.author?.name ?: header?.peer?.name.takeUnless { _ -> it.mine })
     }
 
 /** What the list needs to draw voice notes: the one that plays, and those played. */
@@ -160,6 +161,8 @@ private fun itemsOf(
     selection: Set<MessageKey>,
     match: MessageKey?,
     showsMissingQuotes: Boolean,
+    /** The one who writes to you in a private chat; null elsewhere, and while nothing is known of them. */
+    peer: PeerName?,
     voices: VoiceView,
     zone: TimeZone,
     now: Instant,
@@ -193,7 +196,7 @@ private fun itemsOf(
             quoted.text?.let { text ->
                 val voice = voiceNotes[quoted.key]?.voice
                 val body = voice?.let { voiceBody(it, mine = quoted.mine == true, played = true, playback = null) } ?: Body.Text(text)
-                Quote(quoted.key, quoted.mine == true, body, quoted.from, quoted.author?.name)
+                Quote(quoted.key, quoted.mine == true, body, quoted.from, quoted.author?.name ?: peer.takeUnless { quoted.mine == true })
             }
                 ?: Quote(quoted.key, mine = false, Body.Text(""), isHere = false).takeIf { showsMissingQuotes }
         }
@@ -226,7 +229,7 @@ private fun itemsOf(
 }
 
 private fun DomainPeer.toAuthor(): Author =
-    Author(id, name, initialOf(nickname ?: id.code), id.colorIndex, verified)
+    Author(id, name, name.initial, id.colorIndex, verified)
 
 private fun ChatMessage.isQueued(): Boolean = mine && status == DeliveryStatus.Queued
 

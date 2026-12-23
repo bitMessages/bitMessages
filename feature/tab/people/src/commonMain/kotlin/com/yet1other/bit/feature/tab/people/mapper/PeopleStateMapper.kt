@@ -1,6 +1,5 @@
 package com.yet1other.bit.feature.tab.people.mapper
 
-import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.peer.Person
 import com.yet1other.bit.feature.tab.people.PeopleComponent
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Reach
@@ -51,20 +50,12 @@ private val NewestSeenFirst: Comparator<Person> =
 private fun Person.toRow(zone: TimeZone, now: Instant) = PeopleComponent.Person(
     chat = chat,
     name = peer.name,
-    initial = initialOf(peer.name),
-    colorIndex = peer.id.colorIndex,
+    initial = peer.name.initial,
+    avatar = peer.avatar,
     reach = if (nearby) Reach.Nearby else Reach.Seen(peer.lastSeen?.toTime(zone, now)),
     verified = peer.verified,
     favorite = peer.favorite,
 )
-
-/** The avatar letter: the first character of the nickname, else of the code. A surrogate pair stays whole. */
-private fun initialOf(name: PeerName): String {
-    val text = name.nickname?.trim()?.takeIf { it.isNotEmpty() } ?: name.code
-    if (text.length > 1 && text[0].isHighSurrogate() && text[1].isLowSurrogate()) return text.take(2)
-    // Only a letter with a one-character upper case is raised ("ß" stays).
-    return text.take(1).let { first -> first.uppercase().takeIf { it.length == 1 } ?: first }
-}
 
 private fun Instant.toTime(zone: TimeZone, now: Instant): Time {
     val at = toLocalDateTime(zone)

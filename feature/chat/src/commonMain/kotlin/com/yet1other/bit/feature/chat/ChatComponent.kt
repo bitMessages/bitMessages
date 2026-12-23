@@ -6,6 +6,7 @@ import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
@@ -249,6 +250,8 @@ interface ChatComponent {
         val favorite: Boolean,
         /** The chat's muted flag: set on Chats or in the chat menu. */
         val muted: Boolean,
+        /** Null when it is not known: [initial] on [colorIndex]. */
+        val avatar: Avatar? = null,
     )
 
     /** Reach of the peer (status icon map: radar, route, link_off). */
@@ -468,7 +471,7 @@ interface ChatComponent {
 
     /**
      * A quoted message: in a bubble, and as the reply draft above the composer. [from] is the author of a forwarded copy
-     * in Saved messages, shown in place of "You" or the peer's name. [author]: who wrote it, as [Item.Message.author].
+     * in Saved messages, shown in place of "You" or the peer's name. [author]: who wrote it, when it is not you; null for a peer nothing is known of.
      */
     data class Quote(
         val key: MessageKey,

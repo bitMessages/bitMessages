@@ -8,6 +8,7 @@ import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent.Author
@@ -38,7 +39,6 @@ import com.yet1other.bit.feature.chat.dialog.delete.PreviewDeleteMessagesCompone
 import com.yet1other.bit.feature.chat.mapper.counterOf
 import com.yet1other.bit.feature.chat.mapper.firstLineOf
 import com.yet1other.bit.feature.chat.mapper.hasMenu
-import com.yet1other.bit.feature.chat.mapper.initialOf
 import com.yet1other.bit.feature.chat.mapper.joinRuns
 import com.yet1other.bit.feature.chat.mapper.reactionsOf
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
@@ -614,7 +614,7 @@ class PreviewChatComponent(
         val selected = messages.filter { it.key in selection }
         return Model(
             kind = kind,
-            peer = Peer(name = SAM, initial = "S", colorIndex = 5, verified = true, favorite = true, muted = muted),
+            peer = Peer(name = SAM, initial = "S", colorIndex = 5, verified = true, favorite = true, muted = muted, avatar = SAM_AVATAR),
             reach = reach,
             transport = transport,
             noPeers = noPeers,
@@ -743,8 +743,11 @@ private fun inAreaOf(state: PreviewChatComponent.State): Int? = when {
 
 private fun author(id: Long, nickname: String?, verified: Boolean = false): Author {
     val peer = PeerId(id)
-    return Author(peer, PeerName(nickname, peer.code), initialOf(nickname ?: peer.code), peer.colorIndex, verified)
+    val name = PeerName(nickname, peer.code)
+    return Author(peer, name, name.initial, peer.colorIndex, verified)
 }
+
+private val SAM_AVATAR = Avatar.Emoji(index = 5, color = 13)
 
 private val ALEX = author(0x371C_0000_0000_0001, "Alex")
 private val OTHER_ALEX = author(0x50E0_0000_0000_0002, "Alex")

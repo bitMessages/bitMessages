@@ -21,7 +21,10 @@ value class MessageKey(val value: String)
 /** [Failed]: the Outbox gave up after its time limit (a voice note after 72 h, draft ADR-040 amendment §3a). */
 enum class DeliveryStatus { Queued, Sending, Sent, Delivered, Read, Failed }
 
-/** A Home row (C2). [peerCode] is "3F2A" until nicknames arrive with announces in M3 (ADR-029). */
+/**
+ * A Home row (C2). [peer] is who the chat is with: name and avatar come from it (ADR-055). [peerCode] is the code of
+ * [peer]; it goes when nothing reads it any more.
+ */
 data class ChatSummary(
     val id: ChatId,
     val peerCode: String,
@@ -36,6 +39,8 @@ data class ChatSummary(
     val muted: Boolean = false,
     /** Messages from the peer since the chat was last on screen with its newest messages (task 6). */
     val unread: Int = 0,
+    /** Null only in Saved messages: the repository names every private chat's peer, also before the first announce. */
+    val peer: Peer? = null,
 )
 
 data class LastMessage(
@@ -177,6 +182,8 @@ data class ChatHeader(
     val inArea: Int? = null,
     /** Muted on Chats or in the chat menu ([ChatRepository.setMuted]); only a kind with [ChatCapabilities.canMute]. */
     val muted: Boolean = false,
+    /** [ChatKind.Private] only: who the chat is with, now and after every change of their name or avatar. */
+    val peer: Peer? = null,
 )
 
 /** One line of a chat, oldest first. [key] is unique in the chat. */
