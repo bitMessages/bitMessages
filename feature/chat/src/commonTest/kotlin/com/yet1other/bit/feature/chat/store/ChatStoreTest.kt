@@ -1052,6 +1052,32 @@ class ChatStoreTest {
     }
 
     @Test
+    fun onlyTheLastThreeNotesPlayedKeepTheirFiles() {
+        val keys = listOf("a", "b", "c", "d")
+        keys.forEachIndexed { i, k -> voiceBytes[MessageKey(k)] = byteArrayOf(i.toByte()) }
+        messages.value = keys.map { voiceMessage(it, partsHere = 2, parts = 2) }
+        fun play(key: String) = store.accept(ChatStore.Intent.ToggleVoice(MessageKey(key)))
+
+        play("a")
+        play("b")
+        play("c")
+        play("a")
+        assertEquals(3, voiceNotes.decoded.size, "a played again from its kept file")
+        assertTrue(voiceDrafts.deleted.isEmpty())
+
+        play("d")
+
+        assertEquals(listOf("draft-1"), voiceDrafts.deleted, "b, played longest ago, lets go of its file")
+        play("b")
+        assertEquals(5, voiceNotes.decoded.size, "b is decoded again")
+        assertEquals(listOf("draft-1", "draft-2"), voiceDrafts.deleted, "then c is the oldest of the last three")
+
+        store.dispose()
+        assertEquals(setOf("draft-0", "draft-1", "draft-2", "draft-3", "draft-4"), voiceDrafts.deleted.toSet())
+        store = storeFor(ChatId(1))
+    }
+
+    @Test
     fun aNotePausedOnItsFirstSecondsPlaysOnFromThatFile() {
         val key = MessageKey("v")
         voiceBytes[key] = byteArrayOf(9)

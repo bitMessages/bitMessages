@@ -16,10 +16,11 @@ import kotlin.time.TimeSource
  * is tapped. A note longer than [FIRST_MS] twice over starts on a file of its first [FIRST_MS] ([ChatVoices.fileOf]) and
  * moves to the whole note, decoded while that plays, at the same place shortly before the end of the first file: a play
  * that replaces the one before keeps the phone's audio, so music another app paused does not start in between. A note
- * still arriving is decoded again as soon as more parts came, and moved to the same way. The whole file of every note
- * played is kept while the chat is open, so a second play starts at once; it goes when more parts replace it, when the
- * note leaves the list and when the chat closes ([close]). Every other file goes when the player has moved off it, when
- * the note stops or when another one plays. The files live in the drafts folder, which the emergency wipe empties.
+ * still arriving is decoded again as soon as more parts came, and moved to the same way. The whole file of each of the
+ * last [KEPT] notes played is kept while the chat is open, so a second play starts at once; it goes when more parts
+ * replace it, when the note leaves the list, when [KEPT] others were played since and when the chat closes ([close]).
+ * Every other file goes when the player has moved off it, when the note stops or when another one plays. The files live
+ * in the drafts folder, which the emergency wipe empties.
  */
 internal class ChatVoicePlayer(
     private val voices: ChatVoices,
@@ -51,8 +52,8 @@ internal class ChatVoicePlayer(
     /** The parts count a decode while playing failed for; not tried again until more come. */
     private var failedParts = -1
 
-    /** The newest whole file of each note played while the chat is open. */
-    private val kept = HashMap<MessageKey, NoteFile>()
+    /** The newest whole file of each of the last [KEPT] notes played while the chat is open, played longest ago first. */
+    private val kept = LinkedHashMap<MessageKey, NoteFile>()
 
     fun toggle(key: MessageKey) {
         val now = current
@@ -114,6 +115,7 @@ internal class ChatVoicePlayer(
         val ready = listOfNotNull(file, kept[key]).firstOrNull {
             it.key == key && it.parts >= voice.partsHere && (it.whole || fromMs + MOVE_MS < it.ms)
         }
+        ready?.takeIf { it.whole }?.let(::keep)
         val note = ready ?: decode(key, voice, first = fromMs == 0L && hereMs(voice) > 2 * FIRST_MS)
             ?: return refuse(labelFor(voice))
         // Paused at the end of what was here, and nothing came since: from the start.
@@ -181,10 +183,18 @@ internal class ChatVoicePlayer(
         return true
     }
 
-    /** [note] is the newest whole file of its note; the one it replaces goes. */
+    /**
+     * [note] is the newest whole file of its note and the note played last; the one it replaces goes, and so does the file
+     * of the note played longest ago once more than [KEPT] are kept.
+     */
     private fun keep(note: NoteFile) {
-        val before = kept.put(note.key, note)
+        val before = kept.remove(note.key)
+        kept[note.key] = note
         if (before != null && before !== note && before.path != note.path) voices.deleteFile(before.path)
+        while (kept.size > KEPT) {
+            val oldest = kept.keys.first()
+            kept.remove(oldest)?.let { if (it !== file) voices.deleteFile(it.path) }
+        }
     }
 
     /** A file the player is off: it goes, unless it is kept for the chat. */
@@ -243,6 +253,9 @@ internal class ChatVoicePlayer(
 
         /** Two steps: a step always falls in this last stretch before the end of the file that plays. */
         const val MOVE_MS = 2 * TICK_MS
+
+        /** Notes whose whole file is kept: a decoded minute is about 2 MB on the disk. */
+        const val KEPT = 3
 
         /** What a long note starts on while the rest is decoded. */
         const val FIRST_MS = 3_000L
