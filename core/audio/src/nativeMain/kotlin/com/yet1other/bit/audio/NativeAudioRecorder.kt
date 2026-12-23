@@ -6,13 +6,15 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import platform.AVFAudio.*
-import platform.CoreAudioTypes.kAudioFormatMPEG4AAC
+import platform.CoreAudioTypes.kAudioFormatLinearPCM
 import platform.Foundation.*
 import platform.darwin.NSObjectProtocol
 
 /**
- * AVAudioRecorder: AAC-LC in MPEG-4 ([VoiceFormat]); it writes no location. A call or another app (the audio
- * session's interruption) and an unplugged headset (route change, old device unavailable) end the part.
+ * AVAudioRecorder: 16-bit PCM in WAV ([VoiceFormat]; the path's .wav picks the file type), encoded to Opus when the
+ * note is sent; it writes no location. A call or another app (the audio
+ * session's interruption) and an unplugged headset (route change, old device unavailable) end the part. The audio
+ * session is given back when the part ends.
  */
 @OptIn(ExperimentalForeignApi::class)
 internal class NativeAudioRecorder(private val player: NativeAudioPlayer) : AudioRecorder {
@@ -34,17 +36,23 @@ internal class NativeAudioRecorder(private val player: NativeAudioPlayer) : Audi
             options = AVAudioSessionCategoryOptionDefaultToSpeaker,
             error = null,
         ) && session.setActive(true, error = null)
-        if (!ready) return false
+        if (!ready) {
+            releaseAudioSession()
+            return false
+        }
         val settings = mapOf<Any?, Any?>(
-            AVFormatIDKey to kAudioFormatMPEG4AAC.toInt(),
+            AVFormatIDKey to kAudioFormatLinearPCM.toInt(),
             AVSampleRateKey to VoiceFormat.SAMPLE_RATE.toDouble(),
             AVNumberOfChannelsKey to VoiceFormat.CHANNELS,
-            AVEncoderBitRateKey to VoiceFormat.BIT_RATE,
+            AVLinearPCMBitDepthKey to VoiceFormat.BITS,
+            AVLinearPCMIsFloatKey to false,
+            AVLinearPCMIsBigEndianKey to false,
         )
         val created = AVAudioRecorder(uRL = NSURL.fileURLWithPath(path), settings = settings, error = null)
         created.meteringEnabled = true
         if (!created.prepareToRecord() || !created.record()) {
             created.deleteRecording()
+            releaseAudioSession()
             return false
         }
         recorder = created
@@ -84,6 +92,7 @@ internal class NativeAudioRecorder(private val player: NativeAudioPlayer) : Audi
         observers.forEach(NSNotificationCenter.defaultCenter::removeObserver)
         observers = emptyList()
         current.stop()
+        releaseAudioSession()
         return file != null && player.durationMs(file) != null
     }
 

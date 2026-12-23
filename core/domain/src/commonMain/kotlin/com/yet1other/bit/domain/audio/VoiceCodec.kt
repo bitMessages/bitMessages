@@ -6,7 +6,7 @@ package com.yet1other.bit.domain.audio
  * update rather than a failure.
  */
 enum class VoiceCodec(val id: Int) {
-    /** AAC-LC in an MPEG-4 (.m4a) file, recorded and played by both platforms' own APIs. */
+    /** AAC-LC in an MPEG-4 (.m4a) file: the first plan of ADR-040, never sent. The id stays taken. */
     AacLcMp4(1),
 
     /**

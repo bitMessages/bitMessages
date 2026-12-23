@@ -5,6 +5,7 @@ import com.yet1other.bit.domain.audio.AudioPlayer
 import com.yet1other.bit.domain.audio.AudioRecorder
 import com.yet1other.bit.domain.audio.MicrophoneAccess
 import com.yet1other.bit.domain.audio.MicrophonePermission
+import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.VoiceDrafts
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
@@ -47,6 +48,12 @@ object NoVoiceNotesBindings {
     fun provideMicrophoneAccess(): MicrophoneAccess = object : MicrophoneAccess {
         override suspend fun current() = MicrophonePermission.Denied
         override suspend fun request() = MicrophonePermission.Denied
+    }
+
+    @Provides
+    fun provideSpeechCodec(): SpeechCodec = object : SpeechCodec {
+        override suspend fun encode(pcm: ShortArray): List<ByteArray>? = null
+        override suspend fun decode(frames: List<ByteArray>): ShortArray? = null
     }
 
     @Provides
