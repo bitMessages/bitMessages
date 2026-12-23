@@ -56,6 +56,7 @@ kotlin {
             }
         }
         getByName("androidHostTest").dependencies {
+            implementation(projects.core.testing)
             implementation(libs.sqldelight.driver)
             implementation(libs.mvikotlin)
         }
