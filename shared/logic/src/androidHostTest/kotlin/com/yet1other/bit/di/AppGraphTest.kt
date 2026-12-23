@@ -27,7 +27,7 @@ import com.yet1other.bit.vault.SecretStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
-import dev.zacsweers.metro.createGraph
+import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -58,11 +58,9 @@ private object SilentRadio : BleRadio {
 internal interface TestAppGraph : AppGraph {
     @Provides
     fun databaseDriverFactory(): DatabaseDriverFactory = DatabaseDriverFactory {
-        DriverResult.Ok(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { AppDatabase.Schema.synchronous().create(it) })
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { AppDatabase.Schema.synchronous().create(it) }
+        DriverResult.Ok(OneAtATimeDriver(driver))
     }
-
-    @Provides
-    fun radio(): BleRadio = SilentRadio
 
     @Provides
     fun secrets(): SecretStore = object : SecretStore {
@@ -97,12 +95,17 @@ internal interface TestAppGraph : AppGraph {
         override fun holdStarted() = Unit
         override fun holdReleased() = Unit
     }
+
+    @DependencyGraph.Factory
+    fun interface Factory {
+        fun create(@Provides radio: BleRadio): TestAppGraph
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppGraphTest {
 
-    private val graph = createGraph<TestAppGraph>()
+    private val graph = createGraphFactory<TestAppGraph.Factory>().create(SilentRadio)
 
     @Test
     fun rootStartsOnOnboardingWithoutAnIdentity() {
