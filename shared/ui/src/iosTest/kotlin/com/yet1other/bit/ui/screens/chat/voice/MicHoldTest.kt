@@ -5,7 +5,9 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import com.arkivanov.decompose.Child
@@ -150,6 +152,20 @@ class MicHoldTest {
         assertEquals(listOf("sent", "sent"), chat.outputs)
     }
 
+    /** TalkBack and VoiceOver activate the mic without touching it: the recorder opens hands free, buttons and all. */
+    @Test
+    fun aScreenReaderOpensTheRecorderHandsFree() = runComposeUiTest {
+        show()
+
+        onNodeWithContentDescription(words(Res.string.chat_record_voice)).performSemanticsAction(SemanticsActions.OnClick)
+        waitForIdle()
+        onNodeWithContentDescription(words(Res.string.chat_rec_send)).performClick()
+        waitForIdle()
+
+        assertEquals(listOf("click", "send"), chat.calls)
+        assertEquals(listOf("sent"), chat.outputs)
+    }
+
     /** A recorder that moves between phases as the real one does once the microphone records, and logs every call. */
     private class ScriptedRecorder(
         phase: Phase,
@@ -228,8 +244,17 @@ class MicHoldTest {
 
         override fun onMicPressed() {
             calls += "press"
+            open(startPhase)
+        }
+
+        override fun onMicClicked() {
+            calls += "click"
+            open(Phase.Locked)
+        }
+
+        private fun open(phase: Phase) {
             if (slot.value.child != null) return
-            val recorder = ScriptedRecorder(startPhase, calls) { output ->
+            val recorder = ScriptedRecorder(phase, calls) { output ->
                 outputs += output
                 slot.value = ChildSlot()
             }

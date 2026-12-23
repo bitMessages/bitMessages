@@ -146,6 +146,13 @@ interface ChatComponent {
      */
     fun onMicPressed()
 
+    /**
+     * The mic is activated with no finger held on it: a screen reader's double tap, a keyboard, a mouse click. As
+     * [onMicPressed], but the recorder opens hands free ([VoiceRecorderComponent.Phase.Locked]): Delete, Pause and Send
+     * from the start, nothing to hold.
+     */
+    fun onMicClicked()
+
     fun onReplyCancelled()
 
     /** Unblock in place of the composer ([Composer.blocked]). */

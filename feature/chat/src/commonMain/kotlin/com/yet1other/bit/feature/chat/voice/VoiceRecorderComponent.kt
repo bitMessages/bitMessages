@@ -105,9 +105,11 @@ interface VoiceRecorderComponent {
     }
 
     fun interface Factory {
+        /** [handsFree]: no finger holds the mic (a screen reader, a keyboard); the recorder starts in [Phase.Locked]. */
         operator fun invoke(
             componentContext: ComponentContext,
             chat: ChatId,
+            handsFree: Boolean,
             onOutput: (Output) -> Unit,
         ): VoiceRecorderComponent
     }

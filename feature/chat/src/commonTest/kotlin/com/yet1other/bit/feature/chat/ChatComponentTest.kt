@@ -252,6 +252,7 @@ class ChatComponentTest {
 
     /** What the open recorder hands to the chat. */
     private var recorderOutput: ((VoiceRecorderComponent.Output) -> Unit)? = null
+    private val recorderHandsFree = mutableListOf<Boolean>()
 
     private fun chat(
         context: ComponentContext = DefaultComponentContext(lifecycle, backHandler = back),
@@ -273,7 +274,8 @@ class ChatComponentTest {
             deleteMessages = DefaultDeleteMessagesComponentFactory(),
             clearHistory = DefaultClearHistoryComponentFactory(),
             forward = DefaultForwardComponentFactory(repository, saved, ForwardSender(repository, saved, AppDispatchers(default = Dispatchers.Unconfined))),
-            recorder = VoiceRecorderComponent.Factory { _, _, onOutput ->
+            recorder = VoiceRecorderComponent.Factory { _, _, handsFree, onOutput ->
+                recorderHandsFree += handsFree
                 recorderOutput = onOutput
                 PreviewVoiceRecorderComponent(onOutput = onOutput)
             },
@@ -831,6 +833,19 @@ class ChatComponentTest {
         recorderOutput!!(VoiceRecorderComponent.Output.Sent("0:04", emptyList(), "draft-x"))
 
         assertNull(chat.recorderSlot.value.child)
+    }
+
+    /** A screen reader's double tap or a keyboard: no finger holds the mic, so the recorder opens hands free. */
+    @Test
+    fun aClickOnTheMicOpensTheRecorderHandsFreeAndAPressDoesNot() {
+        val chat = chat()
+
+        chat.onMicClicked()
+        assertNotNull(chat.recorderSlot.value.child)
+        recorderOutput!!(VoiceRecorderComponent.Output.Cancelled)
+        chat.onMicPressed()
+
+        assertEquals(listOf(true, false), recorderHandsFree)
     }
 
     @Test

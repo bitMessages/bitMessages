@@ -286,7 +286,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                 onTextChange = component::onTextChanged,
                                 onSendClick = component::onSendClicked,
                                 onAttachClick = component::onAttachClicked,
-                                onMicPress = component::onMicPressed,
+                                onMicClick = component::onMicClicked,
                                 onReplyCancel = component::onReplyCancelled,
                                 micModifier = Modifier.voiceHoldStart(holdState, component::onMicPressed),
                                 emojiOpen = emojiPanel != null,
