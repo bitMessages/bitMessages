@@ -45,6 +45,9 @@ internal class TestAudioPlayer(var length: Long? = 4_000) : AudioPlayer {
     var playable = true
     val started = ArrayList<String>()
 
+    /** Stops and pauses: each gives the phone's audio back. */
+    var lettings = 0
+
     override fun play(path: String, fromMs: Long): Boolean {
         if (!playable) return false
         playing = path
@@ -56,10 +59,12 @@ internal class TestAudioPlayer(var length: Long? = 4_000) : AudioPlayer {
 
     override fun pause() {
         playing = null
+        lettings++
     }
 
     override fun stop() {
         playing = null
+        lettings++
     }
 
     override fun isPlaying(): Boolean = playing != null
