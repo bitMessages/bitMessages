@@ -76,6 +76,12 @@ interface ChatsComponent : BackHandlerOwner {
     /** Cancel on the countdown's snackbar, or a swipe on it: nothing is erased. */
     fun onWipeCancelled()
 
+    /**
+     * Another window took the focus while the app stays in front: the notification shade, a system dialog. On Android
+     * that is not a pause, so only the UI sees it. A countdown that may be covered stops as if the list had left the screen.
+     */
+    fun onWindowFocusLost()
+
     /** "Nothing erased" was read or swiped away. */
     fun onWipeNoticeDismissed()
 
@@ -220,7 +226,7 @@ interface ChatsComponent : BackHandlerOwner {
          */
         data class Running(val secondsLeft: Int, val seconds: Int, val keepsSaved: Boolean) : WipeCountdown
 
-        /** "Nothing erased". [leftScreen]: not the user's Cancel, the list left the screen (a dark screen, another app). */
+        /** "Nothing erased". [leftScreen]: not the user's Cancel, the list left the screen or was covered (another app, the shade). */
         data class Stopped(val leftScreen: Boolean) : WipeCountdown
     }
 

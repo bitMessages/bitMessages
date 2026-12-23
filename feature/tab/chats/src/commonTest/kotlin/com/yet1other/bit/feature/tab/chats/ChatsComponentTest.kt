@@ -4,6 +4,7 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
+import com.arkivanov.essenty.lifecycle.pause
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.lifecycle.stop
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
@@ -348,6 +349,39 @@ class ChatsComponentTest {
         assertEquals(WipeCountdown.Hidden, countdown())
     }
 
+    /** Control Center or a system dialog on iOS: the app stays on screen, and the countdown may be under it. */
+    @Test
+    fun aPauseWithoutAStopStopsTheCountdownInTheSameCall() {
+        component.onTitleLongPressed()
+
+        lifecycle.pause()
+        assertFalse(counting())
+        lifecycle.resume()
+
+        assertFalse(counting())
+        assertEquals(WipeCountdown.Stopped(leftScreen = true), countdown())
+    }
+
+    /** The notification shade on Android: no pause, only the focus of the window goes. */
+    @Test
+    fun lostFocusStopsTheCountdownInTheSameCall() {
+        component.onTitleLongPressed()
+
+        component.onWindowFocusLost()
+
+        assertFalse(counting())
+        assertEquals(WipeCountdown.Stopped(leftScreen = true), countdown())
+    }
+
+    @Test
+    fun lostFocusOrAPauseWithNoCountdownSaysNothing() {
+        component.onWindowFocusLost()
+        lifecycle.pause()
+        lifecycle.resume()
+
+        assertEquals(WipeCountdown.Hidden, countdown())
+    }
+
     @Test
     fun aDestroyedListStopsItsCountdown() {
         component.onTitleLongPressed()
@@ -358,9 +392,12 @@ class ChatsComponentTest {
 
     @Test
     fun aPressThatArrivesAfterTheListLeftStartsNothing() {
+        lifecycle.pause()
+        component.onTitleLongPressed()
+        assertFalse(counting())
+
         lifecycle.stop()
         component.onTitleLongPressed()
-
         assertFalse(counting())
     }
 
