@@ -10,12 +10,12 @@ import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.mapper.identityColorOf
-import com.yet1other.bit.feature.chat.mapper.initialOf
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Output
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Target
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetKind
@@ -106,7 +106,7 @@ internal class DefaultForwardComponent(
                     chat = it.id,
                     kind = TargetKind.Person,
                     name = it.peerCode,
-                    initials = initialOf(it.peerCode),
+                    initials = avatarInitial(it.peerCode),
                     colorIndex = identityColorOf(it.peerCode),
                     reach = if (it.nearby) TargetReach.Nearby else TargetReach.WaitsInOutbox,
                     available = true,

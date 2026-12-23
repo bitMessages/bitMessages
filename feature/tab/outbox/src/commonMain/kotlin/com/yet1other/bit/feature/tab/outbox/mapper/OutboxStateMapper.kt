@@ -28,7 +28,7 @@ private fun OutboxItem.toCard(name: PeerName, now: Instant): OutboxComponent.Ite
         key = key,
         chat = chat,
         recipient = Recipient.Person(name),
-        initials = initialOf(name),
+        initials = name.initial,
         colorIndex = peer.colorIndex,
         preview = when (val content = content) {
             is OutboxContent.Text -> Preview.Text(content.text)
@@ -67,12 +67,4 @@ private const val HourMs = 3_600_000L
 private fun voiceLength(length: Duration): String {
     val seconds = (length.inWholeMilliseconds + 999) / 1000
     return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
-}
-
-/** The avatar letter: the first character of the nickname, else of the code. A surrogate pair stays whole. */
-private fun initialOf(name: PeerName): String {
-    val text = name.nickname?.trim()?.takeIf { it.isNotEmpty() } ?: name.code
-    if (text.length > 1 && text[0].isHighSurrogate() && text[1].isLowSurrogate()) return text.take(2)
-    // Only a letter with a one-character upper case is raised ("ß" stays).
-    return text.take(1).let { first -> first.uppercase().takeIf { it.length == 1 } ?: first }
 }

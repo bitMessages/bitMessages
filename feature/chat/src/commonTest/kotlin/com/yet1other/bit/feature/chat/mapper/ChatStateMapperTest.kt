@@ -318,18 +318,6 @@ class ChatStateMapperTest {
         assertTrue(messages.all { it.status == null }, "no ticks")
     }
 
-    @Test
-    fun theInitialIsTheFirstCharacterAPersonSeesWhole() {
-        val cases = mapOf(
-            "" to "?", "alex" to "A", "7C41" to "7", "\u200B\u2060alex" to "A", "\u200F\u05D3\u05E0" to "\u05D3",
-            "\u3164\u200B" to "?", "\u00DFen" to "\u00DF", "e\u0301lla" to "E\u0301",
-            "\uD83D\uDC4D\uD83C\uDFFDx" to "\uD83D\uDC4D\uD83C\uDFFD",
-            "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67 fam" to "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67",
-            "\uD83C\uDDEC\uD83C\uDDEANino" to "\uD83C\uDDEC\uD83C\uDDEA",
-        )
-        assertEquals(cases, cases.keys.associateWith(::initialOf))
-    }
-
     private fun peer(id: Long, nickname: String?) = Peer(
         PeerId(id), nickname, Avatar.Shape(0, 0), verified = false, favorite = false, blocked = false, lastSeen = null, known = false,
     )

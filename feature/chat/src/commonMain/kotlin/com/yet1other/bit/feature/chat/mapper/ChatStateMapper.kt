@@ -13,6 +13,7 @@ import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.peer.Peer as DomainPeer
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.ChatComponent.Author
@@ -55,7 +56,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
         kind = header?.kind,
         peer = Peer(
             name = PeerName(nickname = null, code = code),
-            initial = initialOf(code),
+            initial = avatarInitial(code),
             colorIndex = identityColorOf(code),
             verified = false,
             favorite = false,
@@ -226,7 +227,7 @@ private fun itemsOf(
 }
 
 private fun DomainPeer.toAuthor(): Author =
-    Author(id, name, initialOf(nickname ?: id.code), id.colorIndex, verified)
+    Author(id, name, name.initial, id.colorIndex, verified)
 
 private fun ChatMessage.isQueued(): Boolean = mine && status == DeliveryStatus.Queued
 

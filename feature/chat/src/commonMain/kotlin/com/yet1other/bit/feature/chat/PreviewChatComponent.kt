@@ -38,7 +38,6 @@ import com.yet1other.bit.feature.chat.dialog.delete.PreviewDeleteMessagesCompone
 import com.yet1other.bit.feature.chat.mapper.counterOf
 import com.yet1other.bit.feature.chat.mapper.firstLineOf
 import com.yet1other.bit.feature.chat.mapper.hasMenu
-import com.yet1other.bit.feature.chat.mapper.initialOf
 import com.yet1other.bit.feature.chat.mapper.joinRuns
 import com.yet1other.bit.feature.chat.mapper.reactionsOf
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
@@ -743,7 +742,8 @@ private fun inAreaOf(state: PreviewChatComponent.State): Int? = when {
 
 private fun author(id: Long, nickname: String?, verified: Boolean = false): Author {
     val peer = PeerId(id)
-    return Author(peer, PeerName(nickname, peer.code), initialOf(nickname ?: peer.code), peer.colorIndex, verified)
+    val name = PeerName(nickname, peer.code)
+    return Author(peer, name, name.initial, peer.colorIndex, verified)
 }
 
 private val ALEX = author(0x371C_0000_0000_0001, "Alex")

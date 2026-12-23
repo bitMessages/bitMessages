@@ -1,9 +1,9 @@
 package com.yet1other.bit.feature.chat.sheet.reactions.mapper
 
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.mapper.identityColorOf
-import com.yet1other.bit.feature.chat.mapper.initialOf
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.store.ReactionsStore
 
@@ -19,14 +19,14 @@ internal fun ReactionsStore.State.toModel(): ReactionsComponent.Model {
             ReactionsComponent.Row(
                 mine = true,
                 name = null,
-                initial = initialOf(myNickname.orEmpty()),
+                initial = avatarInitial(myNickname.orEmpty()),
                 colorIndex = myColorIndex,
                 emoji = mine,
             ).takeIf { mine.isNotEmpty() },
             ReactionsComponent.Row(
                 mine = false,
                 name = PeerName(nickname = null, code = peerCode),
-                initial = initialOf(peerCode),
+                initial = avatarInitial(peerCode),
                 colorIndex = identityColorOf(peerCode),
                 emoji = peer,
             ).takeIf { peer.isNotEmpty() },
