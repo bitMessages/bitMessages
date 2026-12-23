@@ -33,6 +33,7 @@ import com.yet1other.bit.mesh.ReceivedPacket
 import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.messaging.RuntimeMode
+import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.SendTextResult
 import com.yet1other.bit.messaging.SendVoiceResult
@@ -271,7 +272,7 @@ class SimNode(
         return result.id
     }
 
-    suspend fun sendAgain(chat: Long, id: MessageId): Boolean = runtime.sendAgain(chat, id)
+    suspend fun sendAgain(chat: Long, id: MessageId): Boolean = runtime.sendAgain(chat, id) == SendAgainResult.Queued
 
     /** The voice note's state here (RECEIVING, COMPLETE, BROKEN), and its content once whole. */
     suspend fun mediaState(id: MessageId): String? = daos.messages.media(id.toBytes())?.state

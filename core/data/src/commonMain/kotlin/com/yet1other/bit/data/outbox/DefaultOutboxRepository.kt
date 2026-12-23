@@ -40,7 +40,7 @@ internal class DefaultOutboxRepository(
     /** Saved messages and the Live area have no message that messaging finds, so they need no question of their own. */
     override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendAgainResult {
         val id = key.toMessageId() ?: return SendAgainResult.NotInOutbox
-        return if (outbox.sendAgain(chat.value, id)) SendAgainResult.Queued else SendAgainResult.NotInOutbox
+        return outbox.sendAgain(chat.value, id)
     }
 }
 

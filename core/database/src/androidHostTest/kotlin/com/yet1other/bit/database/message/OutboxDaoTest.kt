@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -51,11 +52,14 @@ class OutboxDaoTest {
         encodePart = { it.data },
     )
 
-    private suspend fun Fixture.again(n: Int, inChat: Long = chat) = messages.sendAgain(
-        inChat, id(n), expiresAtMs = 5_000, status = { MessageStatus.QUEUED },
+    private suspend fun Fixture.tryAgain(n: Int, inChat: Long = chat, oldestMs: Long = 0) = messages.sendAgain(
+        inChat, id(n), expiresAtMs = 5_000, allowed = { it >= oldestMs }, status = { MessageStatus.QUEUED },
         encodeMessage = { message, media -> byteArrayOf(0x33, message.sender_seq.toByte(), media.parts.toByte()) },
         encodePart = { byteArrayOf(0x44, it.index.toByte()) + it.data },
-    )?.entries?.map { it.first().toInt() }
+    )
+
+    private suspend fun Fixture.again(n: Int, inChat: Long = chat) =
+        (tryAgain(n, inChat) as? SentAgain.Waits)?.entries?.map { it.first().toInt() }
 
     private suspend fun Fixture.status(n: Int) = messages.messages(chat).first().single { it.message_id.contentEquals(id(n)) }.status
     private suspend fun Fixture.items() = messages.outboxItems().first().map { it.message_id.first().toInt() }
@@ -126,6 +130,23 @@ class OutboxDaoTest {
         assertEquals("PENDING 0 5000 -", entry(1))
         assertEquals(emptyList(), messages.expireOwn(4_999))
         assertEquals(1, messages.expireOwn(5_000).size, "and it fails again")
+    }
+
+    @Test
+    fun aFailedOneThatIsTooOldStaysFailedAndAWaitingOneHasNoAge() = outbox {
+        text(1, sentAtMs = 10)
+        voice(2)
+        text(3, sentAtMs = 10, expiresAtMs = 9_000)
+        messages.expireOwn(1_000)
+        val before = listOf(1, 2, 0x40, 0x41).map { entry(it) }
+
+        for (n in listOf(1, 2)) assertEquals(SentAgain.TooOld, tryAgain(n, oldestMs = 11))
+
+        assertEquals(before, listOf(1, 2, 0x40, 0x41).map { entry(it) })
+        assertEquals(listOf("FAILED", "FAILED"), listOf(status(1), status(2)))
+        assertIs<SentAgain.Waits>(tryAgain(3, oldestMs = 11))
+        assertEquals(SentAgain.NotInOutbox, tryAgain(9, oldestMs = 11))
+        assertEquals(listOf(1), again(1), "by its own time only")
     }
 
     @Test

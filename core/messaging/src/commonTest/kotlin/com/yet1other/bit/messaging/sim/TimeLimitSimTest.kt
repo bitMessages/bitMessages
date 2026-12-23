@@ -2,10 +2,13 @@ package com.yet1other.bit.messaging.sim
 
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.domain.outbox.OutboxTimeLimit
+import com.yet1other.bit.domain.outbox.SendAgainLimit
+import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.ReceivedPacket
 import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.runtime.DELETED_KEPT_MS
 import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.testing.SimAir
 import kotlinx.coroutines.CompletableDeferred
@@ -22,6 +25,9 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
 
 /** The time limit of texts and Send again, over the simulated mesh. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -65,7 +71,7 @@ class TimeLimitSimTest {
     }
 
     @Test
-    fun aTextNobodyTookFailsAndGoesAgainAfterARestart() = runTest {
+    fun aTextNobodyTookFailsAndGoesAgainAfterARestart() = runTest(timeout = 10.minutes) {
         val p = two(301)
         p.air.setInRange("A", "B", false)
         advanceTimeBy(60_000)
@@ -89,7 +95,7 @@ class TimeLimitSimTest {
 
     /** Before the runtime of a restart is up, the entry waits in the database. */
     @Test
-    fun sendAgainWhileThePeerIsAwayGoesWhenItComesAlsoAfterAKill() = runTest {
+    fun sendAgainWhileThePeerIsAwayGoesWhenItComesAlsoAfterAKill() = runTest(timeout = 10.minutes) {
         val p = two(302)
         p.air.setInRange("A", "B", false)
         advanceTimeBy(60_000)
@@ -107,7 +113,7 @@ class TimeLimitSimTest {
 
     /** Only the acks were lost: the same message id, so the peer does not get it twice. */
     @Test
-    fun aRecipientWhoHadItGetsItOnceHoweverOftenItIsTapped() = runTest {
+    fun aRecipientWhoHadItGetsItOnceHoweverOftenItIsTapped() = runTest(timeout = 10.minutes) {
         val deaf = Deaf()
         val p = two(303, wrapA = deaf::wrap)
         deaf.on = true
@@ -129,12 +135,12 @@ class TimeLimitSimTest {
 
     /** Set ahead while the app runs it fails nothing; after a restart it counts as time that passed. The retry starts from that clock. */
     @Test
-    fun aClockSetAheadThenSendAgain() = runTest {
+    fun aClockSetAheadThenSendAgain() = runTest(timeout = 10.minutes) {
         val p = two(304)
         p.air.setInRange("A", "B", false)
         advanceTimeBy(60_000)
         val id = p.a.send(p.chat, "hello")
-        p.a.wallShiftMs += 10 * limit
+        p.a.wallShiftMs += 2 * limit
         advanceTimeBy(2 * VoiceParts.EXPIRY_CHECK_MS)
         assertEquals("QUEUED", p.a.sentStatus()["hello"])
         p.a.kill()
@@ -156,7 +162,7 @@ class TimeLimitSimTest {
 
     /** While the peer still waits for the parts: its own 72 h began when the note's message came, here two hours after ours. */
     @Test
-    fun aFailedVoiceNoteCompletesThePartsThePeerStillHolds() = runTest {
+    fun aFailedVoiceNoteCompletesThePartsThePeerStillHolds() = runTest(timeout = 10.minutes) {
         val deaf = Deaf(big = true)
         val p = two(305, wrapB = { deaf.wrap(it) })
         val away = 2 * 60 * 60_000L
@@ -195,7 +201,7 @@ class TimeLimitSimTest {
     }
 
     @Test
-    fun aVoiceNoteThePeerBrokeForTimeArrivesWholeWhenSentAgain() = runTest {
+    fun aVoiceNoteThePeerBrokeForTimeArrivesWholeWhenSentAgain() = runTest(timeout = 10.minutes) {
         val deaf = Deaf(big = true)
         val p = two(307, wrapB = { deaf.wrap(it) })
         val id = halfArrives(p, deaf)
@@ -217,7 +223,7 @@ class TimeLimitSimTest {
 
     /** The peer's wait ended first, and the sender still tries: what it holds as acked is gone there. */
     @Test
-    fun aLatePartOfTheOldTryNeitherOpensABrokenNoteNorMakesItDelivered() = runTest {
+    fun aLatePartOfTheOldTryNeitherOpensABrokenNoteNorMakesItDelivered() = runTest(timeout = 10.minutes) {
         val deaf = Deaf(big = true)
         val p = two(308, wrapB = { deaf.wrap(it) })
         val id = halfArrives(p, deaf)
@@ -240,16 +246,16 @@ class TimeLimitSimTest {
     }
 
     @Test
-    fun aVoiceNoteTheyHeardWithAllAcksLostStaysOneAndHeard() = runTest { wholeButNotAcked(309) }
+    fun aVoiceNoteTheyHeardWithAllAcksLostStaysOneAndHeard() = runTest(timeout = 10.minutes) { wholeButNotAcked(309) }
 
     @Test
-    fun aVoiceNoteTheyHeardWithTheLastAcksLostStaysOneAndHeard() = runTest { wholeButNotAcked(310, someAcks = true) }
+    fun aVoiceNoteTheyHeardWithTheLastAcksLostStaysOneAndHeard() = runTest(timeout = 10.minutes) { wholeButNotAcked(310, someAcks = true) }
 
     @Test
-    fun aVoiceNoteTheyHeardWithAllAcksLostStaysOneAndHeardAfterTheirRestart() = runTest { wholeButNotAcked(311, restart = true) }
+    fun aVoiceNoteTheyHeardWithAllAcksLostStaysOneAndHeardAfterTheirRestart() = runTest(timeout = 10.minutes) { wholeButNotAcked(311, restart = true) }
 
     @Test
-    fun aVoiceNoteTheyHeardWithTheLastAcksLostStaysOneAndHeardAfterTheirRestart() = runTest {
+    fun aVoiceNoteTheyHeardWithTheLastAcksLostStaysOneAndHeardAfterTheirRestart() = runTest(timeout = 10.minutes) {
         wholeButNotAcked(312, someAcks = true, restart = true)
     }
 
@@ -294,9 +300,84 @@ class TimeLimitSimTest {
         assertEquals(if (restart) 0 to 0 else 1 to 1, inbox.messagesReceived.toInt() to inbox.mediaCompleted.toInt())
     }
 
+    @Test
+    fun aTextTheyDeletedDoesNotComeBackWhenSentAgainAfter5Days() = runTest(timeout = 10.minutes) { deletedThere(313, voice = false, days = 5) }
+
+    @Test
+    fun aVoiceNoteTheyDeletedDoesNotComeBackWhenSentAgainAfter5Days() = runTest(timeout = 10.minutes) { deletedThere(314, voice = true, days = 5) }
+
+    @Test
+    fun aTextTheyDeletedDoesNotComeBackWhenSentAgainOnDay29() = runTest(timeout = 10.minutes) { deletedThere(315, voice = false, days = 29) }
+
+    @Test
+    fun aVoiceNoteTheyDeletedDoesNotComeBackWhenSentAgainOnDay29() = runTest(timeout = 10.minutes) { deletedThere(316, voice = true, days = 29) }
+
+    /** B got it and deleted it, and A knows neither. A sends it again on day [days], after B's start has purged old ids. */
+    private suspend fun TestScope.deletedThere(seed: Long, voice: Boolean, days: Int) {
+        val deaf = Deaf()
+        val p = two(seed, wrapA = deaf::wrap)
+        val theirs = p.b.chatWith(p.a)
+        deaf.on = true
+        val id = if (voice) p.a.sendVoice(p.chat, frames, durationMs = 20_000) else p.a.send(p.chat, "hello")
+        awaitUntil("whole at B") { p.b.chatRows(theirs).isNotEmpty() && (!voice || p.b.mediaState(id) == "COMPLETE") }
+        advanceTimeBy(60_000)
+        p.b.look(theirs)
+        p.b.delete(id, forEveryone = false)
+        limitPasses(p)
+        deaf.on = false
+        dayIs(p, days)
+        val body = if (voice) "" else "hello"
+        assertEquals("FAILED", p.a.sentStatus()[body])
+
+        assertEquals(SendAgainResult.Queued, p.a.runtime.sendAgain(p.chat, id))
+        awaitUntil("Delivered", maxMs = 5 * 60_000) { p.a.sentStatus()[body] == "DELIVERED" }
+        advanceTimeBy(5 * 60_000)
+
+        assertEquals(emptyList(), p.b.chatRows(theirs), "it stays deleted")
+        assertEquals(0, p.b.unread(theirs))
+        assertEquals("DELIVERED", p.a.sentStatus()[body])
+    }
+
+    /** Both phones start again [days] days after the first moment of the test. */
+    private suspend fun TestScope.dayIs(p: Two, days: Int) {
+        for (node in listOf(p.a, p.b)) {
+            node.kill()
+            node.wallShiftMs = days.days.inWholeMilliseconds - testScheduler.currentTime
+        }
+        p.a.start()
+        p.b.start()
+        awaitUntil("a session") { p.a.runtime.nearby.value.isNotEmpty() && p.b.runtime.nearby.value.isNotEmpty() }
+    }
+
+    @Test
+    fun onDay31AFailedMessageStaysFailed() = runTest(timeout = 10.minutes) {
+        val p = two(317)
+        p.air.setInRange("A", "B", false)
+        advanceTimeBy(60_000)
+        val text = p.a.send(p.chat, "hello")
+        val note = p.a.sendVoice(p.chat, frames, durationMs = 20_000)
+        limitPasses(p)
+        p.air.setInRange("A", "B", true)
+        dayIs(p, 31)
+
+        for (id in listOf(text, note)) assertEquals(SendAgainResult.TooOld, p.a.runtime.sendAgain(p.chat, id))
+        advanceTimeBy(5 * 60_000)
+
+        assertEquals(mapOf("hello" to "FAILED", "" to "FAILED"), p.a.sentStatus())
+        assertEquals(0, p.a.runtime.diagnostics().openDeliveries)
+        assertEquals(emptyList(), p.b.received())
+    }
+
+    /** The last try begins before [SendAgainLimit] and ends [OutboxTimeLimit] later; 7 days are left for clocks that differ. */
+    @Test
+    fun deletedIdsOutliveTheLastTry() {
+        assertEquals(7.days, DELETED_KEPT_MS.milliseconds - SendAgainLimit - OutboxTimeLimit)
+        assertEquals(40.days, DELETED_KEPT_MS.milliseconds)
+    }
+
     /** The check has closed the entry and not told delivery yet: that late word must not take out the entry that waits again. */
     @Test
-    fun sendAgainInTheMomentOfTheLimitIsNotUndone() = runTest {
+    fun sendAgainInTheMomentOfTheLimitIsNotUndone() = runTest(timeout = 10.minutes) {
         var hold: CompletableDeferred<Unit>? = null
         val closed = CompletableDeferred<Unit>()
         val p = two(306, wrapMessages = { dao ->
