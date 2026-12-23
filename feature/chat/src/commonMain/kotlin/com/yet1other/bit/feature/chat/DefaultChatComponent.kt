@@ -221,7 +221,7 @@ internal class DefaultChatComponent(
                 val bubble = MessageMenuComponent.Bubble(body, config.time, config.mine)
                 Menu.Message(messageMenu(context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live), config.notSent) { onMessageMenuOutput(key, it) })
             }
-            is MenuConfig.Chat -> Menu.Chat(chatMenu(context, capabilities(config.saved, config.live), ::onChatMenuOutput))
+            is MenuConfig.Chat -> Menu.Chat(chatMenu(context, capabilities(config.saved, config.live), config.muted, ::onChatMenuOutput))
             is MenuConfig.Author -> Menu.Author(
                 MessageKey(config.key),
                 authorMenu(context, PeerName(config.nickname, config.peer.code)) { onAuthorMenuOutput(config.peer, it) },
@@ -360,9 +360,9 @@ internal class DefaultChatComponent(
         when (output.item) {
             ChatMenuComponent.ChatMenuItem.ViewProfile -> onOutput(Output.OpenProfile(chat))
             ChatMenuComponent.ChatMenuItem.Search -> if (can { it.canSearch }) store.accept(ChatStore.Intent.OpenSearch)
+            ChatMenuComponent.ChatMenuItem.Mute -> store.accept(ChatStore.Intent.SetMuted(on = true))
+            ChatMenuComponent.ChatMenuItem.Unmute -> store.accept(ChatStore.Intent.SetMuted(on = false))
             // Not offered by the Default menu.
-            ChatMenuComponent.ChatMenuItem.Mute,
-            ChatMenuComponent.ChatMenuItem.Unmute,
             ChatMenuComponent.ChatMenuItem.ClearHistory,
             ChatMenuComponent.ChatMenuItem.Block,
             -> Unit
@@ -378,7 +378,8 @@ internal class DefaultChatComponent(
     override fun onMoreClicked() {
         val kind = kind() ?: return
         if (!kind.capabilities.hasMenu) return
-        menuNavigation.activate(MenuConfig.Chat(saved = kind == ChatKind.Saved, live = kind == ChatKind.Live))
+        val muted = store.state.header?.muted == true
+        menuNavigation.activate(MenuConfig.Chat(saved = kind == ChatKind.Saved, live = kind == ChatKind.Live, muted = muted))
     }
 
     override fun onAuthorClicked(key: MessageKey) {
@@ -532,7 +533,8 @@ internal class DefaultChatComponent(
         ) : MenuConfig
 
         @Serializable
-        data class Chat(val saved: Boolean = false, val live: Boolean = false) : MenuConfig
+        /** [muted]: as the chat was when the menu opened, so Unmute shows in place of Mute. */
+        data class Chat(val saved: Boolean = false, val live: Boolean = false, val muted: Boolean = false) : MenuConfig
 
         /** Who wrote the message [key], as named when the menu opened. */
         @Serializable

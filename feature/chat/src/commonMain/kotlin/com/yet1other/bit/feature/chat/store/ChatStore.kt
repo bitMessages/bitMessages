@@ -80,6 +80,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
         /** Stops the note that plays (the recorder needs the player). */
         data object StopVoice : Intent
+
+        /** Mutes or unmutes this chat; only a kind with [ChatCapabilities.canMute]. The header follows (the chat flow). */
+        data class SetMuted(val on: Boolean) : Intent
     }
 
     data class State(

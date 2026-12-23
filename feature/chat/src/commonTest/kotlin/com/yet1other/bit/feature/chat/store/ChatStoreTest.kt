@@ -68,6 +68,8 @@ class ChatStoreTest {
     private val askedIn = mutableListOf<ChatId>()
     private val readMarks = mutableListOf<com.yet1other.bit.domain.chat.ChatId>()
     private val typingSent = mutableListOf<Boolean>()
+    private var kind: ChatKind = ChatKind.Private("3F2A")
+    private val mutedAsked = mutableListOf<Pair<Set<ChatId>, Boolean>>()
 
     /** Holds every setTyping call until completed, as if messaging were busy. */
     private var typingGate: CompletableDeferred<Unit>? = null
@@ -75,7 +77,7 @@ class ChatStoreTest {
     private var typingMostInFlight = 0
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
-        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, ChatKind.Private("3F2A"), nearby = true))
+        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, kind, nearby = true))
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = messages
         override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult {
             sent += text
@@ -103,7 +105,7 @@ class ChatStoreTest {
         }
         override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+        override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) { mutedAsked += chats to on }
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
         override suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey?): SendResult {
             voicesSent += voice to replyTo
@@ -138,6 +140,19 @@ class ChatStoreTest {
         store.dispose()
         Dispatchers.resetMain()
         isAssertOnMainThreadEnabled = true
+    }
+
+    @Test
+    fun setMutedMutesThisChatAndOnlyAKindThatCanBeMuted() {
+        store.accept(ChatStore.Intent.SetMuted(on = true))
+        assertEquals(listOf(setOf(ChatId(1)) to true), mutedAsked)
+
+        store.dispose()
+        kind = ChatKind.Saved
+        store = storeFor(ChatId(2))
+        store.accept(ChatStore.Intent.SetMuted(on = true))
+
+        assertEquals(listOf(setOf(ChatId(1)) to true), mutedAsked, "Saved messages cannot be muted")
     }
 
     @Test

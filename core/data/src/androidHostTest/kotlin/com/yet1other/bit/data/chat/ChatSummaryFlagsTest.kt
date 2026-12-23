@@ -1,9 +1,12 @@
 package com.yet1other.bit.data.chat
 
+import com.yet1other.bit.database.ChatById
 import com.yet1other.bit.database.ChatSummaries
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class ChatSummaryFlagsTest {
 
@@ -35,5 +38,11 @@ class ChatSummaryFlagsTest {
     fun theUnreadCountReachesTheHomeRow() {
         assertEquals(0, row(0, 0, 0).toDomain(emptySet()).unread)
         assertEquals(3, row(0, 1, 1, unread = 3).toDomain(emptySet()).unread)
+    }
+
+    @Test
+    fun theMutedFlagReachesTheChatHeader() {
+        assertFalse(ChatById(chat_id = 1, peer_id = null, muted = 0).toDomain(emptySet()).muted)
+        assertTrue(ChatById(chat_id = 1, peer_id = null, muted = 1).toDomain(emptySet()).muted)
     }
 }
