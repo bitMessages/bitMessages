@@ -255,6 +255,7 @@ internal fun BoxScope.AvatarBadge(
     icon: Painter,
     modifier: Modifier = Modifier,
     size: Dp = 24.dp,
+    iconSize: Dp = size - 4.dp,
     ringColor: Color = MaterialTheme.colorScheme.surface,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -269,7 +270,7 @@ internal fun BoxScope.AvatarBadge(
             .border(2.dp, ringColor, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(size - 4.dp))
+        Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(iconSize))
     }
 }
 
