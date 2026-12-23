@@ -68,14 +68,14 @@ data class InboxCounters(
     val earlyReactionsDropped: Long = 0,
     /** Entries of peers' reaction sets this build does not know as emoji: left out, the rest applied and acked. */
     val unknownReactionsSkipped: Long = 0,
-    /** Parts of peers' voice notes stored, copies left out, and parts that came before their message (not acked). */
+    /** Parts of peers' voice notes stored, copies and unfit ones left out, and parts that came before their message (not acked). */
     val partsStored: Long = 0,
     val partsIgnored: Long = 0,
     val partsBeforeTheirMessage: Long = 0,
     /** Voice notes made whole by their last part, and those whose parts did not match their size and SHA-256 (dropped). */
     val mediaCompleted: Long = 0,
     val mediaBroken: Long = 0,
-    /** Parts that came after their note's 72 h wait: acked, not stored (the note is broken then). */
+    /** Parts of a broken note, mostly after its 72 h wait: not stored, not acked. */
     val partsLate: Long = 0,
 )
 
@@ -403,7 +403,7 @@ class Inbox(
         }
     }
 
-    /** A voice note (draft ADR-040 amendment 1): stored as its message, its parts come as events of their own. */
+    /** A voice note (draft ADR-040 amendment 1): stored as its message, its parts come as events of their own. Again: it waits anew. */
     private suspend fun storeMedia(payload: InboundPayload, message: InnerPayload.MediaMessage) {
         val now = wall.nowEpochMs()
         val sender = payload.from.toBytes()
@@ -439,8 +439,8 @@ class Inbox(
     }
 
     /**
-     * A part of a voice note: stored and acked in one transaction. One whose message is not here yet is not acked,
-     * so the sender's Outbox sends it again.
+     * A part of a voice note: stored and acked in one transaction. One that is not stored is not acked ([PartResult]), so the
+     * sender's Outbox sends it again and never shows a note as Delivered that is not whole here.
      */
     private suspend fun part(payload: InboundPayload, part: InnerPayload.MediaPart) {
         val now = wall.nowEpochMs()
@@ -461,13 +461,13 @@ class Inbox(
                 PartResult.Stored -> it.copy(partsStored = it.partsStored + 1)
                 PartResult.Complete -> it.copy(partsStored = it.partsStored + 1, mediaCompleted = it.mediaCompleted + 1)
                 PartResult.Broken -> it.copy(partsStored = it.partsStored + 1, mediaBroken = it.mediaBroken + 1)
-                PartResult.Ignored -> it.copy(partsIgnored = it.partsIgnored + 1)
+                PartResult.Ignored, PartResult.Refused -> it.copy(partsIgnored = it.partsIgnored + 1)
                 PartResult.Late -> it.copy(partsLate = it.partsLate + 1)
                 PartResult.NoMessage -> it.copy(partsBeforeTheirMessage = it.partsBeforeTheirMessage + 1)
             }
         }
         if (result == PartResult.Broken) Log.w(TAG, "a voice note did not match its hash: dropped")
-        if (result != PartResult.NoMessage) owed.send(payload.from to part.partId)
+        if (result.acked) owed.send(payload.from to part.partId)
     }
 
     /**

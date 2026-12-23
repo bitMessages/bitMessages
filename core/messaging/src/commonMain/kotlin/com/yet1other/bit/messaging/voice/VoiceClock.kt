@@ -5,7 +5,7 @@ import com.yet1other.bit.common.state.WallClock
 import kotlin.concurrent.Volatile
 
 /**
- * Now for a voice note's 72 h ([VoiceParts.PERIOD_MS]): the wall clock with its jumps taken out. A jump is the wall
+ * Now for the 72 h of a text or a voice note ([VoiceParts.PERIOD_MS]): the wall clock with its jumps taken out. A jump is the wall
  * clock moving more than [JUMP_MS] further, or back, than the monotonic clock between two looks: the user or the
  * network set it. A jump forward is subtracted from now from then on, so it fails no note and breaks none; a jump back
  * takes off what jumps forward added, never more (a clock set back only makes notes wait longer).
