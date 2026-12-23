@@ -226,10 +226,10 @@ class LiveChatTest {
             assertEquals("Alex" to Avatar.Emoji(5, 1), met.nickname to met.avatar, "a row without an announce says nothing yet")
             assertEquals(at(7), met.lastSeen)
 
-            daos.peers.setAnnounced(AnnouncedPeer(alex.copyOf(8), "Sasha", 0x000C03, sequence = 1))
+            daos.peers.setAnnounced(AnnouncedPeer(alex.copyOf(32), "Sasha", 0x000C03, sequence = 1))
             assertEquals("Sasha" to Avatar.Shape(12, 3), awaitItem().single().author!!.let { it.nickname to it.avatar })
 
-            daos.peers.setAnnounced(AnnouncedPeer(alex.copyOf(8), "Sasha", null, sequence = 2))
+            daos.peers.setAnnounced(AnnouncedPeer(alex.copyOf(32), "Sasha", null, sequence = 2))
             assertNotEquals<Avatar>(Avatar.Emoji(5, 1), awaitItem().single().author!!.avatar, "no choice: not the old one of the message")
 
             daos.chats.ensurePrivateChat(ByteArray(8) { 9 }, nowMs = 8) // somebody else: nothing to show

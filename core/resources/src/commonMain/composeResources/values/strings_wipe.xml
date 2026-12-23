@@ -11,6 +11,8 @@
     <string name="wipe_failed_title">Wipe did not finish</string>
     <string name="wipe_failed_body">Some data is still on this phone. Hold the button again to retry. If it keeps failing, free up storage or delete the app.</string>
     <string name="wipe_hold">Hold to erase</string>
+    <!-- Android: over the hold button after a touch that came through another app's window. -->
+    <string name="wipe_covered">Another app covers the screen. Close it to erase.</string>
     <!-- The hold button as read. 1: seconds to hold. -->
     <plurals name="wipe_hold_description">
         <item quantity="one">Erase all data. Double tap and hold for %1$d second</item>
