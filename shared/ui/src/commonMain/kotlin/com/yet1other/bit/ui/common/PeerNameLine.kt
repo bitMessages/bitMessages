@@ -20,7 +20,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * How a person is named on screen: the nickname, then "#3F2A" as an element of its own, muted and monospaced (ADR-055 §2).
  * They are never one string: a nickname that ends in a code, or that turns the text around it, cannot pass for the code.
- * A long nickname is cut, the code never is. Without a nickname the code is the name ("Peer 3F2A").
+ * A long nickname is cut, the code never is. Without a nickname the code is the name ("Peer 3F2A"), or in a list of chats
+ * the code alone ([codeAlone], "3F2A").
  */
 @Composable
 internal fun PeerNameLine(
@@ -28,14 +29,16 @@ internal fun PeerNameLine(
     style: TextStyle,
     modifier: Modifier = Modifier,
     color: Color = LocalContentColor.current,
+    maxLines: Int = 1,
+    codeAlone: Boolean = false,
 ) {
     val nickname = name.nickname
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = nickname ?: stringResource(Res.string.peer_name, name.code),
+            text = nickname ?: if (codeAlone) name.code else stringResource(Res.string.peer_name, name.code),
             style = style,
             color = color,
-            maxLines = 1,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
