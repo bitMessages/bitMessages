@@ -242,7 +242,8 @@ internal fun rememberFloatingTabBarState(): FloatingTabBarState {
  * - Tap: content switches at once and the new icon plays its motion ([AnimatedTabIcon]).
  * - Press: a 10 % state layer in the pill shape, the icon shrinks to 0.86 and springs back.
  * - Slide past the touch slop: the pill becomes a clearer, bigger lens that follows the finger, with the tab name
- *   in a bubble above it and a haptic tick at each tab; letting go snaps to the nearest tab and switches.
+ *   in a bubble above it and a haptic tick at each tab; letting go switches to the nearest tab at once
+ *   and the pill settles there.
  * - Hold 400 ms: the lens and the name appear over the held tab; letting go keeps the current tab.
  * - Hides on scroll ([FloatingTabBarState]) and while the keyboard is up, unless search is open: then it rides
  *   8 dp above the keyboard.
@@ -433,6 +434,8 @@ private fun TabBarRow(
 
     val gestures = Modifier.pointerInput(tabs.size, slotPx, rtl) {
         coroutineScope {
+            // The lens on its way back to a pill. A new lens stops it, so it can't end the new gesture's state.
+            var release: Job? = null
             awaitEachGesture {
                 val down = awaitFirstDown()
                 val start = nearest(fromStart(down.position.x))
@@ -440,6 +443,7 @@ private fun TabBarRow(
                 var held = false
                 val hold: Job = launch {
                     delay(FloatingTabBarDefaults.HoldMillis)
+                    release?.cancel()
                     held = true
                     pressedIndex = -1
                     lensIndex = start
@@ -458,15 +462,18 @@ private fun TabBarRow(
                         bubble.targetState = false
                         launch { pill.release(centerOf(currentSelected), pillPx, motion) }
                     } else if (lifted) {
+                        // From here the selection moves the pill, also out of a release that still runs.
+                        lensIndex = -1
                         pick(start)
                     }
                     return@awaitEachGesture
                 }
+                release?.cancel()
                 val slideX = fromStart(slide.position.x)
                 lensIndex = nearest(slideX)
                 bubble.targetState = true
                 launch { pill.lens(slideX.coerceIn(centerOf(0), centerOf(tabs.lastIndex)), pillPx, motion) }
-                drag(slide.id) { change ->
+                val lifted = drag(slide.id) { change ->
                     change.consume()
                     val x = fromStart(change.position.x).coerceIn(centerOf(0), centerOf(tabs.lastIndex))
                     launch { pill.follow(x, pillPx) }
@@ -476,12 +483,20 @@ private fun TabBarRow(
                         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     }
                 }
-                val target = lensIndex
                 bubble.targetState = false
-                launch {
+                // The tab switches at the lift, not when the pill has settled: the next touch may come before that.
+                // A gesture taken away (a system gesture, a call) picks nothing.
+                val target = if (lifted) lensIndex else currentSelected
+                lensIndex = target
+                if (lifted) pick(target)
+                // Not in the gesture's scope: opening search ends that one and would leave the lens behind.
+                release = scope.launch {
+                    // The new selection leaves the pill alone while the lens is over a tab, so nothing pulls at it twice.
                     pill.release(centerOf(target), pillPx, motion)
+                    if (lensIndex != target) return@launch
                     lensIndex = -1
-                    pick(target)
+                    // The selection went elsewhere meanwhile.
+                    if (currentSelected != target) pill.moveTo(centerOf(currentSelected), pillPx, motion)
                 }
             }
         }

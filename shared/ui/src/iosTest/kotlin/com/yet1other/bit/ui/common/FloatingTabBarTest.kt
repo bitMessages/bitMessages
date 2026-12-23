@@ -30,7 +30,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The tab bar: the name over the lens, with the search field above the tabs. */
+/** The tab bar: its drags, and the name over the lens, with the search field above the tabs. */
 @OptIn(ExperimentalTestApi::class)
 class FloatingTabBarTest {
 
@@ -120,6 +120,65 @@ class FloatingTabBarTest {
             assertTrue(bubble.left >= 7f && bubble.right <= 313f, "tab $index: $bubble")
             onRoot().performTouchInput { up() }
         }
+    }
+
+    /** Down, across the bar and up within a few frames. [lift] false leaves the finger on the bar. */
+    private fun ComposeUiTest.drag(from: Int, to: Int, lift: Boolean = true) {
+        val start = tab(from).center
+        val end = tab(to).center
+        onRoot().performTouchInput { down(start) }
+        for (step in 1..3) {
+            onRoot().performTouchInput { moveTo(start + (end - start) * (step / 3f), delayMillis = 8) }
+            frames(1)
+        }
+        if (lift) onRoot().performTouchInput { up() }
+    }
+
+    @Test
+    fun aFastDragSwitchesTheTabAtTheLift() = runSkikoComposeUiTest(size = Size(412f, 700f)) {
+        show()
+        drag(from = 0, to = 2)
+        frames(1)
+        assertEquals(listOf(2), picks)
+
+        frames(120)
+        assertEquals(listOf(2), picks, "nothing more once the pill has settled")
+    }
+
+    @Test
+    fun fastDragsWithoutAPauseEachSwitchTheTab() = runSkikoComposeUiTest(size = Size(412f, 700f)) {
+        show()
+        drag(from = 0, to = 2)
+        drag(from = 2, to = 1)
+        drag(from = 1, to = 3)
+        frames(120)
+
+        assertEquals(listOf(2, 1, 3), picks)
+    }
+
+    @Test
+    fun aTapWhileThePillSettlesSwitchesToo() = runSkikoComposeUiTest(size = Size(412f, 700f)) {
+        show()
+        drag(from = 0, to = 2)
+        val first = tab(0)
+        onRoot().performTouchInput { down(first.center) }
+        onRoot().performTouchInput { up() }
+        frames(120)
+
+        assertEquals(listOf(2, 0), picks)
+    }
+
+    @Test
+    fun aCancelledDragKeepsTheTab() = runSkikoComposeUiTest(size = Size(412f, 700f)) {
+        show()
+        drag(from = 0, to = 2, lift = false)
+        onRoot().performTouchInput { cancel() }
+        frames(120)
+        assertEquals(emptyList(), picks)
+
+        drag(from = 0, to = 1)
+        frames(120)
+        assertEquals(listOf(1), picks, "the next drag works")
     }
 
     private companion object {
