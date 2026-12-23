@@ -54,6 +54,8 @@
         <item quantity="other">Not delivered after %1$d hours</item>
     </plurals>
     <string name="outbox_partly_delivered">Delivered to %1$d of %2$d. The Outbox time limit ended</string>
+    <!-- In place of "Not delivered after 72 h", 30 days after it was written. -->
+    <string name="outbox_too_old">Too old to send again</string>
 
     <string name="outbox_cancel">Cancel</string>
     <string name="outbox_delete">Delete</string>
@@ -75,4 +77,5 @@
     <string name="outbox_card_group_label">Group message to %1$s: %2$s. %3$s. %4$s</string>
     <string name="outbox_delete_failed">The message was not deleted. Try again.</string>
     <string name="outbox_send_again_failed">The message was not sent again. Try again.</string>
+    <string name="outbox_send_again_too_old">The message is too old to send again.</string>
 </resources>

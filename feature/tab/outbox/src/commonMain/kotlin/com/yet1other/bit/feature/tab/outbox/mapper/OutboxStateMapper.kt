@@ -4,6 +4,7 @@ import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.outbox.OutboxContent
 import com.yet1other.bit.domain.outbox.OutboxItem
 import com.yet1other.bit.domain.outbox.OutboxTimeLimit
+import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Preview
@@ -35,10 +36,10 @@ private fun OutboxItem.toCard(name: PeerName, now: Instant): OutboxComponent.Ite
         },
         reason = reason(),
         progress = null,
-        timeLeft = if (failed) {
-            TimeLeft.NotDeliveredAfter(OutboxTimeLimit.inWholeHours.toInt())
-        } else {
-            TimeLeft.FailsIn(hoursUntil(expiresAt, now))
+        timeLeft = when {
+            !failed -> TimeLeft.FailsIn(hoursUntil(expiresAt, now))
+            canSendAgain(sentAt, now) -> TimeLeft.NotDeliveredAfter(OutboxTimeLimit.inWholeHours.toInt())
+            else -> TimeLeft.TooOldToSendAgain
         },
         failed = failed,
     )

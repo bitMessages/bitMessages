@@ -31,6 +31,7 @@ internal class DefaultOutboxComponent(
         when (label) {
             OutboxStore.Label.NotCancelled -> Notice.NotDeleted
             OutboxStore.Label.NotSentAgain -> Notice.NotSentAgain
+            OutboxStore.Label.TooOldToSendAgain -> Notice.TooOldToSendAgain
         }
     }
 

@@ -42,5 +42,8 @@ internal interface OutboxStore : Store<OutboxStore.Intent, OutboxStore.State, Ou
         /** Still in the Outbox, as it was. */
         data object NotCancelled : Label
         data object NotSentAgain : Label
+
+        /** Past the limit for Send again; still failed. */
+        data object TooOldToSendAgain : Label
     }
 }

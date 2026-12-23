@@ -97,10 +97,12 @@ import com.yet1other.bit.resources.outbox_send_again
 import com.yet1other.bit.resources.outbox_send_again_failed
 import com.yet1other.bit.resources.outbox_send_again_group_label
 import com.yet1other.bit.resources.outbox_send_again_label
+import com.yet1other.bit.resources.outbox_send_again_too_old
 import com.yet1other.bit.resources.outbox_size_kb
 import com.yet1other.bit.resources.outbox_size_mb
 import com.yet1other.bit.resources.outbox_summary
 import com.yet1other.bit.resources.outbox_summary_label
+import com.yet1other.bit.resources.outbox_too_old
 import com.yet1other.bit.resources.outbox_waiting
 import com.yet1other.bit.resources.tab_outbox
 import com.yet1other.bit.ui.common.AvatarSize
@@ -175,6 +177,7 @@ private fun NoticeEffect(component: OutboxComponent, host: SnackbarHostState) {
                     when (notice) {
                         OutboxComponent.Notice.NotDeleted -> Res.string.outbox_delete_failed
                         OutboxComponent.Notice.NotSentAgain -> Res.string.outbox_send_again_failed
+                        OutboxComponent.Notice.TooOldToSendAgain -> Res.string.outbox_send_again_too_old
                     },
                 ),
             )
@@ -328,7 +331,7 @@ private fun InfoLine(icon: DrawableResource, text: String, color: Color) {
     }
 }
 
-/** Cancel / Retry now (tonal) while it waits; Delete / Send again (filled) once it failed. They wrap with large text. */
+/** Cancel / Retry now (tonal) while it waits; Delete / Send again (filled) once it failed, only Delete when it is too old. They wrap with large text. */
 @Composable
 private fun CardButtons(item: OutboxComponent.Item, name: String, onCancel: () -> Unit, onRetry: () -> Unit) {
     val reason = item.reason
@@ -354,6 +357,7 @@ private fun CardButtons(item: OutboxComponent.Item, name: String, onCancel: () -
         ) {
             Text(stringResource(if (item.failed) Res.string.outbox_delete else Res.string.outbox_cancel))
         }
+        if (!item.canRetry) return@FlowRow
         if (item.failed) {
             Button(
                 onClick = onRetry,
@@ -436,6 +440,7 @@ private fun Reason.icon(): DrawableResource = when (this) {
 private fun TimeLeft.text(): String = when (this) {
     is TimeLeft.FailsIn -> stringResource(Res.string.outbox_fails_in, hours)
     is TimeLeft.NotDeliveredAfter -> stringResource(Res.string.outbox_not_delivered_after, hours)
+    TimeLeft.TooOldToSendAgain -> stringResource(Res.string.outbox_too_old)
     is TimeLeft.PartlyDelivered -> stringResource(Res.string.outbox_partly_delivered, delivered, members)
 }
 
@@ -444,6 +449,7 @@ private fun TimeLeft.text(): String = when (this) {
 private fun TimeLeft.label(): String = when (this) {
     is TimeLeft.FailsIn -> pluralStringResource(Res.plurals.outbox_fails_in_label, hours, hours)
     is TimeLeft.NotDeliveredAfter -> pluralStringResource(Res.plurals.outbox_not_delivered_after_label, hours, hours)
+    TimeLeft.TooOldToSendAgain -> stringResource(Res.string.outbox_too_old)
     is TimeLeft.PartlyDelivered -> stringResource(Res.string.outbox_partly_delivered, delivered, members)
 }
 
