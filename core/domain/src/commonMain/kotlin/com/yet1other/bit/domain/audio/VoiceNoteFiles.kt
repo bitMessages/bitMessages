@@ -11,7 +11,8 @@ interface VoiceNoteFiles {
     /**
      * Writes [content], or the whole frames at its start (the parts that have arrived), as a WAV file at [target] for the
      * [AudioPlayer]. False when nothing could be decoded or written, and when [content] is longer than [durationMs], the
-     * length its message gives: a peer's content never decodes to more sound than its note says it has.
+     * length its message gives: a peer's content never decodes to more sound than its note says it has. With [firstMs],
+     * only the frames of the note's first [firstMs] go to the file: the start that plays while the rest is decoded.
      */
-    suspend fun decode(content: ByteArray, target: String, durationMs: Long): Boolean
+    suspend fun decode(content: ByteArray, target: String, durationMs: Long, firstMs: Long? = null): Boolean
 }
