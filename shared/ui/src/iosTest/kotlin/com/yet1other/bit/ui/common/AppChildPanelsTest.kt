@@ -299,6 +299,48 @@ class AppChildPanelsTest {
         assertEquals(0, count("page") + count("second level"))
     }
 
+    /** The first page is still a picture on its way out when the second Back comes; the pages leave one after the other. */
+    @Test
+    fun twoQuickBacksDuringThePushOfTheSecondLevelLeaveNoGap() = runPanels {
+        for (between in listOf(0, 1, 4, 8, 12)) {
+            closes = 0
+            open()
+            frames(60)
+            openSecondLevel()
+            frames(4)
+            back.back()
+            frames(between)
+            back.back()
+            repeat(100) { frame ->
+                frames(1)
+                assertNoGap("$between frames between, frame $frame")
+            }
+            assertEquals(2, closes)
+            assertEquals(0f, x("list"))
+            assertEquals(listOf("list"), pagesOnScreen(), "$between frames between")
+        }
+    }
+
+    @Test
+    fun aQuickBackAfterAFinishedGestureLeavesNoGap() = runPanels {
+        open()
+        frames(60)
+        openSecondLevel()
+        frames(60)
+        back.startPredictiveBack(BackEvent(progress = 0f))
+        back.progressPredictiveBack(BackEvent(progress = 0.5f))
+        frames(2)
+        back.back()
+        frames(3)
+        back.back()
+        repeat(100) { frame ->
+            frames(1)
+            assertNoGap("frame $frame")
+        }
+        assertEquals(2, closes)
+        assertEquals(listOf("list"), pagesOnScreen())
+    }
+
     /** A recreation gives the page its state by its place in the composition. */
     @Test
     fun aPageThatReplacedAnotherDuringItsPushKeepsItsSavedState() = runPanels {
@@ -457,6 +499,17 @@ class AppChildPanelsTest {
                 assertShown("run $run, after Back: $steps")
             }
         }
+    }
+
+    private fun pagesOnScreen() = listOf("list", "page", "second", "second level").filter(places::isShown)
+
+    /** The pages on screen cover it from edge to edge. */
+    private fun ComposeUiTest.assertNoGap(message: String) {
+        val width = onRoot().fetchSemanticsNode().size.width
+        val shown = pagesOnScreen()
+        var covered = 0f
+        shown.map(places::x).sorted().forEach { x -> if (x <= covered + 1f) covered = maxOf(covered, x + width) }
+        assertTrue(covered >= width - 1f, "$message: covered to $covered of $width by ${shown.map { it to places.x(it) }}")
     }
 
     private fun ComposeUiTest.assertShown(message: String) {

@@ -2,14 +2,17 @@ package com.yet1other.bit.ui.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import com.arkivanov.decompose.Child
@@ -43,7 +46,7 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
     val transition = rememberCupertinoTransition()
     val pageBack = rememberPageBackHandler(backHandler, transition, onBack = onBack)
     val open = panels.subscribeAsState().value
-    val state = pageBack.shown(open)
+    val state = pageBack.shown(open).oneByOne(isHeld = pageBack.isPictureHeld)
     val twoPanes = state.mode != ChildPanelsMode.SINGLE
     val replacements = rememberReplacements(state, transition)
     val listKey = "${state.main.key}#${replacements.all}"
@@ -91,6 +94,35 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
         }
     }
 }
+
+/**
+ * Two quick Backs from two levels deep: the first page still moves out in the held picture ([PageBackHandler]) while
+ * both are closed in the component already. When the picture is let go, the page between must be shown once more, or
+ * Decompose never learns that it was on screen: it would vanish, and the list would slide in beside nothing.
+ */
+@Composable
+private fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> ChildPanels<MC, MT, DC, DT, EC, ET>.oneByOne(
+    isHeld: Boolean,
+): ChildPanels<MC, MT, DC, DT, EC, ET> {
+    val last = remember { LastPanels(this, isHeld) }
+    var steps by remember { mutableIntStateOf(0) }
+    val before = last.panels
+    val skipsPage = last.isHeld && !isHeld && before.extra != null && details == null &&
+        mode == ChildPanelsMode.SINGLE && before.mode == ChildPanelsMode.SINGLE
+    val shown = if (skipsPage) before.copy(extra = null) else this
+    last.panels = shown
+    last.isHeld = isHeld
+    // The next frame goes on to the real state, and the page between leaves as after any Back.
+    if (skipsPage) SideEffect { steps++ }
+    // Read here, so that the step composes this again.
+    steps
+    return shown
+}
+
+private class LastPanels<MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any>(
+    var panels: ChildPanels<MC, MT, DC, DT, EC, ET>,
+    var isHeld: Boolean,
+)
 
 /**
  * Counts the pages that took the place of another on one pane.
