@@ -26,15 +26,17 @@ class MainActivity : ComponentActivity() {
         // recreated activity lands on the same one. Retained across configuration changes; back presses reach the
         // stack through its back handler. LaunchComponent also drops a saved instance state from before a wipe: the
         // system keeps one when the process dies, or cannot start the activity again, during or after the wipe.
-        val launch = retainedComponent { context -> launchComponent(context, app.start.launch) }
+        // An activity made again keeps its intent, which was answered already.
+        val asked = intent?.takeIf { isNewLaunchRequest(restored = savedInstanceState != null, intentFlags = it.flags) }
+        val startLink = asked?.let(::chatLink)
+        val launch = retainedComponent { context -> launchComponent(context, app.start.launch, startLink) }
         this.launch = launch
         setContent { LaunchContent(launch) }
         if (!ready) return
 
         // Onboarding (C1) asks for Bluetooth; the mesh starts once there is an identity and the permission.
         app.graph.identityRepository
-        // An activity made again keeps its intent, which was answered already.
-        if (isNewLaunchRequest(restored = savedInstanceState != null, intentFlags = intent?.flags ?: 0)) handle(intent)
+        if (asked != null && startLink == null) handle(asked)
     }
 
     override fun onStart() {
@@ -52,17 +54,19 @@ class MainActivity : ComponentActivity() {
         handle(intent)
     }
 
-    private fun handle(intent: Intent?) {
+    /** A chat (ADR-057): a tap on a notification; from outside the app only in debug builds. */
+    private fun chatLink(intent: Intent): AppLink? = intent.dataString?.let(AppLink::parse)
+
+    /** What an intent asks of the app that is there. A link the app starts with goes into the tree instead. */
+    private fun handle(intent: Intent) {
         if (!ready) return
         // The "Emergency wipe" app shortcut (res/xml/shortcuts.xml): C11, over whatever the app shows.
-        if (intent?.action == ACTION_EMERGENCY_WIPE) {
+        if (intent.action == ACTION_EMERGENCY_WIPE) {
             launch?.openWipe()
             return
         }
-        val url = intent?.dataString ?: return
-        // A chat (ADR-057): a tap on a notification; from outside the app only in debug builds.
-        val link = AppLink.parse(url)
-        if (link != null) launch?.openLink(link) else app.debugLinks(url)
+        val link = chatLink(intent)
+        if (link != null) launch?.openLink(link) else intent.dataString?.let(app.debugLinks)
     }
 
     private companion object {
