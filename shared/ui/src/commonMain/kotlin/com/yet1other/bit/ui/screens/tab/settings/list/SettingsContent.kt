@@ -28,13 +28,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -55,7 +53,6 @@ import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.action_edit
-import com.yet1other.bit.resources.avatar_change_label
 import com.yet1other.bit.resources.common_collapsed
 import com.yet1other.bit.resources.common_expanded
 import com.yet1other.bit.resources.ic_bluetooth
@@ -107,12 +104,10 @@ import com.yet1other.bit.resources.settings_wipe_summary
 import com.yet1other.bit.resources.theme_dark
 import com.yet1other.bit.resources.theme_light
 import com.yet1other.bit.resources.theme_system_summary
-import com.yet1other.bit.ui.common.AvatarBadge
-import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.GroupedListDefaults
 import com.yet1other.bit.ui.common.GroupedListSection
-import com.yet1other.bit.ui.common.PeerAvatar
 import com.yet1other.bit.ui.common.isLargeText
+import com.yet1other.bit.ui.screens.avatar.AvatarButton
 import com.yet1other.bit.ui.screens.avatar.AvatarPickerSheet
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsChevron
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsNavRow
@@ -236,11 +231,11 @@ private fun IdentityCard(model: SettingsComponent.Model, component: SettingsComp
             }
             if (isLargeText) {
                 // At 200% and up the name and the fingerprint take the full width under the avatar.
-                CardAvatar(model, cardColor, component::onAvatarClicked)
+                AvatarButton(model.avatar, model.initial, ringColor = cardColor, onClick = component::onAvatarClicked)
                 details(Modifier.fillMaxWidth())
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CardAvatar(model, cardColor, component::onAvatarClicked)
+                    AvatarButton(model.avatar, model.initial, ringColor = cardColor, onClick = component::onAvatarClicked)
                     details(Modifier.weight(1f))
                 }
             }
@@ -279,44 +274,6 @@ private fun IdentityCard(model: SettingsComponent.Model, component: SettingsComp
 private fun SmallButtonIcon(painter: Painter) {
     Icon(painter, contentDescription = null, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
     Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(ButtonDefaults.MinHeight)))
-}
-
-/** The 72 dp avatar, a button that opens the picker, with an edit badge ringed in the card colour. */
-@Composable
-private fun CardAvatar(model: SettingsComponent.Model, cardColor: Color, onClick: () -> Unit) {
-    val avatar = model.avatar
-    if (avatar == null) {
-        // The identity is read in a moment: only the place, so nothing jumps and no other avatar flashes.
-        Spacer(Modifier.size(AvatarSize.ExtraLarge))
-        return
-    }
-    val colors = MaterialTheme.colorScheme
-    val label = stringResource(Res.string.avatar_change_label)
-    PeerAvatar(
-        avatar = avatar,
-        initial = model.initial,
-        size = AvatarSize.ExtraLarge,
-        // Outer to the avatar's own clearAndSetSemantics, so the button and its label stay. Unbounded ripple: a clip
-        // would cut the badge, which sits partly outside the circle.
-        modifier = Modifier
-            .clickable(
-                interactionSource = null,
-                indication = ripple(bounded = false, radius = AvatarSize.ExtraLarge / 2),
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .semantics { contentDescription = label },
-        badge = {
-            AvatarBadge(
-                icon = painterResource(Res.drawable.ic_edit),
-                size = 28.dp,
-                iconSize = 20.dp,
-                ringColor = cardColor,
-                containerColor = colors.primaryContainer,
-                contentColor = colors.onPrimaryContainer,
-            )
-        },
-    )
 }
 
 /**
