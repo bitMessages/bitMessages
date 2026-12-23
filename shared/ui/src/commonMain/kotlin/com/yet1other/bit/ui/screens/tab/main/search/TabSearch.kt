@@ -36,14 +36,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -80,10 +77,13 @@ import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.CompactSearchField
 import com.yet1other.bit.ui.common.EmptyPage
 import com.yet1other.bit.ui.common.EmptyState
-import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.PeerAvatar
+import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.SavedAvatar
 import com.yet1other.bit.ui.common.SearchButton
 import com.yet1other.bit.ui.common.SectionHeader
+import com.yet1other.bit.ui.common.markedText
+import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.common.rememberAppMotion
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -252,11 +252,10 @@ private fun RecentRow(query: String, onClick: () -> Unit, onRemove: () -> Unit) 
     }
 }
 
-/** Avatar, the name with the match marked, the last message under it (Chats). Read as the name, then the line. */
+/** Avatar, the name and the code with the match marked, the last message under it (Chats). Read as the name, then the line. */
 @Composable
 private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val mark = SpanStyle(background = colors.tertiaryContainer, color = colors.onTertiaryContainer)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -269,7 +268,8 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
         if (hit.kind == ChatKind.Saved) {
             SavedAvatar(size = AvatarSize.Medium)
         } else {
-            IdentityAvatar(
+            PeerAvatar(
+                avatar = hit.avatar,
                 initial = hit.initials,
                 colorIndex = hit.colorIndex,
                 size = AvatarSize.Medium,
@@ -281,19 +281,28 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
             )
         }
         Column(Modifier.weight(1f)) {
-            Text(
-                text = if (hit.kind == ChatKind.Saved) {
-                    AnnotatedString(stringResource(Res.string.saved_title))
-                } else {
-                    hit.name.marked(hit.nameMatch, mark)
-                },
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            val name = hit.name
+            if (name == null) {
+                Text(
+                    text = stringResource(Res.string.saved_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                val spoken = if (name.nickname != null) peerNameSpoken(name) else name.code
+                PeerNameLine(
+                    name = name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
+                    codeAlone = true,
+                    nicknameMark = hit.nicknameMatch,
+                    codeMark = hit.codeMatch,
+                )
+            }
             hit.line?.let { line ->
                 Text(
-                    text = line.marked(hit.lineMatch, mark),
+                    text = markedText(line, hit.lineMatch),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
@@ -306,16 +315,6 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
 
 private val RowHeight = 72.dp
 private val PersonRowHeight = 56.dp
-
-private fun String.marked(range: IntRange?, style: SpanStyle): AnnotatedString = buildAnnotatedString {
-    if (range == null || range.first < 0 || range.last >= length) {
-        append(this@marked)
-        return@buildAnnotatedString
-    }
-    append(substring(0, range.first))
-    withStyle(style) { append(substring(range)) }
-    append(substring(range.last + 1))
-}
 
 /** Says what was searched and where search looks, so nobody takes it for a fault or a lost message. */
 @Composable

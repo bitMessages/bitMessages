@@ -10,7 +10,7 @@ import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.peer.avatarInitial
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
@@ -100,21 +100,29 @@ internal class DefaultForwardComponent(
                 available = true, checked = it.id in checked)
         }
         val people = chats
-            .filter { needle.isEmpty() || it.peerCode.contains(needle, ignoreCase = true) }
-            .map {
+            .map { it to (it.peer?.name ?: PeerName(nickname = null, code = it.peerCode)) }
+            .filter { (_, name) -> name.matches(needle) }
+            .map { (it, name) ->
                 Target(
                     chat = it.id,
                     kind = TargetKind.Person,
-                    name = it.peerCode,
-                    initials = avatarInitial(it.peerCode),
-                    colorIndex = identityColorOf(it.peerCode),
+                    name = name.nickname ?: name.code,
+                    initials = name.initial,
+                    colorIndex = identityColorOf(name.code),
                     reach = if (it.nearby) TargetReach.Nearby else TargetReach.WaitsInOutbox,
                     available = true,
                     checked = it.id in checked,
+                    peer = name,
+                    avatar = it.peer?.avatar,
                 )
             }
         return listOfNotNull(savedTarget) + people
     }
+
+    /** By nickname or code, the code also as the screen shows it ("#3F2A"). */
+    private fun PeerName.matches(needle: String): Boolean =
+        needle.isEmpty() || nickname?.contains(needle, ignoreCase = true) == true ||
+            code.contains(if (needle.length > 1) needle.removePrefix("#") else needle, ignoreCase = true)
 
     private fun State.toModel(): ForwardComponent.Model {
         val selected = selected()

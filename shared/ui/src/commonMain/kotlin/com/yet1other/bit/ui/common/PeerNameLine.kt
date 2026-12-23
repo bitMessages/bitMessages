@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -21,7 +22,7 @@ import org.jetbrains.compose.resources.stringResource
  * How a person is named on screen: the nickname, then "#3F2A" as an element of its own, muted and monospaced (ADR-055 §2).
  * They are never one string: a nickname that ends in a code, or that turns the text around it, cannot pass for the code.
  * A long nickname is cut, the code never is. Without a nickname the code is the name ("Peer 3F2A"), or in a list of chats
- * the code alone ([codeAlone], "3F2A").
+ * the code alone ([codeAlone], "3F2A"). A search marks what it found in the nickname ([nicknameMark]) or the code ([codeMark]).
  */
 @Composable
 internal fun PeerNameLine(
@@ -31,26 +32,32 @@ internal fun PeerNameLine(
     color: Color = LocalContentColor.current,
     maxLines: Int = 1,
     codeAlone: Boolean = false,
+    nicknameMark: IntRange? = null,
+    codeMark: IntRange? = null,
 ) {
     val nickname = name.nickname
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = nickname ?: if (codeAlone) name.code else stringResource(Res.string.peer_name, name.code),
+            text = when {
+                nickname != null -> markedText(nickname, nicknameMark)
+                codeAlone -> markedText(name.code, codeMark)
+                else -> AnnotatedString(stringResource(Res.string.peer_name, name.code))
+            },
             style = style,
             color = color,
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
-        if (nickname != null) PeerCode(name.code)
+        if (nickname != null) PeerCode(name.code, mark = codeMark)
     }
 }
 
 /** "#3F2A", for a line that names somebody inside a sentence; else use [PeerNameLine]. */
 @Composable
-internal fun PeerCode(code: String, modifier: Modifier = Modifier) {
+internal fun PeerCode(code: String, modifier: Modifier = Modifier, mark: IntRange? = null) {
     Text(
-        text = "#$code",
+        text = markedText("#$code", mark?.let { it.first + 1..it.last + 1 }),
         style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
