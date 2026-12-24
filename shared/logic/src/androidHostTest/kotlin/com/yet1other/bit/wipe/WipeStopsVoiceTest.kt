@@ -1,5 +1,7 @@
 package com.yet1other.bit.wipe
 
+import com.yet1other.bit.common.state.MonotonicClock
+import com.yet1other.bit.common.state.SystemClocks
 import com.yet1other.bit.database.saved.SavedToKeep
 import com.yet1other.bit.domain.audio.AudioShutdown
 import com.yet1other.bit.domain.wipe.WipeState
@@ -51,7 +53,7 @@ class WipeStopsVoiceTest {
     fun the_hold_stops_a_note_that_plays_before_any_file_goes_and_leaves_no_voice_file() = runBlocking {
         voice.play()
         audio.attach(voice)
-        val wipe = DefaultWipeService(marker, steps(), scope) { log += "after" }
+        val wipe = DefaultWipeService(marker, steps(), scope, SystemClocks.monotonic) { log += "after" }
 
         wipe.holdStarted()
         withTimeout(15_000) { wipe.state.first { it == WipeState.Idle && "after" in log } }
@@ -76,7 +78,7 @@ class WipeStopsVoiceTest {
         voice.play()
         voice.record()
         audio.attach(voice)
-        val wipe = DefaultWipeService(marker, steps(), backgroundScope) {}
+        val wipe = DefaultWipeService(marker, steps(), backgroundScope, MonotonicClock { testScheduler.currentTime }) {}
 
         wipe.holdStarted()
         advanceTimeBy(2_000)
@@ -119,7 +121,7 @@ class WipeStopsVoiceTest {
 
     /** A wipe that a kill interrupted after the marker; the resume runs the same steps as a hold. */
     private fun TestScope.wipe() =
-        DefaultWipeService(marker.also { it.write() }, steps(), backgroundScope) {}
+        DefaultWipeService(marker.also { it.write() }, steps(), backgroundScope, MonotonicClock { testScheduler.currentTime }) {}
 
     private fun steps() = AppWipeSteps(
         MapSecretStore(),
