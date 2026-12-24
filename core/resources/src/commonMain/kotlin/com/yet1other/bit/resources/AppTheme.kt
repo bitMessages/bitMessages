@@ -25,7 +25,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     reduceMotion: Boolean = false,
-    palette: AppPalette = AppPalette.Purple,
+    palette: AppPalette = AppPalette.BitMessages,
     pureBlack: Boolean = false,
     wallpaperColors: ColorScheme? = null,
     content: @Composable () -> Unit,

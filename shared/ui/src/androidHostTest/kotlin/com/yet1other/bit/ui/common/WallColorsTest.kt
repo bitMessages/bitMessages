@@ -31,7 +31,7 @@ class WallColorsTest {
 
     @Test
     fun pure_black_darkens_the_deepest_layer_to_black() {
-        val scheme = appColorScheme(AppPalette.Purple, dark = true, pureBlack = true)
+        val scheme = appColorScheme(AppPalette.BitMessages, dark = true, pureBlack = true)
         val colors = wallColors(scheme, dark = true, pureBlack = true)
         assertEquals(Color.Black, colors.layer4)
         assertTrue(colors.skyA.red < wallColors(scheme, dark = true, pureBlack = false).skyA.red + 0.001f)

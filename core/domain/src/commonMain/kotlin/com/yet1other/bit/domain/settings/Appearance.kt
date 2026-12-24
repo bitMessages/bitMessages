@@ -3,9 +3,11 @@ package com.yet1other.bit.domain.settings
 import kotlinx.coroutines.flow.Flow
 
 /**
- * C20 Colour: the 8 Material 3 palettes (tonal spot, one seed each), [Purple] the app's own colours and the default.
+ * C20 Colour: the Material 3 palettes, in the order of the picker. [BitMessages], a vivid green, is the app's own and the
+ * default (Ruslan, 2026-12-24); before it [Purple] was. Stored by name: a phone that chose one keeps it, one that never chose
+ * gets the default.
  */
-enum class ColorPalette { Purple, Blue, Teal, Green, Amber, Red, Pink, Grey }
+enum class ColorPalette { BitMessages, Purple, Blue, Teal, Green, Amber, Red, Pink, Grey }
 
 /**
  * C20 Text size in chats, on a 5-step slider. Only message text takes it: bubble shape, padding and spacing stay. It
@@ -23,7 +25,7 @@ enum class ChatBackground { None, Ridges, Flow, Aurora, Terrain, Doodles, Mesh, 
  * [pureBlack] applies only when the theme is dark: the background goes #000 and raised surfaces stay a touch lighter.
  */
 data class Appearance(
-    val palette: ColorPalette = ColorPalette.Purple,
+    val palette: ColorPalette = ColorPalette.BitMessages,
     val wallpaperColors: Boolean = false,
     val pureBlack: Boolean = false,
     val messageTextSize: MessageTextSize = MessageTextSize.Default,

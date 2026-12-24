@@ -88,6 +88,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import com.yet1other.bit.domain.settings.Appearance
 import com.yet1other.bit.domain.settings.ChatBackground
 import com.yet1other.bit.domain.settings.ColorPalette
 import com.yet1other.bit.domain.settings.MessageTextSize
@@ -102,6 +103,7 @@ import com.yet1other.bit.resources.LocalDarkTheme
 import com.yet1other.bit.resources.LocalReduceMotion
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.appColorScheme
+import com.yet1other.bit.resources.app_name
 import com.yet1other.bit.resources.appearance_background_group
 import com.yet1other.bit.resources.appearance_background_in_use
 import com.yet1other.bit.resources.appearance_background_plain
@@ -635,15 +637,15 @@ private fun ColourSection(
     )
 }
 
-/** The eight palettes, four to a line: a dot of primary over secondary and tertiary containers, then the name. */
+/** The nine palettes, three to a line: a dot of primary over secondary and tertiary containers, then the name. */
 @Composable
 private fun PaletteGrid(selected: ColorPalette?, disabled: Boolean, onSelected: (ColorPalette) -> Unit) {
     val group = stringResource(Res.string.appearance_palette_group)
     Column(
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = group }.selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        ColorPalette.entries.chunked(4).forEach { line ->
+        ColorPalette.entries.chunked(3).forEach { line ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 line.forEach { palette ->
                     Swatch(
@@ -674,7 +676,7 @@ private fun Swatch(
     val shape = RoundedCornerShape(corner)
     val name = stringResource(palette.label)
     val description = buildString {
-        append(if (palette == ColorPalette.Purple) stringResource(Res.string.appearance_palette_default, name) else name)
+        append(if (palette == Appearance().palette) stringResource(Res.string.appearance_palette_default, name) else name)
         if (disabled) append(". ").append(stringResource(Res.string.appearance_palette_hint))
     }
 
@@ -685,7 +687,8 @@ private fun Swatch(
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = description }
             .alpha(if (disabled) 0.38f else 1f)
-            .padding(vertical = 4.dp),
+            // The ring of the selected dot stands out of it by 6 dp and must stay inside the clip.
+            .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -722,6 +725,7 @@ private fun Swatch(
 
 private val ColorPalette.label: StringResource
     get() = when (this) {
+        ColorPalette.BitMessages -> Res.string.app_name
         ColorPalette.Purple -> Res.string.appearance_palette_purple
         ColorPalette.Blue -> Res.string.appearance_palette_blue
         ColorPalette.Teal -> Res.string.appearance_palette_teal

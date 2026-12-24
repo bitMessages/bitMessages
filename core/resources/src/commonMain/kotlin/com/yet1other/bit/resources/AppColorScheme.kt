@@ -6,7 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Light and dark color schemes, 1:1 from the design's theme/tokens.css (M3 Expressive baseline).
+ * The palette Purple: light and dark color schemes, 1:1 from the design's theme/tokens.css (M3 Expressive baseline).
  * background follows surface (M3 Expressive has no separate background role). surfaceVariant is not in
  * tokens.css: it uses the M3 baseline value.
  */
