@@ -86,6 +86,7 @@ The only matches are false positives: the substring `2bada2db` in a commit hash 
 |---|---|---|---|---|
 | haze, haze-blur | `dev.chrisbanes.haze:haze`, `haze-blur` | 2.2.0 | Apache-2.0 | Shipped |
 | androidx-activity-compose | `androidx.activity:activity-compose` | 1.13.0 | Apache-2.0 | Shipped (Android) |
+| androidx-core-splashscreen | `androidx.core:core-splashscreen` | 1.2.0 (added 2026-12-24) | Apache-2.0 | Shipped (Android) |
 | androidx-lifecycle-runtimeCompose | `org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose` | 2.11.0 | Apache-2.0 | Shipped |
 | androidx-navigationevent | `androidx.navigationevent:navigationevent` | 1.2.0 | Apache-2.0 | Shipped |
 | compose-runtime, -foundation, -ui, -components-resources | `org.jetbrains.compose.*` | 1.13.0 | Apache-2.0 | Shipped |

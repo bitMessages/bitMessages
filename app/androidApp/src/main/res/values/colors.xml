@@ -1,0 +1,10 @@
+<resources>
+    <!-- The splash and the window before the first frame: the default palette's light scheme (BitMessagesPalette.kt), so
+         nothing changes colour when the app draws. The dark ones are in values-night. -->
+    <!-- surface -->
+    <color name="splash_background">#FFF9FBF7</color>
+    <!-- primaryContainer -->
+    <color name="splash_icon_background">#FFBCF2C6</color>
+    <!-- primary -->
+    <color name="splash_icon">#FF006623</color>
+</resources>

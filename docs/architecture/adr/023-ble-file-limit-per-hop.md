@@ -1,6 +1,7 @@
 # ADR-023: BLE file size limit per hop count
 
-Status: **Decided** by the developer (changed from the recommendation) · 2026-11-27
+Status: **Decided** by the developer (changed from the recommendation) · 2026-11-27. Amended by [ADR-049](049-photos-and-files.md): a photo of at most
+128 KiB goes in parts as a voice note does, relays too; files stay on a direct link
 
 ## Context
 Design (approved): "Bluetooth: maximum 1 MB per file. Larger files use fast transfer". A relayed file costs

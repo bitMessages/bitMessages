@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The splash mark: the pixel bubble with the cells of ic_launcher_monochrome, in the theme's colour. The system crops the
+     icon to a circle of 72 of these 108 units and fills it with splash_icon_background; the farthest corner is 23 from the
+     centre. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/splash_icon"
+        android:pathData="M45,38.25h18v4.5h-18zM40.5,42.75h27v4.5h-27zM36,47.25h36v9h-36zM40.5,56.25h27v4.5h-27zM45,60.75h18v4.5h-18zM40.5,65.25h9v4.5h-9z" />
+</vector>
