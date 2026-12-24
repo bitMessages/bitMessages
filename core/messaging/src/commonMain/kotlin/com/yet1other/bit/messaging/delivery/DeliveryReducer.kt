@@ -294,7 +294,12 @@ sealed interface DeliveryEvent {
      * relay took go again too.
      */
     data class SessionEstablished(val peer: PeerId, val epoch: Int = 0) : DeliveryEvent
-    data class Acked(val ids: List<MessageId>, val from: PeerId) : DeliveryEvent
+
+    /**
+     * End-to-end acked by [from]. [atMs] (wall clock) is when the packet came: a read mark in the same packet must be stored with this very
+     * time, else the text it acks could count as delivered after the reading.
+     */
+    data class Acked(val ids: List<MessageId>, val from: PeerId, val atMs: Long? = null) : DeliveryEvent
 
     /**
      * These entries must not be sent any more (an own reaction set superseded by a newer one before its ack); their
@@ -309,9 +314,9 @@ sealed interface DeliveryEffect {
 
     /**
      * One database transaction: Outbox state + message status. Sending with [packetId] = written (Outbox
-     * IN_FLIGHT); Sent = hop-acked; Delivered = end-to-end acked.
+     * IN_FLIGHT); Sent = hop-acked; Delivered = end-to-end acked. [atMs]: when that was (wall clock), null = now.
      */
-    data class Persist(val id: MessageId, val status: DeliveryStatus, val packetId: Long? = null) : DeliveryEffect
+    data class Persist(val id: MessageId, val status: DeliveryStatus, val packetId: Long? = null, val atMs: Long? = null) : DeliveryEffect
     data class StartTimer(val timer: DeliveryTimer, val delayMs: Long) : DeliveryEffect
     data class CancelTimer(val timer: DeliveryTimer) : DeliveryEffect
 
@@ -572,7 +577,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
             effects += DeliveryEffect.CancelTimer(DeliveryTimer.HopAckTimeout(id))
             effects += DeliveryEffect.CancelTimer(DeliveryTimer.AckTimeout(id))
             effects += DeliveryEffect.CancelTimer(DeliveryTimer.Retry(id))
-            effects += DeliveryEffect.Persist(id, DeliveryStatus.Delivered)
+            effects += DeliveryEffect.Persist(id, DeliveryStatus.Delivered, atMs = event.atMs)
             next = next.copy(entries = next.entries - id)
         }
         return settle(next, event.from, effects)

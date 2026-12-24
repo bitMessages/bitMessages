@@ -430,8 +430,9 @@ class Inbox(
                 }
                 is InnerPayload.DeliveryAck -> {
                     mutableCounters.update { it.copy(acksReceived = it.acksReceived + 1) }
-                    toDelivery(DeliveryEvent.Acked(inner.messageIds, payload.from))
-                    inner.readUpTo?.let { read(payload.from, it) }
+                    val now = wall.nowEpochMs() // one time for the acks and the mark: see DeliveryEvent.Acked
+                    toDelivery(DeliveryEvent.Acked(inner.messageIds, payload.from, now))
+                    inner.readUpTo?.let { read(payload.from, it, now) }
                 }
                 is InnerPayload.Reactions -> storing { react(payload, inner) }
                 is InnerPayload.Delete -> storing { delete(payload, inner) }
@@ -600,10 +601,10 @@ class Inbox(
     }
 
     /** [peer] read up to [mark]: it has that message, so the mark acks it too, and the read status is stored. */
-    private suspend fun read(peer: PeerId, mark: MessageId) {
+    private suspend fun read(peer: PeerId, mark: MessageId, now: Long = wall.nowEpochMs()) {
         mutableCounters.update { it.copy(readMarksReceived = it.readMarksReceived + 1) }
-        toDelivery(DeliveryEvent.Acked(listOf(mark), peer))
-        peerReads.put(peer, mark to wall.nowEpochMs())
+        toDelivery(DeliveryEvent.Acked(listOf(mark), peer, now))
+        peerReads.put(peer, mark to now)
     }
 
     private fun typing(peer: PeerId, typing: Boolean) {
