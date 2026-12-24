@@ -464,6 +464,20 @@ class ChatHistoryTest {
         assertEquals(listOf(emptyList()), none)
     }
 
+    /** The new message takes the rowid of the deleted one, and their number stays. */
+    @Test
+    fun searchSeesAMessageThatCameRightAfterTheNewestWasDeleted() = chat(1..5) {
+        val seen = mutableListOf<List<MessageKey>>()
+        test.backgroundScope.launch { repository.search(chat, "x").collect { seen += it } }
+        test.runCurrent()
+
+        delete(5)
+        theirs(6, body = "x")
+        test.runCurrent()
+
+        assertEquals(listOf(emptyList(), listOf(key(6))), seen)
+    }
+
     @Test
     fun oneMessageAndASelectionAreReadWhereverTheyAre() = chat(1..30) {
         val seen = mutableListOf<ChatMessage?>()

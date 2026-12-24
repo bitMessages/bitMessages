@@ -58,6 +58,9 @@ WHERE chat_id = :chat_id AND sort_key >= :sort_key
   AND (sort_key > :sort_key OR sender_seq > :sender_seq OR (sender_seq = :sender_seq AND message_id > :message_id))
 ORDER BY sort_key, sender_seq, message_id LIMIT :count;
 
--- Changes when a message comes or goes, not with a tick: a text never changes.
+-- Changes when a message comes or goes, not with a tick: a text never changes. The id of the last one to arrive, not its rowid:
+-- SQLite gives the rowid of a deleted newest row to the next one.
 contentOf:
-SELECT count(*) AS total, max(rowid) AS newest FROM private_message WHERE chat_id = ?;
+SELECT count(*) AS total, (
+    SELECT hex(message_id) FROM private_message WHERE rowid = (SELECT max(rowid) FROM private_message WHERE chat_id = :chat_id)
+) AS newest FROM private_message WHERE chat_id = :chat_id;
