@@ -185,7 +185,8 @@
     <string name="chat_blocked_title">You blocked %1$s</string>
     <string name="chat_blocked_body">%1$s cannot send you messages or get your photo.</string>
     <string name="chat_unblock">Unblock</string>
-    <string name="chat_scroll_latest">Scroll to the latest message</string>
+    <string name="chat_scroll_latest">Scroll down</string>
+    <string name="chat_message_gone">This message does not exist any more</string>
 
     <!-- Message menu (long press) -->
     <string name="chat_menu_close">Close message actions</string>
@@ -220,8 +221,8 @@
     <string name="chat_search_position">%1$d of %2$d</string>
     <string name="chat_search_none">No results</string>
     <plurals name="chat_scroll_latest_new">
-        <item quantity="one">Scroll to the latest message, %1$d new</item>
-        <item quantity="other">Scroll to the latest message, %1$d new</item>
+        <item quantity="one">Scroll down, %1$d new</item>
+        <item quantity="other">Scroll down, %1$d new</item>
     </plurals>
     <string name="chat_action_open_link">Open %1$s</string>
     <!-- A long press on a link in a message, and the same for a screen reader; the argument is the link. -->

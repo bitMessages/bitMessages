@@ -170,7 +170,7 @@ class ChatComponentTest {
             return reactionResult
         }
 
-        override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) { readMarks += chat }
+        override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) = error("the history marks")
         override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) { typingSent += typing }
         override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
@@ -185,6 +185,7 @@ class ChatComponentTest {
             return if (refuseDelete) DeleteMessagesResult.NotOwn else DeleteMessagesResult.Committed(keys.size)
         }
     }
+    private val history = TestHistory { repository.entries(it) }
     private val identity = object : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(
             IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("fingerprint", colorIndex = 4, qrText = "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0))),
@@ -269,18 +270,18 @@ class ChatComponentTest {
 
     /** The chat of every delete and reaction the repository was asked for. */
     private val askedIn = mutableListOf<ChatId>()
-    private val readMarks = mutableListOf<com.yet1other.bit.domain.chat.ChatId>()
     private val typingSent = mutableListOf<Boolean>()
     private val privateHeader = MutableStateFlow(ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true))
     private val mutedAsked = mutableListOf<Pair<Set<ChatId>, Boolean>>()
     private val back = BackDispatcher()
+    private val main = UnconfinedTestDispatcher()
     private val lifecycle = LifecycleRegistry()
     private val outputs = mutableListOf<ChatComponent.Output>()
 
     @BeforeTest
     fun setUp() {
         isAssertOnMainThreadEnabled = false
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        Dispatchers.setMain(main)
     }
 
     @AfterTest
@@ -302,20 +303,20 @@ class ChatComponentTest {
         val wallClock = WallClock { Instant.parse("2026-11-27T15:00:00Z").toEpochMilliseconds() }
         lifecycle.resume()
         return DefaultChatComponentFactory(
-            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox),
+            storeFactory = ChatStoreFactory(storeFactory, repository, history, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(history, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox),
             wallClock = wallClock,
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),
             authorMenu = DefaultAuthorMenuComponentFactory(),
             linkMenu = DefaultLinkMenuComponentFactory(),
             selectText = DefaultSelectTextComponentFactory(),
-            messageInfo = DefaultMessageInfoComponentFactory(MessageInfoStoreFactory(storeFactory, repository), wallClock),
+            messageInfo = DefaultMessageInfoComponentFactory(MessageInfoStoreFactory(storeFactory, repository, history), wallClock),
             emojiPicker = DefaultEmojiPickerComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             emojiPanel = DefaultEmojiPanelComponentFactory(EmojiPickerStoreFactory(storeFactory)),
-            reactions = DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, identity)),
+            reactions = DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, history, identity)),
             deleteMessages = DefaultDeleteMessagesComponentFactory(),
             clearHistory = DefaultClearHistoryComponentFactory(),
-            forward = DefaultForwardComponentFactory(repository, saved, ForwardSender(repository, saved, AppDispatchers(default = Dispatchers.Unconfined))),
+            forward = DefaultForwardComponentFactory(repository, history, saved, ForwardSender(repository, saved, AppDispatchers(default = Dispatchers.Unconfined))),
             recorder = VoiceRecorderComponent.Factory { _, _, handsFree, onOutput ->
                 recorderHandsFree += handsFree
                 recorderOutput = onOutput
@@ -835,7 +836,7 @@ class ChatComponentTest {
         cancel.onCancelClicked()
 
         assertNull(chat.dialogSlot.value.child)
-        assertEquals(emptyList(), deleted, "Cancel deletes nothing")
+        assertEquals(emptyList(), history.cleared, "Cancel deletes nothing")
 
         chat.onMoreClicked()
         assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
@@ -843,8 +844,7 @@ class ChatComponentTest {
         assertIs<ChatComponent.Dialog.ClearHistory>(chat.dialogSlot.value.child?.instance).component.onClearClicked()
 
         assertNull(chat.dialogSlot.value.child)
-        assertEquals(listOf(listOf(MessageKey("a"), MessageKey("b")) to false), deleted)
-        assertEquals(listOf(ChatId(1)), askedIn)
+        assertEquals(listOf(ChatId(1)), history.cleared)
     }
 
     @Test
@@ -1046,6 +1046,7 @@ class ChatComponentTest {
         chat.openSearch()
 
         chat.onSearchQueryChanged("  O ")
+        main.scheduler.advanceTimeBy(300)
 
         // "Are you at the gate?" and "On my way" both hold an "o"; the newest is current, "1 of 2".
         assertEquals(ChatComponent.Search("  O ", count = 2, position = 1, canGoOlder = true, canGoNewer = false), chat.model.value.search)
@@ -1067,6 +1068,7 @@ class ChatComponentTest {
         chat.openSearch()
 
         chat.onSearchQueryChanged("tent")
+        main.scheduler.advanceTimeBy(300)
 
         assertEquals(ChatComponent.Search("tent", count = 0, position = 0, canGoOlder = false, canGoNewer = false), chat.model.value.search)
         assertEquals(emptyList(), chat.highlighted())
@@ -1080,6 +1082,7 @@ class ChatComponentTest {
         assertNull(chat.model.value.selection, "opening the search ends selection mode")
 
         chat.onSearchQueryChanged("gate")
+        main.scheduler.advanceTimeBy(300)
         chat.onMessageLongPressed(MessageKey("b"))
 
         assertTrue(back.back(), "selection first")
@@ -1095,6 +1098,7 @@ class ChatComponentTest {
         val chat = chat()
         chat.openSearch()
         chat.onSearchQueryChanged("way")
+        main.scheduler.advanceTimeBy(300)
 
         chat.onSearchClosed()
 

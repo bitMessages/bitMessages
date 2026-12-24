@@ -172,7 +172,7 @@ internal fun MessageRow(
     val playLabels = playable.map { stringResource(Res.string.chat_emoji_play, emojiName(playback!!.emoji[it])) }
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
-    val highlight = rememberHighlightAlpha(message.highlighted)
+    val highlight = rememberHighlightAlpha(message.highlighted, message.highlight)
     val shape = BubbleDefaults.shape(message.mine, message.joined)
 
     Box(
@@ -333,12 +333,12 @@ private fun Modifier.overlapAbove(amount: Dp): Modifier = layout { measurable, c
     }
 }
 
-/** The tapped quote's original: a 2 dp primary outline for 1 s that fades (instant on and off under reduce motion). */
+/** The tapped quote's original: a 2 dp primary outline for 1 s that fades (instant on and off under reduce motion), again for each [time]. */
 @Composable
-private fun rememberHighlightAlpha(highlighted: Boolean): Float {
+private fun rememberHighlightAlpha(highlighted: Boolean, time: Int): Float {
     val motion = rememberAppMotion()
     val alpha = remember { Animatable(0f) }
-    LaunchedEffect(highlighted) {
+    LaunchedEffect(highlighted, time) {
         if (!highlighted) {
             alpha.snapTo(0f)
             return@LaunchedEffect
