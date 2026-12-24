@@ -2,6 +2,7 @@ package com.yet1other.bit.mesh
 
 import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.common.state.RandomBytes
+import com.yet1other.bit.mesh.wire.FragmentPayload
 import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.mesh.wire.PacketCodec
 import com.yet1other.bit.mesh.wire.PacketId
@@ -326,6 +327,57 @@ class RelayTest {
 
     private fun FakeLinks.Sent.idIn(ids: LongRange): Boolean =
         assertIs<Decoded.Ok<MeshPacket>>(PacketCodec.decode(bytes)).value.packetId.value in ids
+
+    // --- large packets --------------------------------------------------------------------------------------
+
+    /** Fragment [index] of nine of the large packet [whole]. */
+    private fun part(whole: Long, index: Int, to: PeerId = carol) = PacketCodec.encode(
+        MeshPacket(
+            PacketType.Fragment, 7, 0, false, false, NOW, PacketId(whole * 100 + index), alice, to,
+            FragmentPayload(whole, index, 9, PacketType.NoiseTransport, ByteArray(200)).encode(), null,
+        ),
+    )
+
+    @Test
+    fun aLargePacketIsTakenWithRoomForAllOfItOrNotAtAll() = test {
+        val router = router(RelayLimits(partsQueue = 20))
+        links.stuck = setOf(toCarol)
+        // The first fragments of three: the room is counted for what is still to come.
+        for (index in 0 until 9) for (whole in 1L..3L) links.deliver(fromAlice, part(whole, index))
+        advanceTimeBy(100)
+        assertEquals(18, links.sent.size)
+        assertTrue(links.sent.all { it.cls == TrafficClass.RelayedParts })
+        assertEquals(9, router.counters.value.relayQueueDrops)
+        assertEquals(18, links.hopAcksSent.size, "the refused one is not acked")
+        assertTrue(links.hopAcksSent.none { it.second in 300L until 309L })
+        links.write()
+        for (index in 0 until 9) links.deliver(fromAlice, part(4, index))
+        assertEquals(27, links.sent.size, "room again once they are written")
+    }
+
+    @Test
+    fun aFragmentGoesAgainOnlyAfterTheLastOneHadItsTimeForAnAck() = test {
+        router()
+        for (index in 0 until 9) {
+            links.deliver(fromAlice, part(1, index))
+            advanceTimeBy(1_000)
+        }
+        assertEquals(9, links.sent.size, "nothing twice while the rest is on the way")
+        advanceTimeBy(5_000)
+        assertEquals(18, links.sent.size)
+    }
+
+    @Test
+    fun ourLargePacketsLeaveRoomForTextsAndTakeNoShareWhenRefused() = test {
+        val router = router()
+        fun part() = router.sendDirected(far, PacketType.NoiseTransport, ByteArray(8_300))
+        links.full = setOf(fromAlice, toBob, toCarol)
+        repeat(20) { assertEquals(MeshSendResult.Backpressure, part()) }
+        links.full = emptySet()
+        repeat(4) { assertIs<MeshSendResult.Sent>(part()) }
+        assertEquals(MeshSendResult.Backpressure, part())
+        repeat(4) { assertIs<MeshSendResult.Sent>(router.sendDirected(far, PacketType.NoiseTransport, ByteArray(100))) }
+    }
 
     // --- our own sends ------------------------------------------------------------------------------------
 

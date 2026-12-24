@@ -115,9 +115,12 @@ internal class Relay(
     internal val sizes: Triple<Int, Int, Int> get() = Triple(neighborShares.size, senderShares.size, pending.values.sumOf { it.size })
 
     /** A large packet on its way through us: [left] fragments still to come, or refused whole. */
-    private class Large(var left: Int, val refused: Boolean, var at: Long) {
-        /** When the last write of one of its fragments ended. */
-        val writtenAt = MutableStateFlow(0L)
+    private class Large(var left: Int, val refused: Boolean, var at: Long, rounds: Int) {
+        /**
+         * When the last write of one of its fragments ended, for the first send and for each resend. Apart, or the first fragment
+         * sent again would make the others wait a whole ack time more.
+         */
+        val writtenAt = List(rounds) { MutableStateFlow(0L) }
     }
 
     /** By sender and fragment id, oldest first, for [LARGE_KEPT_MS] after the last fragment. */
@@ -183,7 +186,7 @@ internal class Relay(
             if (large.size >= MAX_LARGE) large.remove(large.keys.first())
             val toCome = large.values.sumOf { if (it.refused) 0 else it.left }
             val room = targets.maxOf { limits.partsQueue - (queuedParts.value[it.id] ?: 0) } - toCome
-            Large(fragment.count, refused = fragment.count > room, now)
+            Large(fragment.count, refused = fragment.count > room, now, rounds = 1 + limits.resends)
         }
         known.at = now
         forward.large = known
@@ -227,7 +230,7 @@ internal class Relay(
         route(links.links.value.values, forward.packet.recipient!!) { it.id == forward.ingress || it.neighborHint == forward.from }
 
     /** True if at least one link queue took it. */
-    private fun send(forward: Forward, targets: List<LinkInfo>): Boolean {
+    private fun send(forward: Forward, targets: List<LinkInfo>, round: Int = 0): Boolean {
         // Listed before the send: the write can end at once.
         val taken = targets.filter { link ->
             forward.copies.update { it + (link.id to null) }
@@ -235,7 +238,7 @@ internal class Relay(
             if (part) queuedParts.update { it + (link.id to (it[link.id] ?: 0) + 1) }
             val result = links.send(link.id, Channel.Mesh, forward.frame, forward.cls) {
                 forward.copies.update { it + (link.id to clock.nowMs()) }
-                forward.large?.writtenAt?.value = clock.nowMs()
+                forward.large?.writtenAt?.get(round)?.value = clock.nowMs()
                 if (part) unqueue(link.id)
             }
             if (result != SendResult.Queued) {
@@ -261,13 +264,13 @@ internal class Relay(
             targets.none { it.neighborHint == packet.recipient }
 
     private suspend fun watch(forward: Forward) {
-        repeat(limits.resends) {
-            awaitAckTime(forward)
+        repeat(limits.resends) { round ->
+            awaitAckTime(forward, round)
             val now = clock.nowMs()
             // What is left are copies whose ack may still come; the others are over.
             forward.copies.update { it.filterValues { writtenAt -> writtenAt == null || now - writtenAt < limits.ackTimeoutMs } }
             val targets = targets(forward).filter { it.id !in forward.copies.value }
-            if (targets.isNotEmpty() && send(forward, targets)) {
+            if (targets.isNotEmpty() && send(forward, targets, round + 1)) {
                 count { copy(relayResends = relayResends + 1) }
                 if (!awaitsAck(forward.packet, targets)) {
                     over(forward)
@@ -275,7 +278,7 @@ internal class Relay(
                 }
             }
         }
-        awaitAckTime(forward)
+        awaitAckTime(forward, limits.resends)
         over(forward)
         count { copy(relayUnacked = relayUnacked + 1) }
     }
@@ -283,15 +286,15 @@ internal class Relay(
     /**
      * Until the oldest written copy had its time for an ack. While every copy still waits in a link queue there is
      * nothing to count; once all their links are gone, the count starts then. The recipient acks a large packet only once it
-     * has all of it, so there the count starts again with every fragment written: on a slow link the whole takes longer than
+     * has all of it, so there the count starts again with every fragment written in this [round]: on a slow link the whole takes longer than
      * one ack's time.
      */
-    private suspend fun awaitAckTime(forward: Forward) {
+    private suspend fun awaitAckTime(forward: Forward, round: Int) {
         val from = combine(forward.copies, links.links) { copies, ready ->
             copies.values.filterNotNull().minOrNull() ?: clock.nowMs().takeIf { copies.keys.none { it in ready } }
         }.filterNotNull().first()
         while (true) {
-            val left = maxOf(from, forward.large?.writtenAt?.value ?: 0) + limits.ackTimeoutMs - clock.nowMs()
+            val left = maxOf(from, forward.large?.writtenAt?.get(round)?.value ?: 0) + limits.ackTimeoutMs - clock.nowMs()
             if (left <= 0) return
             delay(left)
         }
