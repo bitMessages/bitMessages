@@ -125,6 +125,7 @@ internal class WindowedChatHistory(
                 hasNewer = fitted.last != null,
                 newer = fitted.last?.let { rows.unreadAfter(it) } ?: 0,
                 unread = unread,
+                unreadNow = rows.unreadAfter(MessagePlace.FIRST),
             )
         } catch (e: Exception) {
             // The database refused: the read starts again, and what was asked with it.
