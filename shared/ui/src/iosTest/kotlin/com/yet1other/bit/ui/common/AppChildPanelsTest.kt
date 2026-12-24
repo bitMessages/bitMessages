@@ -501,29 +501,83 @@ class AppChildPanelsTest {
         }
     }
 
+    /**
+     * A notification opens a page while a Back still moves the ones before it. Decompose's stacks end that move at
+     * different times: the list left before the new page came, and the screen beside it was empty.
+     */
     @Test
-    fun probeReduced() = probe(true)
+    fun aPageOpenedWhileABackStillMovesLeavesNoGap() = openedDuringABack(reduceMotion = false)
 
     @Test
-    fun probeNormal() = probe(false)
+    fun aPageOpenedWhileABackStillMovesLeavesNoGapWithReducedMotion() = openedDuringABack(reduceMotion = true)
 
-    private fun probe(reduce: Boolean) = runPanels(reduceMotion = reduce) {
-        for (between in listOf(1, 3, 6, 12, 20)) for (wait in listOf(0, 4, 9)) for (gap in listOf(1, 2, 3, 6)) for (settled in listOf(true, false)) for (deep in listOf(true, false)) {
+    private fun openedDuringABack(reduceMotion: Boolean) = runPanels(reduceMotion = reduceMotion) {
+        for (from in Back.entries) for ((wait, deep) in listOf(1 to false, 9 to false, 9 to true, 25 to false)) {
+            val case = "$from, opened after $wait frames, two levels $deep"
             panels.value = panels.value.copy(details = null, extra = null)
             frames(80)
-            open(); if (settled) frames(60) else frames(1)
-            if (settled) { openSecondLevel(); frames(20) }
-            back.back(); frames(between)
-            if (settled) back.back()
+            from.leave(this@AppChildPanelsTest, this)
             frames(wait)
-            open("second"); frames(gap)
-            if (deep) openSecondLevel()
-            frames(200)
-            val top = (panels.value.extra ?: panels.value.details)!!.instance
-            val on = pagesOnScreen()
-            if (on != listOf(top)) println("PROBE reduce=$reduce settled=$settled between=$between wait=$wait gap=$gap deep=$deep top=$top on=$on")
+            open("second")
+            if (deep) {
+                frames(2)
+                openSecondLevel()
+            }
+            repeat(80) { frame ->
+                frames(1)
+                assertNoGap("$case, frame $frame")
+            }
+            val pages = if (deep) listOf("second level", "second") else listOf("second")
+            assertEquals(pages.take(1), pagesOnScreen(), case)
+            // Back still closes exactly the page on top.
+            pages.indices.forEach { i ->
+                closes = 0
+                back.back()
+                frames(80)
+                assertEquals(1, closes, case)
+                assertEquals(listOf(pages.getOrElse(i + 1) { "list" }), pagesOnScreen(), case)
+            }
         }
-        println("PROBE done")
+    }
+
+    /** The ways a page leaves. */
+    private enum class Back(val leave: AppChildPanelsTest.(ComposeUiTest) -> Unit) {
+        Press({ it.run { open(); frames(60); back.back() } }),
+        DuringThePush({ it.run { open(); frames(4); back.back() } }),
+        AfterAGesture({
+            it.run {
+                open()
+                frames(60)
+                back.startPredictiveBack(BackEvent(progress = 0f))
+                back.progressPredictiveBack(BackEvent(progress = 0.5f))
+                frames(2)
+                back.back()
+            }
+        }),
+        TwoLevels({ it.run { open(); frames(60); openSecondLevel(); frames(60); back.back(); frames(3); back.back() } }),
+        TwoLevelsDuringThePush({ it.run { open(); frames(60); openSecondLevel(); frames(4); back.back(); frames(3); back.back() } }),
+    }
+
+    /** The same chat again: its key is the one that just left, its component is new. */
+    @Test
+    fun theSamePageOpenedAgainWhileItLeavesIsShown() = runPanels {
+        for (duringThePush in listOf(false, true)) for (wait in listOf(1, 4, 15)) {
+            val case = "again after $wait frames, during the push $duringThePush"
+            open()
+            frames(if (duringThePush) 4 else 60)
+            back.back()
+            frames(wait)
+            panels.value = panels.value.copy(details = Child.Created(configuration = "page", instance = "second"))
+            repeat(80) { frame ->
+                frames(1)
+                assertNoGap("$case, frame $frame")
+            }
+            assertEquals(1, count("second"), case)
+            assertEquals(listOf("second"), pagesOnScreen(), case)
+            back.back()
+            frames(80)
+            assertEquals(listOf("list"), pagesOnScreen(), case)
+        }
     }
 
     private fun pagesOnScreen() = listOf("list", "page", "second", "second level").filter(places::isShown)
