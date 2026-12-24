@@ -1,6 +1,7 @@
 package com.yet1other.bit.ui.screens.chat
 
 import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.resources.chat_message_gone
 import com.yet1other.bit.resources.common_not_saved
 import com.yet1other.bit.resources.saved_title
 import com.yet1other.bit.resources.ic_bookmark
@@ -55,10 +56,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
@@ -361,17 +360,19 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                     FloatingDay(
                         listState = listState,
                         items = model.items,
-                        lead = typingLead(model.typing),
+                        lead = typingLead(model),
                         motion = motion,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .padding(BarPadding(padding, bottom = null))
                             .padding(top = 8.dp),
                     )
-                    ScrollToBottom(
+                    ScrollDown(
                         listState = listState,
-                        items = model.items,
-                        lead = typingLead(model.typing),
+                        hasNewer = model.hasNewer,
+                        unread = model.unreadBelow,
+                        onClick = component::onDownClicked,
+                        lead = typingLead(model),
                         motion = motion,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
@@ -449,6 +450,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                 )
                 Notice.Copied -> getString(Res.string.chat_copied)
                 Notice.VoiceSendFailed -> getString(voiceFailedWords(component.model.value.kind))
+                Notice.MessageGone -> getString(Res.string.chat_message_gone)
                 Notice.VoiceNotHereYet -> getString(Res.string.chat_voice_not_here)
                 Notice.VoiceNotPlayable -> getString(Res.string.chat_voice_not_playable)
                 is Notice.VoiceUnavailable -> getString(notice.reason.message)
@@ -472,8 +474,8 @@ private class CoordinatesHolder {
 /**
  * The messages, newest at the bottom (reverse layout from the composer up). Rows the screen already showed
  * appear in place; a message that arrives or is sent while the chat is open rises in (a fade under reduce
- * motion). The list follows a new message when it was at the latest one or the message is yours, and scrolls
- * to the original of a tapped quote. A drag on the list hides the keyboard, as in Telegram. While the peer types, the
+ * motion). The list follows a new message only when it stood at the latest one; it goes to another place when the
+ * component gives one ([Model.place]: the first unread message, your own new one, a quote's original). A drag on the list hides the keyboard, as in Telegram. While the peer types, the
  * typing bubble is the bottom row (index 0, so the messages start at [typingLead]); it shows in place when the list is
  * at the bottom and never moves the list while older messages are read.
  */
@@ -491,8 +493,16 @@ private fun MessageList(
     modifier: Modifier = Modifier,
 ) {
     val reversed = remember(model.items) { model.items.asReversed() }
-    val seen = remember { SeenItems() }
-    seen.baseline(model.items)
+    val typing = typingLead(model) > 0
+    val lead = typingLead(model)
+    val density = LocalDensity.current
+    val arrived = remember { ArrivedRows() }
+    val following = remember { Following() }
+    // Asked before the new rows are laid out: the list still stands where it did.
+    val follows = remember(model.items) {
+        arrived.follow(model.items, model.hasNewer) &&
+            Snapshot.withoutReadObservation { following.on != null || listState.isAtEnd(lead, density) }
+    }
     val risePx = with(LocalDensity.current) { RiseDistance.roundToPx() }
     val selecting = model.selection != null
 
@@ -500,18 +510,17 @@ private fun MessageList(
         if (motion.reduceMotion) listState.scrollToItem(index) else listState.animateScrollToItem(index)
     }
 
-    val lead = typingLead(model.typing)
     // At the very bottom the bubble takes index 0 in view; the list would otherwise keep the newest message in place
     // and the bubble under it, out of sight. Anywhere else the list keeps its rows where they are.
-    remember(model.typing) {
-        if (model.typing) {
+    remember(typing) {
+        if (typing) {
             Snapshot.withoutReadObservation {
                 if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
                     listState.requestScrollToItem(0)
                 }
             }
         }
-        model.typing
+        typing
     }
 
     // Telegram: dragging the messages puts the keyboard away (the draft stays in the field).
@@ -526,22 +535,18 @@ private fun MessageList(
         }
     }
 
-    val newest = reversed.firstOrNull()
-    LaunchedEffect(newest?.id) {
-        if (newest == null) return@LaunchedEffect
-        val mine = newest is Item.Message && newest.mine
-        if (listState.firstVisibleItemIndex <= 1 + lead || mine) scrollTo(0)
+    LaunchedEffect(reversed.firstOrNull()?.id) {
+        if (!follows || model.place != null) return@LaunchedEffect
+        val me = Any()
+        following.on = me
+        try {
+            scrollTo(0)
+        } finally {
+            if (following.on === me) following.on = null
+        }
     }
-
-    val highlighted = remember(model.items) {
-        model.items.firstOrNull { it is Item.Message && it.highlighted }?.id
-    }
-    LaunchedEffect(highlighted) {
-        val id = highlighted ?: return@LaunchedEffect
-        val found = reversed.indexOfFirst { it.id == id }
-        val index = found + lead
-        if (found >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) scrollTo(index)
-    }
+    ListPlaceEffect(listState, model.place, reversed, lead, barPadding, motion.reduceMotion, component::onListPlaced)
+    RowsShownEffect(listState, enabled = model.place == null, component::onRowsShown)
 
     val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
     val listPadding = remember(barPadding, sides) { BarPadding(barPadding, top = 8.dp, bottom = 8.dp, sides = sides) }
@@ -551,8 +556,8 @@ private fun MessageList(
         reverseLayout = true,
         contentPadding = listPadding,
     ) {
-        if (model.typing) {
-            item(key = TYPING_ITEM_KEY, contentType = TYPING_CONTENT_TYPE) {
+        if (typing) {
+            item(key = TYPING_ITEM_KEY, contentType = ROW_TYPING) {
                 TypingBubble(
                     Modifier
                         .animateItem(
@@ -569,10 +574,10 @@ private fun MessageList(
             key = { _, item -> item.id },
             contentType = { _, item ->
                 when (item) {
-                    is Item.Day -> 0
-                    is Item.NewMessages -> 1
-                    is Item.System -> 2
-                    is Item.Message -> 3
+                    is Item.Day -> ROW_DAY
+                    is Item.NewMessages -> ROW_NEW_MESSAGES
+                    is Item.System -> ROW_SYSTEM
+                    is Item.Message -> ROW_MESSAGE
                 }
             },
         ) { index, item ->
@@ -584,8 +589,8 @@ private fun MessageList(
             }
             // Only a row that arrives while the chat is open gets the rise animation; the rest (the history and
             // rows scrolling back into view) skip AnimatedVisibility, which is a Transition and a layout per row.
-            val rises = remember { seen.isNew(item.id) }
-            SideEffect { seen.markShown(item.id) }
+            val rises = remember { arrived.rises(item.id) }
+            SideEffect { arrived.markShown(item.id) }
             val rowModifier = Modifier
                 .animateItem(
                     fadeInSpec = null,
@@ -666,27 +671,13 @@ private val RiseDistance = 48.dp
 
 /** The typing bubble's key: not a message id, so no message row can take its place. */
 private const val TYPING_ITEM_KEY = "typing-bubble"
-private const val TYPING_CONTENT_TYPE = 4
 
-/** How many rows sit under the messages in the reversed list: the typing bubble while the peer types. */
-private fun typingLead(typing: Boolean): Int = if (typing) 1 else 0
+/** How many rows sit under the messages in the reversed list: the typing bubble while the peer types, at the end of the chat only. */
+private fun typingLead(model: Model): Int = if (model.typing && !model.hasNewer) 1 else 0
 
-/**
- * Which rows the screen has shown. The first non-empty list (the history as the chat opens) is the baseline
- * and appears without motion; later rows rise in once, not again when they scroll back into view.
- */
-private class SeenItems {
-    private var ids: HashSet<String>? = null
-
-    fun baseline(items: List<Item>) {
-        if (ids == null && items.isNotEmpty()) ids = items.mapTo(HashSet()) { it.id }
-    }
-
-    fun isNew(id: String): Boolean = ids?.contains(id) == false
-
-    fun markShown(id: String) {
-        ids?.add(id)
-    }
+/** Plain holder: the scroll to a new message that runs now. */
+private class Following {
+    var on: Any? = null
 }
 
 /**
@@ -739,42 +730,24 @@ private fun FloatingDay(listState: LazyListState, items: List<Item>, lead: Int, 
 private const val FLOATING_DAY_HOLD_MILLIS = 1_000L
 
 /**
- * The scroll-down circle above the composer once the latest message is out of view. Telegram: incoming messages
- * that arrive while the list is scrolled up are counted on a badge until they come into view; reaching the
- * bottom clears the count.
+ * The scroll-down circle above the composer while the end of the chat is out of view, with the number of [unread] messages below.
+ * Where it goes is the component's.
  */
 @Composable
-private fun ScrollToBottom(listState: LazyListState, items: List<Item>, lead: Int, motion: AppMotion, modifier: Modifier = Modifier) {
-    val scope = rememberCoroutineScope()
-    val away by remember(lead) { derivedStateOf { listState.firstVisibleItemIndex > 1 + lead } }
-    val reversed = remember(items) { items.asReversed() }
-
-    // Ids of incoming messages that arrived while away. The first list the screen gets is the baseline.
-    var known by remember { mutableStateOf<Set<String>?>(null) }
-    val arrived = remember { mutableStateListOf<String>() }
-    LaunchedEffect(items) {
-        val ids = items.mapTo(HashSet()) { it.id }
-        val before = known
-        known = ids
-        if (before == null) return@LaunchedEffect
-        arrived.retainAll(ids)
-        if (listState.firstVisibleItemIndex > 1 + lead) {
-            items.forEach { if (it is Item.Message && !it.mine && it.id !in before) arrived += it.id }
-        }
-    }
-    LaunchedEffect(away) {
-        if (!away) arrived.clear()
-    }
-    // Still below the view: their index in the reversed list is under the first visible one.
-    val unseen by remember(reversed, lead) {
-        derivedStateOf {
-            val first = listState.firstVisibleItemIndex - lead
-            arrived.count { id -> reversed.indexOfFirst { it.id == id } in 0 until first }
-        }
-    }
+private fun ScrollDown(
+    listState: LazyListState,
+    hasNewer: Boolean,
+    unread: Int,
+    onClick: () -> Unit,
+    lead: Int,
+    motion: AppMotion,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val away by remember(listState, lead, density) { derivedStateOf { !listState.isAtEnd(lead, density) } }
 
     AnimatedVisibility(
-        visible = away,
+        visible = hasNewer || away,
         modifier = modifier,
         enter = if (motion.reduceMotion) motion.fadeEnter() else scaleIn(motion.fastSpatial(), initialScale = 0.6f) + fadeIn(motion.fastEffects()),
         exit = if (motion.reduceMotion) motion.fadeExit() else scaleOut(motion.fastSpatial(), targetScale = 0.6f) + fadeOut(motion.fastEffects()),
@@ -782,19 +755,15 @@ private fun ScrollToBottom(listState: LazyListState, items: List<Item>, lead: In
         Box {
             CircleIconButton(
                 painter = painterResource(Res.drawable.ic_keyboard_arrow_down),
-                contentDescription = if (unseen > 0) {
-                    pluralStringResource(Res.plurals.chat_scroll_latest_new, unseen, unseen)
+                contentDescription = if (unread > 0) {
+                    pluralStringResource(Res.plurals.chat_scroll_latest_new, unread, unread)
                 } else {
                     stringResource(Res.string.chat_scroll_latest)
                 },
-                onClick = {
-                    scope.launch {
-                        if (motion.reduceMotion) listState.scrollToItem(0) else listState.animateScrollToItem(0)
-                    }
-                },
+                onClick = onClick,
             )
-            if (unseen > 0) {
-                NewCountBadge(unseen, Modifier.align(Alignment.TopCenter).offset(y = (-8).dp))
+            if (unread > 0) {
+                NewCountBadge(unread, Modifier.align(Alignment.TopCenter).offset(y = (-8).dp))
             }
         }
     }

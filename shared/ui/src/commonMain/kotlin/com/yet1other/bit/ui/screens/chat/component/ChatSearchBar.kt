@@ -62,7 +62,7 @@ internal fun ChatSearchBar(
                 modifier = Modifier.padding(horizontal = 4.dp),
                 onSearch = { keyboard?.hide() },
                 textFieldModifier = Modifier.focusRequester(focus),
-                trailing = if (search.query.isBlank()) {
+                trailing = if (search.query.isBlank() || (search.finding && search.count == 0)) {
                     null
                 } else {
                     {

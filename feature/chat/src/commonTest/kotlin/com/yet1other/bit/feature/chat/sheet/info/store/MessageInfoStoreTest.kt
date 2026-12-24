@@ -13,6 +13,7 @@ import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.feature.chat.TestHistory
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
@@ -78,7 +79,7 @@ class MessageInfoStoreTest {
     }
 
     private fun store(key: String): MessageInfoStore =
-        MessageInfoStoreFactory(DefaultStoreFactory(), repository).create(ChatId(1), MessageKey(key)).also { stores += it }
+        MessageInfoStoreFactory(DefaultStoreFactory(), repository, TestHistory { messages }).create(ChatId(1), MessageKey(key)).also { stores += it }
 
     @Test
     fun itShowsTheMessageItsStatusAndTime() {

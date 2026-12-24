@@ -6,17 +6,18 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.MessageKey
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @Inject
 internal class MessageInfoStoreFactory(
     private val storeFactory: StoreFactory,
     private val chats: ChatRepository,
+    private val histories: ChatHistoryRepository,
 ) {
     fun create(chat: ChatId, key: MessageKey): MessageInfoStore =
         object : MessageInfoStore, Store<Nothing, MessageInfoStore.State, Nothing> by storeFactory.create(
@@ -33,8 +34,7 @@ internal class MessageInfoStoreFactory(
         override fun executeAction(action: MessageInfoStore.Action) {
             when (action) {
                 MessageInfoStore.Action.Observe -> scope.launch {
-                    chats.messages(chat)
-                        .map { messages -> messages.firstOrNull { it.key == key } }
+                    histories.message(chat, key)
                         .distinctUntilChanged()
                         .collect { message ->
                             // A new status comes with its time (delivered, read): read them with it.
