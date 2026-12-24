@@ -184,9 +184,10 @@ class DefaultMeshRouter(
             Fragments.split(newId(), type, payload).map { packet(to, PacketType.Fragment, it.encode()) }
         }
         val direct = targets.first().neighborHint == to
+        val share = if (type == PacketType.NoiseHandshake) ownHandshakes else ownOther
         if (!direct) {
-            val share = if (type == PacketType.NoiseHandshake) ownHandshakes else ownOther
-            if (!share.take(packets.size, clock.nowMs())) {
+            // A text finds room beside a photo: large packets leave some of the share.
+            if (!share.take(packets.size, clock.nowMs(), keep = if (Fragments.isLarge(packets.size)) RelayLimits.KEPT_FOR_SMALL else 0)) {
                 count { copy(ownFloodLimitDrops = ownFloodLimitDrops + 1) }
                 return MeshSendResult.Backpressure
             }
@@ -203,6 +204,8 @@ class DefaultMeshRouter(
         }
         val results = targets.map { it.id to queueAll(it.id, frames, direct, awaitAck = direct && type != PacketType.NoiseHandshake) }
         val sentOn = results.filter { it.second == SendResult.Queued }.map { it.first }
+        // Nothing went out: the parts of a photo that find the queue full each second must not use up the share.
+        if (!direct && sentOn.isEmpty()) share.giveBack(packets.size)
         return when {
             sentOn.isNotEmpty() -> MeshSendResult.Sent(packets.map { it.packetId }, sentOn.first(), sentOn)
             results.any { it.second == SendResult.QueueFull } -> MeshSendResult.Backpressure
@@ -217,9 +220,14 @@ class DefaultMeshRouter(
      * watched for the hop ack of the last one (§8.1): fragments get theirs only once the last one arrived and the
      * whole packet opened (ADR-028). Not [direct]: our packet for another peer, in the link's
      * [TrafficClass.Flooded] queue, so it never delays one for the neighbor. Not for a handshake, which gets none, and not toward a relay: a healthy one with
-     * nowhere to send the packet does not ack it.
+     * nowhere to send the packet does not ack it. A large packet goes whole or not at all ([LinkManager.sendWhole]).
      */
     private fun queueAll(link: LinkId, frames: List<OwnFrame>, direct: Boolean, awaitAck: Boolean): SendResult {
+        if (Fragments.isLarge(frames.size)) {
+            val result = links.sendWhole(link, frames.map { it.bytes }, frames.last().id.takeIf { awaitAck }) { frames[it].onWritten() }
+            if (result == SendResult.Queued) count { copy(packetsOut = packetsOut + frames.size) }
+            return result
+        }
         for (frame in frames) {
             val result = if (awaitAck && frame === frames.last()) {
                 links.sendAwaitingHopAck(link, frame.bytes, frame.id, frame.onWritten)

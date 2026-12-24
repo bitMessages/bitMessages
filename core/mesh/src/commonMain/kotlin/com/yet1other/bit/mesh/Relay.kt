@@ -1,6 +1,9 @@
 package com.yet1other.bit.mesh
 
+import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.common.state.MonotonicClock
+import com.yet1other.bit.mesh.wire.FragmentPayload
+import com.yet1other.bit.mesh.wire.Fragments
 import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.mesh.wire.PacketCodec
 import com.yet1other.bit.mesh.wire.PacketId
@@ -49,6 +52,8 @@ data class RelayLimits(
     val maxPending: Int = 256,
     /** The same for the packets of one neighbor, so that eight of them always find a place. */
     val maxPendingPerNeighbor: Int = 32,
+    /** Fragments of large packets that wait on one link: the link's own bound ([com.yet1other.bit.transport.link.LinkLimits.relayedPartsQueue]). */
+    val partsQueue: Int = 64,
     /** A forward without a hop ack goes out again this long after its write, as our own packets do (ADR-028). */
     val ackTimeoutMs: Long = 5_000,
     val resends: Int = 2,
@@ -61,6 +66,11 @@ data class RelayLimits(
     val broadcastsPerSender: Rate = Rate(perSecond = 2, burst = 16),
 ) {
     data class Rate(val perSecond: Int, val burst: Int)
+
+    companion object {
+        /** Of our own share for far peers, what a large packet leaves for texts, acks and read marks. */
+        const val KEPT_FOR_SMALL = 4
+    }
 }
 
 /**
@@ -104,12 +114,27 @@ internal class Relay(
     /** For tests: how many neighbor shares, sender shares and waiting forwards are kept. */
     internal val sizes: Triple<Int, Int, Int> get() = Triple(neighborShares.size, senderShares.size, pending.values.sumOf { it.size })
 
+    /** A large packet on its way through us: [left] fragments still to come, or refused whole. */
+    private class Large(var left: Int, val refused: Boolean, var at: Long) {
+        /** When the last write of one of its fragments ended. */
+        val writtenAt = MutableStateFlow(0L)
+    }
+
+    /** By sender and fragment id, oldest first, for [LARGE_KEPT_MS] after the last fragment. */
+    private val large = LinkedHashMap<Pair<PeerId, Long>, Large>()
+
+    /** Fragments of large packets in each link's queue. The writes end on another thread. */
+    private val queuedParts = MutableStateFlow<Map<LinkId, Int>>(emptyMap())
+
     private class Forward(val packet: MeshPacket, val frame: ByteArray, val ingress: LinkId, val from: PeerId?) {
+        /** A fragment of a large packet waits behind the small ones on the link. */
+        val cls = if (packet.type == PacketType.Fragment && Fragments.isPartOfLarge(packet.payload)) TrafficClass.RelayedParts else TrafficClass.Relay
         var sentOn: Set<LinkId> = emptySet()
 
         /** The copies on the way: when each link's write ended, or null while the copy waits in the link queue. */
         val copies = MutableStateFlow<Map<LinkId, Long?>>(emptyMap())
         var watch: Job? = null
+        var large: Large? = null
     }
 
     fun onPacket(packet: MeshPacket, bytes: ByteArray, ingress: LinkId) {
@@ -134,6 +159,7 @@ internal class Relay(
         if (!neighborShares.getOrPut(forward.from) { TokenBucket(limits.perNeighbor, now) }.take(now)) {
             return count { copy(relayNeighborLimitDrops = relayNeighborLimitDrops + 1) }
         }
+        if (forward.cls == TrafficClass.RelayedParts && !admits(forward, targets, now)) return count { copy(relayQueueDrops = relayQueueDrops + 1) }
         if (!send(forward, targets)) return count { copy(relayQueueDrops = relayQueueDrops + 1) }
         seen.firstSeen(packet.sender, packet.packetId, now)
         ackCustody(ingress, packet.packetId)
@@ -142,6 +168,27 @@ internal class Relay(
             pending.getOrPut(packet.packetId.value) { mutableListOf() } += forward
             forward.watch = scope.launch { watch(forward) }
         }
+    }
+
+    /**
+     * A large packet is worth nothing without its last fragment. So the first one that comes decides for all: they go on only if
+     * the queue of a link has room for every fragment, beside those still to come of the packets taken before. Refused
+     * fragments get no ack, and the sender comes again later with the whole packet.
+     */
+    private fun admits(forward: Forward, targets: List<LinkInfo>, now: Long): Boolean {
+        val packet = forward.packet
+        val fragment = (FragmentPayload.decode(packet.payload) as? Decoded.Ok)?.value ?: return true
+        large.entries.removeAll { now - it.value.at >= LARGE_KEPT_MS }
+        val known = large.getOrPut(packet.sender to fragment.fragmentId) {
+            if (large.size >= MAX_LARGE) large.remove(large.keys.first())
+            val toCome = large.values.sumOf { if (it.refused) 0 else it.left }
+            val room = targets.maxOf { limits.partsQueue - (queuedParts.value[it.id] ?: 0) } - toCome
+            Large(fragment.count, refused = fragment.count > room, now)
+        }
+        known.at = now
+        forward.large = known
+        if (!known.refused) known.left = maxOf(0, known.left - 1)
+        return !known.refused
     }
 
     private fun hasPendingRoom(from: PeerId?): Boolean {
@@ -171,6 +218,8 @@ internal class Relay(
         val here = ready.map { it.neighborHint }.toSet()
         neighborShares.entries.retainAll { it.key in here || !it.value.isFull(now) }
         senderShares.entries.retainAll { it.key.first in here || !it.value.isFull(now) }
+        val ids = ready.mapTo(HashSet()) { it.id }
+        queuedParts.update { all -> all.filterKeys { it in ids } }
     }
 
     /** The neighbor it came from is excluded by name too: it may have another link, or a new one by a resend. */
@@ -182,16 +231,28 @@ internal class Relay(
         // Listed before the send: the write can end at once.
         val taken = targets.filter { link ->
             forward.copies.update { it + (link.id to null) }
-            val result = links.send(link.id, Channel.Mesh, forward.frame, TrafficClass.Relay) {
+            val part = forward.cls == TrafficClass.RelayedParts
+            if (part) queuedParts.update { it + (link.id to (it[link.id] ?: 0) + 1) }
+            val result = links.send(link.id, Channel.Mesh, forward.frame, forward.cls) {
                 forward.copies.update { it + (link.id to clock.nowMs()) }
+                forward.large?.writtenAt?.value = clock.nowMs()
+                if (part) unqueue(link.id)
             }
-            if (result != SendResult.Queued) forward.copies.update { it - link.id }
+            if (result != SendResult.Queued) {
+                forward.copies.update { it - link.id }
+                if (part) unqueue(link.id)
+            }
             result == SendResult.Queued
         }
         if (taken.isEmpty()) return false
         forward.sentOn += taken.map { it.id }
         count { copy(relayedFrames = relayedFrames + taken.size) }
         return true
+    }
+
+    private fun unqueue(link: LinkId) = queuedParts.update { all ->
+        val left = (all[link] ?: return@update all) - 1
+        if (left > 0) all + (link to left) else all - link
     }
 
     /** The recipient acks only what its session opens, so never a handshake; a relay acks every packet it takes. */
@@ -221,13 +282,19 @@ internal class Relay(
 
     /**
      * Until the oldest written copy had its time for an ack. While every copy still waits in a link queue there is
-     * nothing to count; once all their links are gone, the count starts then.
+     * nothing to count; once all their links are gone, the count starts then. The recipient acks a large packet only once it
+     * has all of it, so there the count starts again with every fragment written: on a slow link the whole takes longer than
+     * one ack's time.
      */
     private suspend fun awaitAckTime(forward: Forward) {
         val from = combine(forward.copies, links.links) { copies, ready ->
             copies.values.filterNotNull().minOrNull() ?: clock.nowMs().takeIf { copies.keys.none { it in ready } }
         }.filterNotNull().first()
-        delay(from + limits.ackTimeoutMs - clock.nowMs())
+        while (true) {
+            val left = maxOf(from, forward.large?.writtenAt?.value ?: 0) + limits.ackTimeoutMs - clock.nowMs()
+            if (left <= 0) return
+            delay(left)
+        }
     }
 
     private fun senderShare(neighbor: PeerId?, sender: PeerId, now: Long): TokenBucket {
@@ -241,6 +308,10 @@ internal class Relay(
     companion object {
         /** LINK_ACK epoch of a relay (ADR-028): it has the packet, nobody opened it. */
         const val CUSTODY_EPOCH = 0
+
+        /** As long as the recipient waits for the rest of a packet (§5.6). */
+        const val LARGE_KEPT_MS = 30_000L
+        const val MAX_LARGE = 256
     }
 }
 
@@ -278,12 +349,15 @@ internal class OwnShare(private val rate: RelayLimits.Rate, now: Long) {
 
     private val state = MutableStateFlow(State(rate.burst.toDouble(), now))
 
-    /** [n] tokens at once; a packet larger than the burst goes when the share is full, and the share goes below 0. */
-    fun take(n: Int, now: Long): Boolean {
+    /** [n] tokens taken for a packet that no link queued. */
+    fun giveBack(n: Int) = state.update { State(minOf(rate.burst.toDouble(), it.tokens + n), it.at) }
+
+    /** [n] tokens at once, only if [keep] stay; a packet larger than that goes when the share is full, and the share goes below 0. */
+    fun take(n: Int, now: Long, keep: Int = 0): Boolean {
         while (true) {
             val old = state.value
             val tokens = minOf(rate.burst.toDouble(), old.tokens + (now - old.at).coerceAtLeast(0) * rate.perSecond / 1_000.0)
-            if (tokens < minOf(n, rate.burst)) return false
+            if (tokens < minOf(n + keep, rate.burst)) return false
             if (state.compareAndSet(old, State(tokens - n, maxOf(now, old.at)))) return true
         }
     }
