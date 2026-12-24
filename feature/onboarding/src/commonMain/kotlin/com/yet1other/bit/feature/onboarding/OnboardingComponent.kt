@@ -6,6 +6,7 @@ import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.identity.NicknameCheck
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
+import kotlinx.coroutines.flow.Flow
 
 /**
  * C1 onboarding: welcome, how messages travel, permissions (Bluetooth refused blocks), create identity (avatar,
@@ -14,6 +15,9 @@ import com.yet1other.bit.feature.avatar.AvatarPickerComponent
  */
 interface OnboardingComponent {
     val model: Value<Model>
+    /** The identity or the nickname could not be stored: the step stays, and its buttons try again. */
+    val notSaved: Flow<Unit>
+
     val sheetSlot: Value<ChildSlot<*, Sheet>>
 
     fun onPrimaryClicked()

@@ -28,6 +28,7 @@ import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.MessageTextSize
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
@@ -213,6 +214,20 @@ class RootStoreTest {
         assertEquals(emptyList(), labels)
     }
 
+    @Test
+    fun aChatThatNeedsAWriteThePhoneCannotStoreIsNotOpened() {
+        identity.state.value = ready
+        chats.full = true
+        val store = store()
+        val labels = labelsOf(store)
+
+        store.accept(RootStore.Intent.CheckStartChat(ChatId(1)))
+        store.accept(RootStore.Intent.OpenChat(ChatId(1)))
+
+        assertEquals(answer(1, canOpen = false), store.state.startChat)
+        assertEquals(emptyList(), labels)
+    }
+
     private class FakeIdentity : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(IdentityState.Loading)
         override suspend fun prepare(): IdentityKeysView? = null
@@ -257,9 +272,13 @@ class RootStoreTest {
         var answer = CompletableDeferred(Unit)
         val read = mutableListOf<ChatId>()
 
+        /** No room left on the phone. */
+        var full = false
+
         override fun chat(id: ChatId): Flow<ChatHeader?> = flow {
             read += id
             answer.await()
+            if (full) throw NotStoredException(IllegalStateException())
             emit(if (id.value in 1L..2L) ChatHeader(id, ChatKind.Private("3F2A"), nearby = false) else null)
         }
         override fun chats(): Flow<List<ChatSummary>> = flowOf(emptyList())

@@ -43,6 +43,7 @@ import com.yet1other.bit.resources.ob_welcome_body
 import com.yet1other.bit.resources.ob_welcome_title
 import com.yet1other.bit.resources.onboarding_location_body
 import com.yet1other.bit.ui.common.CircleIconButton
+import com.yet1other.bit.ui.common.NotSavedSnackbar
 import com.yet1other.bit.ui.common.isApplePlatform
 import com.yet1other.bit.ui.screens.avatar.AvatarPickerSheet
 import com.yet1other.bit.ui.screens.onboarding.component.HowItWorksStep
@@ -114,6 +115,7 @@ fun OnboardingContent(component: OnboardingComponent, modifier: Modifier = Modif
                     Step.MyQrCode -> MyQrCodeStep(model)
                 }
             }
+            NotSavedSnackbar(component.notSaved, Modifier.fillMaxWidth().padding(horizontal = 32.dp))
             OnboardingButtons(model, component)
         }
     }
