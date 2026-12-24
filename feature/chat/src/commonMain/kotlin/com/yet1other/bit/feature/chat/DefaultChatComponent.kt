@@ -19,6 +19,7 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.domain.chat.ChatCapabilities
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.peer.PeerId
@@ -153,6 +154,7 @@ internal class DefaultChatComponent(
                 ChatStore.Label.TooOldToSendAgain -> Notice.TooOldToSendAgain
                 ChatStore.Label.NoPrivateChat -> Notice.NoPrivateChat
                 ChatStore.Label.VoiceSendRefused -> Notice.VoiceSendFailed
+                ChatStore.Label.MessageGone -> Notice.MessageGone
                 ChatStore.Label.VoiceNotHereYet -> Notice.VoiceNotHereYet
                 ChatStore.Label.VoiceNotPlayable -> Notice.VoiceNotPlayable
                 is ChatStore.Label.OpenChat -> null
@@ -269,7 +271,7 @@ internal class DefaultChatComponent(
             is SheetConfig.SelectText -> Sheet.SelectText(selectText(context, config.text, sheetNavigation::dismiss))
             is SheetConfig.EmojiPicker -> {
                 val key = MessageKey(config.key)
-                val mine = store.state.messages.firstOrNull { it.key == key }?.reactions?.mine.orEmpty().toSet()
+                val mine = store.state.message(key)?.reactions?.mine.orEmpty().toSet()
                 Sheet.EmojiPicker(
                     emojiPicker(context, mine) { output ->
                         sheetNavigation.dismiss()
@@ -298,10 +300,13 @@ internal class DefaultChatComponent(
     private fun ForwardResult.toNotice(): Notice =
         if (asked > 0 && stored == asked) Notice.Forwarded(chats, toSavedOnly) else Notice.ForwardFailed(some = stored > 0, toSavedOnly)
 
+    /** In the chat's list order; a selected one can be out of the window. */
+    private fun messages(keys: Collection<MessageKey>): List<ChatMessage> = keys.mapNotNull(store.state::message).sortedBy { it.at }
+
     /** Texts only (handoff task 5), in the chat's list order. */
     private fun openForward(keys: Collection<MessageKey>) {
         if (!can { it.canForward }) return
-        val texts = store.state.messages.filter { it.key in keys && it.voice == null && !it.needsUpdate && it.text.isNotEmpty() }
+        val texts = messages(keys).filter { it.voice == null && !it.needsUpdate && it.text.isNotEmpty() }
         if (texts.isEmpty()) return
         sheetNavigation.activate(SheetConfig.Forward(texts.map { it.key.value }))
     }
@@ -312,7 +317,7 @@ internal class DefaultChatComponent(
             ReactionsComponent.Output.Dismissed -> sheetNavigation.dismiss()
             ReactionsComponent.Output.AddReaction -> sheetNavigation.activate(SheetConfig.EmojiPicker(key.value))
             is ReactionsComponent.Output.Removed -> {
-                val left = store.state.messages.firstOrNull { it.key == key }?.reactions
+                val left = store.state.message(key)?.reactions
                 if (left == null || left.peer.isEmpty() && left.mine == listOf(output.emoji)) sheetNavigation.dismiss()
                 store.accept(ChatStore.Intent.ToggleReaction(key, output.emoji))
             }
@@ -360,7 +365,7 @@ internal class DefaultChatComponent(
     /** Delete for everyone is offered only when every message is yours (and still here). */
     private fun openDelete(keys: Collection<MessageKey>) {
         if (!can { it.canDeleteMessages }) return
-        val messages = store.state.messages.filter { it.key in keys }
+        val messages = messages(keys)
         if (messages.isEmpty()) return
         val forEveryone = can { it.canDeleteForEveryone } && messages.all { it.mine }
         dialogNavigation.activate(DialogConfig.Delete(messages.map { it.key.value }, allMine = forEveryone))
@@ -415,6 +420,13 @@ internal class DefaultChatComponent(
     }
 
     override fun onBackClicked() = onOutput(Output.Back)
+
+    override fun onListPlaced(move: Int) = store.accept(ChatStore.Intent.Placed(move))
+
+    override fun onRowsShown(oldest: String, newest: String) =
+        store.accept(ChatStore.Intent.Shown(MessageKey(oldest), MessageKey(newest)))
+
+    override fun onDownClicked() = store.accept(ChatStore.Intent.GoDown)
 
     override fun onTitleClicked() {
         if (can { it.hasProfile }) onOutput(Output.OpenProfile(chat))
@@ -474,7 +486,7 @@ internal class DefaultChatComponent(
     /** [key] is the reply; its quote names the original. */
     override fun onQuoteClicked(key: MessageKey) {
         val original = store.state.messages.firstOrNull { it.key == key }?.replyTo?.key ?: return
-        store.accept(ChatStore.Intent.ShowOriginal(original))
+        store.accept(ChatStore.Intent.ShowOriginal(reply = key, original))
     }
 
     /** The store checks that the chat has reactions, for every way in. */

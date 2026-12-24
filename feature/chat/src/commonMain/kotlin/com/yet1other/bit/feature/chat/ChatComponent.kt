@@ -25,6 +25,9 @@ import com.yet1other.bit.feature.chat.sheet.text.SelectTextComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import kotlinx.coroutines.flow.Flow
 
+/** The [ChatComponent.Item.id] of the "new messages" line. */
+internal const val NEW_MESSAGES_ID: String = "new"
+
 /**
  * C3 private conversation (Chat.dc.html, Chat-states, Msgact, Msgact2, Reactions, Composer, Limits, Album).
  *
@@ -45,8 +48,8 @@ import kotlinx.coroutines.flow.Flow
  * - M7: files, albums and transfers, the attachment sheet ([Sheet.Attach]), avatar photos (ADR-016).
  * - M10: fast transfer ([Transport.FastTransfer], "Needs fast transfer").
  * - Not in the milestones (design only): Forward of photos, files and to groups ([Sheet.Forward] sends texts to private
- *   chats and Saved messages), the
- *   "2 new messages" divider, and Pass 5 reactions (any emoji, several per person: [Sheet.EmojiPicker],
+ *   chats and Saved messages), and
+ *   Pass 5 reactions (any emoji, several per person: [Sheet.EmojiPicker],
  *   [Sheet.Reactions]).
  * - Voice messages: private chats record in [recorderSlot] and send the note in parts (ADR-040 amendment); Saved
  *   messages keep it on this phone (ADR-052 amendment 1), Live has none.
@@ -80,6 +83,21 @@ interface ChatComponent {
 
     fun onBackClicked()
 
+    /** The list stands at [Model.place], the one of [move]. The component gives each place until the UI has said so. */
+    fun onListPlaced(move: Int)
+
+    /**
+     * The [Item.id] of the [oldest] and of the [newest] line on the screen, days and the "new messages" line left out: when one of
+     * them changes, and once after [onListPlaced]. Decides what is read and when more of the chat is loaded.
+     */
+    fun onRowsShown(oldest: String, newest: String)
+
+    /**
+     * The button down: back to the reply whose quote brought the user here, else to the first unread message below, else to the
+     * newest message.
+     */
+    fun onDownClicked()
+
     /** The title pill (avatar and name): the profile ([Output.OpenProfile]). */
     fun onTitleClicked()
 
@@ -108,7 +126,7 @@ interface ChatComponent {
     /** Swipe left past the threshold: reply. Only when [Model.canReply] and [Item.Message.canReply]. */
     fun onMessageSwiped(key: MessageKey)
 
-    /** Tap on the quote inside [key]'s bubble: the original is highlighted; the UI scrolls to it. */
+    /** Tap on the quote inside [key]'s bubble: the list goes to the original and highlights it, or [Notice.MessageGone]. */
     fun onQuoteClicked(key: MessageKey)
 
     /**
@@ -219,8 +237,14 @@ interface ChatComponent {
         val canSelect: Boolean = true,
         /** Swipe to reply exists (M4). */
         val canReply: Boolean,
-        /** In display order, oldest first. Empty: the empty state ("No messages yet"), once [loaded]. */
+        /** A part of the chat in display order, oldest first. Empty: the empty state ("No messages yet"), once [loaded]. */
         val items: List<Item>,
+        /** Where the list has to go now; null: it stays where it is, whatever changes in [items]. */
+        val place: ListPlace? = null,
+        /** The chat goes on after [items]: their last one is not its newest line. */
+        val hasNewer: Boolean = false,
+        /** The number on the button down: the unread messages below what is on the screen. */
+        val unreadBelow: Int = 0,
         /** The kind and the messages are the chat's, not the empty start. */
         val loaded: Boolean = true,
         /** The emoji that one tap sends from the empty state; null where the chat offers none. */
@@ -235,8 +259,11 @@ interface ChatComponent {
         val search: Search? = null,
     )
 
+    /** The list goes to the item with the id [item], or to the newest message when it is null. Each [move] is another one. */
+    data class ListPlace(val move: Int, val item: String?)
+
     /**
-     * [count] messages hold [query]; [position] is the current one counted from the newest ("1 of 3"), 0 when
+     * [finding]: the numbers are still those of the query before. [count] messages hold [query]; [position] is the current one counted from the newest ("1 of 3"), 0 when
      * nothing matches. Matches are whole text messages, case ignored.
      */
     data class Search(
@@ -245,6 +272,7 @@ interface ChatComponent {
         val position: Int,
         val canGoOlder: Boolean,
         val canGoNewer: Boolean,
+        val finding: Boolean = false,
     )
 
     data class Peer(
@@ -284,9 +312,9 @@ interface ChatComponent {
             override val id: String get() = "day:$day"
         }
 
-        /** "2 new messages" divider above the first unread message (needs a first-unread marker; not in the milestones). */
+        /** "2 new messages" divider above the message that was the first unread one when the chat opened. */
         data class NewMessages(val count: Int) : Item {
-            override val id: String get() = "new"
+            override val id: String get() = NEW_MESSAGES_ID
         }
 
         /** A centred system line with its icon (M3 reachability, M5 block). [time]: "14:20" where it has one. */
@@ -316,6 +344,8 @@ interface ChatComponent {
             val selected: Boolean = false,
             /** The original of a tapped quote, highlighted for a moment (M4). */
             val highlighted: Boolean = false,
+            /** Another number while [highlighted]: highlight it once more. */
+            val highlight: Int = 0,
             /** Send again under the message: [Note.NotSent] or [Note.Failed]. */
             val sendAgain: Boolean = false,
             /** False for a message that nobody has: there is nothing to answer. */
@@ -631,6 +661,9 @@ interface ChatComponent {
 
         /** The recorded voice message could not be sent, or in Saved messages not stored; the recording is gone. */
         data object VoiceSendFailed : Notice
+
+        /** The original of a tapped quote does not exist any more. */
+        data object MessageGone : Notice
 
         /** Nothing of this voice message has arrived yet. */
         data object VoiceNotHereYet : Notice

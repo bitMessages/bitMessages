@@ -80,7 +80,6 @@ class ChatStoreTest {
 
     /** The chat of every delete and reaction the repository was asked for. */
     private val askedIn = mutableListOf<ChatId>()
-    private val readMarks = mutableListOf<com.yet1other.bit.domain.chat.ChatId>()
     private val typingSent = mutableListOf<Boolean>()
     private var kind: ChatKind = ChatKind.Private("3F2A")
     private val mutedAsked = mutableListOf<Pair<Set<ChatId>, Boolean>>()
@@ -127,11 +126,7 @@ class ChatStoreTest {
             return reactionResult
         }
 
-        override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) {
-            readAsked++
-            room()
-            readMarks += chat
-        }
+        override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) = error("the history marks")
         override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) {
             typingInFlight++
             typingMostInFlight = maxOf(typingMostInFlight, typingInFlight)
@@ -640,6 +635,7 @@ class ChatStoreTest {
         messages.value = listOf(message("a", "north gate"), message("b", "east gate"), message("c", "tent"))
         store.accept(ChatStore.Intent.OpenSearch)
         store.accept(ChatStore.Intent.ChangeQuery("GATE"))
+        main.scheduler.advanceTimeBy(300)
         store.accept(ChatStore.Intent.SearchOlder)
         assertEquals(MessageKey("a"), store.state.search?.current)
 
@@ -665,25 +661,13 @@ class ChatStoreTest {
         assertNull(store.state.search)
     }
 
-    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts, sender, voices, ChatClearer(history, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox).create(chat)
-
-    @Test
-    fun thePeersMessagesAreMarkedReadOnlyWhileTheChatIsOnScreen() {
-        val peers = ChatMessage(MessageKey("a"), "hi", mine = false, status = null, at = NOW)
-        messages.value = listOf(message("m", "mine"))
-        store.accept(ChatStore.Intent.Visible(true))
-        assertEquals(emptyList(), readMarks, "only own messages: nothing to read")
-
-        messages.value = listOf(message("m", "mine"), peers)
-        assertEquals(listOf(ChatId(1)), readMarks)
-
-        store.accept(ChatStore.Intent.Visible(false))
-        messages.value = listOf(message("m", "mine"), peers, peers.copy(key = MessageKey("b")))
-        assertEquals(listOf(ChatId(1)), readMarks, "not on screen: no receipt")
-
-        store.accept(ChatStore.Intent.Visible(true))
-        assertEquals(listOf(ChatId(1), ChatId(1)), readMarks, "back on screen: what came meanwhile is read")
+    /** What the screen does once the list has its first messages. */
+    private fun placeAndShow(key: String) {
+        store.state.place?.let { store.accept(ChatStore.Intent.Placed(it.move)) }
+        store.accept(ChatStore.Intent.Shown(MessageKey(key), MessageKey(key)))
     }
+
+    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, history, drafts, sender, voices, ChatClearer(history, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox).create(chat)
 
     @Test
     fun typingFollowsTheComposerAndStopsWhenTheChatLeaves() {
@@ -1376,6 +1360,11 @@ class ChatStoreTest {
         store = storeFor(ChatId(2))
         val labels = labelsOf(store)
         messages.value = listOf(ChatMessage(MessageKey("p"), "hi", mine = false, status = null, at = NOW))
+        history.onMark = {
+            readAsked++
+            room()
+        }
+        placeAndShow("p")
         store.accept(ChatStore.Intent.Visible(true))
         store.accept(ChatStore.Intent.ChangeText("h"))
         assertEquals(emptyList(), labels)
@@ -1386,7 +1375,7 @@ class ChatStoreTest {
         store.accept(ChatStore.Intent.ChangeText("he"))
         assertEquals(listOf(true), typingSent, "typing is told again after a failure")
         store.accept(ChatStore.Intent.Visible(true))
-        assertEquals(1, readMarks.size)
+        assertEquals(listOf(MessageKey("p")), history.marks)
     }
 
     @Test

@@ -6,10 +6,14 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.common.Log
+import com.yet1other.bit.domain.chat.ChatEntry
+import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
+import com.yet1other.bit.domain.chat.GoTo
+import com.yet1other.bit.domain.chat.HistoryPlace
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
@@ -17,13 +21,18 @@ import com.yet1other.bit.domain.outbox.OutboxRepository
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.storage.storing
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @Inject
 internal class ChatStoreFactory(
     private val storeFactory: StoreFactory,
     private val chats: ChatRepository,
+    private val histories: ChatHistoryRepository,
     private val drafts: ChatDrafts,
     private val sender: ChatSender,
     private val voices: ChatVoices,
@@ -43,7 +52,27 @@ internal class ChatStoreFactory(
     private inner class ExecutorImpl(private val chat: ChatId) :
         CoroutineExecutor<ChatStore.Intent, ChatStore.Action, ChatStore.State, ChatStore.Msg, ChatStore.Label>() {
 
+        private val history = histories.history(chat, HistoryPlace.FirstUnread)
+
         private var visible = false
+
+        /** What the list shows; null while it is on its way to another place. */
+        private var shown: ChatStore.Intent.Shown? = null
+
+        /** The newest message of the peer that was on the screen while the chat was [visible]. */
+        private var seen: ChatEntry? = null
+
+        /** The last mark that was stored; null when it has to go again. */
+        private var marked: MessageKey? = null
+
+        /** Read marks, one call at a time and only the newest waiting: while the list scrolls there are many. */
+        private val readMarks = Channel<MessageKey>(Channel.CONFLATED)
+
+        /** The button down went to the first unread message: from there the next tap goes to the end. */
+        private var wentToUnread = false
+
+        private var keptJob: Job? = null
+        private var searchJob: Job? = null
 
         /** A wave went and the list does not show it yet: a second tap must not send another. */
         private var greeted = false
@@ -64,7 +93,7 @@ internal class ChatStoreFactory(
             voices = voices,
             scope = scope,
             content = { key -> chats.voiceContent(chat, key) },
-            voiceOf = { key -> state().messages.firstOrNull { it.key == key }?.voice },
+            voiceOf = { key -> state().message(key)?.voice },
             onChange = { dispatch(ChatStore.Msg.PlaybackChanged(it)) },
             onPlayed = { key ->
                 voices.markPlayed(key)
@@ -80,11 +109,26 @@ internal class ChatStoreFactory(
                     scope.launch { chats.chat(chat).collect { dispatch(ChatStore.Msg.HeaderLoaded(it)) } }
                     scope.launch { for (typing in typingChanges) silently("typing") { chats.setTyping(chat, typing) } }
                     scope.launch {
-                        chats.entries(chat).collect {
-                            dispatch(ChatStore.Msg.EntriesLoaded(it))
-                            if (it.isNotEmpty()) greeted = false
+                        for (upTo in readMarks) silently("read mark") {
+                            histories.markRead(chat, upTo)
+                            marked = upTo
+                        }
+                    }
+                    scope.launch {
+                        history.window.collect {
+                            dispatch(ChatStore.Msg.WindowLoaded(it))
+                            if (it.entries.isNotEmpty()) greeted = false
+                            findKept()
                             followVoices()
-                            markRead()
+                            followShown()
+                        }
+                    }
+                    scope.launch {
+                        chats.chats().map { rows -> rows.firstOrNull { it.id == chat }?.unread ?: 0 }.distinctUntilChanged().collect {
+                            // One more: it may have come in above what was read already.
+                            if (it > state().unread) marked = null
+                            dispatch(ChatStore.Msg.UnreadChanged(it))
+                            markSeen()
                         }
                     }
                 }
@@ -101,17 +145,26 @@ internal class ChatStoreFactory(
                 ChatStore.Intent.ClearSelection -> dispatch(ChatStore.Msg.SelectionCleared)
                 ChatStore.Intent.OpenSearch -> {
                     dispatch(ChatStore.Msg.SelectionCleared)
+                    dispatch(ChatStore.Msg.OriginalShown(null))
                     if (state().search == null) dispatch(ChatStore.Msg.SearchChanged(ChatStore.Search()))
                 }
                 is ChatStore.Intent.ChangeQuery -> changeQuery(intent.query)
                 ChatStore.Intent.SearchOlder -> stepSearch(-1)
                 ChatStore.Intent.SearchNewer -> stepSearch(+1)
-                ChatStore.Intent.CloseSearch -> dispatch(ChatStore.Msg.SearchChanged(null))
+                ChatStore.Intent.CloseSearch -> {
+                    searchJob?.cancel()
+                    dispatch(ChatStore.Msg.SearchChanged(null))
+                }
                 is ChatStore.Intent.StartReply ->
                     if (state().messages.any { it.key == intent.key && !it.notSent }) dispatch(ChatStore.Msg.ReplyChanged(intent.key))
                 ChatStore.Intent.CancelReply -> dispatch(ChatStore.Msg.ReplyChanged(null))
-                is ChatStore.Intent.ShowOriginal ->
-                    if (state().messages.any { it.key == intent.key }) dispatch(ChatStore.Msg.OriginalShown(intent.key))
+                is ChatStore.Intent.ShowOriginal -> showOriginal(intent.reply, intent.original)
+                is ChatStore.Intent.Placed -> dispatch(ChatStore.Msg.Placed(intent.move))
+                is ChatStore.Intent.Shown -> if (state().place == null) {
+                    shown = intent
+                    followShown()
+                }
+                ChatStore.Intent.GoDown -> goDown()
                 is ChatStore.Intent.ToggleReaction -> toggleReaction(intent.key, intent.emoji)
                 is ChatStore.Intent.Delete -> delete(intent.keys, intent.forEveryone)
                 is ChatStore.Intent.SendAgain -> sendAgain(intent.key)
@@ -129,7 +182,7 @@ internal class ChatStoreFactory(
                 }
                 is ChatStore.Intent.Visible -> {
                     visible = intent.visible
-                    if (visible) markRead() else typingChanges.trySend(false)
+                    if (visible) markSeen() else typingChanges.trySend(false)
                 }
                 is ChatStore.Intent.SendVoice -> sendVoice(intent.draft)
                 is ChatStore.Intent.ToggleVoice ->
@@ -145,7 +198,7 @@ internal class ChatStoreFactory(
 
         /** A note that left the list stops; notes played in an earlier visit of the chat show as played. */
         private fun followVoices() {
-            val messages = state().messages
+            val messages = state().messages + state().kept
             voicePlayer.follow(messages.mapTo(HashSet()) { it.key })
             val played = messages.filter { it.voice != null && it.key !in state().played && voices.played(it.key) }
             if (played.isNotEmpty()) dispatch(ChatStore.Msg.Played(played.mapTo(HashSet()) { it.key }))
@@ -164,13 +217,104 @@ internal class ChatStoreFactory(
             scope.launch {
                 val result = sending.await()
                 if (result == SendResult.Committed && state().replyTo == replyTo) dispatch(ChatStore.Msg.ReplyChanged(null))
-                if (result != SendResult.Committed) publish(ChatStore.Label.VoiceSendRefused)
+                if (result == SendResult.Committed) goToEnd() else publish(ChatStore.Label.VoiceSendRefused)
             }
         }
 
-        /** A read receipt for what is on screen. The repository sends nothing when the newest peer message is known. */
-        private fun markRead() {
-            if (visible && state().messages.any { !it.mine }) scope.launch { silently("read mark") { chats.markRead(chat) } }
+        /** What was picked and is out of the window may be deleted meanwhile, or changed. */
+        private fun findKept() {
+            keptJob?.cancel()
+            val missing = state().missing
+            if (missing.isEmpty()) return
+            keptJob = scope.launch {
+                silently("messages out of the window") {
+                    dispatch(ChatStore.Msg.KeptLoaded(missing, histories.messages(chat, missing)))
+                    followVoices()
+                }
+            }
+        }
+
+        /** The list or the window changed: read marks, more entries near an edge, and the ways back that are not needed any more. */
+        private fun followShown() {
+            val shown = shown ?: return
+            val state = state()
+            if (state.place != null) return
+            markSeen()
+            val newest = state.entries.indexOfFirst { it.key == shown.newest }
+            val oldest = state.entries.indexOfFirst { it.key == shown.oldest }
+            if (state.hasOlder && oldest in 0 until NEAR_EDGE) history.loadOlder()
+            if (state.hasNewer && newest > state.entries.lastIndex - NEAR_EDGE) history.loadNewer()
+            if (newest < 0) return
+            val atEnd = !state.hasNewer && newest == state.entries.lastIndex
+            if (atEnd) wentToUnread = false
+            if (state.returns.isEmpty()) return
+            val above = state.entries.subList(0, newest + 1).mapTo(HashSet()) { it.key }
+            val left = if (atEnd) emptyList() else state.returns.filter { it !in above }
+            if (left != state.returns) dispatch(ChatStore.Msg.ReturnsChanged(left))
+        }
+
+        /**
+         * Everything of the peer up to the newest one on the screen is read: a late message can have come in above it. Only while the
+         * chat is in front, and never back.
+         */
+        private fun markSeen() {
+            if (!visible || state().place != null) return
+            val newest = newestOfPeerShown()
+            val before = seen
+            if (newest != null && (before == null || newest.at >= before.at)) seen = newest
+            val upTo = seen?.key ?: return
+            if (upTo != marked) readMarks.trySend(upTo)
+        }
+
+        private fun newestOfPeerShown(): ChatEntry? {
+            val newest = shown?.newest ?: return null
+            val entries = state().entries
+            return entries.subList(0, entries.indexOfFirst { it.key == newest } + 1).lastOrNull { it is ChatMessage && !it.mine }
+        }
+
+        private fun showOriginal(reply: MessageKey, original: MessageKey) {
+            scope.launch {
+                when (goTo(HistoryPlace.Message(original))) {
+                    GoTo.Shown -> {
+                        wentToUnread = false
+                        dispatch(ChatStore.Msg.ReturnsChanged(state().returns - reply + reply))
+                        dispatch(ChatStore.Msg.OriginalShown(original))
+                    }
+                    GoTo.Gone -> publish(ChatStore.Label.MessageGone)
+                    GoTo.Overtaken, null -> Unit
+                }
+            }
+        }
+
+        private fun goDown() {
+            scope.launch {
+                while (true) {
+                    val back = state().returns.lastOrNull() ?: break
+                    dispatch(ChatStore.Msg.ReturnsChanged(state().returns - back))
+                    if (goTo(HistoryPlace.Message(back)) != GoTo.Gone) return@launch
+                }
+                val seenAt = seen?.at
+                // The user went up again to read: the first unread message is worth a stop once more.
+                val above = newestOfPeerShown()?.let { seenAt != null && it.at < seenAt } == true
+                val toUnread = state().unread > 0 && (!wentToUnread || above)
+                wentToUnread = toUnread
+                shown = null
+                goTo(if (toUnread) HistoryPlace.FirstUnread else HistoryPlace.Newest)
+            }
+        }
+
+        /** Your new message stands there. */
+        private suspend fun goToEnd() {
+            wentToUnread = false
+            if (state().returns.isNotEmpty()) dispatch(ChatStore.Msg.ReturnsChanged(emptyList()))
+            goTo(HistoryPlace.Newest)
+        }
+
+        /** Null when the phone could not read. */
+        private suspend fun goTo(place: HistoryPlace): GoTo? {
+            var answer: GoTo? = null
+            silently("a move in the chat") { answer = history.goTo(place) }
+            return answer
         }
 
         /** Not in this store's scope: closing the chat right after the confirm must not stop it. */
@@ -212,7 +356,7 @@ internal class ChatStoreFactory(
         private fun toggleReaction(key: MessageKey, emoji: String) {
             val most = state().can?.reactionsPerPerson ?: return
             if (most == 0) return
-            val mine = state().messages.firstOrNull { it.key == key }?.reactions?.mine ?: return
+            val mine = state().message(key)?.reactions?.mine ?: return
             val next = when {
                 emoji in mine -> mine - emoji
                 mine.size < most -> mine + emoji
@@ -240,21 +384,43 @@ internal class ChatStoreFactory(
             if (state().can?.showsTyping == true) typingChanges.trySend(text.isNotBlank())
         }
 
-        /** Telegram: the newest match is shown first. */
+        /** Every text of the chat is read for a query, so it waits for a pause in the typing. */
         private fun changeQuery(query: String) {
-            if (state().search == null) return
-            val newest = searchMatches(state().messages, query).lastOrNull()
-            dispatch(ChatStore.Msg.SearchChanged(ChatStore.Search(query, newest)))
+            val search = state().search ?: return
+            searchJob?.cancel()
+            if (query.isBlank()) {
+                dispatch(ChatStore.Msg.SearchChanged(ChatStore.Search(query)))
+                return
+            }
+            dispatch(ChatStore.Msg.SearchChanged(search.copy(query = query, finding = true)))
+            searchJob = scope.launch {
+                delay(SEARCH_PAUSE_MS)
+                silently("search") { histories.search(chat, query).collect(::found) }
+            }
+        }
+
+        /** Telegram: the newest match is shown first. The current one stays while it matches, whatever comes. */
+        private suspend fun found(matches: List<MessageKey>) {
+            val search = state().search ?: return
+            val current = search.current?.takeIf { !search.finding && it in matches } ?: matches.lastOrNull()
+            dispatch(ChatStore.Msg.SearchChanged(search.copy(matches = matches, current = current, finding = false)))
+            if (current != null && (search.finding || current != search.current)) goToMatch(current)
+        }
+
+        private suspend fun goToMatch(key: MessageKey) {
+            wentToUnread = false
+            if (state().returns.isNotEmpty()) dispatch(ChatStore.Msg.ReturnsChanged(emptyList()))
+            goTo(HistoryPlace.Message(key))
         }
 
         /** [step] -1 goes to the older match, +1 to the newer one; nothing past either end. */
         private fun stepSearch(step: Int) {
             val search = state().search ?: return
-            val matches = searchMatches(state().messages, search.query)
-            val index = matches.indexOf(search.current)
+            val index = search.matches.indexOf(search.current)
             if (index < 0) return
-            val next = matches.getOrNull(index + step) ?: return
+            val next = search.matches.getOrNull(index + step) ?: return
             dispatch(ChatStore.Msg.SearchChanged(search.copy(current = next)))
+            scope.launch { goToMatch(next) }
         }
 
         private fun send() {
@@ -284,7 +450,7 @@ internal class ChatStoreFactory(
                 if (!result.isStored) greeted = false
                 dispatch(ChatStore.Msg.Committing(false))
                 when (result) {
-                    SendResult.Committed, SendResult.OutOfArea -> Unit
+                    SendResult.Committed, SendResult.OutOfArea -> goToEnd()
                     SendResult.Invalid, SendResult.NoSuchChat, SendResult.NotAllowed, null ->
                         publish(if (sending.greeting) ChatStore.Label.GreetingRefused else ChatStore.Label.SendRefused)
                 }
@@ -328,7 +494,8 @@ internal class ChatStoreFactory(
                 try {
                     storing(onNotStored = { publish(ChatStore.Label.NotQueuedAgain) }) {
                         when (chats.sendAgain(chat, key)) {
-                            SendResult.Committed -> Unit
+                            // It moved to the end of the chat.
+                            SendResult.Committed -> goToEnd()
                             SendResult.OutOfArea -> publish(ChatStore.Label.StillNobodyNear)
                             // It is not waiting any more: sent by a tap before the list followed, or gone with the history.
                             SendResult.NotAllowed, SendResult.Invalid, SendResult.NoSuchChat -> Unit
@@ -345,20 +512,11 @@ internal class ChatStoreFactory(
         override fun ChatStore.State.reduce(msg: ChatStore.Msg): ChatStore.State =
             when (msg) {
                 is ChatStore.Msg.HeaderLoaded -> copy(header = msg.header)
-                is ChatStore.Msg.EntriesLoaded -> {
-                    // A selected message that is gone leaves the selection.
-                    val messages = msg.entries.filterIsInstance<ChatMessage>()
-                    val keys = messages.mapTo(HashSet()) { it.key }
-                    copy(
-                        entries = msg.entries,
-                        loaded = true,
-                        selection = selection.filterTo(LinkedHashSet()) { it in keys },
-                        search = search?.followed(messages),
-                        // A reply to a message that is gone (deleted) is no reply.
-                        replyTo = replyTo?.takeIf { it in keys },
-                        original = original?.takeIf { it in keys },
-                    )
-                }
+                is ChatStore.Msg.WindowLoaded -> with(msg.window)
+                is ChatStore.Msg.KeptLoaded -> withKept(msg.asked, msg.found)
+                is ChatStore.Msg.UnreadChanged -> copy(unread = msg.count)
+                is ChatStore.Msg.Placed -> if (place?.move == msg.move) copy(place = null) else this
+                is ChatStore.Msg.ReturnsChanged -> copy(returns = msg.keys)
                 is ChatStore.Msg.TextChanged -> copy(text = msg.text)
                 is ChatStore.Msg.Committing -> copy(committing = msg.on)
                 is ChatStore.Msg.SelectionToggled ->
@@ -366,19 +524,17 @@ internal class ChatStoreFactory(
                 ChatStore.Msg.SelectionCleared -> copy(selection = emptySet())
                 is ChatStore.Msg.SearchChanged -> copy(search = msg.search)
                 is ChatStore.Msg.ReplyChanged -> copy(replyTo = msg.key)
-                is ChatStore.Msg.OriginalShown -> copy(original = msg.key)
+                is ChatStore.Msg.OriginalShown -> copy(original = msg.key, originalShown = originalShown + 1)
                 is ChatStore.Msg.PlaybackChanged -> copy(playback = msg.playback)
                 is ChatStore.Msg.Played -> copy(played = played + msg.keys)
             }
-
-        /** The current match stays while it still matches; otherwise the newest match takes its place. */
-        private fun ChatStore.Search.followed(messages: List<ChatMessage>): ChatStore.Search {
-            val matches = searchMatches(messages, query)
-            return if (current != null && current in matches) this else copy(current = matches.lastOrNull())
-        }
     }
 
     private companion object {
         const val TAG = "Chat"
+
+        /** So close to an edge of the window, more of the chat is read. */
+        const val NEAR_EDGE = 20
+        const val SEARCH_PAUSE_MS = 250L
     }
 }
