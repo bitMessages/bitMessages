@@ -619,6 +619,24 @@
             ]
         },
         {
+            "uniqueId": "androidx.core:core-splashscreen",
+            "artifactVersion": "1.2.0",
+            "name": "SplashScreen",
+            "description": "The splash screen of the Android app, a dependency of :androidApp only",
+            "website": "https://developer.android.com/jetpack/androidx/releases/core#core-splashscreen-1.2.0",
+            "developers": [
+                {
+                    "name": "The Android Open Source Project"
+                }
+            ],
+            "organization": {
+                "name": "The Android Open Source Project"
+            },
+            "licenses": [
+                "Apache-2.0"
+            ]
+        },
+        {
             "uniqueId": "androidx.core:core-viewtree",
             "artifactVersion": "1.0.0",
             "name": "androidx.core:core-viewtree",
