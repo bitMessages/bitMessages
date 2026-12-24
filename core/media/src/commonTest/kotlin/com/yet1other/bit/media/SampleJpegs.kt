@@ -35,6 +35,9 @@ internal object SampleJpegs {
             "qrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/9oACAEBAAA/AOUhsfar0Nh7Vdh072q1BY+1aMFh04q8loE425PpX//Z",
     )
 
+    /** A WebP of one red, 40 x 20: ImageIO reads this kind and cannot write it. */
+    val WEBP: ByteArray = Base64.decode("UklGRkwAAABXRUJQVlA4IEAAAAAwAwCdASooABQAPm02l0ikIyIhJWgAgA2JZwB2AABX74bgAP7vKUf/rUyMfWQ///YO//Qd/+g7/ZTfDcBAAAAA")
+
     fun segment(marker: Int, body: ByteArray): ByteArray =
         byteArrayOf(-1, marker.toByte(), ((body.size + 2) shr 8).toByte(), (body.size + 2).toByte()) + body
 
