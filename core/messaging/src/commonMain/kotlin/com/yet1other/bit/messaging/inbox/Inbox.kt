@@ -14,6 +14,7 @@ import com.yet1other.bit.database.message.NewMedia
 import com.yet1other.bit.database.message.PartResult
 import com.yet1other.bit.database.message.PeerPart
 import com.yet1other.bit.database.message.PeerDelete
+import com.yet1other.bit.database.message.PeerEdit
 import com.yet1other.bit.database.message.PeerReactions
 import com.yet1other.bit.database.message.PeerReactionsResult
 import com.yet1other.bit.messaging.MessageId
@@ -71,6 +72,9 @@ data class InboxCounters(
     val earlyReactionsDropped: Long = 0,
     /** Entries of peers' reaction sets this build does not know as emoji: left out, the rest applied and acked. */
     val unknownReactionsSkipped: Long = 0,
+    /** Peers' edits that changed a text, and those that did not: an older version, or no text of that peer here (any more). */
+    val editsApplied: Long = 0,
+    val editsIgnored: Long = 0,
     /** Parts of peers' voice notes stored, copies and unfit ones left out, and parts that came before their message (not acked). */
     val partsStored: Long = 0,
     val partsIgnored: Long = 0,
@@ -593,8 +597,7 @@ class Inbox(
                     inner.readUpTo?.let { read(payload.from, it) }
                 }
                 is InnerPayload.MediaPart -> storing { part(payload, inner) }
-                // This build does not announce it yet, so nobody sends one.
-                is InnerPayload.Edit -> Unit
+                is InnerPayload.Edit -> storing { edit(payload, inner) }
             }
         }
     }
@@ -748,6 +751,18 @@ class Inbox(
         )
         if (result.cancelled.isNotEmpty()) toDelivery(DeliveryEvent.Cancelled(result.cancelled.map(MessageId::of)))
         owed.send(payload.from to delete.eventId)
+    }
+
+    /**
+     * A peer's new text for a message it wrote (ADR-048 §4). Acked also when it changes nothing. One for a message not here is not
+     * held: the peer sends it once the message is Delivered, so the message was deleted.
+     */
+    private suspend fun edit(payload: InboundPayload, edit: InnerPayload.Edit) {
+        val applied = messages.applyPeerEdit(
+            PeerEdit(edit.eventId.toBytes(), edit.target.toBytes(), payload.from.toBytes(), edit.version, edit.text, wall.nowEpochMs()),
+        )
+        mutableCounters.update { if (applied) it.copy(editsApplied = it.editsApplied + 1) else it.copy(editsIgnored = it.editsIgnored + 1) }
+        owed.send(payload.from to edit.eventId)
     }
 
     /** [peer] read up to [mark]: it has that message, so the mark acks it too, and the read status is stored. */

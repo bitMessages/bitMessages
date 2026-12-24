@@ -76,9 +76,9 @@ maxSortKeyBefore:
 SELECT MAX(sort_key) AS max_key FROM private_message WHERE chat_id = ? AND sender = ? AND sender_seq < ?;
 
 -- Message info (C3): the stored times and hop count of one message of a private chat. hops is written for incoming
--- messages only (the relays the packet came through); own rows keep NULL.
+-- messages only (the relays the packet came through); own rows keep NULL. edit_waiting: the peer has not acked an own edit.
 messageDetails:
-SELECT m.sent_at, m.received_at, m.delivered_at, m.read_at, m.hops
+SELECT m.sent_at, m.received_at, m.delivered_at, m.read_at, m.hops, m.edited_at, m.edit_event IS NOT NULL AS edit_waiting
 FROM private_message m
 WHERE m.message_id = ? AND m.chat_id = ?;
 
@@ -123,6 +123,15 @@ UPDATE private_message SET body = :body, edit_version = :version WHERE message_i
 replaceOwnText:
 UPDATE private_message SET body = :body, edit_version = :version, edited_at = :at, edit_event = :event
 WHERE message_id = :message_id AND sender IS NULL;
+
+-- A text of this peer in its own chat, to be replaced by the peer's edit. The place, the time and unread stay.
+textOfPeer:
+SELECT m.edit_version FROM private_message m JOIN chat c ON c.chat_id = m.chat_id
+WHERE m.message_id = :message_id AND m.sender = :peer AND c.peer_id = :peer
+  AND NOT EXISTS (SELECT 1 FROM media_message mm WHERE mm.message_id = m.message_id);
+
+replacePeerText:
+UPDATE private_message SET body = :body, edit_version = :version, edited_at = :at WHERE message_id = :message_id AND sender = :peer;
 
 editEventOf:
 SELECT edit_event FROM private_message WHERE message_id = ?;

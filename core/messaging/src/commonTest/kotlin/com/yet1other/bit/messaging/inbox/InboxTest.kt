@@ -1161,6 +1161,36 @@ class InboxTest {
         assertEquals(0, f.owed())
     }
 
+    /** Nothing that is not stored is acked, and the copy that comes later is. */
+    @Test
+    fun anEditIsAckedOnceItIsStoredAndNeverWhenItIsBroken() = runTest {
+        val f = received()
+        val event = MessageId(8, 1)
+        suspend fun edit(inner: ByteArray) {
+            f.session.inbound.emit(InboundPayload(peer, 0, LinkId(1), inner))
+            advanceTimeBy(300)
+            runCurrent()
+        }
+        val chat = f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)
+        suspend fun text() = f.daos.messagesOf(chat).single().body
+        val good = InnerPayload.encode(InnerPayload.Edit(event, message, version = 7, text = "new"))
+
+        edit(good.copyOf(good.size - 1))
+        assertEquals(1, f.inbox.counters.value.malformedPayloads)
+        f.driver.full()
+        edit(good)
+        assertEquals("hi", text())
+        assertEquals(1, f.session.sentAcks.size, "only the message")
+        assertEquals(1, f.inbox.counters.value.payloadsNotStored)
+
+        f.driver.works()
+        edit(good)
+        assertEquals("new", text())
+        edit(good)
+        assertEquals(listOf(listOf(event), listOf(event)), f.session.sentAcks.drop(1), "a copy too")
+        assertEquals(1L to 1L, f.inbox.counters.value.let { it.editsApplied to it.editsIgnored })
+    }
+
     /** A peer's reaction set on [message] with any strings, as a newer build may send, and [trailing] bytes too many. */
     private fun set(event: Long, version: Byte, vararg emoji: String, trailing: Int = 0): ByteArray {
         val list = emoji.map { it.encodeToByteArray() }.fold(byteArrayOf(emoji.size.toByte())) { all, e -> all + e.size.toByte() + e }

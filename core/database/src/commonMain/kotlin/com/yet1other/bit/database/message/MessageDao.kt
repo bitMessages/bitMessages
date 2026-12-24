@@ -200,6 +200,16 @@ class OwnEdit(
     val expiresAtMs: Long,
 )
 
+/** A peer's EDIT, as received. */
+class PeerEdit(
+    val eventId: ByteArray,
+    val target: ByteArray,
+    val sender: ByteArray,
+    val version: Long,
+    val text: String,
+    val receivedAtMs: Long,
+)
+
 /** An Outbox entry of an event for delivery to send. */
 class EventEntry(val eventId: ByteArray, val recipient: ByteArray)
 
@@ -386,6 +396,12 @@ interface MessageDao {
         nextVersion: (lastVersion: Long?) -> Long,
         encode: (version: Long) -> ByteArray,
     ): OwnEditResult
+
+    /**
+     * A peer's EDIT, atomically with the ack it is owed: always, so that the peer stops sending it. The text changes only when the
+     * target is a text that peer wrote in its private chat and the version is above the stored one; true then.
+     */
+    suspend fun applyPeerEdit(edit: PeerEdit): Boolean
 
     suspend fun pendingAcks(peer: ByteArray): List<ByteArray>
 
@@ -795,6 +811,16 @@ internal class DefaultMessageDao(
             outbox.insertEdit(edit.eventId, recipient, if (delivered) "PENDING" else WAITING, edit.expiresAtMs, encode(version))
             messages.replaceOwnText(edit.text, version, edit.nowMs, edit.eventId, edit.target)
             OwnEditResult.Committed(row.edit_event, EventEntry(edit.eventId, recipient).takeIf { delivered })
+        }
+    }
+
+    override suspend fun applyPeerEdit(edit: PeerEdit): Boolean = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            outbox.insertPendingAck(edit.eventId, edit.sender, edit.receivedAtMs)
+            val stored = messages.textOfPeer(edit.target, edit.sender).awaitAsOneOrNull() ?: return@transactionWithResult false
+            stored.edit_version?.let { if (it >= edit.version) return@transactionWithResult false }
+            messages.replacePeerText(edit.text, edit.version, edit.receivedAtMs, edit.target, edit.sender)
+            true
         }
     }
 
