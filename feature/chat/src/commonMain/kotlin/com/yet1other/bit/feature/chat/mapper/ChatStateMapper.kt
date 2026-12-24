@@ -106,7 +106,7 @@ internal fun firstLineOf(kind: ChatKind?): Item.System? = when (kind) {
 
 private fun ChatStore.State.replyQuote(): Quote? =
     replyTo?.let { key -> messages.firstOrNull { it.key == key } }?.let {
-        Quote(it.key, mine = it.mine && it.forwardedFrom == null, it.quotedBody(), from = it.forwardedFrom, author = it.author?.name ?: header?.peer?.name.takeUnless { _ -> it.mine })
+        Quote(it.key, mine = it.mine && it.forwardedFrom == null, it.quotedBody(), from = it.forwardedFrom, author = it.author?.name ?: header?.peer?.name.takeUnless { _ -> it.mine }, avatar = it.author?.avatar)
     }
 
 /** What a quote of this message shows: its text, or that it is a voice note or content this build cannot open. */
@@ -198,7 +198,7 @@ private fun itemsOf(
             // A message this phone never got, or that is gone: said in the Live area (ADR-046 §6), no quote elsewhere.
             quoted.text?.let { text ->
                 val body = withoutText[quoted.key]?.quotedBody() ?: Body.Text(text)
-                Quote(quoted.key, quoted.mine == true, body, quoted.from, quoted.author?.name ?: peer.takeUnless { quoted.mine == true })
+                Quote(quoted.key, quoted.mine == true, body, quoted.from, quoted.author?.name ?: peer.takeUnless { quoted.mine == true }, avatar = quoted.author?.avatar)
             }
                 ?: Quote(quoted.key, mine = false, Body.Text(""), isHere = false).takeIf { showsMissingQuotes }
         }
@@ -231,7 +231,7 @@ private fun itemsOf(
 }
 
 private fun DomainPeer.toAuthor(): Author =
-    Author(id, name, name.initial, id.colorIndex, verified)
+    Author(id, name, name.initial, avatar, verified)
 
 private fun ChatMessage.isQueued(): Boolean = mine && status == DeliveryStatus.Queued
 

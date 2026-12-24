@@ -310,7 +310,7 @@ class ChatStateMapperTest {
     @Test
     fun theLiveAreaNamesTheAuthorsAndOpensWithWhoCanRead() {
         val alex = peer(0x371C_0000_0000_0001, "Alex")
-        val otherAlex = peer(0x50E0_0000_0000_0002, "Alex")
+        val otherAlex = peer(0x50E0_0000_0000_0002, "Alex").copy(avatar = Avatar.Emoji(index = 5, color = 1))
         val nameless = peer(0x19D3_0000_0000_0004, null)
         val items = state(
             ChatHeader(ChatId(1), ChatKind.Live, nearby = false, inArea = 12),
@@ -341,6 +341,8 @@ class ChatStateMapperTest {
         )
         assertEquals(listOf("A", "A", "A", "1", "A"), messages.map { it.author?.initial })
         assertEquals(PeerName("Alex", "371C"), messages[2].quote?.author)
+        assertEquals(listOf(alex, alex, otherAlex, nameless, alex).map { it.avatar }, messages.map { it.author?.avatar })
+        assertEquals(alex.avatar, messages[2].quote?.avatar)
         assertTrue(messages.all { it.status == null }, "no ticks")
     }
 

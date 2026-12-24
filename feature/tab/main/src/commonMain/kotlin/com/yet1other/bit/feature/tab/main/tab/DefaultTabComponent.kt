@@ -5,15 +5,17 @@ import com.arkivanov.decompose.router.panels.ChildPanelsMode
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.router.stack.StackNavigation
 import com.arkivanov.decompose.router.stack.childStack
-import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.operator.map
+import com.arkivanov.mvikotlin.core.instancekeeper.getStore
+import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.main.tab.TabComponent.MainChild
+import com.yet1other.bit.feature.tab.main.tab.store.TabStoreFactory
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.Serializable
@@ -21,10 +23,12 @@ import kotlinx.serialization.Serializable
 internal class DefaultTabComponent(
     componentContext: ComponentContext,
     startChat: ChatId?,
+    storeFactory: TabStoreFactory,
     private val factories: TabFactories,
     private val onOutput: (TabComponent.Output) -> Unit,
 ) : TabComponent, ComponentContext by componentContext {
 
+    private val store = instanceKeeper.getStore { storeFactory.create() }
     private val navigation = StackNavigation<Config>()
 
     /** The last mode the UI set; a tab created later starts with it. */
@@ -41,8 +45,7 @@ internal class DefaultTabComponent(
     override val barSearch: Value<TabComponent.BarSearch> =
         childStack.map { TabComponent.BarSearch(it.active.instance.search) }
 
-    /** No Outbox in the domain until M4, so no badge. */
-    override val model: Value<TabComponent.Model> = MutableValue(TabComponent.Model(outboxFailed = 0))
+    override val model: Value<TabComponent.Model> = store.asValue().map { TabComponent.Model(outboxFailed = it.outboxFailed) }
 
     private fun child(config: Config, context: ComponentContext): MainChild =
         when (config) {
@@ -142,11 +145,12 @@ internal class TabFactories(
 
 @Inject
 internal class DefaultTabComponentFactory(
+    private val storeFactory: TabStoreFactory,
     private val factories: TabFactories,
 ) : TabComponent.Factory {
     override fun invoke(
         componentContext: ComponentContext,
         startChat: ChatId?,
         onOutput: (TabComponent.Output) -> Unit,
-    ): TabComponent = DefaultTabComponent(componentContext, startChat, factories, onOutput)
+    ): TabComponent = DefaultTabComponent(componentContext, startChat, storeFactory, factories, onOutput)
 }

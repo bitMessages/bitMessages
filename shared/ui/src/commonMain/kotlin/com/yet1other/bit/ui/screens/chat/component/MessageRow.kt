@@ -74,9 +74,10 @@ import com.yet1other.bit.feature.chat.ChatComponent.Quote
 import com.yet1other.bit.feature.chat.ChatComponent.Reactions
 import com.yet1other.bit.feature.chat.ChatComponent.Author
 import com.yet1other.bit.resources.*
+import com.yet1other.bit.ui.common.AvatarSize
+import com.yet1other.bit.ui.common.PeerAvatar
 import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.peerNameSpoken
-import com.yet1other.bit.ui.screens.groupchat.component.SmallIdentityAvatar
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -96,6 +97,9 @@ import kotlin.math.roundToInt
 private val SwipeThreshold = 56.dp
 private val SwipeMax = 72.dp
 
+/** Between an author's avatar and the bubbles. */
+private val AvatarGap = 8.dp
+
 /**
  * One message in the list: the quote it answers, the bubble, reaction chips overlapping the bubble's lower
  * edge, the note ("Queued in the Outbox") and "Send again". Aligned to its side with 16 dp page margins; a
@@ -111,7 +115,8 @@ private val SwipeMax = 72.dp
  * emoji that can be played.
  *
  * Where several people write, their name and code stand above the first bubble of a run ([Item.Message.author]); a tap on
- * them opens the author's menu ([onAuthorClick], [authorMenu]). Without selection ([canSelect]) a long press opens the
+ * them opens the author's menu ([onAuthorClick], [authorMenu]). Their avatar stands beside the last bubble of the run
+ * ([endsRun]) and opens the same menu; screen readers have the name for that. Without selection ([canSelect]) a long press opens the
  * message menu, as a tap does.
  *
  * Screen readers get the bubble as one element ("Sam: Are you still at the camp? 14:02.") with "Message
@@ -135,6 +140,8 @@ internal fun MessageRow(
     modifier: Modifier = Modifier,
     searchQuery: String? = null,
     canSelect: Boolean = true,
+    /** No bubble of the same run follows. */
+    endsRun: Boolean = true,
     onAuthorClick: () -> Unit = {},
     authorMenu: (@Composable () -> Unit)? = null,
     /** The play circle of a voice message. */
@@ -233,7 +240,8 @@ internal fun MessageRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .offset { IntOffset(swipe.value.roundToInt(), 0) }
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 16.dp)
+                .padding(start = if (message.author != null) AvatarSize.Small + AvatarGap else 0.dp),
             horizontalAlignment = if (message.mine) Alignment.End else Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -321,6 +329,23 @@ internal fun MessageRow(
             message.note?.let { NoteLine(it, message.body, peerName) }
             if (message.sendAgain) {
                 SendAgainButton(message.body, shown = !selecting, onClick = onSendAgainClick)
+            }
+        }
+        message.author?.takeIf { endsRun }?.let { author ->
+            Box(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .offset { IntOffset(swipe.value.roundToInt(), 0) }
+                    .padding(start = 16.dp),
+            ) {
+                PeerAvatar(
+                    author.avatar,
+                    author.initial,
+                    AvatarSize.Small,
+                    Modifier.clearAndSetSemantics { }.clip(CircleShape).clickable(onClick = onAuthorClick),
+                )
+                // The name is above another bubble: the menu opens here.
+                if (message.joined) authorMenu?.invoke()
             }
         }
     }
@@ -468,8 +493,8 @@ private fun SendAgainButton(body: Body, shown: Boolean, onClick: () -> Unit) {
 }
 
 /**
- * Who wrote the messages under it, where several people write: a 48 dp high button with the 24 dp avatar, the name with its
- * code and the verified icon. Read as "Alex, fingerprint starts B71C" with "Open options".
+ * Who wrote the messages under it, where several people write: a 48 dp high button with the name, its code and the
+ * verified icon. The avatar is beside the last bubble. Read as "Alex, fingerprint starts B71C" with "Open options".
  */
 @Composable
 private fun AuthorLine(author: Author, onClick: () -> Unit) {
@@ -481,7 +506,7 @@ private fun AuthorLine(author: Author, onClick: () -> Unit) {
     val options = stringResource(Res.string.live_nickname_options)
     Row(
         modifier = Modifier
-            // The avatar lines up with the bubble; the 4 dp around it are touch area.
+            // The name lines up with the bubble; the 4 dp around it are touch area.
             .offset(x = (-4).dp)
             .heightIn(min = AppTokens.Size.touchTarget)
             .focusRing(focused, shape, colors.primary)
@@ -499,7 +524,6 @@ private fun AuthorLine(author: Author, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SmallIdentityAvatar(author.initial, author.colorIndex)
         PeerNameLine(author.name, MaterialTheme.typography.titleSmall, Modifier.weight(1f, fill = false), color = colors.onSurface)
         if (author.verified) {
             Icon(
@@ -517,13 +541,23 @@ private fun AuthorLine(author: Author, onClick: () -> Unit) {
 internal fun Quote.who(peerName: String): String =
     from ?: if (mine) stringResource(Res.string.chat_you) else author?.let { peerNameSpoken(it) } ?: peerName
 
-/** [Quote.who] as drawn: a person is the name with its code. */
+/** [Quote.who] as drawn: a person is the name with its code, after their avatar where several people write. */
 @Composable
 internal fun QuoteWho(quote: Quote, peerName: String, color: Color) {
     val style = MaterialTheme.typography.titleSmall
     val author = quote.author.takeIf { quote.from == null && !quote.mine }
-    if (author != null) PeerNameLine(author, style, color = color) else Text(quote.who(peerName), style = style, color = color, maxLines = 1)
+    if (author != null) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            quote.avatar?.let { PeerAvatar(it, author.initial, QuoteAvatarSize) }
+            PeerNameLine(author, style, Modifier.weight(1f, fill = false), color = color)
+        }
+    } else {
+        Text(quote.who(peerName), style = style, color = color, maxLines = 1)
+    }
 }
+
+/** As high as the line of the name. */
+private val QuoteAvatarSize = 20.dp
 
 /**
  * The quote above a reply: reply icon, who and one line of the original on surface-container-highest,
