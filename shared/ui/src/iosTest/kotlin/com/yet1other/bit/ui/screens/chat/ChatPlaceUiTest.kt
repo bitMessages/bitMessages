@@ -166,12 +166,14 @@ class ChatPlaceUiTest {
     @Test
     fun rowsLoadedAtTheEndAreNotFollowed() = runComposeUiTest {
         val chat = show(model(items(0..99), hasNewer = true))
+        val before = top(99)
 
         chat.models.update { it.copy(items = items(0..139), hasNewer = false) }
         waitForIdle()
 
         message(99).assertIsDisplayed()
-        onAllNodesWithContentDescription("message 139.", substring = true).assertCountEquals(0)
+        assertTrue(shown.all { it.second <= 99 }, "the list never went on by itself: $shown")
+        assertEquals(before, top(99))
     }
 
     @Test
