@@ -8,8 +8,8 @@ import com.yet1other.bit.crypto.X25519
 import kotlinx.coroutines.CancellationException
 
 /**
- * [KeyVault] over a [SecretStore]. A read that throws is [KeyVaultResult.Unavailable], never Absent. Both private
- * keys live in one entry, so a crash can never leave half an identity. New keys come from the crypto provider's
+ * [KeyVault] over a [SecretStore]. A read that throws is never Absent: it is [KeyVaultResult.Unavailable] for a
+ * locked store and [KeyVaultResult.Failed] for any other error, which the store logs. Both private keys live in one entry, so a crash can never leave half an identity. New keys come from the crypto provider's
  * secure random.
  */
 class DefaultKeyVault(private val store: SecretStore) : KeyVault {
@@ -19,8 +19,10 @@ class DefaultKeyVault(private val store: SecretStore) : KeyVault {
             store.get(IDENTITY_KEY)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (_: SecretsLockedException) {
             return KeyVaultResult.Unavailable
+        } catch (_: Exception) {
+            return KeyVaultResult.Failed("key store error")
         }
         if (stored.isNullOrEmpty()) return KeyVaultResult.Absent
         return runCatching {
@@ -45,7 +47,9 @@ class DefaultKeyVault(private val store: SecretStore) : KeyVault {
             KeyVaultResult.Present(keys)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (_: SecretsLockedException) {
+            KeyVaultResult.Unavailable
+        } catch (_: Exception) {
             KeyVaultResult.Failed("write failed")
         }
     }

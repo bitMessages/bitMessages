@@ -96,3 +96,9 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-22: SavedToKeep takes its upper bound from `AppDatabase.Schema.version`, so a new schema is accepted by itself. Check that its SQL still fits.
 - 2026-12-23: On SQLITE_FULL SQLite rolls the transaction back by itself, and the driver's own ROLLBACK then fails. On iOS that second error is the one thrown, so
   the log says SQLITE_ERROR for a full disk inside a transaction; `isDatabaseRefusal` knows it by "no transaction is active". `PRAGMA max_page_count` gives a test the real SQLITE_FULL; run it on the connection that writes.
+- 2026-12-24 (vault errors): a key store error is `Unavailable` (Locked) only when an unlock or a later try may help; any other is `Failed`, which nothing
+  tries again before the next launch. KSafe 3.3.2 has no error types: `KSafeSecretStore` reads the OSStatus and the words "device is locked" out of its
+  messages, so compare them on every update of KSafe (`KSafeSecretStoreTest`). On Android every Keystore fault that may pass says "device is locked".
+- 2026-12-24: KSafe `get()` gives the DEFAULT, not an error, for an entry it has but cannot open (damaged, key gone). `getKeyInfo` tells it from no entry; the
+  store throws then. When the key is proven gone (a new iPhone set up from a backup) KSafe removes the entry at a start, so a later launch onboards.
+- 2026-12-24: Simulator: an unsigned build installed over a signed one gives OSStatus -34018 on the old keys. Uninstall between them.
