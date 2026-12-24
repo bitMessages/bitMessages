@@ -106,6 +106,8 @@ import com.yet1other.bit.resources.theme_light
 import com.yet1other.bit.resources.theme_system_summary
 import com.yet1other.bit.ui.common.GroupedListDefaults
 import com.yet1other.bit.ui.common.GroupedListSection
+import com.yet1other.bit.ui.common.LocalFloatingBarInsets
+import com.yet1other.bit.ui.common.NotSavedSnackbar
 import com.yet1other.bit.ui.common.isLargeText
 import com.yet1other.bit.ui.screens.avatar.AvatarButton
 import com.yet1other.bit.ui.screens.avatar.AvatarPickerSheet
@@ -192,6 +194,15 @@ internal fun SettingsContent(
             }
             Spacer(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)))
         }
+
+        NotSavedSnackbar(
+            component.notSaved,
+            Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .padding(bottom = LocalFloatingBarInsets.current.current)
+                .padding(16.dp),
+        )
 
         val dialogSlot by component.dialogSlot.subscribeAsState()
         dialogSlot.child?.instance?.let { dialog ->

@@ -12,6 +12,8 @@
     <string name="common_collapsed">Свёрнуто</string>
     <string name="common_network_details">Открыть сведения о сети</string>
     <string name="common_reactions_show_all">Показать, кто отреагировал</string>
+    <!-- The phone could not store a change, most often because it has no room left. -->
+    <string name="common_not_saved">Не сохранено</string>
     <plurals name="common_reactions_more">
         <item quantity="one">Ещё %1$d реакция</item>
         <item quantity="few">Ещё %1$d реакции</item>

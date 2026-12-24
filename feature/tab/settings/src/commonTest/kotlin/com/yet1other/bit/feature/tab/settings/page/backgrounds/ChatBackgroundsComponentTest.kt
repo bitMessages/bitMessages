@@ -11,6 +11,9 @@ import com.yet1other.bit.feature.tab.settings.page.appearance.FakeAppearanceSett
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.store.ChatBackgroundsStoreFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -94,5 +97,21 @@ class ChatBackgroundsComponentTest {
 
         assertNull(gallery.previewSlot.value.child)
         assertEquals(listOf<ChatBackgroundsComponent.Output>(ChatBackgroundsComponent.Output.Back), outputs)
+    }
+
+    @Test
+    fun aBackgroundThePhoneCannotStoreKeepsTheGalleryAndSaysNotSaved() {
+        settings.full = true
+        val gallery = gallery()
+        var told = 0
+        gallery.notSaved.onEach { told++ }.launchIn(TestScope(UnconfinedTestDispatcher()))
+
+        gallery.onBackgroundClicked(ChatBackground.Doodles)
+        gallery.previewSlot.value.child!!.instance.onSetClicked()
+
+        assertEquals(1, told)
+        assertEquals(ChatBackground.None, gallery.model.value.current)
+        assertNull(gallery.previewSlot.value.child)
+        assertEquals(emptyList(), outputs, "the gallery stays")
     }
 }

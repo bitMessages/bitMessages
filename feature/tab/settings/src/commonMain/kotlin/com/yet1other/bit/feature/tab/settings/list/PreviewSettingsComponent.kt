@@ -14,6 +14,8 @@ import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Dialog
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Row
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Sheet
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * For Compose previews and UI tests: the design's main list with every row. [bluetoothOff] draws the Network warning;
@@ -52,6 +54,7 @@ class PreviewSettingsComponent(
         ),
     )
     override val model: Value<SettingsComponent.Model> = state
+    override val notSaved: Flow<Unit> = emptyFlow()
 
     private val dialogs = MutableValue(dialog?.let(::dialogFor) ?: ChildSlot<Any, Dialog>())
     override val dialogSlot: Value<ChildSlot<*, Dialog>> = dialogs

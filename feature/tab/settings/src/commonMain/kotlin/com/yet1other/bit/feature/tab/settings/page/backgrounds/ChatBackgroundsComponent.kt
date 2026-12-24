@@ -5,6 +5,7 @@ import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.settings.ChatBackground
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.preview.BackgroundPreviewComponent
+import kotlinx.coroutines.flow.Flow
 
 /**
  * C21 Chat backgrounds, opened from More backgrounds on Appearance: every background as a big tile, like a photo
@@ -13,6 +14,9 @@ import com.yet1other.bit.feature.tab.settings.page.backgrounds.preview.Backgroun
  */
 interface ChatBackgroundsComponent {
     val model: Value<Model>
+
+    /** A choice the phone could not store; [model] shows the stored one again. */
+    val notSaved: Flow<Unit>
 
     val previewSlot: Value<ChildSlot<*, BackgroundPreviewComponent>>
 

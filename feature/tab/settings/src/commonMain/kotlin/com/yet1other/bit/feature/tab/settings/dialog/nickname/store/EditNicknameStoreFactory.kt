@@ -7,6 +7,7 @@ import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.Nickname
 import com.yet1other.bit.domain.identity.NicknameCheck
+import com.yet1other.bit.domain.storage.storing
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
@@ -44,7 +45,9 @@ internal class EditNicknameStoreFactory(
                 return
             }
             scope.launch {
-                if (identity.rename(text)) publish(EditNicknameStore.Label.Saved)
+                storing(onNotStored = { dispatch(EditNicknameStore.Msg.NotSaved) }) {
+                    if (identity.rename(text)) publish(EditNicknameStore.Label.Saved) else dispatch(EditNicknameStore.Msg.NotSaved)
+                }
             }
         }
     }
@@ -52,8 +55,9 @@ internal class EditNicknameStoreFactory(
     private object ReducerImpl : Reducer<EditNicknameStore.State, EditNicknameStore.Msg> {
         override fun EditNicknameStore.State.reduce(msg: EditNicknameStore.Msg): EditNicknameStore.State =
             when (msg) {
-                is EditNicknameStore.Msg.TextChanged -> copy(text = msg.text, error = null)
-                is EditNicknameStore.Msg.Invalid -> copy(error = msg.reason)
+                is EditNicknameStore.Msg.TextChanged -> copy(text = msg.text, error = null, notSaved = false)
+                is EditNicknameStore.Msg.Invalid -> copy(error = msg.reason, notSaved = false)
+                EditNicknameStore.Msg.NotSaved -> copy(notSaved = true)
             }
     }
 }

@@ -105,6 +105,7 @@ internal fun ChatBackgroundsContent(
         SettingsPage(
             title = stringResource(Res.string.backgrounds_title),
             onBack = component::onBackClicked,
+            notSaved = component.notSaved,
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().selectableGroup(),

@@ -7,6 +7,8 @@ import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.tab.settings.page.PeerItem
 import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.PreviewBlockedPeersComponent
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
 
 /** For Compose previews and UI tests: read receipts on, 1 blocked, 2 verified. [blockedOpen]: the list dialog. */
@@ -24,6 +26,7 @@ class PreviewPrivacyComponent(blockedOpen: Boolean = false) : PrivacyComponent {
         ),
     )
     override val model: Value<PrivacyComponent.Model> = state
+    override val notSaved: Flow<Unit> = emptyFlow()
 
     private val dialog = MutableValue(if (blockedOpen) blockedDialog() else ChildSlot<Any, PrivacyComponent.Dialog>())
     override val dialogSlot: Value<ChildSlot<*, PrivacyComponent.Dialog>> = dialog

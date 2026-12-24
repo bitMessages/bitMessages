@@ -9,13 +9,19 @@ import com.arkivanov.decompose.router.slot.dismiss
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
+import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.settings.ChatBackground
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.ChatBackgroundsComponent.Output
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.preview.BackgroundPreviewComponent
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.store.ChatBackgroundsStore
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.store.ChatBackgroundsStoreFactory
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 /** The preview is a child of this gallery (AGENTS.md: the component that shows it owns the slot). */
@@ -31,6 +37,8 @@ internal class DefaultChatBackgroundsComponent(
     override val model: Value<ChatBackgroundsComponent.Model> =
         store.asValue().map { ChatBackgroundsComponent.Model(current = it.current) }
 
+    override val notSaved: Flow<Unit> = store.labels.filterIsInstance<ChatBackgroundsStore.Label.NotSaved>().map { }
+
     override val previewSlot: Value<ChildSlot<*, BackgroundPreviewComponent>> = childSlot(
         source = previewNavigation,
         serializer = PreviewConfig.serializer(),
@@ -38,6 +46,13 @@ internal class DefaultChatBackgroundsComponent(
         handleBackButton = true,
         childFactory = { config, _ -> Preview(config.background) },
     )
+
+    init {
+        // The gallery stays when the background was not stored: "Not saved" shows here.
+        coroutineScope().launch {
+            store.labels.collect { if (it == ChatBackgroundsStore.Label.Stored) onOutput(Output.BackgroundSet) }
+        }
+    }
 
     override fun onBackgroundClicked(background: ChatBackground) =
         previewNavigation.activate(PreviewConfig(background))
@@ -50,7 +65,6 @@ internal class DefaultChatBackgroundsComponent(
         override fun onSetClicked() {
             store.accept(ChatBackgroundsStore.Intent.Set(background))
             previewNavigation.dismiss()
-            onOutput(Output.BackgroundSet)
         }
 
         override fun onCancelClicked() = previewNavigation.dismiss()

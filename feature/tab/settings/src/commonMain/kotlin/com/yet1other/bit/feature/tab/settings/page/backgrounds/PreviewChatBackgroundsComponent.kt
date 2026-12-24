@@ -6,6 +6,8 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.settings.ChatBackground
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.preview.BackgroundPreviewComponent
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /** For Compose previews and UI tests: [current] in use; [preview] opens the full-screen preview of a background. */
 class PreviewChatBackgroundsComponent(
@@ -15,6 +17,7 @@ class PreviewChatBackgroundsComponent(
 
     private val state = MutableValue(ChatBackgroundsComponent.Model(current = current))
     override val model: Value<ChatBackgroundsComponent.Model> = state
+    override val notSaved: Flow<Unit> = emptyFlow()
 
     private val slot = MutableValue(preview?.let(::slotOf) ?: ChildSlot<Any, BackgroundPreviewComponent>())
     override val previewSlot: Value<ChildSlot<*, BackgroundPreviewComponent>> = slot
