@@ -10,13 +10,11 @@ import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.MediaOf
 import com.yet1other.bit.database.MessageDetails
 import com.yet1other.bit.database.MessageForDelete
-import com.yet1other.bit.database.MessagesOfChat
 import com.yet1other.bit.database.OpenEntries
 import com.yet1other.bit.database.EventToSend
 import com.yet1other.bit.database.OutboxItems
 import com.yet1other.bit.database.OutgoingForSend
 import com.yet1other.bit.database.OwnMessage
-import com.yet1other.bit.database.ReactionsOfChat
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -231,8 +229,6 @@ class PeerDelete(
  * transaction here: message + Outbox entry, message + pending ack, Outbox state + message status.
  */
 interface MessageDao {
-    fun messages(chatId: Long): Flow<List<MessagesOfChat>>
-
     /**
      * The message row and its Outbox entry, atomically (ADR-009); an archived chat comes back to Chats in the same
      * transaction. Returns the sender sequence used.
@@ -352,8 +348,6 @@ interface MessageDao {
     /** An Outbox event entry still to send (its recipient and payload), or null. */
     suspend fun eventToSend(eventId: ByteArray): EventToSend?
 
-    fun reactions(chatId: Long): Flow<List<ReactionsOfChat>>
-
     /**
      * Replaces this phone's reactions on [OwnReactions.target] and queues their event, atomically. [nextVersion]
      * computes the new version from the stored set's version (null when none) inside the transaction, keeping
@@ -401,15 +395,9 @@ interface MessageDao {
     suspend fun purgeDeleted(beforeMs: Long)
 
     /**
-     * The chat is on screen, one transaction: nothing in it is unread, and its newest message from the peer becomes the read mark, owed to
-     * the peer until a packet carrying it is hop-acked. Returns the peer when a new mark is owed, null when nothing changed.
-     */
-    suspend fun markChatRead(chatId: Long): ByteArray?
-
-    /**
      * The messages of [chatId] up to and with [messageId], in display order, were on the screen, one transaction: none of them is
-     * unread. With [tellPeer] the read mark moves on, to a message before every one still unread. Returns the peer when a new mark
-     * is owed. A [messageId] that is gone or this phone's own changes nothing.
+     * unread. With [tellPeer] the read mark moves on, to a message before every one still unread, and is owed to the peer until a
+     * packet carrying it is hop-acked. Returns the peer when a new mark is owed. A [messageId] that is gone or this phone's own changes nothing.
      */
     suspend fun markReadUpTo(chatId: Long, messageId: ByteArray, tellPeer: Boolean): ByteArray?
 
@@ -442,9 +430,6 @@ internal class DefaultMessageDao(
     private val deleted get() = database.deletedMessageQueries
     private val chats get() = database.chatQueries
     private val mediaRows get() = database.mediaQueries
-
-    override fun messages(chatId: Long): Flow<List<MessagesOfChat>> =
-        messages.messagesOfChat(chatId).asFlow().mapToList(dispatchers.io)
 
     override suspend fun insertOutgoing(message: NewOutgoing): Long = withContext(dispatchers.io) {
         database.transactionWithResult {
@@ -746,9 +731,6 @@ internal class DefaultMessageDao(
         outbox.eventToSend(eventId).awaitAsOneOrNull()
     }
 
-    override fun reactions(chatId: Long): Flow<List<ReactionsOfChat>> =
-        reactions.reactionsOfChat(chatId).asFlow().mapToList(dispatchers.io)
-
     override suspend fun setOwnReactions(
         set: OwnReactions,
         nextVersion: (lastVersion: Long?) -> Long,
@@ -847,13 +829,6 @@ internal class DefaultMessageDao(
     override suspend fun purgeDeleted(beforeMs: Long) = withContext(dispatchers.io) {
         deleted.purgeTombstones(beforeMs)
         Unit
-    }
-
-    override suspend fun markChatRead(chatId: Long): ByteArray? = withContext(dispatchers.io) {
-        database.transactionWithResult {
-            if (chats.unreadCount(chatId).awaitAsOne() > 0) chats.clearUnread(chatId)
-            moveReadMark(chatId)
-        }
     }
 
     override suspend fun markReadUpTo(chatId: Long, messageId: ByteArray, tellPeer: Boolean): ByteArray? = withContext(dispatchers.io) {

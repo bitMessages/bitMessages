@@ -9,11 +9,8 @@ import com.yet1other.bit.database.chat.DefaultChatDao
 import com.yet1other.bit.database.live.DefaultLiveDao
 import com.yet1other.bit.database.message.DefaultMessageDao
 import com.yet1other.bit.database.message.PeerDelete
+import com.yet1other.bit.database.message.messagesOf
 import com.yet1other.bit.database.saved.DefaultSavedDao
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.nio.file.Files
 import java.util.Properties
@@ -22,6 +19,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 
 /**
  * 7 -> 8 (`message` becomes `private_message`, `live_message` and `saved_message`): the committed schema 1 file,
@@ -143,7 +144,7 @@ class SchemaEightMigrationTest {
         // Today's DAOs need today's schema.
         schema.migrate(db, 8, schema.version)
         val database = AppDatabase(db)
-        assertEquals(6, DefaultMessageDao(database, dispatchers()).messages(1).first().size)
+        assertEquals(6, database.messagesOf(1).size)
         assertEquals(4, DefaultLiveDao(database, dispatchers()).entries().first().size)
         assertEquals(listOf("a note", "a copy"), DefaultSavedDao(database, dispatchers()).messages().first().map { it.body })
     }

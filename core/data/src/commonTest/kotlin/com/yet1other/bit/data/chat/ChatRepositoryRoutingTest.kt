@@ -1,5 +1,7 @@
 package com.yet1other.bit.data.chat
 
+import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
+import com.yet1other.bit.data.chat.history.messagesOf
 import com.yet1other.bit.data.live.NoVault
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
@@ -52,7 +54,7 @@ class ChatRepositoryRoutingTest {
     private val saved = FakeSavedChat()
     private val messaging = FakeMessaging()
 
-    private class Fixture(val repository: DefaultChatRepository, val chatA: ChatId, val chatB: ChatId, val daos: DatabaseDaos)
+    private class Fixture(val repository: DefaultChatRepository, val chatA: ChatId, val chatB: ChatId, val daos: DatabaseDaos, val history: DefaultChatHistoryRepository)
 
     /** Two private chats, each with one own message: [KEY_A] in A and [KEY_B] in B. */
     private suspend fun TestScope.fixture(): Fixture {
@@ -69,7 +71,8 @@ class ChatRepositoryRoutingTest {
         val chatA = chatWith(1)
         val chatB = chatWith(2)
         val repository = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, NoVault, dispatchers) { 0 }
-        return Fixture(repository, chatA, chatB, daos)
+        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, dispatchers)
+        return Fixture(repository, chatA, chatB, daos, history)
     }
 
     @Test
@@ -163,9 +166,9 @@ class ChatRepositoryRoutingTest {
         ) { 20 }
         f.daos.messages.applyPeerPart(PeerPart(id(0x31), note, peer, index = 0, data = byteArrayOf(2, 1, 2), receivedAtMs = 22), { ByteArray(32) }, staleUpToMs = 0)
 
-        val shown = f.repository.messages(f.chatA).first().single { it.key == MessageKey(note.toHex()) }
+        val shown = f.history.messagesOf(f.chatA).single { it.key == MessageKey(note.toHex()) }
         assertEquals(MessageVoice(40.milliseconds, listOf(9, 255), VoiceState.Receiving, partsHere = 1, parts = 2), shown.voice)
-        assertEquals(null, f.repository.messages(f.chatA).first().single { it.key == KEY_A }.voice, "a text has none")
+        assertEquals(null, f.history.messagesOf(f.chatA).single { it.key == KEY_A }.voice, "a text has none")
 
         assertEquals(listOf<Byte>(2, 1, 2), f.repository.voiceContent(f.chatA, MessageKey(note.toHex()))?.toList())
         assertEquals(null, f.repository.voiceContent(f.chatB, MessageKey(note.toHex())), "not through another chat")
@@ -188,7 +191,7 @@ class ChatRepositoryRoutingTest {
             NewMedia("image/webp", size = 6, parts = 2, sha256 = ByteArray(32)),
         ) { 22 }
 
-        val shown = f.repository.messages(f.chatA).first().associateBy { it.key }
+        val shown = f.history.messagesOf(f.chatA).associateBy { it.key }
         for (id in listOf(laterCodec, laterKind)) {
             val message = shown.getValue(MessageKey(id.toHex()))
             assertEquals(null, message.voice)
@@ -270,7 +273,7 @@ class ChatRepositoryRoutingTest {
             deletes += ids to forEveryone
             return deleted
         }
-        override suspend fun markChatRead(chatId: Long) = Unit
+        override suspend fun markReadUpTo(chatId: Long, upTo: MessageId) = Unit
         override suspend fun setTyping(chatId: Long, typing: Boolean) = Unit
         override suspend fun chatWith(peer: PeerId) = 0L
     }

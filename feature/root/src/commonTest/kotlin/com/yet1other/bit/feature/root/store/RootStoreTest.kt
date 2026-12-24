@@ -6,7 +6,6 @@ import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
-import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
@@ -39,7 +38,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -282,14 +280,12 @@ class RootStoreTest {
             emit(if (id.value in 1L..2L) ChatHeader(id, ChatKind.Private("3F2A"), nearby = false) else null)
         }
         override fun chats(): Flow<List<ChatSummary>> = flowOf(emptyList())
-        override fun messages(id: ChatId): Flow<List<ChatMessage>> = emptyFlow()
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = SendResult.NoSuchChat
         override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult =
             SetReactionsResult.NoSuchMessage
         override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult =
             DeleteMessagesResult.Committed(0)
-        override suspend fun markRead(chat: ChatId) = Unit
         override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
         override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit

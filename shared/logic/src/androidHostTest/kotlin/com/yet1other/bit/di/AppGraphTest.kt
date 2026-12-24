@@ -1,5 +1,8 @@
 package com.yet1other.bit.di
 
+import com.yet1other.bit.domain.chat.ChatHistoryRepository
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.HistoryPlace
 import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.arkivanov.decompose.DefaultComponentContext
@@ -57,6 +60,8 @@ private object SilentRadio : BleRadio {
 /** The real graph with every module's contributions, over in-memory platform parts. */
 @DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class])
 internal interface TestAppGraph : AppGraph, HostAudio {
+    val chatHistory: ChatHistoryRepository
+
     @Provides
     fun databaseDriverFactory(): DatabaseDriverFactory = DatabaseDriverFactory {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { AppDatabase.Schema.synchronous().create(it) }
@@ -138,7 +143,7 @@ class AppGraphTest {
 
         graph.chatRepository.sendText(com.yet1other.bit.domain.chat.ChatId(chat), "  hello ")
 
-        val message = graph.chatRepository.messages(com.yet1other.bit.domain.chat.ChatId(chat)).first().single()
+        val message = graph.chatHistory.history(com.yet1other.bit.domain.chat.ChatId(chat), HistoryPlace.Newest).window.first().entries.single() as ChatMessage
         assertEquals("hello", message.text)
         assertEquals(com.yet1other.bit.domain.chat.DeliveryStatus.Queued, message.status)
         assertEquals("3F2A", graph.chatRepository.chats().first().single().peerCode)

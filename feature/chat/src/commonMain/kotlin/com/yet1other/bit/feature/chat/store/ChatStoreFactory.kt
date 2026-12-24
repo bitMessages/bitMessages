@@ -24,8 +24,6 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @Inject
@@ -56,7 +54,7 @@ internal class ChatStoreFactory(
 
         private var visible = false
 
-        /** What the list shows; null while it is on its way to another place. */
+        /** What the list shows; null from a move of the window until the list tells it there. */
         private var shown: ChatStore.Intent.Shown? = null
 
         /** The newest message of the peer that was on the screen while the chat was [visible]. */
@@ -116,19 +114,16 @@ internal class ChatStoreFactory(
                     }
                     scope.launch {
                         history.window.collect {
+                            // The rows of the place it leaves say nothing about the new one.
+                            if (it.move != state().move) shown = null
+                            // One more unread: it may have come in above what was read already.
+                            if (it.unreadNow > state().unread) marked = null
                             dispatch(ChatStore.Msg.WindowLoaded(it))
                             if (it.entries.isNotEmpty()) greeted = false
+                            if (state().lost) scope.launch { goTo(HistoryPlace.FirstUnread) }
                             findKept()
                             followVoices()
                             followShown()
-                        }
-                    }
-                    scope.launch {
-                        chats.chats().map { rows -> rows.firstOrNull { it.id == chat }?.unread ?: 0 }.distinctUntilChanged().collect {
-                            // One more: it may have come in above what was read already.
-                            if (it > state().unread) marked = null
-                            dispatch(ChatStore.Msg.UnreadChanged(it))
-                            markSeen()
                         }
                     }
                 }
@@ -236,10 +231,10 @@ internal class ChatStoreFactory(
 
         /** The list or the window changed: read marks, more entries near an edge, and the ways back that are not needed any more. */
         private fun followShown() {
+            markSeen()
             val shown = shown ?: return
             val state = state()
             if (state.place != null) return
-            markSeen()
             val newest = state.entries.indexOfFirst { it.key == shown.newest }
             val oldest = state.entries.indexOfFirst { it.key == shown.oldest }
             if (state.hasOlder && oldest in 0 until NEAR_EDGE) history.loadOlder()
@@ -298,7 +293,6 @@ internal class ChatStoreFactory(
                 val above = newestOfPeerShown()?.let { seenAt != null && it.at < seenAt } == true
                 val toUnread = state().unread > 0 && (!wentToUnread || above)
                 wentToUnread = toUnread
-                shown = null
                 goTo(if (toUnread) HistoryPlace.FirstUnread else HistoryPlace.Newest)
             }
         }
@@ -514,8 +508,7 @@ internal class ChatStoreFactory(
                 is ChatStore.Msg.HeaderLoaded -> copy(header = msg.header)
                 is ChatStore.Msg.WindowLoaded -> with(msg.window)
                 is ChatStore.Msg.KeptLoaded -> withKept(msg.asked, msg.found)
-                is ChatStore.Msg.UnreadChanged -> copy(unread = msg.count)
-                is ChatStore.Msg.Placed -> if (place?.move == msg.move) copy(place = null) else this
+                is ChatStore.Msg.Placed -> if (place?.move == msg.move && !lost) copy(place = null) else this
                 is ChatStore.Msg.ReturnsChanged -> copy(returns = msg.keys)
                 is ChatStore.Msg.TextChanged -> copy(text = msg.text)
                 is ChatStore.Msg.Committing -> copy(committing = msg.on)

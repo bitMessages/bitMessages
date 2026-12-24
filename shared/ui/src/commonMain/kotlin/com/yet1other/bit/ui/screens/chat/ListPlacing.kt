@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.ListPlace
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.isActive
 import kotlin.math.abs
 
 /**
@@ -57,7 +58,8 @@ internal fun ListPlaceEffect(
         try {
             if (way != null) listState.go(way, with(density) { PlaceGap.roundToPx() }, toTop = place.item != null)
         } finally {
-            placed(place.move)
+            // Not when another place came or the chat left the screen: the list is not there yet.
+            if (isActive) placed(place.move)
         }
     }
 }
@@ -133,8 +135,9 @@ internal const val ROW_MESSAGE = 3
 internal const val ROW_TYPING = 4
 
 /**
- * The rows that arrived at the end of the chat while the list was there: they rise in once. The history as the chat opens, and what
- * is loaded at either edge, appears without motion.
+ * The rows that arrived at the end of the chat while the window reached it: each rises in once, when it is first drawn. That can be
+ * later, for a user who was reading further up. The history as the chat opens, and what is loaded at either edge, appears without
+ * motion.
  */
 internal class ArrivedRows {
     private var last: String? = null
