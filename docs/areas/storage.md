@@ -126,3 +126,7 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-24: Simulator: an unsigned build installed over a signed one gives OSStatus -34018 on the old keys. Uninstall between them.
 - 2026-12-24 (schema 15): A text can change. What keeps something read from the texts must follow `edit_version`, also for a text that never went out (it has a
   version and no `edited_at`). `contentOf` adds the versions for the search in a chat; joined queries (quote, chat row, Outbox) follow by themselves.
+- 2026-12-24 (photos): `JpegStrip` rewrites what the platform encoder wrote through the allow list, and `JpegCheck` decides alone. The check reads segments, not
+  pixels: it does not see bytes a decoder skips inside a scan. At most 32 scans, because each scan of a progressive file costs a pass over all pixels.
+- 2026-12-24 (photos): ImageIO calls a cut-off file complete, by URL, by data and incremental, and draws what is there. There is no status to ask; Android's
+  ImageDecoder is written to refuse such a file (not yet seen on a device). Android host tests have no codec, so `AndroidPictureReader` needs a device check.
