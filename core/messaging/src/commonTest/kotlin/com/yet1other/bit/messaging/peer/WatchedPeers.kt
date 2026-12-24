@@ -25,7 +25,7 @@ internal class WatchedPeers(private val real: PeerDao) : PeerDao by real {
         reads++
         if (failReads > 0) {
             failReads--
-            error("disk busy")
+            throw Exception("[SQLITE_BUSY]")
         }
         emitAll(real.ids())
     }

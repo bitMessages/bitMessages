@@ -51,13 +51,20 @@ internal class CupertinoTransition(private val isMotionReduced: () -> Boolean) {
     /** The progress of the page that is coming in, while it does. */
     private var push: State<Float>? = null
 
+    /** The pages that a Back moves without the finger: the one that leaves and the one it uncovers. */
+    private var popped = 0
+
     val animator: StackAnimator = CupertinoStackAnimator(
         isMotionReduced = isMotionReduced,
         onPushStarted = { push = it },
         onPushEnded = { if (push === it) push = null },
+        onPopStarted = { popped++ },
+        onPopEnded = { popped-- },
     )
 
     fun isPushRunning(): Boolean = push != null
+
+    fun isPopRunning(): Boolean = popped > 0
 
     fun backParams(backHandler: PageBackHandler): PredictiveBackParams =
         PredictiveBackParams(
@@ -90,6 +97,8 @@ private class CupertinoStackAnimator(
     private val isMotionReduced: () -> Boolean,
     private val onPushStarted: (State<Float>) -> Unit,
     private val onPushEnded: (State<Float>) -> Unit,
+    private val onPopStarted: () -> Unit,
+    private val onPopEnded: () -> Unit,
 ) : StackAnimator {
 
     @Composable
@@ -107,6 +116,12 @@ private class CupertinoStackAnimator(
             DisposableEffect(progress) {
                 onPushStarted(progress)
                 onDispose { onPushEnded(progress) }
+            }
+        }
+        if (direction == Direction.EXIT_FRONT || direction == Direction.ENTER_BACK) {
+            DisposableEffect(progress) {
+                onPopStarted()
+                onDispose { onPopEnded() }
             }
         }
         // A page that is still coming back when it has to leave goes on from its place under the other one.

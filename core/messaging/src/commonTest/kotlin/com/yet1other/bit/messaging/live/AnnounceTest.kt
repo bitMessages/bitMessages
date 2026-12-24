@@ -220,7 +220,7 @@ class AnnounceTest {
     /** The `setting` table whose writes fail while [broken]. */
     private class FailingSettings(private val real: SettingDao) : SettingDao by real {
         var broken = true
-        override suspend fun put(key: String, value: String) = if (broken) error("disk full") else real.put(key, value)
+        override suspend fun put(key: String, value: String) = if (broken) throw Exception("[SQLITE_FULL]") else real.put(key, value)
     }
 
     @Test

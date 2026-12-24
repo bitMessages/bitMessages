@@ -6,7 +6,7 @@ import kotlin.time.Instant
 /** What the notification of one chat shows (ADR-058). There is one per chat; a new message replaces it. */
 data class MessageNotification(
     val chat: ChatId,
-    /** Who wrote: the chat's name as the list shows it. */
+    /** Who wrote: the chat's name as the list shows it, "Alex #3F2A" or the code alone. */
     val name: String,
     /** The newest message, or null when it may not be shown now: [label] stands in its place. */
     val text: String?,

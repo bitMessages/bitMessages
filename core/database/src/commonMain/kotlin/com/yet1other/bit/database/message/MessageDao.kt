@@ -340,7 +340,8 @@ interface MessageDao {
 
     /**
      * Outbox DONE + message DELIVERED. Idempotent. A voice note and its parts are entries of their own: the note is
-     * DELIVERED by the ack that leaves none of them open ([messageId] is the note or one of its parts).
+     * DELIVERED by the ack that leaves none of them open ([messageId] is the note or one of its parts). [atMs]: when the ack came,
+     * also when it is stored later: a read mark on a later message that came after it covers this one, so it becomes READ.
      */
     suspend fun markDelivered(messageId: ByteArray, atMs: Long)
 
@@ -400,8 +401,8 @@ interface MessageDao {
     suspend fun purgeDeleted(beforeMs: Long)
 
     /**
-     * The chat is on screen: its newest message from the peer becomes the read mark, owed to the peer until a
-     * packet carrying it is hop-acked. Returns the peer when a new mark is owed, null when nothing changed.
+     * The chat is on screen, one transaction: its unread count goes, and its newest message from the peer becomes the read mark, owed to
+     * the peer until a packet carrying it is hop-acked. Returns the peer when a new mark is owed, null when nothing changed.
      */
     suspend fun markChatRead(chatId: Long): ByteArray?
 
@@ -411,8 +412,8 @@ interface MessageDao {
     /** A packet carrying [mark] to [peer] was hop-acked: the mark is no longer owed, unless a newer one was set. */
     suspend fun readMarkSent(peer: ByteArray, mark: ByteArray)
 
-    /** Read receipts were turned off: no read mark is owed to anyone any more. */
-    suspend fun dropOwedReadMarks()
+    /** Read receipts were turned off: stores [value] under [setting] and, in the same transaction, no read mark is owed to anyone any more. */
+    suspend fun dropOwedReadMarks(setting: String, value: String)
 
     /**
      * [peer] read up to [mark], an own message in its private chat: it and the delivered own messages sent before
@@ -720,6 +721,7 @@ internal class DefaultMessageDao(
             outbox.markDone(messageId)
             // A voice note is Delivered once its message and every part are acked, in whatever order the acks come.
             val message = mediaRows.ownMessageOfPart(messageId).awaitAsOneOrNull() ?: messageId
+            messages.keepLaterRead(message_id = messageId, at = atMs)
             if (mediaRows.unackedEntriesOf(message).awaitAsOne() == 0L) messages.setDelivered(atMs, message)
         }
     }
@@ -846,6 +848,7 @@ internal class DefaultMessageDao(
 
     override suspend fun markChatRead(chatId: Long): ByteArray? = withContext(dispatchers.io) {
         database.transactionWithResult {
+            chats.clearUnread(chatId)
             val mark = chats.newestFromPeer(chatId).awaitAsOneOrNull() ?: return@transactionWithResult null
             if (chats.setReadMark(mark = mark, chat_id = chatId) == 0L) return@transactionWithResult null
             chats.peerOfChat(chatId).awaitAsOneOrNull()?.peer_id
@@ -861,9 +864,11 @@ internal class DefaultMessageDao(
         Unit
     }
 
-    override suspend fun dropOwedReadMarks() = withContext(dispatchers.io) {
-        chats.dropOwedReadMarks()
-        Unit
+    override suspend fun dropOwedReadMarks(setting: String, value: String) = withContext(dispatchers.io) {
+        database.transaction {
+            database.settingQueries.put(setting, value)
+            chats.dropOwedReadMarks()
+        }
     }
 
     override suspend fun applyPeerRead(peer: ByteArray, mark: ByteArray, atMs: Long): Long = withContext(dispatchers.io) {

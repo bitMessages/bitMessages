@@ -607,6 +607,7 @@ private fun MessageList(
                         onVoiceClick = { component.onVoiceClicked(item.key) },
                         searchQuery = model.search?.query,
                         canSelect = model.canSelect,
+                        endsRun = (reversed.getOrNull(index - 1) as? Item.Message)?.joined != true,
                         onAuthorClick = { component.onAuthorClicked(item.key) },
                         authorMenu = authorMenu?.takeIf { it.message == item.key }?.let { menu ->
                             { key(menu) { AuthorMenu(menu.component) } }
@@ -894,6 +895,14 @@ private fun ChatLivePreview() = ChatPreview(PreviewChatComponent.State.Live)
 @Preview
 @Composable
 private fun ChatLiveDarkPreview() = ChatPreview(PreviewChatComponent.State.Live, dark = true)
+
+@Preview
+@Composable
+private fun ChatLiveNamesPreview() = ChatPreview(PreviewChatComponent.State.LiveNames)
+
+@Preview
+@Composable
+private fun ChatLiveNamesDarkPreview() = ChatPreview(PreviewChatComponent.State.LiveNames, dark = true)
 
 @Preview
 @Composable
