@@ -400,7 +400,7 @@ interface ChatComponent {
             val arrival: VoiceArrival? = null,
         ) : Body
 
-        /** Content this build cannot open (ChatMessage.needsUpdate): "Update BitMessage to open this". */
+        /** Content this build cannot open (ChatMessage.needsUpdate): "Update bitMessages to open this". */
         data object NeedsUpdate : Body
     }
 

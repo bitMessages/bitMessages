@@ -38,7 +38,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Package A: the whole app when the database was saved by a newer build. "Update BitMessage" and why, centred,
+ * Package A: the whole app when the database was saved by a newer build. "Update bitMessages" and why, centred,
  * with no button: nothing here may reset, delete or open the file. Scrolls under large text.
  */
 @Composable
