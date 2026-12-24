@@ -124,3 +124,7 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-24: KSafe `get()` gives the DEFAULT, not an error, for an entry it has but cannot open (damaged, key gone). `getKeyInfo` tells it from no entry; the
   store throws then. When the key is proven gone (a new iPhone set up from a backup) KSafe removes the entry at a start, so a later launch onboards.
 - 2026-12-24: Simulator: an unsigned build installed over a signed one gives OSStatus -34018 on the old keys. Uninstall between them.
+- 2026-12-24 (photos): `JpegStrip` rewrites what the platform encoder wrote through the allow list, and `JpegCheck` decides alone. The check reads segments, not
+  pixels: it does not see bytes a decoder skips inside a scan. At most 32 scans, because each scan of a progressive file costs a pass over all pixels.
+- 2026-12-24 (photos): ImageIO calls a cut-off file complete, by URL, by data and incremental, and draws what is there. There is no status to ask; Android's
+  ImageDecoder is written to refuse such a file (not yet seen on a device). Android host tests have no codec, so `AndroidPictureReader` needs a device check.
