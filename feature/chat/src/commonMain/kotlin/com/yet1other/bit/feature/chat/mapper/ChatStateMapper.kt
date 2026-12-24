@@ -73,7 +73,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
         canSelect = can?.canSelect == true,
         canReply = can?.canReply == true,
         items = if (lines.isEmpty()) lines else listOfNotNull(firstLineOf(header?.kind).takeIf { !hasOlder }) + lines,
-        place = place?.let { ChatComponent.ListPlace(it.move, item = it.at?.let { at -> if (at == line?.before) NEW_MESSAGES_ID else at.value }) },
+        place = place?.let { ChatComponent.ListPlace(it.move, item = it.at?.let { at -> if (at == line?.before) NEW_MESSAGES_ID else at.value }, below = it.offset) },
         hasNewer = hasNewer,
         unreadBelow = unread,
         composer = Composer(

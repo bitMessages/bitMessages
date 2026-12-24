@@ -10,10 +10,12 @@ import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.ChatPlace
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.GoTo
 import com.yet1other.bit.domain.chat.HistoryPlace
+import com.yet1other.bit.domain.chat.HistoryWindow
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
@@ -37,6 +39,7 @@ internal class ChatStoreFactory(
     private val clearer: ChatClearer,
     private val opener: ChatOpener,
     private val outbox: OutboxRepository,
+    private val places: ChatPlaces,
 ) {
     fun create(chat: ChatId): ChatStore =
         object : ChatStore, Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> by storeFactory.create(
@@ -59,6 +62,15 @@ internal class ChatStoreFactory(
 
         /** What the list shows; null from a move of the window until the list tells it there. */
         private var shown: ChatStore.Intent.Shown? = null
+
+        /** The last word of the list on where it stands; null before the first. */
+        private var stands: ChatStore.Intent.Stands? = null
+
+        /** The chat was left there. Null once the chat went to it, or to something that comes first. */
+        private var leftAt: ChatPlace? = null
+
+        /** What the chat shows when [leftAt] is gone: the window it opened with. */
+        private var withheld: HistoryWindow? = null
 
         /** The newest message of the peer that was on the screen while the chat was [visible]. */
         private var seen: ChatEntry? = null
@@ -117,20 +129,66 @@ internal class ChatStoreFactory(
                         }
                     }
                     scope.launch {
-                        history.window.collect {
-                            // The rows of the place it leaves say nothing about the new one.
-                            if (it.move != state().move) shown = null
-                            // One more unread: it may have come in above what was read already.
-                            if (it.unreadNow > state().unread) marked = null
-                            dispatch(ChatStore.Msg.WindowLoaded(it))
-                            if (it.entries.isNotEmpty()) greeted = false
-                            if (state().lost) scope.launch { goTo(HistoryPlace.FirstUnread) }
-                            findKept()
-                            followVoices()
-                            followShown()
-                        }
+                        leftAt = places.load(chat)
+                        history.window.collect(::onWindow)
                     }
                 }
+            }
+        }
+
+        /** Unread messages come first. Without them the chat goes to where it was left, and shows nothing before it is there. */
+        private fun onWindow(window: HistoryWindow) {
+            val place = leftAt ?: return show(window)
+            val first = withheld
+            when {
+                first != null && window.move != first.move -> {
+                    leftAt = null
+                    withheld = null
+                    show(window, place.offset.takeIf { window.at == place.message })
+                }
+                window.unread != null -> {
+                    leftAt = null
+                    show(window)
+                }
+                else -> {
+                    withheld = window
+                    if (first == null) scope.launch { goToLeft(place) }
+                }
+            }
+        }
+
+        private suspend fun goToLeft(place: ChatPlace) {
+            val answer = goTo(HistoryPlace.Message(place.message))
+            // The window of the place, or of a later move, comes by itself.
+            if (answer == GoTo.Shown || answer == GoTo.Overtaken) return
+            val window = withheld ?: return
+            leftAt = null
+            withheld = null
+            show(window)
+        }
+
+        private fun show(window: HistoryWindow, offset: Int? = null) {
+            // The rows of the place it leaves say nothing about the new one.
+            if (window.move != state().move) shown = null
+            // One more unread: it may have come in above what was read already.
+            if (window.unreadNow > state().unread) marked = null
+            dispatch(ChatStore.Msg.WindowLoaded(window, offset))
+            if (window.entries.isNotEmpty()) greeted = false
+            if (state().lost) scope.launch { goTo(HistoryPlace.FirstUnread) }
+            findKept()
+            followVoices()
+            followShown()
+        }
+
+        /** Nothing while the list has not said where it stands: what is stored stays. */
+        private fun leave() {
+            typingChanges.trySend(false)
+            drafts.save(chat)
+            val going = state().place
+            when {
+                // On its way to the end, as after a message of your own.
+                going != null && going.at == null && stands != null -> places.leave(chat, null)
+                else -> stands?.let { places.leave(chat, it.place) }
             }
         }
 
@@ -163,6 +221,7 @@ internal class ChatStoreFactory(
                     shown = intent
                     followShown()
                 }
+                is ChatStore.Intent.Stands -> if (state().place == null) stands = intent
                 ChatStore.Intent.GoDown -> goDown()
                 is ChatStore.Intent.ToggleReaction -> toggleReaction(intent.key, intent.emoji)
                 is ChatStore.Intent.Delete -> delete(intent.keys, intent.forEveryone)
@@ -181,12 +240,7 @@ internal class ChatStoreFactory(
                 }
                 is ChatStore.Intent.Visible -> {
                     visible = intent.visible
-                    if (visible) {
-                        markSeen()
-                    } else {
-                        typingChanges.trySend(false)
-                        drafts.save(chat)
-                    }
+                    if (visible) markSeen() else leave()
                 }
                 is ChatStore.Intent.SendVoice -> sendVoice(intent.draft)
                 is ChatStore.Intent.ToggleVoice ->
@@ -535,7 +589,7 @@ internal class ChatStoreFactory(
         override fun ChatStore.State.reduce(msg: ChatStore.Msg): ChatStore.State =
             when (msg) {
                 is ChatStore.Msg.HeaderLoaded -> copy(header = msg.header)
-                is ChatStore.Msg.WindowLoaded -> with(msg.window)
+                is ChatStore.Msg.WindowLoaded -> with(msg.window, msg.offset)
                 is ChatStore.Msg.KeptLoaded -> withKept(msg.asked, msg.found)
                 is ChatStore.Msg.Placed -> if (place?.move == msg.move && !lost) copy(place = null) else this
                 is ChatStore.Msg.ReturnsChanged -> copy(returns = msg.keys)

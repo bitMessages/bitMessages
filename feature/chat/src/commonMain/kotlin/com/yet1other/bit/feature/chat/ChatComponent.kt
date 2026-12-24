@@ -93,6 +93,12 @@ interface ChatComponent {
     fun onRowsShown(oldest: String, newest: String)
 
     /**
+     * Where the list stands, each time it moves: the [Item.id] of the last message on the screen and how much of it is [below] the
+     * edge, in dp; null at the end of the chat. The chat opens there again.
+     */
+    fun onListStands(item: String?, below: Int)
+
+    /**
      * The button down: back to the reply whose quote brought the user here, else to the first unread message below, else to the
      * newest message.
      */
@@ -259,8 +265,11 @@ interface ChatComponent {
         val search: Search? = null,
     )
 
-    /** The list goes to the item with the id [item], or to the newest message when it is null. Each [move] is another one. */
-    data class ListPlace(val move: Int, val item: String?)
+    /**
+     * The list goes to the item with the id [item], or to the newest message when it is null. Each [move] is another one. [below]: the
+     * item is the last one on the screen with so much of it below the edge, in dp, as the user left it; null: it comes near the top.
+     */
+    data class ListPlace(val move: Int, val item: String?, val below: Int? = null)
 
     /**
      * [finding]: the numbers are still those of the query before. [count] messages hold [query]; [position] is the current one counted from the newest ("1 of 3"), 0 when

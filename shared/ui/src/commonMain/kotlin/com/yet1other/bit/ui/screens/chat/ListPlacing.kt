@@ -9,6 +9,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalDensity
@@ -20,12 +22,13 @@ import com.yet1other.bit.feature.chat.ChatComponent.ListPlace
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.isActive
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * Takes the reversed list to [place] and says so with [onPlaced], also when a finger stopped it on the way: from there the user
  * decides. The item's top comes to rest a little under the top bar, so that a line of what is before it shows. A place that is far
  * away, or the first one, is there in the first frame that has it; a near one is scrolled to. An item that already is whole on the
- * screen stays where it is.
+ * screen stays where it is. The place where the user left the list is taken as it was, always at once.
  */
 @Composable
 internal fun ListPlaceEffect(
@@ -56,7 +59,7 @@ internal fun ListPlaceEffect(
     LaunchedEffect(place) {
         if (place == null) return@LaunchedEffect
         try {
-            if (way != null) listState.go(way, with(density) { PlaceGap.roundToPx() }, toTop = place.item != null)
+            if (way != null) listState.go(way, with(density) { PlaceGap.roundToPx() }, toTop = place.item != null && place.below == null)
         } finally {
             // Not when another place came or the chat left the screen: the list is not there yet.
             if (isActive) placed(place.move)
@@ -82,6 +85,7 @@ private fun LazyListState.wayTo(
     val id = place.item ?: return Way(index = 0, offset = 0, near = near(0))
     val found = reversed.indexOfFirst { it.id == id }
     if (found < 0) return null
+    place.below?.let { return Way(found + lead, offset = with(density) { it.dp.roundToPx() }, near = false) }
     val info = shown.firstOrNull { it.key == id }
     if (info != null && isWhole(info)) return null
     val size = info?.size ?: with(density) { (if (reversed[found] is Item.NewMessages) LineHeight else BubbleHeight).roundToPx() }
@@ -125,6 +129,56 @@ internal fun RowsShownEffect(listState: LazyListState, enabled: Boolean, onShown
             if (seen.isEmpty()) null else seen.maxBy { it.index }.key as String to seen.minBy { it.index }.key as String
         }.filterNotNull().collect { (oldest, newest) -> shown(oldest, newest) }
     }
+}
+
+/**
+ * Tells [onStands] where the list stands while [enabled], each time it moves: the last message on the screen and how much of it is
+ * below the edge, in dp, or null at the end of the chat.
+ */
+@Composable
+internal fun ListStandsEffect(
+    listState: LazyListState,
+    enabled: Boolean,
+    lead: Int,
+    hasNewer: Boolean,
+    onStands: (item: String?, below: Int) -> Unit,
+) {
+    val density = LocalDensity.current
+    val stands by rememberUpdatedState(onStands)
+    val rows by rememberUpdatedState(lead)
+    val goesOn by rememberUpdatedState(hasNewer)
+    LaunchedEffect(listState, enabled, density) {
+        if (!enabled) return@LaunchedEffect
+        snapshotFlow {
+            val last = listState.layoutInfo.visibleItemsInfo.filter { it.contentType == ROW_MESSAGE && it.offset + it.size > 0 }.minByOrNull { it.index }
+            when {
+                last == null -> null
+                !goesOn && listState.isAtEnd(rows, density) -> null to 0
+                else -> last.key as String to with(density) { -last.offset.toDp().value.roundToInt() }
+            }
+        }.filterNotNull().collect { (item, below) -> stands(item, below) }
+    }
+}
+
+/**
+ * The list of a chat that another page covers, or that comes back after a turn of the phone: at the row where it stood, whatever came
+ * under it meanwhile. At the end of the chat it stays at the end.
+ */
+@Composable
+internal fun rememberChatListState(reversed: List<Item>, lead: Int, hasNewer: Boolean): LazyListState {
+    val density = LocalDensity.current
+    val saver = listSaver<LazyListState, Any>(
+        save = { state ->
+            val first = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == state.firstVisibleItemIndex }?.key as? String
+            val key = first?.takeIf { hasNewer || !state.isAtEnd(lead, density) }
+            listOf(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset, key.orEmpty())
+        },
+        restore = { (index, offset, key) ->
+            val row = reversed.indexOfFirst { it.id == key }
+            LazyListState(if (row < 0) index as Int else row + lead, offset as Int)
+        },
+    )
+    return rememberSaveable(saver = saver) { LazyListState() }
 }
 
 /** The content types of the rows. */

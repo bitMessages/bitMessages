@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -176,7 +175,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val belowComposer = remember { BelowComposerState() }
 
     val motion = rememberAppMotion()
-    val listState = rememberLazyListState()
+    val listState = rememberChatListState(remember(model.items) { model.items.asReversed() }, typingLead(model), model.hasNewer)
     val holdState = rememberVoiceHoldState()
     val haptics = LocalHapticFeedback.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -547,6 +546,7 @@ private fun MessageList(
     }
     ListPlaceEffect(listState, model.place, reversed, lead, barPadding, motion.reduceMotion, component::onListPlaced)
     RowsShownEffect(listState, enabled = model.place == null, component::onRowsShown)
+    ListStandsEffect(listState, enabled = model.place == null, lead, model.hasNewer, component::onListStands)
 
     val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
     val listPadding = remember(barPadding, sides) { BarPadding(barPadding, top = 8.dp, bottom = 8.dp, sides = sides) }

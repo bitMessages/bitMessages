@@ -20,6 +20,7 @@ import com.yet1other.bit.domain.chat.ChatCapabilities
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.ChatPlace
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.peer.PeerId
@@ -423,6 +424,9 @@ internal class DefaultChatComponent(
 
     override fun onRowsShown(oldest: String, newest: String) =
         store.accept(ChatStore.Intent.Shown(MessageKey(oldest), MessageKey(newest)))
+
+    override fun onListStands(item: String?, below: Int) =
+        store.accept(ChatStore.Intent.Stands(item?.let { ChatPlace(MessageKey(it), below) }))
 
     override fun onDownClicked() = store.accept(ChatStore.Intent.GoDown)
 

@@ -5,6 +5,7 @@ import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.ChatDraft
 import com.yet1other.bit.feature.chat.TestDrafts
+import com.yet1other.bit.feature.chat.testChatPlaces
 import com.yet1other.bit.feature.chat.testChatDrafts
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.domain.chat.ChatHeader
@@ -831,7 +832,7 @@ class ChatStoreTest {
         store.accept(ChatStore.Intent.Shown(MessageKey(key), MessageKey(key)))
     }
 
-    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, history, drafts, sender, voices, ChatClearer(history, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox).create(chat)
+    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, history, drafts, sender, voices, ChatClearer(history, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, testChatPlaces()).create(chat)
 
     @Test
     fun typingFollowsTheComposerAndStopsWhenTheChatLeaves() {

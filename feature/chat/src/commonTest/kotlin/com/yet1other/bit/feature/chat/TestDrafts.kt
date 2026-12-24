@@ -8,6 +8,7 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatPlace
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.chat.store.ChatDrafts
+import com.yet1other.bit.feature.chat.store.ChatPlaces
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -61,3 +62,5 @@ internal class TestDrafts : ChatDraftRepository {
 
 /** A new process over [stored]. */
 internal fun testChatDrafts(stored: ChatDraftRepository = TestDrafts()) = ChatDrafts(stored, WallClock { 0 }, AppDispatchers())
+
+internal fun testChatPlaces(stored: ChatDraftRepository = TestDrafts()) = ChatPlaces(stored, AppDispatchers())

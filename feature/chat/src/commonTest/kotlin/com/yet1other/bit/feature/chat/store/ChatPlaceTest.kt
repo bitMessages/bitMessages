@@ -9,6 +9,7 @@ import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.ChatPlace
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
@@ -27,7 +28,9 @@ import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.ChatComponent.Item
+import com.yet1other.bit.feature.chat.TestDrafts
 import com.yet1other.bit.feature.chat.TestHistory
+import com.yet1other.bit.feature.chat.testChatPlaces
 import com.yet1other.bit.feature.chat.mapper.toModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -84,6 +87,8 @@ class ChatPlaceTest {
     private val main = UnconfinedTestDispatcher()
     private val labels = mutableListOf<ChatStore.Label>()
     private var opened: ChatStore? = null
+    private val stored = TestDrafts()
+    private var places = testChatPlaces(stored)
 
     @BeforeTest
     fun setUp() {
@@ -114,10 +119,10 @@ class ChatPlaceTest {
     }
 
     private fun open(visible: Boolean = true): ChatStore {
-        val drafts = testChatDrafts()
+        val drafts = testChatDrafts(stored)
         val store = ChatStoreFactory(
             DefaultStoreFactory(), repository, history, drafts, ChatSender(repository, drafts, AppDispatchers()),
-            testChatVoices(repository, TestAudioPlayer()), ChatClearer(history, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox,
+            testChatVoices(repository, TestAudioPlayer()), ChatClearer(history, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, places,
         ).create(ChatId(1))
         opened = store
         store.labels.onEach { labels += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
@@ -585,6 +590,136 @@ class ChatPlaceTest {
         gate.complete(Unit)
 
         assertEquals(listOf(key(62), key(70)), history.marks)
+    }
+
+    /** The list is placed and stands with [offset] of message [n] below the edge. */
+    private fun ChatStore.stand(n: Int, offset: Int) {
+        show(n - 9, n)
+        accept(ChatStore.Intent.Stands(ChatPlace(key(n), offset)))
+    }
+
+    private fun ChatStore.leave() {
+        accept(ChatStore.Intent.Visible(false))
+        dispose()
+    }
+
+    /** The process ends: only what was stored is left. */
+    private fun restart() {
+        places = testChatPlaces(stored)
+    }
+
+    @Test
+    fun theChatOpensWhereItWasLeftAlsoAfterARestart() {
+        for (chat in listOf(ChatKind.Private("3F2A"), ChatKind.Saved, ChatKind.Live)) {
+            kind = chat
+            open(count = 200).run { stand(40, offset = 12); leave() }
+            restart()
+
+            val store = open()
+
+            assertEquals(ChatComponent.ListPlace(1, "m40", below = 12), store.model().place, "$chat")
+            assertTrue(store.model().hasNewer)
+            assertEquals(emptyList(), history.marks.filter { it != key(40) })
+            store.leave()
+            assertEquals(ChatPlace(key(40), 12), stored.places[ChatId(1)], "left before the list was there")
+        }
+    }
+
+    /** A scroll writes nothing: a write wakes the drafts of every chat. */
+    @Test
+    fun thePlaceIsStoredOnlyWhenTheChatIsLeft() {
+        val store = open(count = 100)
+        for (n in 50..60) store.stand(n, offset = n)
+        assertEquals(emptyList(), stored.placeWrites)
+
+        store.accept(ChatStore.Intent.Visible(false))
+        assertEquals(listOf<ChatPlace?>(ChatPlace(key(60), 60)), stored.placeWrites)
+    }
+
+    @Test
+    fun leftAtTheEndTheChatOpensAtTheEnd() {
+        open(count = 100).run { stand(40, offset = 0); leave() }
+        val store = open()
+        store.show(90, 99)
+        store.accept(ChatStore.Intent.Stands(null))
+        store.leave()
+        assertNull(stored.places[ChatId(1)])
+
+        assertEquals(ChatComponent.ListPlace(0, item = null), open().model().place)
+    }
+
+    /** Your message took the list to the end, and the chat closed before the list was there. */
+    @Test
+    fun leftOnTheWayToTheEndIsTheEnd() {
+        val store = open(count = 100)
+        store.stand(40, offset = 0)
+        store.accept(ChatStore.Intent.GoDown)
+        store.leave()
+
+        assertNull(stored.places[ChatId(1)])
+        assertEquals(1, stored.placeWrites.size)
+    }
+
+    @Test
+    fun unreadMessagesComeBeforeThePlace() {
+        open(count = 100).run { stand(40, offset = 12); leave() }
+
+        val store = open(count = 110, unread = 10)
+
+        assertEquals(ChatComponent.ListPlace(0, "new"), store.model().place)
+        assertEquals(emptyList(), history.moves)
+        store.quote(reply = 105, original = 30)
+        assertEquals(ChatComponent.ListPlace(1, "m30"), store.model().place, "nothing of the old place is left")
+    }
+
+    @Test
+    fun aPlaceWhoseMessageIsGoneOrThatCannotBeReadIsTheEnd() {
+        open(count = 100).run { stand(40, offset = 12); leave() }
+        delete(40)
+        val gone = open()
+        assertEquals(ChatComponent.ListPlace(0, item = null), gone.model().place)
+        gone.dispose()
+
+        history.onMove = { throw NotStoredException(IllegalStateException()) }
+        stored.places[ChatId(1)] = ChatPlace(key(50), 0)
+        val unread = open()
+        assertEquals(ChatComponent.ListPlace(0, item = null), unread.model().place)
+        unread.dispose()
+
+        stored.full = true
+        restart()
+        assertEquals(ChatComponent.ListPlace(0, item = null), open().model().place)
+    }
+
+    /** What the user asks for while the chat looks for its place wins, and no window of the opening shows before. */
+    @Test
+    fun aTargetWinsOverThePlace() {
+        open(count = 100).run { stand(40, offset = 12); leave() }
+        val answer = CompletableDeferred<Unit>()
+        history.onMove = {
+            history.onMove = {}
+            answer.await()
+        }
+        val store = open()
+        assertFalse(store.model().loaded)
+
+        store.accept(ChatStore.Intent.GoDown)
+        assertEquals(ChatComponent.ListPlace(1, item = null), store.model().place)
+    }
+
+    @Test
+    fun aPlaceIsThereForTheNextVisitBeforeItIsStored() {
+        val gate = CompletableDeferred<Unit>()
+        stored.onWrite = { gate.await() }
+        open(count = 100).run { stand(40, offset = 12); leave() }
+
+        val store = open()
+        assertEquals("m40", store.model().place?.item)
+        store.stand(60, offset = 3)
+        store.leave()
+        gate.complete(Unit)
+
+        assertEquals(listOf<ChatPlace?>(ChatPlace(key(40), 12), ChatPlace(key(60), 3)), stored.placeWrites)
     }
 
     private companion object {
