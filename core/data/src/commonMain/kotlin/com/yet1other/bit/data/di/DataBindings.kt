@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.di
 
+import com.yet1other.bit.data.chat.DefaultChatDraftRepository
 import com.yet1other.bit.data.chat.DefaultChatRepository
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
 import com.yet1other.bit.data.identity.DefaultIdentityRepository
@@ -18,6 +19,7 @@ import com.yet1other.bit.data.saved.SavedRestore
 import com.yet1other.bit.data.settings.DefaultAppearanceRepository
 import com.yet1other.bit.data.settings.DefaultNotificationSettingsRepository
 import com.yet1other.bit.data.settings.DefaultSettingsRepository
+import com.yet1other.bit.domain.chat.ChatDraftRepository
 import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.identity.IdentityRepository
@@ -42,6 +44,9 @@ abstract class DataBindings {
 
     @Binds
     internal abstract val DefaultChatHistoryRepository.bindChatHistoryRepository: ChatHistoryRepository
+
+    @Binds
+    internal abstract val DefaultChatDraftRepository.bindChatDraftRepository: ChatDraftRepository
 
     @Binds
     internal abstract val DefaultIdentityRepository.bindIdentityRepository: IdentityRepository

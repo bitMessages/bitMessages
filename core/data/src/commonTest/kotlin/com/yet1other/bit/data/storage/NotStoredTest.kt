@@ -5,6 +5,7 @@ import com.yet1other.bit.common.bytes.toBytes
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.FailingDriver
+import com.yet1other.bit.data.chat.DefaultChatDraftRepository
 import com.yet1other.bit.data.chat.DefaultChatRepository
 import com.yet1other.bit.data.identity.DefaultIdentityRepository
 import com.yet1other.bit.data.live.DefaultLiveAreaRepository
@@ -27,8 +28,10 @@ import com.yet1other.bit.database.driver.DatabaseGate
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.message.NewIncoming
 import com.yet1other.bit.domain.audio.EncodedVoice
+import com.yet1other.bit.domain.chat.ChatDraft
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.ChatPlace
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
@@ -75,6 +78,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 /** Every repository over a real database that refuses for a while: what the features see of it (`NotStoredException`). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -122,6 +126,7 @@ class NotStoredTest {
             daos.live, Air, LiveRetention(daos.live, daos.settings), PeerRetention(daos.peers, messaging, daos.settings), wall, random, dispatchers,
         )
         val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, settings, saved, live, vault, dispatchers, wall)
+        val drafts = DefaultChatDraftRepository(daos.drafts, dispatchers)
         val outbox = DefaultOutboxRepository(daos.messages, messaging, messaging, dispatchers)
         val peers = DefaultPeerRepository(daos.peers, dispatchers)
         val people = DefaultPeopleRepository(daos.peers, messaging, dispatchers)
@@ -158,6 +163,8 @@ class NotStoredTest {
         val chat = withAMessage()
         val untouched = ChatId(daos.chats.ensurePrivateChat(PeerId(8).value.toBytes(), 1)) // opening writes the first time only
         val notes = saved.chat()
+        chats.sendText(notes, "a", null)
+        val note = chats.messages(notes).first().single().key
         val area = live.chat()
         assertNotNull(identity.prepare()) // the keys are in the vault, not in the database
         return mapOf(
@@ -172,6 +179,8 @@ class NotStoredTest {
             "setPinned" to { chats.setPinned(setOf(chat), true) },
             "setMuted" to { chats.setMuted(setOf(chat), true) },
             "setArchived" to { chats.setArchived(setOf(chat), true) },
+            "setDraft" to { drafts.setDraft(chat, ChatDraft("a", null, Instant.fromEpochMilliseconds(1))) },
+            "setPlace" to { drafts.setPlace(notes, ChatPlace(note, 0)) },
             "a note" to { chats.sendText(notes, "a", null) },
             "a voice note to yourself" to { chats.sendVoice(notes, voice, null) },
             "a Live text" to { chats.sendText(area, "a", null) },
@@ -230,6 +239,8 @@ class NotStoredTest {
         val more = calls + mapOf(
             "voiceContent" to { app.chats.voiceContent(chat, key) },
             "sendAgain" to { app.chats.sendAgain(chat, key) },
+            "draft" to { app.drafts.draft(chat) },
+            "place" to { app.drafts.place(chat) },
             "prepare" to { app.identity.prepare() },
         )
         assertEquals(more.mapValues { "NotStoredException" }, more.outcomes())
@@ -290,6 +301,7 @@ class NotStoredTest {
             "entries" to app.chats.entries(chat),
             "notes" to app.chats.messages(notes),
             "Live entries" to app.chats.entries(area),
+            "drafts" to app.drafts.drafts,
             "saved" to app.saved.summary,
             "outbox" to app.outbox.items,
             "peer" to app.peers.peer(alex),
