@@ -13,6 +13,7 @@
     <string name="saved_text_failed">Not saved. Your text is still here.</string>
     <string name="saved_save">Save</string>
     <string name="saved_save_voice">Save voice message</string>
+    <string name="saved_rec_review">Recording, %1$s. Ready to save</string>
     <string name="saved_voice_failed">The voice message could not be saved</string>
     <string name="saved_forward_partly">Some messages were not saved</string>
 

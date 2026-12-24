@@ -280,7 +280,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                     val words = composerWords(model.kind, model.composer, peerName)
                     when {
                         model.composer.blocked -> BlockedComposer(peerName, component::onUnblockClicked)
-                        recorder != null -> key(recorder) { VoiceRecorder(recorder, sendLabel = words.sendVoice, holdState = holdState) }
+                        recorder != null -> key(recorder) { VoiceRecorder(recorder, words.sendVoice, words.reviewVoice, holdState = holdState) }
                         else -> Column {
                             ChatComposer(
                                 composer = model.composer,
