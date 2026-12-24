@@ -185,6 +185,7 @@ class ChatComponentTest {
             return if (refuseDelete) DeleteMessagesResult.NotOwn else DeleteMessagesResult.Committed(keys.size)
         }
     }
+    private val history = TestHistory { repository.entries(it) }
     private val identity = object : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(
             IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("fingerprint", colorIndex = 4, qrText = "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0))),
@@ -302,20 +303,20 @@ class ChatComponentTest {
         val wallClock = WallClock { Instant.parse("2026-11-27T15:00:00Z").toEpochMilliseconds() }
         lifecycle.resume()
         return DefaultChatComponentFactory(
-            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox),
+            storeFactory = ChatStoreFactory(storeFactory, repository, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(history, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox),
             wallClock = wallClock,
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),
             authorMenu = DefaultAuthorMenuComponentFactory(),
             linkMenu = DefaultLinkMenuComponentFactory(),
             selectText = DefaultSelectTextComponentFactory(),
-            messageInfo = DefaultMessageInfoComponentFactory(MessageInfoStoreFactory(storeFactory, repository), wallClock),
+            messageInfo = DefaultMessageInfoComponentFactory(MessageInfoStoreFactory(storeFactory, repository, history), wallClock),
             emojiPicker = DefaultEmojiPickerComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             emojiPanel = DefaultEmojiPanelComponentFactory(EmojiPickerStoreFactory(storeFactory)),
-            reactions = DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, identity)),
+            reactions = DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, history, identity)),
             deleteMessages = DefaultDeleteMessagesComponentFactory(),
             clearHistory = DefaultClearHistoryComponentFactory(),
-            forward = DefaultForwardComponentFactory(repository, saved, ForwardSender(repository, saved, AppDispatchers(default = Dispatchers.Unconfined))),
+            forward = DefaultForwardComponentFactory(repository, history, saved, ForwardSender(repository, saved, AppDispatchers(default = Dispatchers.Unconfined))),
             recorder = VoiceRecorderComponent.Factory { _, _, handsFree, onOutput ->
                 recorderHandsFree += handsFree
                 recorderOutput = onOutput
@@ -835,7 +836,7 @@ class ChatComponentTest {
         cancel.onCancelClicked()
 
         assertNull(chat.dialogSlot.value.child)
-        assertEquals(emptyList(), deleted, "Cancel deletes nothing")
+        assertEquals(emptyList(), history.cleared, "Cancel deletes nothing")
 
         chat.onMoreClicked()
         assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
@@ -843,8 +844,7 @@ class ChatComponentTest {
         assertIs<ChatComponent.Dialog.ClearHistory>(chat.dialogSlot.value.child?.instance).component.onClearClicked()
 
         assertNull(chat.dialogSlot.value.child)
-        assertEquals(listOf(listOf(MessageKey("a"), MessageKey("b")) to false), deleted)
-        assertEquals(listOf(ChatId(1)), askedIn)
+        assertEquals(listOf(ChatId(1)), history.cleared)
     }
 
     @Test

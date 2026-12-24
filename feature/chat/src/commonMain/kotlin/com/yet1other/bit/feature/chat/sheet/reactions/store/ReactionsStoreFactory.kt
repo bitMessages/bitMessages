@@ -7,6 +7,7 @@ import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.identity.IdentityRepository
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 internal class ReactionsStoreFactory(
     private val storeFactory: StoreFactory,
     private val chats: ChatRepository,
+    private val histories: ChatHistoryRepository,
     private val identity: IdentityRepository,
 ) {
     fun create(chat: ChatId, key: MessageKey): ReactionsStore =
@@ -39,8 +41,7 @@ internal class ReactionsStoreFactory(
             when (action) {
                 ReactionsStore.Action.Observe -> {
                     scope.launch {
-                        chats.messages(chat)
-                            .map { messages -> messages.firstOrNull { it.key == key } }
+                        histories.message(chat, key)
                             .distinctUntilChanged()
                             .collect { dispatch(ReactionsStore.Msg.MessageLoaded(it)) }
                     }

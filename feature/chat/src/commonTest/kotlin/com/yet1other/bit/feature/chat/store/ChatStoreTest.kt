@@ -26,6 +26,7 @@ import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.chat.TestHistory
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.mapper.toModel
 import kotlinx.coroutines.CancellationException
@@ -74,7 +75,6 @@ class ChatStoreTest {
     private val voicesSent = mutableListOf<Pair<EncodedVoice, MessageKey?>>()
     private var voiceResult: SendResult = SendResult.Committed
     private val voiceBytes = mutableMapOf<MessageKey, ByteArray>()
-    private var deleteGate: CompletableDeferred<Unit>? = null
 
     private var reactionResult: SetReactionsResult = SetReactionsResult.Committed
 
@@ -160,13 +160,13 @@ class ChatStoreTest {
         }
         override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? = voiceBytes[key]
         override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult {
-            deleteGate?.await()
             room()
             askedIn += chat
             deleted += keys to forEveryone
             return if (refuseDelete) DeleteMessagesResult.NotOwn else DeleteMessagesResult.Committed(keys.size)
         }
     }
+    private val history = TestHistory { messages }
     private val outbox = object : OutboxRepository {
         override val items: Flow<List<OutboxItem>> = emptyFlow()
         override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendAgainResult {
@@ -217,27 +217,27 @@ class ChatStoreTest {
     fun clearHistoryDeletesEveryMessageOnThisPhoneAndSavedIsNotCleared() {
         messages.value = listOf(message("a", "hi"), message("b", "yo"))
         store.accept(ChatStore.Intent.ClearHistory)
-        assertEquals(listOf(listOf(MessageKey("a"), MessageKey("b")) to false), deleted)
+        assertEquals(listOf(ChatId(1)), history.cleared)
 
         store.dispose()
         kind = ChatKind.Saved
         store = storeFor(ChatId(2))
         store.accept(ChatStore.Intent.ClearHistory)
 
-        assertEquals(1, deleted.size, "Saved messages has no Clear history")
+        assertEquals(listOf(ChatId(1)), history.cleared, "Saved messages has no Clear history")
     }
 
     @Test
     fun closingTheChatRightAfterTheConfirmStillClearsIt() {
         messages.value = listOf(message("a", "hi"), message("b", "yo"))
         val gate = CompletableDeferred<Unit>()
-        deleteGate = gate
+        history.onClear = { gate.await() }
         store.accept(ChatStore.Intent.ClearHistory)
 
         store.dispose()
         gate.complete(Unit)
 
-        assertEquals(listOf(listOf(MessageKey("a"), MessageKey("b")) to false), deleted)
+        assertEquals(listOf(ChatId(1)), history.cleared)
     }
 
     @Test
@@ -665,7 +665,7 @@ class ChatStoreTest {
         assertNull(store.state.search)
     }
 
-    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts, sender, voices, ChatClearer(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox).create(chat)
+    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, drafts, sender, voices, ChatClearer(history, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox).create(chat)
 
     @Test
     fun thePeersMessagesAreMarkedReadOnlyWhileTheChatIsOnScreen() {
@@ -1352,6 +1352,7 @@ class ChatStoreTest {
         messages.value = listOf(message("a", "hi"), message("b", "yo"))
         val labels = labelsOf(store)
         full = true
+        history.onClear = { room() }
 
         store.accept(ChatStore.Intent.SetMuted(true))
         store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "x"))

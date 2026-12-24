@@ -175,11 +175,10 @@ internal class ChatStoreFactory(
 
         /** Not in this store's scope: closing the chat right after the confirm must not stop it. */
         private fun clearHistory() {
-            val keys = state().messages.map { it.key }
-            if (keys.isEmpty()) return
+            if (state().entries.isEmpty()) return
             dispatch(ChatStore.Msg.SelectionCleared)
             if (state().replyTo != null) dispatch(ChatStore.Msg.ReplyChanged(null))
-            val clearing = clearer.clear(chat, keys)
+            val clearing = clearer.clear(chat)
             scope.launch { if (!clearing.await()) publish(ChatStore.Label.NotSaved) }
         }
 

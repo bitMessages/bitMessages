@@ -24,6 +24,7 @@ import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.storage.NotStoredException
+import com.yet1other.bit.feature.chat.TestHistory
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Output
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetKind
@@ -129,7 +130,7 @@ class ForwardComponentTest {
     private fun forward(keys: List<String>, from: ChatId = source): ForwardComponent {
         lifecycle.resume()
         val sender = ForwardSender(chats, saved, AppDispatchers(default = Dispatchers.Unconfined))
-        return DefaultForwardComponentFactory(chats, saved, sender)(
+        return DefaultForwardComponentFactory(chats, TestHistory { messages }, saved, sender)(
             DefaultComponentContext(lifecycle), from, keys.map(::MessageKey),
         ) { outputs += it }
     }
@@ -242,7 +243,7 @@ class ForwardComponentTest {
     @Test
     fun nothingIsForwardedIntoTheLiveArea() = runTest {
         val result = ForwardSender(chats, saved, AppDispatchers(default = Dispatchers.Unconfined))
-            .send(listOf(live, gone), savedChat = savedId, items = listOf(SavedItem("a", from = null)))
+            .send(listOf(live, gone), savedChat = savedId) { listOf(SavedItem("a", from = null)) }
             .await()
 
         assertEquals(0, result.stored)

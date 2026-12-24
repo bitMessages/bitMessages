@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.chat.sheet.forward
 
 import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.common.Log
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.SendResult
@@ -8,6 +9,7 @@ import com.yet1other.bit.domain.chat.forwardText
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.storage.NotStoredException
+import com.yet1other.bit.domain.storage.storing
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -43,13 +45,16 @@ internal class ForwardSender(
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
 
     /**
+     * [read]: the texts as they are now, in list order; without one that was deleted meanwhile, and none when they cannot be read.
      * [savedChat]: the id of Saved messages, so a target with it is stored instead of sent. The result comes once every
      * copy was stored or refused; nobody has to wait for it.
      */
-    fun send(targets: List<ChatId>, savedChat: ChatId?, items: List<SavedItem>): Deferred<ForwardResult> {
+    fun send(targets: List<ChatId>, savedChat: ChatId?, read: suspend () -> List<SavedItem>): Deferred<ForwardResult> {
         val to = targets.distinct()
-        val sending = to.map { target -> scope.async { items.count { store(target, it, toSaved = target == savedChat) } } }
         return scope.async {
+            var items = emptyList<SavedItem>()
+            storing(onNotStored = { Log.w(TAG, "nothing forwarded: the texts could not be read") }) { items = read() }
+            val sending = to.map { target -> async { items.count { store(target, it, toSaved = target == savedChat) } } }
             ForwardResult(
                 chats = to.size,
                 asked = to.size * items.size,
@@ -68,5 +73,9 @@ internal class ForwardSender(
         }
     } catch (_: NotStoredException) {
         false
+    }
+
+    private companion object {
+        const val TAG = "Forward"
     }
 }

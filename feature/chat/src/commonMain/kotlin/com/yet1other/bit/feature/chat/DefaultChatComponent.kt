@@ -296,7 +296,7 @@ internal class DefaultChatComponent(
     }
 
     private fun ForwardResult.toNotice(): Notice =
-        if (stored == asked) Notice.Forwarded(chats, toSavedOnly) else Notice.ForwardFailed(some = stored > 0, toSavedOnly)
+        if (asked > 0 && stored == asked) Notice.Forwarded(chats, toSavedOnly) else Notice.ForwardFailed(some = stored > 0, toSavedOnly)
 
     /** Texts only (handoff task 5), in the chat's list order. */
     private fun openForward(keys: Collection<MessageKey>) {
