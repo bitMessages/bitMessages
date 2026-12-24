@@ -15,6 +15,8 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(projects.core.testing)
+            // The whole stack over the mesh (FullStackRelaySimTest). Tests only: production code points the other way.
+            implementation(projects.core.messaging)
         }
     }
 }

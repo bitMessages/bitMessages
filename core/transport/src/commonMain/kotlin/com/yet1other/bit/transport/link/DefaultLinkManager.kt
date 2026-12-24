@@ -52,6 +52,13 @@ data class LinkLimits(
     val relayQueue: Int = 64,
     /** Our own packets for peers that are not the neighbor ([TrafficClass.Flooded]). */
     val floodedQueue: Int = 64,
+    /**
+     * Our large packets ([LinkManager.sendWhole]), whole. Five parts of a voice note are 40 kB: more than a GATT link writes in
+     * the second after which a refused one is tried again, and few enough to leave texts room in the delivery window (16).
+     */
+    val largeQueue: Int = 5,
+    /** Other phones' fragments of large packets ([TrafficClass.RelayedParts]). */
+    val relayedPartsQueue: Int = 128,
     val keepAliveAfterMs: Long = 20_000,
     /** A frame from the neighbor after this much real time without a write of ours gets a LINK_KEEPALIVE back. */
     val answerAfterMs: Long = 10_000,
@@ -151,10 +158,17 @@ class DefaultLinkManager(
     override fun sendAwaitingHopAck(link: LinkId, frame: ByteArray, packetId: Long, onWritten: (() -> Unit)?): SendResult =
         enqueue(link, Channel.Mesh, Outgoing(frame, onWritten, packetId))
 
-    private fun enqueue(link: LinkId, channel: Channel, frame: Outgoing, cls: TrafficClass = TrafficClass.Directed): SendResult {
-        val writer = writers.value[link] ?: return SendResult.LinkGone
-        if (state.value.links[link]?.phase != LinkPhase.Ready) return SendResult.LinkGone
-        return writer.enqueue(channel, frame, cls)
+    private fun enqueue(link: LinkId, channel: Channel, frame: Outgoing, cls: TrafficClass = TrafficClass.Directed): SendResult =
+        readyWriter(link)?.enqueue(channel, frame, cls) ?: SendResult.LinkGone
+
+    private fun readyWriter(link: LinkId): LinkWriter? =
+        writers.value[link]?.takeIf { state.value.links[link]?.phase == LinkPhase.Ready }
+
+    override fun sendWhole(link: LinkId, frames: List<ByteArray>, awaitedPacketId: Long?, onWritten: (Int) -> Unit): SendResult {
+        val writer = readyWriter(link) ?: return SendResult.LinkGone
+        return writer.enqueueWhole(
+            frames.mapIndexed { i, frame -> Outgoing(frame, { onWritten(i) }, awaitedPacketId.takeIf { i == frames.lastIndex }) },
+        )
     }
 
     override fun sendHopAck(link: LinkId, packetIds: List<Long>, epoch: Int) {
@@ -268,12 +282,27 @@ class DefaultLinkManager(
      * included) always goes before Mesh, so an ack waits behind at most the one frame being written. Relayed frames
      * have their own queue and go last: other phones' traffic never fills our queue and delays our frames by at most
      * the one frame being written.
+     *
+     * Fragments of large packets go behind all of that, one at a time, so a text passes a photo on every link of its way.
+     * Our large packets and relayed fragments take turns. After [SMALL_PER_FRAGMENT] small relayed frames a waiting
+     * fragment goes, so other phones' texts cannot stop our photo.
      */
     private inner class LinkWriter(val id: LinkId, val ref: RadioDeviceRef, val maxSegment: Int) {
         private val control = KChannel<Outgoing>(limits.controlQueue)
         private val mesh = KChannel<Outgoing>(limits.meshQueue)
         private val flooded = KChannel<Outgoing>(limits.floodedQueue)
         private val relayed = KChannel<Outgoing>(limits.relayQueue)
+        private val large = KChannel<List<Outgoing>>(limits.largeQueue)
+        private val relayedParts = KChannel<Outgoing>(limits.relayedPartsQueue)
+
+        /** What is left of the large packet being written. */
+        private val fragments = ArrayDeque<Outgoing>()
+
+        /** Small relayed frames since the last fragment: after [SMALL_PER_FRAGMENT] a waiting fragment goes first. */
+        private var smallSinceFragment = 0
+
+        /** The last fragment was ours: a relayed one goes first now. */
+        private var oursLast = false
         private var closing = false
         private var closeReason: CloseReason? = null
         private var seq = 0
@@ -310,10 +339,17 @@ class DefaultLinkManager(
             val queue = when {
                 channel == Channel.Control -> control
                 cls == TrafficClass.Relay -> relayed
+                cls == TrafficClass.RelayedParts -> relayedParts
                 cls == TrafficClass.Flooded -> flooded
                 else -> mesh
             }
             return if (queue.trySend(frame).isSuccess) SendResult.Queued else SendResult.QueueFull
+        }
+
+        fun enqueueWhole(frames: List<Outgoing>): SendResult = when {
+            closing -> SendResult.LinkGone
+            large.trySend(frames).isSuccess -> SendResult.Queued
+            else -> SendResult.QueueFull
         }
 
         /**
@@ -381,13 +417,18 @@ class DefaultLinkManager(
             offer(LinkEvent.Drained(id))
         }
 
-        /** Control first, then our Mesh frames to the neighbor, then ours for others, then relayed ones (not drained on a close); a keepalive after [LinkLimits.keepAliveAfterMs] idle; null once closed and empty. */
+        /** Control first, then our Mesh frames to the neighbor, then ours for others, then relayed ones and fragments (not drained on a close); a keepalive after [LinkLimits.keepAliveAfterMs] idle; null once closed and empty. */
         private suspend fun nextFrame(): Pair<Channel, Outgoing>? {
             control.tryReceive().getOrNull()?.let { return Channel.Control to it }
             mesh.tryReceive().getOrNull()?.let { return Channel.Mesh to it }
             if (closing) return null
             flooded.tryReceive().getOrNull()?.let { return Channel.Mesh to it }
-            relayed.tryReceive().getOrNull()?.let { return Channel.Mesh to it }
+            if (smallSinceFragment >= SMALL_PER_FRAGMENT) nextFragment()?.let { return Channel.Mesh to it }
+            relayed.tryReceive().getOrNull()?.let {
+                smallSinceFragment++
+                return Channel.Mesh to it
+            }
+            nextFragment()?.let { return Channel.Mesh to it }
             val waitMs = limits.keepAliveAfterMs
             return withTimeoutOrNull(waitMs) {
                 select<Pair<Channel, Outgoing>?> {
@@ -395,8 +436,26 @@ class DefaultLinkManager(
                     mesh.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to it } }
                     flooded.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to it } }
                     relayed.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to it } }
+                    large.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to firstOf(it) } }
+                    relayedParts.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to it } }
                 }
             } ?: if (closing) drainRest() else Channel.Control to Outgoing(ControlFrame.encode(ControlFrame.KeepAlive))
+        }
+
+        private fun nextFragment(): Outgoing? {
+            smallSinceFragment = 0
+            if (oursLast) relayedParts.tryReceive().getOrNull()?.let {
+                oursLast = false
+                return it
+            }
+            val ours = fragments.removeFirstOrNull() ?: large.tryReceive().getOrNull()?.let(::firstOf)
+            oursLast = ours != null
+            return ours ?: relayedParts.tryReceive().getOrNull()
+        }
+
+        private fun firstOf(packet: List<Outgoing>): Outgoing {
+            fragments.addAll(packet)
+            return fragments.removeFirst()
         }
 
         private suspend fun drainRest(): Pair<Channel, Outgoing>? = withTimeoutOrNull(limits.drainMs) {
@@ -576,6 +635,9 @@ class DefaultLinkManager(
     private companion object {
         const val TAG = "LinkManager"
         const val SEGMENT_QUEUE = 512
+
+        /** Four texts have about the bytes of one fragment. */
+        const val SMALL_PER_FRAGMENT = 4
 
         /** Twice what a burst of 50 messages/s has outstanding at the slowest simulated hop ack (2.4 s). */
         const val MAX_AWAITED = 256

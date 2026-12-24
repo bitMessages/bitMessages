@@ -4,7 +4,6 @@ import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.driver.DatabaseGate
 import com.yet1other.bit.database.PeersByIds
-import com.yet1other.bit.protocol.LinkPeerDirectory
 import com.yet1other.bit.transport.LinkId
 
 import com.yet1other.bit.mesh.wire.PacketType
@@ -88,7 +87,7 @@ class SimNode(
     private val wrapLinks: (LinkManager) -> LinkManager = { it },
     /** Wraps the mesh router of each run, to change what the runtime reads from it. */
     private val wrapRouter: (MeshRouter) -> MeshRouter = { it },
-    /** The peer directory of each run; null = the runtime's one-hop default (until M3 step 3.4). */
+    /** The peer directory of each run; null = the runtime's own. */
     private val directory: ((MeshRouter, CoroutineScope) -> PeerDirectory)? = null,
     /** What this phone's handshake announces; [PeerCapabilities.NONE] is an M2 build. Read at each [start]. */
     var capabilities: PeerCapabilities = PeerCapabilities.SUPPORTED,
@@ -173,7 +172,7 @@ class SimNode(
             random = bytes,
             scope = scope,
             ownerDispatcher = { dispatcher },
-            directories = directory ?: { mesh, owner -> LinkPeerDirectory(mesh.neighborLinks, owner) },
+            directories = directory,
         )
         live.clear()
         val events = runtime.live.events

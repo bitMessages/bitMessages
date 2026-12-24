@@ -109,3 +109,9 @@ Older notes on schemas 6 to 8 are in `app.md`.
   message. The end of the chat is "no last place", so new messages come in by themselves. Sizes: `HistorySizes`.
 - 2026-12-24: Private chats are read by query; Saved messages and the Live area cut the window from their whole list (`ListRows`): the screen holds a window,
   the database still reads all of them. SQLite's LIKE ignores the case of ASCII only, so a search compares in Kotlin, 500 texts at a time.
+- 2026-12-24 (vault errors): a key store error is `Unavailable` (Locked) only when an unlock or a later try may help; any other is `Failed`, which nothing
+  tries again before the next launch. KSafe 3.3.2 has no error types: `KSafeSecretStore` reads the OSStatus and the words "device is locked" out of its
+  messages, so compare them on every update of KSafe (`KSafeSecretStoreTest`). On Android every Keystore fault that may pass says "device is locked".
+- 2026-12-24: KSafe `get()` gives the DEFAULT, not an error, for an entry it has but cannot open (damaged, key gone). `getKeyInfo` tells it from no entry; the
+  store throws then. When the key is proven gone (a new iPhone set up from a backup) KSafe removes the entry at a start, so a later launch onboards.
+- 2026-12-24: Simulator: an unsigned build installed over a signed one gives OSStatus -34018 on the old keys. Uninstall between them.

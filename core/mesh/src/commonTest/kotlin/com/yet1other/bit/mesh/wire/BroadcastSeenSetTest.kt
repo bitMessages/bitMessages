@@ -13,8 +13,8 @@ class BroadcastSeenSetTest {
         val seen = BroadcastSeenSet()
         seen.record(PeerId(1), PacketId(9), inRange = false, nowMs = 0, timestampMs = 0)
 
-        assertTrue(seen.contains(PeerId(1), PacketId(9), nowMs = 30 * 60_000L - 1))
-        assertFalse(seen.contains(PeerId(1), PacketId(9), nowMs = 30 * 60_000L))
+        assertTrue(seen.contains(PeerId(1), PacketId(9), nowMs = 30 * 60_000L), "a packet stamped 15 min ahead still passes the clock check")
+        assertFalse(seen.contains(PeerId(1), PacketId(9), nowMs = 30 * 60_000L + 1))
     }
 
     @Test
@@ -24,7 +24,7 @@ class BroadcastSeenSetTest {
 
         assertFalse(seen.hasRoom(PeerId(7), inRange = false, nowMs = 1))
         assertTrue(seen.contains(PeerId(0), PacketId(1), nowMs = 1), "the oldest entry stays")
-        assertTrue(seen.hasRoom(PeerId(7), inRange = false, nowMs = 30 * 60_000L), "room again once entries expire")
+        assertTrue(seen.hasRoom(PeerId(7), inRange = false, nowMs = 30 * 60_000L + 1), "room again once entries expire")
     }
 
     @Test
@@ -36,7 +36,7 @@ class BroadcastSeenSetTest {
         assertFalse(seen.hasRoom(PeerId(1), inRange = false, nowMs = 1))
         assertTrue(seen.hasRoom(PeerId(2), inRange = false, nowMs = 1))
         assertEquals(2, seen.size)
-        assertTrue(seen.hasRoom(PeerId(1), inRange = false, nowMs = 30 * 60_000L), "the budget frees with expiry")
+        assertTrue(seen.hasRoom(PeerId(1), inRange = false, nowMs = 30 * 60_000L + 1), "the budget frees with expiry")
     }
 
     @Test
@@ -50,7 +50,7 @@ class BroadcastSeenSetTest {
         seen.record(PeerId(3), PacketId(1), inRange = true, nowMs = 1, timestampMs = 0)
         seen.record(PeerId(4), PacketId(1), inRange = true, nowMs = 1, timestampMs = 0)
         assertFalse(seen.hasRoom(PeerId(5), inRange = true, nowMs = 2), "the in-range pool has its own cap")
-        assertTrue(seen.hasRoom(PeerId(5), inRange = true, nowMs = 30 * 60_000L + 1), "the in-range pool frees with expiry")
+        assertTrue(seen.hasRoom(PeerId(5), inRange = true, nowMs = 30 * 60_000L + 2), "the in-range pool frees with expiry")
     }
 
     @Test
@@ -87,7 +87,7 @@ class BroadcastSeenSetTest {
 
         assertFalse(seen.hasRoom(PeerId(2), inRange = true, nowMs = 2), "two new entries in the in-range pool")
         assertTrue(seen.hasRoom(PeerId(2), inRange = false, nowMs = 2), "one moved entry in the shared pool")
-        assertTrue(seen.hasRoom(PeerId(2), inRange = true, nowMs = 30 * 60_000L + 2), "the count drops on expiry")
+        assertTrue(seen.hasRoom(PeerId(2), inRange = true, nowMs = 30 * 60_000L + 3), "the count drops on expiry")
     }
 
     @Test
@@ -104,7 +104,7 @@ class BroadcastSeenSetTest {
         assertFalse(seen.hasRoom(PeerId(9), inRange = true, nowMs = 1), "the in-range pool is empty, but the set is full")
         assertFalse(seen.hasRoom(PeerId(9), inRange = false, nowMs = 1))
         assertTrue(seen.contains(PeerId(1), PacketId(1), nowMs = 1), "nothing evicted: a replay is a duplicate")
-        assertFalse(seen.isFull(nowMs = 30 * 60_000L), "free again once the entries expire")
+        assertFalse(seen.isFull(nowMs = 30 * 60_000L + 1), "free again once the entries expire")
     }
 
     // Eviction of whole senders (Ruslan's rule after review 1.2 S2/T1).
@@ -146,8 +146,8 @@ class BroadcastSeenSetTest {
         val seen = fullShared()
         seen.makeRoom(PeerId(3), inRange = false, nowMs = 1, nobody)
 
-        assertTrue(seen.evictedReplay(PeerId(2), timestampMs = 200, nowMs = 30 * 60_000L))
-        assertFalse(seen.evictedReplay(PeerId(2), timestampMs = 200, nowMs = 30 * 60_000L + 1))
+        assertTrue(seen.evictedReplay(PeerId(2), timestampMs = 200, nowMs = 30 * 60_000L + 1))
+        assertFalse(seen.evictedReplay(PeerId(2), timestampMs = 200, nowMs = 30 * 60_000L + 2))
     }
 
     @Test
@@ -209,5 +209,25 @@ class BroadcastSeenSetTest {
 
         assertEquals(1, seen.makeRoom(PeerId(3), inRange = false, nowMs = later, nobody))
         assertFalse(seen.contains(PeerId(1), PacketId(2), nowMs = later), "sender 1 is the newest first-seen now")
+    }
+
+    @Test
+    fun anEntryAndAMarkStayWhileTheirTimestampStillPassesTheClockCheck() {
+        // R5 (b): our wall clock was set back, so age alone is not enough.
+        var oldest = 50L
+        val seen = BroadcastSeenSet(capacity = 2, perSender = 2, oldestAcceptedMs = { oldest })
+        seen.record(PeerId(1), PacketId(1), inRange = false, nowMs = 0, timestampMs = 100)
+        seen.record(PeerId(2), PacketId(1), inRange = false, nowMs = 0, timestampMs = 10)
+        seen.record(PeerId(2), PacketId(2), inRange = false, nowMs = 0, timestampMs = 100)
+        assertEquals(1, seen.makeRoom(PeerId(3), inRange = false, nowMs = 0, nobody)) // a mark for sender 2, up to 100
+        val later = 40 * 60_000L
+        assertTrue(seen.contains(PeerId(1), PacketId(1), later))
+        assertTrue(seen.evictedReplay(PeerId(2), timestampMs = 100, nowMs = later))
+
+        oldest = 101
+        assertTrue(seen.contains(PeerId(1), PacketId(1), later + 1), "for a whole lifetime more")
+        assertFalse(seen.contains(PeerId(1), PacketId(1), 2 * later))
+        assertFalse(seen.evictedReplay(PeerId(2), timestampMs = 100, nowMs = 2 * later))
+        assertEquals(0, seen.size)
     }
 }

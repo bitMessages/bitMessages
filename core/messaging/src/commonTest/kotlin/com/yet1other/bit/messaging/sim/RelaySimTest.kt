@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.CoroutineScope
 import com.yet1other.bit.transport.PeerId
-import com.yet1other.bit.protocol.LinkPeerDirectory
 import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.mesh.MeshRouter
@@ -64,14 +63,13 @@ class RelaySimTest {
     @Test
     fun aPeerTheDirectoryShowsOverRelaysGetsTheTextWithNoSessionBefore() = runTest(timeout = 5.minutes) {
         // 3.6: delivery's "reachable" comes from the directory. A and B were never in range of each other and have no
-        // session; the directory (a fake until 3.4) shows each to the other over R. The transmit starts the handshake.
+        // session; the directory (a fake here) shows each to the other over R. The transmit starts the handshake.
         val air = SimAir(backgroundScope, 19) { testScheduler.currentTime }
         air.setInRange("A", "B", false)
         val shown = MutableStateFlow<Map<PeerId, Reachability>>(emptyMap())
         val overR = { mesh: MeshRouter, owner: CoroutineScope ->
-            val links = LinkPeerDirectory(mesh.neighborLinks, owner)
             object : PeerDirectory {
-                override val reachability = combine(links.reachability, shown) { near, far -> far + near }
+                override val reachability = combine(mesh.neighborLinks, shown) { links, far -> far + links.mapValues { Reachability.Nearby } }
                     .stateIn(owner, SharingStarted.Eagerly, emptyMap())
             }
         }
@@ -97,9 +95,8 @@ class RelaySimTest {
         air.setInRange("A", "B", false)
         val view = MutableStateFlow<Map<PeerId, Reachability>>(emptyMap())
         val overR = { mesh: MeshRouter, owner: CoroutineScope ->
-            val near = LinkPeerDirectory(mesh.neighborLinks, owner)
             object : PeerDirectory {
-                override val reachability = combine(near.reachability, view) { links, far -> far + links }
+                override val reachability = combine(mesh.neighborLinks, view) { links, far -> far + links.mapValues { Reachability.Nearby } }
                     .stateIn(owner, SharingStarted.Eagerly, emptyMap())
             }
         }

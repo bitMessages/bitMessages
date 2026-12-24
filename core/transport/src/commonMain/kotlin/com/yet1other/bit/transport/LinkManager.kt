@@ -30,6 +30,26 @@ interface LinkManager : StateOwner<LinkManagerState, LinkEvent> {
      */
     fun sendAwaitingHopAck(link: LinkId, frame: ByteArray, packetId: Long, onWritten: (() -> Unit)? = null): SendResult
 
+    /**
+     * Queues [frames], the fragments of one large packet, all or none, behind every small frame of ours: a voice note or a
+     * photo must not hold up a text. All or none, because a packet of which a part is refused is lost whole, and its other
+     * fragments use up the air for nothing. [awaitedPacketId] is for the last frame, as in [sendAwaitingHopAck]; null = no
+     * hop ack is waited for. [onWritten] gets the index of each frame as it is written.
+     *
+     * The default (for test doubles of other modules) sends them one by one.
+     */
+    fun sendWhole(link: LinkId, frames: List<ByteArray>, awaitedPacketId: Long?, onWritten: (Int) -> Unit): SendResult {
+        frames.forEachIndexed { i, frame ->
+            val result = if (awaitedPacketId != null && i == frames.lastIndex) {
+                sendAwaitingHopAck(link, frame, awaitedPacketId) { onWritten(i) }
+            } else {
+                send(link, Channel.Mesh, frame, if (awaitedPacketId != null) TrafficClass.Directed else TrafficClass.Flooded) { onWritten(i) }
+            }
+            if (result != SendResult.Queued) return result
+        }
+        return SendResult.Queued
+    }
+
     /** Hop acks received: the neighbor on [HopAck.link] has custody of these packets (ADR-028). */
     val hopAcks: Flow<HopAck>
 
