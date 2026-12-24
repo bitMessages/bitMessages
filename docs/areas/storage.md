@@ -79,6 +79,10 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-23: `AndroidDatabaseDriverFactory` wraps SQLDelight's driver in `AndroidTransactions`: 2.4.1 keeps a dead transaction on its thread when COMMIT, ROLLBACK
   or BEGIN throws, and every later one on that thread is then no transaction. The JDBC driver of the host tests has the same fault, the native one has not.
   Check it again before the wrapper is removed after an update of SQLDelight.
+- 2026-12-24 (order 3, B4 and B7): Schema 14 (13.sqm): `chat_draft` (ChatDraft.sq), one row per chat of any kind with the draft, the place of the list, or
+  both. The quote and the place name a row of one of three message tables, so there is no reference: `ChatDraftDao` gives back only an id that is still in that
+  chat, and stores no other. A new table of messages must go into `drafts` and `messagesOfChatWithId`. A cleared history needs no write here. A draft sets
+  `chat.touched`; a place does not. Its `drafts` query runs again after every message and place: `distinctUntilChanged` in the repository stops it there.
 
 ## Known limitations
 - 2026-12-23: A voice note can, rarely, show Delivered while the recipient does not have it whole. All of this must come together: the recipient's phone broke
@@ -95,7 +99,7 @@ Older notes on schemas 6 to 8 are in `app.md`.
   flow needs `distinctUntilChanged` on the domain type; generated rows with a BLOB never compare equal.
 - 2026-12-22: SQLite before 3.32 (Android 10 and 11) binds at most 999 values. `limit_variable_number` in the JDBC properties gives a host test the same limit.
 - 2026-12-22: The newest migration's test compares the end of the chain with a fresh install; move that part along with each new schema
-  (now `SavedVoiceMigrationTest`). Hand-made old files (`MessageDaoTest`, `NativeMigrationTest`) need every table a later migration alters.
+  (now `ChatDraftMigrationTest`). Hand-made old files (`MessageDaoTest`, `NativeMigrationTest`) need every table a later migration alters.
 - 2026-12-22: SavedToKeep takes its upper bound from `AppDatabase.Schema.version`, so a new schema is accepted by itself. Check that its SQL still fits.
 - 2026-12-23: On SQLITE_FULL SQLite rolls the transaction back by itself, and the driver's own ROLLBACK then fails. On iOS that second error is the one thrown, so
   the log says SQLITE_ERROR for a full disk inside a transaction; `isDatabaseRefusal` knows it by "no transaction is active". `PRAGMA max_page_count` gives a test the real SQLITE_FULL; run it on the connection that writes.

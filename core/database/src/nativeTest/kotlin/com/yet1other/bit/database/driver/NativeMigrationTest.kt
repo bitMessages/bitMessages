@@ -190,6 +190,8 @@ class NativeMigrationTest {
             ),
         )
         assertEquals(listOf<String?>("theirs"), driver.rows("SELECT body FROM private_message"))
+        driver.execute(null, "INSERT INTO chat_draft(chat_id, body, written_at) VALUES (1, 'unsent', 1)", 0)
+        assertEquals(listOf<String?>("1"), driver.rows("SELECT CAST(count(*) AS TEXT) FROM chat_draft"))
         assertEquals(listOf<String?>("off"), driver.rows("SELECT value FROM setting WHERE key = 'saved_erase_on_wipe'"))
         assertEquals(listOf<String?>("0"), driver.rows("SELECT CAST(count(*) AS TEXT) FROM saved_voice"))
         driver.execute(null, "INSERT INTO saved_voice(message_id, codec, duration_ms, waveform, data) VALUES (X'C2', 2, 1000, X'01', X'0107')", 0)

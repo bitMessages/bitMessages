@@ -1,0 +1,41 @@
+-- What the user left in a chat of any kind (schema 14): a draft (body, reply_to, written_at) and the place of the list (place, the
+-- last message on the screen, and place_offset, the dp of it below the edge). A row has one of the two or both. Never sent.
+-- reply_to and place have no reference: they name a row of private_message, saved_message or live_message, which may go. A
+-- reader asks whether it is still there. The row goes with its chat.
+CREATE TABLE chat_draft (
+    chat_id INTEGER NOT NULL PRIMARY KEY REFERENCES chat(chat_id) ON DELETE CASCADE,
+    body TEXT,
+    reply_to BLOB,
+    written_at INTEGER,
+    place BLOB,
+    place_offset INTEGER,
+    CHECK ((body IS NULL) = (written_at IS NULL)),
+    CHECK (reply_to IS NULL OR body IS NOT NULL),
+    CHECK ((place IS NULL) = (place_offset IS NULL)),
+    CHECK (body IS NOT NULL OR place IS NOT NULL)
+);
+
+-- reply_to is null when the quoted message is gone. The tables of the messages are in it for that, so it runs again after their writes.
+drafts:
+SELECT d.chat_id, d.body, d.written_at, CASE WHEN
+    EXISTS (SELECT 1 FROM private_message m WHERE m.message_id = d.reply_to AND m.chat_id = d.chat_id)
+    OR EXISTS (SELECT 1 FROM saved_message s WHERE s.message_id = d.reply_to AND s.chat_id = d.chat_id)
+    OR EXISTS (SELECT 1 FROM live_message l WHERE l.message_id = d.reply_to AND l.chat_id = d.chat_id)
+    THEN d.reply_to END AS reply_to
+FROM chat_draft d WHERE d.body IS NOT NULL;
+
+leftIn:
+SELECT body, reply_to, written_at, place, place_offset FROM chat_draft WHERE chat_id = ?;
+
+messagesOfChatWithId:
+SELECT (SELECT count(*) FROM private_message WHERE message_id = :message_id AND chat_id = :chat_id)
+    + (SELECT count(*) FROM saved_message WHERE message_id = :message_id AND chat_id = :chat_id)
+    + (SELECT count(*) FROM live_message WHERE message_id = :message_id AND chat_id = :chat_id);
+
+-- The whole row. Nothing when the chat is gone.
+putLeft:
+INSERT OR REPLACE INTO chat_draft(chat_id, body, reply_to, written_at, place, place_offset)
+SELECT chat_id, :body, :reply_to, :written_at, :place, :place_offset FROM chat WHERE chat_id = :chat_id;
+
+deleteLeft:
+DELETE FROM chat_draft WHERE chat_id = ?;

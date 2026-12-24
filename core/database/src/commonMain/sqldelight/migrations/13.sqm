@@ -1,0 +1,13 @@
+-- Schema 13 -> 14: what the user left in a chat, a draft and the place of the list (ChatDraft.sq).
+CREATE TABLE chat_draft (
+    chat_id INTEGER NOT NULL PRIMARY KEY REFERENCES chat(chat_id) ON DELETE CASCADE,
+    body TEXT,
+    reply_to BLOB,
+    written_at INTEGER,
+    place BLOB,
+    place_offset INTEGER,
+    CHECK ((body IS NULL) = (written_at IS NULL)),
+    CHECK (reply_to IS NULL OR body IS NOT NULL),
+    CHECK ((place IS NULL) = (place_offset IS NULL)),
+    CHECK (body IS NOT NULL OR place IS NOT NULL)
+);

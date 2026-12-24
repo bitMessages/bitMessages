@@ -11,7 +11,9 @@ import com.yet1other.bit.common.bytes.toBytes
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.PeersByIds
 import com.yet1other.bit.database.chat.DefaultChatDao
+import com.yet1other.bit.database.chat.DefaultChatDraftDao
 import com.yet1other.bit.database.chat.ProvenPeer
+import com.yet1other.bit.database.chat.StoredDraft
 import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.live.DefaultLiveDao
 import com.yet1other.bit.database.message.DefaultMessageDao
@@ -244,6 +246,20 @@ class PeerDaoTest {
         chats.setMuted(listOf(made.getValue(9)), false)
 
         assertEquals(listOf(10L, 11L), swept())
+    }
+
+    /** As pinned, archived and muted: once written it counts, also when it is removed later. */
+    @Test
+    fun aChatWithADraftStays() = runTest {
+        val drafts = DefaultChatDraftDao(database, dispatchers())
+        val made = (1L..4L).associateWith { met(it) }
+        drafts.setDraft(made.getValue(1), StoredDraft("unsent", null, 1))
+        drafts.setDraft(made.getValue(2), StoredDraft("unsent", null, 1))
+        drafts.setDraft(made.getValue(2), null)
+        drafts.setDraft(made.getValue(3), StoredDraft(" ", null, 1))
+
+        assertEquals(listOf(3L, 4L), swept())
+        assertEquals("unsent", drafts.draft(made.getValue(1))?.body)
     }
 
     /** A voice note is a message, whatever became of its parts; and no part is left without its note. */

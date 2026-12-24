@@ -1,5 +1,14 @@
 package com.yet1other.bit.database.driver
 
+import app.cash.sqldelight.async.coroutines.synchronous
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.chat.StoredDraft
+import com.yet1other.bit.database.di.DatabaseDaos
+import com.yet1other.bit.database.foreignKeysOn
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -49,6 +58,30 @@ class DatabaseFilesTest {
                     assertEquals(0, it.getInt(1))
                 }
             }
+        }
+    }
+
+    /** The drafts are in the one database, so its files are all there is of them, also what only the WAL has. */
+    @Test
+    fun nothing_of_a_draft_is_left() = runTest {
+        val text = "an unsent secret"
+        fun holders() = dir.walkTopDown().filter { it.isFile && text in it.readText(Charsets.ISO_8859_1) }.map { it.name }.toList()
+        val url = "jdbc:sqlite:${file.path}"
+        DriverManager.getConnection(url).use { open -> // Keeps the WAL from being folded in.
+            open.createStatement().use { it.execute("PRAGMA journal_mode = WAL") }
+            val driver = JdbcSqliteDriver(url, foreignKeysOn())
+            AppDatabase.Schema.synchronous().create(driver)
+            val daos = DatabaseDaos.create(AppDatabase(driver), AppDispatchers(io = Dispatchers.Unconfined))
+            val chat = daos.saved.ensureChat(1)
+            daos.drafts.setDraft(chat, StoredDraft(text, null, 1))
+            assertEquals(text, daos.drafts.draft(chat)?.body)
+            assertTrue(holders().isNotEmpty(), "the text is on the disk")
+
+            deleteDatabaseFiles(file)
+
+            assertEquals(emptyList(), holders())
+            assertEquals(emptyList(), dir.list().orEmpty().toList())
+            driver.close()
         }
     }
 
