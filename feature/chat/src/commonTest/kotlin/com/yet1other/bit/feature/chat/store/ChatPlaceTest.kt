@@ -707,6 +707,46 @@ class ChatPlaceTest {
         assertEquals(ChatComponent.ListPlace(1, item = null), store.model().place)
     }
 
+    /** Up in the chat, Send, back and in again at once: the send ends while the place is read. */
+    @Test
+    fun aMessageSentBeforeThePlaceIsReadWinsOverIt() {
+        open(count = 100).run { stand(40, offset = 12); leave() }
+        restart()
+        val read = CompletableDeferred<Unit>()
+        stored.onPlace = { read.await() }
+        val store = open()
+
+        store.accept(ChatStore.Intent.ChangeText("on my way"))
+        store.accept(ChatStore.Intent.Send)
+        read.complete(Unit)
+
+        assertEquals(listOf<HistoryPlace>(HistoryPlace.Newest), history.moves.takeLast(1))
+        assertNull(store.model().place!!.item)
+        assertEquals("m100", store.state.messages.last().key.value)
+    }
+
+    /** The jump overtook the way to the place and leads nowhere, so no window comes after the one that was held back. */
+    @Test
+    fun aJumpToAMessageThatIsGoneStillShowsTheChat() {
+        for (fails in listOf(false, true)) {
+            open(count = 100).run { stand(40, offset = 12); leave() }
+            val overtaken = CompletableDeferred<Unit>()
+            history.onMove = {
+                history.onMove = { if (fails) throw NotStoredException(IllegalStateException()) }
+                overtaken.await()
+            }
+            val store = open()
+            assertFalse(store.model().loaded)
+
+            store.quote(reply = 95, original = 500)
+
+            assertTrue(store.model().loaded)
+            assertEquals(ChatComponent.ListPlace(0, item = null), store.model().place)
+            history.onMove = {}
+            store.dispose()
+        }
+    }
+
     @Test
     fun aPlaceIsThereForTheNextVisitBeforeItIsStored() {
         val gate = CompletableDeferred<Unit>()

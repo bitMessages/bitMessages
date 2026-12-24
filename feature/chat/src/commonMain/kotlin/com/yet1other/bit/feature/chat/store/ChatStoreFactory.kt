@@ -57,9 +57,6 @@ internal class ChatStoreFactory(
 
         private var visible = false
 
-        /** The user wrote or picked something here: a draft that is read later does not take its place. */
-        private var composed = false
-
         /** What the list shows; null from a move of the window until the list tells it there. */
         private var shown: ChatStore.Intent.Shown? = null
 
@@ -71,6 +68,9 @@ internal class ChatStoreFactory(
 
         /** What the chat shows when [leftAt] is gone: the window it opened with. */
         private var withheld: HistoryWindow? = null
+
+        /** The user or a sent message moved the list, maybe before the place the chat was left at is read: it comes too late then. */
+        private var movedOn = false
 
         /** The newest message of the peer that was on the screen while the chat was [visible]. */
         private var seen: ChatEntry? = null
@@ -129,7 +129,7 @@ internal class ChatStoreFactory(
                         }
                     }
                     scope.launch {
-                        leftAt = places.load(chat)
+                        leftAt = places.load(chat).takeUnless { movedOn }
                         history.window.collect(::onWindow)
                     }
                 }
@@ -158,9 +158,13 @@ internal class ChatStoreFactory(
         }
 
         private suspend fun goToLeft(place: ChatPlace) {
-            val answer = goTo(HistoryPlace.Message(place.message))
+            val answer = ask(HistoryPlace.Message(place.message))
             // The window of the place, or of a later move, comes by itself.
-            if (answer == GoTo.Shown || answer == GoTo.Overtaken) return
+            if (answer == GoTo.Gone || answer == null) showWithheld()
+        }
+
+        /** The move that was to come after it leads nowhere. */
+        private fun showWithheld() {
             val window = withheld ?: return
             leftAt = null
             withheld = null
@@ -367,8 +371,15 @@ internal class ChatStoreFactory(
             goTo(HistoryPlace.Newest)
         }
 
-        /** Null when the phone could not read. */
+        /** Null when the phone could not read. A move wins over the place the chat was left at, and may have overtaken it. */
         private suspend fun goTo(place: HistoryPlace): GoTo? {
+            movedOn = true
+            val answer = ask(place)
+            if (answer == GoTo.Gone || answer == null) showWithheld()
+            return answer
+        }
+
+        private suspend fun ask(place: HistoryPlace): GoTo? {
             var answer: GoTo? = null
             silently("a move in the chat") { answer = history.goTo(place) }
             return answer
@@ -433,10 +444,10 @@ internal class ChatStoreFactory(
             }
         }
 
-        /** From the last visit, or from before the app was closed. */
+        /** From the last visit, or from before the app was closed; or what was typed since the chat opened, which comes first. */
         private suspend fun restoreDraft() {
             val draft = drafts.load(chat)
-            if (composed || draft.isEmpty) return
+            if (draft.isEmpty) return
             dispatch(ChatStore.Msg.TextChanged(draft.text))
             dispatch(ChatStore.Msg.ReplyChanged(draft.replyTo))
             // The message it replies to can be anywhere in the chat.
@@ -445,7 +456,6 @@ internal class ChatStoreFactory(
 
         /** The draft follows every change, so leaving the chat keeps it. */
         private fun keepDraft() {
-            composed = true
             drafts.change(chat, Unsent(state().text, state().replyTo))
         }
 
