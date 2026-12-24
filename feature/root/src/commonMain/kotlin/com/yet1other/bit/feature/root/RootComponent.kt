@@ -43,8 +43,11 @@ interface RootComponent : BackHandlerOwner {
     fun openLink(link: AppLink)
 
     sealed class Child {
-        /** Before the identity is known; [blocked] when the keys cannot be read (locked phone) or failed. */
-        data class Waiting(val blocked: Boolean) : Child()
+        /**
+         * Before the identity is known; [blocked] when the keys cannot be read. [failed]: for another reason than a locked
+         * phone, so unlocking it does not help.
+         */
+        data class Waiting(val blocked: Boolean, val failed: Boolean = false) : Child()
         class Onboarding(val component: OnboardingComponent) : Child()
         class Tab(val component: TabComponent) : Child()
     }

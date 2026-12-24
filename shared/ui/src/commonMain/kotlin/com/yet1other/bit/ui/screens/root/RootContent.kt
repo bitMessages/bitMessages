@@ -21,6 +21,7 @@ import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.feature.root.RootComponent.Child
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.waiting_blocked
+import com.yet1other.bit.resources.waiting_failed
 import com.yet1other.bit.ui.common.rememberCupertinoTransition
 import com.yet1other.bit.ui.common.rememberPageBackHandler
 import com.yet1other.bit.ui.common.shown
@@ -59,7 +60,7 @@ private fun Stack(component: RootComponent, childStack: ChildStack<*, Child>) {
         ),
     ) { child ->
         when (val instance = child.instance) {
-            is Child.Waiting -> Waiting(instance.blocked)
+            is Child.Waiting -> Waiting(instance)
             is Child.Onboarding -> OnboardingContent(instance.component)
             is Child.Tab -> MainTabContent(instance.component)
         }
@@ -67,12 +68,12 @@ private fun Stack(component: RootComponent, childStack: ChildStack<*, Child>) {
 }
 
 @Composable
-private fun Waiting(blocked: Boolean) {
+internal fun Waiting(state: Child.Waiting) {
     Surface(Modifier.fillMaxSize()) {
-        if (blocked) {
+        if (state.blocked) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
-                    stringResource(Res.string.waiting_blocked),
+                    stringResource(if (state.failed) Res.string.waiting_failed else Res.string.waiting_blocked),
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(32.dp),
