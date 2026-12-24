@@ -401,10 +401,17 @@ interface MessageDao {
     suspend fun purgeDeleted(beforeMs: Long)
 
     /**
-     * The chat is on screen, one transaction: its unread count goes, and its newest message from the peer becomes the read mark, owed to
+     * The chat is on screen, one transaction: nothing in it is unread, and its newest message from the peer becomes the read mark, owed to
      * the peer until a packet carrying it is hop-acked. Returns the peer when a new mark is owed, null when nothing changed.
      */
     suspend fun markChatRead(chatId: Long): ByteArray?
+
+    /**
+     * The messages of [chatId] up to and with [messageId], in display order, were on the screen, one transaction: none of them is
+     * unread. With [tellPeer] the read mark moves on, to a message before every one still unread. Returns the peer when a new mark
+     * is owed. A [messageId] that is gone or this phone's own changes nothing.
+     */
+    suspend fun markReadUpTo(chatId: Long, messageId: ByteArray, tellPeer: Boolean): ByteArray?
 
     /** The read mark still owed to [peer], or null. */
     suspend fun owedReadMark(peer: ByteArray): ByteArray?
@@ -677,7 +684,6 @@ internal class DefaultMessageDao(
         database.chatQueries.touchChat(key, message.chatId)
         // A new message from the peer, not a duplicate (returned above): back to Chats unless muted.
         database.chatQueries.unarchiveForPeerMessage(message.chatId)
-        database.chatQueries.addUnread(message.chatId)
         return true
     }
 
@@ -795,7 +801,6 @@ internal class DefaultMessageDao(
                 // Every one gets a DELETE, even one this phone never wrote to a link: a send already under way when the
                 // user deleted can still reach the peer, and the peer's tombstone makes a DELETE for a message it never
                 // got harmless and keeps that late copy out.
-                lowerUnreadFor(rows)
                 val cancelled = rows.flatMap { remove(it.message_id) }
                 val events = if (recipient == null) emptyList() else rows.chunked(MAX_DELETE_TARGETS).map { chunk ->
                     val event = delete.newEventId()
@@ -811,7 +816,6 @@ internal class DefaultMessageDao(
             database.transactionWithResult {
                 val rows = messageIds.mapNotNull { messages.messageForDelete(it).awaitAsOneOrNull() }
                 rows.forEach { row -> row.sender?.let { deleted.insertTombstone(row.message_id, it, nowMs) } }
-                lowerUnreadFor(rows)
                 DeleteResult.Committed(rows.size, rows.flatMap { remove(it.message_id) })
             }
         }
@@ -836,7 +840,6 @@ internal class DefaultMessageDao(
                 deleted.insertTombstone(target, delete.sender, delete.receivedAtMs)
                 removing += row
             }
-            lowerUnreadFor(removing)
             DeleteResult.Committed(removing.size, removing.flatMap { remove(it.message_id) })
         }
     }
@@ -848,11 +851,28 @@ internal class DefaultMessageDao(
 
     override suspend fun markChatRead(chatId: Long): ByteArray? = withContext(dispatchers.io) {
         database.transactionWithResult {
-            chats.clearUnread(chatId)
-            val mark = chats.newestFromPeer(chatId).awaitAsOneOrNull() ?: return@transactionWithResult null
-            if (chats.setReadMark(mark = mark, chat_id = chatId) == 0L) return@transactionWithResult null
-            chats.peerOfChat(chatId).awaitAsOneOrNull()?.peer_id
+            if (chats.unreadCount(chatId).awaitAsOne() > 0) chats.clearUnread(chatId)
+            moveReadMark(chatId)
         }
+    }
+
+    override suspend fun markReadUpTo(chatId: Long, messageId: ByteArray, tellPeer: Boolean): ByteArray? = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            val place = messages.peerMessagePlace(messageId, chatId).awaitAsOneOrNull() ?: return@transactionWithResult null
+            if (chats.unreadCount(chatId).awaitAsOne() > 0) {
+                chats.clearUnreadUpTo(chat_id = chatId, sort_key = place.sort_key, sender_seq = place.sender_seq, message_id = messageId)
+            }
+            if (tellPeer) moveReadMark(chatId) else null
+        }
+    }
+
+    /** The peer, when the mark moved on and is owed. */
+    private suspend fun moveReadMark(chatId: Long): ByteArray? {
+        val mark = chats.readMarkOfChat(chatId).awaitAsOneOrNull() ?: return null
+        val before = chats.readMarkSeq(chatId).awaitAsOneOrNull()
+        if (before != null && mark.sender_seq <= before) return null
+        if (chats.setReadMark(mark = mark.message_id, chat_id = chatId) == 0L) return null
+        return chats.peerOfChat(chatId).awaitAsOneOrNull()?.peer_id
     }
 
     override suspend fun owedReadMark(peer: ByteArray): ByteArray? = withContext(dispatchers.io) {
@@ -880,22 +900,7 @@ internal class DefaultMessageDao(
         }
     }
 
-    /**
-     * Lowers the unread count of each chat by the peer messages of [rows] that are unread, before any of them is removed:
-     * the unread ones are the newest `unread` peer messages of the chat, read once per chat. Clearing a chat of 8 000
-     * messages took seconds when each removal counted the chat again.
-     */
-    private suspend fun lowerUnreadFor(rows: List<MessageForDelete>) {
-        rows.filter { it.sender != null }.groupBy { it.chat_id }.forEach { (chat, removed) ->
-            val unread = chats.unreadOfPrivateChat(chat).awaitAsOneOrNull() ?: return@forEach
-            if (unread == 0L) return@forEach
-            val newest = chats.newestPeerMessages(chat, unread).awaitAsList().mapTo(HashSet()) { it.toList() }
-            val gone = removed.count { it.message_id.toList() in newest }
-            if (gone > 0) chats.lowerUnreadBy(removed = gone.toLong(), chat_id = chat)
-        }
-    }
-
-    /** Removes one message, its reactions and its open Outbox entries; returns the entries it closed. [lowerUnreadFor] first. */
+    /** Removes one message, its reactions and its open Outbox entries; returns the entries it closed. */
     private suspend fun remove(messageId: ByteArray): List<ByteArray> {
         val entries = listOfNotNull(messageId, reactions.ownEventOf(messageId).awaitAsOneOrNull()) +
             mediaRows.partEventsOf(messageId).awaitAsList()

@@ -114,7 +114,8 @@ class ChatTouchedMigrationTest {
     @Test
     fun aFileOfSchemaNineKeepsEverythingUpToTheNewest() {
         val peers = "SELECT hex(peer_id) || '|' || nickname || '|' || first_seen || '|' || last_seen FROM peer ORDER BY peer_id"
-        val chats = "SELECT chat_id || kind || coalesce(hex(peer_id), '-') || '|' || unread || '|' || last_activity || '|' || coalesce(hex(read_up_to), '-') || '|' || " +
+        // Without unread: since schema 13 the messages say it (UnreadMigrationTest).
+        val chats = "SELECT chat_id || kind || coalesce(hex(peer_id), '-') || '|' || last_activity || '|' || coalesce(hex(read_up_to), '-') || '|' || " +
             "read_owed || user_wrote || pinned || archived || muted FROM chat ORDER BY chat_id"
         val texts = "SELECT hex(message_id) || '|' || chat_id || '|' || coalesce(hex(sender), 'me') || '|' || sort_key || '|' || body || '|' || status FROM private_message ORDER BY rowid"
         val own = "INSERT INTO private_message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, body, status) VALUES " +

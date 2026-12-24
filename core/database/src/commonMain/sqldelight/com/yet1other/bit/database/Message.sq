@@ -20,6 +20,8 @@ CREATE TABLE private_message (
     reply_to BLOB,
     -- When the peer's read mark reached this own message (READ, ADR draft 2026-12-11); schema 5.
     read_at INTEGER,
+    -- 1 for a message of the peer that was not on the screen yet. The only place that says so: the badge counts it; schema 13.
+    unread INTEGER NOT NULL DEFAULT 0,
     CHECK ((sender IS NULL AND status <> 'RECEIVED') OR (sender IS NOT NULL AND status = 'RECEIVED')),
     CHECK (sender IS NULL OR length(sender) = 8),
     CHECK (hops IS NULL OR sender IS NOT NULL),
@@ -28,13 +30,16 @@ CREATE TABLE private_message (
 
 CREATE INDEX private_message_chat_sort ON private_message(chat_id, sort_key);
 
+-- Only the unread ones, so it is small however long the chat is.
+CREATE INDEX private_message_unread ON private_message(chat_id, sort_key, sender_seq) WHERE unread = 1;
+
 insertOutgoing:
 INSERT INTO private_message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, body, status, delivered_at, hops, reply_to, read_at)
 VALUES (?, ?, NULL, ?, ?, NULL, ?, ?, ?, NULL, NULL, ?, NULL);
 
 insertIncoming:
-INSERT INTO private_message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, body, status, delivered_at, hops, reply_to, read_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'RECEIVED', NULL, ?, ?, NULL);
+INSERT INTO private_message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, body, status, delivered_at, hops, reply_to, read_at, unread)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'RECEIVED', NULL, ?, ?, NULL, 1);
 
 -- A message id is in one table only: whoever stores a message from the air asks this first. A private message that
 -- names a Live or Saved row's id is a duplicate: acked, not shown, and the other row stays.
@@ -77,6 +82,10 @@ messageDetails:
 SELECT m.sent_at, m.received_at, m.delivered_at, m.read_at, m.hops
 FROM private_message m
 WHERE m.message_id = ? AND m.chat_id = ?;
+
+-- The place of a message of the peer in its chat.
+peerMessagePlace:
+SELECT sort_key, sender_seq FROM private_message WHERE message_id = ? AND chat_id = ? AND sender IS NOT NULL;
 
 -- Every message of every kind in display order (diagnostics and the simulated-mesh tests). `mine` is sender IS
 -- NULL as it was in the shared table: every Saved row, and a Live row with no sender.

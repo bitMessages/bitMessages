@@ -57,6 +57,7 @@ import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.IdentityKeys
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -289,7 +290,7 @@ class SimNode(
         runtime.markChatRead(chat)
     }
 
-    suspend fun unread(chat: Long): Long = database.chatQueries.unreadOfPrivateChat(chat).awaitAsOne()
+    suspend fun unread(chat: Long): Long = daos.chats.chatSummaries().first().single { it.chat_id == chat }.unread
 
     /** The parts of the voice note stored here. */
     suspend fun mediaParts(id: MessageId): Long = database.mediaQueries.partCount(id.toBytes()).awaitAsOne()
