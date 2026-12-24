@@ -5,6 +5,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
@@ -45,14 +46,20 @@ suspend fun <T> databaseCallUntilDone(operation: String, onFailure: () -> Unit =
 
 /**
  * A query flow that starts anew after a read the database refused ([isDatabaseRefusal]). The pause grows while nothing is read
- * and starts at 1 s again after a value. Any other exception goes on.
+ * and starts at 1 s again after a value. Any other exception goes on. [meanwhile] can emit what counts while nothing can be read; that
+ * is no value read, so the pause goes on growing.
  */
-fun <T> Flow<T>.readAgain(operation: String, onFailure: () -> Unit = {}): Flow<T> = flow {
+fun <T> Flow<T>.readAgain(
+    operation: String,
+    onFailure: () -> Unit = {},
+    meanwhile: suspend FlowCollector<T>.() -> Unit = {},
+): Flow<T> = flow {
     var attempt = 0
     emitAll(
         onEach { attempt = 0 }.retryWhen { e, _ ->
             if (e !is Exception || !e.isDatabaseRefusal()) return@retryWhen false
             reportFailure(operation, e, onFailure)
+            meanwhile()
             delay(databasePauseMs(attempt++))
             true
         },

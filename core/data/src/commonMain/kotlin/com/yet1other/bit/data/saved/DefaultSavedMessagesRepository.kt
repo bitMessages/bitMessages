@@ -7,7 +7,6 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.SavedMessages
-import com.yet1other.bit.database.failure.isDatabaseRefusal
 import com.yet1other.bit.database.saved.EraseSavedOnWipe
 import com.yet1other.bit.database.saved.NewSaved
 import com.yet1other.bit.database.saved.NewSavedVoice
@@ -34,7 +33,6 @@ import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
@@ -89,11 +87,7 @@ internal class DefaultSavedMessagesRepository(
     /** A choice that cannot be read counts as erase (ADR-052, rule 1), until it can be read again. */
     override val eraseOnWipe: Flow<Boolean>
         get() = settings.value(EraseSavedOnWipe.KEY).map { it != EraseSavedOnWipe.OFF }
-            .catch { e ->
-                if (e is Exception && e.isDatabaseRefusal()) emit(true)
-                throw e
-            }
-            .shown("read a Saved messages setting")
+            .shown("read a Saved messages setting") { emit(true) }
 
     override suspend fun setEraseOnWipe(erase: Boolean) =
         stored { settings.put(EraseSavedOnWipe.KEY, if (erase) EraseSavedOnWipe.ON else EraseSavedOnWipe.OFF) }
