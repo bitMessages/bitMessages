@@ -47,7 +47,13 @@ internal class TestHistory(
     var onClear: suspend () -> Unit = {}
     var onMove: suspend () -> Unit = {}
 
-    override fun history(chat: ChatId, start: HistoryPlace): ChatHistory = object : ChatHistory {
+    /** The last one an open chat asked for. */
+    var opened: ChatHistory? = null
+        private set
+
+    override fun history(chat: ChatId, start: HistoryPlace): ChatHistory = window(chat, start).also { opened = it }
+
+    private fun window(chat: ChatId, start: HistoryPlace): ChatHistory = object : ChatHistory {
         private val view = MutableStateFlow<View?>(null)
         private var latest = emptyList<ChatEntry>()
         private var opened: HistoryWindow.Unread? = null

@@ -23,6 +23,7 @@ import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.HistoryPlace
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageVoice
@@ -85,6 +86,7 @@ import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -312,7 +314,7 @@ class ChatComponentTest {
             chatMenu = DefaultChatMenuComponentFactory(),
             authorMenu = DefaultAuthorMenuComponentFactory(),
             linkMenu = DefaultLinkMenuComponentFactory(),
-            selectText = DefaultSelectTextComponentFactory(),
+            selectText = DefaultSelectTextComponentFactory(history),
             messageInfo = DefaultMessageInfoComponentFactory(MessageInfoStoreFactory(storeFactory, repository, history), wallClock),
             emojiPicker = DefaultEmojiPickerComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             emojiPanel = DefaultEmojiPanelComponentFactory(EmojiPickerStoreFactory(storeFactory)),
@@ -600,6 +602,44 @@ class ChatComponentTest {
         open()
         lines.value = emptyList()
         assertNull(chat.sheetSlot.value.child)
+    }
+
+    /** A long text is read for a while, and the full window goes on with the new messages. */
+    @Test
+    fun theTextSheetStaysWhileItsMessageIsOnlyOutOfTheWindow() {
+        liveChat = true
+        val lines = MutableStateFlow<List<ChatEntry>>(
+            List(20) { ChatMessage(MessageKey("m$it"), "line $it", mine = false, status = null, at = at + it.seconds, author = alex) },
+        )
+        liveLines = lines
+        history.side = 5
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("m19"))
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.SelectText)
+
+        runBlocking { history.opened!!.goTo(HistoryPlace.Message(MessageKey("m2"))) }
+        assertTrue(chat.model.value.items.none { it.id == "m19" })
+        assertIs<ChatComponent.Sheet.SelectText>(chat.sheetSlot.value.child?.instance)
+
+        lines.value = lines.value.dropLast(1)
+        assertNull(chat.sheetSlot.value.child, "deleted out of the window")
+    }
+
+    @Test
+    fun aRestoredTextSheetWithoutItsMessageCloses() {
+        liveChat = true
+        val lines = MutableStateFlow<List<ChatEntry>>(listOf(ChatMessage(MessageKey("a"), "Gate 4", mine = false, status = null, at = at, author = alex)))
+        liveLines = lines
+        val state = StateKeeperDispatcher()
+        val first = chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher()))
+        first.onMessageClicked(MessageKey("a"))
+        first.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.SelectText)
+        val saved = state.save()
+
+        lines.value = emptyList()
+        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(saved), InstanceKeeperDispatcher(), BackDispatcher()))
+
+        assertNull(again.sheetSlot.value.child)
     }
 
     private fun ChatComponent.linkMenu() = assertIs<ChatComponent.Menu.Link>(menuSlot.value.child?.instance)
