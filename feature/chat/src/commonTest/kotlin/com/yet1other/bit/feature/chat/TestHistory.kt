@@ -75,7 +75,6 @@ internal class TestHistory(
                 move = now.move,
                 hasOlder = from > 0,
                 hasNewer = to < list.lastIndex,
-                newer = list.drop(to + 1).count { it.key in unread.value },
                 unread = opened,
                 unreadNow = unread.value.size,
             )

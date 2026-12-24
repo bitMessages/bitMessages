@@ -154,7 +154,7 @@ class ChatHistoryTest {
     @Test
     fun anEmptyChatIsAnEmptyWindowThatFills() = chat {
         val screen = open(history(HistoryPlace.FirstUnread))
-        assertEquals(HistoryWindow(emptyList(), at = null, move = 0, hasOlder = false, hasNewer = false, newer = 0, unread = null), screen.now)
+        assertEquals(HistoryWindow(emptyList(), at = null, move = 0, hasOlder = false, hasNewer = false, unread = null, unreadNow = 0), screen.now)
 
         theirs(1)
         assertEquals(listOf("1"), screen.shown)
@@ -170,15 +170,12 @@ class ChatHistoryTest {
         assertEquals(numbers(6..12), screen.shown)
         assertEquals(key(9), screen.now.at)
         assertEquals(HistoryWindow.Unread(key(9), 12), screen.now.unread)
-        assertEquals(8, screen.now.newer)
         assertEquals(12, screen.now.unreadNow)
 
         settings.readReceipts.value = false
         repository.markRead(chat, key(12))
-        assertEquals(8, screen.now.newer, "none after the window was read")
         assertEquals(8, screen.now.unreadNow)
         repository.markRead(chat, key(20))
-        assertEquals(0, screen.now.newer)
         assertEquals(0, screen.now.unreadNow)
         assertTrue(screen.now.hasNewer, "there is more, all of it read")
         assertEquals(HistoryWindow.Unread(key(9), 12), screen.now.unread)
@@ -241,7 +238,6 @@ class ChatHistoryTest {
 
         assertEquals(numbers(1..9), screen.shown)
         assertTrue(screen.now.hasNewer)
-        assertEquals(3, screen.now.newer)
 
         repeat(2) { screen.history.loadNewer(); screen.now }
         assertEquals(numbers(4..12), screen.shown)
@@ -443,7 +439,6 @@ class ChatHistoryTest {
             assertEquals(order.subList(from, from + shown.size), shown, "step $step")
             assertEquals(from > 0, window.hasOlder, "step $step")
             assertEquals(from + shown.size < order.size, window.hasNewer, "step $step")
-            assertEquals(order.size - from - shown.size, window.newer, "step $step: all are unread")
             assertEquals(order.size, window.unreadNow, "step $step")
         }
     }

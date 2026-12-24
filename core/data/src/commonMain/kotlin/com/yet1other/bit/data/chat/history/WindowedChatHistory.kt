@@ -123,7 +123,6 @@ internal class WindowedChatHistory(
                 move = fitted.move,
                 hasOlder = fitted.first !== MessagePlace.FIRST,
                 hasNewer = fitted.last != null,
-                newer = fitted.last?.let { rows.unreadAfter(it) } ?: 0,
                 unread = unread,
                 unreadNow = rows.unreadAfter(MessagePlace.FIRST),
             )

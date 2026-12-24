@@ -37,9 +37,8 @@ interface ChatHistoryRepository {
 
 interface ChatHistory {
     /**
-     * The window; emits again after every change in it, after a move, and when [HistoryWindow.newer] or
-     * [HistoryWindow.unreadNow] changes. A change in the
-     * window (a tick, a reaction, a part of a voice note) never moves it. While it reaches the end of the chat it grows
+     * The window; emits again after every change in it, after a move, and when [HistoryWindow.unreadNow]
+     * changes. A change in the window (a tick, a reaction, a part of a voice note) never moves it. While it reaches the end of the chat it grows
      * with new messages, and drops the oldest ones past the limit. Collected once.
      */
     val window: Flow<HistoryWindow>
@@ -86,7 +85,7 @@ sealed interface HistoryPlace {
  *
  * [at]: the entry the last move was for, null for the end of the chat; the list goes there when [move] changed, and
  * stays where it is when only the rest did. [hasOlder], [hasNewer]: the chat goes on past the window; the button down
- * needs [hasNewer]. [newer]: the unread messages of the peer after the window, its number. [unread]: what was unread when the chat opened, never changed after:
+ * needs [hasNewer]. [unread]: what was unread when the chat opened, never changed after:
  * the line "N new messages" stands before it. Null: nothing was. [unreadNow]: how many messages of the peer in the whole chat are unread now,
  * in the window or not; 0 in Saved messages and the Live area.
  */
@@ -96,9 +95,8 @@ data class HistoryWindow(
     val move: Int,
     val hasOlder: Boolean,
     val hasNewer: Boolean,
-    val newer: Int,
     val unread: Unread?,
-    val unreadNow: Int = 0,
+    val unreadNow: Int,
 ) {
     /** [first]: the first unread message in display order. [count]: how many there were. */
     data class Unread(val first: MessageKey, val count: Int)
