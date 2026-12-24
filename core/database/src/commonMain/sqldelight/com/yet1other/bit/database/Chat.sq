@@ -115,7 +115,7 @@ UPDATE chat SET muted = :on, touched = 1 WHERE chat_id IN :ids AND kind = 'PRIVA
 unarchiveForPeerMessage:
 UPDATE chat SET archived = 0 WHERE chat_id = ? AND archived = 1 AND muted = 0;
 
--- Ask this before clearUnread and clearUnreadUpTo. An UPDATE of no row still tells every query of private_message to read again, and
+-- Ask this before clearUnread, and unreadUpTo before clearUnreadUpTo. An UPDATE of no row still tells every query of private_message to read again, and
 -- an open chat marks itself read each time its messages are read: the two would never stop.
 unreadCount:
 SELECT count(*) FROM private_message WHERE chat_id = ? AND unread = 1;
@@ -123,6 +123,11 @@ SELECT count(*) FROM private_message WHERE chat_id = ? AND unread = 1;
 -- The whole chat was seen (C2 badge).
 clearUnread:
 UPDATE private_message SET unread = 0 WHERE chat_id = ? AND unread = 1;
+
+unreadUpTo:
+SELECT count(*) FROM private_message
+WHERE chat_id = :chat_id AND unread = 1 AND sort_key <= :sort_key
+  AND (sort_key < :sort_key OR sender_seq < :sender_seq OR (sender_seq = :sender_seq AND message_id <= :message_id));
 
 -- The messages up to and with the given place in display order were seen.
 clearUnreadUpTo:
@@ -162,13 +167,13 @@ WHERE c.kind = 'PRIVATE' AND c.last_activity > 0
 ORDER BY c.last_activity DESC, c.chat_id DESC;
 
 -- The newest message from the chat's peer, in display order: the read mark once the chat is on screen.
--- The message a READ may name: the peer takes everything it sent before it as read too, by its own numbers. So it is the last
--- one shown whose number is below that of every unread message; the two orders can differ when the peer's clock went back.
+-- The message a READ may name: the peer takes everything it sent before it as read too, by its own numbers. So it is the
+-- highest number below that of every unread message, not the last one shown: the two orders differ when the peer's clock is wrong.
 readMarkOfChat:
 SELECT m.message_id, m.sender_seq FROM private_message m JOIN chat c ON c.chat_id = m.chat_id
 WHERE m.chat_id = :chat_id AND m.sender = c.peer_id
   AND m.sender_seq < coalesce((SELECT min(u.sender_seq) FROM private_message u WHERE u.chat_id = :chat_id AND u.unread = 1), 9223372036854775807)
-ORDER BY m.sort_key DESC, m.sender_seq DESC, m.message_id DESC LIMIT 1;
+ORDER BY m.sender_seq DESC LIMIT 1;
 
 -- The number of the message this phone's read mark names; no row when it is gone.
 readMarkSeq:

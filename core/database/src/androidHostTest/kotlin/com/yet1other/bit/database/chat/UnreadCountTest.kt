@@ -249,6 +249,39 @@ class UnreadCountTest {
         assertEquals(0, chats.unread(chat))
     }
 
+    /** The peer's clock is ahead: 3 came first, and 2, late, stands below it. Read in that order, both are read at the peer. */
+    @Test
+    fun onceAllIsReadTheMarkIsTheHighestNumberNotTheLastShown() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.insertIncoming(incoming(chat, 1)) { 50 }
+        messages.insertIncoming(incoming(chat, 3)) { 100 }
+        messages.insertIncoming(incoming(chat, 2)) { 200 }
+
+        messages.markReadUpTo(chat, id(3), tellPeer = true)
+        assertContentEquals(id(1), messages.owedReadMark(peer), "2 is unread, and a READ for 3 would cover it")
+        messages.markReadUpTo(chat, id(2), tellPeer = true)
+
+        assertContentEquals(id(3), messages.owedReadMark(peer))
+    }
+
+    /** The user stands still with unread messages below. */
+    @Test
+    fun readingTheSameAgainWithUnreadOnesBelowChangesNoMessage() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        (1..10).forEach { messages.insertIncoming(incoming(chat, it)) }
+        messages.markReadUpTo(chat, id(3), tellPeer = true)
+        var changes = 0
+        driver.addListener("private_message", listener = Query.Listener { changes++ })
+
+        repeat(5) { messages.markReadUpTo(chat, id(3), tellPeer = true) }
+
+        assertEquals(0, changes)
+        messages.markReadUpTo(chat, id(4), tellPeer = true)
+        assertEquals(1, changes, "the listener works")
+    }
+
     @Test
     fun ofMessagesOfOneTimeOnlyThoseUpToTheReadOneGo() = runTest {
         val (chats, messages) = daos()

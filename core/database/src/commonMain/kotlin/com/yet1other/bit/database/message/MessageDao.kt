@@ -859,7 +859,7 @@ internal class DefaultMessageDao(
     override suspend fun markReadUpTo(chatId: Long, messageId: ByteArray, tellPeer: Boolean): ByteArray? = withContext(dispatchers.io) {
         database.transactionWithResult {
             val place = messages.peerMessagePlace(messageId, chatId).awaitAsOneOrNull() ?: return@transactionWithResult null
-            if (chats.unreadCount(chatId).awaitAsOne() > 0) {
+            if (chats.unreadUpTo(chatId, place.sort_key, place.sender_seq, messageId).awaitAsOne() > 0) {
                 chats.clearUnreadUpTo(chat_id = chatId, sort_key = place.sort_key, sender_seq = place.sender_seq, message_id = messageId)
             }
             if (tellPeer) moveReadMark(chatId) else null
