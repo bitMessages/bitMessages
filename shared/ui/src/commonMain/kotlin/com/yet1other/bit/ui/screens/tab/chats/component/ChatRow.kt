@@ -494,7 +494,7 @@ private fun chatRowLabel(row: ChatsComponent.Row, showUnread: Boolean): String {
     val message = when {
         row.typing -> stringResource(Res.string.chat_typing)
         preview is ChatsComponent.Preview.Message && preview.mine -> {
-            val text = stringResource(Res.string.you_prefix, preview.text)
+            val text = stringResource(Res.string.you_prefix, previewText(preview))
             val status = preview.status?.label()
             if (status != null) "$text, $status" else text
         }
