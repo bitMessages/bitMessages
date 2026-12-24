@@ -1,5 +1,6 @@
 package com.yet1other.bit.messaging.inner
 
+import kotlin.test.assertNull
 import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.domain.chat.ReactionEmoji
@@ -404,6 +405,74 @@ class InnerPayloadTest {
         assertEquals(PeerCapabilities.VOICE, InnerPayload.featureOf(InnerPayload.encode(InnerPayload.MediaPart(partId, id, 0, byteArrayOf(1)))))
         assertTrue(PeerCapabilities.SUPPORTED.has(PeerCapabilities.VOICE), "this build stores and plays voice notes")
         assertTrue(PeerCapabilities.SUPPORTED.has(PeerCapabilities.EDIT), "this build takes edits (ADR-048)")
+    }
+
+    private val picture = InnerPayload.Photo(1_280, 960, "LEHV6nWB2yk8pyo0adR*.7kCMdnj", "a caption", InnerPayload.Album(-5, index = 9, count = 10))
+
+    private fun photoMessage(photo: InnerPayload.Photo? = picture) =
+        InnerPayload.MediaMessage(id, 7, 9, InnerPayload.PHOTO_MIME, 131_072, 16, hash, replyTo = partId, readUpTo = partId, photo = photo)
+
+    /** The optional fields of [photoMessage] replaced by [fields]. */
+    private fun photoWith(vararg fields: Pair<Int, ByteArray>): Decoded<InnerPayload> = InnerPayload.decode(
+        InnerPayload.encode(photoMessage(photo = null)) + Tlv.Writer().apply { fields.forEach { (type, value) -> put(type, value) } }.toByteArray(),
+    )
+
+    private val sides = 0x0B to byteArrayOf(5, 0, 3, 0xC0.toByte())
+    private val blur = 0x0C to "LEHV6n".encodeToByteArray()
+
+    @Test
+    fun aPhotoRoundTripsWithAndWithoutItsCaptionAndAlbum() {
+        for (photo in listOf(picture, picture.copy(caption = null), picture.copy(album = null), picture.copy(caption = "я".repeat(512), album = null))) {
+            assertEquals(photoMessage(photo), (InnerPayload.decode(InnerPayload.encode(photoMessage(photo))) as Decoded.Ok).value)
+        }
+        assertFalse("a caption" in photoMessage().toString() + picture, "a caption is not logged")
+    }
+
+    @Test
+    fun theFieldsOfAPhotoAreThoseOfTheAdr() {
+        val decoded = (photoWith(sides, blur, 0x0D to "hi".encodeToByteArray(), 0x0E to ByteArray(8) { 1 } + byteArrayOf(2, 3)) as Decoded.Ok).value
+        val expected = InnerPayload.Photo(1_280, 960, "LEHV6n", "hi", InnerPayload.Album(0x0101010101010101, 2, 3))
+        assertEquals(expected, (decoded as InnerPayload.MediaMessage).photo)
+        assertEquals(InnerPayload.encode(photoMessage(expected)).size, InnerPayload.encode(photoMessage(null)).size + 6 + 8 + 4 + 12)
+    }
+
+    @Test
+    fun aPhotoWithAFieldOfAWrongSizeOrOutsideTheLimitsIsMalformed() {
+        fun sides(vararg b: Int) = 0x0B to ByteArray(b.size) { b[it].toByte() }
+        fun album(vararg place: Int) = 0x0E to ByteArray(8) + ByteArray(place.size) { place[it].toByte() }
+        fun caption(size: Int) = 0x0D to ByteArray(size) { 'a'.code.toByte() }
+        val bad = mapOf(
+            "no blur" to listOf(sides), "no sides" to listOf(blur),
+            "sides of 3 B" to listOf(sides(1, 0, 1), blur), "sides of 5 B" to listOf(sides(1, 0, 1, 0, 0), blur),
+            "width 0" to listOf(sides(0, 0, 1, 0), blur), "height 0" to listOf(sides(1, 0, 0, 0), blur),
+            "4 097 px" to listOf(sides(0x10, 1, 0, 1), blur), "65 535 px" to listOf(sides(0, 1, 0xFF, 0xFF), blur),
+            "over 16 megapixels" to listOf(sides(0x10, 0, 0x10, 0), blur),
+            "blur of 5 B" to listOf(sides, 0x0C to ByteArray(5) { 65 }), "blur of 41 B" to listOf(sides, 0x0C to ByteArray(41) { 65 }),
+            "blur not ASCII" to listOf(sides, 0x0C to ByteArray(6) { -1 }), "blur with a space" to listOf(sides, 0x0C to ByteArray(6) { 32 }),
+            "empty caption" to listOf(sides, blur, caption(0)), "long caption" to listOf(sides, blur, caption(1_025)),
+            "caption not UTF-8" to listOf(sides, blur, 0x0D to byteArrayOf(-1)),
+            "album of 9 B" to listOf(sides, blur, album(0)), "album of 11 B" to listOf(sides, blur, album(0, 1, 1)),
+            "album of none" to listOf(sides, blur, album(0, 0)), "album of 11" to listOf(sides, blur, album(0, 11)),
+            "after its album" to listOf(sides, blur, album(3, 3)), "twice" to listOf(sides, blur, blur),
+        )
+        for ((what, fields) in bad) assertIs<Decoded.Malformed>(photoWith(*fields.toTypedArray()), what)
+        assertIs<Decoded.Ok<InnerPayload>>(photoWith(sides(0x10, 0, 0x0F, 0x42), blur, caption(1_024), album(9, 10)), "the limits themselves")
+    }
+
+    @Test
+    fun whatANewerBuildAddsToAPhotoIsSkippedUnlessItIsCritical() {
+        assertIs<Decoded.Ok<InnerPayload>>(photoWith(sides, blur, 0x0F to ByteArray(300)))
+        assertIs<Decoded.Malformed>(photoWith(sides, blur, 0x8B to byteArrayOf(1)))
+        // The photo fields are only for a photo: on any other content a later build may mean something else by them.
+        val video = InnerPayload.encode(InnerPayload.MediaMessage(id, 1, 1, "video/mp4", 5_000, 1, hash)) + Tlv.Writer().put(0x0B, byteArrayOf(0, 0)).toByteArray()
+        assertNull(((InnerPayload.decode(video) as Decoded.Ok).value as InnerPayload.MediaMessage).photo)
+    }
+
+    @Test
+    fun aPhotoAndItsPartsNeedTheirOwnFeatureWhichIsNotAnnouncedYet() {
+        assertEquals(PeerCapabilities.PHOTO, InnerPayload.featureOf(InnerPayload.encode(photoMessage()), photo = true))
+        assertEquals(PeerCapabilities.PHOTO, InnerPayload.featureOf(InnerPayload.encode(InnerPayload.MediaPart(partId, id, 0, byteArrayOf(1))), photo = true))
+        assertFalse(PeerCapabilities.SUPPORTED.has(PeerCapabilities.PHOTO), "the app cannot show one")
     }
 
     private fun ByteArray.indexOfSequence(sequence: ByteArray): Int =

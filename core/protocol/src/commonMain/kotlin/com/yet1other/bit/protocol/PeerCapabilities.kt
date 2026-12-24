@@ -7,7 +7,7 @@ import com.yet1other.bit.mesh.wire.Tlv
  * What a peer's app understands beyond M2 (ADR draft 2026-12-11, chat extensions): the value of the handshake
  * payload's CAPABILITIES TLV (0x04), itself a TLV. Field 0x01 chatFeatures is one byte: [REACTIONS], [DELETE],
  * [TYPING], [READ] and [VOICE]; bit 4 (0x10) is held for live talk (ADR-047). Field 0x02 moreFeatures (ADR-048) has 1..8 bytes,
- * bit 0 the lowest bit of the first byte: [EDIT]; a short field has zeros for the bits it leaves out. An M2 build sends no
+ * bit 0 the lowest bit of the first byte: [EDIT] and [PHOTO]; a short field has zeros for the bits it leaves out. An M2 build sends no
  * CAPABILITIES and ignores ours, so it reads as [NONE]: nothing new is
  * sent to it. Unknown optional fields are skipped and unknown bits ignored, so later builds can add more.
  *
@@ -40,6 +40,9 @@ data class PeerCapabilities(val features: Int) {
 
         /** The text of a sent message changes, EDIT (ADR-048). Bit 0 of moreFeatures. */
         const val EDIT = 0x100
+
+        /** Photos, MEDIA_MESSAGE with the photo fields (ADR-049). Bit 7 of moreFeatures. Not in [SUPPORTED] until the app shows them. */
+        const val PHOTO = 0x8000
 
         /** An M2 peer, or one whose CAPABILITIES do not parse. */
         val NONE = PeerCapabilities(0)

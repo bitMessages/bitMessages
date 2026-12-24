@@ -49,6 +49,8 @@ class PeerCapabilitiesTest {
         assertTrue(edits.has(PeerCapabilities.EDIT) && edits.has(PeerCapabilities.READ))
         assertFalse(all.has(PeerCapabilities.EDIT))
 
+        assertContentEquals(byteArrayOf(0x01, 0x01, 0x0F, 0x02, 0x01, 0x80.toByte()), PeerCapabilities(0x0F or PeerCapabilities.PHOTO).encode(), "bit 7")
+
         val later = PeerCapabilities(0x0F or (0b11 shl 8) or (1 shl 23) or (1 shl 31))
         assertContentEquals(byteArrayOf(0x01, 0x01, 0x0F, 0x02, 0x03, 0x03, 0x80.toByte(), 0x80.toByte()), later.encode())
         assertEquals(later, PeerCapabilities.decode(later.encode()))
