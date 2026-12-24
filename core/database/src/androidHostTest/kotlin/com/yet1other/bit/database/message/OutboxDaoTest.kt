@@ -61,7 +61,7 @@ class OutboxDaoTest {
     private suspend fun Fixture.again(n: Int, inChat: Long = chat) =
         (tryAgain(n, inChat) as? SentAgain.Waits)?.entries?.map { it.first().toInt() }
 
-    private suspend fun Fixture.status(n: Int) = messages.messages(chat).first().single { it.message_id.contentEquals(id(n)) }.status
+    private suspend fun Fixture.status(n: Int) = database.messagesOf(chat).single { it.message_id.contentEquals(id(n)) }.status
     private suspend fun Fixture.items() = messages.outboxItems().first().map { it.message_id.first().toInt() }
 
     @Test
@@ -77,7 +77,7 @@ class OutboxDaoTest {
         assertEquals(listOf(1, 2, 3, 5), messages.expireOwn(1_000).map { it.first().toInt() }.sorted())
 
         assertEquals(listOf("FAILED", "FAILED", "FAILED", "DELIVERED", "FAILED", "QUEUED"), (1..6).map { status(it) })
-        assertEquals(6, messages.messages(chat).first().size, "a message is never deleted by its limit")
+        assertEquals(6, database.messagesOf(chat).size, "a message is never deleted by its limit")
         assertEquals("EXPIRED 0 1000 -", entry(1))
         assertEquals(emptyList(), messages.expireOwn(1_000), "once")
     }
@@ -114,14 +114,14 @@ class OutboxDaoTest {
         text(2)
         messages.markInFlight(id(1), 9)
         messages.expireOwn(1_000)
-        val order = messages.messages(chat).first().map { it.body to it.sort_key }
+        val order = database.messagesOf(chat).map { it.body to it.sort_key }
         assertNull(messages.outgoingForSend(id(1)), "a failed text is not sent by a transmit that was under way")
 
         assertEquals(listOf(1), again(1))
 
         assertEquals("PENDING 0 5000 -", entry(1))
         assertEquals("QUEUED", status(1))
-        assertEquals(order, messages.messages(chat).first().map { it.body to it.sort_key })
+        assertEquals(order, database.messagesOf(chat).map { it.body to it.sort_key })
         assertEquals(1L to 1L, assertNotNull(messages.outgoingForSend(id(1))).let { it.sender_seq to it.sent_at })
         assertEquals(listOf(1), messages.openOutbox().map { it.message_id.first().toInt() })
         assertEquals("FAILED", status(2))

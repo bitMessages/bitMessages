@@ -208,6 +208,7 @@ class TimeLimitSimTest {
         val theirs = p.b.chatWith(p.a)
         p.b.look(theirs)
         val before = p.b.chatRows(theirs).single()
+        val sentAt = p.b.sentAt(theirs, id)
         limitPasses(p)
         assertEquals(Triple("FAILED", "BROKEN", 0L), Triple(p.a.sentStatus()[""], p.b.mediaState(id), p.b.mediaParts(id)))
 
@@ -217,7 +218,7 @@ class TimeLimitSimTest {
 
         assertContentEquals(frames, p.b.mediaContent(id))
         val after = p.b.chatRows(theirs).single()
-        assertEquals(before.sort_key to before.sent_at, after.sort_key to after.sent_at, "the same row at its place")
+        assertEquals(before.sort_key to sentAt, after.sort_key to p.b.sentAt(theirs, id), "the same row at its place")
         assertEquals(0, p.b.unread(theirs), "not new again")
     }
 

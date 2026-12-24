@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.chat.history
 
+import com.yet1other.bit.database.message.MessagePlace
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.data.settings.FakeSettingsRepository
 import com.yet1other.bit.database.AppDatabase
@@ -37,7 +38,7 @@ class HistoryMeasureTest {
             suspend fun window(start: HistoryPlace) =
                 WindowedChatHistory(start, dispatchers) { PrivateRows(ChatId(chat), daos.history, FakeSettingsRepository()) }.window.first()
 
-            val all = median { assertEquals(MESSAGES, daos.messages.messages(chat).first().size) }
+            val all = median { assertEquals(MESSAGES, daos.history.between(chat, MessagePlace.FIRST, MessagePlace.LAST).size) }
             val newest = median { assertEquals(60, window(HistoryPlace.Newest).entries.size) }
             val middle = median { assertEquals(121, window(HistoryPlace.Message(daos.history.placeOf(chat, id(2_500))!!.key)).entries.size) }
             println("HistoryMeasure: whole chat $all, window at the end $newest, window in the middle $middle")

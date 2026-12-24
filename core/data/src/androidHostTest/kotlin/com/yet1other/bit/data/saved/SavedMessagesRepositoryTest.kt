@@ -1,5 +1,7 @@
 package com.yet1other.bit.data.saved
 
+import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
+import com.yet1other.bit.data.chat.history.messagesOf
 import com.yet1other.bit.data.live.NoVault
 import com.yet1other.bit.data.live.NoLiveChat
 import com.yet1other.bit.common.AppDispatchers
@@ -76,6 +78,16 @@ class SavedMessagesRepositoryTest {
         wall = WallClock { 0 },
     )
 
+    private val history = DefaultChatHistoryRepository(
+        dao = forbidden(),
+        messages = forbidden(),
+        messaging = forbidden<Messaging>(),
+        settings = forbidden<SettingsRepository>(),
+        saved = saved,
+        live = NoLiveChat,
+        dispatchers = AppDispatchers(),
+    )
+
     @Test
     fun aNoteIsStoredAndNeverSent() = runTest {
         val id = saved.chat()
@@ -83,7 +95,7 @@ class SavedMessagesRepositoryTest {
         assertEquals(SendResult.Committed, chats.sendText(id, "  buy bread  ", replyTo = MessageKey("00")))
         assertEquals(SendResult.Invalid, chats.sendText(id, "   ", replyTo = null))
 
-        val message = chats.messages(id).first().single()
+        val message = history.messagesOf(id).single()
         assertEquals("buy bread", message.text)
         assertTrue(message.mine)
         assertNull(message.status)
@@ -91,7 +103,7 @@ class SavedMessagesRepositoryTest {
         val header = chats.chat(id).first()!!
         assertEquals(ChatKind.Saved, header.kind)
         assertFalse(header.nearby)
-        chats.markRead(id)
+        history.markRead(id, message.key)
         chats.setTyping(id, typing = true)
     }
 
@@ -100,18 +112,18 @@ class SavedMessagesRepositoryTest {
         val id = saved.chat()
         saved.save(listOf(SavedItem("from the gate", from = "3F2A")))
         chats.sendText(id, "buy bread", replyTo = null)
-        val (copy, note) = chats.messages(id).first()
+        val (copy, note) = history.messagesOf(id)
 
         chats.sendText(id, "call back", replyTo = copy.key)
         chats.sendText(id, "done", replyTo = note.key)
 
-        val (toCopy, toNote) = chats.messages(id).first().takeLast(2)
+        val (toCopy, toNote) = history.messagesOf(id).takeLast(2)
         assertEquals(QuotedMessage(copy.key, "from the gate", mine = false, from = "3F2A"), toCopy.replyTo)
         assertEquals(QuotedMessage(note.key, "buy bread", mine = true), toNote.replyTo)
         assertNull(toCopy.forwardedFrom, "the reply is a note")
 
         chats.deleteMessages(id, listOf(copy.key), forEveryone = false)
-        val left = chats.messages(id).first().single { it.text == "call back" }
+        val left = history.messagesOf(id).single { it.text == "call back" }
         assertEquals(QuotedMessage(copy.key, text = null, mine = null), left.replyTo)
     }
 
@@ -119,8 +131,8 @@ class SavedMessagesRepositoryTest {
     fun yourReactionsOnANoteStayOnThisPhoneAndGoWithIt() = runTest {
         val id = saved.chat()
         saved.save(listOf(SavedItem("one", from = null), SavedItem("two", from = "3F2A")))
-        val (one, two) = chats.messages(id).first().map { it.key }
-        suspend fun mine() = chats.messages(id).first().associate { it.text to it.reactions.mine }
+        val (one, two) = history.messagesOf(id).map { it.key }
+        suspend fun mine() = history.messagesOf(id).associate { it.text to it.reactions.mine }
 
         assertEquals(SetReactionsResult.Committed, chats.setReactions(id, one, listOf("👍", "🔥")))
         assertEquals(SetReactionsResult.Committed, chats.setReactions(id, two, listOf("😂")))
@@ -130,7 +142,7 @@ class SavedMessagesRepositoryTest {
         assertEquals(SetReactionsResult.Committed, chats.setReactions(id, two, emptyList()), "empty removes it")
         assertEquals(mapOf("one" to listOf("🔥"), "two" to emptyList()), mine())
 
-        val reactions = chats.messages(id).first().first().reactions
+        val reactions = history.messagesOf(id).first().reactions
         assertEquals(emptyList(), reactions.peer)
         assertEquals(emptySet(), reactions.pending, "nobody has to get it")
         assertEquals(emptyList(), database.outboxQueries.openEntries().executeAsList())
@@ -143,7 +155,7 @@ class SavedMessagesRepositoryTest {
     fun aReactionThatCannotBeIsRefused() = runTest {
         val id = saved.chat()
         saved.save(listOf(SavedItem("one", from = null)))
-        val one = chats.messages(id).first().single().key
+        val one = history.messagesOf(id).single().key
 
         for (bad in listOf(listOf("ok"), listOf("👍", "👍"), List(9) { "👍" })) {
             assertEquals(SetReactionsResult.Invalid, chats.setReactions(id, one, bad))
@@ -159,7 +171,7 @@ class SavedMessagesRepositoryTest {
         assertTrue(saved.save(listOf(SavedItem("one", from = "3F2A"), SavedItem("two", from = null))))
         assertFalse(saved.save(listOf(SavedItem("x".repeat(5_000), from = null))))
 
-        val messages = chats.messages(saved.chat()).first()
+        val messages = history.messagesOf(saved.chat())
         assertEquals(listOf("one", "two"), messages.map { it.text })
         assertEquals(listOf("3F2A", null), messages.map { it.forwardedFrom })
         assertEquals("two", saved.summary.first().lastText)
@@ -170,17 +182,17 @@ class SavedMessagesRepositoryTest {
         assertFalse(saved.save(listOf(SavedItem("one", from = null), SavedItem("  ", from = "3F2A"), SavedItem("two", from = null))))
         assertFalse(saved.save(listOf(SavedItem(" ", from = null))))
 
-        assertEquals(listOf("one", "two"), chats.messages(saved.chat()).first().map { it.text })
+        assertEquals(listOf("one", "two"), history.messagesOf(saved.chat()).map { it.text })
     }
 
     @Test
     fun deletingASavedMessageStaysOnThisPhone() = runTest {
         saved.save(listOf(SavedItem("one", from = null)))
-        val key = chats.messages(saved.chat()).first().single().key
+        val key = history.messagesOf(saved.chat()).single().key
 
         val gone = MessageKey("7f".repeat(16))
         assertEquals(DeleteMessagesResult.Committed(1), chats.deleteMessages(saved.chat(), listOf(key, gone, key), forEveryone = true))
-        assertTrue(chats.messages(saved.chat()).first().isEmpty())
+        assertTrue(history.messagesOf(saved.chat()).isEmpty())
     }
 
     /** 2 frames of 2 and 1 bytes, as VoiceCodec.OpusFrames has them. */
@@ -190,11 +202,11 @@ class SavedMessagesRepositoryTest {
     fun aVoiceNoteIsKeptWholeAtOnceAndNeverSent() = runTest {
         val id = saved.chat()
         chats.sendText(id, "buy bread", replyTo = null)
-        val text = chats.messages(id).first().single().key
+        val text = history.messagesOf(id).single().key
 
         assertEquals(SendResult.Committed, chats.sendVoice(id, EncodedVoice(frames, durationMs = 1_200, waveform = listOf(0, 128, 255)), replyTo = text))
 
-        val note = chats.messages(id).first().last()
+        val note = history.messagesOf(id).last()
         assertEquals("", note.text)
         assertTrue(note.mine)
         assertNull(note.status, "no ticks: it is saved")
@@ -222,7 +234,7 @@ class SavedMessagesRepositoryTest {
             EncodedVoice(ByteArray(93 * 1024 + 2) { if (it % 2 == 0) 1 else 0 }, 60_000, listOf(1)) /* too big */,
         )
         for (voice in bad) assertEquals(SendResult.Invalid, chats.sendVoice(id, voice))
-        assertTrue(chats.messages(id).first().isEmpty())
+        assertTrue(history.messagesOf(id).isEmpty())
 
         val longest = ByteArray(93 * 1024) { if (it % 2 == 0) 1 else 0 }
         assertEquals(SendResult.Committed, chats.sendVoice(id, EncodedVoice(longest, 60_000, List(64) { 255 })))
@@ -233,7 +245,7 @@ class SavedMessagesRepositoryTest {
         val id = saved.chat()
         chats.sendVoice(id, EncodedVoice(frames, 1_000, listOf(1)))
         chats.sendVoice(id, EncodedVoice(frames, 2_000, listOf(2)))
-        val (first, second) = chats.messages(id).first().map { it.key }
+        val (first, second) = history.messagesOf(id).map { it.key }
 
         assertEquals(DeleteMessagesResult.Committed(1), chats.deleteMessages(id, listOf(first), forEveryone = false))
 

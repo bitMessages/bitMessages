@@ -225,23 +225,26 @@ class Inbox(
 
     /**
      * What hop acks settled, and the rows of acks given up: only the write is tried again, no packet goes for it. A full disk refuses
-     * each of these writes, so a resend would go round, hop ack after hop ack, for as long as it is full. Bounded by the rows owed.
+     * each of these writes, so a resend would go round, hop ack after hop ack, for as long as it is full. One entry per peer, as sets:
+     * bounded by the rows owed, however often and in whatever batches the peer makes us ack them.
      */
-    private val settled = UntilStored<Settled, Unit>(scope, "settle what was owed", ::countFailure) { done, _ ->
-        if (done.ids.isNotEmpty()) messages.deletePendingAcks(done.peer.toBytes(), done.ids.map { it.toBytes() })
-        settling -= done.ids.toSet()
-        done.read?.let { read ->
-            messages.readMarkSent(done.peer.toBytes(), read.toBytes())
+    private val settled = UntilStored<PeerId, Settled>(scope, "settle what was owed", ::countFailure, newer = Settled::plus) { peer, done ->
+        if (done.ids.isNotEmpty()) messages.deletePendingAcks(peer.toBytes(), done.ids.map { it.toBytes() })
+        settling -= done.ids
+        for (read in done.reads) {
+            messages.readMarkSent(peer.toBytes(), read.toBytes())
             // Only now: until its row says so the mark still looks owed.
-            if (readsInFlight[done.peer] == read) readsInFlight.remove(done.peer)
-            if (givenUpReads[done.peer] == read) givenUpReads.remove(done.peer)
+            if (readsInFlight[peer] == read) readsInFlight.remove(peer)
+            if (givenUpReads[peer] == read) givenUpReads.remove(peer)
         }
     }
 
     /** The ids [settled] has not written yet: their rows still look owed. */
     private val settling = HashSet<MessageId>()
 
-    private data class Settled(val peer: PeerId, val ids: List<MessageId>, val read: MessageId?)
+    private class Settled(val ids: Set<MessageId>, val reads: Set<MessageId>) {
+        operator fun plus(next: Settled) = Settled(ids + next.ids, reads + next.reads)
+    }
 
     init {
         scope.launch { session.received.collect { receive(it) } }
@@ -345,7 +348,7 @@ class Inbox(
     private suspend fun settle(peer: PeerId, ids: List<MessageId>, read: MessageId?) {
         unsent[peer]?.ids?.keys?.removeAll(ids.toSet())
         settling += ids
-        settled.put(Settled(peer, ids, read), Unit)
+        settled.put(peer, Settled(ids.toSet(), setOfNotNull(read)))
     }
 
     /**

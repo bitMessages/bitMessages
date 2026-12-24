@@ -23,6 +23,7 @@ import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.HistoryPlace
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageVoice
@@ -85,6 +86,7 @@ import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -114,45 +116,10 @@ class ChatComponentTest {
             // Follows setMuted, as the repository's chat flow does.
             else -> privateHeader
         }
-        override fun entries(id: ChatId): Flow<List<ChatEntry>> = if (!liveChat) messages(id) else liveLines ?: MutableStateFlow(
-            listOfNotNull(
-                ChatMessage(MessageKey("a"), "Is the water point open?", mine = false, status = null, at = at, author = alex),
-                ChatNote.Joined(MessageKey("j"), at, alex),
-                ChatMessage(MessageKey("b"), "Until 20:00", mine = true, status = null, at = at),
-                ChatMessage(MessageKey("n"), "Anyone at the gate?", mine = true, status = null, at = at, notSent = true).takeIf { notSent },
-            ),
-        )
         override suspend fun privateChat(peer: PeerId): ChatId? {
             askedPrivate += peer
             return privateChat
         }
-        override fun messages(id: ChatId): Flow<List<ChatMessage>> = MutableStateFlow(
-            // As the repository gives them: a note is yours and has no status.
-            if (savedChat) listOf(
-                ChatMessage(MessageKey("a"), "from the gate", mine = true, status = null, at = at, forwardedFrom = "3F2A"),
-                ChatMessage(MessageKey("b"), "a note", mine = true, status = null, at = at),
-            ) + listOfNotNull(
-                ChatMessage(
-                    MessageKey("v"), "", mine = true, status = null, at = at,
-                    voice = MessageVoice(4.seconds, listOf(0, 128, 255), VoiceState.Complete, partsHere = 1, parts = 1),
-                ).takeIf { voiceIn },
-            ) else listOf(
-                ChatMessage(MessageKey("a"), "Are you at the gate?", mine = false, status = null, at = at),
-                ChatMessage(
-                    MessageKey("b"),
-                    "On my way",
-                    mine = true,
-                    status = statusOfB,
-                    at = at - ageOfB,
-                    reactions = com.yet1other.bit.domain.chat.MessageReactions(listOf("🔥"), mineOnB, emptySet()),
-                ),
-            ) + listOfNotNull(
-                ChatMessage(
-                    MessageKey("v"), "", mine = false, status = null, at = at,
-                    voice = MessageVoice(4.seconds, listOf(0, 128, 255), VoiceState.Complete, partsHere = 2, parts = 2),
-                ).takeIf { voiceIn },
-            ),
-        )
         override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? = byteArrayOf(9).takeIf { voiceIn }
         override suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey?): SendResult {
             voicesSent += voice to replyTo
@@ -170,7 +137,6 @@ class ChatComponentTest {
             return reactionResult
         }
 
-        override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) = error("the history marks")
         override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) { typingSent += typing }
         override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
@@ -185,7 +151,46 @@ class ChatComponentTest {
             return if (refuseDelete) DeleteMessagesResult.NotOwn else DeleteMessagesResult.Committed(keys.size)
         }
     }
-    private val history = TestHistory { repository.entries(it) }
+
+    /** What the chat has, as the repository gives it. */
+    private fun entries(): Flow<List<ChatEntry>> = if (!liveChat) messages() else liveLines ?: MutableStateFlow(
+        listOfNotNull(
+            ChatMessage(MessageKey("a"), "Is the water point open?", mine = false, status = null, at = at, author = alex),
+            ChatNote.Joined(MessageKey("j"), at, alex),
+            ChatMessage(MessageKey("b"), "Until 20:00", mine = true, status = null, at = at),
+            ChatMessage(MessageKey("n"), "Anyone at the gate?", mine = true, status = null, at = at, notSent = true).takeIf { notSent },
+        ),
+    )
+
+    private fun messages(): Flow<List<ChatMessage>> = MutableStateFlow(
+        // As the repository gives them: a note is yours and has no status.
+        if (savedChat) listOf(
+            ChatMessage(MessageKey("a"), "from the gate", mine = true, status = null, at = at, forwardedFrom = "3F2A"),
+            ChatMessage(MessageKey("b"), "a note", mine = true, status = null, at = at),
+        ) + listOfNotNull(
+            ChatMessage(
+                MessageKey("v"), "", mine = true, status = null, at = at,
+                voice = MessageVoice(4.seconds, listOf(0, 128, 255), VoiceState.Complete, partsHere = 1, parts = 1),
+            ).takeIf { voiceIn },
+        ) else listOf(
+            ChatMessage(MessageKey("a"), "Are you at the gate?", mine = false, status = null, at = at),
+            ChatMessage(
+                MessageKey("b"),
+                "On my way",
+                mine = true,
+                status = statusOfB,
+                at = at - ageOfB,
+                reactions = com.yet1other.bit.domain.chat.MessageReactions(listOf("🔥"), mineOnB, emptySet()),
+            ),
+        ) + listOfNotNull(
+            ChatMessage(
+                MessageKey("v"), "", mine = false, status = null, at = at,
+                voice = MessageVoice(4.seconds, listOf(0, 128, 255), VoiceState.Complete, partsHere = 2, parts = 2),
+            ).takeIf { voiceIn },
+        ),
+    )
+
+    private val history = TestHistory { entries() }
     private val identity = object : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(
             IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("fingerprint", colorIndex = 4, qrText = "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0))),
@@ -309,7 +314,7 @@ class ChatComponentTest {
             chatMenu = DefaultChatMenuComponentFactory(),
             authorMenu = DefaultAuthorMenuComponentFactory(),
             linkMenu = DefaultLinkMenuComponentFactory(),
-            selectText = DefaultSelectTextComponentFactory(),
+            selectText = DefaultSelectTextComponentFactory(history),
             messageInfo = DefaultMessageInfoComponentFactory(MessageInfoStoreFactory(storeFactory, repository, history), wallClock),
             emojiPicker = DefaultEmojiPickerComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             emojiPanel = DefaultEmojiPanelComponentFactory(EmojiPickerStoreFactory(storeFactory)),
@@ -597,6 +602,44 @@ class ChatComponentTest {
         open()
         lines.value = emptyList()
         assertNull(chat.sheetSlot.value.child)
+    }
+
+    /** A long text is read for a while, and the full window goes on with the new messages. */
+    @Test
+    fun theTextSheetStaysWhileItsMessageIsOnlyOutOfTheWindow() {
+        liveChat = true
+        val lines = MutableStateFlow<List<ChatEntry>>(
+            List(20) { ChatMessage(MessageKey("m$it"), "line $it", mine = false, status = null, at = at + it.seconds, author = alex) },
+        )
+        liveLines = lines
+        history.side = 5
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("m19"))
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.SelectText)
+
+        runBlocking { history.opened!!.goTo(HistoryPlace.Message(MessageKey("m2"))) }
+        assertTrue(chat.model.value.items.none { it.id == "m19" })
+        assertIs<ChatComponent.Sheet.SelectText>(chat.sheetSlot.value.child?.instance)
+
+        lines.value = lines.value.dropLast(1)
+        assertNull(chat.sheetSlot.value.child, "deleted out of the window")
+    }
+
+    @Test
+    fun aRestoredTextSheetWithoutItsMessageCloses() {
+        liveChat = true
+        val lines = MutableStateFlow<List<ChatEntry>>(listOf(ChatMessage(MessageKey("a"), "Gate 4", mine = false, status = null, at = at, author = alex)))
+        liveLines = lines
+        val state = StateKeeperDispatcher()
+        val first = chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher()))
+        first.onMessageClicked(MessageKey("a"))
+        first.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.SelectText)
+        val saved = state.save()
+
+        lines.value = emptyList()
+        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(saved), InstanceKeeperDispatcher(), BackDispatcher()))
+
+        assertNull(again.sheetSlot.value.child)
     }
 
     private fun ChatComponent.linkMenu() = assertIs<ChatComponent.Menu.Link>(menuSlot.value.child?.instance)

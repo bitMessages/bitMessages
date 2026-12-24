@@ -11,14 +11,16 @@ import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.database.message.NewIncoming
 import com.yet1other.bit.database.message.NewOutgoing
 import com.yet1other.bit.database.message.PeerDelete
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
+import com.yet1other.bit.database.message.messagesOf
+import com.yet1other.bit.database.message.readAll
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 
 /** The C2 unread badge (task 6): peer messages since the user last had the chat's newest messages on screen. */
 class UnreadCountTest {
@@ -69,7 +71,7 @@ class UnreadCountTest {
         messages.insertIncoming(incoming(elsewhere, 3, from = other))
         assertEquals(1, chats.unread(chat))
 
-        messages.markChatRead(chat)
+        database.readAll(chat)
         assertEquals(0, chats.unread(chat), "the badge and the receipt are one write")
         assertEquals(1, chats.unread(elsewhere))
     }
@@ -80,9 +82,9 @@ class UnreadCountTest {
         val chat = chats.ensurePrivateChat(peer, 1)
         (1..2).forEach { messages.insertIncoming(incoming(chat, it)) }
 
-        chats.clearUnread(chat)
+        database.readAll(chat, tellPeer = false)
         assertEquals(0, chats.unread(chat))
-        chats.clearUnread(chat)
+        database.readAll(chat, tellPeer = false)
         assertEquals(0, chats.unread(chat))
 
         messages.insertIncoming(incoming(chat, 3))
@@ -94,7 +96,7 @@ class UnreadCountTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         (1..2).forEach { messages.insertIncoming(incoming(chat, it)) }
-        chats.clearUnread(chat)
+        database.readAll(chat, tellPeer = false)
         messages.insertOutgoing(NewOutgoing(id(9), chat, peer, "mine", 25, 999, MessageStatus.SENDING))
         (3..5).forEach { messages.insertIncoming(incoming(chat, it)) }
         assertEquals(3, chats.unread(chat))
@@ -120,7 +122,7 @@ class UnreadCountTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         (1..5).forEach { messages.insertIncoming(incoming(chat, it)) }
-        chats.clearUnread(chat)
+        database.readAll(chat, tellPeer = false)
         (6..8).forEach { messages.insertIncoming(incoming(chat, it)) }
         messages.insertOutgoing(NewOutgoing(id(9), chat, peer, "mine", 30, 999, MessageStatus.SENDING))
         assertEquals(3, chats.unread(chat))
@@ -137,7 +139,7 @@ class UnreadCountTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         (1..4).forEach { messages.insertIncoming(incoming(chat, it)) }
-        chats.clearUnread(chat)
+        database.readAll(chat, tellPeer = false)
 
         messages.deleteOnThisPhone((4 downTo 1).map(::id), nowMs = 100)
 
@@ -150,7 +152,7 @@ class UnreadCountTest {
         val chat = chats.ensurePrivateChat(peer, 1)
         val elsewhere = chats.ensurePrivateChat(other, 1)
         (1..4).forEach { messages.insertIncoming(incoming(chat, it)) }
-        chats.clearUnread(chat)
+        database.readAll(chat, tellPeer = false)
         (5..8).forEach { messages.insertIncoming(incoming(chat, it)) }
         (20..21).forEach { messages.insertIncoming(incoming(elsewhere, it, from = other)) }
 
@@ -166,7 +168,7 @@ class UnreadCountTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         (1..2).forEach { messages.insertIncoming(incoming(chat, it)) }
-        chats.clearUnread(chat)
+        database.readAll(chat, tellPeer = false)
         (3..5).forEach { messages.insertIncoming(incoming(chat, it)) }
 
         messages.applyPeerDelete(PeerDelete(ByteArray(16) { 44 }, peer, listOf(id(1), id(4), id(5), id(99)), receivedAtMs = 100))
@@ -185,7 +187,7 @@ class UnreadCountTest {
         messages.deleteOnThisPhone(shown, nowMs = 100)
 
         assertEquals(1, chats.unread(chat))
-        assertEquals(listOf("in 4"), messages.messages(chat).first().map { it.body })
+        assertEquals(listOf("in 4"), database.messagesOf(chat).map { it.body })
     }
 
     /** 3 came before 2 did, and 2 stands above it. */
@@ -299,10 +301,10 @@ class UnreadCountTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.insertIncoming(incoming(chat, 3)) { 100 }
-        messages.markChatRead(chat)
+        database.readAll(chat)
         messages.insertIncoming(incoming(chat, 2)) { 200 }
 
-        assertNull(messages.markChatRead(chat))
+        assertNull(database.readAll(chat))
 
         assertEquals(0, chats.unread(chat))
         assertContentEquals(id(3), messages.owedReadMark(peer))
@@ -314,15 +316,15 @@ class UnreadCountTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         (1..2).forEach { messages.insertIncoming(incoming(chat, it)) }
-        messages.markChatRead(chat)
+        database.readAll(chat)
         var changes = 0
         val listener = Query.Listener { changes++ }
         driver.addListener("private_message", listener = listener)
 
-        messages.markChatRead(chat)
+        database.readAll(chat)
         messages.markReadUpTo(chat, id(2), tellPeer = true)
         messages.markReadUpTo(chat, id(1), tellPeer = false)
-        chats.clearUnread(chat)
+        database.readAll(chat, tellPeer = false)
         assertEquals(0, changes)
 
         messages.insertIncoming(incoming(chat, 3))
