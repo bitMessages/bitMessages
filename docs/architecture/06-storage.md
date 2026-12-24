@@ -11,14 +11,15 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 | `identity` | singleton | nickname, status_text, avatar_file, avatar_seed (NULL = the default of the key, ADR-055), created_at | M1 |
 | `peer` | peer_id (8 B) | fingerprint (32 B; from an announce or a handshake, only `noise_key` says proven), noise_key, signing_key, nickname, first_seen, last_seen, announce_seq, avatar_seed (ADR-055); trust (UNKNOWN, VERIFIED), verified_at, favorite, they_favorite, blocked, status_text and fast_paired come with their first reader (M5) | M1 |
 | `chat` | chat_id | kind (PRIVATE, GROUP, LIVE, SAVED), peer_id?, group_id?, pinned, archived, muted, unread, last_activity, hidden_at (Undo), read_up_to, read_owed (ADR-035), user_wrote (1 once the user sent a message here; deletes never clear it; the known-peer rule) | M1 |
-| `private_message` | message_id (16 B) | chat_id, sender (null = me, else the 8 B peer_id), sender_seq, sent_at, received_at, sort_key, body, reply_to (16 B id of the quoted message, same chat only, not a foreign key; ADR-035), status, delivered_at, read_at, hops | M1 |
+| `private_message` | message_id (16 B) | chat_id, sender (null = me, else the 8 B peer_id), sender_seq, sent_at, received_at, sort_key, body, reply_to (16 B id of the quoted message, same chat only, not a foreign key; ADR-035), status, delivered_at, read_at, hops, edited_at, edit_version, edit_event (the Outbox entry of an own edit not acked; schema 15, ADR-048) | M1 |
 | `live_message` | message_id (16 B) | chat_id, sender (null = me, else the 16 B fingerprint, joined to `peer` for the name and the avatar of now, never a key of it), sender_name (the nickname when the row was written), sent_at, received_at, sort_key, kind (TEXT, SYSTEM), body, reply_to, status (SENT, RECEIVED, NOT_SENT), avatar_seed (the author's when the row was written), hops | M3 |
-| `saved_message` | message_id (16 B) | chat_id, sent_at, sort_key, body, reply_to, forwarded_from (the author's label of a copy); never sent (ADR-052) | C16 |
+| `saved_message` | message_id (16 B) | chat_id, sent_at, sort_key, body, reply_to, forwarded_from (the author's label of a copy), edited_at (schema 15); never sent (ADR-052) | C16 |
 | `reaction` | (message_id, reactor, emoji) | position; reactor `X''` = this phone | ADR-035 |
 | `reaction_set` | (message_id, reactor) | version (last writer wins), event_id | ADR-035 |
 | `live_seen` | message_id | seen_at: Live ids against replays, kept 30 min | M3 |
 | `deleted_message` | (message_id, sender) | deleted_at: tombstones of deleted messages, purged after 96 h | ADR-035 |
-| `outbox` | outbox_id | message_id, recipient (peer or group), kind, state (PENDING, IN_FLIGHT, DONE, EXPIRED, CANCELLED), attempts, next_attempt_at, expires_at, last_packet_id, last_error, payload (REACTIONS and DELETE entries; message_id is then the event id) | M1 (basic), M4 |
+| `chat_draft` | chat_id | what the user left in a chat: body, reply_to, written_at (the draft); place, place_offset (where the list stood). Schema 14; goes with its chat, never sent | order 3 |
+| `outbox` | outbox_id | message_id, recipient (peer or group), kind, state (PENDING, IN_FLIGHT, DONE, EXPIRED, CANCELLED; WAITING: an edit until its message is Delivered, schema 15), attempts, next_attempt_at, expires_at, last_packet_id, last_error, payload (REACTIONS and DELETE entries; message_id is then the event id) | M1 (basic), M4 |
 | `outbox_member` | (outbox_id, peer_id) | state (WAITING, DELIVERED, FAILED), delivered_at | M6 |
 | `pending_ack` | (message_id, to_peer, kind) | created_at | M1 |
 | `received_id` | message_id | chat_id, received_at (tombstones of deleted messages) | M4 |
