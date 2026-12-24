@@ -31,6 +31,7 @@
 - 2026-12-22: The Live row asks LiveAreaRepository.chat() in ChatsStore and leaves as Output.OpenChat, so the panel knows only chats. DetailsConfig.Live stays for saved states from before that day; they open on the list.
 - 2026-12-22: Live, not sent (ADR-046 §7): the field stays on with nobody near; OutOfArea means stored, so the composer clears and the row says "Not sent" with Send again. ChatStore keeps the keys on their way, and NotAllowed after a quick second tap is silent: the message went already.
 - 2026-12-22: The author menu names its message (Menu.Author.message): the dropdown is drawn in that row, at the name.
+- 2026-12-24 (B6): Swipe to reply is ReplySwipe (ui/common), one gesture for chats and groups: always to the left on the screen, also right-to-left. A swipe to the right is not consumed. In a right-to-left language the iOS back gesture starts at the right edge (16 dp) and wins there; on Android the system takes swipes from both edges before the app sees them.
 - 2026-12-22: A text lives in ChatSender (app scope) from Send on, and stays the draft until it is stored; a chat opened again meanwhile follows that send. Nothing else may clear a draft.
 - 2026-12-22: A menu drawn at a message closes when the message leaves the list (author menu); the message menu keeps its own snapshot and stays.
 - 2026-12-22: A page that replaces another while that one still slides in is in place at once (AppChildPanels, key on replacements during a push). Decompose queues it behind the push, and a Back meanwhile left a blank screen.

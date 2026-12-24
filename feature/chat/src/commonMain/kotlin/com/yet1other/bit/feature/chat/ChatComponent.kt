@@ -97,7 +97,7 @@ interface ChatComponent {
     /** Long press: starts selection with this message; toggles it while selecting. Only when [Model.canSelect]. */
     fun onMessageLongPressed(key: MessageKey)
 
-    /** Swipe right past the threshold: reply. Only when [Model.canReply] and [Item.Message.canReply]. */
+    /** Swipe left past the threshold: reply. Only when [Model.canReply] and [Item.Message.canReply]. */
     fun onMessageSwiped(key: MessageKey)
 
     /** Tap on the quote inside [key]'s bubble: the original is highlighted; the UI scrolls to it. */
