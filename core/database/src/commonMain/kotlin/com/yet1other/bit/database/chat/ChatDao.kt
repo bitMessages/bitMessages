@@ -9,6 +9,7 @@ import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.ChatById
+import com.yet1other.bit.database.ChatQueries
 import com.yet1other.bit.database.ChatSummaries
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
@@ -96,17 +97,12 @@ internal class DefaultChatDao(
         database.transactionWithResult {
             database.chatQueries.insertPeerFromLive(peer_id = peerId, now = nowMs)
             database.chatQueries.insertOpenedChat(peerId)
-            database.chatQueries.chatIdForPeer(peerId).awaitAsOne().also { touch(it) }
+            database.chatQueries.chatIdForPeer(peerId).awaitAsOne().also { database.chatQueries.touch(it) }
         }
     }
 
     override suspend fun markOpened(chatId: Long) = withContext(dispatchers.io) {
-        database.transaction { touch(chatId) }
-    }
-
-    /** Asks first: every list is read again after an UPDATE, also one that changes nothing. */
-    private suspend fun touch(chatId: Long) {
-        if (database.chatQueries.isUntouched(chatId).awaitAsOne() > 0) database.chatQueries.setTouched(chatId)
+        database.transaction { database.chatQueries.touch(chatId) }
     }
 
     override fun chatSummaries(): Flow<List<ChatSummaries>> =
@@ -146,3 +142,8 @@ internal class DefaultChatDao(
 }
 
 private fun Boolean.toFlag(): Long = if (this) 1L else 0L
+
+/** Inside a transaction. Asks first: every list is read again after an UPDATE, also one that changes nothing. */
+internal suspend fun ChatQueries.touch(chatId: Long) {
+    if (isUntouched(chatId).awaitAsOne() > 0) setTouched(chatId)
+}

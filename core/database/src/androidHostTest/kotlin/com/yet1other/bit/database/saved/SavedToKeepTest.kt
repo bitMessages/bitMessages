@@ -6,6 +6,8 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.chat.DefaultChatDraftDao
+import com.yet1other.bit.database.chat.StoredDraft
 import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.live.DefaultLiveDao
 import com.yet1other.bit.database.live.LiveKind
@@ -128,6 +130,17 @@ class SavedToKeepTest {
             listOf(SavedToKeep("first", "3F2A"), SavedToKeep("second", null), SavedToKeep("after it", null)),
             savedToKeep(rows()),
         )
+    }
+
+    /** An unsent note is not a Saved message: the user kept nothing of it. */
+    @Test
+    fun aDraftInSavedIsLeftOut() = runTest {
+        fill()
+        settings.put(EraseSavedOnWipe.KEY, EraseSavedOnWipe.OFF)
+        val chat = DefaultSavedDao(AppDatabase(driver), dispatchers).ensureChat(1)
+        DefaultChatDraftDao(AppDatabase(driver), dispatchers).setDraft(chat, StoredDraft("unsent", ByteArray(16) { 9 }, 1))
+
+        assertEquals(listOf(SavedToKeep("first", "3F2A"), SavedToKeep("second", null)), savedToKeep(rows()))
     }
 
     /** A voice row is never empty-bodied by chance: a note with a text and a voice is still left out. */
