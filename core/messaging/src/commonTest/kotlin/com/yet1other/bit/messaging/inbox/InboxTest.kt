@@ -1,5 +1,8 @@
 package com.yet1other.bit.messaging.inbox
 
+import com.yet1other.bit.messaging.messagesOf
+import com.yet1other.bit.messaging.reactionsOf
+import com.yet1other.bit.messaging.readAll
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.common.state.WallClock
@@ -169,7 +172,7 @@ class InboxTest {
             runCurrent()
         }
 
-        val rows = f.daos.messages.messages(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)).first()
+        val rows = f.daos.messagesOf(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
         assertEquals(sent.map { it.first }, rows.map { it.body })
         assertEquals(1_800_000_000_000L, rows[1].sort_key, "the sort key of the message before it")
         assertEquals(1_800_000_000_000L + testScheduler.currentTime, rows[2].sort_key, "not later than its arrival")
@@ -235,7 +238,7 @@ class InboxTest {
         f.inbox.onHopAck(listOf(1), epoch = 1) // only the read mark is owed from here on
         runCurrent()
         f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
-        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.daos.readAll(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
         f.inbox.readMarked(peer)
         advanceTimeBy(500)
         runCurrent()
@@ -273,7 +276,7 @@ class InboxTest {
 
     /** The chat is read, and the read timer fires. */
     private suspend fun Fixture.read() {
-        daos.messages.markChatRead(daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        daos.readAll(daos.chats.ensurePrivateChat(peer.toBytes(), 0))
         inbox.readMarked(peer)
         test.advanceTimeBy(500)
         test.runCurrent()
@@ -467,7 +470,7 @@ class InboxTest {
         runCurrent()
         assertEquals(1, f.owed(), "the DELIVERY_ACK is still owed")
         f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
-        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.daos.readAll(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
         f.inbox.readMarked(peer)
         advanceTimeBy(500)
         runCurrent()
@@ -498,7 +501,7 @@ class InboxTest {
         runCurrent()
         assertEquals(0, f.owed())
         f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
-        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.daos.readAll(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
         f.inbox.readMarked(peer)
         advanceTimeBy(500)
         runCurrent()
@@ -526,7 +529,7 @@ class InboxTest {
         val f = received()
         f.inbox.onHopAck(listOf(1), epoch = 1)
         f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
-        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.daos.readAll(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
         f.inbox.readMarked(peer)
         advanceTimeBy(500)
         runCurrent()
@@ -552,7 +555,7 @@ class InboxTest {
     private suspend fun TestScope.givenUpRead(f: Fixture): Long {
         f.inbox.onHopAck(listOf(1), epoch = 1) // the DELIVERY_ACK is settled
         f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
-        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.daos.readAll(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
         f.inbox.readMarked(peer)
         var waited = 0
         while (f.inbox.counters.value.acksGivenUp == 0L) {
@@ -603,7 +606,7 @@ class InboxTest {
         )
         advanceTimeBy(300)
         runCurrent()
-        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.daos.readAll(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
         f.inbox.readMarked(peer)
         var waited = 0
         while (f.inbox.counters.value.acksGivenUp < 2L) { // its READ and its two resends, given up too
@@ -1101,7 +1104,7 @@ class InboxTest {
         val f = received()
         f.inbox.onHopAck(listOf(1), epoch = 1)
         f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
-        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.daos.readAll(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
         f.session.refuse = SessionSendResult.Backpressure
         f.inbox.readMarked(peer)
         advanceTimeBy(500)
@@ -1177,7 +1180,7 @@ class InboxTest {
             runCurrent()
         }
         val chat = f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)
-        suspend fun shown() = f.daos.messages.reactions(chat).first().map { it.emoji }
+        suspend fun shown() = f.daos.reactionsOf(chat).map { it.emoji }
 
         repeat(2) {
             receive(set(event = 1, version = 5, "👍", "unknown"))
@@ -1214,7 +1217,7 @@ class InboxTest {
             assertEquals(1, f.inbox.counters.value.earlyReactionsHeld)
 
             deliver(f)
-            val shown = f.daos.messages.reactions(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)).first().map { it.emoji }
+            val shown = f.daos.reactionsOf(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)).map { it.emoji }
             assertEquals(if (newer) emptyList() else listOf("👍"), shown, "newer all-unknown set: $newer")
             assertEquals(1, f.inbox.counters.value.earlyReactionsApplied)
         }
@@ -1225,7 +1228,7 @@ class InboxTest {
     fun anAckWithAMarkWhoseHopAckCannotBeStoredIsSettledLater() = runTest {
         val f = received()
         f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
-        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.daos.readAll(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
         f.inbox.peerReachable(peer)
         runCurrent()
         assertEquals(listOf(null, message), f.session.sentAckReads)
@@ -1341,7 +1344,7 @@ class InboxTest {
             engine.offer(DeliveryEvent.Enqueued(id, peer))
         }
         runCurrent()
-        suspend fun status(id: MessageId) = f.daos.messages.messages(chat).first().single { it.message_id.contentEquals(id.toBytes()) }.status
+        suspend fun status(id: MessageId) = f.daos.messagesOf(chat).single { it.message_id.contentEquals(id.toBytes()) }.status
 
         f.driver.fails = { "UPDATE outbox SET state = 'DONE'" in it }
         f.session.inbound.emit(InboundPayload(peer, 0, LinkId(1), InnerPayload.encode(InnerPayload.DeliveryAck(listOf(one), readUpTo = two))))
@@ -1381,7 +1384,7 @@ class InboxTest {
         f.driver.fails = { "INSERT INTO reaction" in it }
         deliver(f)
         advanceTimeBy(60_000)
-        suspend fun shown() = f.daos.messages.reactions(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)).first().map { it.emoji }
+        suspend fun shown() = f.daos.reactionsOf(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)).map { it.emoji }
         assertEquals(emptyList(), shown())
         assertTrue(f.inbox.counters.value.databaseFailures > 1)
 

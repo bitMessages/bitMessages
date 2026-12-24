@@ -67,7 +67,6 @@ class ChatPlaceTest {
             listOf(ChatSummary(ChatId(1), "3F2A", nearby = true, lastMessage = null, lastActivity = START, unread = it.size))
         }
         override fun chat(id: ChatId): Flow<ChatHeader?> = flowOf(ChatHeader(id, kind, nearby = true))
-        override fun messages(id: ChatId): Flow<List<ChatMessage>> = error("the chat reads its history")
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
             messages.value += message(messages.value.size, mine = true)
@@ -75,7 +74,6 @@ class ChatPlaceTest {
         }
         override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
         override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
-        override suspend fun markRead(chat: ChatId) = error("the history marks")
         override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
         override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit

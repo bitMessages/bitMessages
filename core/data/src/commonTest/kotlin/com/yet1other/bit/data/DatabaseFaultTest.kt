@@ -171,7 +171,7 @@ class DatabaseFaultTest {
         val peer = 1L.toBytes()
         val chat = daos.chats.ensurePrivateChat(peer, 1)
         daos.messages.insertIncoming(NewIncoming(ByteArray(16) { 2 }, chat, peer, 1, 10, 10, "a", 0)) { 10 }
-        daos.messages.markChatRead(chat)
+        daos.messages.markReadUpTo(chat, ByteArray(16) { 2 }, tellPeer = true)
         val settings = DefaultSettingsRepository(daos.settings, daos.messages, AppVersion("1.0"))
 
         disk.fails = { "UPDATE chat" in it }

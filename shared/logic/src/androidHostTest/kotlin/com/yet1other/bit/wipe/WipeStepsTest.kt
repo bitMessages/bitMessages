@@ -1,5 +1,9 @@
 package com.yet1other.bit.wipe
 
+import com.yet1other.bit.domain.chat.ChatHistoryRepository
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.HistoryPlace
+import kotlinx.coroutines.flow.map
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.SystemClocks
 import app.cash.sqldelight.async.coroutines.synchronous
@@ -157,7 +161,7 @@ class WipeStepsTest {
         databases.next()
         val after = graph()
         keep.attach(after.savedRestore)
-        val restored = after.chatRepository.messages(after.savedMessages.chat()).first { it.size == 2 }
+        val restored = saved(after).first { it.size == 2 }
         assertEquals(listOf("Gate code 4417", "Meet at the tent"), restored.map { it.text })
         assertEquals(listOf(null, "3F2A"), restored.map { it.forwardedFrom })
         assertEquals(false, after.savedMessages.eraseOnWipe.first { !it })
@@ -178,7 +182,7 @@ class WipeStepsTest {
         databases.next()
         val after = graph()
         keep.attach(after.savedRestore)
-        assertEquals(emptyList(), after.chatRepository.messages(after.savedMessages.chat()).first().map { it.text })
+        assertEquals(emptyList(), savedTexts(after))
         assertEquals(true, after.savedMessages.eraseOnWipe.first())
     }
 
@@ -539,8 +543,10 @@ class WipeStepsTest {
         assertEquals(false, after.savedMessages.eraseOnWipe.first())
     }
 
-    private suspend fun savedTexts(graph: WipeTestGraph) =
-        graph.chatRepository.messages(graph.savedMessages.chat()).first().map { it.text }
+    private suspend fun saved(graph: WipeTestGraph) =
+        graph.chatHistory.history(graph.savedMessages.chat(), HistoryPlace.Newest).window.map { it.entries.filterIsInstance<ChatMessage>() }
+
+    private suspend fun savedTexts(graph: WipeTestGraph) = saved(graph).first().map { it.text }
 
     private fun steps(keep: SavedKeep = this.keep) = AppWipeSteps(
         secrets,
@@ -590,6 +596,7 @@ class WipeStepsTest {
 @DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class])
 internal interface WipeTestGraph : AppGraph, HostAudio {
     val savedMessages: SavedMessagesRepository
+    val chatHistory: ChatHistoryRepository
 
     @Provides
     fun radio(): BleRadio = QuietRadio

@@ -116,15 +116,8 @@ UPDATE chat SET muted = :on, touched = 1 WHERE chat_id IN :ids AND kind = 'PRIVA
 unarchiveForPeerMessage:
 UPDATE chat SET archived = 0 WHERE chat_id = ? AND archived = 1 AND muted = 0;
 
--- Ask this before clearUnread, and unreadUpTo before clearUnreadUpTo. An UPDATE of no row still tells every query of private_message to read again, and
+-- Ask this before clearUnreadUpTo. An UPDATE of no row still tells every query of private_message to read again, and
 -- an open chat marks itself read each time its messages are read: the two would never stop.
-unreadCount:
-SELECT count(*) FROM private_message WHERE chat_id = ? AND unread = 1;
-
--- The whole chat was seen (C2 badge).
-clearUnread:
-UPDATE private_message SET unread = 0 WHERE chat_id = ? AND unread = 1;
-
 unreadUpTo:
 SELECT count(*) FROM private_message
 WHERE chat_id = :chat_id AND unread = 1 AND sort_key <= :sort_key

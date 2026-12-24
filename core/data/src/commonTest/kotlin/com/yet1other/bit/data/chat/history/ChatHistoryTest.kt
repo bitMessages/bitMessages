@@ -556,6 +556,19 @@ class ChatHistoryTest {
     }
 
     @Test
+    fun aReadMessageShowsDeliveredWhileReceiptsAreOff() = chat {
+        mine(1)
+        daos.messages.markDelivered(id(1), 50)
+        daos.messages.applyPeerRead(peer, id(1), 60)
+        val screen = open(history())
+        fun status() = (screen.now.entries.single() as ChatMessage).status
+        assertEquals(DeliveryStatus.Read, status())
+
+        settings.readReceipts.value = false
+        assertEquals(DeliveryStatus.Delivered, status())
+    }
+
+    @Test
     fun clearTakesEveryMessageOfTheChatAlsoOutOfTheWindow() = chat(1..30) {
         mine(40)
         val screen = open(history())

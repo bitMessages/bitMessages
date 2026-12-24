@@ -15,7 +15,6 @@ import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.ChatById
 import com.yet1other.bit.database.ChatSummaries
 import com.yet1other.bit.database.MessagesBetween
-import com.yet1other.bit.database.MessagesOfChat
 import com.yet1other.bit.database.ReactionsBetween
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.message.MessageDao
@@ -23,7 +22,6 @@ import com.yet1other.bit.database.message.MediaState
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.audio.VoiceCodec
-import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
@@ -117,30 +115,6 @@ internal class DefaultChatRepository(
 
     override suspend fun markOpened(chat: ChatId) = stored { chats.markOpened(chat.value) }
 
-    override fun messages(id: ChatId): Flow<List<ChatMessage>> = flow {
-        if (saved.isSaved(id)) {
-            emitAll(saved.messages())
-            return@flow
-        }
-        if (live.isLive(id)) {
-            emitAll(live.lines().map { lines -> lines.filterIsInstance<ChatMessage>() })
-            return@flow
-        }
-        emitAll(
-            combine(messages.messages(id.value), messages.reactions(id.value), settings.readReceipts) { rows, reactions, showRead ->
-                val byMessage = reactions.groupBy { it.message_id.toHex() }
-                rows.map { row ->
-                    val message = row.toDomain(showRead)
-                    byMessage[message.key.value]?.let { message.copy(reactions = it.map { r -> ReactionsBetween(r.message_id, r.mine, r.emoji, r.pending) }.toDomain()) } ?: message
-                }
-            },
-        )
-    }.shown("read the messages")
-
-    override fun entries(id: ChatId): Flow<List<ChatEntry>> = flow {
-        emitAll(if (live.isLive(id)) live.lines() else messages(id))
-    }.shown("read the messages")
-
     /** Saved messages keep no such times; with read receipts off the read time is not shown, as Read is not. */
     override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = stored {
         if (saved.isSaved(chat)) return@stored null
@@ -190,12 +164,6 @@ internal class DefaultChatRepository(
      * so the answer still holds when messaging writes.
      */
     private suspend fun MessageId.isIn(chat: ChatId): Boolean = messages.details(chat.value, toBytes()) != null
-
-    override suspend fun markRead(chat: ChatId) = stored {
-        if (saved.isSaved(chat) || live.isLive(chat)) return@stored
-        // The badge clears with receipts off too; the read mark clears it in its own write, so the two cannot part.
-        if (settings.readReceipts.now()) messaging.markChatRead(chat.value) else chats.clearUnread(chat.value)
-    }
 
     /** Off: a start already sent still gets its stop. Saved messages has nobody to tell, the Live area is not told. */
     override suspend fun setTyping(chat: ChatId, typing: Boolean) = stored {
@@ -288,12 +256,6 @@ internal fun ChatById.toDomain(nearby: Set<PeerId>, typing: Set<PeerId> = emptyS
         peer = peer?.let { peerOf(it.toDomain(), nickname, avatar_seed, last_seen, known = user_wrote == 1L) },
     )
 }
-
-/** Goes with [ChatRepository.messages]. */
-internal fun MessagesOfChat.toDomain(showRead: Boolean = true): ChatMessage = MessagesBetween(
-    message_id, mine, body, status, sort_key, sender_seq = 0, reply_to, reply_body, reply_mine,
-    media_mime, media_parts, media_state, media_duration_ms, media_waveform, media_codec, media_arrived,
-).toDomain(showRead)
 
 internal fun MessagesBetween.toDomain(showRead: Boolean): ChatMessage {
     val isMine = mine == true

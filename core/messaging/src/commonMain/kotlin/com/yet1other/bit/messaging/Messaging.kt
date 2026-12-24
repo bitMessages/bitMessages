@@ -44,17 +44,11 @@ interface Messaging {
     suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean): DeleteMessagesResult
 
     /**
-     * The chat is on screen: its unread count goes, and the peer is told it was read up to its newest message there (a read receipt), once
-     * its handshake announced read receipts. Cheap to call on every change of the chat; nothing goes when the
-     * mark did not move.
+     * The peer's messages of [chatId] up to [upTo] were on the screen: none of them is unread, and the peer is told (a read receipt) once
+     * its handshake announced read receipts. Cheap to call on every change of the chat: at most one receipt a second goes to a peer, the
+     * last mark always does, and nothing goes when the mark did not move.
      */
-    suspend fun markChatRead(chatId: Long)
-
-    /**
-     * The peer's messages up to [upTo] were on the screen: as [markChatRead], for a part of the chat. At most one receipt a second goes
-     * to a peer, and the last mark always does.
-     */
-    suspend fun markReadUpTo(chatId: Long, upTo: MessageId) = Unit
+    suspend fun markReadUpTo(chatId: Long, upTo: MessageId)
 
     /** Peers typing to this phone now, among [nearby] (typing is told only over a direct link). */
     val typing: StateFlow<Set<PeerId>>

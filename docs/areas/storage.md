@@ -67,8 +67,9 @@ Older notes on schemas 6 to 8 are in `app.md`.
   logs the operation and the code only. Keep only the DAO call inside, so that a mistake elsewhere stays visible.
   For a new write ask: does somebody send it again? If yes, do not ack it. If no (an ack, a read mark, a proven peer), put it in an `UntilStored`, with the
   time of the event. Two writes that wait in different `UntilStored` land in any order: the SQL must give the same result either way (`keepLaterRead`).
+  Its key is a thing there are few of (a peer, a setting), and what waits is merged under it: a key a peer can vary (a list of ids) grows for as long as the disk is full.
 - 2026-12-24: A repository function a caller waits for has its body in `stored { }` (`core/data/storage`): what `isDatabaseRefusal()` calls a refusal leaves as
-  `NotStoredException`, anything else as it is. It is one transaction, or nothing of it may be stored when it throws (so `markChatRead` also clears the unread count).
+  `NotStoredException`, anything else as it is. It is one transaction, or nothing of it may be stored when it throws (so `markReadUpTo` moves the read mark and the unread count together).
   A flow for screens ends in `.shown("...")`, which reads again after a refusal and never throws one. A repository function reads such a flow with `now()`,
   not `first()`: `first()` would wait for the database. `NotStoredTest` lists every function and flow; add a new one there.
 - 2026-12-24: Collecting a flow for screens writes nothing. The one exception: `SavedMessagesRepository.summary` makes the Saved chat when there is none yet.
@@ -106,13 +107,17 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-24 (chat window): Schema 13 (12.sqm): `private_message.unread` is the only truth of what is unread; the badge counts it over a partial index, so a
   delete needs no count to lower. `chat.unread` is always 0 and stays only because DROP COLUMN needs SQLite 3.35 (Android 10 has 3.22; no window functions).
 - 2026-12-24: An UPDATE that matches no row still makes SQLDelight tell every query of that table to read again. The open chat marks itself read after each
-  reading of its messages, so an unguarded clearUnread ran for ever. Ask first (`unreadCount`) in any write that follows a read of its own table.
+  reading of its messages, so an unguarded clear ran for ever. Ask first (`unreadUpTo`) in any write that follows a read of its own table.
 - 2026-12-24: A READ covers every lower `sender_seq` at the peer, the screen sorts by `sort_key`: the mark is taken below the first unread number.
 - 2026-12-24 (chat window): `ChatHistoryRepository` (core:data `chat/history/`). A window is two PLACES (sort_key, sender_seq, message_id), not a list: each
   change reads what stands between them again, so a late, deleted or changed message needs no case of its own, and a place holds without its
   message. The end of the chat is "no last place", so new messages come in by themselves. Sizes: `HistorySizes`.
 - 2026-12-24: Private chats are read by query; Saved messages and the Live area cut the window from their whole list (`ListRows`): the screen holds a window,
   the database still reads all of them. SQLite's LIKE ignores the case of ASCII only, so a search compares in Kotlin, 500 texts at a time.
+- 2026-12-24: The rowid of a table with a BLOB key is no sequence: SQLite gives the rowid of a deleted newest row to the next one, so count + max(rowid) can
+  stay the same over a delete and an insert. A generated row with a BLOB column never equals another one: select `hex(...)` where a flow compares.
+- 2026-12-24: The window is the only way to the messages of a chat (`ChatRepository.messages`, `entries`, `markRead` are gone). Tests that want a whole chat have
+  `messagesOf` / `reactionsOf` / `readAll` (`WholeChat.kt` in database, data and messaging), over the same queries as the screen.
 - 2026-12-24 (vault errors): a key store error is `Unavailable` (Locked) only when an unlock or a later try may help; any other is `Failed`, which nothing
   tries again before the next launch. KSafe 3.3.2 has no error types: `KSafeSecretStore` reads the OSStatus and the words "device is locked" out of its
   messages, so compare them on every update of KSafe (`KSafeSecretStoreTest`). On Android every Keystore fault that may pass says "device is locked".

@@ -4,9 +4,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
 
 /**
- * The messages of a chat as an open chat reads them: a window around a place, never the whole chat. It replaces
- * [ChatRepository.messages], [ChatRepository.entries] and [ChatRepository.markRead], which go with their last reader.
- * Works for every kind of chat.
+ * The messages of a chat as an open chat reads them: a window around a place, never the whole chat. Works for every kind
+ * of chat.
  */
 interface ChatHistoryRepository {
     /** One per open chat. Holds nothing until [ChatHistory.window] is collected. A [start] message that is gone opens the end. */

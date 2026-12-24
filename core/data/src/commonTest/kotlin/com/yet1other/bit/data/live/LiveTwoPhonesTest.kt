@@ -1,5 +1,9 @@
 package com.yet1other.bit.data.live
 
+import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
+import com.yet1other.bit.data.chat.history.messagesOf
+import com.yet1other.bit.data.chat.history.entriesOf
+import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.data.FailingDriver
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.data.peer.PeerRetention
@@ -70,6 +74,7 @@ class LiveTwoPhonesTest {
         val repository: DefaultLiveAreaRepository,
         val fingerprint: ByteArray,
         val chats: ChatRepository,
+        val history: ChatHistoryRepository,
         val daos: DatabaseDaos,
         val disk: FailingDriver,
         /** The Live area after the app was started again; [repository] must be closed. */
@@ -120,7 +125,8 @@ class LiveTwoPhonesTest {
         messaging.start()
         val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
         val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, repository, vault, dispatchers, wall)
-        return Phone(repository, keys.fingerprint, chats, daos, disk, ::live)
+        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, FakeSettingsRepository(), saved, repository, dispatchers)
+        return Phone(repository, keys.fingerprint, chats, history, daos, disk, ::live)
     }
 
     private suspend fun TestScope.await(what: String, done: suspend () -> Boolean) {
@@ -233,7 +239,7 @@ class LiveTwoPhonesTest {
         }
     }
 
-    /** What a chat screen does, and nothing but [ChatRepository] and [LiveAreaRepository] (ADR-044 §8). */
+    /** What a chat screen does, and nothing but [ChatRepository], [ChatHistoryRepository] and [LiveAreaRepository] (ADR-044 §8). */
     @Test
     fun theLiveAreaAsAChatOnTwoPhones() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, seed = 6) { testScheduler.currentTime }
@@ -241,8 +247,8 @@ class LiveTwoPhonesTest {
         val b = phone("B", "Nino", air, seed = 22)
         try {
             val (atA, atB) = (a.repository as LiveAreaRepository).chat() to (b.repository as LiveAreaRepository).chat()
-            suspend fun Phone.lines(id: ChatId) = chats.entries(id).first()
-            suspend fun Phone.messages(id: ChatId) = chats.messages(id).first()
+            suspend fun Phone.lines(id: ChatId) = history.entriesOf(id)
+            suspend fun Phone.messages(id: ChatId) = history.messagesOf(id)
             assertEquals(ChatHeader(atA, ChatKind.Live, nearby = false, inArea = 0), a.chats.chat(atA).first())
             a.daos.identities.setAvatarSeed(0x100501)
             await("both in the area") { a.chats.chat(atA).first()?.inArea == 1 && b.chats.chat(atB).first()?.inArea == 1 }
@@ -308,14 +314,14 @@ class LiveTwoPhonesTest {
             assertEquals(SendResult.Committed, a.chats.sendText(chat, "hello"))
             advanceTimeBy(60_000)
             runCurrent()
-            assertEquals(DeliveryStatus.Queued, a.chats.messages(chat).first().single().status)
+            assertEquals(DeliveryStatus.Queued, a.history.messagesOf(chat).single().status)
             assertEquals(1, a.daos.messages.openOutbox().size)
             assertEquals(listOf(chat), a.chats.chats().first().map { it.id }, "it has a message now")
 
             air.setInRange("A", "B", true)
-            await("the message arrived") { a.chats.messages(chat).first().single().status == DeliveryStatus.Delivered }
+            await("the message arrived") { a.history.messagesOf(chat).single().status == DeliveryStatus.Delivered }
             val atB = b.chats.chats().first().single()
-            assertEquals("hello", b.chats.messages(atB.id).first().single().text)
+            assertEquals("hello", b.history.messagesOf(atB.id).single().text)
             assertEquals(chat, a.chats.privateChat(nino), "the session made no second chat")
             assertEquals(1, a.chats.chats().first().size)
             assertEquals(0, a.daos.messages.openOutbox().size)

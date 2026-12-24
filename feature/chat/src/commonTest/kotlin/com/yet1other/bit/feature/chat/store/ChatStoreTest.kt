@@ -101,7 +101,6 @@ class ChatStoreTest {
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
         override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, kind, nearby = true))
-        override fun messages(id: ChatId): Flow<List<ChatMessage>> = messages
         override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult {
             sent += text
             sentReplyTo += replyTo
@@ -126,7 +125,6 @@ class ChatStoreTest {
             return reactionResult
         }
 
-        override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) = error("the history marks")
         override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) {
             typingInFlight++
             typingMostInFlight = maxOf(typingMostInFlight, typingInFlight)
