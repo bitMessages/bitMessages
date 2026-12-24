@@ -5,17 +5,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.resources.LocalDarkTheme
 
@@ -35,11 +41,7 @@ internal fun Modifier.glassSurface(shape: Shape): Modifier {
     val highlight = if (dark) 0.20f else 0.50f
     val shadow = if (dark) 0.45f else 0.14f
     return this
-        .dropShadow(shape) {
-            radius = 10.dp.toPx()
-            offset = Offset(0f, 3.dp.toPx())
-            color = Color.Black.copy(alpha = shadow)
-        }
+        .shadowAround(shape, Shadow(radius = 10.dp, color = Color.Black.copy(alpha = shadow), offset = DpOffset(0.dp, 3.dp)))
         .clip(shape)
         .background(if (solid) solidColor else tint)
         .drawWithContent {
@@ -67,4 +69,18 @@ internal fun Modifier.glassSurface(shape: Shape): Modifier {
                 style = Stroke(0.5.dp.toPx()),
             )
         }
+}
+
+/**
+ * A drop shadow that leaves the inside of [shape] empty, as a CSS box-shadow does. `Modifier.dropShadow` paints under the
+ * whole shape, and glass has no solid fill to hide that: it turns dark grey.
+ */
+private fun Modifier.shadowAround(shape: Shape, shadow: Shadow): Modifier = drawWithCache {
+    val painter = obtainShadowContext().createDropShadowPainter(shape, shadow)
+    val inside = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+    onDrawBehind {
+        clipPath(inside, ClipOp.Difference) {
+            with(painter) { draw(size) }
+        }
+    }
 }
