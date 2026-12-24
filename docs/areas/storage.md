@@ -62,6 +62,23 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-23: A failed message goes again only while `canSendAgain` holds (30 days from its own `sent_at`), decided inside the `sendAgain` transaction; a waiting
   one at any age. `deleted_message` keeps ids for 40 days (`DELETED_KEPT_MS`), longer than the last try can take, because a purged id brings a deleted message back.
   A rule that removes rows of `deleted_message` earlier breaks this. The sweep of unused peers leaves them.
+- 2026-12-23: No scope of the app has an exception handler, so an exception that leaves a `launch` ends the app, and one that leaves a collector or a worker ends
+  it for good. Jobs of the core call the database through `core/database/failure` (`databaseCall`, `databaseCallUntilDone`, `readAgain`, `UntilStored`), which
+  logs the operation and the code only. Keep only the DAO call inside, so that a mistake elsewhere stays visible.
+  For a new write ask: does somebody send it again? If yes, do not ack it. If no (an ack, a read mark, a proven peer), put it in an `UntilStored`, with the
+  time of the event. Two writes that wait in different `UntilStored` land in any order: the SQL must give the same result either way (`keepLaterRead`).
+- 2026-12-24: A repository function a caller waits for has its body in `stored { }` (`core/data/storage`): what `isDatabaseRefusal()` calls a refusal leaves as
+  `NotStoredException`, anything else as it is. It is one transaction, or nothing of it may be stored when it throws (so `markChatRead` also clears the unread count).
+  A flow for screens ends in `.shown("...")`, which reads again after a refusal and never throws one. A repository function reads such a flow with `now()`,
+  not `first()`: `first()` would wait for the database. `NotStoredTest` lists every function and flow; add a new one there.
+- 2026-12-24: Collecting a flow for screens writes nothing. The one exception: `SavedMessagesRepository.summary` makes the Saved chat when there is none yet.
+- 2026-12-24: A Live text is stored as NOT_SENT, then broadcast, then marked sent (`marks`, an `UntilStored`). The list hides NOT_SENT of texts in `out`. A
+  process that ends before the mark leaves the text not sent; Send again takes the same id. Others drop the copy by `live_seen` (30 min), then by the row
+  itself; only who has cleared the history since shows it once more.
+- 2026-12-24: `SavedMessagesRepository.eraseOnWipe` emits true when its read is refused, then reads again (ADR-052, rule 1: a choice that cannot be read is erase).
+- 2026-12-23: `AndroidDatabaseDriverFactory` wraps SQLDelight's driver in `AndroidTransactions`: 2.4.1 keeps a dead transaction on its thread when COMMIT, ROLLBACK
+  or BEGIN throws, and every later one on that thread is then no transaction. The JDBC driver of the host tests has the same fault, the native one has not.
+  Check it again before the wrapper is removed after an update of SQLDelight.
 
 ## Known limitations
 - 2026-12-23: A voice note can, rarely, show Delivered while the recipient does not have it whole. All of this must come together: the recipient's phone broke
@@ -80,3 +97,11 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-22: The newest migration's test compares the end of the chain with a fresh install; move that part along with each new schema
   (now `SavedVoiceMigrationTest`). Hand-made old files (`MessageDaoTest`, `NativeMigrationTest`) need every table a later migration alters.
 - 2026-12-22: SavedToKeep takes its upper bound from `AppDatabase.Schema.version`, so a new schema is accepted by itself. Check that its SQL still fits.
+- 2026-12-23: On SQLITE_FULL SQLite rolls the transaction back by itself, and the driver's own ROLLBACK then fails. On iOS that second error is the one thrown, so
+  the log says SQLITE_ERROR for a full disk inside a transaction; `isDatabaseRefusal` knows it by "no transaction is active". `PRAGMA max_page_count` gives a test the real SQLITE_FULL; run it on the connection that writes.
+- 2026-12-24 (vault errors): a key store error is `Unavailable` (Locked) only when an unlock or a later try may help; any other is `Failed`, which nothing
+  tries again before the next launch. KSafe 3.3.2 has no error types: `KSafeSecretStore` reads the OSStatus and the words "device is locked" out of its
+  messages, so compare them on every update of KSafe (`KSafeSecretStoreTest`). On Android every Keystore fault that may pass says "device is locked".
+- 2026-12-24: KSafe `get()` gives the DEFAULT, not an error, for an entry it has but cannot open (damaged, key gone). `getKeyInfo` tells it from no entry; the
+  store throws then. When the key is proven gone (a new iPhone set up from a backup) KSafe removes the entry at a start, so a later launch onboards.
+- 2026-12-24: Simulator: an unsigned build installed over a signed one gives OSStatus -34018 on the old keys. Uninstall between them.

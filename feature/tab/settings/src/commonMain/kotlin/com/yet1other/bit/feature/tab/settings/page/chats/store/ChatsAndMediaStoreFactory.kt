@@ -6,6 +6,7 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.settings.SettingsRepository
+import com.yet1other.bit.domain.storage.storing
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
@@ -17,7 +18,7 @@ internal class ChatsAndMediaStoreFactory(
 ) {
     fun create(): ChatsAndMediaStore =
         object : ChatsAndMediaStore,
-            Store<ChatsAndMediaStore.Intent, ChatsAndMediaStore.State, Nothing> by storeFactory.create(
+            Store<ChatsAndMediaStore.Intent, ChatsAndMediaStore.State, ChatsAndMediaStore.Label> by storeFactory.create(
                 name = "ChatsAndMediaStore",
                 initialState = ChatsAndMediaStore.State(),
                 bootstrapper = SimpleBootstrapper(ChatsAndMediaStore.Action.Observe),
@@ -30,7 +31,7 @@ internal class ChatsAndMediaStoreFactory(
         ChatsAndMediaStore.Action,
         ChatsAndMediaStore.State,
         ChatsAndMediaStore.Msg,
-        Nothing,
+        ChatsAndMediaStore.Label,
         >() {
 
         override fun executeAction(action: ChatsAndMediaStore.Action) {
@@ -43,9 +44,13 @@ internal class ChatsAndMediaStoreFactory(
 
         override fun executeIntent(intent: ChatsAndMediaStore.Intent) {
             when (intent) {
-                is ChatsAndMediaStore.Intent.SelectLiveHistory ->
-                    scope.launch { settings.setLiveHistory(intent.history) }
+                is ChatsAndMediaStore.Intent.SelectLiveHistory -> save { settings.setLiveHistory(intent.history) }
             }
+        }
+
+        /** The state follows the stored value, so a write that failed leaves the old one there. */
+        private fun save(write: suspend () -> Unit) {
+            scope.launch { storing(onNotStored = { publish(ChatsAndMediaStore.Label.NotSaved) }) { write() } }
         }
     }
 

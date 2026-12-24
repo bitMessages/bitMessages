@@ -6,9 +6,15 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.message.MessageDao
+import com.yet1other.bit.database.message.MessageStatus
+import com.yet1other.bit.database.message.NewOutgoing
 import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.delivery.DeliveryEngine
+import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.messaging.sim.FailingDriver
 import com.yet1other.bit.protocol.EstablishedPeer
 import com.yet1other.bit.protocol.InboundPayload
 import com.yet1other.bit.protocol.PeerCapabilities
@@ -40,6 +46,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.test.assertNotNull
 
 /**
@@ -65,6 +72,10 @@ class InboxTest {
         var epoch = 1
         var link = LinkId(1)
         var refuse: SessionSendResult? = null
+
+        /** Sends that still go out; then Backpressure. */
+        var room: Int? = null
+        var tries = 0
         var gate: CompletableDeferred<Unit>? = null
         var failure: Exception? = null
         private var nextPacket = 1L
@@ -74,8 +85,10 @@ class InboxTest {
             val on = link // the mesh picks the link when the send is queued
             if (on !in ready()) return SessionSendResult.NoRoute
             gate?.await()
+            tries++
             failure?.let { throw it }
             refuse?.let { return it }
+            room?.let { if (it == 0) return SessionSendResult.Backpressure else room = it - 1 }
             val payload = (InnerPayload.decode(inner) as Decoded.Ok).value
             if (payload is InnerPayload.Read) {
                 sentReads += payload.readUpTo
@@ -96,13 +109,25 @@ class InboxTest {
         override val counters: StateFlow<SessionCounters> = MutableStateFlow(SessionCounters())
     }
 
-    private class Fixture(val test: TestScope, context: CoroutineContext = EmptyCoroutineContext) {
+    private class Fixture(
+        val test: TestScope,
+        context: CoroutineContext = EmptyCoroutineContext,
+        val wall: WallClock = WallClock { 1_800_000_000_000L + test.testScheduler.currentTime },
+    ) {
+        var toDelivery: (DeliveryEvent) -> Unit = {}
         val dispatcher = StandardTestDispatcher(test.testScheduler)
-        val driver = (inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver
+        val driver = FailingDriver((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
         val daos = DatabaseDaos.create(
             AppDatabase(driver),
             AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
         )
+
+        /** Full reads of the owed rows. */
+        var reads = 0
+        private val counted = object : MessageDao by daos.messages {
+            override suspend fun pendingAcks(peer: ByteArray) = daos.messages.pendingAcks(peer).also { reads++ }
+        }
+
         /** `LinkManager.links.value.keys`. */
         var ready = setOf(LinkId(1))
         val session = FakeSession { ready }
@@ -110,10 +135,10 @@ class InboxTest {
             CoroutineScope(test.backgroundScope.coroutineContext + dispatcher + context),
             session,
             daos.chats,
-            daos.messages,
-            WallClock { 1_800_000_000_000L + test.testScheduler.currentTime },
+            counted,
+            wall,
             readyLinks = { ready },
-        ) {}
+        ) { toDelivery(it) }
     }
 
     private suspend fun TestScope.deliver(f: Fixture) {
@@ -299,7 +324,10 @@ class InboxTest {
             f.session.refuse = refusal
             gate.complete(Unit)
             advanceTimeBy(60_000)
-            assertEquals(1L, f.inbox.counters.value.let { it.acksNotSentBackpressure + it.acksNotSentNoRoute + it.acksNotSentNoSession }, "$refusal: one try")
+            // Without a session it waits for the next one. A route that refused it is tried again, less and less often.
+            val tries = if (refusal == SessionSendResult.NoSession) 1L..1L else 2L..5L
+            val refused = f.inbox.counters.value.let { it.acksNotSentBackpressure + it.acksNotSentNoRoute + it.acksNotSentNoSession }
+            assertTrue(refused in tries, "$refusal: $refused tries in a minute")
             assertEquals(message, f.owedRead())
 
             f.session.refuse = null
@@ -817,8 +845,6 @@ class InboxTest {
             runCurrent()
             f.session.refuse = refusal
             deliver(f)
-            advanceTimeBy(10_000)
-            runCurrent()
 
             val c = f.inbox.counters.value
             val byReason = mapOf(
@@ -828,9 +854,269 @@ class InboxTest {
             )
             assertEquals(byReason.mapValues { (reason, _) -> if (reason == refusal) 1L else 0L }, byReason, "$refusal: its own counter only")
             assertEquals(0, c.acksSent)
-            assertEquals(0, f.resent, "no retry before M3")
             assertEquals(1, f.owed())
         }
+    }
+
+    /** The sender may have this ack from an earlier copy already: then nothing of it comes to ask for another. */
+    @Test
+    fun anAckThatFoundNoRouteGoesWithTheNextLink() = runTest {
+        val f = Fixture(this)
+        runCurrent()
+        f.ready = emptySet()
+        deliver(f)
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(1, f.inbox.counters.value.acksNotSentNoRoute, "no tries without any link")
+
+        f.ready = setOf(LinkId(1))
+        f.inbox.linksChanged()
+        runCurrent()
+        assertEquals(listOf(listOf(message)), f.session.sentAcks)
+        f.inbox.onHopAck(listOf(1), epoch = 1)
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(0, f.owed())
+        assertEquals(1, f.session.sentAcks.size, "once")
+    }
+
+    /** The link was Ready before the refused ack was kept: no link change follows, so a check after 5 s sends it. */
+    @Test
+    fun anAckRefusedWhileALinkIsReadyGoesAtTheCheck() = runTest {
+        for (refusal in listOf(SessionSendResult.Backpressure, SessionSendResult.NoRoute)) {
+            val f = Fixture(this)
+            runCurrent()
+            f.session.refuse = refusal
+            deliver(f)
+            advanceTimeBy(10_000)
+            f.session.refuse = null
+            advanceTimeBy(5_000)
+            runCurrent()
+            assertEquals(listOf(listOf(message)), f.session.sentAcks, "$refusal")
+        }
+    }
+
+    @Test
+    fun withoutASessionNothingIsTriedUntilTheNextOne() = runTest {
+        val f = Fixture(this)
+        runCurrent()
+        f.session.refuse = SessionSendResult.NoSession
+        deliver(f)
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(1, f.inbox.counters.value.acksNotSentNoSession)
+        f.session.refuse = null
+        f.inbox.sessionEstablished(peer, epoch = 1)
+        runCurrent()
+        assertEquals(listOf(listOf(message)), f.session.sentAcks)
+    }
+
+    /** A resend that finds no route keeps its count: still two resends in all, then given up. */
+    @Test
+    fun aRefusedResendDoesNotStartTheCountAgain() = runTest {
+        val f = received()
+        f.session.refuse = SessionSendResult.NoRoute
+        advanceTimeBy(30_000)
+        f.session.refuse = null
+        advanceTimeBy(300_000)
+        runCurrent()
+        assertEquals(3, f.session.sentAcks.size, "the ack and two resends")
+        assertEquals(1, f.inbox.counters.value.acksGivenUp)
+        assertEquals(0, f.owed())
+    }
+
+    private fun Fixture.owe(to: PeerId, count: Int) = repeat(count) { i ->
+        driver.execute(null, "INSERT INTO pending_ack(message_id, to_peer, kind, created_at) VALUES (?, ?, 'DELIVERY', ?)", 3) {
+            bindBytes(0, MessageId(to.value, i.toLong()).toBytes())
+            bindBytes(1, to.toBytes())
+            bindLong(2, i.toLong())
+        }
+    }
+
+    /** Review 2026-12-17, finding 1: a peer that takes nothing costs little, and another peer's ack still goes. */
+    @Test
+    fun aPeerWith20000RefusedAcksCostsLittleAndDoesNotPushOutAnothersOnlyAck() = runTest {
+        val f = Fixture(this)
+        val other = PeerId(0x2222)
+        f.owe(other, 1)
+        f.owe(peer, 20_000)
+        f.session.refuse = SessionSendResult.Backpressure
+        f.inbox.peerReachable(peer)
+        f.inbox.peerReachable(other)
+        runCurrent()
+        val (reads, tries) = f.reads to f.session.tries
+        assertEquals(2 to 2, reads to tries, "one read and one try each, not one per batch")
+
+        advanceTimeBy(10 * 60_000)
+        runCurrent()
+        assertEquals(reads, f.reads, "the checks read no rows")
+        assertEquals(Inbox.MAX_UNSENT_IDS, f.inbox.unsentIds(peer))
+        // After 5, 15, 35, 75 and 135 s, then each minute.
+        assertTrue(f.session.tries - tries in 2 * 10..2 * 13, "${f.session.tries - tries} tries in 10 minutes")
+
+        // Room for two packets in all: one each.
+        f.session.refuse = null
+        f.session.room = 2
+        repeat(12) {
+            if (f.session.sentAcks.size < 2) advanceTimeBy(5_000)
+            runCurrent()
+        }
+        assertEquals(2, f.session.sentAcks.size)
+        assertTrue(listOf(MessageId(other.value, 0)) in f.session.sentAcks, "the other peer's ack went")
+        assertEquals(reads, f.reads)
+    }
+
+    @Test
+    fun moreAcksThanFitInMemoryAllGoOnceTheRouteIsBack() = runTest {
+        val f = Fixture(this)
+        val count = 2 * Inbox.MAX_UNSENT_IDS + 50
+        f.owe(peer, count)
+        f.session.refuse = SessionSendResult.NoRoute
+        f.inbox.peerReachable(peer)
+        runCurrent()
+        assertEquals(Inbox.MAX_UNSENT_IDS, f.inbox.unsentIds(peer))
+        f.session.refuse = null
+        f.inbox.linksChanged()
+        runCurrent()
+        val sent = f.session.sentAcks.flatten()
+        assertEquals(count, sent.size, "each once")
+        assertEquals(count, sent.toSet().size)
+        assertTrue(f.reads <= 4, "${f.reads} reads: one per ${Inbox.MAX_UNSENT_IDS} ids")
+        assertEquals(0, f.inbox.unsentIds(peer))
+    }
+
+    /** The check reads the rows of the acks past the first [Inbox.MAX_UNSENT_IDS]. Refused there, it goes on for everybody. */
+    @Test
+    fun aReadRefusedInTheCheckEndsNoCheckAndLosesNoAck() = runTest {
+        val f = Fixture(this)
+        val other = PeerId(0x2222)
+        val count = Inbox.MAX_UNSENT_IDS + 50
+        f.owe(peer, count)
+        f.owe(other, 1)
+        f.session.refuse = SessionSendResult.NoRoute
+        f.inbox.peerReachable(peer)
+        f.inbox.peerReachable(other)
+        runCurrent()
+
+        f.session.refuse = null
+        f.driver.fails = { "FROM pending_ack" in it }
+        advanceTimeBy(20_000)
+        assertTrue(f.inbox.counters.value.databaseFailures > 0)
+        assertTrue(listOf(MessageId(other.value, 0)) in f.session.sentAcks, "the other peer's ack went meanwhile")
+        assertTrue(f.session.sentAcks.flatten().toSet().size < count)
+
+        f.driver.fails = { false }
+        advanceTimeBy(70_000)
+        assertEquals(count + 1, f.session.sentAcks.flatten().toSet().size)
+        assertEquals(0, f.inbox.unsentIds(peer))
+    }
+
+    /** Settled acks keep their rows on a full disk. Read again for the next packets, they must not go once more for each hop ack. */
+    @Test
+    fun aFullDiskDoesNotSendSettledAcksAgainWhenMoreAreRead() = runTest {
+        val f = Fixture(this)
+        val count = 2 * Inbox.MAX_UNSENT_IDS + 50
+        f.owe(peer, count)
+        f.session.refuse = SessionSendResult.NoRoute
+        f.inbox.peerReachable(peer)
+        runCurrent()
+
+        f.driver.full()
+        f.session.refuse = null
+        repeat(60) {
+            f.session.room = 1
+            f.inbox.linksChanged()
+            runCurrent()
+            f.inbox.onHopAck(listOf(f.session.sentAcks.size.toLong()), epoch = 1)
+            runCurrent()
+        }
+        val sent = f.session.sentAcks.flatten()
+        assertEquals(count, sent.toSet().size)
+        assertEquals(count, sent.size, "each once")
+
+        f.driver.works()
+        advanceTimeBy(130_000)
+        assertEquals(0, f.owed())
+    }
+
+    /** One entry for what a busy link refused bit by bit: full packets when it goes. */
+    @Test
+    fun refusedAcksGoTogether() = runTest {
+        val f = Fixture(this)
+        runCurrent()
+        f.session.refuse = SessionSendResult.Backpressure
+        repeat(5) { i ->
+            val inner = InnerPayload.encode(InnerPayload.PrivateMessage(MessageId(3, i.toLong()), senderSeq = i + 1L, sentAtMs = 1_800_000_000_000L, text = "hi"))
+            f.session.inbound.emit(InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = inner))
+            advanceTimeBy(300)
+            runCurrent()
+        }
+        f.session.refuse = null
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(listOf((0L..4L).map { MessageId(3, it) }), f.session.sentAcks)
+    }
+
+    @Test
+    fun aRefusedReadGoesAtTheCheckToo() = runTest {
+        val f = received()
+        f.inbox.onHopAck(listOf(1), epoch = 1)
+        f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
+        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.session.refuse = SessionSendResult.Backpressure
+        f.inbox.readMarked(peer)
+        advanceTimeBy(500)
+        runCurrent()
+        assertEquals(emptyList(), f.session.sentReads)
+        f.session.refuse = null
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(listOf(message), f.session.sentReads)
+    }
+
+    @Test
+    fun aGivenUpReadRefusedInTheNewSessionStillGoesOnceInIt() = runTest {
+        val f = received()
+        givenUpRead(f)
+        f.session.epoch = 2
+        f.session.refuse = SessionSendResult.Backpressure
+        f.inbox.sessionEstablished(peer, epoch = 2)
+        runCurrent()
+        assertEquals(3, f.session.sentReads.size)
+        f.session.refuse = null
+        advanceTimeBy(600_000)
+        runCurrent()
+        assertEquals(4, f.session.sentReads.size, "once, with no resend")
+
+        // Refused in one session, sent in the next: what waited from the old one does not send it twice there.
+        f.session.epoch = 3
+        f.session.refuse = SessionSendResult.Backpressure
+        f.inbox.sessionEstablished(peer, epoch = 3)
+        runCurrent()
+        f.session.refuse = null
+        f.session.epoch = 4
+        f.inbox.sessionEstablished(peer, epoch = 4)
+        advanceTimeBy(600_000)
+        runCurrent()
+        assertEquals(5, f.session.sentReads.size, "once")
+    }
+
+    @Test
+    fun aKeptAckStartsItsCountAgainInANewSession() = runTest {
+        val f = received()
+        advanceTimeBy(35_000) // one resend went
+        f.session.refuse = SessionSendResult.Backpressure
+        advanceTimeBy(30_000) // the second is refused and kept
+        runCurrent()
+        assertEquals(2, f.session.sentAcks.size)
+        f.session.epoch = 2
+        f.inbox.sessionEstablished(peer, epoch = 2)
+        runCurrent()
+        f.session.refuse = null
+        advanceTimeBy(300_000)
+        runCurrent()
+        assertEquals(2 + 3, f.session.sentAcks.size, "the ack and two resends in the new session")
+        assertEquals(0, f.owed())
     }
 
     /** A peer's reaction set on [message] with any strings, as a newer build may send, and [trailing] bytes too many. */
@@ -893,6 +1179,150 @@ class InboxTest {
             assertEquals(if (newer) emptyList() else listOf("👍"), shown, "newer all-unknown set: $newer")
             assertEquals(1, f.inbox.counters.value.earlyReactionsApplied)
         }
+    }
+
+    /** The hop ack comes once, and the mark on it is not on the way any more: both are settled later, with no packet more. */
+    @Test
+    fun anAckWithAMarkWhoseHopAckCannotBeStoredIsSettledLater() = runTest {
+        val f = received()
+        f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
+        f.daos.messages.markChatRead(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+        f.inbox.peerReachable(peer)
+        runCurrent()
+        assertEquals(listOf(null, message), f.session.sentAckReads)
+
+        f.driver.fails = { "DELETE FROM pending_ack" in it || "SET read_owed = 0" in it }
+        f.inbox.onHopAck(listOf(2), epoch = 1)
+        advanceTimeBy(5_000)
+        assertEquals(1, f.owed())
+        assertEquals(message, f.owedRead())
+
+        f.driver.works()
+        advanceTimeBy(60_000)
+        assertEquals(0, f.owed())
+        assertNull(f.owedRead())
+        assertEquals(2, f.session.sentAckReads.size)
+    }
+
+    /** Review of the full disk, finding 1: each hop ack brought the next copy, one a second. */
+    @Test
+    fun aFullDiskSendsNoAckAgainForItsHopAck() = runTest {
+        val f = received()
+        f.driver.full()
+        var hopAcked = 0
+        repeat(600) {
+            while (hopAcked < f.session.sentAcks.size) f.inbox.onHopAck(listOf((++hopAcked).toLong()), epoch = 1)
+            advanceTimeBy(1_000)
+        }
+        assertEquals(1, f.session.sentAcks.size)
+        assertTrue(f.inbox.counters.value.databaseFailures in 10..16, "1 s, 2 s ... 60 s: ${f.inbox.counters.value.databaseFailures}")
+
+        f.driver.works()
+        advanceTimeBy(60_000)
+        assertEquals(0, f.owed())
+    }
+
+    /** The same over a relay, where no hop ack of the peer comes: two resends (ADR-030 amendment 2, item 8), also when their rows cannot go. */
+    @Test
+    fun aFullDiskDoesNotStartTheResendsOverARelayAnew() = runTest {
+        val f = received()
+        f.driver.full()
+        advanceTimeBy(10 * 60_000)
+        assertEquals(3, f.session.sentAcks.size)
+        assertEquals(1, f.inbox.counters.value.acksGivenUp)
+
+        f.driver.works()
+        advanceTimeBy(60_000)
+        assertEquals(0, f.owed())
+        assertEquals(3, f.session.sentAcks.size)
+    }
+
+    /** A mark older than 7 days is dropped by a write, inside the look for what an ack can carry. */
+    @Test
+    fun anOldMarkThatCannotBeDroppedHoldsNoAckUp() = runTest {
+        val f = received()
+        f.inbox.onHopAck(listOf(1), epoch = 1)
+        f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
+        f.session.refuse = SessionSendResult.NoRoute
+        f.read()
+        advanceTimeBy(Inbox.GIVEN_UP_READ_KEPT_MS)
+        f.session.refuse = null
+        f.driver.fails = { "SET read_owed = 0" in it }
+        deliver(f)
+        advanceTimeBy(1_000)
+        assertEquals(listOf<MessageId?>(null, null), f.session.sentAckReads)
+        assertEquals(1, f.inbox.counters.value.databaseFailures)
+    }
+
+    /**
+     * The mark rides on the ack of "one" and is stored first. The clock runs, as a real one: each look at it is 1 ms later. Two
+     * looks, one here and one in delivery, made "one" delivered after the reading, and it stayed Delivered for good.
+     */
+    @Test
+    fun aMarkInTheAckOfAnEarlierTextIsNotOlderThanTheAck() = runTest {
+        var looks = 0
+        val f = Fixture(this, wall = { 1_800_000_000_000L + testScheduler.currentTime + looks++ })
+        val engine = DeliveryEngine(
+            CoroutineScope(backgroundScope.coroutineContext + f.dispatcher), f.session, f.daos.messages,
+            { testScheduler.currentTime }, f.wall,
+        )
+        f.toDelivery = { engine.offer(it) }
+        f.session.refuse = SessionSendResult.NoRoute // delivery sends nothing here
+        val chat = f.daos.chats.ensurePrivateChat(peer.toBytes(), 1)
+        val (one, two) = listOf(MessageId(5, 1), MessageId(5, 2))
+        for (id in listOf(one, two)) {
+            f.daos.messages.insertOutgoing(NewOutgoing(id.toBytes(), chat, peer.toBytes(), "a", 1, Long.MAX_VALUE, MessageStatus.SENDING))
+            engine.offer(DeliveryEvent.Enqueued(id, peer))
+        }
+        runCurrent()
+        suspend fun status(id: MessageId) = f.daos.messages.messages(chat).first().single { it.message_id.contentEquals(id.toBytes()) }.status
+
+        f.driver.fails = { "UPDATE outbox SET state = 'DONE'" in it }
+        f.session.inbound.emit(InboundPayload(peer, 0, LinkId(1), InnerPayload.encode(InnerPayload.DeliveryAck(listOf(one), readUpTo = two))))
+        runCurrent()
+        assertEquals("READ", status(two), "the mark came first")
+        assertTrue(status(one) != "READ")
+
+        f.driver.fails = { false }
+        advanceTimeBy(5_000)
+        assertEquals("READ", status(one))
+    }
+
+    /** Reads that fail bring everything again once they work, also a given-up READ, which only a new session asks for. */
+    @Test
+    fun aGivenUpReadOfANewSessionGoesOnceTheRowsCanBeRead() = runTest {
+        val f = received()
+        givenUpRead(f)
+        val sent = f.session.sentReads.size
+        f.driver.fails = { it.trimStart().startsWith("SELECT") }
+        f.session.epoch = 2
+        f.inbox.sessionEstablished(peer, epoch = 2)
+        advanceTimeBy(5_000)
+        assertEquals(sent, f.session.sentReads.size)
+
+        f.driver.works()
+        advanceTimeBy(5_000)
+        assertEquals(sent + 1, f.session.sentReads.size)
+    }
+
+    /** It was acked when it came, so the peer does not send it again. */
+    @Test
+    fun aHeldSetThatCannotBeStoredWithItsMessageIsStoredLater() = runTest {
+        val f = Fixture(this)
+        runCurrent()
+        f.session.inbound.emit(InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = set(event = 1, version = 5, "👍")))
+        advanceTimeBy(300)
+        f.driver.fails = { "INSERT INTO reaction" in it }
+        deliver(f)
+        advanceTimeBy(60_000)
+        suspend fun shown() = f.daos.messages.reactions(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)).first().map { it.emoji }
+        assertEquals(emptyList(), shown())
+        assertTrue(f.inbox.counters.value.databaseFailures > 1)
+
+        f.driver.works()
+        advanceTimeBy(60_000)
+        assertEquals(listOf("👍"), shown())
+        assertEquals(1, f.inbox.counters.value.earlyReactionsApplied)
     }
 
     @Test

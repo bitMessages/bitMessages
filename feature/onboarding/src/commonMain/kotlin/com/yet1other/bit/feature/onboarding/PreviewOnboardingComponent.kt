@@ -4,6 +4,8 @@ import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.peer.Avatar
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /** For Compose previews and UI tests. */
 class PreviewOnboardingComponent(
@@ -24,6 +26,7 @@ class PreviewOnboardingComponent(
             busy = false,
         ),
     )
+    override val notSaved: Flow<Unit> = emptyFlow()
     override val sheetSlot: Value<ChildSlot<*, OnboardingComponent.Sheet>> =
         MutableValue(ChildSlot<Nothing, OnboardingComponent.Sheet>())
 

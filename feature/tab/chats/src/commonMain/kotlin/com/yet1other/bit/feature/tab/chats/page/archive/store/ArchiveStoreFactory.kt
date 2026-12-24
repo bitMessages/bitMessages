@@ -5,9 +5,14 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent.Action as RowAction
+import com.yet1other.bit.feature.tab.chats.store.nearbyIds
+import com.yet1other.bit.feature.tab.chats.store.typingIn
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -17,24 +22,31 @@ internal class ArchiveStoreFactory(
     private val chats: ChatRepository,
 ) {
     fun create(): ArchiveStore =
-        object : ArchiveStore, Store<ArchiveStore.Intent, ArchiveStore.State, Nothing> by storeFactory.create(
+        object : ArchiveStore, Store<ArchiveStore.Intent, ArchiveStore.State, ArchiveStore.Label> by storeFactory.create(
             name = "ArchiveStore",
             initialState = ArchiveStore.State(),
-            bootstrapper = SimpleBootstrapper(ArchiveStore.Action.ObserveChats),
+            bootstrapper = SimpleBootstrapper(ArchiveStore.Action.ObserveChats, ArchiveStore.Action.ObserveTyping),
             executorFactory = ::ExecutorImpl,
             reducer = ReducerImpl,
         ) {}
 
     private inner class ExecutorImpl :
-        CoroutineExecutor<ArchiveStore.Intent, ArchiveStore.Action, ArchiveStore.State, ArchiveStore.Msg, Nothing>() {
+        CoroutineExecutor<ArchiveStore.Intent, ArchiveStore.Action, ArchiveStore.State, ArchiveStore.Msg, ArchiveStore.Label>() {
+        private val nearby = MutableStateFlow(emptySet<ChatId>())
 
         override fun executeAction(action: ArchiveStore.Action) {
             when (action) {
                 ArchiveStore.Action.ObserveChats -> scope.launch {
                     chats.chats()
                         .map { all -> all.filter { it.archived }.sortedByDescending { it.lastActivity } }
-                        .collect { dispatch(ArchiveStore.Msg.ChatsLoaded(it)) }
+                        .collect {
+                            dispatch(ArchiveStore.Msg.ChatsLoaded(it))
+                            nearby.value = it.nearbyIds()
+                        }
                 }
+
+                ArchiveStore.Action.ObserveTyping ->
+                    scope.launch { chats.typingIn(nearby).collect { dispatch(ArchiveStore.Msg.TypingChanged(it)) } }
             }
         }
 
@@ -47,7 +59,7 @@ internal class ArchiveStoreFactory(
         /** Unarchive takes the chat back to Chats; Mute turns on or off. */
         private fun act(intent: ArchiveStore.Intent.Act) {
             val chat = state().chats.firstOrNull { it.id == intent.id } ?: return
-            scope.launch {
+            save {
                 when (intent.action) {
                     RowAction.Unarchive -> chats.setArchived(setOf(chat.id), on = false)
                     RowAction.Mute -> chats.setMuted(setOf(chat.id), on = !chat.muted)
@@ -56,12 +68,18 @@ internal class ArchiveStoreFactory(
                 }
             }
         }
+
+        /** The rows follow the database, so a write that failed leaves them as they were. */
+        private fun save(write: suspend () -> Unit) {
+            scope.launch { storing(onNotStored = { publish(ArchiveStore.Label.NotSaved) }) { write() } }
+        }
     }
 
     private object ReducerImpl : Reducer<ArchiveStore.State, ArchiveStore.Msg> {
         override fun ArchiveStore.State.reduce(msg: ArchiveStore.Msg): ArchiveStore.State =
             when (msg) {
                 is ArchiveStore.Msg.ChatsLoaded -> copy(chats = msg.chats, loaded = true)
+                is ArchiveStore.Msg.TypingChanged -> copy(typing = msg.typing)
             }
     }
 }

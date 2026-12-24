@@ -10,14 +10,14 @@ import kotlin.test.assertTrue
 
 class DefaultKeyVaultTest {
 
-    private class MemoryStore(var locked: Boolean = false) : SecretStore {
+    private class MemoryStore(var trouble: Exception? = null) : SecretStore {
         val values = HashMap<String, String>()
         override suspend fun get(key: String): String? {
-            check(!locked) { "locked" }
+            trouble?.let { throw it }
             return values[key]
         }
         override suspend fun put(key: String, value: String) {
-            check(!locked) { "locked" }
+            trouble?.let { throw it }
             values[key] = value
         }
     }
@@ -42,13 +42,33 @@ class DefaultKeyVaultTest {
 
     @Test
     fun aLockedStoreIsUnavailableAndNothingIsCreated() = runTest {
-        val store = MemoryStore(locked = true)
+        val store = MemoryStore(SecretsLockedException())
         val vault = DefaultKeyVault(store)
 
         assertEquals(KeyVaultResult.Unavailable, vault.identity())
         assertEquals(KeyVaultResult.Unavailable, vault.createIdentity())
-        store.locked = false
+        store.trouble = null
         assertEquals(KeyVaultResult.Absent, vault.identity())
+    }
+
+    @Test
+    fun anotherErrorIsAFailureNotALockAndNothingIsCreated() = runTest {
+        val store = MemoryStore(IllegalStateException("Keychain error -34018"))
+        val vault = DefaultKeyVault(store)
+
+        assertIs<KeyVaultResult.Failed>(vault.identity())
+        assertIs<KeyVaultResult.Failed>(vault.createIdentity())
+        assertTrue(store.values.isEmpty())
+    }
+
+    @Test
+    fun aLockWhileTheKeysAreWrittenIsUnavailable() = runTest {
+        val store = object : SecretStore {
+            override suspend fun get(key: String): String? = null
+            override suspend fun put(key: String, value: String) = throw SecretsLockedException()
+        }
+
+        assertEquals(KeyVaultResult.Unavailable, DefaultKeyVault(store).createIdentity())
     }
 
     @Test

@@ -65,6 +65,7 @@ internal fun ChatsAndMediaContent(
         title = stringResource(Res.string.settings_chats_media),
         onBack = if (showBack) component::onBackClicked else null,
         modifier = modifier,
+        notSaved = component.notSaved,
     ) {
         val groupHistory = model.groupHistory
         val historyCount = if (groupHistory != null) 2 else 1

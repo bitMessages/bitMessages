@@ -9,6 +9,7 @@ import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.MessageTextSize
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.storage.NotStoredException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -16,8 +17,16 @@ import kotlinx.coroutines.flow.update
 internal class FakeAppearanceSettings : SettingsRepository, AppearanceRepository {
     val writes = mutableListOf<Any>()
 
+    /** No room left on the phone: every write throws and changes nothing. */
+    var full = false
+
+    private fun room() {
+        if (full) throw NotStoredException(IllegalStateException())
+    }
+
     override val theme = MutableStateFlow(ThemeMode.System)
     override suspend fun setTheme(mode: ThemeMode) {
+        room()
         writes += mode
         theme.value = mode
     }
@@ -35,6 +44,7 @@ internal class FakeAppearanceSettings : SettingsRepository, AppearanceRepository
 
     override val appearance = MutableStateFlow(Appearance())
     private fun write(value: Any, change: (Appearance) -> Appearance) {
+        room()
         writes += value
         appearance.update(change)
     }

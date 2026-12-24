@@ -21,7 +21,7 @@ import kotlin.time.Duration
  * starts. Main thread, once per graph. [locked]: is the phone locked; false on iOS, where the system hides the text
  * itself. [newMessage] reads the label "New message" in the language of the phone, [voiceMessage] the text of a voice
  * note ("Voice message, 0:12", as the chat list shows it) for its length ("0:12"), [needsUpdate] the text of content
- * this build cannot open ("Update BitMessage to open this", as the chat list and the chat show it).
+ * this build cannot open ("Update bitMessages to open this", as the chat list and the chat show it).
  */
 fun AppGraph.notifyAboutMessages(
     presenter: MessageNotificationPresenter,

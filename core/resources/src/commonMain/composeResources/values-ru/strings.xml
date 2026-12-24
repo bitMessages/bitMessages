@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">BitMessage</string>
+    <string name="app_name">bitMessages</string>
     <string name="home_empty_title">Чатов пока нет</string>
-    <string name="home_empty_body">Когда рядом телефон с BitMessage, его чат появится здесь.</string>
+    <string name="home_empty_body">Когда рядом телефон с bitMessages, его чат появится здесь.</string>
     <string name="peer_name">Собеседник %1$s</string>
     <string name="you_prefix">Вы: %1$s</string>
     <string name="reach_nearby">Рядом</string>
@@ -20,6 +20,7 @@
     <string name="tab_settings">Настройки</string>
     <string name="chat_encrypted">Сквозное шифрование</string>
     <string name="waiting_blocked">Ключи вашей личности сейчас недоступны. Разблокируйте телефон и откройте приложение снова.</string>
+    <string name="waiting_failed">Не удаётся прочитать ключи. Перезагрузите телефон и откройте приложение снова.</string>
     <string name="action_continue">Продолжить</string>
     <string name="action_allow">Разрешить</string>
     <string name="action_open_settings_android">Открыть настройки</string>

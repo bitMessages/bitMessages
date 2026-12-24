@@ -45,7 +45,9 @@ import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.FloatingBarDefaults
 import com.yet1other.bit.ui.common.GroupedListDefaults
 import com.yet1other.bit.ui.common.LocalFloatingBarInsets
+import com.yet1other.bit.ui.common.NotSavedSnackbar
 import com.yet1other.bit.ui.common.rememberAppMotion
+import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -60,20 +62,22 @@ private val CollapseAfter = 48.dp
  * headline-small title on that line, scrolling with the content. Once the page scrolls past 48 dp a surface-container
  * bar fades in with the title in title-large; screen readers skip it (the real heading is in the content).
  * Titles wrap at large text, never truncate. [onBack] null hides the back button (the page sits beside the list).
- * [content] goes in a column with 16 dp side padding on the surface-container page.
+ * [content] goes in a column with 16 dp side padding on the surface-container page. [notSaved]: "Not saved" shows at
+ * the bottom for each choice the phone could not store; null for a page that stores nothing or has a snackbar of its own.
  */
 @Composable
 internal fun SettingsPage(
     title: String,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    notSaved: Flow<Unit>? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
     val collapseAfterPx = with(LocalDensity.current) { CollapseAfter.roundToPx() }
     val collapsed by remember(collapseAfterPx) { derivedStateOf { scroll.value > collapseAfterPx } }
 
-    PageFrame(title, onBack, collapsed, modifier) {
+    PageFrame(title, onBack, collapsed, modifier, notSaved) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -139,6 +143,7 @@ private fun PageFrame(
     onBack: (() -> Unit)?,
     collapsed: Boolean,
     modifier: Modifier,
+    notSaved: Flow<Unit>? = null,
     content: @Composable () -> Unit,
 ) {
     val motion = rememberAppMotion()
@@ -184,6 +189,16 @@ private fun PageFrame(
                     elevated = false,
                 )
             }
+        }
+
+        if (notSaved != null) {
+            NotSavedSnackbar(
+                notSaved,
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                    .padding(16.dp),
+            )
         }
     }
 }

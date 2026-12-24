@@ -1,5 +1,7 @@
 package com.yet1other.bit.data.settings
 
+import com.yet1other.bit.data.storage.shown
+import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.settings.Appearance
 import com.yet1other.bit.domain.settings.AppearanceRepository
@@ -25,25 +27,23 @@ internal class DefaultAppearanceRepository(private val settings: SettingDao) : A
         settings.value(CHAT_BACKGROUND),
     ) { palette, wallpaper, pureBlack, textSize, background ->
         Appearance(
-            palette = ColorPalette.entries.byName(palette) ?: ColorPalette.Purple,
+            palette = ColorPalette.entries.byName(palette) ?: Appearance().palette,
             wallpaperColors = wallpaper == ON,
             pureBlack = pureBlack == ON,
             messageTextSize = MessageTextSize.entries.byName(textSize) ?: MessageTextSize.Default,
             chatBackground = ChatBackground.entries.byName(background) ?: ChatBackground.None,
         )
-    }
+    }.shown("read the appearance")
 
-    override suspend fun setPalette(palette: ColorPalette) = settings.put(PALETTE, palette.name.lowercase())
+    override suspend fun setPalette(palette: ColorPalette) = stored { settings.put(PALETTE, palette.name.lowercase()) }
 
-    override suspend fun setWallpaperColors(on: Boolean) = settings.put(WALLPAPER_COLORS, if (on) ON else OFF)
+    override suspend fun setWallpaperColors(on: Boolean) = stored { settings.put(WALLPAPER_COLORS, if (on) ON else OFF) }
 
-    override suspend fun setPureBlack(on: Boolean) = settings.put(PURE_BLACK, if (on) ON else OFF)
+    override suspend fun setPureBlack(on: Boolean) = stored { settings.put(PURE_BLACK, if (on) ON else OFF) }
 
-    override suspend fun setMessageTextSize(size: MessageTextSize) =
-        settings.put(MESSAGE_TEXT_SIZE, size.name.lowercase())
+    override suspend fun setMessageTextSize(size: MessageTextSize) = stored { settings.put(MESSAGE_TEXT_SIZE, size.name.lowercase()) }
 
-    override suspend fun setChatBackground(background: ChatBackground) =
-        settings.put(CHAT_BACKGROUND, background.name.lowercase())
+    override suspend fun setChatBackground(background: ChatBackground) = stored { settings.put(CHAT_BACKGROUND, background.name.lowercase()) }
 
     private fun <E : Enum<E>> List<E>.byName(value: String?): E? = firstOrNull { it.name.lowercase() == value }
 

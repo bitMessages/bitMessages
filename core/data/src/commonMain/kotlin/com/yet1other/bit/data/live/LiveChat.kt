@@ -25,8 +25,9 @@ internal interface LiveChat {
     suspend fun messageDetails(key: MessageKey): MessageDetails?
 
     /**
-     * Signs and broadcasts at once, and stores the message: as not sent when no link took it ([SendResult.OutOfArea]). A [replyTo] that is no message of the Live area is left
-     * out: the id of a private message must not become public.
+     * Stores the message as not sent, then signs and broadcasts it: refused by the database, nothing went out. It stays not sent
+     * when no link took it ([SendResult.OutOfArea]). A [replyTo] that is no message of the Live area is left out: the id of a
+     * private message must not become public.
      */
     suspend fun sendText(text: String, replyTo: MessageKey?): SendResult
 

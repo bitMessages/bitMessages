@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.tab.settings.page.notifications.store
 
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.feature.tab.settings.FakeNotificationAccess
@@ -8,6 +9,9 @@ import com.yet1other.bit.feature.tab.settings.FakeNotificationSettings
 import com.yet1other.bit.feature.tab.settings.page.notifications.mapper.toModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -110,5 +114,20 @@ class NotificationsStoreTest {
         access.permission.value = NotificationPermission.Denied
 
         assertFalse(store.state.toModel(controlsLockScreenText = true).allowed)
+    }
+
+    @Test
+    fun aSwitchThePhoneCannotStoreGoesBackAndSaysNotSaved() {
+        settings.full = true
+        val store = store()
+        val before = store.state
+        val labels = mutableListOf<NotificationsStore.Label>()
+        store.labels.onEach { labels += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
+
+        store.accept(NotificationsStore.Intent.ToggleMessages)
+        store.accept(NotificationsStore.Intent.ToggleTextOnLockScreen)
+
+        assertEquals(List<NotificationsStore.Label>(2) { NotificationsStore.Label.NotSaved }, labels)
+        assertEquals(before, store.state)
     }
 }

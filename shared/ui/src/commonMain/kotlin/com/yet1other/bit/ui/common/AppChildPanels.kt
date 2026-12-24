@@ -1,5 +1,8 @@
 package com.yet1other.bit.ui.common
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -15,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.extensions.compose.experimental.panels.ChildPanelsAnimators
 import com.arkivanov.decompose.extensions.compose.experimental.panels.HorizontalChildPanelsLayout
@@ -30,7 +34,8 @@ import com.arkivanov.decompose.extensions.compose.experimental.panels.ChildPanel
 /**
  * The panels of a tab: a list, the page opened from it and a page opened from that one. On one pane each page covers
  * the one before and comes and goes with the app's page transition ([CupertinoTransition]), driven by the back gesture
- * or not. On two panes the list (40) and the newest page (60) stay side by side and pages change at once.
+ * or not. On two panes the list (40) and the newest page (60) stay side by side and pages change at once, and each keeps
+ * clear only of the window's edge it touches ([Pane]).
  */
 @Composable
 internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChildPanels(
@@ -70,16 +75,20 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
         key(replacements.duringPush, duringBack) {
             DecomposeChildPanels(
                 panels = shownPanels,
-                mainChild = { list(this, it) },
+                mainChild = { Pane(if (twoPanes) NotAtTheEnd else AtBothEdges) { list(this, it) } },
                 detailsChild = { page ->
-                    LeavingPage(closed = open.details?.instance !== page.instance) { detailsChild(page) }
+                    LeavingPage(closed = open.details?.instance !== page.instance) {
+                        Pane(if (twoPanes) NotAtTheStart else AtBothEdges) { detailsChild(page) }
+                    }
                 },
                 extraChild = { page ->
-                    LeavingPage(closed = open.extra?.instance !== page.instance) { extraChild(page) }
+                    LeavingPage(closed = open.extra?.instance !== page.instance) {
+                        Pane(if (twoPanes) NotAtTheStart else AtBothEdges) { extraChild(page) }
+                    }
                 },
                 // A page on its way must not show over the navigation rail beside the panels.
                 modifier = modifier.clipToBounds(),
-                secondPanelPlaceholder = secondPanelPlaceholder,
+                secondPanelPlaceholder = { Pane(NotAtTheStart) { secondPanelPlaceholder() } },
                 layout = remember { HorizontalChildPanelsLayout(dualWeights = 0.4f to 0.6f) },
                 // Without animators Decompose shows and removes a page at once.
                 animators = remember(transition) {
@@ -96,6 +105,21 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
         }
     }
 }
+
+/**
+ * One of the panels. Its screen pads itself by the insets of the whole window, so what the pane does not touch is taken
+ * away here: the open iPhone Duo has a system column at the window's end, and the list left as much empty at its own.
+ */
+@Composable
+private fun Pane(consumed: PaddingValues, content: @Composable () -> Unit) {
+    Box(Modifier.consumeWindowInsets(consumed), propagateMinConstraints = true) { content() }
+}
+
+/** More than any inset: the whole side. */
+private val WholeSide = 10_000.dp
+private val NotAtTheEnd = PaddingValues(end = WholeSide)
+private val NotAtTheStart = PaddingValues(start = WholeSide)
+private val AtBothEdges = PaddingValues()
 
 /**
  * Two quick Backs from two levels deep: the first page still moves out in the held picture ([PageBackHandler]) while

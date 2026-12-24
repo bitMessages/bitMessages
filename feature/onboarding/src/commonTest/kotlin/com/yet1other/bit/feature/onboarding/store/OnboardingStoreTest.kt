@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.onboarding.store
 
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.identity.NicknameCheck
 import com.yet1other.bit.domain.device.BluetoothAccess
@@ -11,11 +12,16 @@ import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 import com.yet1other.bit.feature.onboarding.mapper.toModel
+import kotlin.test.assertFalse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -35,6 +41,10 @@ class OnboardingStoreTest {
     private var prepared = 0
     private val finished = mutableListOf<Pair<String, Avatar?>>()
     private val fromKey = Avatar.Shape(index = 3, color = 9)
+
+    /** No room left on the phone: the database, or the vault with the keys. */
+    private var full = false
+    private var vaultFull = false
 
     private val bluetooth = object : BluetoothAccess {
         override val permission = this@OnboardingStoreTest.permission
@@ -59,11 +69,16 @@ class OnboardingStoreTest {
 
     private val identity = object : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(IdentityState.NeedsOnboarding)
-        override suspend fun prepare(): IdentityKeysView {
+        override suspend fun prepare(): IdentityKeysView? {
             prepared++
+            if (vaultFull) return null
+            if (full) throw NotStoredException(IllegalStateException())
             return IdentityKeysView("3F2A 9C1E", colorIndex = 5, qrText = "qr", defaultAvatar = fromKey)
         }
-        override suspend fun finish(nickname: String, avatar: Avatar?) = finished.add(nickname to avatar)
+        override suspend fun finish(nickname: String, avatar: Avatar?): Boolean {
+            if (full) throw NotStoredException(IllegalStateException())
+            return finished.add(nickname to avatar)
+        }
         override suspend fun rename(nickname: String) = true
         override suspend fun setAvatar(avatar: Avatar) = true
     }
@@ -211,5 +226,59 @@ class OnboardingStoreTest {
 
         assertEquals(Step.BluetoothRefused, store.state.step)
         assertEquals(0, notificationRequests)
+    }
+
+    @Test
+    fun aNicknameThePhoneCannotStoreKeepsTheStepAndCanBeTriedAgain() {
+        val store = atIdentity()
+        val labels = labelsOf(store)
+        store.accept(OnboardingStore.Intent.ChangeNickname("Ruslan"))
+        full = true
+
+        store.accept(OnboardingStore.Intent.Primary)
+        assertEquals(listOf<OnboardingStore.Label>(OnboardingStore.Label.NotSaved), labels)
+        assertEquals(Step.Identity, store.state.step)
+        assertEquals("Ruslan", store.state.nickname)
+        assertFalse(store.state.busy)
+
+        full = false
+        store.accept(OnboardingStore.Intent.Primary)
+        assertEquals(listOf<Pair<String, Avatar?>>("Ruslan" to null), finished)
+        assertEquals(1, labels.size)
+    }
+
+    @Test
+    fun keysThatCannotBeStoredAreToldAndTriedAgainByBothButtons() {
+        for (fail in listOf<(Boolean) -> Unit>({ full = it }, { vaultFull = it })) {
+            finished.clear()
+            val store = store()
+            val labels = labelsOf(store)
+            fail(true)
+            repeat(3) { store.accept(OnboardingStore.Intent.Primary) }
+            assertEquals(Step.Identity, store.state.step)
+            assertEquals(1, labels.size)
+            assertNull(store.state.keys)
+            assertFalse(store.state.busy)
+
+            store.accept(OnboardingStore.Intent.ChangeNickname("Ruslan"))
+            store.accept(OnboardingStore.Intent.Primary)
+            store.accept(OnboardingStore.Intent.Secondary)
+            assertEquals(3, labels.size, "each try says so")
+            assertEquals(Step.Identity, store.state.step, "no code to show yet")
+            assertTrue(finished.isEmpty())
+
+            fail(false)
+            store.accept(OnboardingStore.Intent.Secondary)
+            assertEquals(Step.MyQrCode, store.state.step)
+            store.accept(OnboardingStore.Intent.Primary)
+            assertEquals(1, finished.size)
+            assertEquals(3, labels.size)
+        }
+    }
+
+    private fun labelsOf(store: OnboardingStore): List<OnboardingStore.Label> {
+        val labels = mutableListOf<OnboardingStore.Label>()
+        store.labels.onEach { labels += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
+        return labels
     }
 }

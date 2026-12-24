@@ -1,11 +1,14 @@
 package com.yet1other.bit.messaging.runtime
 
 import com.yet1other.bit.common.Log
-import kotlin.coroutines.cancellation.CancellationException
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.crypto.Sha256
+import com.yet1other.bit.database.failure.UntilStored
+import com.yet1other.bit.database.failure.databaseCall
+import com.yet1other.bit.database.failure.databaseCallUntilDone
+import com.yet1other.bit.database.failure.databasePauseMs
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.identity.IdentityDao
@@ -28,6 +31,7 @@ import com.yet1other.bit.domain.outbox.SendAgainLimit
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.mesh.MeshCounters
+import com.yet1other.bit.mesh.MeshPeerDirectory
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshRouterFactory
 import com.yet1other.bit.mesh.PeerDirectory
@@ -60,7 +64,6 @@ import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.messaging.peer.PeerWriter
 import com.yet1other.bit.protocol.IdentityPacketSigner
 import com.yet1other.bit.protocol.IdentityPacketVerifier
-import com.yet1other.bit.protocol.LinkPeerDirectory
 import com.yet1other.bit.protocol.PinningAnnounceGate
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionCounters
@@ -158,10 +161,8 @@ class DefaultMessaging(
     private val random: RandomBytes,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     private val ownerDispatcher: () -> CoroutineDispatcher = { Dispatchers.Default.limitedParallelism(1) },
-    /** Who can be reached. From the links alone until the mesh has its directory (M3 step 3.4). */
-    private val directories: (MeshRouter, CoroutineScope) -> PeerDirectory = { mesh, owner ->
-        LinkPeerDirectory(mesh.neighborLinks, owner)
-    },
+    /** Who can be reached; null = [MeshPeerDirectory]. A test can give its own. */
+    private val directories: ((MeshRouter, CoroutineScope) -> PeerDirectory)? = null,
 ) : Messaging, OutboxControl, MeshRuntime, DeliveryProgress {
 
     private class Stack(
@@ -265,7 +266,7 @@ class DefaultMessaging(
         if (!mutableMode.compareAndSet(from, RuntimeMode.Starting)) return
         Log.i(TAG, "starting")
         scope.launch {
-            val keys = openIdentity() ?: return@launch
+            val keys = databaseCallUntilDone("open the identity") { openIdentity() } ?: return@launch
             build(keys)
             mutableMode.value = RuntimeMode.Foreground
         }
@@ -308,7 +309,9 @@ class DefaultMessaging(
             links,
             CoroutineScope(scope.coroutineContext + ownerDispatcher()),
         )
-        val directory = directories(mesh, CoroutineScope(scope.coroutineContext + ownerDispatcher()))
+        val directoryScope = CoroutineScope(scope.coroutineContext + ownerDispatcher())
+        val directory = directories?.invoke(mesh, directoryScope)
+            ?: MeshPeerDirectory(mesh, directoryScope, clock, wall, known = known::contains)
         val session = sessions.create(
             keys, mesh, CoroutineScope(scope.coroutineContext + ownerDispatcher()), directory, known::contains,
         )
@@ -331,30 +334,31 @@ class DefaultMessaging(
         val announces = AnnounceSchedule(keys, mesh, links.links, identities.own(), AnnounceSequence(settings, wall))
         val writer = PeerWriter(CoroutineScope(scope.coroutineContext + ownerDispatcher()), peers, clock, wall)
         stack = Stack(self, links, mesh, session, delivery, inbox, announces, writer)
-        messages.purgeDeleted(beforeMs = wall.nowEpochMs() - DELETED_KEPT_MS)
+        // Failed: the next start does it.
+        databaseCall("purge the deleted ids") { messages.purgeDeleted(beforeMs = wall.nowEpochMs() - DELETED_KEPT_MS) }
         // Before the Outbox is read, so a message that expired while the app was closed is not sent again.
         expireOutbox(delivery, voiceClock)
-
-        val open = messages.openOutbox().map { row ->
-            RestoredEntry(
-                MessageId.of(row.message_id),
-                PeerId.of(row.recipient),
-                sent = row.state == "IN_FLIGHT" && row.status == MessageStatus.SENT,
-            )
+        if (databaseCall("read the Outbox") { restoreOutbox(delivery) }.isFailure) {
+            // The rest of the phone does not wait for it. Delivery skips an entry it already has.
+            scope.launch {
+                databaseCallUntilDone("read the Outbox") {
+                    delay(databasePauseMs(0))
+                    expireOutbox(delivery, voiceClock)
+                    restoreOutbox(delivery)
+                }
+            }
         }
-        delivery.offer(DeliveryEvent.Restored(open))
         scope.launch { delivery.state.collect { mutableDelivering.value = it.delivering } }
 
+        // The row and the chat of a peer: a session is told once, and without them nobody can write to the peer.
+        val proven = UntilStored<PeerId, Pair<ProvenPeer, Long>>(scope, "store a proven peer") { _, (peer, seenAt) -> chats.recordPeer(peer, seenAt) }
         scope.launch {
             session.peers.collect { peer ->
                 delivery.offer(DeliveryEvent.SessionEstablished(peer.peer, peer.epoch))
                 // A new session may replace one in place (the peer never left the reachable set): the acks it is
                 // owed may have been lost with the old one, so they go out again now.
                 inbox.sessionEstablished(peer.peer, peer.epoch)
-                chats.recordPeer(
-                    ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey),
-                    wall.nowEpochMs(),
-                )
+                proven.put(peer.peer, ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey) to wall.nowEpochMs())
             }
         }
         scope.launch {
@@ -372,7 +376,7 @@ class DefaultMessaging(
         }
         // Delivery's "reachable" comes from the directory (3.6): a peer it shows over relays has a path before its
         // session, and the transmit starts the handshake (ADR-030 amendment 2). An Established session counts too
-        // unless the directory says out of range: until the mesh has its directory (3.4) a peer over relays is not
+        // unless the directory says out of range: until its first relayed announce a peer over relays is not
         // named, and the session layer keeps it for as long as it is heard.
         scope.launch {
             combine(session.established, directory.reachability) { established, all ->
@@ -420,7 +424,7 @@ class DefaultMessaging(
         liveFeed.start(scope, ownerDispatcher(), mesh, links.links)
         writer.start(mesh.broadcasts, mesh.neighbors)
         announces.start(CoroutineScope(scope.coroutineContext + ownerDispatcher()))
-        scope.launch { known.load() }
+        scope.launch { databaseCallUntilDone("read the known peers") { known.load() } }
         scope.launch {
             while (true) {
                 delay(VoiceParts.EXPIRY_CHECK_MS)
@@ -430,14 +434,27 @@ class DefaultMessaging(
         links.start()
     }
 
+    private suspend fun restoreOutbox(delivery: DeliveryEngine) {
+        val open = messages.openOutbox().map { row ->
+            RestoredEntry(
+                MessageId.of(row.message_id),
+                PeerId.of(row.recipient),
+                sent = row.state == "IN_FLIGHT" && row.status == MessageStatus.SENT,
+            )
+        }
+        delivery.restore(open)
+    }
+
     /**
      * Closes this phone's texts and voice notes past [OutboxTimeLimit] that are not delivered (delivery drops their open entries),
      * and peers' notes still missing parts (draft ADR-040 amendment 1), by [VoiceClock], so a clock set ahead fails none. A check the
-     * database fails (full, busy) is logged and the next one tries again: it neither stops the runtime at its start
-     * nor ends the checks.
+     * database fails is logged and the next one, in [VoiceParts.EXPIRY_CHECK_MS], tries again: it neither stops the runtime at
+     * its start nor ends the checks.
      */
     private suspend fun expireOutbox(delivery: DeliveryEngine, voiceClock: VoiceClock) {
-        try {
+        // A message whose ack came while the database refused is delivered, not expired.
+        delivery.writeKept()
+        databaseCall("expire the Outbox") {
             val now = voiceClock.nowMs()
             outboxLock.withLock {
                 val closed = messages.expireOwn(now)
@@ -445,10 +462,6 @@ class DefaultMessaging(
             }
             val broken = messages.expirePeerMedia(receivedUpToMs = now - VoiceParts.PERIOD_MS)
             if (broken > 0) Log.i(TAG, "$broken incomplete voice notes past their wait")
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "expiry check failed (${e::class.simpleName}); next in ${VoiceParts.EXPIRY_CHECK_MS / 60_000} min")
         }
     }
 

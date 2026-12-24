@@ -142,6 +142,7 @@ internal class DefaultChatComponent(
     override val notices: Flow<Notice> = merge(
         store.labels.mapNotNull { label ->
             when (label) {
+                ChatStore.Label.NotSaved -> Notice.NotSaved
                 ChatStore.Label.ReactionLimitReached -> Notice.ReactionLimit(store.state.can?.reactionsPerPerson ?: 0)
                 ChatStore.Label.ReactionRefused -> Notice.ReactionFailed
                 ChatStore.Label.DeleteRefused -> Notice.DeleteFailed
@@ -591,7 +592,7 @@ internal class DefaultChatComponent(
             /** A voice message's length; null for a text. The menu shows the note's bubble, not its empty text. */
             val voiceMs: Long? = null,
             val voiceLevels: List<Float> = emptyList(),
-            /** Content this build cannot open: the menu shows "Update BitMessage", with no Copy or Forward. */
+            /** Content this build cannot open: the menu shows "Update bitMessages", with no Copy or Forward. */
             val needsUpdate: Boolean = false,
         ) : MenuConfig
 

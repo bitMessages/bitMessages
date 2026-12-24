@@ -9,6 +9,8 @@ import com.yet1other.bit.transport.PeerId
  *
  * - **Lifetime** [lifetimeMs] = 30 min (2 × the skew limit) from receipt. A packet accepted at receipt has a
  *   timestamp at most 15 min ahead of our wall clock, so it leaves the window at most 30 min after receipt.
+ *   If our wall clock was set back meanwhile, its timestamp can still pass ([oldestAcceptedMs]): then the entry, or
+ *   the mark, is kept for one more lifetime, and so on (review 1.2, R5).
  * - **No eviction of a single entry.** Evicting the oldest (as [SeenSet] does) lets anyone flush the set with valid
  *   broadcasts and then replay a captured one. Only a whole sender is evicted ([makeRoom]), and it leaves a mark
  *   (below) that keeps refusing its replays.
@@ -32,7 +34,7 @@ import com.yet1other.bit.transport.PeerId
  *   recorded for that sender, and [evictedReplay] refuses its broadcasts stamped at or below it for [lifetimeMs].
  *   Every packet we recorded from it is at or below the mark, so none of them passes again; its newer packets do.
  *   A mark is about 24 B; at most [maxMarks]. When the marks are full, [makeRoom] evicts nothing and refuses, as
- *   before the rule: the worst case is a jam, never a replay. Marks share the lifetime edges of entries (R5).
+ *   before the rule: the worst case is a jam, never a replay.
  *
  * Time is the monotonic clock. Not thread-safe: the router's coroutine owns it.
  */
@@ -42,6 +44,8 @@ class BroadcastSeenSet(
     private val lifetimeMs: Long = 30 * 60_000L,
     private val maxSize: Int = 4 * capacity,
     private val maxMarks: Int = 4_096,
+    /** The lowest packet timestamp the caller's clock check takes now (wall clock). The default: age alone decides. */
+    private val oldestAcceptedMs: () -> Long = { Long.MAX_VALUE },
 ) {
     init {
         require(maxSize >= 2 * capacity) { "the cap must hold both pools full" }
@@ -52,7 +56,7 @@ class BroadcastSeenSet(
         override fun hashCode() = sender.hashCode() * 31 + packetId.hashCode()
     }
 
-    private class Seen(val atMs: Long, var inRange: Boolean)
+    private class Seen(var atMs: Long, var inRange: Boolean, val timestampMs: Long)
 
     /** Per sender with entries: how many (and how many in range), the highest timestamp, when it was first seen. */
     private class Sender(val order: Long) {
@@ -128,7 +132,7 @@ class BroadcastSeenSet(
         expire(nowMs) // a sender whose entries all expired is first-seen again
         val key = Key(sender.value, packetId.value)
         if (seenAt.containsKey(key)) return
-        seenAt[key] = Seen(nowMs, inRange)
+        seenAt[key] = Seen(nowMs, inRange, timestampMs)
         if (inRange) inRangeCount++
         val info = bySender.getOrPut(sender.value) { Sender(nextOrder++) }
         info.count++
@@ -193,24 +197,28 @@ class BroadcastSeenSet(
     }
 
     private fun expire(nowMs: Long) {
-        val iterator = seenAt.entries.iterator()
-        while (iterator.hasNext()) {
-            val entry = iterator.next()
-            if (nowMs - entry.value.atMs < lifetimeMs) break
-            // Read the entry before removing it: Kotlin/Native invalidates an entry once its map changes.
-            val sender = entry.key.sender
-            val wasInRange = entry.value.inRange
-            iterator.remove()
-            if (wasInRange) inRangeCount--
-            val info = bySender[sender] ?: continue
+        if (seenAt.isEmpty() && marks.isEmpty()) return
+        val oldest = oldestAcceptedMs()
+        while (true) {
+            val (key, seen) = seenAt.entries.firstOrNull()?.let { it.key to it.value } ?: break
+            if (nowMs - seen.atMs <= lifetimeMs) break
+            seenAt.remove(key)
+            if (seen.timestampMs >= oldest) {
+                seen.atMs = nowMs
+                seenAt[key] = seen // to the end: the map stays in time order
+                continue
+            }
+            if (seen.inRange) inRangeCount--
+            val info = bySender[key.sender] ?: continue
             info.count--
-            if (wasInRange) info.inRange--
-            if (info.count == 0) bySender.remove(sender)
+            if (seen.inRange) info.inRange--
+            if (info.count == 0) bySender.remove(key.sender)
         }
-        val marksIterator = marks.entries.iterator()
-        while (marksIterator.hasNext()) {
-            if (nowMs - marksIterator.next().value.atMs < lifetimeMs) break
-            marksIterator.remove()
+        while (true) {
+            val (sender, mark) = marks.entries.firstOrNull()?.let { it.key to it.value } ?: break
+            if (nowMs - mark.atMs <= lifetimeMs) break
+            marks.remove(sender)
+            if (mark.upToMs >= oldest) marks[sender] = Mark(mark.upToMs, nowMs)
         }
     }
 

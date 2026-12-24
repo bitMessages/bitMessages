@@ -116,6 +116,20 @@ UPDATE private_message SET status = CASE
        delivered_at = CASE status WHEN 'FAILED' THEN delivered_at ELSE coalesce(delivered_at, ?) END
 WHERE message_id = ? AND sender IS NULL;
 
+-- Before setDelivered: an ack stored late, after a read mark that came after the ack. That mark skipped this message, which was not
+-- DELIVERED yet; its time is on the later message it named. A voice note counts from the ack of its message, as in keepReadMark.
+keepLaterRead:
+UPDATE private_message SET read_at = (
+  SELECT max(later.read_at) FROM private_message later
+  WHERE later.chat_id = private_message.chat_id AND later.sender IS NULL AND later.sender_seq > private_message.sender_seq
+)
+WHERE message_id = :message_id AND sender IS NULL AND read_at IS NULL AND status NOT IN ('READ', 'FAILED')
+  AND EXISTS (
+    SELECT 1 FROM private_message later
+    WHERE later.chat_id = private_message.chat_id AND later.sender IS NULL AND later.sender_seq > private_message.sender_seq
+      AND later.read_at >= :at
+  );
+
 -- Not delivered within its Outbox period. Only queuedAgain leaves it.
 setFailed:
 UPDATE private_message SET status = 'FAILED' WHERE message_id = ? AND sender IS NULL AND status NOT IN ('DELIVERED', 'READ');

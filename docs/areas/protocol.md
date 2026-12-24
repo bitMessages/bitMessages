@@ -11,7 +11,7 @@
   the whole Ready set (`readyLinks()`, the value the mesh picks from); a `Sent` on a link no longer Ready resends at
   once; each recorded ack is checked again after 5 s, because `links` is conflated. This also bounds `acksInFlight`.
 - 2026-12-08 (P2): an ack refused by the session layer is counted per reason (`InboxCounters.acksNotSentBackpressure`,
-  `acksNotSentNoRoute`, `acksNotSentNoSession`) and not retried before M3. NoRoute and NoSession follow every ordinary
+  `acksNotSentNoRoute`, `acksNotSentNoSession`) and not retried before M3 (changed 2026-12-17). NoRoute and NoSession follow every ordinary
   loss of the last link, so only Backpressure is a signal on its own in a device run (re-review finding 7).
 - 2026-12-08 (P2): `SimNode` derives the identity keys from the seed (test code). A sim seed now reproduces a run.
 - 2026-12-08 (P2): the Timeline is kept in time order (insert after every entry of the same or an earlier time).
@@ -93,8 +93,18 @@
   New sessions wait as the newest per peer. Drops are in `SessionCounters`. `PausingDispatcher` (SessionChannelsTest) holds the owner still to fill a queue.
 - 2026-12-23: `Inbox.readsInFlight` is written before `session.send`, which can wait for the session owner, and taken back when the send did not put the mark
   on the way. A path or a session that comes meanwhile skips the mark and does not ask again, so a failed send then sends it once more (`readsSkipped`).
+- 2026-12-17 (M3 3.4): the runtime's directory is `MeshPeerDirectory`; `LinkPeerDirectory` is gone (`SessionManager` without a
+  directory goes by the links alone, tests only). An ack or READ refused with NoRoute or Backpressure waits in
+  `Inbox.unsent`: it goes at the next link change or at a check while a link is Ready, and keeps its count of resends. One
+  entry per peer, at most 256 ids (the rest is read from the database once those are through), pauses of 5 s to a minute,
+  and one packet per peer in turn: a peer that takes nothing costs one refused send per check.
+  `acksNotSentNoRoute` and `acksNotSentBackpressure` count every refused try, so one ack can count more than once.
 
 ## Pitfalls
+- Over relays an ack always goes 3 times, also with no loss (its hop ack never comes back). A bound on sealed packets must
+  count acks and texts apart (`HopChainSimTest`).
+- `TrafficClass.Relay` also carries relayed announces and live texts. A test that loses "what R forwards" must look at the
+  recipient flag (`LossyRelaySimTest.forwarded`).
 - A READ has no timer and no sender to repeat it: whatever is sealed in a session the peer gave up must go again when the
   new session is established (`Inbox.sessionEstablished` drops the in-flight entries of other epochs). One phone can
   reset its session while the other keeps the link and the old keys (2026-12-13, found by the radio branch's timing).
@@ -199,6 +209,16 @@
 - 2026-12-22: A mutant or a bug that loops without a delay hangs `runTest` for ever, and no timeout stops it. Let the fake throw an `Error` after some thousand
   calls (`WatchedPeers`).
 - 2026-12-23: `DeliveryProgress.delivering` (iOS stays awake for it, ADR-059) follows delivery's reachable set, so a peer that just went counts until its session is dropped (up to 3 min), and a parked event never does.
+- 2026-12-23: Inbox under a failing database: a payload that is not stored is counted (`payloadsNotStored`) and not acked. What is owed is read
+  through `owedRows` inside `owing(peer)`, which after a refused read sends everything owed again from the rows, with a growing pause; a job outside it that touches the
+  database ends the app. What a hop ack settled is only written again (`settled`), never sent again: on a full disk each resend would get a hop ack that cannot be
+  stored either, one a second, and over a relay the two resends of ADR-030 amendment 2, item 8, would start anew. In `DeliveryEngine` a failed read of the message to
+  send counts as Backpressure (1 s), never as NoRoute, which would mean the message is gone.
+- 2026-12-24: Two waits in the Inbox, both needed: `unsent` is for a send the route refused (ids in memory, tried on a link change and in a check), `owing` for
+  rows the database refused to read. A refused read inside the check lets the `unsent` entry go, for `owing` sends everything again from the rows. Whoever reads
+  `pending_ack` again and again must leave out `settling`: on a full disk settled rows stay, and each would go once more for its own hop ack.
+- 2026-12-24: What one packet says has one time: the Inbox looks at the clock once and gives it to `DeliveryEvent.Acked` and to the read mark. Two looks made a
+  text delivered 1 ms after its own reading. A simulation cannot show this, its clock stands still between two steps: use a clock that moves at each look.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps

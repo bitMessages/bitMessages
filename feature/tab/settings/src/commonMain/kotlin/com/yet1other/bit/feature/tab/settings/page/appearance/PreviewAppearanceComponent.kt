@@ -7,6 +7,8 @@ import com.yet1other.bit.domain.settings.ChatBackground
 import com.yet1other.bit.domain.settings.ColorPalette
 import com.yet1other.bit.domain.settings.MessageTextSize
 import com.yet1other.bit.domain.settings.ThemeMode
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /** For Compose previews and UI tests: starts on [model] (the design's "look" state: Ridges) and every choice applies. */
 class PreviewAppearanceComponent(
@@ -15,6 +17,7 @@ class PreviewAppearanceComponent(
 
     private val state = MutableValue(model)
     override val model: Value<AppearanceComponent.Model> = state
+    override val notSaved: Flow<Unit> = emptyFlow()
 
     override fun onThemeSelected(mode: ThemeMode) = state.update { it.copy(theme = mode) }
     override fun onPureBlackToggled(on: Boolean) = state.update { it.copy(pureBlack = on) }
@@ -32,7 +35,7 @@ class PreviewAppearanceComponent(
             theme = ThemeMode.System,
             pureBlack = false,
             wallpaperColors = false,
-            palette = ColorPalette.Purple,
+            palette = ColorPalette.BitMessages,
             messageTextSize = MessageTextSize.Default,
             chatBackground = ChatBackground.Ridges,
         )

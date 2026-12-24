@@ -4,7 +4,6 @@ import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.driver.DatabaseGate
 import com.yet1other.bit.database.PeersByIds
-import com.yet1other.bit.protocol.LinkPeerDirectory
 import com.yet1other.bit.transport.LinkId
 
 import com.yet1other.bit.mesh.wire.PacketType
@@ -87,7 +86,7 @@ class SimNode(
     private val wrapLinks: (LinkManager) -> LinkManager = { it },
     /** Wraps the mesh router of each run, to change what the runtime reads from it. */
     private val wrapRouter: (MeshRouter) -> MeshRouter = { it },
-    /** The peer directory of each run; null = the runtime's one-hop default (until M3 step 3.4). */
+    /** The peer directory of each run; null = the runtime's own. */
     private val directory: ((MeshRouter, CoroutineScope) -> PeerDirectory)? = null,
     /** What this phone's handshake announces; [PeerCapabilities.NONE] is an M2 build. Read at each [start]. */
     var capabilities: PeerCapabilities = PeerCapabilities.SUPPORTED,
@@ -100,9 +99,12 @@ class SimNode(
     private val store = MemorySecretStore()
     private val driver = (inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver
 
+    /** The disk of this phone; [onDisk] does not feel it. */
+    internal val disk = FailingDriver(driver)
+
     /** The gate of the emergency wipe. [database] is behind it, [onDisk] reads past it. */
     val wipeGate = DatabaseGate()
-    private val database = AppDatabase((wipeGate.wrap { DriverResult.Ok(driver) }.create(null) as DriverResult.Ok).driver)
+    private val database = AppDatabase((wipeGate.wrap { DriverResult.Ok(disk) }.create(null) as DriverResult.Ok).driver)
     private val onDisk = AppDatabase(driver)
     private val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
     private val peers = wrapPeers(daos.peers)
@@ -134,7 +136,8 @@ class SimNode(
 
     val self: PeerId get() = runtime.self ?: fail("$name has not started")
 
-    fun start() {
+    /** [mode]: where the runtime is right after the start. */
+    fun start(mode: RuntimeMode = if (keysRefused) RuntimeMode.Locked else RuntimeMode.Foreground) {
         if (!identityMade) {
             identityMade = true
             test.backgroundScope.launch(dispatcher) {
@@ -168,14 +171,14 @@ class SimNode(
             random = bytes,
             scope = scope,
             ownerDispatcher = { dispatcher },
-            directories = directory ?: { mesh, owner -> LinkPeerDirectory(mesh.neighborLinks, owner) },
+            directories = directory,
         )
         live.clear()
         val events = runtime.live.events
         scope.launch(start = CoroutineStart.UNDISPATCHED) { events.collect { onLive(it); live += it } }
         runtime.start()
         test.runCurrent()
-        check(runtime.mode.value == if (keysRefused) RuntimeMode.Locked else RuntimeMode.Foreground) { "$name: ${runtime.mode.value}" }
+        check(runtime.mode.value == mode) { "$name: ${runtime.mode.value}" }
     }
 
     /** The link manager of this run, wrapped. */
@@ -347,6 +350,13 @@ class SimNode(
     /** Own messages by body → status. */
     suspend fun sentStatus(): Map<String, String> =
         database.messageQueries.allMessages().awaitAsList().filter { it.status != "RECEIVED" }.associate { it.body to it.status }
+
+    suspend fun deliveredAt(chat: Long, id: MessageId): Long? = daos.messages.details(chat, id.toBytes())?.delivered_at
+
+    /** As [sentStatus], past a sealed [wipeGate]. */
+    suspend fun statusOnDisk(text: String): String? = onDisk.messageQueries.allMessages().awaitAsList().find { it.body == text }?.status
+
+    fun now(): Long = wall.nowEpochMs()
 
     private companion object {
         /** The vault entry of `DefaultKeyVault` (private there): Noise private key ‖ Ed25519 seed, hex. */

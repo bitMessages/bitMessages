@@ -14,8 +14,8 @@ import com.yet1other.bit.domain.outbox.OutboxItem
 import com.yet1other.bit.domain.outbox.OutboxRepository
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.peer.PeerRepository
+import com.yet1other.bit.domain.storage.NotStoredException
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -89,17 +89,15 @@ internal class OutboxStoreFactory(
             }
         }
 
-        /** The card follows the repository. [action] returns what to tell when it did not do it; [failed] is told when it throws. */
+        /** The card follows the repository. [action] returns what to tell when it did not do it; [failed] is told when the phone could not store it. */
         private fun change(key: MessageKey, failed: OutboxStore.Label, action: suspend (OutboxItem) -> OutboxStore.Label?) {
             val item = state().items.firstOrNull { it.key == key } ?: return
             if (!busy.add(key)) return
             scope.launch {
                 try {
                     action(item)?.let(::publish)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.w(TAG, "message not changed (${e::class.simpleName})")
+                } catch (_: NotStoredException) {
+                    Log.w(TAG, "message not changed: not stored")
                     publish(failed)
                 } finally {
                     busy -= key

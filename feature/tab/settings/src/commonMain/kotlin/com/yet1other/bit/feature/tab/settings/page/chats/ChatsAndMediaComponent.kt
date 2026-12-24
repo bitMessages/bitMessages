@@ -5,6 +5,7 @@ import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.feature.tab.settings.dialog.choice.ChoiceComponent
+import kotlinx.coroutines.flow.Flow
 
 /**
  * C10 Chats and media: History (Group history, Live area history) and Delivery (Outbox period, Auto-download
@@ -16,6 +17,9 @@ import com.yet1other.bit.feature.tab.settings.dialog.choice.ChoiceComponent
  */
 interface ChatsAndMediaComponent {
     val model: Value<Model>
+
+    /** A choice the phone could not store; [model] shows the stored one again. */
+    val notSaved: Flow<Unit>
 
     val dialogSlot: Value<ChildSlot<*, Dialog>>
 

@@ -21,6 +21,7 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.tab.main.search.mapper.toModel
 import com.yet1other.bit.feature.tab.main.search.store.SearchStore
 import com.yet1other.bit.feature.tab.main.search.store.SearchStoreFactory
@@ -31,6 +32,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -111,6 +113,20 @@ class SearchStoreTest {
         dispatcher.scheduler.runCurrent()
 
         assertEquals("", closed.state.query)
+    }
+
+    /** The first look at the summary makes the chat. */
+    @Test
+    fun withNoRoomForTheSavedChatTheSearchFindsTheOthers() {
+        val broken = object : SavedMessagesRepository by savedMessages {
+            override val summary: Flow<SavedSummary> = flow { throw NotStoredException(IllegalStateException()) }
+        }
+        store = SearchStoreFactory(DefaultStoreFactory(), repository, broken).create(InMemoryRecentSearches())
+        store.accept(SearchStore.Intent.Open)
+        dispatcher.scheduler.runCurrent()
+
+        assertEquals(4, model.everyone.size)
+        assertNull(store.state.savedMessages)
     }
 
     @Test

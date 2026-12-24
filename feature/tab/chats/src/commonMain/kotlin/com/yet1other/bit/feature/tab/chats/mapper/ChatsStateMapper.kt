@@ -34,14 +34,14 @@ internal fun ChatsStore.State.toModel(zone: TimeZone, now: Instant): ChatsCompon
     val (pinned, others) = listed.partition { it.pinned && !it.archived }
     val savedNote = saved?.takeIf { it.matches(query) }
     // Saved messages is always pinned: it stands among the pinned chats by its own last activity.
-    val top = pinned.map { it.lastActivity to it.toRow(zone, now) } +
+    val top = pinned.map { it.lastActivity to it.toRow(zone, now, typing = it.id in typing) } +
         listOfNotNull(savedNote?.let { it.lastActivity to it.toRow(zone, now) })
     val archivedCount = chats.count { it.archived }.takeIf { it > 0 && query.isBlank() }
     return ChatsComponent.Model(
         query = query,
         network = ChatsComponent.NetworkChip(bluetooth = permission.toBluetooth(), inArea = inArea()),
         liveArea = liveInArea?.let(ChatsComponent::LiveArea),
-        rows = top.sortedByDescending { (at, _) -> at }.map { (_, row) -> row } + others.map { it.toRow(zone, now) },
+        rows = top.sortedByDescending { (at, _) -> at }.map { (_, row) -> row } + others.map { it.toRow(zone, now, typing = it.id in typing) },
         archived = archivedCount,
         archivedUnread = if (archivedCount == null) 0 else chats.filter { it.archived }.sumOf { it.unread },
         empty = when {
@@ -118,7 +118,7 @@ private fun SavedSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Ro
     time = lastActivity.toTime(zone, now),
 )
 
-internal fun ChatSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Row(
+internal fun ChatSummary.toRow(zone: TimeZone, now: Instant, typing: Boolean) = ChatsComponent.Row(
     id = id,
     name = peerName.nickname ?: peerName.code,
     initials = peerName.initial,
@@ -141,6 +141,7 @@ internal fun ChatSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Ro
     time = (lastMessage?.at ?: lastActivity).toTime(zone, now),
     peer = peerName,
     avatar = peer?.avatar,
+    typing = typing,
 )
 
 private val ChatSummary.peerName: PeerName get() = peer?.name ?: PeerName(nickname = null, code = peerCode)

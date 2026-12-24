@@ -12,6 +12,8 @@
     <string name="common_collapsed">Collapsed</string>
     <string name="common_network_details">Open network details</string>
     <string name="common_reactions_show_all">Show who reacted</string>
+    <!-- The phone could not store a change, most often because it has no room left. -->
+    <string name="common_not_saved">Not saved</string>
     <plurals name="common_reactions_more">
         <item quantity="one">%1$d more reaction</item>
         <item quantity="other">%1$d more reactions</item>

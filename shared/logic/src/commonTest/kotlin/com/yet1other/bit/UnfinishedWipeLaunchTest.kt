@@ -1,5 +1,6 @@
 package com.yet1other.bit
 
+import com.yet1other.bit.common.state.MonotonicClock
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
@@ -67,7 +68,7 @@ class UnfinishedWipeLaunchTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.service() = DefaultWipeService(marker, steps, backgroundScope) { finished++ }
+    private fun TestScope.service() = DefaultWipeService(marker, steps, backgroundScope, MonotonicClock { testScheduler.currentTime }) { finished++ }
 
     private fun launchWithoutGraph(service: DefaultWipeService): AppStart.WipeUnfinished = assertIs(
         launchApp(

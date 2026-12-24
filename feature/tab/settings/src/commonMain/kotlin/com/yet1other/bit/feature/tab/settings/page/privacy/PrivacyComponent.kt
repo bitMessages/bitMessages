@@ -6,6 +6,7 @@ import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.tab.settings.page.PeerItem
 import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.BlockedPeersComponent
+import kotlinx.coroutines.flow.Flow
 
 /**
  * C10 Privacy and security: Read receipts and Typing indicator (switches, both ways), Blocked peers (opens the list
@@ -16,6 +17,9 @@ import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.Blocke
  */
 interface PrivacyComponent {
     val model: Value<Model>
+
+    /** A choice the phone could not store; [model] shows the stored one again. */
+    val notSaved: Flow<Unit>
 
     val dialogSlot: Value<ChildSlot<*, Dialog>>
 

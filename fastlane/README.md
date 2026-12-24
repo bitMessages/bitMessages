@@ -4,8 +4,11 @@ Store metadata and release automation for Google Play and App Store Connect. Cre
 Actions secrets (or your shell for a local run) and are never committed.
 
 Identifiers are read from the project, not repeated here: the Android package from `app.basePackage`
-(`gradle.properties`), the iOS bundle id, version and team from `app/iosApp/Configuration/Config.xcconfig`,
-the project name from `settings.gradle.kts`.
+(`gradle.properties`), the iOS bundle id and version from `app/iosApp/Configuration/Config.xcconfig`, the project name
+from `settings.gradle.kts`.
+
+The Apple team is never committed. For a local build make `app/iosApp/Configuration/Local.xcconfig` (git ignores it)
+with one line, `TEAM_ID=<your Apple team id>`; CI passes `IOS_TEAM_ID`.
 
 ```bash
 bundle install                                        # once (Gemfile: fastlane)

@@ -17,6 +17,7 @@ import com.yet1other.bit.domain.settings.AboutInfo
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.avatar.PreviewAvatarPickerComponent
 import com.yet1other.bit.feature.tab.settings.FakeNotificationAccess
@@ -27,6 +28,9 @@ import com.yet1other.bit.feature.tab.settings.list.store.SettingsStoreFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -134,6 +138,21 @@ class SettingsAvatarTest {
         assertEquals(opened, start)
     }
 
+    @Test
+    fun anAvatarThePhoneCannotStoreSaysNotSavedAndTheCardKeepsTheOldOne() {
+        identity.full = true
+        val settings = settings()
+        var told = 0
+        settings.notSaved.onEach { told++ }.launchIn(TestScope(UnconfinedTestDispatcher()))
+        settings.onAvatarClicked()
+
+        pickerOutput(AvatarPickerComponent.Output.Chosen(Avatar.Emoji(index = 5, color = 27)))
+
+        assertEquals(1, told)
+        assertNull(settings.sheetSlot.value.child)
+        assertEquals(Avatar.Letter(2), settings.model.value.avatar)
+    }
+
     private fun settings(stateKeeper: StateKeeperDispatcher = StateKeeperDispatcher()): SettingsComponent {
         val access = FakeNotificationAccess()
         val factory = DefaultSettingsComponentFactory(
@@ -161,10 +180,14 @@ class SettingsAvatarTest {
     private class FakeIdentity(me: MyIdentity) : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(IdentityState.Ready(me))
         val stored = mutableListOf<Avatar>()
+
+        /** No room left on the phone. */
+        var full = false
         override suspend fun prepare(): IdentityKeysView? = null
         override suspend fun finish(nickname: String, avatar: Avatar?) = true
         override suspend fun rename(nickname: String) = true
         override suspend fun setAvatar(avatar: Avatar): Boolean {
+            if (full) throw NotStoredException(IllegalStateException())
             stored += avatar
             val me = (state.value as IdentityState.Ready).identity
             state.value = IdentityState.Ready(me.copy(avatar = avatar))

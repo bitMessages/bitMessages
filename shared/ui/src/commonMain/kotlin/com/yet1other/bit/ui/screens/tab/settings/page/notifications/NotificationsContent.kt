@@ -81,6 +81,7 @@ internal fun NotificationsContent(
         title = stringResource(Res.string.settings_notifications),
         onBack = if (showBack) component::onBackClicked else null,
         modifier = modifier,
+        notSaved = component.notSaved,
     ) {
         if (!model.allowed) {
             GroupedListSection {

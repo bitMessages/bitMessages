@@ -164,4 +164,38 @@ class AnnounceRulesTest {
 
         assertEquals("Bea", assertIs<ReceivedBroadcast.LiveReceived>(r.got.last()).author.nickname)
     }
+
+    @Test
+    fun theSequenceIsKeptWhenTheKeysFellOutOfTheCache() = runTest(UnconfinedTestDispatcher()) {
+        // Review 1.2, R4: a captured older announce must not bring the old name back.
+        val bea = FakeIdentity(5) // no link to us
+        val r = receiver()
+        val (old) = framesOf(bea, announce(bea, "Old name", 1))
+        val (current) = framesOf(bea, announce(bea, "Bea", 2))
+        val (again, message) = framesOf(bea, announce(bea, "Bea", 2), live(1))
+        r.links.deliver(r.link, current)
+        for (n in 0 until 300) {
+            val other = FakeIdentity(2_000 + n)
+            r.links.deliver(r.link, framesOf(other, announce(other, "t$n", 1)).single())
+        }
+
+        r.links.deliver(r.link, old)
+        assertEquals(1, r.router.counters.value.staleAnnounceDrops)
+        r.links.deliver(r.link, again) // the same sequence brings the keys back
+        r.links.deliver(r.link, message)
+        assertEquals("Bea", assertIs<ReceivedBroadcast.LiveReceived>(r.got.last()).author.nickname)
+    }
+
+    @Test
+    fun theKeptSequencesAreBoundedAndEndWithTheClockWindow() {
+        val kept = AnnounceSequences(capacity = 3, lifetimeMs = 100)
+        val friend = FakeIdentity(1).self
+        val ids = (2..5).map { FakeIdentity(it).self }
+        kept.put(friend, 9, 0) { false }
+        ids.forEachIndexed { i, id -> kept.put(id, i.toLong(), 1) { it == friend } }
+        assertEquals(3, kept.size)
+        assertEquals(listOf(9L, null, null, 2L, 3L), (listOf(friend) + ids).map { kept.highest(it, 100) })
+        assertEquals(listOf(null, 3L), listOf(kept.highest(friend, 101), kept.highest(ids[3], 101)))
+        assertEquals(null, kept.highest(ids[3], 102))
+    }
 }

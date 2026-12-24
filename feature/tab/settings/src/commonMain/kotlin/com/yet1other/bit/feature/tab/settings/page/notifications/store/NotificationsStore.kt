@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.tab.settings.page.notifications.store
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.device.NotificationPermission
 
-internal interface NotificationsStore : Store<NotificationsStore.Intent, NotificationsStore.State, Nothing> {
+internal interface NotificationsStore : Store<NotificationsStore.Intent, NotificationsStore.State, NotificationsStore.Label> {
 
     sealed interface Intent {
         data object Allow : Intent
@@ -16,6 +16,11 @@ internal interface NotificationsStore : Store<NotificationsStore.Intent, Notific
         val messages: Boolean = true,
         val textOnLockScreen: Boolean = false,
     )
+
+    sealed interface Label {
+        /** The phone could not store the change; the state still shows what is stored. */
+        data object NotSaved : Label
+    }
 
     sealed interface Action {
         data object Observe : Action

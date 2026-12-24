@@ -40,10 +40,15 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Chats
         val saved: SavedSummary? = null,
         /** Selected private chats; empty when not selecting. */
         val selection: Set<ChatId> = emptySet(),
+        /** Chats whose peer is typing now. */
+        val typing: Set<ChatId> = emptySet(),
     )
 
     sealed interface Label {
         data class OpenChat(val id: ChatId) : Label
+
+        /** The phone could not store the change; the rows still show what is stored. */
+        data object NotSaved : Label
     }
 
     sealed interface Action {
@@ -51,6 +56,7 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Chats
         data object ObservePermission : Action
         data object ObserveLiveArea : Action
         data object ObserveSaved : Action
+        data object ObserveTyping : Action
     }
 
     sealed interface Msg {
@@ -59,6 +65,7 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Chats
         data class QueryChanged(val query: String) : Msg
         data class LiveAreaChanged(val inArea: Int) : Msg
         data class SavedLoaded(val saved: SavedSummary) : Msg
+        data class TypingChanged(val typing: Set<ChatId>) : Msg
         data class SelectionChanged(val selection: Set<ChatId>) : Msg
     }
 }

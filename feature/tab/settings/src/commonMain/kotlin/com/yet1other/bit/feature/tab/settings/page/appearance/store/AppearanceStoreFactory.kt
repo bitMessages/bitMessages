@@ -7,6 +7,7 @@ import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.settings.AppearanceRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
+import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.tab.settings.page.appearance.store.AppearanceStore.Intent
 import com.yet1other.bit.feature.tab.settings.page.appearance.store.AppearanceStore.Msg
 import com.yet1other.bit.feature.tab.settings.page.appearance.store.AppearanceStore.State
@@ -24,7 +25,7 @@ internal class AppearanceStoreFactory(
     private val appearance: AppearanceRepository,
 ) {
     fun create(): AppearanceStore =
-        object : AppearanceStore, Store<Intent, State, Nothing> by storeFactory.create(
+        object : AppearanceStore, Store<Intent, State, AppearanceStore.Label> by storeFactory.create(
             name = "AppearanceStore",
             initialState = State(),
             bootstrapper = SimpleBootstrapper(AppearanceStore.Action.Observe),
@@ -32,7 +33,7 @@ internal class AppearanceStoreFactory(
             reducer = ReducerImpl,
         ) {}
 
-    private inner class ExecutorImpl : CoroutineExecutor<Intent, AppearanceStore.Action, State, Msg, Nothing>() {
+    private inner class ExecutorImpl : CoroutineExecutor<Intent, AppearanceStore.Action, State, Msg, AppearanceStore.Label>() {
 
         override fun executeAction(action: AppearanceStore.Action) {
             when (action) {
@@ -45,14 +46,19 @@ internal class AppearanceStoreFactory(
 
         override fun executeIntent(intent: Intent) {
             when (intent) {
-                is Intent.SelectTheme -> scope.launch { settings.setTheme(intent.mode) }
-                is Intent.SetPureBlack -> scope.launch { appearance.setPureBlack(intent.on) }
-                is Intent.SetWallpaperColors -> scope.launch { appearance.setWallpaperColors(intent.on) }
+                is Intent.SelectTheme -> save { settings.setTheme(intent.mode) }
+                is Intent.SetPureBlack -> save { appearance.setPureBlack(intent.on) }
+                is Intent.SetWallpaperColors -> save { appearance.setWallpaperColors(intent.on) }
                 is Intent.SelectPalette ->
-                    if (!state().appearance.wallpaperColors) scope.launch { appearance.setPalette(intent.palette) }
-                is Intent.SelectTextSize -> scope.launch { appearance.setMessageTextSize(intent.size) }
-                is Intent.SelectBackground -> scope.launch { appearance.setChatBackground(intent.background) }
+                    if (!state().appearance.wallpaperColors) save { appearance.setPalette(intent.palette) }
+                is Intent.SelectTextSize -> save { appearance.setMessageTextSize(intent.size) }
+                is Intent.SelectBackground -> save { appearance.setChatBackground(intent.background) }
             }
+        }
+
+        /** The state follows the stored value, so a write that failed leaves the old one there. */
+        private fun save(write: suspend () -> Unit) {
+            scope.launch { storing(onNotStored = { publish(AppearanceStore.Label.NotSaved) }) { write() } }
         }
     }
 

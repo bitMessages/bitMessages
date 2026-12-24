@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.live
 
+import com.yet1other.bit.data.FailingDriver
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.data.peer.PeerRetention
 import com.yet1other.bit.data.peer.toDomain
@@ -45,7 +46,9 @@ import com.yet1other.bit.vault.IdentityKeys
 import com.yet1other.bit.vault.KeyVaultResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -68,6 +71,9 @@ class LiveTwoPhonesTest {
         val fingerprint: ByteArray,
         val chats: ChatRepository,
         val daos: DatabaseDaos,
+        val disk: FailingDriver,
+        /** The Live area after the app was started again; [repository] must be closed. */
+        val startedAgain: () -> DefaultLiveAreaRepository,
     ) {
         suspend fun inArea() = repository.area.first().inArea
         suspend fun texts() = repository.lines().first().filterIsInstance<ChatMessage>()
@@ -76,7 +82,8 @@ class LiveTwoPhonesTest {
     private suspend fun TestScope.phone(name: String, nickname: String, air: SimAir, seed: Long): Phone {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val database = AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+        val disk = FailingDriver((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+        val database = AppDatabase(disk)
         val daos = DatabaseDaos.create(database, dispatchers)
         val random = Random(seed).let { r -> RandomBytes { r.nextBytes(it) } }
         val clock = MonotonicClock { testScheduler.currentTime }
@@ -105,14 +112,15 @@ class LiveTwoPhonesTest {
             scope = CoroutineScope(backgroundScope.coroutineContext + dispatcher),
             ownerDispatcher = { dispatcher },
         )
-        val repository = DefaultLiveAreaRepository(
+        fun live() = DefaultLiveAreaRepository(
             daos.live, MeshLiveSource(messaging.live), LiveRetention(daos.live, daos.settings), PeerRetention(daos.peers, messaging, daos.settings), wall, random, dispatchers,
         )
+        val repository = live()
         repository.start()
         messaging.start()
         val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
         val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, repository, vault, dispatchers, wall)
-        return Phone(repository, keys.fingerprint, chats, daos)
+        return Phone(repository, keys.fingerprint, chats, daos, disk, ::live)
     }
 
     private suspend fun TestScope.await(what: String, done: suspend () -> Boolean) {
@@ -180,6 +188,46 @@ class LiveTwoPhonesTest {
             assertEquals(listOf(false, false, true), a.texts().map { it.notSent })
             await("A left the area") { a.inArea() == 0 }
         } finally {
+            a.repository.close()
+            b.repository.close()
+        }
+    }
+
+    /**
+     * The text went out and the process ended before that could be written: it is not sent here, and goes again with its id.
+     * Who has it drops the copy, also when the id is forgotten and only the row is left.
+     */
+    @Test
+    fun aTextWhoseMarkWasLostGoesAgainAndShowsOnceOnTheOtherPhone() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, seed = 5) { testScheduler.currentTime }
+        val a = phone("A", "Alex", air, seed = 11)
+        val b = phone("B", "Nino", air, seed = 12)
+        var again: DefaultLiveAreaRepository? = null
+        try {
+            await("both in the area") { a.inArea() == 1 && b.inArea() == 1 }
+            a.disk.fails = { it.trimStart().startsWith("UPDATE live_message") }
+            assertEquals(SendResult.Committed, a.repository.sendText("power bank?", null))
+            await("the text on B") { b.texts().isNotEmpty() }
+            a.repository.close()
+            a.disk.works()
+
+            again = a.startedAgain().also { it.start() }
+            fun texts(): Flow<List<ChatMessage>> = again.lines().map { lines -> lines.filterIsInstance<ChatMessage>() }
+            air.setInRange("A", "B", false)
+            await("A left the area") { b.inArea() == 0 }
+            air.setInRange("A", "B", true)
+            await("both in the area again") { again.area.first().inArea == 1 && b.inArea() == 1 }
+            val lost = texts().first().single()
+            assertTrue(lost.notSent)
+            b.daos.live.forgetSeenBefore(Long.MAX_VALUE)
+            assertEquals(SendResult.Committed, again.sendAgain(lost.key))
+            advanceTimeBy(60_000)
+            runCurrent()
+
+            assertEquals(listOf(lost.key to false), texts().first().map { it.key to it.notSent })
+            assertEquals(listOf(lost.key), b.texts().map { it.key })
+        } finally {
+            again?.close()
             a.repository.close()
             b.repository.close()
         }

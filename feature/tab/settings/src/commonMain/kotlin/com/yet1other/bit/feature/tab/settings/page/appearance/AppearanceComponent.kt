@@ -6,6 +6,7 @@ import com.yet1other.bit.domain.settings.ChatBackground
 import com.yet1other.bit.domain.settings.ColorPalette
 import com.yet1other.bit.domain.settings.MessageTextSize
 import com.yet1other.bit.domain.settings.ThemeMode
+import kotlinx.coroutines.flow.Flow
 
 /**
  * C20 Appearance: two live previews of a chat (Light, Dark), the chat background row with More backgrounds, Theme
@@ -17,6 +18,9 @@ import com.yet1other.bit.domain.settings.ThemeMode
  */
 interface AppearanceComponent {
     val model: Value<Model>
+
+    /** A choice the phone could not store; [model] shows the stored one again. */
+    val notSaved: Flow<Unit>
 
     fun onThemeSelected(mode: ThemeMode)
 

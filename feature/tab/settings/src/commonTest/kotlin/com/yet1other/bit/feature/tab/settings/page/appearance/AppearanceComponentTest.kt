@@ -13,6 +13,9 @@ import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.tab.settings.page.appearance.store.AppearanceStoreFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -96,7 +99,7 @@ class AppearanceComponentTest {
         page.onPaletteSelected(ColorPalette.Red)
 
         assertEquals(listOf<Any>("wallpaper true"), settings.writes)
-        assertEquals(ColorPalette.Purple, page.model.value.palette)
+        assertEquals(ColorPalette.BitMessages, page.model.value.palette)
 
         page.onWallpaperColorsToggled(false)
         page.onPaletteSelected(ColorPalette.Red)
@@ -111,5 +114,24 @@ class AppearanceComponentTest {
         page.onBackClicked()
 
         assertEquals(listOf(AppearanceComponent.Output.OpenBackgrounds, AppearanceComponent.Output.Back), outputs)
+    }
+
+    @Test
+    fun aChoiceThePhoneCannotStoreSaysNotSavedAndThePageShowsTheStoredOne() {
+        settings.full = true
+        val page = page()
+        val before = page.model.value
+        var told = 0
+        page.notSaved.onEach { told++ }.launchIn(TestScope(UnconfinedTestDispatcher()))
+
+        page.onThemeSelected(ThemeMode.Dark)
+        page.onPureBlackToggled(true)
+        page.onWallpaperColorsToggled(true)
+        page.onPaletteSelected(ColorPalette.Amber)
+        page.onTextSizeSelected(MessageTextSize.Largest)
+        page.onBackgroundSelected(ChatBackground.Signals)
+
+        assertEquals(6, told)
+        assertEquals(before, page.model.value)
     }
 }

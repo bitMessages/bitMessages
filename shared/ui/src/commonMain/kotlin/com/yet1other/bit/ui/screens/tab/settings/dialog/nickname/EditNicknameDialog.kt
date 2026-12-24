@@ -32,6 +32,7 @@ import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.action_cancel
 import com.yet1other.bit.resources.action_save
+import com.yet1other.bit.resources.common_not_saved
 import com.yet1other.bit.resources.nickname_title
 import com.yet1other.bit.resources.ob_nickname
 import com.yet1other.bit.resources.settings_nickname_left
@@ -62,7 +63,7 @@ internal fun EditNicknameDialog(component: EditNicknameComponent, modifier: Modi
                 onValueChange = component::onTextChanged,
                 modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                 label = { Text(stringResource(Res.string.ob_nickname)) },
-                isError = model.error != null,
+                isError = model.error != null || model.notSaved,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { component.onSaveClicked() }),
@@ -82,9 +83,12 @@ internal fun EditNicknameDialog(component: EditNicknameComponent, modifier: Modi
     )
 }
 
-/** The error after Save, else the counter near the limit, else nothing. */
+/** The error after Save (why it cannot be saved, or that it was not), else the counter near the limit, else nothing. */
 private fun supportingText(model: EditNicknameComponent.Model): (@Composable () -> Unit)? {
     model.error?.let { error -> return { Text(nicknameErrorText(error)) } }
+    if (model.notSaved) {
+        return { Text(stringResource(Res.string.common_not_saved), Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+    }
     val left = model.left ?: return null
     return { NicknameCounter(left) }
 }

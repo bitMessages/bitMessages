@@ -5,6 +5,8 @@ import com.yet1other.bit.crypto.Fingerprint
 import com.yet1other.bit.data.live.LiveRecording
 import com.yet1other.bit.data.peer.avatarOf
 import com.yet1other.bit.data.peer.toDomain
+import com.yet1other.bit.data.storage.stored
+import com.yet1other.bit.database.failure.readAgain
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.identity.OwnProfile
 import com.yet1other.bit.domain.device.BluetoothAccess
@@ -72,7 +74,7 @@ internal class DefaultIdentityRepository(
 
     init {
         scope.launch {
-            identities.own().collect { own -> refresh(own) }
+            identities.own().readAgain(READ).collect { own -> refresh(own) }
         }
         scope.launch {
             combine(mutableState, bluetooth.permission, meshOnOrOff(), unlocks) { state, permission, meshOn, unlock ->
@@ -93,16 +95,19 @@ internal class DefaultIdentityRepository(
     }
 
     /**
-     * The mesh setting, read as off once a read of it fails: an unreadable database (a sealed gate after a wipe, a
-     * file that will not open) must neither crash the app from this scope nor start the mesh the user may have turned
-     * off. The flow ends there, so the mesh stays off until the next launch reads the setting again.
+     * The mesh setting. A read the database refuses is tried again by [settings], and until one succeeds the mesh does not start: the
+     * user may have turned it off. Any other failure (the database sealed by a wipe, a mistake of ours) reads as off until the next
+     * launch: it must neither crash the app from this scope nor start the mesh.
      */
     private fun meshOnOrOff(): Flow<Boolean> = settings.meshOn.catch { emit(false) }
 
     override fun unlocked() {
         unlocks.update { it + 1 }
         scope.launch {
-            lock.withLock { if (mutableState.value == IdentityState.Locked) read(identities.own().first()) }
+            if (mutableState.value != IdentityState.Locked) return@launch
+            // Not under the lock: it can wait long for the database, and [prepare] must not wait with it.
+            val own = identities.own().readAgain(READ).first()
+            lock.withLock { if (mutableState.value == IdentityState.Locked) read(own) }
         }
     }
 
@@ -124,7 +129,7 @@ internal class DefaultIdentityRepository(
 
     override suspend fun prepare(): IdentityKeysView? = lock.withLock {
         keys?.let { return@withLock view(it) }
-        if (identities.exists()) return@withLock null
+        if (stored { identities.exists() }) return@withLock null
         val made = when (val current = vault.identity()) {
             is KeyVaultResult.Present -> current.value
             KeyVaultResult.Absent -> (vault.createIdentity() as? KeyVaultResult.Present)?.value
@@ -138,17 +143,17 @@ internal class DefaultIdentityRepository(
         val name = Nickname.normalize(nickname) ?: return false
         val seed = avatar?.let { AvatarSeed.of(it).bits }
         if (prepare() == null) return false
-        identities.create(name, seed, wall.nowEpochMs()) // the nickname flow moves the state to Ready
+        stored { identities.create(name, seed, wall.nowEpochMs()) } // the nickname flow moves the state to Ready
         return true
     }
 
     override suspend fun rename(nickname: String): Boolean {
         val name = Nickname.normalize(nickname) ?: return false
-        identities.setNickname(name)
+        stored { identities.setNickname(name) }
         return true
     }
 
-    override suspend fun setAvatar(avatar: Avatar): Boolean = identities.setAvatarSeed(AvatarSeed.of(avatar).bits)
+    override suspend fun setAvatar(avatar: Avatar): Boolean = stored { identities.setAvatarSeed(AvatarSeed.of(avatar).bits) }
 
     private fun identity(own: OwnProfile, keys: IdentityKeys) = MyIdentity(
         nickname = own.nickname,
@@ -171,6 +176,7 @@ internal class DefaultIdentityRepository(
 
     private companion object {
         const val IDENTITY_COLORS = 8
+        const val READ = "read the own profile"
         const val QR_PLACEHOLDER = "bitmessage:verify-in-a-later-version"
     }
 }

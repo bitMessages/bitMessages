@@ -2,13 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- The name under the icon and in the system's dialogs. The product (PRODUCT_NAME) keeps its own name. -->
+	<key>CFBundleDisplayName</key>
+	<string>bitMessages</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>BitMessage sends and receives messages over Bluetooth with phones nearby, without the internet.</string>
+	<string>bitMessages sends and receives messages over Bluetooth with phones nearby, without the internet.</string>
 	<!-- Localized in */InfoPlist.strings. -->
 	<key>NSMicrophoneUsageDescription</key>
-	<string>BitMessage records a voice message while you hold the mic in a chat.</string>
+	<string>bitMessages records a voice message while you hold the mic in a chat.</string>
 	<!-- Home screen quick action: opens the emergency wipe screen. The title is localized in */InfoPlist.strings. -->
 	<key>UIApplicationShortcutItems</key>
 	<array>
