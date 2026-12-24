@@ -1261,6 +1261,33 @@ class InboxTest {
         assertEquals(0, f.owed())
     }
 
+    /** A hostile peer sends its messages again in ever new batches: what waits for the disk stays one write for that peer. */
+    @Test
+    fun aFullDiskKeepsOneWritePerPeerHoweverItsAcksAreBatched() = runTest {
+        val f = received()
+        val ids = (1L..4L).map { MessageId(5, it) }
+        f.driver.fails = { "DELETE FROM pending_ack" in it }
+        var hopAcked = 0
+        for (batch in 1..15) {
+            for (id in ids.filterIndexed { i, _ -> batch shr i and 1 == 1 }) {
+                val inner = InnerPayload.encode(InnerPayload.PrivateMessage(id, senderSeq = id.toBytes().last() + 1L, sentAtMs = 1_800_000_000_000L, text = "hi"))
+                f.session.inbound.emit(InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = inner))
+            }
+            advanceTimeBy(300)
+            while (hopAcked < f.session.sentAcks.size) f.inbox.onHopAck(listOf((++hopAcked).toLong()), epoch = 1)
+            runCurrent()
+        }
+        assertTrue(f.session.sentAcks.map { it.toSet() }.toSet().size > 10, "many batches: ${f.session.sentAcks.size}")
+        advanceTimeBy(10 * 60_000) // the pause is a minute now
+        val before = f.inbox.counters.value.databaseFailures
+        advanceTimeBy(5 * 60_000)
+        assertEquals(5, f.inbox.counters.value.databaseFailures - before, "one try a minute")
+
+        f.driver.works()
+        advanceTimeBy(61_000)
+        assertEquals(0, f.owed())
+    }
+
     /** The same over a relay, where no hop ack of the peer comes: two resends (ADR-030 amendment 2, item 8), also when their rows cannot go. */
     @Test
     fun aFullDiskDoesNotStartTheResendsOverARelayAnew() = runTest {
