@@ -593,6 +593,8 @@ class Inbox(
                     inner.readUpTo?.let { read(payload.from, it) }
                 }
                 is InnerPayload.MediaPart -> storing { part(payload, inner) }
+                // This build does not announce it yet, so nobody sends one.
+                is InnerPayload.Edit -> Unit
             }
         }
     }
