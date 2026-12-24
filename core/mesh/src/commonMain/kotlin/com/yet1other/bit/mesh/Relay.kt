@@ -133,7 +133,7 @@ internal class Relay(
         /** Per link, whether the packet goes there. Decided at its first fragment for that link; false = that link gets no more of it. */
         val goes = HashMap<LinkId, Boolean>()
 
-        /** The packet ids refused to [from] while no link takes it. One of them again is a resend. */
+        /** The packet ids refused to [from] while no link takes it, at most [count]. One of them again is a resend. */
         val refused = HashSet<Long>()
 
         val left get() = maxOf(0, count - taken)
@@ -147,6 +147,9 @@ internal class Relay(
     }
 
     private data class LargeKey(val sender: PeerId, val fragmentId: Long, val count: Int)
+
+    /** For tests: the most refused ids kept for one large packet. */
+    internal val refusedKept: Int get() = large.values.maxOfOrNull { it.refused.size } ?: 0
 
     /** Oldest first, for [LARGE_KEPT_MS] after the last fragment, at most [MAX_LARGE_PER_NEIGHBOR] of each neighbor. */
     private val large = LinkedHashMap<LargeKey, Large>()
@@ -217,7 +220,8 @@ internal class Relay(
             if (same.size >= MAX_LARGE_PER_NEIGHBOR) large.remove(same.first().key)
             Large(fragment.count, rounds = 1 + limits.resends)
         }
-        if (known.refused.isNotEmpty() && (known.from != forward.from || packet.packetId.value in known.refused)) {
+        // More ids than the packet has fragments are no single run of it: anew too, and the ids do not pile up.
+        if (known.refused.isNotEmpty() && (known.from != forward.from || packet.packetId.value in known.refused || known.refused.size >= known.count)) {
             known.refused.clear()
             known.goes.clear()
         }

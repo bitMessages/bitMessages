@@ -1,5 +1,6 @@
 package com.yet1other.bit.mesh
 
+import com.yet1other.bit.mesh.wire.FragmentPayload
 import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.mesh.wire.PacketCodec
 import com.yet1other.bit.mesh.wire.PacketId
@@ -13,6 +14,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** What a relay remembers about strangers is bounded and goes away (review 3.2, finding 6). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -82,5 +84,45 @@ class RelayBoundsTest {
         advanceTimeBy(60_000)
         relay.onLinks(links.links.value.values)
         assertEquals(1 to 1, relay.sizes.let { it.first to it.second })
+    }
+
+    private fun Relay.part(from: LinkId, id: Long, whole: Long, index: Int, count: Int = 9) {
+        val payload = FragmentPayload(whole, index, count, PacketType.NoiseTransport, ByteArray(50)).encode()
+        val packet = MeshPacket(PacketType.Fragment, 7, 0, false, false, 0, PacketId(id), PeerId(10), bob, payload, null)
+        onPacket(packet, PacketCodec.encode(packet), from)
+    }
+
+    @Test
+    fun refusedIdsOfOneLargePacketAreBoundedAndAResendIsStillDecidedAnew() = runTest {
+        val relay = relay(RelayLimits(partsQueue = 20))
+        val link = links.ready(1, PeerId(10))
+        fun note(whole: Long) = (0 until 9).forEach { relay.part(link, whole * 100 + it, whole, it) }
+        fun TestScope.manyIds(whole: Long, count: Int) = repeat(1_000) {
+            advanceTimeBy(200)
+            relay.part(link, 10_000 * whole + it, whole, it % count, count)
+            assertTrue(relay.refusedKept <= count, "${relay.refusedKept} after $it")
+        }
+        links.stuck = setOf(toBob)
+        note(1)
+        note(2)
+        manyIds(whole = 77, count = 70)
+        note(3)
+        assertEquals(18, counters.relayedPackets, "no room for the third")
+        links.write()
+        note(3)
+        assertEquals(27, counters.relayedPackets, "the resend is decided anew")
+
+        // Someone sends ever new ids under the very fragment id of a refused packet: it is whole one resend later.
+        advanceTimeBy(60_000)
+        links.stuck = setOf(toBob)
+        note(4)
+        note(5)
+        note(6)
+        assertEquals(45, counters.relayedPackets)
+        manyIds(whole = 6, count = 9)
+        links.write()
+        note(6)
+        note(6)
+        assertEquals(54, counters.relayedPackets)
     }
 }
