@@ -17,8 +17,11 @@ import com.yet1other.bit.domain.peer.Peer
 import kotlin.time.Instant
 import com.yet1other.bit.transport.PeerId as TransportPeerId
 
-/** The rows as lines of a chat. A quote finds its message among these rows; else it says that the message is not here. */
-internal fun List<LiveEntries>.toChatEntries(): List<ChatEntry> {
+/**
+ * The rows as lines of a chat. A quote finds its message among these rows; else it says that the message is not here. A row in
+ * [out] goes out now or went out, whatever its status says yet.
+ */
+internal fun List<LiveEntries>.toChatEntries(out: Set<MessageKey> = emptySet()): List<ChatEntry> {
     // Few people write many lines.
     val authors = HashMap<Triple<String, String?, Long?>, Peer>()
     fun authorOf(row: LiveEntries): Peer? = row.sender?.let { sender ->
@@ -40,7 +43,7 @@ internal fun List<LiveEntries>.toChatEntries(): List<ChatEntry> {
                     QuotedMessage(MessageKey(id), quoted?.body, quoted?.let { it.sender == null }, author = quoted?.let(::authorOf))
                 },
                 author = authorOf(row),
-                notSent = row.status == LiveStatus.NOT_SENT,
+                notSent = row.status == LiveStatus.NOT_SENT && key !in out,
             )
             LiveKind.SYSTEM -> when (row.body) {
                 LiveKind.JOINED -> authorOf(row)?.let { ChatNote.Joined(key, at, it) }

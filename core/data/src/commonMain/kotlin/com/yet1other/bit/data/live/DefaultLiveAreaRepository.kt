@@ -2,12 +2,14 @@ package com.yet1other.bit.data.live
 
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.hexToBytes
+import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.peer.PeerRetention
 import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.data.text.DisplayText
 import com.yet1other.bit.domain.identity.Nickname
+import com.yet1other.bit.database.failure.UntilStored
 import com.yet1other.bit.database.failure.databaseCall
 import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.live.LiveKind
@@ -34,10 +36,12 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -89,6 +93,18 @@ internal class DefaultLiveAreaRepository(
     /** One [sendAgain] at a time. */
     private val again = Mutex()
 
+    /**
+     * Your texts of this run that go out now or went out: they never show as not sent, also while [marks] waits. Kept to the end
+     * of the process, a few bytes for each text you typed: the list may still show rows from before the mark was stored.
+     */
+    private val out = MutableStateFlow(emptySet<MessageKey>())
+
+    /**
+     * Others have the text, so a refused write of that is no failure of the send. A process that ends first leaves it not sent
+     * here; Send again then takes the same id, and those who have it drop the copy.
+     */
+    private val marks = UntilStored<MessageKey, NewLiveEntry>(scope, "mark a Live message as sent") { _, sent -> live.markSent(sent) }
+
     override fun start() {
         if (!started.compareAndSet(expect = false, update = true)) return
         // Undispatched: the collector is subscribed to the source's events before start() returns.
@@ -117,11 +133,11 @@ internal class DefaultLiveAreaRepository(
      * "1 day" is exact here. While collected, the list is emitted again when its oldest row reaches the limit.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun lines(): Flow<List<ChatEntry>> = live.entries().transformLatest { rows ->
+    override fun lines(): Flow<List<ChatEntry>> = combine(live.entries(), out, ::Pair).transformLatest { (rows, out) ->
         while (true) {
             val cut = wall.nowEpochMs() - LiveRetention.KEEP_MS
             val kept = rows.filter { it.sort_key >= cut }
-            emit(kept.toChatEntries())
+            emit(kept.toChatEntries(out))
             val oldest = kept.minOfOrNull { it.sort_key } ?: break
             delay(oldest - cut + 1)
         }
@@ -135,21 +151,32 @@ internal class DefaultLiveAreaRepository(
         val id = random.next(MESSAGE_ID_SIZE)
         val reply = replyTo?.let { idOf(it.value) }?.takeIf { live.details(it) != null }
         val now = wall.nowEpochMs()
-        // Not cancelled between the two (the screen may close): what was broadcast is always in the history.
+        val key = MessageKey(id.toHex())
+        // Stored first (ADR-009): what others may have is in the history. Not cancelled in between, the screen may close.
         return withContext(NonCancellable) {
-            val sent = broadcast(LiveOutgoing(id, body, reply))
-            live.insert(own(id, body, reply, now, sent), seenAtMs = now)
-            if (sent) SendResult.Committed else SendResult.OutOfArea
+            var sent = false
+            out.update { it + key } // before the row, so that it never flashes as not sent
+            try {
+                live.insert(own(id, body, reply, now, sent = false), seenAtMs = now)
+                sent = broadcast(LiveOutgoing(id, body, reply))
+            } finally {
+                if (!sent) out.update { it - key }
+            }
+            if (!sent) return@withContext SendResult.OutOfArea
+            marks.put(key, own(id, body, reply, now, sent = true))
+            SendResult.Committed
         }
     }
 
-    /** Under [again] from the check to the write: a second tap finds the message sent. */
+    /** Under [again] from the check to the write: a second tap finds the message sent, also one whose mark still waits. */
     override suspend fun sendAgain(key: MessageKey): SendResult = again.withLock {
         val id = idOf(key.value) ?: return SendResult.NotAllowed
+        if (key in out.value) return SendResult.NotAllowed
         val row = live.notSent(id) ?: return SendResult.NotAllowed
         withContext(NonCancellable) {
             if (!broadcast(LiveOutgoing(id, row.body, row.reply_to))) return@withContext SendResult.OutOfArea
-            live.markSent(own(id, row.body, row.reply_to, wall.nowEpochMs(), sent = true))
+            out.update { it + key }
+            marks.put(key, own(id, row.body, row.reply_to, wall.nowEpochMs(), sent = true))
             SendResult.Committed
         }
     }

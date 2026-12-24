@@ -72,6 +72,9 @@ Older notes on schemas 6 to 8 are in `app.md`.
   A flow for screens ends in `.shown("...")`, which reads again after a refusal and never throws one. A repository function reads such a flow with `now()`,
   not `first()`: `first()` would wait for the database. `NotStoredTest` lists every function and flow; add a new one there.
 - 2026-12-24: Collecting a flow for screens writes nothing. The one exception: `SavedMessagesRepository.summary` makes the Saved chat when there is none yet.
+- 2026-12-24: A Live text is stored as NOT_SENT, then broadcast, then marked sent (`marks`, an `UntilStored`). The list hides NOT_SENT of texts in `out`. A
+  process that ends before the mark leaves the text not sent; Send again takes the same id. Others drop the copy by `live_seen` (30 min), then by the row
+  itself; only who has cleared the history since shows it once more.
 - 2026-12-24: `SavedMessagesRepository.eraseOnWipe` emits true when its read is refused, then reads again (ADR-052, rule 1: a choice that cannot be read is erase).
 - 2026-12-23: `AndroidDatabaseDriverFactory` wraps SQLDelight's driver in `AndroidTransactions`: 2.4.1 keeps a dead transaction on its thread when COMMIT, ROLLBACK
   or BEGIN throws, and every later one on that thread is then no transaction. The JDBC driver of the host tests has the same fault, the native one has not.
