@@ -12,6 +12,7 @@ import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.identity.IdentityState
+import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
@@ -39,6 +40,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
@@ -118,6 +121,7 @@ class ChatOutOfSightTest {
         onMain { lifecycle.resume() }
         tabs = await("the tabs") { onMain { (root.stack.value.active.instance as? RootComponent.Child.Tab)?.component } }
         onMain { tabs.openChat(chat) }
+        onMain { showEveryLine() }
 
         send("one")
         await("the first receipt") { statusAtThePeer("one").takeIf { it == DeliveryStatus.Read } }
@@ -125,6 +129,21 @@ class ChatOutOfSightTest {
         assertEquals(0, me.awaitRow { true }.unread)
         assertEquals(1, receiptsSent())
         test()
+    }
+
+    /** What the chat's list does on a screen that holds all of it. It goes on while the chat is out of sight: only the component knows that. */
+    private fun showEveryLine() {
+        val chats = assertIs<TabComponent.MainChild.ChatsChild>(tabs.childStack.value.active.instance).component
+        val screen = assertNotNull(chats.panels.value.details).instance.component
+        val scope = CoroutineScope(Dispatchers.Main)
+        screen.model.subscribe {
+            scope.launch {
+                val model = screen.model.value
+                val lines = model.items.filterIsInstance<ChatComponent.Item.Message>()
+                val place = model.place
+                if (place != null) screen.onListPlaced(place.move) else if (lines.isNotEmpty()) screen.onRowsShown(lines.first().id, lines.last().id)
+            }
+        }
     }
 
     /** The peer writes [text]: it arrives here, and nobody has seen it. */

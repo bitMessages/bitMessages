@@ -201,7 +201,8 @@
     <string name="chat_blocked_title">Вы заблокировали %1$s</string>
     <string name="chat_blocked_body">%1$s не может писать вам и не видит ваше фото.</string>
     <string name="chat_unblock">Разблокировать</string>
-    <string name="chat_scroll_latest">К последнему сообщению</string>
+    <string name="chat_scroll_latest">Вниз</string>
+    <string name="chat_message_gone">Этого сообщения больше нет</string>
 
     <!-- Меню сообщения -->
     <string name="chat_menu_close">Закрыть действия с сообщением</string>
@@ -235,10 +236,10 @@
     <string name="chat_search_position">%1$d из %2$d</string>
     <string name="chat_search_none">Ничего не найдено</string>
     <plurals name="chat_scroll_latest_new">
-        <item quantity="one">К последнему сообщению, %1$d новое</item>
-        <item quantity="few">К последнему сообщению, %1$d новых</item>
-        <item quantity="many">К последнему сообщению, %1$d новых</item>
-        <item quantity="other">К последнему сообщению, %1$d нового</item>
+        <item quantity="one">Вниз, %1$d новое</item>
+        <item quantity="few">Вниз, %1$d новых</item>
+        <item quantity="many">Вниз, %1$d новых</item>
+        <item quantity="other">Вниз, %1$d нового</item>
     </plurals>
     <string name="chat_action_open_link">Открыть %1$s</string>
     <!-- A long press on a link in a message, and the same for a screen reader; the argument is the link. -->
