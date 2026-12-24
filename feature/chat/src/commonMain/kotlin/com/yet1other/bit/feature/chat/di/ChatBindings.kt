@@ -10,6 +10,8 @@ import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.author.DefaultAuthorMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.DefaultChatMenuComponentFactory
+import com.yet1other.bit.feature.chat.menu.link.DefaultLinkMenuComponentFactory
+import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.DefaultMessageMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.panel.emoji.DefaultEmojiPanelComponentFactory
@@ -22,6 +24,8 @@ import com.yet1other.bit.feature.chat.sheet.info.DefaultMessageInfoComponentFact
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.DefaultReactionsComponentFactory
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
+import com.yet1other.bit.feature.chat.sheet.text.DefaultSelectTextComponentFactory
+import com.yet1other.bit.feature.chat.sheet.text.SelectTextComponent
 import com.yet1other.bit.feature.chat.voice.DefaultVoiceRecorderComponentFactory
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import dev.zacsweers.metro.AppScope
@@ -47,6 +51,12 @@ abstract class ChatBindings {
 
     @Binds
     internal abstract val DefaultAuthorMenuComponentFactory.bindAuthorMenuComponentFactory: AuthorMenuComponent.Factory
+
+    @Binds
+    internal abstract val DefaultSelectTextComponentFactory.bindSelectTextComponentFactory: SelectTextComponent.Factory
+
+    @Binds
+    internal abstract val DefaultLinkMenuComponentFactory.bindLinkMenuComponentFactory: LinkMenuComponent.Factory
 
     @Binds
     internal abstract val DefaultMessageInfoComponentFactory.bindMessageInfoComponentFactory: MessageInfoComponent.Factory

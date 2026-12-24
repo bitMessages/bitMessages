@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -87,7 +88,7 @@ internal object BubbleDefaults {
  * [status] icon. Draws only; the caller adds clicks, the screen reader label and the selection. Albums fill
  * the bubble shape edge to edge with the time on a pill. Hidden from screen readers: the caller labels it.
  * [searchQuery]: while searching the chat, its occurrences in a text are marked. Web addresses in a text open on
- * tap (their tap wins over the caller's bubble tap) unless [linksEnabled] is false, as while selecting.
+ * tap (their tap wins over the caller's bubble tap) where the caller passes [links].
  */
 @Composable
 internal fun MessageBubble(
@@ -98,7 +99,7 @@ internal fun MessageBubble(
     modifier: Modifier = Modifier,
     joined: Boolean = false,
     searchQuery: String? = null,
-    linksEnabled: Boolean = true,
+    links: MessageLinks? = null,
     /** "Forwarded from Sam" in Saved messages, above the text. */
     header: String? = null,
     /** Plays the emoji of a big-emoji message; without it they stay still. */
@@ -133,11 +134,16 @@ internal fun MessageBubble(
                             background = MaterialTheme.colorScheme.tertiaryContainer,
                             color = MaterialTheme.colorScheme.onTertiaryContainer,
                         )
-                        val links = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
-                        val text = remember(body.text, searchQuery, match, linksEnabled) {
-                            searchHighlighted(body.text, searchQuery, match).let { if (linksEnabled) it.withLinks(links) else it }
+                        val linkStyles = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
+                        val text = remember(body.text, searchQuery, match, links) {
+                            searchHighlighted(body.text, searchQuery, match).withLinks(links?.found.orEmpty(), linkStyles)
                         }
-                        Text(text, style = messageTextStyle(), modifier = Modifier.clearAndSetSemantics { })
+                        Text(
+                            text,
+                            style = messageTextStyle(),
+                            onTextLayout = { links?.layout = it },
+                            modifier = Modifier.onPlaced { links?.place = it }.clearAndSetSemantics { },
+                        )
                         BubbleTimeRow(time, status, Modifier.align(Alignment.End))
                     }
                     is Body.File -> {

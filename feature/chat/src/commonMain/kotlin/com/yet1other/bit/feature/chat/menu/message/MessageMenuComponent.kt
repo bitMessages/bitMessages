@@ -10,7 +10,7 @@ import com.yet1other.bit.feature.chat.QuickReaction
  * The message menu (MsgMenu.dc.html, Msgact and Reactions boards): the pressed bubble lifted over a scrim, the
  * quick reaction row with "+" above it (private chats only) and the action list under it.
  *
- * In the code (M2): [MessageAction.Copy] (text), [MessageAction.Info] and [MessageAction.Select].
+ * In the code (M2): [MessageAction.Copy] and [MessageAction.SelectText] (text), [MessageAction.Info] and [MessageAction.Select].
  * Beyond the code, filled only by [PreviewMessageMenuComponent]: "+" for any emoji (the picker has no Default yet),
  * Forward and Delete on this phone (M4).
  */
@@ -35,7 +35,7 @@ interface MessageMenuComponent {
         val reactions: List<QuickChoice>,
         /** The "+" at the end of the row. Only with a row. */
         val moreReactions: Boolean,
-        /** In design order: Send again, Reply, Copy, Forward, Info, Delete on this phone (error colour), Select. */
+        /** In design order: Send again, Reply, Copy, Select text, Forward, Info, Delete on this phone (error colour), Select. */
         val actions: List<MessageAction>,
     )
 
@@ -54,6 +54,9 @@ interface MessageMenuComponent {
 
         /** content_copy: text messages only. */
         Copy,
+
+        /** The text on a sheet, to copy a part of it. */
+        SelectText,
 
         /** forward (M4). */
         Forward,

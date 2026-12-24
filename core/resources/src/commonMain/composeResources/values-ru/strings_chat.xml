@@ -211,6 +211,8 @@
     <string name="chat_action_reply">Ответить</string>
     <string name="chat_action_info">Сведения</string>
     <string name="chat_action_select">Выбрать</string>
+    <!-- A message's text on a sheet, to copy a part of it: the menu item and the sheet's title. -->
+    <string name="chat_action_select_text">Выделить текст</string>
 
     <!-- Запись голоса -->
     <string name="chat_rec_hold">Удерживайте для записи…</string>
@@ -239,4 +241,7 @@
         <item quantity="other">К последнему сообщению, %1$d нового</item>
     </plurals>
     <string name="chat_action_open_link">Открыть %1$s</string>
+    <!-- A long press on a link in a message, and the same for a screen reader; the argument is the link. -->
+    <string name="chat_link_open">Открыть</string>
+    <string name="chat_action_link_menu">Действия: %1$s</string>
 </resources>

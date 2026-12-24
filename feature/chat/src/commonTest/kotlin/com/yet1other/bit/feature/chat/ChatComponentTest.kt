@@ -48,6 +48,8 @@ import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.menu.author.DefaultAuthorMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.DefaultChatMenuComponentFactory
+import com.yet1other.bit.feature.chat.menu.link.DefaultLinkMenuComponentFactory
+import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.DefaultMessageMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.panel.emoji.DefaultEmojiPanelComponentFactory
@@ -60,6 +62,8 @@ import com.yet1other.bit.feature.chat.sheet.info.store.MessageInfoStoreFactory
 import com.yet1other.bit.feature.chat.sheet.reactions.DefaultReactionsComponentFactory
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.store.ReactionsStoreFactory
+import com.yet1other.bit.feature.chat.sheet.text.DefaultSelectTextComponentFactory
+import com.yet1other.bit.feature.chat.sheet.text.SelectTextComponent
 import com.yet1other.bit.feature.chat.store.ChatDrafts
 import com.yet1other.bit.feature.chat.store.ChatClearer
 import com.yet1other.bit.feature.chat.store.ChatOpener
@@ -303,6 +307,8 @@ class ChatComponentTest {
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),
             authorMenu = DefaultAuthorMenuComponentFactory(),
+            linkMenu = DefaultLinkMenuComponentFactory(),
+            selectText = DefaultSelectTextComponentFactory(),
             messageInfo = DefaultMessageInfoComponentFactory(MessageInfoStoreFactory(storeFactory, repository), wallClock),
             emojiPicker = DefaultEmojiPickerComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             emojiPanel = DefaultEmojiPanelComponentFactory(EmojiPickerStoreFactory(storeFactory)),
@@ -454,6 +460,7 @@ class ChatComponentTest {
             listOf(
                 MessageMenuComponent.MessageAction.Reply,
                 MessageMenuComponent.MessageAction.Copy,
+                MessageMenuComponent.MessageAction.SelectText,
                 MessageMenuComponent.MessageAction.Forward,
                 MessageMenuComponent.MessageAction.Info,
                 MessageMenuComponent.MessageAction.Select,
@@ -566,6 +573,69 @@ class ChatComponentTest {
 
         sheet.onAddClicked()
         assertIs<ChatComponent.Sheet.EmojiPicker>(chat.sheetSlot.value.child?.instance)
+    }
+
+    @Test
+    fun selectTextPutsTheTextOnASheetThatClosesWithItsMessage() {
+        liveChat = true
+        val lines = MutableStateFlow<List<ChatEntry>>(listOf(ChatMessage(MessageKey("a"), "Gate 4, code 77", mine = false, status = null, at = at, author = alex)))
+        liveLines = lines
+        val chat = chat()
+        fun open(): SelectTextComponent {
+            chat.onMessageClicked(MessageKey("a"))
+            chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.SelectText)
+            assertNull(chat.menuSlot.value.child)
+            return assertIs<ChatComponent.Sheet.SelectText>(chat.sheetSlot.value.child?.instance).component
+        }
+
+        assertEquals("Gate 4, code 77", open().model.value.text)
+        assertNull(chat.model.value.selection)
+        open().onDismissed()
+        assertNull(chat.sheetSlot.value.child)
+
+        open()
+        lines.value = emptyList()
+        assertNull(chat.sheetSlot.value.child)
+    }
+
+    private fun ChatComponent.linkMenu() = assertIs<ChatComponent.Menu.Link>(menuSlot.value.child?.instance)
+
+    @Test
+    fun aLongPressOnALinkOffersOpenAndCopy() {
+        val chat = chat()
+        val notices = noticesOf(chat)
+        val link = LinkMenuComponent.Model("example.com", "https://example.com")
+
+        chat.onLinkLongPressed(MessageKey("b"), link.text, link.url)
+        assertEquals(MessageKey("b") to link, chat.linkMenu().message to chat.linkMenu().component.model.value)
+        assertNull(chat.model.value.selection, "the message is not selected")
+        chat.linkMenu().component.onOpenClicked()
+        assertNull(chat.menuSlot.value.child)
+        assertEquals(emptyList(), notices)
+
+        chat.onLinkLongPressed(MessageKey("b"), link.text, link.url)
+        chat.linkMenu().component.onCopyClicked()
+        assertNull(chat.menuSlot.value.child)
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.Copied), notices)
+
+        chat.onMessageLongPressed(MessageKey("b"))
+        chat.onLinkLongPressed(MessageKey("b"), link.text, link.url)
+        assertNull(chat.menuSlot.value.child, "not while selecting")
+    }
+
+    @Test
+    fun theLinkMenuIsRestoredAndClosesWithItsMessage() {
+        liveChat = true
+        val lines = MutableStateFlow<List<ChatEntry>>(listOf(ChatMessage(MessageKey("a"), "example.com", mine = false, status = null, at = at, author = alex)))
+        liveLines = lines
+        val state = StateKeeperDispatcher()
+        chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher()))
+            .onLinkLongPressed(MessageKey("a"), "example.com", "https://example.com")
+
+        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), BackDispatcher()))
+        assertEquals("https://example.com", again.linkMenu().component.model.value.url)
+        lines.value = emptyList()
+        assertNull(again.menuSlot.value.child)
     }
 
     @Test
@@ -1181,6 +1251,7 @@ class ChatComponentTest {
             listOf(
                 MessageMenuComponent.MessageAction.Reply,
                 MessageMenuComponent.MessageAction.Copy,
+                MessageMenuComponent.MessageAction.SelectText,
                 MessageMenuComponent.MessageAction.Forward,
                 MessageMenuComponent.MessageAction.Select,
                 MessageMenuComponent.MessageAction.Delete,
@@ -1287,7 +1358,7 @@ class ChatComponentTest {
         assertNull(chat.menuSlot.value.child)
         assertNull(chat.model.value.selection)
 
-        for (action in MessageMenuComponent.MessageAction.entries - MessageMenuComponent.MessageAction.Copy - MessageMenuComponent.MessageAction.Reply) {
+        for (action in MessageMenuComponent.MessageAction.entries - MessageMenuComponent.MessageAction.Copy - MessageMenuComponent.MessageAction.SelectText - MessageMenuComponent.MessageAction.Reply) {
             chat.onMessageClicked(key)
             chat.messageMenu().onActionClicked(action)
         }
@@ -1362,7 +1433,7 @@ class ChatComponentTest {
 
         chat.onMessageClicked(MessageKey("a"))
         val menu = chat.messageMenu()
-        assertEquals(listOf(MessageMenuComponent.MessageAction.Reply, MessageMenuComponent.MessageAction.Copy), menu.model.value.actions)
+        assertEquals(listOf(MessageMenuComponent.MessageAction.Reply, MessageMenuComponent.MessageAction.Copy, MessageMenuComponent.MessageAction.SelectText), menu.model.value.actions)
         assertTrue(menu.model.value.reactions.isEmpty())
         menu.onActionClicked(MessageMenuComponent.MessageAction.Reply)
         assertEquals(PeerName("Alex", "371C"), chat.model.value.composer.reply?.author)
@@ -1459,7 +1530,7 @@ class ChatComponentTest {
 
         assertEquals(PeerName("Alex", "371C"), reopened { it.onAuthorClicked(MessageKey("a")) }.authorMenu().component.model.value.name)
         assertEquals(
-            listOf(MessageMenuComponent.MessageAction.Reply, MessageMenuComponent.MessageAction.Copy),
+            listOf(MessageMenuComponent.MessageAction.Reply, MessageMenuComponent.MessageAction.Copy, MessageMenuComponent.MessageAction.SelectText),
             reopened { it.onMessageClicked(MessageKey("a")) }.messageMenu().model.value.actions,
         )
     }
@@ -1514,7 +1585,7 @@ class ChatComponentTest {
         chat.onSendAgainClicked(MessageKey("n"))
         chat.onMessageClicked(MessageKey("n"))
         val menu = chat.messageMenu()
-        assertEquals(listOf(MessageMenuComponent.MessageAction.SendAgain, MessageMenuComponent.MessageAction.Copy), menu.model.value.actions)
+        assertEquals(listOf(MessageMenuComponent.MessageAction.SendAgain, MessageMenuComponent.MessageAction.Copy, MessageMenuComponent.MessageAction.SelectText), menu.model.value.actions)
         menu.onActionClicked(MessageMenuComponent.MessageAction.SendAgain)
 
         assertNull(chat.menuSlot.value.child)

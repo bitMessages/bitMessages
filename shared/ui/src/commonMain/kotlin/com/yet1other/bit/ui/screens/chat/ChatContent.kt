@@ -132,12 +132,14 @@ import com.yet1other.bit.ui.screens.chat.menu.author.AuthorMenu
 import com.yet1other.bit.ui.screens.chat.dialog.clear.ClearHistoryDialog
 import com.yet1other.bit.ui.screens.chat.dialog.delete.DeleteMessagesDialog
 import com.yet1other.bit.ui.screens.chat.menu.chat.ChatMenu
+import com.yet1other.bit.ui.screens.chat.menu.link.LinkMenu
 import com.yet1other.bit.ui.screens.chat.menu.message.MessageMenu
 import com.yet1other.bit.ui.screens.chat.sheet.attach.AttachSheet
 import com.yet1other.bit.ui.screens.chat.sheet.emoji.EmojiPickerSheet
 import com.yet1other.bit.ui.screens.chat.sheet.forward.ForwardSheet
 import com.yet1other.bit.ui.screens.chat.sheet.info.MessageInfoSheet
 import com.yet1other.bit.ui.screens.chat.sheet.reactions.ReactionsSheet
+import com.yet1other.bit.ui.screens.chat.sheet.text.SelectTextSheet
 import com.yet1other.bit.ui.screens.chat.voice.VoiceRecorder
 import com.yet1other.bit.ui.screens.chat.voice.message
 import com.yet1other.bit.ui.screens.chat.voice.rememberVoiceHoldState
@@ -184,6 +186,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val clipboard = LocalClipboardManager.current
     val peerName = peerNameText(model.peer.name)
     val authorMenu = menuSlot.child?.instance as? Menu.Author
+    val linkMenu = menuSlot.child?.instance as? Menu.Link
 
     // The message menu sits next to the tapped bubble: its bounds in this screen's coordinates.
     val root = remember { CoordinatesHolder() }
@@ -340,6 +343,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                             motion = motion,
                             component = component,
                             authorMenu = authorMenu,
+                            linkMenu = linkMenu,
                             onMessageTap = { key, coordinates, tap ->
                                 val screen = root.coordinates
                                 if (coordinates != null && coordinates.isAttached && screen != null && screen.isAttached) {
@@ -387,6 +391,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     // Sheets and the dialog open their own windows; a new child gets a fresh sheet state.
     when (val sheet = sheetSlot.child?.instance) {
         is Sheet.Info -> key(sheet) { MessageInfoSheet(sheet.component) }
+        is Sheet.SelectText -> key(sheet) { SelectTextSheet(sheet.component) }
         is Sheet.EmojiPicker -> key(sheet) { EmojiPickerSheet(sheet.component) }
         is Sheet.Reactions -> key(sheet) { ReactionsSheet(sheet.component) }
         is Sheet.Attach -> key(sheet) { AttachSheet(sheet.component) }
@@ -481,6 +486,7 @@ private fun MessageList(
     motion: AppMotion,
     component: ChatComponent,
     authorMenu: Menu.Author?,
+    linkMenu: Menu.Link?,
     onMessageTap: (MessageKey, LayoutCoordinates?, Offset?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -611,6 +617,10 @@ private fun MessageList(
                         onAuthorClick = { component.onAuthorClicked(item.key) },
                         authorMenu = authorMenu?.takeIf { it.message == item.key }?.let { menu ->
                             { key(menu) { AuthorMenu(menu.component) } }
+                        },
+                        onLinkLongPress = { component.onLinkLongPressed(item.key, it.text, it.url) },
+                        linkMenu = linkMenu?.takeIf { it.message == item.key }?.let { menu ->
+                            { key(menu) { LinkMenu(menu.component) } }
                         },
                     )
                 }
