@@ -516,6 +516,7 @@ class Inbox(
             else it.copy(duplicateMessagesReceived = it.duplicateMessagesReceived + 1)
         }
         owed.send(payload.from to message.messageId)
+        if (inserted) applyEarly(message.messageId, payload.from)
     }
 
     /**
