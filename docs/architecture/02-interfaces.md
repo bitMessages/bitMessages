@@ -272,7 +272,7 @@ interface ChatRepository {
     suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails?
     suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey? = null): SendResult
     suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult  // Live: a message nobody took (ADR-046 §7)
-    suspend fun editText(chat: ChatId, key: MessageKey, text: String): EditResult  // ADR-048, not implemented
+    suspend fun editText(chat: ChatId, key: MessageKey, text: String): EditResult  // ADR-048
     suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult
     suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult
     suspend fun setTyping(chat: ChatId, typing: Boolean)
