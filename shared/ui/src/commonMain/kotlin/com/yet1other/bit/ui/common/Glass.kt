@@ -114,7 +114,7 @@ private fun ownGlassStyle(colors: ColorScheme): HazeBlurStyle = HazeBlurStyle {
 private const val OwnGlassAlpha = 0.84f
 
 /** A letter of a name is about 12 dp: with less its shape stays. */
-private val OwnGlassBlur = 24.dp
+internal val OwnGlassBlur = 24.dp
 
 /**
  * A drop shadow that leaves the inside of [shape] empty, as a CSS box-shadow does. `Modifier.dropShadow` paints under the
