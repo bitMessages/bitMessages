@@ -203,6 +203,67 @@ class ChatPlaceTest {
         assertNull(store.state.place, "nor does one that comes later")
     }
 
+    private fun delete(vararg numbers: Int) {
+        val keys = numbers.map(::key).toSet()
+        messages.value = messages.value.filter { it.key !in keys }
+        history.unread.value -= keys
+    }
+
+    @Test
+    fun theFirstUnreadDeletedBeforeTheListIsThereTakesThePlaceAlong() {
+        val store = open(count = 100, unread = 40)
+
+        delete(60, 61)
+
+        assertEquals(ChatComponent.ListPlace(0, "new"), store.model().place)
+        val items = store.model().items
+        assertEquals("m62", items[items.indexOfFirst { it is Item.NewMessages } + 1].id)
+        assertEquals(emptyList(), history.marks)
+        store.show(59, 68)
+        assertEquals(listOf(key(68)), history.marks)
+    }
+
+    @Test
+    fun anOriginalDeletedOnTheWayToItLeadsToTheMessageAfterIt() {
+        val store = open(count = 100)
+        store.show(90, 99)
+        store.quote(reply = 95, original = 10)
+
+        delete(10)
+
+        assertEquals("m11", store.model().place?.item)
+    }
+
+    @Test
+    fun withNothingLeftAfterThePlaceTheChatOpensAtTheEnd() {
+        val store = open(count = 20, unread = 1)
+
+        delete(19)
+
+        assertNull(store.model().place!!.item)
+        store.show(10, 18)
+        assertNull(store.state.place)
+    }
+
+    /** The window never had it, so nothing says what came after it: the chat looks for the first unread message again. */
+    @Test
+    fun aPlaceThatNoWindowEverHadIsLookedForAgainAndNothingIsReadMeanwhile() {
+        val answer = CompletableDeferred<Unit>()
+        history.goneInRead = key(60)
+        history.onMove = { answer.await() }
+        val store = open(count = 100, unread = 40)
+
+        store.show(90, 99)
+        assertEquals(emptyList(), history.marks, "the list has nowhere to go yet, so it stands at the end")
+
+        delete(60)
+        answer.complete(Unit)
+        assertEquals(HistoryPlace.FirstUnread, history.moves.last())
+        assertEquals("m61", store.model().place?.item)
+        store.show(60, 69)
+        assertEquals(listOf(key(69)), history.marks)
+    }
+
     @Test
     fun rowsShownBeforeTheListIsInItsPlaceAreNotRead() {
         val store = open(count = 100, unread = 40)

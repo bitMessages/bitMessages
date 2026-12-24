@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.ListPlace
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.isActive
 import kotlin.math.abs
 
 /**
@@ -57,7 +58,8 @@ internal fun ListPlaceEffect(
         try {
             if (way != null) listState.go(way, with(density) { PlaceGap.roundToPx() }, toTop = place.item != null)
         } finally {
-            placed(place.move)
+            // Not when another place came or the chat left the screen: the list is not there yet.
+            if (isActive) placed(place.move)
         }
     }
 }

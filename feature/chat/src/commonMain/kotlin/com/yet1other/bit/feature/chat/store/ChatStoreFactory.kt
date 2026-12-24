@@ -118,6 +118,7 @@ internal class ChatStoreFactory(
                         history.window.collect {
                             dispatch(ChatStore.Msg.WindowLoaded(it))
                             if (it.entries.isNotEmpty()) greeted = false
+                            if (state().lost) scope.launch { goTo(HistoryPlace.FirstUnread) }
                             findKept()
                             followVoices()
                             followShown()
@@ -515,7 +516,7 @@ internal class ChatStoreFactory(
                 is ChatStore.Msg.WindowLoaded -> with(msg.window)
                 is ChatStore.Msg.KeptLoaded -> withKept(msg.asked, msg.found)
                 is ChatStore.Msg.UnreadChanged -> copy(unread = msg.count)
-                is ChatStore.Msg.Placed -> if (place?.move == msg.move) copy(place = null) else this
+                is ChatStore.Msg.Placed -> if (place?.move == msg.move && !lost) copy(place = null) else this
                 is ChatStore.Msg.ReturnsChanged -> copy(returns = msg.keys)
                 is ChatStore.Msg.TextChanged -> copy(text = msg.text)
                 is ChatStore.Msg.Committing -> copy(committing = msg.on)

@@ -39,6 +39,9 @@ internal class TestHistory(
     val queries = mutableListOf<String>()
     val cleared = mutableListOf<ChatId>()
 
+    /** Deleted between the look for its place and the read of the window: in no window, and [entries] have it still. */
+    var goneInRead: MessageKey? = null
+
     /** Run before the call does something: to hold it or to fail it. */
     var onMark: suspend () -> Unit = {}
     var onClear: suspend () -> Unit = {}
@@ -61,7 +64,7 @@ internal class TestHistory(
             val from = now.first?.let { indexOf(it) }?.coerceAtLeast(0) ?: 0
             val to = now.last?.let { indexOf(it) }?.takeIf { it >= 0 } ?: list.lastIndex
             return HistoryWindow(
-                entries = list.subList(from, to + 1),
+                entries = list.subList(from, to + 1).filter { it.key != goneInRead },
                 at = now.at,
                 move = now.move,
                 hasOlder = from > 0,
