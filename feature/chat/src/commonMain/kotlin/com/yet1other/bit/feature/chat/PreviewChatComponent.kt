@@ -103,6 +103,9 @@ class PreviewChatComponent(
         /** The Live area (C5): two people called Alex, a peer without a nickname, a reply, "joined the area". */
         Live, LiveEmpty,
 
+        /** The Live area: a long nickname, one that runs right to left, and none. */
+        LiveNames,
+
         /** Nobody took your last message, and somebody is near again. */
         LiveNotSent,
 
@@ -715,7 +718,7 @@ private sealed interface PreviewEntry {
         val forwardedFrom: String? = null,
         val author: Author? = null,
     ) : PreviewEntry {
-        fun toQuote() = Quote(key, mine && forwardedFrom == null, body, forwardedFrom, author?.name)
+        fun toQuote() = Quote(key, mine && forwardedFrom == null, body, forwardedFrom, author?.name, avatar = author?.avatar)
     }
 }
 
@@ -729,6 +732,7 @@ private fun kindOf(state: PreviewChatComponent.State): ChatKind = when (state) {
     PreviewChatComponent.State.Saved, PreviewChatComponent.State.SavedEmpty -> ChatKind.Saved
     PreviewChatComponent.State.Live,
     PreviewChatComponent.State.LiveEmpty,
+    PreviewChatComponent.State.LiveNames,
     PreviewChatComponent.State.LiveNotSent,
     PreviewChatComponent.State.LiveLeft,
     -> ChatKind.Live
@@ -741,18 +745,27 @@ private fun inAreaOf(state: PreviewChatComponent.State): Int? = when {
     else -> 12
 }
 
-private fun author(id: Long, nickname: String?, verified: Boolean = false): Author {
+private fun author(id: Long, nickname: String?, avatar: Avatar, verified: Boolean = false): Author {
     val peer = PeerId(id)
     val name = PeerName(nickname, peer.code)
-    return Author(peer, name, name.initial, peer.colorIndex, verified)
+    return Author(peer, name, name.initial, avatar, verified)
 }
 
 private val SAM_AVATAR = Avatar.Emoji(index = 5, color = 13)
 
-private val ALEX = author(0x371C_0000_0000_0001, "Alex")
-private val OTHER_ALEX = author(0x50E0_0000_0000_0002, "Alex")
-private val NINO = author(0x62A4_0000_0000_0003, "Nino", verified = true)
-private val NAMELESS = author(0x19D3_0000_0000_0004, null)
+private val ALEX = author(0x371C_0000_0000_0001, "Alex", Avatar.Shape(index = 12, color = 11))
+private val OTHER_ALEX = author(0x50E0_0000_0000_0002, "Alex", Avatar.Emoji(index = 27, color = 1))
+private val NINO = author(0x62A4_0000_0000_0003, "Nino", Avatar.Letter(color = 18), verified = true)
+private val NAMELESS = author(0x19D3_0000_0000_0004, null, Avatar.Shape(index = 42, color = 5))
+private val LONG_NAME = author(0x2B8D_0000_0000_0005, "Mariam Beridze from the north side", Avatar.Emoji(index = 22, color = 15))
+private val RIGHT_TO_LEFT = author(0x48F1_0000_0000_0006, "\u05E0\u05D5\u05E2\u05D4", Avatar.Letter(color = 12))
+
+private fun liveNames(): List<PreviewEntry> = listOf(
+    text("l1", mine = false, "Who has a map of the north side?", "14:10").copy(author = LONG_NAME),
+    text("l2", mine = false, "Paper is fine", "14:10").copy(author = LONG_NAME),
+    text("l3", mine = false, "I have one", "14:11").copy(author = RIGHT_TO_LEFT, quote = MessageKey("l1")),
+    text("l4", mine = false, "Me too", "14:12").copy(author = NAMELESS, quote = MessageKey("l3")),
+)
 
 private fun live(): List<PreviewEntry> = listOf(
     text("l1", mine = false, "Does anyone have a power bank?", "14:10").copy(author = ALEX),
@@ -957,6 +970,7 @@ private fun entriesOf(state: PreviewChatComponent.State): List<PreviewEntry> {
         )
         PreviewChatComponent.State.SavedEmpty, PreviewChatComponent.State.LiveEmpty -> emptyList()
         PreviewChatComponent.State.Live -> live()
+        PreviewChatComponent.State.LiveNames -> liveNames()
         PreviewChatComponent.State.LiveNotSent -> live() + notSent()
         PreviewChatComponent.State.LiveLeft -> live() + line("left", SystemEvent.LeftArea, "14:40") + notSent()
         PreviewChatComponent.State.MediaPaused -> base.take(2) + listOf(
