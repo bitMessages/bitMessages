@@ -119,7 +119,7 @@ class OutboxDaoTest {
 
         assertEquals(listOf(1), again(1))
 
-        assertEquals("PENDING 0 5000 -", entry(1))
+        assertEquals("PENDING 1 5000 -", entry(1), "it was tried, and stays so")
         assertEquals("QUEUED", status(1))
         assertEquals(order, database.messagesOf(chat).map { it.body to it.sort_key })
         assertEquals(1L to 1L, assertNotNull(messages.outgoingForSend(id(1))).let { it.sender_seq to it.sent_at })
@@ -127,7 +127,7 @@ class OutboxDaoTest {
         assertEquals("FAILED", status(2))
 
         assertEquals(listOf(1), again(1), "a second tap finds it waiting")
-        assertEquals("PENDING 0 5000 -", entry(1))
+        assertEquals("PENDING 1 5000 -", entry(1))
         assertEquals(emptyList(), messages.expireOwn(4_999))
         assertEquals(1, messages.expireOwn(5_000).size, "and it fails again")
     }

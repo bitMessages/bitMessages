@@ -15,11 +15,15 @@ import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.protocol.SessionSendResult
+import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * The single owner of delivery state (architecture §2.5): [DeliveryReducer] in an [ActorStateOwner].
@@ -32,6 +36,11 @@ class DeliveryEngine(
     private val messages: MessageDao,
     private val clock: MonotonicClock,
     private val wall: WallClock,
+    /**
+     * The runtime's lock around a write that closes or opens Outbox entries and its event to delivery: an edit that waited for its
+     * message is opened by the Delivered stored here.
+     */
+    private val outboxLock: Mutex = Mutex(),
     /** A message that was written before is transmitted again (the recovery timeline). */
     private val onResend: () -> Unit = {},
 ) : StateOwner<DeliveryState, DeliveryEvent> {
@@ -72,11 +81,11 @@ class DeliveryEngine(
     }
 
     /**
-     * The open entries of the Outbox, read from the database. Unlike other events this one has no second chance: a full mailbox
-     * is asked again until it takes it.
+     * For an event with no second chance, such as the open entries of the Outbox read from the database: a full mailbox is asked
+     * again until it takes it, or the engine ends.
      */
-    suspend fun restore(open: List<RestoredEntry>) {
-        while (!offer(DeliveryEvent.Restored(open))) delay(FULL_PAUSE_MS)
+    suspend fun offerUntilTaken(event: DeliveryEvent) {
+        while (!offer(event) && scope.isActive) delay(FULL_PAUSE_MS)
     }
 
     /** Writes the states that wait for the database, so that a rule about undelivered messages sees them. */
@@ -126,7 +135,7 @@ class DeliveryEngine(
     )
 
     /**
-     * An event entry (a reaction set, a delete, a read mark, a voice note and its parts): its stored payload, sent only to a peer that announced
+     * An event entry (a reaction set, a delete, an edit, a read mark, a voice note and its parts): its stored payload, sent only to a peer that announced
      * the feature in its handshake. For any other peer it is parked until the peer's next session.
      */
     private fun encodeEvent(effect: DeliveryEffect.Transmit, payload: ByteArray): ByteArray? {
@@ -145,7 +154,9 @@ class DeliveryEngine(
             DeliveryStatus.Sending -> effect.packetId?.let { messages.markInFlight(id, it) }
                 ?: messages.markPending(id, MessageStatus.SENDING)
             DeliveryStatus.Sent -> messages.markSent(id)
-            DeliveryStatus.Delivered -> messages.markDelivered(id, atMs)
+            DeliveryStatus.Delivered -> outboxLock.withLock {
+                messages.markDelivered(id, atMs)?.let { offerUntilTaken(DeliveryEvent.Enqueued(MessageId.of(it.eventId), PeerId.of(it.recipient))) }
+            }
         }
     }
 
