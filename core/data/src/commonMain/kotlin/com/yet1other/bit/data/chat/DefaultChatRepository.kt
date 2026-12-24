@@ -9,6 +9,9 @@ import com.yet1other.bit.data.peer.peerOf
 import com.yet1other.bit.data.peer.toDomain
 import com.yet1other.bit.data.peer.toTransport
 import com.yet1other.bit.data.saved.SavedChat
+import com.yet1other.bit.data.storage.now
+import com.yet1other.bit.data.storage.shown
+import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.ChatById
 import com.yet1other.bit.database.ChatSummaries
 import com.yet1other.bit.database.MessagesOfChat
@@ -55,7 +58,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlin.time.Duration.Companion.milliseconds
@@ -86,7 +88,7 @@ internal class DefaultChatRepository(
     override fun chats(): Flow<List<ChatSummary>> =
         combine(chats.chatSummaries(), messaging.nearby, settings.readReceipts) { rows, nearby, showRead ->
             rows.map { it.toDomain(nearby, showRead) }
-        }.distinctUntilChanged().flowOn(dispatchers.default)
+        }.distinctUntilChanged().flowOn(dispatchers.default).shown("read the chats")
 
     override fun chat(id: ChatId): Flow<ChatHeader?> = flow {
         if (saved.isSaved(id)) {
@@ -102,17 +104,17 @@ internal class DefaultChatRepository(
                 row?.toDomain(nearby, if (on) typing else emptySet())
             }.distinctUntilChanged().flowOn(dispatchers.default),
         )
-    }
+    }.shown("read a chat")
 
     /** Also null while the keys cannot be read: then this phone cannot tell whether [peer] is you, nor send anything. */
-    override suspend fun privateChat(peer: DomainPeerId): ChatId? {
-        val own = (vault.identity() as? KeyVaultResult.Present)?.value ?: return null
+    override suspend fun privateChat(peer: DomainPeerId): ChatId? = stored {
+        val own = (vault.identity() as? KeyVaultResult.Present)?.value ?: return@stored null
         val id = peer.toTransport()
-        if (id == PeerId.of(own.peerId)) return null
-        return ChatId(chats.openPrivateChat(id.toBytes(), wall.nowEpochMs()))
+        if (id == PeerId.of(own.peerId)) return@stored null
+        ChatId(chats.openPrivateChat(id.toBytes(), wall.nowEpochMs()))
     }
 
-    override suspend fun markOpened(chat: ChatId) = chats.markOpened(chat.value)
+    override suspend fun markOpened(chat: ChatId) = stored { chats.markOpened(chat.value) }
 
     override fun messages(id: ChatId): Flow<List<ChatMessage>> = flow {
         if (saved.isSaved(id)) {
@@ -132,20 +134,20 @@ internal class DefaultChatRepository(
                 }
             },
         )
-    }
+    }.shown("read the messages")
 
     override fun entries(id: ChatId): Flow<List<ChatEntry>> = flow {
         emitAll(if (live.isLive(id)) live.lines() else messages(id))
-    }
+    }.shown("read the messages")
 
     /** Saved messages keep no such times; with read receipts off the read time is not shown, as Read is not. */
-    override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? {
-        if (saved.isSaved(chat)) return null
-        if (live.isLive(chat)) return live.messageDetails(key)
-        val id = runCatching { key.value.hexToBytes() }.getOrNull()?.takeIf { it.size == MessageId.SIZE } ?: return null
-        val row = messages.details(chat.value, id) ?: return null
-        val showRead = settings.readReceipts.first()
-        return MessageDetails(
+    override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = stored {
+        if (saved.isSaved(chat)) return@stored null
+        if (live.isLive(chat)) return@stored live.messageDetails(key)
+        val id = runCatching { key.value.hexToBytes() }.getOrNull()?.takeIf { it.size == MessageId.SIZE } ?: return@stored null
+        val row = messages.details(chat.value, id) ?: return@stored null
+        val showRead = settings.readReceipts.now()
+        MessageDetails(
             sentAt = Instant.fromEpochMilliseconds(row.sent_at),
             receivedAt = row.received_at?.let(Instant::fromEpochMilliseconds),
             deliveredAt = row.delivered_at?.let(Instant::fromEpochMilliseconds),
@@ -154,12 +156,12 @@ internal class DefaultChatRepository(
         )
     }
 
-    override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): DomainSetReactionsResult {
-        if (saved.isSaved(chat)) return saved.setReactions(key, emoji)
+    override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): DomainSetReactionsResult = stored {
+        if (saved.isSaved(chat)) return@stored saved.setReactions(key, emoji)
         // Until reactions have a packet of their own (ADR-046).
-        if (live.isLive(chat)) return DomainSetReactionsResult.Invalid
-        val id = key.toMessageId()?.takeIf { it.isIn(chat) } ?: return DomainSetReactionsResult.NoSuchMessage
-        return when (messaging.setReactions(id, emoji)) {
+        if (live.isLive(chat)) return@stored DomainSetReactionsResult.Invalid
+        val id = key.toMessageId()?.takeIf { it.isIn(chat) } ?: return@stored DomainSetReactionsResult.NoSuchMessage
+        when (messaging.setReactions(id, emoji)) {
             is SetReactionsResult.Committed -> DomainSetReactionsResult.Committed
             SetReactionsResult.Unchanged -> DomainSetReactionsResult.Unchanged
             SetReactionsResult.NoSuchMessage -> DomainSetReactionsResult.NoSuchMessage
@@ -171,12 +173,12 @@ internal class DefaultChatRepository(
      * A Saved chat's rows are deleted here and only on this phone; a private chat's delete goes to messaging. The Live area
      * deletes nothing: others keep what was public.
      */
-    override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DomainDeleteMessagesResult {
-        if (saved.isSaved(chat)) return DomainDeleteMessagesResult.Committed(saved.delete(keys.distinct()))
-        if (live.isLive(chat)) return DomainDeleteMessagesResult.Committed(0)
+    override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DomainDeleteMessagesResult = stored {
+        if (saved.isSaved(chat)) return@stored DomainDeleteMessagesResult.Committed(saved.delete(keys.distinct()))
+        if (live.isLive(chat)) return@stored DomainDeleteMessagesResult.Committed(0)
         val ids = keys.distinct().mapNotNull { it.toMessageId() }.filter { it.isIn(chat) }
-        if (ids.isEmpty()) return DomainDeleteMessagesResult.Committed(0)
-        return when (val result = messaging.deleteMessages(ids, forEveryone)) {
+        if (ids.isEmpty()) return@stored DomainDeleteMessagesResult.Committed(0)
+        when (val result = messaging.deleteMessages(ids, forEveryone)) {
             is DeleteMessagesResult.Committed -> DomainDeleteMessagesResult.Committed(result.deleted)
             DeleteMessagesResult.NotOwn -> DomainDeleteMessagesResult.NotOwn
         }
@@ -188,31 +190,30 @@ internal class DefaultChatRepository(
      */
     private suspend fun MessageId.isIn(chat: ChatId): Boolean = messages.details(chat.value, toBytes()) != null
 
-    override suspend fun markRead(chat: ChatId) {
-        if (saved.isSaved(chat) || live.isLive(chat)) return
-        // The badge clears with receipts off too: the read mark below only moves when a receipt is due.
-        chats.clearUnread(chat.value)
-        if (settings.readReceipts.first()) messaging.markChatRead(chat.value)
+    override suspend fun markRead(chat: ChatId) = stored {
+        if (saved.isSaved(chat) || live.isLive(chat)) return@stored
+        // The badge clears with receipts off too; the read mark clears it in its own write, so the two cannot part.
+        if (settings.readReceipts.now()) messaging.markChatRead(chat.value) else chats.clearUnread(chat.value)
     }
 
     /** Off: a start already sent still gets its stop. Saved messages has nobody to tell, the Live area is not told. */
-    override suspend fun setTyping(chat: ChatId, typing: Boolean) {
-        if (saved.isSaved(chat) || live.isLive(chat)) return
-        messaging.setTyping(chat.value, typing && settings.typingIndicator.first())
+    override suspend fun setTyping(chat: ChatId, typing: Boolean) = stored {
+        if (saved.isSaved(chat) || live.isLive(chat)) return@stored
+        messaging.setTyping(chat.value, typing && settings.typingIndicator.now())
     }
 
     // Saved messages and the Live row take no flags: the queries change private chats only.
-    override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = this.chats.setPinned(chats.map { it.value }, on)
+    override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = stored { this.chats.setPinned(chats.map { it.value }, on) }
 
-    override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = this.chats.setArchived(chats.map { it.value }, on)
+    override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = stored { this.chats.setArchived(chats.map { it.value }, on) }
 
-    override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = this.chats.setMuted(chats.map { it.value }, on)
+    override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = stored { this.chats.setMuted(chats.map { it.value }, on) }
 
     /** In Saved messages the text is a note: stored at once, never sent. In the Live area it is a broadcast. */
-    override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
-        if (saved.isSaved(chat)) return saved.note(text, replyTo)
-        if (live.isLive(chat)) return live.sendText(text, replyTo)
-        return when (messaging.sendText(chat.value, text, replyTo?.toMessageId())) {
+    override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = stored {
+        if (saved.isSaved(chat)) return@stored saved.note(text, replyTo)
+        if (live.isLive(chat)) return@stored live.sendText(text, replyTo)
+        when (messaging.sendText(chat.value, text, replyTo?.toMessageId())) {
             is SendTextResult.Committed -> SendResult.Committed
             SendTextResult.Invalid -> SendResult.Invalid
             SendTextResult.NoSuchChat -> SendResult.NoSuchChat
@@ -220,29 +221,30 @@ internal class DefaultChatRepository(
     }
 
     /** In Saved messages the note is kept on this phone (ADR-052 amendment 1); the Live area takes no voice (ADR-044 §12). */
-    override suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey?): SendResult {
-        if (saved.isSaved(chat)) return saved.voice(voice, replyTo)
-        if (live.isLive(chat)) return SendResult.NotAllowed
+    override suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey?): SendResult = stored {
+        if (saved.isSaved(chat)) return@stored saved.voice(voice, replyTo)
+        if (live.isLive(chat)) return@stored SendResult.NotAllowed
         val note = VoiceNote(voice.content, voice.durationMs, voice.waveform)
-        return when (messaging.sendVoice(chat.value, note, replyTo?.toMessageId())) {
+        when (messaging.sendVoice(chat.value, note, replyTo?.toMessageId())) {
             is SendVoiceResult.Committed -> SendResult.Committed
             SendVoiceResult.Invalid -> SendResult.Invalid
             SendVoiceResult.NoSuchChat -> SendResult.NoSuchChat
         }
     }
 
-    override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? {
-        if (saved.isSaved(chat)) return saved.voiceContent(key)
-        if (live.isLive(chat)) return null
-        val id = key.toMessageId()?.toBytes() ?: return null
-        if (messages.details(chat.value, id) == null) return null
-        return messages.mediaArrived(id)
+    override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? = stored {
+        if (saved.isSaved(chat)) return@stored saved.voiceContent(key)
+        if (live.isLive(chat)) return@stored null
+        val id = key.toMessageId()?.toBytes() ?: return@stored null
+        if (messages.details(chat.value, id) == null) return@stored null
+        messages.mediaArrived(id)
     }
 
     /** Only the Live area keeps such messages: a private one waits in the Outbox, a note is never sent. */
-    override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult =
+    override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult = stored {
         if (live.isLive(chat)) live.sendAgain(key) else SendResult.NotAllowed
 }
+    }
 
 private fun peerIdOf(bytes: ByteArray?): PeerId? = bytes?.takeIf { it.size == PeerId.SIZE }?.let(PeerId::of)
 

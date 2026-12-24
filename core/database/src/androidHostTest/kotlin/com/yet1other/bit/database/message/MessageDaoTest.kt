@@ -69,6 +69,23 @@ class MessageDaoTest {
         assertEquals("b", chats.chatSummaries().first().single().last_body)
     }
 
+    /** The ack of a message can be stored after a read mark that came later: the order of the two writes does not matter. */
+    @Test
+    fun anAckStoredAfterALaterReadMarkMakesTheMessageRead() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        for (n in 1..4) messages.insertOutgoing(NewOutgoing(id(n), chat, peer, "$n", 10L + n, 999, MessageStatus.SENDING))
+
+        messages.applyPeerRead(peer, id(3), atMs = 50)
+        messages.markDelivered(id(1), atMs = 40) // came before the mark
+        messages.markDelivered(id(2), atMs = 60) // came after it: the peer had not seen this one
+        messages.markDelivered(id(4), atMs = 40) // after the marked one
+
+        assertEquals(listOf("READ", "DELIVERED", "READ", "DELIVERED"), messages.messages(chat).first().map { it.status })
+        val first = messages.details(chat, id(1))
+        assertEquals(40L to 50L, first?.delivered_at to first?.read_at)
+    }
+
     @Test
     fun theOutboxStatesMoveTheMessageStatus() = runTest {
         val (chats, messages) = daos()
@@ -502,7 +519,7 @@ class MessageDaoTest {
         messages.insertIncoming(NewIncoming(id(2), chat, peer, 1, 10, 10, "a", 0))
         assertContentEquals(peer, messages.markChatRead(chat))
 
-        messages.dropOwedReadMarks()
+        messages.dropOwedReadMarks("read_receipts", "off")
 
         assertEquals(null, messages.owedReadMark(peer), "a mark set while on does not go out later")
         assertEquals(null, messages.markChatRead(chat), "the mark itself stays: reading the same chat again owes nothing")
