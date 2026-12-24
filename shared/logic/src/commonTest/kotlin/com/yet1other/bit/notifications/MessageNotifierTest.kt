@@ -3,6 +3,9 @@ package com.yet1other.bit.notifications
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.LastMessage
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
 import kotlinx.coroutines.CompletableDeferred
@@ -54,6 +57,7 @@ class MessageNotifierTest {
         muted: Boolean = false,
         voice: Duration? = null,
         needsUpdate: Boolean = false,
+        peer: Peer? = null,
     ) = ChatSummary(
         id = id,
         peerCode = "3F2A",
@@ -62,6 +66,18 @@ class MessageNotifierTest {
         lastActivity = AT,
         muted = muted,
         unread = unread,
+        peer = peer,
+    )
+
+    private fun peer(nickname: String?) = Peer(
+        id = PeerId(0x3F2A_0000_0000_0001),
+        nickname = nickname,
+        avatar = Avatar.Shape(index = 0, color = 0),
+        verified = false,
+        favorite = false,
+        blocked = false,
+        lastSeen = null,
+        known = false,
     )
 
     private fun chats(vararg chats: ChatSummary) = inputs.update { it.copy(chats = chats.toList()) }
@@ -79,6 +95,38 @@ class MessageNotifierTest {
         assertEquals("New message", shown.label)
         assertEquals(1, shown.unread)
         assertEquals(true, shown.alert)
+    }
+
+    @Test
+    fun itIsNamedAsInTheChatListByNicknameAndCodeOrTheCodeAlone() = runTest {
+        start(chat())
+
+        chats(chat(unread = 1, peer = peer("Alex")))
+        chats(chat(unread = 2, peer = peer(null)))
+        chats(chat(unread = 3, peer = null))
+
+        assertEquals(listOf("\u2068Alex\u2069 #3F2A", "3F2A", "3F2A"), presenter.log.map { it.name })
+    }
+
+    /** A nickname that comes with a later announce reaches the notification that is there, and makes no sound. */
+    @Test
+    fun aNewNicknameRenamesTheNotificationSilently() = runTest {
+        start(chat(peer = peer(null)))
+        chats(chat(unread = 1, peer = peer(null)))
+
+        chats(chat(unread = 1, peer = peer("Alex")))
+
+        assertEquals(listOf("3F2A" to true, "\u2068Alex\u2069 #3F2A" to false), presenter.log.map { it.name to it.alert })
+    }
+
+    @Test
+    fun theNameStaysWhileTheTextIsHidden() = runTest {
+        start(chat())
+        inputs.update { it.copy(locked = true) }
+
+        chats(chat(unread = 1, text = "secret", peer = peer("Alex")))
+
+        assertEquals("\u2068Alex\u2069 #3F2A" to null, presenter.log.single().let { it.name to it.text })
     }
 
     @Test
