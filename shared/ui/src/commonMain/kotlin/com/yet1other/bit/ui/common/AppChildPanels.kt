@@ -46,7 +46,8 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
     val transition = rememberCupertinoTransition()
     val pageBack = rememberPageBackHandler(backHandler, transition, onBack = onBack)
     val open = panels.subscribeAsState().value
-    val state = pageBack.shown(open).oneByOne(isHeld = pageBack.isPictureHeld)
+    val duringBack = rememberOpenedDuringBack(open, transition, pageBack)
+    val state = key(duringBack) { pageBack.shown(open).oneByOne(isHeld = pageBack.isPictureHeld) }
     val twoPanes = state.mode != ChildPanelsMode.SINGLE
     val replacements = rememberReplacements(state, transition)
     val listKey = "${state.main.key}#${replacements.all}"
@@ -65,7 +66,8 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
 
     CompositionLocalProvider(LocalTwoPanes provides twoPanes) {
         // A page replaced during its push: Decompose would queue the new one behind the push and lose a Back meanwhile.
-        key(replacements.duringPush) {
+        // The same for a page opened while a Back still moves the ones before it.
+        key(replacements.duringPush, duringBack) {
             DecomposeChildPanels(
                 panels = shownPanels,
                 mainChild = { list(this, it) },
@@ -123,6 +125,39 @@ private class LastPanels<MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : 
     var panels: ChildPanels<MC, MT, DC, DT, EC, ET>,
     var isHeld: Boolean,
 )
+
+/**
+ * Counts the pages that open on one pane while a Back still moves others, as a notification does: touch is blocked then.
+ * The host starts anew for such a page, which is in place at once, as one that replaces another during a push.
+ *
+ * Decompose has a stack for each panel, and they end a move at different times. The list's stack is ready for the next
+ * move at once, the page's stack only when the old page is out. So the list left for the new page while that one still
+ * waited, and beside the list was nothing; or the list stayed composed under the new page, readable for a screen reader.
+ */
+@Composable
+private fun rememberOpenedDuringBack(
+    open: ChildPanels<*, *, *, *, *, *>,
+    transition: CupertinoTransition,
+    pageBack: PageBackHandler,
+): Int {
+    // Saved for the same reason as [Replacements.duringPush].
+    val last = rememberSaveable(saver = OpenPages.Saver) { OpenPages() }
+    // Not the keys: the same chat opened again has the key of the page that leaves.
+    val pages = listOfNotNull(open.details?.instance, open.extra?.instance)
+    val isOpened = pages.any { page -> last.pages.none { it === page } }
+    if (isOpened && open.mode == ChildPanelsMode.SINGLE && (transition.isPopRunning() || pageBack.isPictureHeld)) {
+        pageBack.onPageLeft()
+        last.duringBack++
+    }
+    last.pages = pages
+    return last.duringBack
+}
+
+private class OpenPages(var pages: List<Any> = emptyList(), var duringBack: Int = 0) {
+    companion object {
+        val Saver = Saver<OpenPages, Int>(save = { it.duringBack }, restore = { OpenPages(duringBack = it) })
+    }
+}
 
 /**
  * Counts the pages that took the place of another on one pane.
