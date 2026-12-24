@@ -10,6 +10,7 @@ import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
+import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
@@ -29,6 +30,9 @@ import kotlinx.datetime.LocalDate
  */
 interface ChatsComponent : BackHandlerOwner {
     val model: Value<Model>
+
+    /** A change the phone could not store; [model] shows the stored one again. */
+    val notSaved: Flow<Unit>
 
     val sheetSlot: Value<ChildSlot<*, Sheet>>
 

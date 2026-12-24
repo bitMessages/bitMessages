@@ -184,6 +184,7 @@ import com.yet1other.bit.ui.common.EmptyStateDefaults
 import com.yet1other.bit.ui.common.LocalFloatingBarInsets
 import com.yet1other.bit.ui.common.NetworkChip
 import com.yet1other.bit.ui.common.NetworkChipDefaults
+import com.yet1other.bit.ui.common.NotSavedEffect
 import com.yet1other.bit.ui.common.frostedBar
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.tab.chats.component.ChatRow
@@ -282,6 +283,7 @@ private fun HomeScreen(
     val layoutDirection = LocalLayoutDirection.current
     val snackbarHostState = remember { SnackbarHostState() }
     SnackbarEffect(model.snackbar, snackbarHostState, component)
+    NotSavedEffect(component.notSaved, snackbarHostState)
     WindowFocusLostEffect(component::onWindowFocusLost)
 
     val selecting = model.selection != null

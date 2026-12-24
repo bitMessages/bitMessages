@@ -5,7 +5,7 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent.Action as RowAction
 
-internal interface ArchiveStore : Store<ArchiveStore.Intent, ArchiveStore.State, Nothing> {
+internal interface ArchiveStore : Store<ArchiveStore.Intent, ArchiveStore.State, ArchiveStore.Label> {
 
     sealed interface Intent {
         /** A swipe (Unarchive) or a custom action on one row. */
@@ -14,6 +14,11 @@ internal interface ArchiveStore : Store<ArchiveStore.Intent, ArchiveStore.State,
 
     /** [chats]: the archived chats only. [loaded]: they are the archive's, not the empty start. */
     data class State(val chats: List<ChatSummary> = emptyList(), val loaded: Boolean = false)
+
+    sealed interface Label {
+        /** The phone could not store the change; the rows still show what is stored. */
+        data object NotSaved : Label
+    }
 
     sealed interface Action {
         data object ObserveChats : Action
