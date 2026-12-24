@@ -19,6 +19,9 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
+/** The Outbox kind of a part of a photo: its payload does not say that it is not of a voice note. */
+const val KIND_PHOTO_PART = "PHOTO_PART"
+
 /** Status values in the `private_message` table (architecture §4.3, M1 states). */
 object MessageStatus {
     const val QUEUED = "QUEUED"
@@ -63,8 +66,8 @@ class NewIncoming(
 )
 
 /**
- * Content in parts (draft ADR-040 amendment 1): what the bubble needs, stored with the message. [codec],
- * [durationMs] and [waveform] are set for audio only.
+ * Content in parts (ADR-040 amendment 1): what the bubble needs, stored with the message. [codec],
+ * [durationMs] and [waveform] are set for audio only, [photo] for a photo only.
  */
 class NewMedia(
     val mime: String,
@@ -74,7 +77,16 @@ class NewMedia(
     val codec: Int? = null,
     val durationMs: Long? = null,
     val waveform: ByteArray? = null,
+    val photo: NewPhoto? = null,
 )
+
+/** The shape and the blur of a photo's bubble (ADR-049), and its place in an album when it was sent with others. */
+class NewPhoto(val width: Int, val height: Int, val blurhash: String, val album: AlbumPlace? = null)
+
+class AlbumPlace(val albumId: Long, val index: Int, val count: Int)
+
+/** An own message with content in [parts]; its body is the caption. */
+class NewOwnPhoto(val message: NewOutgoing, val media: NewMedia, val parts: List<NewPart>)
 
 /** One part of this phone's own content, with the id of its Outbox event. */
 class NewPart(val index: Int, val partId: ByteArray, val data: ByteArray)
@@ -109,7 +121,7 @@ enum class PartResult(val acked: Boolean) {
     /** The last part: every size and the SHA-256 match, the content is whole. */
     Complete(true),
 
-    /** The last part, but the content does not match its message: the parts are deleted. */
+    /** The last part, but the content does not match its message or is no clean photo of the size it claims: the parts are deleted. */
     Broken(false),
 
     /** A copy of a part already here, or one of a note deleted here or by its sender. */
@@ -301,6 +313,12 @@ interface MessageDao {
     ): Long
 
     /**
+     * Photos sent together, in one transaction (ADR-009): as [insertOutgoingMedia] for each, first all the messages, then the parts, so the
+     * peer sees the whole album before the first picture. The message goes as its row is when it is sent ([outgoingForSend]).
+     */
+    suspend fun insertOutgoingPhotos(photos: List<NewOwnPhoto>, encodePart: (message: NewOutgoing, NewPart) -> ByteArray)
+
+    /**
      * As [insertIncoming], with the message's [media]; its parts come later ([applyPeerPart]). One that comes again for a note that
      * is not whole starts the note's wait anew, and opens a broken one: its sender may have sent it again. False also then.
      */
@@ -308,10 +326,15 @@ interface MessageDao {
 
     /**
      * Stores a peer's part of a message it sent, and owes the ack in the same transaction ([PartResult.acked]). With the last
-     * part in, checks the content against its message with [sha256]. A note whose message came at or before [staleUpToMs]
+     * part in, checks the content against its message with [sha256], and a photo with [isPhoto] and the size it claims. A note whose message came at or before [staleUpToMs]
      * waited long enough: it is broken instead.
      */
-    suspend fun applyPeerPart(part: PeerPart, sha256: (ByteArray) -> ByteArray, staleUpToMs: Long): PartResult
+    suspend fun applyPeerPart(
+        part: PeerPart,
+        sha256: (ByteArray) -> ByteArray,
+        isPhoto: (content: ByteArray, width: Int, height: Int) -> Boolean,
+        staleUpToMs: Long,
+    ): PartResult
 
     /**
      * Peers' notes still missing parts whose message came at or before [receivedUpToMs]: they are BROKEN, their parts
@@ -320,7 +343,7 @@ interface MessageDao {
     suspend fun expirePeerMedia(receivedUpToMs: Long): Int
 
     /**
-     * Closes this phone's texts and voice notes that are not delivered at [nowMs], their expiry (ADR-025): the open entries of
+     * Closes this phone's texts, voice notes and photos that are not delivered at [nowMs], their expiry (ADR-025): the open entries of
      * the message and of its parts are EXPIRED and the message is [MessageStatus.FAILED], in one transaction. Reactions, read
      * marks and deletes do not expire. Returns the entries closed; delivery must drop them.
      */
@@ -331,7 +354,7 @@ interface MessageDao {
 
     /**
      * Send again: a [MessageStatus.FAILED] message waits anew, in one transaction, with [expiresAtMs]. It
-     * keeps its id, sequence, time and place. A voice note goes whole, also what was acked: the peer may have dropped its parts
+     * keeps its id, sequence, time and place. A voice note or a photo goes whole, also what was acked: the peer may have dropped its parts
      * since. A message that waits already is left as it is. [encodeMessage] and
      * [encodePart] make a voice note's payloads again. [allowed] decides by its own
      * time whether a failed one may go again; one that waits always may.
@@ -365,10 +388,11 @@ interface MessageDao {
     suspend fun details(chatId: Long, messageId: ByteArray): MessageDetails?
 
     /**
-     * An own text whose entry is open, to be sent now. The same transaction notes that it was tried, so an edit comes either
-     * before it, and the new text goes, or after it, and the peer is told ([editOwn]).
+     * An own text or photo message whose entry is open, to be sent now. The same transaction notes that it was tried, so an edit comes either
+     * before it, and the new text goes, or after it, and the peer is told ([editOwn]). Not noted when the peer does not [takes] a photo:
+     * the row is answered, and it must not be sent.
      */
-    suspend fun outgoingForSend(messageId: ByteArray): OutgoingForSend?
+    suspend fun outgoingForSend(messageId: ByteArray, takes: (photo: Boolean) -> Boolean = { true }): OutgoingForSend?
 
     suspend fun openOutbox(): List<OpenEntries>
 
@@ -498,21 +522,9 @@ internal class DefaultMessageDao(
 
     override suspend fun insertOutgoing(message: NewOutgoing): Long = withContext(dispatchers.io) {
         database.transactionWithResult {
-            val seq = messages.nextOwnSeq().awaitAsOne()
-            messages.insertOutgoing(
-                message_id = message.messageId,
-                chat_id = message.chatId,
-                sender_seq = seq,
-                sent_at = message.nowMs,
-                sort_key = message.nowMs,
-                body = message.body,
-                status = message.status,
-                reply_to = message.replyTo,
-            )
+            val seq = insertOwn(message)
             outbox.insert(message.messageId, message.recipient, message.expiresAtMs)
-            database.chatQueries.touchChat(message.nowMs, message.chatId)
-            database.chatQueries.setUserWrote(message.chatId)
-            database.chatQueries.unarchiveForOwnMessage(message.chatId)
+            wrote(message)
             seq
         }
     }
@@ -529,28 +541,57 @@ internal class DefaultMessageDao(
         encodePart: (NewPart) -> ByteArray,
     ): Long = withContext(dispatchers.io) {
         database.transactionWithResult {
-            val seq = messages.nextOwnSeq().awaitAsOne()
-            messages.insertOutgoing(
-                message_id = message.messageId,
-                chat_id = message.chatId,
-                sender_seq = seq,
-                sent_at = message.nowMs,
-                sort_key = message.nowMs,
-                body = message.body,
-                status = message.status,
-                reply_to = message.replyTo,
-            )
+            val seq = insertOwn(message)
             insertMedia(message.messageId, media, MediaState.COMPLETE)
             outbox.insertEvent(message.messageId, message.recipient, KIND_MEDIA_MESSAGE, message.expiresAtMs, encodeMessage(seq))
-            for (part in parts) {
-                mediaRows.insertPart(message.messageId, part.index.toLong(), part.partId, part.data)
-                outbox.insertEvent(part.partId, message.recipient, KIND_MEDIA_PART, message.expiresAtMs, encodePart(part))
-            }
-            database.chatQueries.touchChat(message.nowMs, message.chatId)
-            database.chatQueries.setUserWrote(message.chatId)
-            database.chatQueries.unarchiveForOwnMessage(message.chatId)
+            insertOwnParts(message, parts, KIND_MEDIA_PART, encodePart)
+            wrote(message)
             seq
         }
+    }
+
+    override suspend fun insertOutgoingPhotos(photos: List<NewOwnPhoto>, encodePart: (message: NewOutgoing, NewPart) -> ByteArray) =
+        withContext(dispatchers.io) {
+            database.transaction {
+                for (photo in photos) {
+                    val message = photo.message
+                    insertOwn(message)
+                    insertMedia(message.messageId, photo.media, MediaState.COMPLETE)
+                    outbox.insertEvent(message.messageId, message.recipient, KIND_PHOTO_MESSAGE, message.expiresAtMs, payload = null)
+                }
+                for (photo in photos) insertOwnParts(photo.message, photo.parts, KIND_PHOTO_PART) { encodePart(photo.message, it) }
+                photos.lastOrNull()?.let { wrote(it.message) }
+            }
+        }
+
+    /** The row of an own message; returns its sender sequence. */
+    private suspend fun insertOwn(message: NewOutgoing): Long {
+        val seq = messages.nextOwnSeq().awaitAsOne()
+        messages.insertOutgoing(
+            message_id = message.messageId,
+            chat_id = message.chatId,
+            sender_seq = seq,
+            sent_at = message.nowMs,
+            sort_key = message.nowMs,
+            body = message.body,
+            status = message.status,
+            reply_to = message.replyTo,
+        )
+        return seq
+    }
+
+    private suspend fun insertOwnParts(message: NewOutgoing, parts: List<NewPart>, kind: String, encodePart: (NewPart) -> ByteArray) {
+        for (part in parts) {
+            mediaRows.insertPart(message.messageId, part.index.toLong(), part.partId, part.data)
+            outbox.insertEvent(part.partId, message.recipient, kind, message.expiresAtMs, encodePart(part))
+        }
+    }
+
+    /** The chat after an own message: up in the list, out of the archive, and its peer is somebody this user wrote to. */
+    private suspend fun wrote(message: NewOutgoing) {
+        chats.touchChat(message.nowMs, message.chatId)
+        chats.setUserWrote(message.chatId)
+        chats.unarchiveForOwnMessage(message.chatId)
     }
 
     override suspend fun insertIncomingMedia(message: NewIncoming, media: NewMedia, sortKey: (previousMax: Long?) -> Long): Boolean =
@@ -571,15 +612,25 @@ internal class DefaultMessageDao(
 
     private fun MediaOf.isFrom(peer: ByteArray) = sender?.contentEquals(peer) == true && peer_id?.contentEquals(peer) == true
 
-    override suspend fun applyPeerPart(part: PeerPart, sha256: (ByteArray) -> ByteArray, staleUpToMs: Long): PartResult = withContext(dispatchers.io) {
+    override suspend fun applyPeerPart(
+        part: PeerPart,
+        sha256: (ByteArray) -> ByteArray,
+        isPhoto: (content: ByteArray, width: Int, height: Int) -> Boolean,
+        staleUpToMs: Long,
+    ): PartResult = withContext(dispatchers.io) {
         database.transactionWithResult {
-            storePart(part, sha256, staleUpToMs).also {
+            storePart(part, sha256, isPhoto, staleUpToMs).also {
                 if (it.acked) outbox.insertPendingAck(part.partId, part.sender, part.receivedAtMs)
             }
         }
     }
 
-    private suspend fun storePart(part: PeerPart, sha256: (ByteArray) -> ByteArray, staleUpToMs: Long): PartResult {
+    private suspend fun storePart(
+        part: PeerPart,
+        sha256: (ByteArray) -> ByteArray,
+        isPhoto: (content: ByteArray, width: Int, height: Int) -> Boolean,
+        staleUpToMs: Long,
+    ): PartResult {
         val media = mediaRows
         val row = media.mediaOf(part.messageId).awaitAsOneOrNull()
             ?: return when {
@@ -601,7 +652,11 @@ internal class DefaultMessageDao(
         if (after == before) return PartResult.Ignored
         if (after < row.parts) return PartResult.Stored
         val content = media.partsOf(part.messageId).awaitAsList().fold(ByteArray(0)) { all, it -> all + it.data_ }
-        if (content.size.toLong() == row.size && sha256(content).contentEquals(row.sha256)) {
+        val width = row.width
+        val height = row.height
+        val whole = content.size.toLong() == row.size && sha256(content).contentEquals(row.sha256) &&
+            (width == null || height == null || isPhoto(content, width.toInt(), height.toInt()))
+        if (whole) {
             media.setState(MediaState.COMPLETE, part.messageId)
             return PartResult.Complete
         }
@@ -664,7 +719,7 @@ internal class DefaultMessageDao(
                 for (entry in left) {
                     val payload = when (entry.kind) {
                         KIND_MEDIA_MESSAGE -> encodeMessage(message, mediaRows.mediaOf(messageId).awaitAsOne())
-                        KIND_MEDIA_PART -> mediaRows.partData(messageId, entry.message_id).awaitAsOne()
+                        KIND_MEDIA_PART, KIND_PHOTO_PART -> mediaRows.partData(messageId, entry.message_id).awaitAsOne()
                             .let { encodePart(NewPart(it.part_index.toInt(), entry.message_id, it.data_)) }
                         else -> null
                     }
@@ -709,6 +764,17 @@ internal class DefaultMessageDao(
             waveform = media.waveform,
             state = state,
         )
+        media.photo?.let { photo ->
+            mediaRows.insertPhoto(
+                message_id = messageId,
+                width = photo.width.toLong(),
+                height = photo.height.toLong(),
+                blurhash = photo.blurhash,
+                album_id = photo.album?.albumId,
+                album_index = photo.album?.index?.toLong(),
+                album_count = photo.album?.count?.toLong(),
+            )
+        }
     }
 
     private suspend fun incoming(message: NewIncoming, sortKey: (previousMax: Long?) -> Long): Boolean {
@@ -745,9 +811,11 @@ internal class DefaultMessageDao(
         messages.messageDetails(messageId, chatId).awaitAsOneOrNull()
     }
 
-    override suspend fun outgoingForSend(messageId: ByteArray): OutgoingForSend? = withContext(dispatchers.io) {
+    override suspend fun outgoingForSend(messageId: ByteArray, takes: (photo: Boolean) -> Boolean): OutgoingForSend? = withContext(dispatchers.io) {
         database.transactionWithResult {
-            messages.outgoingForSend(messageId).awaitAsOneOrNull()?.also { if (it.attempts == 0L) outbox.markTried(messageId) }
+            messages.outgoingForSend(messageId).awaitAsOneOrNull()?.also {
+                if (takes(it.kind == KIND_PHOTO_MESSAGE) && it.attempts == 0L) outbox.markTried(messageId)
+            }
         }
     }
 
@@ -1016,6 +1084,9 @@ internal class DefaultMessageDao(
         const val KIND_DELETE = "DELETE"
         const val KIND_MEDIA_MESSAGE = "MEDIA_MESSAGE"
         const val KIND_MEDIA_PART = "MEDIA_PART"
+
+        /** Built from its row when it is sent, as a text is. */
+        const val KIND_PHOTO_MESSAGE = "PHOTO_MESSAGE"
 
         /** An edit's entry until its message is DELIVERED. */
         const val WAITING = "WAITING"

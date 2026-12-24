@@ -17,6 +17,8 @@ kotlin {
             implementation(projects.core.common)
             implementation(projects.core.database)
             implementation(projects.core.vault)
+            // The check of a received photo (ADR-049 §2), as :core:crypto is for its hash.
+            implementation(projects.core.media)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)

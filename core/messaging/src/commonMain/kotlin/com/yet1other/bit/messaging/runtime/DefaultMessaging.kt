@@ -14,9 +14,12 @@ import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
+import com.yet1other.bit.database.message.AlbumPlace
 import com.yet1other.bit.database.message.NewMedia
+import com.yet1other.bit.database.message.NewOwnPhoto
 import com.yet1other.bit.database.message.NewOutgoing
 import com.yet1other.bit.database.message.NewPart
+import com.yet1other.bit.database.message.NewPhoto
 import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.message.DeleteResult
@@ -33,6 +36,10 @@ import com.yet1other.bit.domain.outbox.OutboxTimeLimit
 import com.yet1other.bit.domain.outbox.SendAgainLimit
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.outbox.canSendAgain
+import com.yet1other.bit.domain.photo.Photo
+import com.yet1other.bit.domain.photo.PhotoLimits
+import com.yet1other.bit.messaging.SendPhotosResult
+import com.yet1other.bit.messaging.photo.PhotoContent
 import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshPeerDirectory
 import com.yet1other.bit.mesh.MeshRouter
@@ -546,6 +553,55 @@ class DefaultMessaging(
         }
         typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
         return SendVoiceResult.Committed(id)
+    }
+
+    override suspend fun sendPhotos(chatId: Long, photos: List<Photo>, caption: String, replyTo: MessageId?): SendPhotosResult {
+        val text = PhotoContent.caption(caption) ?: return SendPhotosResult.Invalid
+        if (photos.size !in 1..PhotoLimits.MAX_ALBUM) return SendPhotosResult.Invalid
+        // What the wire refuses is refused before it is stored: a stored one could never go.
+        val good = photos.all { photo ->
+            PhotoContent.isPhoto(photo.jpeg, photo.width, photo.height) &&
+                runCatching { InnerPayload.Photo(photo.width, photo.height, photo.blurhash) }.isSuccess
+        }
+        if (!good) return SendPhotosResult.Invalid
+        val peerBytes = chats.peerOf(chatId) ?: return SendPhotosResult.NoSuchChat
+        val peer = PeerId.of(peerBytes)
+        val album = if (photos.size == 1) null else random.next(Long.SIZE_BYTES).fold(0L) { id, byte -> (id shl 8) or (byte.toLong() and 0xFF) }
+        val now = wall.nowEpochMs()
+        val running = stack
+        val path = running != null && peer in reachable.value
+        val rows = photos.mapIndexed { index, photo ->
+            val parts = PhotoContent.split(photo.jpeg).mapIndexed { part, data -> NewPart(part, random.next(MessageId.SIZE), data) }
+            NewOwnPhoto(
+                NewOutgoing(
+                    messageId = random.next(MessageId.SIZE),
+                    chatId = chatId,
+                    recipient = peerBytes,
+                    body = if (index == 0) text else "",
+                    nowMs = now,
+                    expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds,
+                    status = if (path) MessageStatus.SENDING else MessageStatus.QUEUED,
+                    replyTo = replyTo?.toBytes().takeIf { index == 0 },
+                ),
+                NewMedia(
+                    mime = InnerPayload.PHOTO_MIME,
+                    size = photo.jpeg.size,
+                    parts = parts.size,
+                    sha256 = Sha256.hash(photo.jpeg),
+                    photo = NewPhoto(photo.width, photo.height, photo.blurhash, album?.let { AlbumPlace(it, index, photos.size) }),
+                ),
+                parts,
+            )
+        }
+        // Not cancelled between the rows and delivery: the preview closes with the send. One event for all, an album is up to 170 entries.
+        withContext(NonCancellable) {
+            messages.insertOutgoingPhotos(rows) { message, part -> encodePart(MessageId.of(message.messageId), part) }
+            known.sentTo(peer)
+            val entries = rows.map { it.message.messageId } + rows.flatMap { row -> row.parts.map { it.partId } }
+            running?.delivery?.offerUntilTaken(DeliveryEvent.SendNow(entries.map(MessageId::of), peer))
+            typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
+        }
+        return SendPhotosResult.Committed(rows.map { MessageId.of(it.message.messageId) })
     }
 
     private fun encodePart(message: MessageId, part: NewPart): ByteArray =

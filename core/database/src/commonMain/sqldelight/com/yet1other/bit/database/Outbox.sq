@@ -2,7 +2,9 @@
 -- state: PENDING (waits for a send), IN_FLIGHT (written to a link, waits for the ack), DONE (acked), EXPIRED (a text's or a
 -- voice note's entry still open at expires_at: closed unacked, the message is FAILED until it is sent again. Events do not expire),
 -- WAITING (an edit whose message is not DELIVERED yet: delivery does not know it, markDelivered makes it PENDING; ADR-048).
--- attempts of a text: 0 proves that it never went out. It leaves 0 in the transaction that reads the text for a send
+-- kind: PRIVATE_TEXT, REACTION, DELETE, EDIT; MEDIA_MESSAGE and MEDIA_PART of a voice note, PHOTO_MESSAGE and PHOTO_PART of a photo: a part
+-- does not say itself what it is of, and a peer may take one and not the other (ADR-049).
+-- attempts of a text or a photo's message: 0 proves that it never went out. It leaves 0 in the transaction that reads it for a send
 -- (outgoingForSend, markTried) and never comes back to it.
 CREATE TABLE outbox (
     outbox_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -17,7 +19,8 @@ CREATE TABLE outbox (
     expires_at INTEGER NOT NULL,
     last_packet_id INTEGER,
     last_error TEXT,
-    -- An event entry's encoded inner payload, sent as is on every attempt. Null for PRIVATE_TEXT (built from the row).
+    -- An event entry's encoded inner payload, sent as is on every attempt. Null for PRIVATE_TEXT and PHOTO_MESSAGE: built from the row
+    -- (outgoingForSend), whose text or caption can change until then.
     payload BLOB
 );
 
@@ -28,6 +31,7 @@ insert:
 INSERT INTO outbox(message_id, recipient, kind, state, attempts, next_attempt_at, expires_at, last_packet_id, last_error)
 VALUES (?, ?, 'PRIVATE_TEXT', 'PENDING', 0, NULL, ?, NULL, NULL);
 
+-- payload null: a PHOTO_MESSAGE.
 insertEvent:
 INSERT INTO outbox(message_id, recipient, kind, state, attempts, next_attempt_at, expires_at, last_packet_id, last_error, payload)
 VALUES (?, ?, ?, 'PENDING', 0, NULL, ?, NULL, NULL, ?);
@@ -44,9 +48,9 @@ WHERE m.message_id = ? AND m.status IN ('DELIVERED', 'READ') AND o.state = 'WAIT
 endWait:
 UPDATE outbox SET state = 'PENDING' WHERE message_id = ? AND state = 'WAITING';
 
--- An event entry still to send: its recipient and payload. Null for a PRIVATE_TEXT entry, a closed one or one that waits.
+-- An event entry still to send: its recipient, kind and payload. Null for an entry built from its row, a closed one or one that waits.
 eventToSend:
-SELECT recipient, payload FROM outbox WHERE message_id = ? AND payload IS NOT NULL AND state IN ('PENDING', 'IN_FLIGHT');
+SELECT recipient, kind, payload FROM outbox WHERE message_id = ? AND payload IS NOT NULL AND state IN ('PENDING', 'IN_FLIGHT');
 
 -- status is null for an event entry (no message row).
 openEntries:
@@ -75,7 +79,7 @@ UPDATE outbox SET state = 'EXPIRED', payload = NULL WHERE message_id = ? AND sta
 expiredTexts:
 SELECT message_id FROM outbox WHERE kind = 'PRIVATE_TEXT' AND state IN ('PENDING', 'IN_FLIGHT') AND expires_at <= :now;
 
--- Send again. attempts stays: the peer may have the text of an earlier try. The payload of a part or of a voice note's message was dropped when it expired or was acked; null for a text.
+-- Send again. attempts stays: the peer may have the text of an earlier try. The payload of a part or of a voice note's message was dropped when it expired or was acked; null for what is built from its row.
 reopen:
 UPDATE outbox SET state = 'PENDING', next_attempt_at = NULL, last_packet_id = NULL, last_error = NULL,
     expires_at = :expires_at, payload = :payload

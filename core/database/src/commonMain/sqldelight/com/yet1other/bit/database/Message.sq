@@ -96,12 +96,15 @@ UNION ALL
 SELECT message_id, chat_id, 1 AS mine, body, 'SAVED' AS status, sort_key, 0 AS sender_seq FROM saved_message
 ORDER BY sort_key, sender_seq, message_id;
 
--- A text still to send. A voice note goes as its stored payload (eventToSend), never as this, also when that is gone: the peer
--- would keep an empty text under the note's id. With attempts 0, call Outbox.markTried in the same transaction.
+-- A text or a photo's message (its media columns are set, body is the caption) still to send. A voice note goes as its stored payload
+-- (eventToSend), never as this, also when that is gone: the peer would keep an empty text under the note's id. With attempts 0, call
+-- Outbox.markTried in the same transaction.
 outgoingForSend:
-SELECT m.message_id, m.body, m.sender_seq, m.sent_at, m.reply_to, c.peer_id, o.attempts
+SELECT m.message_id, m.body, m.sender_seq, m.sent_at, m.reply_to, c.peer_id, o.attempts, o.kind,
+    mm.mime, mm.size, mm.parts, mm.sha256, p.width, p.height, p.blurhash, p.album_id, p.album_index, p.album_count
 FROM private_message m JOIN chat c ON c.chat_id = m.chat_id JOIN outbox o ON o.message_id = m.message_id
-WHERE m.message_id = ? AND m.sender IS NULL AND o.kind = 'PRIVATE_TEXT' AND o.state IN ('PENDING', 'IN_FLIGHT');
+    LEFT JOIN media_message mm ON mm.message_id = m.message_id LEFT JOIN media_photo p ON p.message_id = m.message_id
+WHERE m.message_id = ? AND m.sender IS NULL AND o.kind IN ('PRIVATE_TEXT', 'PHOTO_MESSAGE') AND o.state IN ('PENDING', 'IN_FLIGHT');
 
 -- An own message of this private chat, for Send again.
 ownMessage:

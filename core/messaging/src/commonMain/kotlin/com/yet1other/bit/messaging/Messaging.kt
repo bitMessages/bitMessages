@@ -2,6 +2,8 @@ package com.yet1other.bit.messaging
 
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.outbox.SendAgainResult
+import com.yet1other.bit.domain.photo.Photo
+import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.StateFlow
 
@@ -29,6 +31,14 @@ interface Messaging {
      * is sent again alone. Only a peer whose handshake announced voice notes is sent them; for any other they wait.
      */
     suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId? = null): SendVoiceResult
+
+    /**
+     * Sends [photos], 1..[PhotoLimits.MAX_ALBUM], with [caption] on the first (blank: none) and [replyTo] on the first (ADR-049 §2): each is a
+     * message with parts as a voice note is, all committed in one transaction. The JPEGs are checked again here. Only a peer whose
+     * handshake announced photos is sent them; for any other they wait.
+     */
+    suspend fun sendPhotos(chatId: Long, photos: List<Photo>, caption: String = "", replyTo: MessageId? = null): SendPhotosResult =
+        SendPhotosResult.Invalid
 
     /**
      * Replaces this phone's reactions on [target] with [emoji] (empty removes them) and queues the whole set for the
@@ -101,6 +111,15 @@ sealed interface SendVoiceResult {
 
     /** Not whole frames, longer than 60 s or 16 parts, or a waveform out of range. */
     data object Invalid : SendVoiceResult
+}
+
+sealed interface SendPhotosResult {
+    /** In the order of the photos. */
+    data class Committed(val ids: List<MessageId>) : SendPhotosResult
+    data object NoSuchChat : SendPhotosResult
+
+    /** None or too many, a caption that is too long, or a photo that is not a clean JPEG of its size. */
+    data object Invalid : SendPhotosResult
 }
 
 sealed interface SetReactionsResult {

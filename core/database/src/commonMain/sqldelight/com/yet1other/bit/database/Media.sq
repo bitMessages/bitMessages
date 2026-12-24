@@ -56,14 +56,21 @@ insertMedia:
 INSERT INTO media_message(message_id, mime, size, parts, sha256, codec, duration_ms, waveform, state)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 
+insertPhoto:
+INSERT INTO media_photo(message_id, width, height, blurhash, album_id, album_index, album_count) VALUES (?, ?, ?, ?, ?, ?, ?);
+
+photoOf:
+SELECT width, height, blurhash, album_id, album_index, album_count FROM media_photo WHERE message_id = ?;
+
 insertPart:
 INSERT OR IGNORE INTO media_part(message_id, part_index, part_id, data) VALUES (?, ?, ?, ?);
 
--- The media of a message, who sent it (null: this phone) and when it came, with the peer of its chat.
+-- The media of a message, who sent it (null: this phone) and when it came, with the peer of its chat. width and height: of a photo.
 mediaOf:
 SELECT mm.message_id, mm.mime, mm.size, mm.parts, mm.sha256, mm.codec, mm.duration_ms, mm.waveform, mm.state,
-       m.sender, c.peer_id, m.received_at
+       m.sender, c.peer_id, m.received_at, p.width, p.height
 FROM media_message mm JOIN private_message m ON m.message_id = mm.message_id JOIN chat c ON c.chat_id = m.chat_id
+    LEFT JOIN media_photo p ON p.message_id = mm.message_id
 WHERE mm.message_id = ?;
 
 partCount:
@@ -92,7 +99,7 @@ unackedEntriesOf:
 SELECT count(*) FROM outbox
 WHERE state <> 'DONE' AND (message_id = :id OR message_id IN (SELECT part_id FROM media_part WHERE message_id = :id));
 
--- Own voice notes with an entry (the message or a part) still open at its expiry.
+-- Own voice notes and photos with an entry (the message or a part) still open at its expiry.
 expiredOwnMedia:
 SELECT mm.message_id FROM media_message mm JOIN private_message m ON m.message_id = mm.message_id
 WHERE m.sender IS NULL AND EXISTS (
