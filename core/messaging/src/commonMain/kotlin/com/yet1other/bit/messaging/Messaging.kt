@@ -1,5 +1,6 @@
 package com.yet1other.bit.messaging
 
+import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +36,13 @@ interface Messaging {
      * announced reactions is sent it; for any other it waits.
      */
     suspend fun setReactions(target: MessageId, emoji: List<String>): SetReactionsResult
+
+    /**
+     * Replaces the text of this phone's own message [id] in the private chat [chatId], up to [ChatMessage.EDIT_TIME] after it was
+     * sent (ADR-048). Committed when this returns. The peer is sent an EDIT unless the message certainly never went out: once the
+     * message is Delivered, and only when its handshake announced edits. A newer edit supersedes one not yet acked.
+     */
+    suspend fun editText(chatId: Long, id: MessageId, text: String): EditTextResult = EditTextResult.NotAllowed
 
     /**
      * Deletes messages, in one transaction. [forEveryone]: this phone's own messages of one chat only; the chat's
@@ -102,6 +110,18 @@ sealed interface SetReactionsResult {
     data object NoSuchMessage : SetReactionsResult
     /** More than [com.yet1other.bit.domain.chat.MessageReactions.MAX_PER_PERSON], a duplicate, or not an emoji. */
     data object Invalid : SetReactionsResult
+}
+
+enum class EditTextResult {
+    /** Also for the text the message already has: then nothing is written or sent. */
+    Done,
+
+    /** Empty or over [com.yet1other.bit.domain.chat.MessageText.MAX_BYTES]. */
+    Invalid,
+
+    /** Not this phone's own text, or too old. */
+    NotAllowed,
+    NoSuchMessage,
 }
 
 /** Starts and stops the whole stack (architecture §2.5). M1: started once per process, in the foreground. */

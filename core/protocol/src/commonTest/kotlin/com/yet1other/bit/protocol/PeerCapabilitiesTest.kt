@@ -1,5 +1,7 @@
 package com.yet1other.bit.protocol
 
+import com.yet1other.bit.common.bytes.Decoded
+import com.yet1other.bit.mesh.wire.Tlv
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -33,9 +35,52 @@ class PeerCapabilitiesTest {
         assertEquals(PeerCapabilities.NONE, PeerCapabilities.decode(byteArrayOf(0x01)), "truncated")
         assertEquals(
             PeerCapabilities(0x05),
-            PeerCapabilities.decode(byteArrayOf(0x01, 0x01, 0x05, 0x02, 0x02, 0x00, 0x00)),
+            PeerCapabilities.decode(byteArrayOf(0x01, 0x01, 0x05, 0x03, 0x02, 0x00, 0x00)),
             "an unknown optional field from a later build is skipped",
         )
+    }
+
+    /** 0x02 moreFeatures (ADR-048): 1..8 bytes, bit 0 the lowest bit of the first. */
+    @Test
+    fun moreFeaturesIsAFieldOfItsOwn() {
+        val edits = PeerCapabilities(all.features or PeerCapabilities.EDIT)
+        assertContentEquals(byteArrayOf(0x01, 0x01, 0x0F, 0x02, 0x01, 0x01), edits.encode())
+        assertEquals(edits, PeerCapabilities.decode(edits.encode()))
+        assertTrue(edits.has(PeerCapabilities.EDIT) && edits.has(PeerCapabilities.READ))
+        assertFalse(all.has(PeerCapabilities.EDIT))
+
+        val later = PeerCapabilities(0x0F or (0b11 shl 8) or (1 shl 23) or (1 shl 31))
+        assertContentEquals(byteArrayOf(0x01, 0x01, 0x0F, 0x02, 0x03, 0x03, 0x80.toByte(), 0x80.toByte()), later.encode())
+        assertEquals(later, PeerCapabilities.decode(later.encode()))
+        assertEquals(
+            edits,
+            PeerCapabilities.decode(byteArrayOf(0x01, 0x01, 0x0F, 0x02, 0x08, 0x01, 0, 0, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F)),
+            "bits this build has no room for are ignored",
+        )
+    }
+
+    @Test
+    fun moreFeaturesOfAWrongSizeCostsOnlyItsOwnBits() {
+        val chat = byteArrayOf(0x01, 0x01, 0x0F)
+        assertEquals(all, PeerCapabilities.decode(chat + byteArrayOf(0x02, 0x00)), "empty")
+        assertEquals(all, PeerCapabilities.decode(chat + byteArrayOf(0x02, 0x09) + ByteArray(9) { 1 }), "nine bytes")
+        assertEquals(all, PeerCapabilities.decode(chat + byteArrayOf(0x02, 0x80.toByte(), 0x02) + ByteArray(256) { 1 }), "far too long")
+        assertEquals(PeerCapabilities.NONE, PeerCapabilities.decode(chat + byteArrayOf(0x02, 0x02, 0x01)), "truncated")
+        assertEquals(PeerCapabilities.NONE, PeerCapabilities.decode(chat + byteArrayOf(0x02, 0x01, 0x01, 0x02, 0x01, 0x01)), "twice")
+    }
+
+    /** The builds in use know chatFeatures alone. This is their decoder, word for word. */
+    @Test
+    fun aBuildWithoutMoreFeaturesSkipsItAndStillReadsChatFeatures() {
+        fun before(bytes: ByteArray): Int? {
+            val fields = (Tlv.decode(bytes, mapOf(0x01 to 1)) as? Decoded.Ok)?.value ?: return null
+            val features = fields[0x01]?.takeIf { it.size == 1 } ?: return null
+            return features[0].toInt() and 0xFF
+        }
+
+        assertEquals(0x0F, before(PeerCapabilities(all.features or PeerCapabilities.EDIT).encode()))
+        assertEquals(0x0F, before(byteArrayOf(0x01, 0x01, 0x0F, 0x02, 0x08) + ByteArray(8) { -1 }))
+        assertEquals(null, before(byteArrayOf(0x01, 0x02, 0x0F, 0x01)), "a second byte in chatFeatures would have cost everything")
     }
 
     @Test

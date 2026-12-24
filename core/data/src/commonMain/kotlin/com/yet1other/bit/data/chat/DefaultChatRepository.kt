@@ -31,6 +31,7 @@ import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.peer.PeerId as DomainPeerId
 import com.yet1other.bit.domain.chat.DeleteMessagesResult as DomainDeleteMessagesResult
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.EditResult
 import com.yet1other.bit.domain.chat.LastMessage
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
@@ -44,6 +45,7 @@ import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.DeleteMessagesResult
+import com.yet1other.bit.messaging.EditTextResult
 import com.yet1other.bit.messaging.SendTextResult
 import com.yet1other.bit.messaging.SendVoiceResult
 import com.yet1other.bit.messaging.SetReactionsResult
@@ -128,6 +130,8 @@ internal class DefaultChatRepository(
             deliveredAt = row.delivered_at?.let(Instant::fromEpochMilliseconds),
             readAt = row.read_at?.takeIf { showRead }?.let(Instant::fromEpochMilliseconds),
             hops = row.hops?.toInt(),
+            editedAt = row.edited_at?.let(Instant::fromEpochMilliseconds),
+            editWaiting = row.edit_waiting,
         )
     }
 
@@ -141,6 +145,19 @@ internal class DefaultChatRepository(
             SetReactionsResult.Unchanged -> DomainSetReactionsResult.Unchanged
             SetReactionsResult.NoSuchMessage -> DomainSetReactionsResult.NoSuchMessage
             SetReactionsResult.Invalid -> DomainSetReactionsResult.Invalid
+        }
+    }
+
+    /** A note is edited here at any time, a private text goes to messaging; the Live area has no edits (ADR-048 §5). */
+    override suspend fun editText(chat: ChatId, key: MessageKey, text: String): EditResult = stored {
+        if (saved.isSaved(chat)) return@stored saved.edit(key, text)
+        if (live.isLive(chat)) return@stored EditResult.NotAllowed
+        val id = key.toMessageId() ?: return@stored EditResult.Gone
+        when (messaging.editText(chat.value, id, text)) {
+            EditTextResult.Done -> EditResult.Done
+            EditTextResult.Invalid -> EditResult.Invalid
+            EditTextResult.NotAllowed -> EditResult.NotAllowed
+            EditTextResult.NoSuchMessage -> EditResult.Gone
         }
     }
 
@@ -270,6 +287,7 @@ internal fun MessagesBetween.toDomain(showRead: Boolean): ChatMessage {
         },
         voice = voice(),
         needsUpdate = media_mime != null && voice() == null,
+        edited = edited_at != null,
     )
 }
 

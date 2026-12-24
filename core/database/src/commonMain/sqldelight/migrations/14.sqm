@@ -1,0 +1,12 @@
+-- Schema 14 -> 15: the text of a sent message can be replaced (ADR-048).
+ALTER TABLE private_message ADD COLUMN edited_at INTEGER;
+ALTER TABLE private_message ADD COLUMN edit_version INTEGER;
+ALTER TABLE private_message ADD COLUMN edit_event BLOB;
+ALTER TABLE saved_message ADD COLUMN edited_at INTEGER;
+
+CREATE INDEX private_message_edit_version ON private_message(chat_id, edit_version) WHERE edit_version IS NOT NULL;
+CREATE INDEX private_message_edit_event ON private_message(edit_event) WHERE edit_event IS NOT NULL;
+
+-- From this schema on 0 attempts is a proof that a text never went out: the attempt is counted before its text is read. The builds
+-- before counted it after the send, and Send again set it back to 0, so for their texts nothing is certain.
+UPDATE outbox SET attempts = 1 WHERE kind = 'PRIVATE_TEXT' AND attempts = 0;

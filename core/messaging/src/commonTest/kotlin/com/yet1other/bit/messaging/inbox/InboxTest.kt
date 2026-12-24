@@ -141,6 +141,7 @@ class InboxTest {
             counted,
             wall,
             readyLinks = { ready },
+            applyRead = { from, mark, at -> daos.messages.applyPeerRead(from.toBytes(), mark.toBytes(), at) },
         ) { toDelivery(it) }
     }
 
@@ -439,7 +440,7 @@ class InboxTest {
         f.session.gate = null
         val again = Inbox(
             CoroutineScope(backgroundScope.coroutineContext + f.dispatcher), f.session, f.daos.chats, f.daos.messages,
-            WallClock { 1_800_000_000_000L + testScheduler.currentTime }, readyLinks = { f.ready },
+            WallClock { 1_800_000_000_000L + testScheduler.currentTime }, readyLinks = { f.ready }, applyRead = { _, _, _ -> error("no mark comes") },
         ) {}
         again.peerReachable(peer)
         runCurrent()
@@ -700,6 +701,7 @@ class InboxTest {
                 f.daos.messages,
                 WallClock { 1_800_000_000_000L + testScheduler.currentTime },
                 readyLinks = { f.ready },
+                applyRead = { _, _, _ -> error("no mark comes") },
             ) {}
             runCurrent()
             inbox.sessionEstablished(peer, epoch = 2)
@@ -1161,6 +1163,36 @@ class InboxTest {
         assertEquals(0, f.owed())
     }
 
+    /** Nothing that is not stored is acked, and the copy that comes later is. */
+    @Test
+    fun anEditIsAckedOnceItIsStoredAndNeverWhenItIsBroken() = runTest {
+        val f = received()
+        val event = MessageId(8, 1)
+        suspend fun edit(inner: ByteArray) {
+            f.session.inbound.emit(InboundPayload(peer, 0, LinkId(1), inner))
+            advanceTimeBy(300)
+            runCurrent()
+        }
+        val chat = f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)
+        suspend fun text() = f.daos.messagesOf(chat).single().body
+        val good = InnerPayload.encode(InnerPayload.Edit(event, message, version = 7, text = "new"))
+
+        edit(good.copyOf(good.size - 1))
+        assertEquals(1, f.inbox.counters.value.malformedPayloads)
+        f.driver.full()
+        edit(good)
+        assertEquals("hi", text())
+        assertEquals(1, f.session.sentAcks.size, "only the message")
+        assertEquals(1, f.inbox.counters.value.payloadsNotStored)
+
+        f.driver.works()
+        edit(good)
+        assertEquals("new", text())
+        edit(good)
+        assertEquals(listOf(listOf(event), listOf(event)), f.session.sentAcks.drop(1), "a copy too")
+        assertEquals(1L to 1L, f.inbox.counters.value.let { it.editsApplied to it.editsIgnored })
+    }
+
     /** A peer's reaction set on [message] with any strings, as a newer build may send, and [trailing] bytes too many. */
     private fun set(event: Long, version: Byte, vararg emoji: String, trailing: Int = 0): ByteArray {
         val list = emoji.map { it.encodeToByteArray() }.fold(byteArrayOf(emoji.size.toByte())) { all, e -> all + e.size.toByte() + e }
@@ -1244,6 +1276,39 @@ class InboxTest {
         assertEquals(0, f.owed())
         assertNull(f.owedRead())
         assertEquals(2, f.session.sentAckReads.size)
+    }
+
+    /** The peer sent a message again, so an ack is owed anew: the write that is still to come belongs to the acks before it. */
+    @Test
+    fun aRowADuplicateBroughtBackStaysUntilItsOwnHopAck() = runTest {
+        for (refused in listOf("SET read_owed = 0", "DELETE FROM pending_ack")) {
+            val f = received()
+            f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
+            f.daos.readAll(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+            f.inbox.peerReachable(peer)
+            runCurrent()
+            f.driver.fails = { refused in it }
+            f.inbox.onHopAck(listOf(2), epoch = 1)
+            runCurrent()
+            val second = MessageId(1, 3)
+            val inner = InnerPayload.encode(InnerPayload.PrivateMessage(second, senderSeq = 2, sentAtMs = 1_800_000_000_000L, text = "two"))
+            f.session.inbound.emit(InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = inner))
+            advanceTimeBy(300)
+            f.inbox.onHopAck(listOf(3), epoch = 1)
+            runCurrent()
+
+            deliver(f)
+            assertEquals(listOf(listOf(message), listOf(message), listOf(second), listOf(message)), f.session.sentAcks)
+            f.driver.works()
+            advanceTimeBy(5_000)
+            assertNull(f.owedRead(), refused)
+            assertEquals(1, f.owed(), "$refused: the copy's ack is on the way")
+
+            f.inbox.onHopAck(listOf(4), epoch = 1)
+            runCurrent()
+            assertEquals(0, f.owed(), refused)
+            assertEquals(0, f.inbox.settlingIds(peer), "$refused: nothing is kept of what is written")
+        }
     }
 
     /** Review of the full disk, finding 1: each hop ack brought the next copy, one a second. */

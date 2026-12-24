@@ -20,7 +20,7 @@ ORDER BY sort_key, sender_seq, message_id LIMIT :count;
 -- From one place to another, both in. reply_body is null (and reply_mine false) when the quoted message is not on this phone (never
 -- received or deleted). The media_ columns are null for a message without content in parts (Media.sq); media_arrived counts its parts here.
 messagesBetween:
-SELECT m.message_id, m.sender IS NULL AS mine, m.body, m.status, m.sort_key, m.sender_seq,
+SELECT m.message_id, m.sender IS NULL AS mine, m.body, m.edited_at, m.status, m.sort_key, m.sender_seq,
        m.reply_to, q.body AS reply_body, q.message_id IS NOT NULL AND q.sender IS NULL AS reply_mine,
        mm.mime AS media_mime, mm.parts AS media_parts, mm.state AS media_state, mm.duration_ms AS media_duration_ms,
        mm.waveform AS media_waveform, mm.codec AS media_codec,
@@ -59,9 +59,12 @@ WHERE chat_id = :chat_id AND sort_key >= :sort_key
   AND (sort_key > :sort_key OR sender_seq > :sender_seq OR (sender_seq = :sender_seq AND message_id > :message_id))
 ORDER BY sort_key, sender_seq, message_id LIMIT :count;
 
--- Changes when a message comes or goes, not with a tick: a text never changes. The id of the last one to arrive, not its rowid:
--- SQLite gives the rowid of a deleted newest row to the next one.
+-- Changes when a message comes or goes or its text is replaced (each version is another one, ADR-048), not with a tick. The id of the
+-- last one to arrive, not its rowid: SQLite gives the rowid of a deleted newest row to the next one. A peer chooses its versions, so
+-- only their low 32 bits are added: the sum cannot overflow.
 contentOf:
 SELECT count(*) AS total, (
     SELECT hex(message_id) FROM private_message WHERE rowid = (SELECT max(rowid) FROM private_message WHERE chat_id = :chat_id)
-) AS newest FROM private_message WHERE chat_id = :chat_id;
+) AS newest, (
+    SELECT sum(edit_version & 4294967295) FROM private_message WHERE chat_id = :chat_id AND edit_version IS NOT NULL
+) AS edits FROM private_message WHERE chat_id = :chat_id;

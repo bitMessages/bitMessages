@@ -41,6 +41,7 @@ import com.yet1other.bit.messaging.SendTextResult
 import com.yet1other.bit.messaging.SendVoiceResult
 import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.messaging.DeleteMessagesResult
+import com.yet1other.bit.messaging.EditTextResult
 import com.yet1other.bit.messaging.SetReactionsResult
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.protocol.PeerCapabilities
@@ -328,6 +329,17 @@ class SimNode(
     suspend fun delete(vararg ids: MessageId, forEveryone: Boolean = true) {
         val result = runtime.deleteMessages(ids.toList(), forEveryone)
         check(result is DeleteMessagesResult.Committed) { "$name: $result" }
+    }
+
+    suspend fun edit(chat: Long, id: MessageId, text: String) {
+        val result = runtime.editText(chat, id, text)
+        check(result == EditTextResult.Done) { "$name: $result" }
+    }
+
+    /** The messages of [chat] in display order: the text, with a trailing "*" when it is shown as edited, "?" while the edit is not acked. */
+    suspend fun texts(chat: Long): List<String> = onDisk.messageQueries.allMessages().awaitAsList().filter { it.chat_id == chat }.map { row ->
+        val details = onDisk.messageQueries.messageDetails(row.message_id, chat).awaitAsOne()
+        row.body + (if (details.edited_at != null) "*" else "") + if (details.edit_waiting) "?" else ""
     }
 
     suspend fun typing(chat: Long, typing: Boolean) = runtime.setTyping(chat, typing)

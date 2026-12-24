@@ -1,6 +1,9 @@
 -- The sender-side Outbox (architecture §6.1, ADR-009), one row per message or event to send.
 -- state: PENDING (waits for a send), IN_FLIGHT (written to a link, waits for the ack), DONE (acked), EXPIRED (a text's or a
--- voice note's entry still open at expires_at: closed unacked, the message is FAILED until it is sent again. Events do not expire).
+-- voice note's entry still open at expires_at: closed unacked, the message is FAILED until it is sent again. Events do not expire),
+-- WAITING (an edit whose message is not DELIVERED yet: delivery does not know it, markDelivered makes it PENDING; ADR-048).
+-- attempts of a text: 0 proves that it never went out. It leaves 0 in the transaction that reads the text for a send
+-- (outgoingForSend, markTried) and never comes back to it.
 CREATE TABLE outbox (
     outbox_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     -- A PRIVATE_TEXT entry: the message's id. An event entry (REACTION; ADR draft 2026-12-11): the event's id, which
@@ -29,9 +32,21 @@ insertEvent:
 INSERT INTO outbox(message_id, recipient, kind, state, attempts, next_attempt_at, expires_at, last_packet_id, last_error, payload)
 VALUES (?, ?, ?, 'PENDING', 0, NULL, ?, NULL, NULL, ?);
 
--- An event entry still to send: its recipient and payload. Null for a PRIVATE_TEXT entry or one already DONE.
+-- state: PENDING, or WAITING for its message.
+insertEdit:
+INSERT INTO outbox(message_id, recipient, kind, state, expires_at, payload) VALUES (:event, :recipient, 'EDIT', :state, :expires_at, :payload);
+
+-- The edit of an own message that is DELIVERED or READ now.
+waitingEditOf:
+SELECT o.message_id, o.recipient FROM private_message m JOIN outbox o ON o.message_id = m.edit_event
+WHERE m.message_id = ? AND m.status IN ('DELIVERED', 'READ') AND o.state = 'WAITING';
+
+endWait:
+UPDATE outbox SET state = 'PENDING' WHERE message_id = ? AND state = 'WAITING';
+
+-- An event entry still to send: its recipient and payload. Null for a PRIVATE_TEXT entry, a closed one or one that waits.
 eventToSend:
-SELECT recipient, payload FROM outbox WHERE message_id = ? AND payload IS NOT NULL AND state <> 'DONE';
+SELECT recipient, payload FROM outbox WHERE message_id = ? AND payload IS NOT NULL AND state IN ('PENDING', 'IN_FLIGHT');
 
 -- status is null for an event entry (no message row).
 openEntries:
@@ -43,13 +58,16 @@ WHERE o.state IN ('PENDING', 'IN_FLIGHT') ORDER BY o.outbox_id;
 markInFlight:
 UPDATE outbox SET state = 'IN_FLIGHT', attempts = attempts + 1, last_packet_id = ? WHERE message_id = ? AND state IN ('PENDING', 'IN_FLIGHT');
 
+markTried:
+UPDATE outbox SET attempts = 1 WHERE message_id = ? AND attempts = 0;
+
 markPending:
 UPDATE outbox SET state = 'PENDING' WHERE message_id = ? AND state = 'IN_FLIGHT';
 
 -- An event's payload is not needed once acked (a voice note's parts are 8 KiB each). Not on an expired entry: an ack at that
 -- moment leaves the message FAILED, and Send again needs an entry to open.
 markDone:
-UPDATE outbox SET state = 'DONE', payload = NULL WHERE message_id = ? AND state IN ('PENDING', 'IN_FLIGHT');
+UPDATE outbox SET state = 'DONE', payload = NULL WHERE message_id = ? AND state IN ('PENDING', 'IN_FLIGHT', 'WAITING');
 
 markExpired:
 UPDATE outbox SET state = 'EXPIRED', payload = NULL WHERE message_id = ? AND state IN ('PENDING', 'IN_FLIGHT');
@@ -57,9 +75,9 @@ UPDATE outbox SET state = 'EXPIRED', payload = NULL WHERE message_id = ? AND sta
 expiredTexts:
 SELECT message_id FROM outbox WHERE kind = 'PRIVATE_TEXT' AND state IN ('PENDING', 'IN_FLIGHT') AND expires_at <= :now;
 
--- Send again. The payload of a part or of a voice note's message was dropped when it expired or was acked; null for a text.
+-- Send again. attempts stays: the peer may have the text of an earlier try. The payload of a part or of a voice note's message was dropped when it expired or was acked; null for a text.
 reopen:
-UPDATE outbox SET state = 'PENDING', attempts = 0, next_attempt_at = NULL, last_packet_id = NULL, last_error = NULL,
+UPDATE outbox SET state = 'PENDING', next_attempt_at = NULL, last_packet_id = NULL, last_error = NULL,
     expires_at = :expires_at, payload = :payload
 WHERE message_id = :message_id AND state IN ('EXPIRED', 'DONE');
 

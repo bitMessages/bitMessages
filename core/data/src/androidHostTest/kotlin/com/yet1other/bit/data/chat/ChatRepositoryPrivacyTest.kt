@@ -49,7 +49,7 @@ class ChatRepositoryPrivacyTest {
     private val repository = DefaultChatRepository(
         chats = stub<ChatDao>("chat" to flowOf(ChatById(chat_id = 7, peer_id = peer.toBytes(), muted = 0, user_wrote = 0, nickname = null, avatar_seed = null, last_seen = 1))),
         messages = stub<MessageDao>(
-            "details" to MessageDetails(sent_at = 1, received_at = null, delivered_at = 2, read_at = 3, hops = null),
+            "details" to MessageDetails(sent_at = 1, received_at = null, delivered_at = 2, read_at = 3, hops = null, edited_at = null, edit_waiting = false),
         ),
         messaging = messaging,
         settings = settings,

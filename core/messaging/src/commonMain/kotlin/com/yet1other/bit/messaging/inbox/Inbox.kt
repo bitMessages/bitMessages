@@ -14,6 +14,7 @@ import com.yet1other.bit.database.message.NewMedia
 import com.yet1other.bit.database.message.PartResult
 import com.yet1other.bit.database.message.PeerPart
 import com.yet1other.bit.database.message.PeerDelete
+import com.yet1other.bit.database.message.PeerEdit
 import com.yet1other.bit.database.message.PeerReactions
 import com.yet1other.bit.database.message.PeerReactionsResult
 import com.yet1other.bit.messaging.MessageId
@@ -71,6 +72,9 @@ data class InboxCounters(
     val earlyReactionsDropped: Long = 0,
     /** Entries of peers' reaction sets this build does not know as emoji: left out, the rest applied and acked. */
     val unknownReactionsSkipped: Long = 0,
+    /** Peers' edits that changed a text, and those that did not: an older version, or no text of that peer here (any more). */
+    val editsApplied: Long = 0,
+    val editsIgnored: Long = 0,
     /** Parts of peers' voice notes stored, copies and unfit ones left out, and parts that came before their message (not acked). */
     val partsStored: Long = 0,
     val partsIgnored: Long = 0,
@@ -123,6 +127,8 @@ class Inbox(
     private val readyLinks: () -> Set<LinkId>,
     /** Now for a voice note's 72 h: [com.yet1other.bit.messaging.voice.VoiceClock] in the runtime. */
     private val voiceNow: () -> Long = { wall.nowEpochMs() },
+    /** Stores a peer's read mark with its time ([com.yet1other.bit.messaging.delivery.DeliveryEngine.peerRead]). May throw when the database refuses. */
+    private val applyRead: suspend (PeerId, MessageId, Long) -> Unit,
     /** To delivery: an ack received, or this phone's own entries a peer's delete made pointless. */
     private val toDelivery: (DeliveryEvent) -> Unit,
 ) {
@@ -171,7 +177,8 @@ class Inbox(
         val isEmpty: Boolean get() = ids.isEmpty() && !more && read == null
     }
 
-    /** For tests: the ids kept in memory for [peer]. */
+    /** For tests: the ids kept in memory for [peer], and those whose rows are still to be deleted. */
+    internal fun settlingIds(peer: PeerId): Int = settling[peer]?.ids?.size ?: 0
     internal fun unsentIds(peer: PeerId): Int = unsent[peer]?.ids?.size ?: 0
 
     /** The read mark on the way to each peer, from before its [send] (then in some entry of [acksInFlight]): not sent again meanwhile. */
@@ -213,7 +220,7 @@ class Inbox(
 
     /** Peers' read marks with their time: a mark is sent once. A newer one covers the ones before it. */
     private val peerReads = UntilStored<PeerId, Pair<MessageId, Long>>(scope, "store a peer's read mark", ::countFailure) { peer, (mark, at) ->
-        messages.applyPeerRead(peer.toBytes(), mark.toBytes(), at)
+        applyRead(peer, mark, at)
     }
 
     /** Early reaction sets whose message is here now. They were acked when they came. */
@@ -225,25 +232,33 @@ class Inbox(
 
     /**
      * What hop acks settled, and the rows of acks given up: only the write is tried again, no packet goes for it. A full disk refuses
-     * each of these writes, so a resend would go round, hop ack after hop ack, for as long as it is full. One entry per peer, as sets:
-     * bounded by the rows owed, however often and in whatever batches the peer makes us ack them.
+     * each of these writes, so a resend would go round, hop ack after hop ack, for as long as it is full. What to write is in [settling],
+     * and each part leaves it once it is written.
      */
-    private val settled = UntilStored<PeerId, Settled>(scope, "settle what was owed", ::countFailure, newer = Settled::plus) { peer, done ->
-        if (done.ids.isNotEmpty()) messages.deletePendingAcks(peer.toBytes(), done.ids.map { it.toBytes() })
-        settling -= done.ids
-        for (read in done.reads) {
+    private val settled = UntilStored<PeerId, Unit>(scope, "settle what was owed", ::countFailure) { peer, _ ->
+        val left = settling[peer] ?: return@UntilStored
+        val ids = left.ids.toList()
+        if (ids.isNotEmpty()) messages.deletePendingAcks(peer.toBytes(), ids.map { it.toBytes() })
+        left.ids -= ids.toSet()
+        for (read in left.reads.toList()) {
             messages.readMarkSent(peer.toBytes(), read.toBytes())
+            left.reads -= read
             // Only now: until its row says so the mark still looks owed.
             if (readsInFlight[peer] == read) readsInFlight.remove(peer)
             if (givenUpReads[peer] == read) givenUpReads.remove(peer)
         }
+        if (left.ids.isEmpty() && left.reads.isEmpty()) settling.remove(peer)
     }
 
-    /** The ids [settled] has not written yet: their rows still look owed. */
-    private val settling = HashSet<MessageId>()
+    /**
+     * What [settled] has not written yet, by peer: these rows still look owed. As sets, so bounded by the rows owed, however often and in
+     * whatever batches the peer makes us ack them. An id that is owed anew ([owe]) leaves it.
+     */
+    private val settling = HashMap<PeerId, Settling>()
 
-    private class Settled(val ids: Set<MessageId>, val reads: Set<MessageId>) {
-        operator fun plus(next: Settled) = Settled(ids + next.ids, reads + next.reads)
+    private class Settling {
+        val ids = HashSet<MessageId>()
+        val reads = HashSet<MessageId>()
     }
 
     init {
@@ -347,8 +362,16 @@ class Inbox(
     /** [ids] and [read] are not owed any more, whenever the database takes that. */
     private suspend fun settle(peer: PeerId, ids: List<MessageId>, read: MessageId?) {
         unsent[peer]?.ids?.keys?.removeAll(ids.toSet())
-        settling += ids
-        settled.put(peer, Settled(ids.toSet(), setOfNotNull(read)))
+        val left = settling.getOrPut(peer) { Settling() }
+        left.ids += ids
+        read?.let { left.reads += it }
+        settled.put(peer, Unit)
+    }
+
+    /** An ack of [id] goes to [peer] soon; its row is stored. A copy of the peer owes it anew: an earlier hop ack no longer takes the row. */
+    private suspend fun owe(peer: PeerId, id: MessageId) {
+        settling[peer]?.ids?.remove(id)
+        owed.send(peer to id)
     }
 
     /**
@@ -461,7 +484,7 @@ class Inbox(
         if (entry.ids.isEmpty() && entry.more) {
             entry.more = false
             // Without those that are settled: on a full disk their rows stay, and would come here again and again.
-            val rows = owedRows { messages.pendingAcks(peer.toBytes()) }.map(MessageId::of).filter { it !in settling }
+            val rows = owedRows { messages.pendingAcks(peer.toBytes()) }.map(MessageId::of).filter { it !in settling[peer]?.ids.orEmpty() }
             keepIds(entry, notInFlight(peer, rows), resends = 0)
         }
         val resends = entry.ids.values.firstOrNull() ?: entry.read ?: return null
@@ -593,6 +616,7 @@ class Inbox(
                     inner.readUpTo?.let { read(payload.from, it) }
                 }
                 is InnerPayload.MediaPart -> storing { part(payload, inner) }
+                is InnerPayload.Edit -> storing { edit(payload, inner) }
             }
         }
     }
@@ -621,7 +645,7 @@ class Inbox(
             else it.copy(duplicateMessagesReceived = it.duplicateMessagesReceived + 1)
         }
         // Committed: now the ack may go (architecture §8.3).
-        owed.send(payload.from to message.messageId)
+        owe(payload.from, message.messageId)
         if (inserted) applyEarly(message.messageId, payload.from)
     }
 
@@ -664,7 +688,7 @@ class Inbox(
             if (inserted) it.copy(messagesReceived = it.messagesReceived + 1)
             else it.copy(duplicateMessagesReceived = it.duplicateMessagesReceived + 1)
         }
-        owed.send(payload.from to message.messageId)
+        owe(payload.from, message.messageId)
         if (inserted) applyEarly(message.messageId, payload.from)
     }
 
@@ -697,7 +721,7 @@ class Inbox(
             }
         }
         if (result == PartResult.Broken) Log.w(TAG, "a voice note did not match its hash: dropped")
-        if (result.acked) owed.send(payload.from to part.partId)
+        if (result.acked) owe(payload.from, part.partId)
     }
 
     /**
@@ -715,7 +739,7 @@ class Inbox(
             receivedAtMs = wall.nowEpochMs(),
         )
         if (messages.applyPeerReactions(set) == PeerReactionsResult.NoMessage) hold(reactions.target, payload.from, set)
-        owed.send(payload.from to reactions.eventId)
+        owe(payload.from, reactions.eventId)
     }
 
     private fun hold(target: MessageId, reactor: PeerId, set: PeerReactions) {
@@ -745,7 +769,19 @@ class Inbox(
             PeerDelete(delete.eventId.toBytes(), payload.from.toBytes(), delete.targets.map(MessageId::toBytes), wall.nowEpochMs()),
         )
         if (result.cancelled.isNotEmpty()) toDelivery(DeliveryEvent.Cancelled(result.cancelled.map(MessageId::of)))
-        owed.send(payload.from to delete.eventId)
+        owe(payload.from, delete.eventId)
+    }
+
+    /**
+     * A peer's new text for a message it wrote (ADR-048 §4). Acked also when it changes nothing. One for a message not here is not
+     * held: the peer sends it once the message is Delivered, so the message was deleted.
+     */
+    private suspend fun edit(payload: InboundPayload, edit: InnerPayload.Edit) {
+        val applied = messages.applyPeerEdit(
+            PeerEdit(edit.eventId.toBytes(), edit.target.toBytes(), payload.from.toBytes(), edit.version, edit.text, wall.nowEpochMs()),
+        )
+        mutableCounters.update { if (applied) it.copy(editsApplied = it.editsApplied + 1) else it.copy(editsIgnored = it.editsIgnored + 1) }
+        owe(payload.from, edit.eventId)
     }
 
     /** [peer] read up to [mark]: it has that message, so the mark acks it too, and the read status is stored. */

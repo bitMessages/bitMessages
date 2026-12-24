@@ -33,6 +33,9 @@ import kotlinx.io.readByteArray
  * (UTF-8, 1..64 B), 0x85 size(4), 0x86 parts(1), 0x87 sha256(32), for audio 0x88 codec(1), 0x89 durationMs(4), 0x8A
  * waveform (1..64 B), then 0x05 replyTo and 0x06 readUpTo as in PRIVATE_MESSAGE; MEDIA_PART 0x81 partId(16), 0x82
  * messageId(16), 0x83 index(1), 0x84 data (1..8 192 B).
+ *
+ * Editing (ADR-048 §2), sent only to a peer with [PeerCapabilities.EDIT]: EDIT 0x81 eventId(16), 0x82 target(16), 0x83
+ * version(8), 0x84 text (UTF-8, 1..4 096 B).
  */
 sealed interface InnerPayload {
     data class PrivateMessage(
@@ -81,6 +84,16 @@ sealed interface InnerPayload {
         init {
             require(targets.size in 1..MAX_DELETE_IDS) { "1..32 targets per delete" }
             require(targets.distinct().size == targets.size) { "duplicate target" }
+        }
+    }
+
+    /**
+     * The new [text] of [target], a text the sender wrote in this chat. The receiver keeps the one with the highest [version]
+     * and acks the others too. The edit time it shows is its own.
+     */
+    data class Edit(val eventId: MessageId, val target: MessageId, val version: Long, val text: String) : InnerPayload {
+        init {
+            require(text.encodeToByteArray().size in 1..MAX_TEXT_BYTES) { "text of 1..$MAX_TEXT_BYTES B" }
         }
     }
 
@@ -165,6 +178,7 @@ sealed interface InnerPayload {
         const val TYPING = 0x0A
         const val MEDIA_MESSAGE = 0x13
         const val MEDIA_PART = 0x14
+        const val EDIT = 0x15
         const val MAX_DELETE_IDS = 32
         /** One rule with the domain: [MessageReactions.MAX_PER_PERSON]. */
         const val MAX_REACTIONS = MessageReactions.MAX_PER_PERSON
@@ -222,6 +236,7 @@ sealed interface InnerPayload {
             T_EMOJI to 1 + MAX_REACTIONS * (1 + MAX_REACTION_ENTRY_BYTES),
         )
         private val deleteLimits = mapOf(T_EVENT to 16, T_TARGET to 16 * MAX_DELETE_IDS)
+        private val editLimits = mapOf(T_EVENT to 16, T_TARGET to 16, T_VERSION to 8, T_TEXT to MAX_TEXT_BYTES)
         private val mediaLimits = mapOf(
             T_ID to 16, T_SEQ to 4, T_SENT_AT to 8, T_MIME to MAX_MIME_BYTES, T_SIZE to 4, T_PARTS to 1,
             T_SHA256 to SHA256_SIZE, T_CODEC to 1, T_DURATION to 4, T_WAVEFORM to MAX_WAVEFORM, T_REPLY_TO to 16,
@@ -239,6 +254,7 @@ sealed interface InnerPayload {
             READ -> PeerCapabilities.READ
             TYPING -> PeerCapabilities.TYPING
             MEDIA_MESSAGE, MEDIA_PART -> PeerCapabilities.VOICE
+            EDIT -> PeerCapabilities.EDIT
             else -> null
         }
 
@@ -287,6 +303,12 @@ sealed interface InnerPayload {
                     .put(T_TARGET, ids)
                     .toByteArray()
             }
+            is Edit -> byteArrayOf(EDIT.toByte()) + Tlv.Writer()
+                .put(T_EVENT, payload.eventId.toBytes())
+                .put(T_TARGET, payload.target.toBytes())
+                .put(T_VERSION, payload.version.toBytes())
+                .put(T_TEXT, payload.text.encodeToByteArray())
+                .toByteArray()
             is MediaMessage -> {
                 val tlv = Tlv.Writer()
                     .put(T_ID, payload.messageId.toBytes())
@@ -324,14 +346,12 @@ sealed interface InnerPayload {
                     val text = fields[T_TEXT] ?: malformed("no text")
                     val replyTo = fields[T_REPLY_TO]?.also { if (it.size != 16) malformed("replyTo size") }
                     val readUpTo = fields[T_READ_UP_TO]?.also { if (it.size != 16) malformed("readUpTo size") }
-                    val textString = text.decodeToString()
-                    if (!textString.encodeToByteArray().contentEquals(text)) malformed("text not UTF-8")
                     PrivateMessage(
                         messageId = MessageId.of(id),
                         senderSeq = ((seq[0].toLong() and 0xFF) shl 24) or ((seq[1].toLong() and 0xFF) shl 16) or
                             ((seq[2].toLong() and 0xFF) shl 8) or (seq[3].toLong() and 0xFF),
                         sentAtMs = sentAt.readLongAt(0),
-                        text = textString,
+                        text = utf8(text),
                         replyTo = replyTo?.let(MessageId::of),
                         readUpTo = readUpTo?.let(MessageId::of),
                     )
@@ -372,6 +392,17 @@ sealed interface InnerPayload {
                     if (targets.distinct().size != targets.size) malformed("duplicate target")
                     Delete(MessageId.of(event), targets)
                 }
+                EDIT -> {
+                    val fields = readAll(editLimits)
+                    val text = fields[T_TEXT] ?: malformed("no text")
+                    if (text.isEmpty()) malformed("empty text")
+                    Edit(
+                        MessageId.of(fields.exact(T_EVENT, 16)),
+                        MessageId.of(fields.exact(T_TARGET, 16)),
+                        fields.exact(T_VERSION, 8).readLongAt(0),
+                        utf8(text),
+                    )
+                }
                 MEDIA_MESSAGE -> mediaMessage(readAll(mediaLimits))
                 MEDIA_PART -> {
                     val fields = readAll(partLimits)
@@ -384,6 +415,9 @@ sealed interface InnerPayload {
                 else -> malformed("inner code")
             }
         }
+
+        private fun utf8(bytes: ByteArray): String =
+            bytes.decodeToString().also { if (!it.encodeToByteArray().contentEquals(bytes)) malformed("text not UTF-8") }
 
         private fun mediaMessage(fields: Map<Int, ByteArray>): MediaMessage {
             val mimeBytes = fields[T_MIME] ?: malformed("no mime")

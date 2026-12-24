@@ -50,6 +50,7 @@ import com.yet1other.bit.domain.settings.MessageTextSize
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.messaging.DeleteMessagesResult
+import com.yet1other.bit.messaging.EditTextResult
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
@@ -103,6 +104,7 @@ class NotStoredTest {
         override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendTextResult = SendTextResult.Invalid.also { write() }
         override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?): SendVoiceResult = SendVoiceResult.Invalid.also { write() }
         override suspend fun setReactions(target: MessageId, emoji: List<String>): SetReactionsResult = SetReactionsResult.Unchanged.also { write() }
+        override suspend fun editText(chatId: Long, id: MessageId, text: String): EditTextResult = EditTextResult.Done.also { write() }
         override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean): DeleteMessagesResult = DeleteMessagesResult.NotOwn.also { write() }
         override suspend fun markReadUpTo(chatId: Long, upTo: MessageId) = write()
         override suspend fun setTyping(chatId: Long, typing: Boolean) = write()
@@ -177,6 +179,8 @@ class NotStoredTest {
             "sendText" to { chats.sendText(chat, "a", null) },
             "sendVoice" to { chats.sendVoice(chat, voice, null) },
             "setReactions" to { chats.setReactions(chat, key, listOf("👍")) },
+            "editText" to { chats.editText(chat, key, "b") },
+            "edit a note" to { chats.editText(notes, note, "b") },
             "deleteMessages" to { chats.deleteMessages(chat, listOf(key), forEveryone = false) },
             "markRead" to { history.markRead(chat, key) },
             "clear" to { history.clear(chat) },
