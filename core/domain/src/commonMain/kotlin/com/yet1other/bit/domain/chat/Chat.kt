@@ -4,6 +4,7 @@ import kotlin.jvm.JvmInline
 import com.yet1other.bit.domain.live.LiveText
 import com.yet1other.bit.domain.peer.Peer
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 @JvmInline
@@ -72,7 +73,7 @@ sealed interface ChatKind {
             is Private -> ChatCapabilities(
                 hasProfile = true, showsAuthors = false, hasGreeting = true,
                 canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
-                canDeleteForEveryone = true, hasDeliveryInfo = true, maxTextBytes = MessageText.MAX_BYTES,
+                canDeleteForEveryone = true, canEdit = true, hasDeliveryInfo = true, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = true, canAttach = true, showsTyping = true,
                 canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
                 canPin = true, canMute = true, canArchive = true, canDelete = true, sendsVoice = true,
@@ -80,7 +81,7 @@ sealed interface ChatKind {
             Saved -> ChatCapabilities(
                 hasProfile = false, showsAuthors = false, hasGreeting = false,
                 canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
-                canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
+                canDeleteForEveryone = false, canEdit = true, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = true, canAttach = true, showsTyping = false,
                 canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
                 canPin = false, canMute = false, canArchive = false, canDelete = false, sendsVoice = true,
@@ -88,7 +89,7 @@ sealed interface ChatKind {
             // What ADR-046 does not name stays off here (ADR-044 §12). Reactions, selection, forward and search come with W5.
             Live -> ChatCapabilities(
                 hasProfile = false, showsAuthors = true, hasGreeting = false, canReply = true, reactionsPerPerson = 0,
-                canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = LiveText.MAX_BYTES,
+                canDeleteForEveryone = false, canEdit = false, hasDeliveryInfo = false, maxTextBytes = LiveText.MAX_BYTES,
                 acceptsForwards = false, canAttach = false, showsTyping = false,
                 canSelect = false, canForward = false, canSearch = false, canDeleteMessages = false,
                 canPin = false, canMute = false, canArchive = false, canDelete = false, sendsVoice = false,
@@ -96,7 +97,7 @@ sealed interface ChatKind {
             // Only its row on Chats is there; the group chat (C4) sets the rest when it comes.
             Group -> ChatCapabilities(
                 hasProfile = false, showsAuthors = false, hasGreeting = false, canReply = false, reactionsPerPerson = 0,
-                canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
+                canDeleteForEveryone = false, canEdit = false, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = false, canAttach = false, showsTyping = false,
                 canSelect = false, canForward = false, canSearch = false, canDeleteMessages = false,
                 canPin = true, canMute = true, canArchive = true, canDelete = true, sendsVoice = false,
@@ -138,6 +139,8 @@ data class ChatCapabilities(
     val reactionsPerPerson: Int,
     /** Offered for your own messages: there is somebody to delete them for. */
     val canDeleteForEveryone: Boolean,
+    /** The text of your own message can be changed ([ChatMessage.canBeEdited]). */
+    val canEdit: Boolean,
     /** Info shows when a message was sent, delivered and read. */
     val hasDeliveryInfo: Boolean,
     /** The limit of the composer, in bytes of UTF-8. */
@@ -230,7 +233,19 @@ data class ChatMessage(
      * play. Its [text] is empty and [voice] null; the bubble asks to update BitMessage.
      */
     val needsUpdate: Boolean = false,
-) : ChatEntry
+    /** Its text was changed after somebody could have seen it (ADR-048): the bubble says "edited". */
+    val edited: Boolean = false,
+) : ChatEntry {
+    /** Edit is offered for it at [now]: your own text, in a private chat for [EDIT_TIME], in Saved messages always. */
+    fun canBeEdited(kind: ChatKind, now: Instant): Boolean =
+        kind.capabilities.canEdit && mine && forwardedFrom == null && voice == null && !needsUpdate &&
+            (kind == ChatKind.Saved || now - at <= EDIT_TIME)
+
+    companion object {
+        /** By this phone's clock; the peer's phone does not check it, an edit may reach it days later. */
+        val EDIT_TIME: Duration = 48.hours
+    }
+}
 
 /**
  * A voice note in a message (draft ADR-040 amendment 1). [waveform]: its bars, 0..255 each. [partsHere] of [parts] are on
@@ -274,6 +289,10 @@ data class MessageDetails(
     val readAt: Instant? = null,
     val hops: Int? = null,
     val signedBy: String? = null,
+    /** When this phone changed the text, or got the change; null when it never was ([ChatMessage.edited]). */
+    val editedAt: Instant? = null,
+    /** Your edit is not acked yet: the peer's phone still shows the earlier text. */
+    val editWaiting: Boolean = false,
 ) {
     /** Without [signedBy]: logs never print who somebody is. */
     override fun toString(): String = "MessageDetails(***)"

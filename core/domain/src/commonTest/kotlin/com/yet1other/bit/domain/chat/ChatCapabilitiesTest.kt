@@ -14,6 +14,7 @@ class ChatCapabilitiesTest {
             if (canReply) add("reply")
             if (canReact) add("react $reactionsPerPerson")
             if (canDeleteForEveryone) add("delete for everyone")
+            if (canEdit) add("edit")
             if (hasDeliveryInfo) add("info")
             if (acceptsForwards) add("forward into")
             if (canSelect) add("select")
@@ -33,7 +34,7 @@ class ChatCapabilitiesTest {
     @Test
     fun aPrivateChatCanDoEverything() = assertEquals(
         setOf(
-            "profile", "greeting", "reply", "react 8", "delete for everyone", "info", "forward into", "select", "forward",
+            "profile", "greeting", "reply", "react 8", "delete for everyone", "edit", "info", "forward into", "select", "forward",
             "search", "delete messages", "attach", "voice", "typing",
             "pin", "mute", "archive", "delete chat",
         ),
@@ -42,7 +43,7 @@ class ChatCapabilitiesTest {
 
     @Test
     fun savedMessagesHasNobodyToTellAndStaysInItsPlace() = assertEquals(
-        setOf("reply", "react 8", "forward into", "select", "forward", "search", "delete messages", "attach", "voice"),
+        setOf("reply", "react 8", "edit", "forward into", "select", "forward", "search", "delete messages", "attach", "voice"),
         of(ChatKind.Saved),
     )
 
@@ -66,8 +67,8 @@ class ChatCapabilitiesTest {
 
     private companion object {
         val FLAGS = listOf(
-            "hasProfile", "showsAuthors", "hasGreeting", "canReply", "reactionsPerPerson", "canDeleteForEveryone", "hasDeliveryInfo",
-            "maxTextBytes", "acceptsForwards", "canSelect", "canForward", "canSearch", "canDeleteMessages", "canAttach",
+            "hasProfile", "showsAuthors", "hasGreeting", "canReply", "reactionsPerPerson", "canDeleteForEveryone", "canEdit",
+            "hasDeliveryInfo", "maxTextBytes", "acceptsForwards", "canSelect", "canForward", "canSearch", "canDeleteMessages", "canAttach",
             "showsTyping", "canPin", "canMute", "canArchive", "canDelete", "sendsVoice",
         )
     }
