@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.chat.sheet.reactions
 
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent.Output
@@ -39,8 +40,8 @@ class PreviewReactionsComponent(
         count = mine.size + peer.size,
         body = body,
         rows = listOfNotNull(
-            Row(mine = true, name = null, initial = "R", colorIndex = 4, emoji = mine).takeIf { mine.isNotEmpty() },
-            Row(mine = false, name = PeerName("Sam K.", "7C41"), initial = "S", colorIndex = 5, emoji = peer)
+            Row(mine = true, name = null, initial = "R", colorIndex = 4, avatar = Avatar.Shape(index = 3, color = 9), emoji = mine).takeIf { mine.isNotEmpty() },
+            Row(mine = false, name = PeerName("Sam K.", "7C41"), initial = "S", colorIndex = 5, avatar = Avatar.Emoji(index = 5, color = 13), emoji = peer)
                 .takeIf { peer.isNotEmpty() },
         ),
     )

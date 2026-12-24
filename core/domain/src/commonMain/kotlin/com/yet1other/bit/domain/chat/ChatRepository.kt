@@ -43,8 +43,9 @@ interface ChatRepository {
 
     /**
      * Sends a recorded voice note to a private chat (draft ADR-040 amendment 1); returns once it is committed, like
-     * [sendText]. [SendResult.NotAllowed] in a chat that takes no voice notes (Saved messages, the Live area),
-     * [SendResult.Invalid] when [voice] is empty or too long.
+     * [sendText]. In Saved messages it is a note kept on this phone, whole and at once (ADR-052 amendment 1).
+     * [SendResult.NotAllowed] in a chat that takes no voice notes (the Live area), [SendResult.Invalid] when [voice] is
+     * empty, not whole frames or too long.
      */
     suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey? = null): SendResult = SendResult.NotAllowed
 

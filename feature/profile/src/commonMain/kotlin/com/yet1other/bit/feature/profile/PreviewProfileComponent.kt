@@ -5,6 +5,8 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.profile.ProfileComponent.ActionButton
 import com.yet1other.bit.feature.profile.ProfileComponent.BlockRow
 import com.yet1other.bit.feature.profile.ProfileComponent.Dialog
@@ -151,13 +153,13 @@ class PreviewProfileComponent(
         val paired = fastTransfer == FastTransfer.Paired
         return ProfileComponent.Model(
             peer = ProfileComponent.Peer(
-                nickname = "Sam K.",
-                code = CODE,
+                name = PeerName("Sam K.", CODE),
                 initial = "S",
                 colorIndex = 5,
                 verified = verified && !blocked,
                 status = if (favorite && !blocked) "At camp B until Sunday" else null,
                 blocked = blocked,
+                avatar = Avatar.Emoji(index = 5, color = 13),
             ),
             reach = reach,
             fingerprint = FINGERPRINT,

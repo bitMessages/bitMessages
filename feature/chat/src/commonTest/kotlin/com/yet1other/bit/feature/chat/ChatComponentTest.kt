@@ -12,6 +12,7 @@ import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
@@ -125,6 +126,11 @@ class ChatComponentTest {
             if (savedChat) listOf(
                 ChatMessage(MessageKey("a"), "from the gate", mine = true, status = null, at = at, forwardedFrom = "3F2A"),
                 ChatMessage(MessageKey("b"), "a note", mine = true, status = null, at = at),
+            ) + listOfNotNull(
+                ChatMessage(
+                    MessageKey("v"), "", mine = true, status = null, at = at,
+                    voice = MessageVoice(4.seconds, listOf(0, 128, 255), VoiceState.Complete, partsHere = 1, parts = 1),
+                ).takeIf { voiceIn },
             ) else listOf(
                 ChatMessage(MessageKey("a"), "Are you at the gate?", mine = false, status = null, at = at),
                 ChatMessage(
@@ -143,6 +149,10 @@ class ChatComponentTest {
             ),
         )
         override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? = byteArrayOf(9).takeIf { voiceIn }
+        override suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey?): SendResult {
+            voicesSent += voice to replyTo
+            return voiceResult
+        }
         override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult = sendResult
         override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult {
             sentAgain += key
@@ -196,7 +206,10 @@ class ChatComponentTest {
     private var hold: CompletableDeferred<Unit>? = null
     private var refused = emptySet<String>()
 
-    /** The private chat also holds the voice note "v"; a test sets it before [chat]. */
+    private val voicesSent = mutableListOf<Pair<EncodedVoice, MessageKey?>>()
+    private var voiceResult: SendResult = SendResult.Committed
+
+    /** The private chat or Saved messages also holds the voice note "v"; a test sets it before [chat]. */
     private var voiceIn = false
     private val player = TestAudioPlayer()
 
@@ -509,17 +522,33 @@ class ChatComponentTest {
         assertEquals(ChatComponent.Body.Text("On my way"), model.body)
         assertEquals(
             listOf(
-                ReactionsComponent.Row(mine = true, name = null, initial = "R", colorIndex = 4, emoji = listOf("👍")),
+                ReactionsComponent.Row(mine = true, name = null, initial = "R", colorIndex = 4, avatar = Avatar.Shape(0, 0), emoji = listOf("👍")),
                 ReactionsComponent.Row(
                     mine = false,
                     name = PeerName(nickname = null, code = "3F2A"),
                     initial = "3",
                     colorIndex = 0x3F % 8,
+                    avatar = null,
                     emoji = listOf("🔥"),
                 ),
             ),
             model.rows,
         )
+    }
+
+    @Test
+    fun whoReactedFollowsTheNicknameAndTheAvatarOfThePeer() {
+        val chat = chat()
+        chat.onMoreReactionsClicked(MessageKey("b"))
+        val sheet = assertIs<ChatComponent.Sheet.Reactions>(chat.sheetSlot.value.child?.instance).component
+
+        val fox = Avatar.Emoji(index = 5, color = 1)
+        privateHeader.value = privateHeader.value.copy(peer = alex.copy(avatar = fox))
+
+        val row = sheet.model.value.rows.last()
+        assertEquals(PeerName("Alex", "371C") to fox, row.name to row.avatar)
+        assertEquals("A", row.initial)
+        assertEquals(PeerName("Alex", "371C") to fox, chat.model.value.peer.let { it.name to it.avatar }, "the header too")
     }
 
     @Test
@@ -1183,6 +1212,53 @@ class ChatComponentTest {
         assertEquals(null to true, note?.from to note?.mine)
     }
 
+    /** ADR-052 amendment 1: the same recorder and player as in a private chat; nothing waits in the Outbox. */
+    @Test
+    fun savedMessagesRecordsKeepsAndPlaysAVoiceNote() {
+        savedChat = true
+        voiceIn = true
+        val chat = chat()
+        val notices = noticesOf(chat)
+        assertEquals(ChatComponent.Voice.Available, chat.model.value.composer.voice)
+        assertFalse(chat.model.value.composer.toOutbox)
+
+        chat.onMessageSwiped(MessageKey("b"))
+        chat.onMicPressed()
+        assertNotNull(chat.recorderSlot.value.child)
+        recorderOutput!!(VoiceRecorderComponent.Output.Sent("0:04", emptyList(), "draft-x"))
+
+        assertNull(chat.recorderSlot.value.child)
+        assertEquals<List<MessageKey?>>(listOf(MessageKey("b")), voicesSent.map { it.second })
+        assertEquals(4_000, voicesSent.single().first.durationMs)
+        assertNull(chat.model.value.composer.reply)
+        assertEquals(emptyList(), notices)
+
+        chat.onVoiceClicked(MessageKey("v"))
+        assertEquals(1, player.started.size)
+        assertEquals(true, chat.voiceBody("v").playing)
+        assertNull(chat.voiceBody("v").arrival, "your own note is whole at once")
+        chat.onVoiceClicked(MessageKey("v"))
+        assertEquals(false, chat.voiceBody("v").playing)
+    }
+
+    @Test
+    fun aVoiceNoteThatSavedMessagesDidNotStoreIsSaid() {
+        savedChat = true
+        voiceResult = SendResult.Invalid
+        val chat = chat()
+        val notices = noticesOf(chat)
+
+        chat.onMicPressed()
+        recorderOutput!!(VoiceRecorderComponent.Output.Sent("0:04", emptyList(), "draft-x"))
+
+        assertEquals(1, voicesSent.size)
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.VoiceSendFailed), notices)
+    }
+
+    private fun ChatComponent.voiceBody(key: String): ChatComponent.Body.Voice = assertIs(
+        model.value.items.filterIsInstance<ChatComponent.Item.Message>().single { it.key == MessageKey(key) }.body,
+    )
+
     private fun ChatComponent.authorMenu() = assertIs<ChatComponent.Menu.Author>(menuSlot.value.child?.instance)
 
     /** ADR-044 §12: what ADR-046 or ADR-011 closes stays closed, also when a screen asks for it. */
@@ -1204,6 +1280,8 @@ class ChatComponentTest {
         chat.onMoreReactionsClicked(key)
         chat.onAttachClicked()
         chat.onMicPressed()
+        chat.onMicClicked()
+        assertNull(chat.recorderSlot.value.child, "no voice notes in the Live area")
         chat.onTextChanged("typing")
         assertNull(chat.menuSlot.value.child)
         assertNull(chat.model.value.selection)

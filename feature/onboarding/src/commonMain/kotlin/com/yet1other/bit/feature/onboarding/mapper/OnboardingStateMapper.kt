@@ -1,6 +1,6 @@
 package com.yet1other.bit.feature.onboarding.mapper
 
-import com.yet1other.bit.feature.avatar.avatarInitial
+import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 import com.yet1other.bit.feature.onboarding.store.OnboardingStore

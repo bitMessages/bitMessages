@@ -114,6 +114,53 @@ class SavedToKeepTest {
         file.delete()
     }
 
+    /** ADR-052 amendment 1, rules 6 and 7: a voice note is never kept, also with the switch off, not even as an empty note. */
+    @Test
+    fun aVoiceNoteIsLeftOutAndTheTextsAroundItStay() = runTest {
+        fill()
+        settings.put(EraseSavedOnWipe.KEY, EraseSavedOnWipe.OFF)
+        val saved = DefaultSavedDao(AppDatabase(driver), dispatchers)
+        val voice = NewSavedVoice(codec = 2, durationMs = 1_000, waveform = byteArrayOf(1), data = byteArrayOf(1, 7))
+        saved.insertVoice(NewSaved(ByteArray(16) { 5 }, "", atMs = 101, from = null), voice)
+        saved.insert(listOf(NewSaved(ByteArray(16) { 6 }, "after it", atMs = 102, from = null, replyTo = ByteArray(16) { 5 })))
+
+        assertEquals(
+            listOf(SavedToKeep("first", "3F2A"), SavedToKeep("second", null), SavedToKeep("after it", null)),
+            savedToKeep(rows()),
+        )
+    }
+
+    /** A voice row is never empty-bodied by chance: a note with a text and a voice is still left out. */
+    @Test
+    fun aVoiceRowIsLeftOutByItsVoiceNotByItsEmptyText() = runTest {
+        settings.put(EraseSavedOnWipe.KEY, EraseSavedOnWipe.OFF)
+        DefaultSavedDao(AppDatabase(driver), dispatchers).insert(listOf(NewSaved(ByteArray(16) { 5 }, "a caption", atMs = 1, from = null)))
+        driver.execute(null, "INSERT INTO saved_voice(message_id, codec, duration_ms, waveform, data) VALUES (X'${"05".repeat(16)}', 2, 1000, X'01', X'0107')", 0)
+
+        assertEquals(emptyList(), savedToKeep(rows()))
+    }
+
+    /** A file of schema 11, before saved_voice, that this build never opened: its texts are kept as before. */
+    @Test
+    fun theSameFromTheTableOfSchemaElevenWhichHasNoVoice() {
+        val file = Files.createTempFile("schema", ".db").toFile()
+        File("src/commonMain/sqldelight/databases/1.db").copyTo(file, overwrite = true)
+        JdbcSqliteDriver("jdbc:sqlite:${file.path}").use { old ->
+            AppDatabase.Schema.synchronous().migrate(old, 1, 11)
+            listOf(
+                "INSERT INTO chat(chat_id, kind, peer_id, unread, last_activity) VALUES (1, 'SAVED', NULL, 0, 2)",
+                "INSERT INTO saved_message(message_id, chat_id, sent_at, sort_key, body, forwarded_from) VALUES " +
+                    "(X'02', 1, 2, 2, 'second', NULL), (X'01', 1, 1, 1, 'first', '3F2A')",
+                "INSERT INTO setting(key, value) VALUES ('${EraseSavedOnWipe.KEY}', '${EraseSavedOnWipe.OFF}')",
+                "PRAGMA user_version = 11",
+            ).forEach { old.execute(null, it, 0) }
+
+            assertEquals(emptyList(), rows(old)("SELECT name FROM sqlite_master WHERE name = 'saved_voice'"), "a file without saved_voice")
+            assertEquals(listOf(SavedToKeep("first", "3F2A"), SavedToKeep("second", null)), savedToKeep(rows(old)))
+        }
+        file.delete()
+    }
+
     /** 5 had no Saved messages; a newer one may mean something else by the same names. */
     @Test
     fun nothingFromAnOlderOrANewerSchema() = runTest {

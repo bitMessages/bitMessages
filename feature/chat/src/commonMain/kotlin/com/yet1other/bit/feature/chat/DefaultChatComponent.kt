@@ -63,7 +63,8 @@ import kotlin.time.Instant
 /**
  * The chat as M2 can do it: text, the composer, selection with Copy, Forward and Delete, search in the chat, and the
  * overlays that have a Default (the message menu, the chat menu, message info, the emoji picker, who reacted, the delete
- * and clear history dialogs, Forward of texts), and voice messages in private chats: the recorder in [recorderSlot], sending and playing.
+ * and clear history dialogs, Forward of texts), and voice messages where the chat takes them: the
+ * recorder in [recorderSlot], sending and playing.
  * Intents for what the Model does not offer do nothing.
  */
 internal class DefaultChatComponent(
@@ -141,6 +142,7 @@ internal class DefaultChatComponent(
                 ChatStore.Label.ReactionRefused -> Notice.ReactionFailed
                 ChatStore.Label.DeleteRefused -> Notice.DeleteFailed
                 ChatStore.Label.SendRefused -> Notice.SendFailed
+                ChatStore.Label.GreetingRefused -> Notice.GreetingFailed
                 ChatStore.Label.StillNobodyNear -> Notice.StillNobodyNear
                 ChatStore.Label.NotQueuedAgain -> Notice.SendAgainFailed
                 ChatStore.Label.TooOldToSendAgain -> Notice.TooOldToSendAgain
@@ -472,6 +474,8 @@ internal class DefaultChatComponent(
     override fun onComposerFocused() = panelNavigation.dismiss()
 
     override fun onSendClicked() = store.accept(ChatStore.Intent.Send)
+
+    override fun onGreetingClicked() = store.accept(ChatStore.Intent.Greet)
 
     override fun onAttachClicked() = Unit
 

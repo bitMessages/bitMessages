@@ -4,6 +4,7 @@ import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
@@ -85,13 +86,17 @@ private fun BluetoothPermission.toBluetooth(): Bluetooth =
         BluetoothPermission.LocationOff -> Bluetooth.LocationOff
     }
 
-/** Case-insensitive, on the name and the last message. A blank query matches every chat. */
+/** Case-insensitive, on the nickname, the code (also typed as "#3F2A") and the last message. A blank query matches every chat. */
 private fun ChatSummary.matches(query: String): Boolean {
     val needle = query.trim()
     if (needle.isEmpty()) return true
-    return peerCode.contains(needle, ignoreCase = true) ||
+    return peerName.nickname?.contains(needle, ignoreCase = true) == true ||
+        peerName.code.contains(needle.codeQuery(), ignoreCase = true) ||
         lastMessage?.text?.contains(needle, ignoreCase = true) == true
 }
+
+/** The screen shows the code as "#3F2A". A lone "#" finds nobody by code. */
+private fun String.codeQuery(): String = if (length > 1) removePrefix("#") else this
 
 /** The note text only: the row's name is the UI's ("Saved messages"), so a search for it finds nothing here. */
 private fun SavedSummary.matches(query: String): Boolean {
@@ -109,14 +114,14 @@ private fun SavedSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Ro
     pinned = true,
     muted = false,
     unread = 0,
-    preview = lastText?.let { ChatsComponent.Preview.Message(text = it, mine = true, sender = null, status = null) },
+    preview = lastText?.let { ChatsComponent.Preview.Message(text = it, mine = true, sender = null, status = null, voice = lastVoice?.let(::voiceLength)) },
     time = lastActivity.toTime(zone, now),
 )
 
 internal fun ChatSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Row(
     id = id,
-    name = peerCode,
-    initials = peerCode.take(1),
+    name = peerName.nickname ?: peerName.code,
+    initials = peerName.initial,
     colorIndex = peerColorIndex(peerCode),
     kind = ChatKind.Private(peerCode),
     reach = if (nearby) ChatsComponent.Reach.Nearby else ChatsComponent.Reach.OutOfRange,
@@ -134,7 +139,11 @@ internal fun ChatSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Ro
         )
     },
     time = (lastMessage?.at ?: lastActivity).toTime(zone, now),
+    peer = peerName,
+    avatar = peer?.avatar,
 )
+
+private val ChatSummary.peerName: PeerName get() = peer?.name ?: PeerName(nickname = null, code = peerCode)
 
 /** "0:12": a voice note's length, whole seconds rounded up so a short note never reads 0:00. */
 internal fun voiceLength(length: Duration): String {

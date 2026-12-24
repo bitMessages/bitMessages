@@ -1,9 +1,12 @@
 package com.yet1other.bit.data.chat
 
+import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.live.LiveChat
+import com.yet1other.bit.data.peer.peerOf
+import com.yet1other.bit.data.peer.toDomain
 import com.yet1other.bit.data.peer.toTransport
 import com.yet1other.bit.data.saved.SavedChat
 import com.yet1other.bit.database.ChatById
@@ -49,9 +52,11 @@ import com.yet1other.bit.vault.KeyVaultResult
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -61,6 +66,9 @@ import kotlin.time.Instant
  * own messages show Delivered instead of Read, or the header shows no typing. The Saved messages chat goes to [saved]:
  * its rows never reach messaging. The Live area goes to [live], and what it has no function for is refused here (ADR-044
  * §12), whatever a screen offers.
+ *
+ * The rows are read again after every write to a chat, a message or a peer, so only a changed list or header is passed on, and it
+ * is mapped on the default dispatcher: a store collects on the main thread.
  */
 @Inject
 internal class DefaultChatRepository(
@@ -71,13 +79,14 @@ internal class DefaultChatRepository(
     private val saved: SavedChat,
     private val live: LiveChat,
     private val vault: KeyVault,
+    private val dispatchers: AppDispatchers,
     private val wall: WallClock,
 ) : ChatRepository {
 
     override fun chats(): Flow<List<ChatSummary>> =
         combine(chats.chatSummaries(), messaging.nearby, settings.readReceipts) { rows, nearby, showRead ->
             rows.map { it.toDomain(nearby, showRead) }
-        }
+        }.distinctUntilChanged().flowOn(dispatchers.default)
 
     override fun chat(id: ChatId): Flow<ChatHeader?> = flow {
         if (saved.isSaved(id)) {
@@ -91,7 +100,7 @@ internal class DefaultChatRepository(
         emitAll(
             combine(chats.chat(id.value), messaging.nearby, messaging.typing, settings.typingIndicator) { row, nearby, typing, on ->
                 row?.toDomain(nearby, if (on) typing else emptySet())
-            },
+            }.distinctUntilChanged().flowOn(dispatchers.default),
         )
     }
 
@@ -210,9 +219,10 @@ internal class DefaultChatRepository(
         }
     }
 
-    /** Private chats only: Saved messages keeps notes as text, and the Live area takes no voice (ADR-044 §12). */
+    /** In Saved messages the note is kept on this phone (ADR-052 amendment 1); the Live area takes no voice (ADR-044 §12). */
     override suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey?): SendResult {
-        if (saved.isSaved(chat) || live.isLive(chat)) return SendResult.NotAllowed
+        if (saved.isSaved(chat)) return saved.voice(voice, replyTo)
+        if (live.isLive(chat)) return SendResult.NotAllowed
         val note = VoiceNote(voice.content, voice.durationMs, voice.waveform)
         return when (messaging.sendVoice(chat.value, note, replyTo?.toMessageId())) {
             is SendVoiceResult.Committed -> SendResult.Committed
@@ -222,7 +232,8 @@ internal class DefaultChatRepository(
     }
 
     override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? {
-        if (saved.isSaved(chat) || live.isLive(chat)) return null
+        if (saved.isSaved(chat)) return saved.voiceContent(key)
+        if (live.isLive(chat)) return null
         val id = key.toMessageId()?.toBytes() ?: return null
         if (messages.details(chat.value, id) == null) return null
         return messages.mediaArrived(id)
@@ -233,10 +244,10 @@ internal class DefaultChatRepository(
         if (live.isLive(chat)) live.sendAgain(key) else SendResult.NotAllowed
 }
 
-private fun peerOf(bytes: ByteArray?): PeerId? = bytes?.takeIf { it.size == PeerId.SIZE }?.let(PeerId::of)
+private fun peerIdOf(bytes: ByteArray?): PeerId? = bytes?.takeIf { it.size == PeerId.SIZE }?.let(PeerId::of)
 
 internal fun ChatSummaries.toDomain(nearby: Set<PeerId>, showRead: Boolean = true): ChatSummary {
-    val peer = peerOf(peer_id)
+    val peer = peerIdOf(peer_id)
     return ChatSummary(
         id = ChatId(chat_id),
         peerCode = peer?.shortCode().orEmpty(),
@@ -258,11 +269,12 @@ internal fun ChatSummaries.toDomain(nearby: Set<PeerId>, showRead: Boolean = tru
         archived = archived == 1L,
         muted = muted == 1L,
         unread = unread.toInt(),
+        peer = peer?.let { peerOf(it.toDomain(), nickname, avatar_seed, last_seen, known = user_wrote == 1L) },
     )
 }
 
 internal fun ChatById.toDomain(nearby: Set<PeerId>, typing: Set<PeerId> = emptySet()): ChatHeader {
-    val peer = peerOf(peer_id)
+    val peer = peerIdOf(peer_id)
     // M2: a peer is nearby (reachable) when its session is Established over a Ready link (ADR-029).
     return ChatHeader(
         ChatId(chat_id),
@@ -270,6 +282,7 @@ internal fun ChatById.toDomain(nearby: Set<PeerId>, typing: Set<PeerId> = emptyS
         nearby = peer != null && peer in nearby,
         typing = peer != null && peer in typing,
         muted = muted == 1L,
+        peer = peer?.let { peerOf(it.toDomain(), nickname, avatar_seed, last_seen, known = user_wrote == 1L) },
     )
 }
 

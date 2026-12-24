@@ -1,6 +1,4 @@
-package com.yet1other.bit.feature.avatar
-
-import com.yet1other.bit.domain.peer.InvisibleText
+package com.yet1other.bit.domain.peer
 
 /**
  * What an avatar of the kind Letter shows for [nickname] (ADR-055 §8): its first character as a person sees it, in upper

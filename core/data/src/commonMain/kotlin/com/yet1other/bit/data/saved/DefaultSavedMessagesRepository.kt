@@ -7,8 +7,12 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.SavedMessages
 import com.yet1other.bit.database.saved.EraseSavedOnWipe
 import com.yet1other.bit.database.saved.NewSaved
+import com.yet1other.bit.database.saved.NewSavedVoice
 import com.yet1other.bit.database.saved.SavedDao
 import com.yet1other.bit.database.setting.SettingDao
+import com.yet1other.bit.domain.audio.EncodedVoice
+import com.yet1other.bit.domain.audio.VoiceCodec
+import com.yet1other.bit.domain.audio.VoiceFormat
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
@@ -16,10 +20,12 @@ import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.chat.MessageVoice
 import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.chat.ReactionEmoji
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
@@ -31,6 +37,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.map
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 /**
@@ -56,6 +63,7 @@ internal class DefaultSavedMessagesRepository(
                     id = ChatId(row.chat_id),
                     lastText = row.last_body,
                     lastActivity = Instant.fromEpochMilliseconds(row.last_at ?: row.last_activity),
+                    lastVoice = row.last_voice_ms?.milliseconds,
                 )
             },
         )
@@ -100,6 +108,17 @@ internal class DefaultSavedMessagesRepository(
         return SendResult.Committed
     }
 
+    /** A voice note to yourself: kept whole at once, never sent, no parts and no Outbox. */
+    override suspend fun voice(voice: EncodedVoice, replyTo: MessageKey?): SendResult {
+        if (!voice.fits()) return SendResult.Invalid
+        val row = NewSaved(newId(), body = "", atMs = wall.nowEpochMs(), from = null, replyTo = replyTo?.toId())
+        val waveform = ByteArray(voice.waveform.size) { voice.waveform[it].toByte() }
+        val stored = saved.insertVoice(row, NewSavedVoice(VoiceFormat.CODEC.id.toLong(), voice.durationMs, waveform, voice.content))
+        return if (stored) SendResult.Committed else SendResult.Invalid
+    }
+
+    override suspend fun voiceContent(key: MessageKey): ByteArray? = key.toId()?.let { saved.voiceData(it) }
+
     override suspend fun setReactions(key: MessageKey, emoji: List<String>): SetReactionsResult {
         // The rules a private chat takes from its wire format.
         val valid = emoji.size <= MessageReactions.MAX_PER_PERSON && emoji.distinct().size == emoji.size && emoji.all(ReactionEmoji::isValid)
@@ -122,6 +141,39 @@ internal class DefaultSavedMessagesRepository(
     }
 }
 
+/** What saved_voice takes: whole frames, 1 ms to 60 s, 1..64 bars of 0..255, at most [NewSavedVoice.MAX_BYTES]. */
+private fun EncodedVoice.fits(): Boolean =
+    content.size in 1..NewSavedVoice.MAX_BYTES && durationMs in 1..VoiceFormat.MAX_MS &&
+        waveform.size in 1..MAX_WAVEFORM && waveform.all { it in 0..0xFF } && wholeFrames(content)
+
+/** Each frame is `length(1) ‖ frame` with a length of 1..255 and nothing left over (VoiceCodec.OpusFrames). */
+private fun wholeFrames(content: ByteArray): Boolean {
+    var at = 0
+    while (at < content.size) {
+        val length = content[at].toInt() and 0xFF
+        if (length == 0) return false
+        at += 1 + length
+    }
+    return at == content.size
+}
+
+/** The bars of a waveform, as the mesh's voice notes have them. */
+private const val MAX_WAVEFORM = 64
+
+/** A note in a codec this build knows; another one shows as a text row with no voice. */
+private fun SavedMessages.voice(): MessageVoice? {
+    val codec = voice_codec?.let { VoiceCodec.of(it.toInt()) } ?: return null
+    if (codec != VoiceCodec.OpusFrames) return null
+    val duration = voice_duration_ms ?: return null
+    return MessageVoice(
+        duration = duration.milliseconds,
+        waveform = voice_waveform?.map { it.toInt() and 0xFF }.orEmpty(),
+        state = VoiceState.Complete,
+        partsHere = 1,
+        parts = 1,
+    )
+}
+
 private fun SavedMessages.toDomain(): ChatMessage = ChatMessage(
     key = MessageKey(message_id.toHex()),
     text = body,
@@ -132,4 +184,5 @@ private fun SavedMessages.toDomain(): ChatMessage = ChatMessage(
         QuotedMessage(MessageKey(id.toHex()), reply_body, mine = (reply_from == null).takeIf { reply_body != null }, from = reply_from)
     },
     forwardedFrom = forwarded_from,
+    voice = voice(),
 )

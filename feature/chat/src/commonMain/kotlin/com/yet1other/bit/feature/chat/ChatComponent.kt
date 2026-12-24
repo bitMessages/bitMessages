@@ -6,6 +6,7 @@ import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
@@ -45,8 +46,8 @@ import kotlinx.coroutines.flow.Flow
  *   chats and Saved messages), the
  *   "2 new messages" divider, and Pass 5 reactions (any emoji, several per person: [Sheet.EmojiPicker],
  *   [Sheet.Reactions]).
- * - Voice messages (ADR-040 amendment): private chats record in [recorderSlot] and send the note in parts; Saved
- *   messages show the mic disabled with "Not available yet" ([Voice.NotAvailable]), Live has none.
+ * - Voice messages: private chats record in [recorderSlot] and send the note in parts (ADR-040 amendment); Saved
+ *   messages keep it on this phone (ADR-052 amendment 1), Live has none.
  *
  * Search in the chat ([Model.search]) works on the messages on this phone; it needs nothing from the peer.
  *
@@ -137,6 +138,9 @@ interface ChatComponent {
 
     fun onSendClicked()
 
+    /** The wave of an empty chat ([Model.greeting]): sends it as a message. The draft and the reply stay. */
+    fun onGreetingClicked()
+
     /** Only when [Composer.canAttach]. */
     fun onAttachClicked()
 
@@ -207,8 +211,12 @@ interface ChatComponent {
         val canSelect: Boolean = true,
         /** Swipe to reply exists (M4). */
         val canReply: Boolean,
-        /** In display order, oldest first. Empty: the empty state ("No messages yet"). */
+        /** In display order, oldest first. Empty: the empty state ("No messages yet"), once [loaded]. */
         val items: List<Item>,
+        /** The kind and the messages are the chat's, not the empty start. */
+        val loaded: Boolean = true,
+        /** The emoji that one tap sends from the empty state; null where the chat offers none. */
+        val greeting: String? = null,
         val composer: Composer,
         /** Selection mode: the selection bar replaces the top bar. Null when not selecting. */
         val selection: Selection?,
@@ -242,6 +250,8 @@ interface ChatComponent {
         val favorite: Boolean,
         /** The chat's muted flag: set on Chats or in the chat menu. */
         val muted: Boolean,
+        /** Null when it is not known: [initial] on [colorIndex]. */
+        val avatar: Avatar? = null,
     )
 
     /** Reach of the peer (status icon map: radar, route, link_off). */
@@ -461,7 +471,7 @@ interface ChatComponent {
 
     /**
      * A quoted message: in a bubble, and as the reply draft above the composer. [from] is the author of a forwarded copy
-     * in Saved messages, shown in place of "You" or the peer's name. [author]: who wrote it, as [Item.Message.author].
+     * in Saved messages, shown in place of "You" or the peer's name. [author]: who wrote it, when it is not you; null for a peer nothing is known of.
      */
     data class Quote(
         val key: MessageKey,
@@ -585,6 +595,9 @@ interface ChatComponent {
         /** The text could not be sent; it is still in the field. */
         data object SendFailed : Notice
 
+        /** The wave could not be sent; it can be tapped again. */
+        data object GreetingFailed : Notice
+
         /** Send again: nobody is near now either; the message stays as not sent. */
         data object StillNobodyNear : Notice
 
@@ -597,7 +610,7 @@ interface ChatComponent {
         /** Message privately: the private chat could not be opened. */
         data object NoPrivateChat : Notice
 
-        /** The recorded voice message could not be sent; the recording is gone. */
+        /** The recorded voice message could not be sent, or in Saved messages not stored; the recording is gone. */
         data object VoiceSendFailed : Notice
 
         /** Nothing of this voice message has arrived yet. */

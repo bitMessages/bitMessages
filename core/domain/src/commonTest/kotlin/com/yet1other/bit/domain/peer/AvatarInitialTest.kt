@@ -1,11 +1,10 @@
-package com.yet1other.bit.feature.avatar
+package com.yet1other.bit.domain.peer
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class AvatarInitialTest {
 
-    /** The table of the chats' own initial (ChatStateMapperTest), so the two never disagree. */
     @Test
     fun theInitialIsTheFirstCharacterAPersonSeesWhole() {
         val thumb = "\uD83D\uDC4D\uD83C\uDFFD"
@@ -24,5 +23,11 @@ class AvatarInitialTest {
             "${family}x" to family,
             "${georgia}Nino" to georgia,
         ).forEach { (nickname, initial) -> assertEquals(initial, avatarInitial(nickname), "of $nickname") }
+    }
+
+    @Test
+    fun aPersonWithoutANicknameHasTheFirstCharacterOfTheCode() {
+        assertEquals("N", PeerName("nino", "3F2A").initial)
+        assertEquals("3", PeerName(null, "3F2A").initial)
     }
 }

@@ -4,6 +4,8 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.PeerName
 import kotlinx.serialization.Serializable
 
 /**
@@ -69,9 +71,9 @@ interface SearchComponent {
     data class Results(
         /** The query these results are for; the no-results state quotes it. */
         val query: String,
-        /** Chats tab: chats by name, then by their last message. */
+        /** Chats tab: chats by nickname or code, then by their last message. */
         val chats: List<ChatHit>,
-        /** People tab: people by name. */
+        /** People tab: people by nickname or code. */
         val people: List<ChatHit>,
     ) {
         val count: Int get() = chats.size + people.size
@@ -79,18 +81,27 @@ interface SearchComponent {
 
     data class ChatHit(
         val id: ChatId,
-        val name: String,
+        /** Drawn as the nickname and the code apart (ADR-055 §2). Null for Saved messages. */
+        val name: PeerName?,
         val initials: String,
         val colorIndex: Int?,
         val nearby: Boolean,
-        /** Characters of [name] that matched, for the tertiary-container mark. */
-        val nameMatch: IntRange?,
-        /** The last message, the line under the name (Chats only). */
+        /** Characters of the nickname that matched, for the tertiary-container mark. */
+        val nicknameMatch: IntRange?,
+        /** Characters of the code that matched. */
+        val codeMatch: IntRange?,
+        /** The last message, the line under the name (Chats only). Empty for a voice note and for [needsUpdate]. */
         val line: String?,
         /** Characters of [line] that matched, when the name did not. */
         val lineMatch: IntRange?,
-        /** Saved messages (C16, [ChatKind.Saved]): no peer, so [name] is empty and the UI shows its own name and icon. */
+        /** Null when it is not known: [initials] on [colorIndex]. */
+        val avatar: Avatar?,
+        /** Saved messages (C16, [ChatKind.Saved]): no peer, so [name] is null and the UI shows its own name and icon. */
         val kind: ChatKind,
+        /** "0:12": the last message is a voice note of this length (Chats only). */
+        val voice: String? = null,
+        /** The last message is content this build cannot open (Chats only). */
+        val needsUpdate: Boolean = false,
     )
 
     sealed interface Output {

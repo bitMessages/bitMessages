@@ -3,6 +3,8 @@ package com.yet1other.bit.feature.chat.sheet.forward
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Output
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Target
@@ -26,12 +28,16 @@ class PreviewForwardComponent(
     }
 
     private val all: List<Target> = listOf(
-        Target(ChatId(11), TargetKind.Person, "Nino", "N", 3, TargetReach.Nearby, available = true, checked = true),
-        Target(ChatId(12), TargetKind.Person, "Mariam Beridze", "M", 0, TargetReach.Nearby, available = true, checked = false),
+        Target(ChatId(11), TargetKind.Person, "Nino", "N", 3, TargetReach.Nearby, available = true, checked = true,
+            peer = PeerName("Nino", "62A4"), avatar = Avatar.Shape(index = 43, color = 22)),
+        Target(ChatId(12), TargetKind.Person, "Mariam Beridze", "M", 0, TargetReach.Nearby, available = true, checked = false,
+            peer = PeerName("Mariam Beridze", "C7E1"), avatar = Avatar.Shape(index = 17, color = 0)),
         if (photo) {
-            Target(ChatId(13), TargetKind.Person, "Levan", "L", 2, TargetReach.PhotosOnlyNearby, available = false, checked = false)
+            Target(ChatId(13), TargetKind.Person, "Levan", "L", 2, TargetReach.PhotosOnlyNearby, available = false, checked = false,
+            peer = PeerName("Levan", "0D44"), avatar = Avatar.Letter(color = 11))
         } else {
-            Target(ChatId(13), TargetKind.Person, "Levan", "L", 2, TargetReach.WaitsInOutbox, available = true, checked = false)
+            Target(ChatId(13), TargetKind.Person, "Levan", "L", 2, TargetReach.WaitsInOutbox, available = true, checked = false,
+            peer = PeerName("Levan", "0D44"), avatar = Avatar.Letter(color = 11))
         },
         Target(
             ChatId(14), TargetKind.Group, "Camp B", "CB", 6,

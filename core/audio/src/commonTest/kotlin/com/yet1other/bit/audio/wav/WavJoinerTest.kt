@@ -1,5 +1,6 @@
 package com.yet1other.bit.audio.wav
 
+import com.yet1other.bit.audio.DraftWrites
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -36,6 +37,17 @@ class WavJoinerTest {
 
         val pcm = assertNotNull(Wav.read(read(target)))
         assertContentEquals(shortArrayOf(1, 2, 3, 4, 5), pcm.samples)
+    }
+
+    @Test
+    fun afterTheWipesStopTheJoinerWritesNoFile() = runTest {
+        val writes = DraftWrites()
+        val first = write("a.wav", Wav.of(shortArrayOf(1), 16_000))
+        val target = path("joined.wav")
+        writes.shutDown()
+
+        assertFalse(WavJoiner(writes).join(listOf(first), target))
+        assertFalse(SystemFileSystem.exists(Path(target)))
     }
 
     @Test

@@ -16,11 +16,19 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import com.arkivanov.decompose.Child
+import com.arkivanov.decompose.router.slot.ChildSlot
+import com.arkivanov.decompose.value.MutableValue
+import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent.State
+import com.yet1other.bit.feature.chat.voice.PreviewVoiceRecorderComponent
+import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import com.yet1other.bit.resources.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
@@ -81,6 +89,71 @@ class ChatKindsTest {
         assertEquals(emptyList(), outputs, "nobody's profile")
     }
 
+    /** In Saved messages nothing is sent: what failed was not saved. */
+    @Test
+    fun aFailedVoiceNoteInSavedMessagesWasNotSaved() = runComposeUiTest {
+        showNotice(State.Saved, ChatComponent.Notice.VoiceSendFailed)
+
+        onNodeWithText(words(Res.string.saved_voice_failed)).assertExists()
+        onAllNodesWithText(words(Res.string.chat_voice_send_failed)).assertCountEquals(0)
+    }
+
+    @Test
+    fun aFailedTextInSavedMessagesWasNotSaved() = runComposeUiTest {
+        showNotice(State.Saved, ChatComponent.Notice.SendFailed)
+
+        onNodeWithText(words(Res.string.saved_text_failed)).assertExists()
+        onAllNodesWithText(words(Res.string.chat_send_failed)).assertCountEquals(0)
+    }
+
+    @Test
+    fun aFailedVoiceNoteInAPrivateChatWasNotSent() = runComposeUiTest {
+        showNotice(State.Normal, ChatComponent.Notice.VoiceSendFailed)
+
+        onNodeWithText(words(Res.string.chat_voice_send_failed)).assertExists()
+    }
+
+    @Test
+    fun aFailedTextInAPrivateChatWasNotSent() = runComposeUiTest {
+        showNotice(State.Normal, ChatComponent.Notice.SendFailed)
+
+        onNodeWithText(words(Res.string.chat_send_failed)).assertExists()
+    }
+
+    private fun ComposeUiTest.showNotice(state: State, notice: ChatComponent.Notice) {
+        val chat = object : ChatComponent by PreviewChatComponent(state) {
+            override val notices: Flow<ChatComponent.Notice> = flowOf(notice)
+        }
+        // Stopped, so the snackbar does not leave before the check.
+        mainClock.autoAdvance = false
+        setContent { AppTheme(darkTheme = false) { ChatContent(chat) } }
+        repeat(30) { mainClock.advanceTimeByFrame() }
+    }
+
+    /** A screen reader hears what the button does here: Saved messages keeps, a private chat sends. */
+    @Test
+    fun theSendButtonsOfSavedMessagesSave() = runComposeUiTest { sendButtons(State.Saved, Res.string.saved_save, Res.string.saved_save_voice) }
+
+    @Test
+    fun theSendButtonsOfAPrivateChatSend() =
+        runComposeUiTest { sendButtons(State.Normal, Res.string.chat_send_message, Res.string.chat_rec_send) }
+
+    private fun ComposeUiTest.sendButtons(state: State, text: StringResource, voice: StringResource) {
+        val chat = PreviewChatComponent(state)
+        val recorder = MutableValue<ChildSlot<*, VoiceRecorderComponent>>(ChildSlot<Unit, VoiceRecorderComponent>())
+        val shown = object : ChatComponent by chat {
+            override val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>> = recorder
+        }
+        chat.onTextChanged("Gate code")
+        setContent { AppTheme(darkTheme = false, reduceMotion = true) { ChatContent(shown) } }
+        waitForIdle()
+        onNodeWithContentDescription(words(text)).assertIsEnabled()
+
+        recorder.value = ChildSlot(Child.Created(Unit, PreviewVoiceRecorderComponent(VoiceRecorderComponent.Phase.Review)))
+        waitForIdle()
+        onNodeWithContentDescription(words(voice)).assertIsEnabled()
+    }
+
     @Test
     fun theLiveAreaSaysItIsPublicAndOffersOnlyText() = runComposeUiTest {
         show(State.Live)
@@ -99,7 +172,7 @@ class ChatKindsTest {
     fun anEmptyLiveAreaAlsoSaysItIsPublic() = runComposeUiTest {
         show(State.LiveEmpty)
 
-        onAllNodesWithText(words(Res.string.live_banner_public), substring = true, useUnmergedTree = true).assertCountEquals(1)
+        onAllNodesWithText(words(Res.string.live_empty_hint), useUnmergedTree = true).assertCountEquals(1)
     }
 
     @Test

@@ -21,7 +21,10 @@ value class MessageKey(val value: String)
 /** [Failed]: the Outbox gave up after its time limit (a voice note after 72 h, draft ADR-040 amendment §3a). */
 enum class DeliveryStatus { Queued, Sending, Sent, Delivered, Read, Failed }
 
-/** A Home row (C2). [peerCode] is "3F2A" until nicknames arrive with announces in M3 (ADR-029). */
+/**
+ * A Home row (C2). [peer] is who the chat is with: name and avatar come from it (ADR-055). [peerCode] is the code of
+ * [peer]; it goes when nothing reads it any more.
+ */
 data class ChatSummary(
     val id: ChatId,
     val peerCode: String,
@@ -36,6 +39,8 @@ data class ChatSummary(
     val muted: Boolean = false,
     /** Messages from the peer since the chat was last on screen with its newest messages (task 6). */
     val unread: Int = 0,
+    /** Null only in Saved messages: the repository names every private chat's peer, also before the first announce. */
+    val peer: Peer? = null,
 )
 
 data class LastMessage(
@@ -65,22 +70,24 @@ sealed interface ChatKind {
     val capabilities: ChatCapabilities
         get() = when (this) {
             is Private -> ChatCapabilities(
-                hasProfile = true, showsAuthors = false, canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
+                hasProfile = true, showsAuthors = false, hasGreeting = true,
+                canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
                 canDeleteForEveryone = true, hasDeliveryInfo = true, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = true, canAttach = true, showsTyping = true,
                 canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
                 canPin = true, canMute = true, canArchive = true, canDelete = true, sendsVoice = true,
             )
             Saved -> ChatCapabilities(
-                hasProfile = false, showsAuthors = false, canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
+                hasProfile = false, showsAuthors = false, hasGreeting = false,
+                canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
                 canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = true, canAttach = true, showsTyping = false,
                 canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
-                canPin = false, canMute = false, canArchive = false, canDelete = false, sendsVoice = false,
+                canPin = false, canMute = false, canArchive = false, canDelete = false, sendsVoice = true,
             )
             // What ADR-046 does not name stays off here (ADR-044 §12). Reactions, selection, forward and search come with W5.
             Live -> ChatCapabilities(
-                hasProfile = false, showsAuthors = true, canReply = true, reactionsPerPerson = 0,
+                hasProfile = false, showsAuthors = true, hasGreeting = false, canReply = true, reactionsPerPerson = 0,
                 canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = LiveText.MAX_BYTES,
                 acceptsForwards = false, canAttach = false, showsTyping = false,
                 canSelect = false, canForward = false, canSearch = false, canDeleteMessages = false,
@@ -88,7 +95,7 @@ sealed interface ChatKind {
             )
             // Only its row on Chats is there; the group chat (C4) sets the rest when it comes.
             Group -> ChatCapabilities(
-                hasProfile = false, showsAuthors = false, canReply = false, reactionsPerPerson = 0,
+                hasProfile = false, showsAuthors = false, hasGreeting = false, canReply = false, reactionsPerPerson = 0,
                 canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = false, canAttach = false, showsTyping = false,
                 canSelect = false, canForward = false, canSearch = false, canDeleteMessages = false,
@@ -121,6 +128,11 @@ data class ChatCapabilities(
     val hasProfile: Boolean,
     /** Several people write here: the name and the code stand above a bubble, and a tap on them opens the author's menu. */
     val showsAuthors: Boolean,
+    /**
+     * While it is empty, the chat offers a wave that one tap sends as a message. Only where one person gets it: in the
+     * Live area a slip would go to everybody near, and a note greets nobody.
+     */
+    val hasGreeting: Boolean,
     val canReply: Boolean,
     /** How many emoji one person may put on a message; 0 = no reactions. */
     val reactionsPerPerson: Int,
@@ -149,7 +161,10 @@ data class ChatCapabilities(
     val canMute: Boolean,
     val canArchive: Boolean,
     val canDelete: Boolean,
-    /** Voice notes are recorded and sent here (draft ADR-040 amendment 1): a private chat only. */
+    /**
+     * Voice notes are recorded here (draft ADR-040 amendment 1): sent in a private chat, kept on this phone in Saved messages
+     * (ADR-052 amendment 1). Not in the Live area.
+     */
     val sendsVoice: Boolean,
 ) {
     val canReact: Boolean
@@ -170,6 +185,8 @@ data class ChatHeader(
     val inArea: Int? = null,
     /** Muted on Chats or in the chat menu ([ChatRepository.setMuted]); only a kind with [ChatCapabilities.canMute]. */
     val muted: Boolean = false,
+    /** [ChatKind.Private] only: who the chat is with, now and after every change of their name or avatar. */
+    val peer: Peer? = null,
 )
 
 /** One line of a chat, oldest first. [key] is unique in the chat. */

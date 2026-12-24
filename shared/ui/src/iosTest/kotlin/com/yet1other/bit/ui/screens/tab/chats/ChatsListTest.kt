@@ -28,6 +28,7 @@ import com.yet1other.bit.resources.home_live_area_label_state
 import com.yet1other.bit.resources.home_live_area_nobody
 import com.yet1other.bit.resources.home_row_pinned
 import com.yet1other.bit.resources.home_title_label
+import com.yet1other.bit.resources.live_nickname_fingerprint
 import com.yet1other.bit.resources.saved_title
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.PluralStringResource
@@ -99,7 +100,7 @@ class ChatsListTest {
         show(State.Normal)
 
         val pinned = words(Res.string.home_row_pinned)
-        row("Mariam Beridze, $pinned").assertExists()
+        row("${words(Res.string.live_nickname_fingerprint, "\u2068Mariam Beridze\u2069", "C7E1")}, $pinned").assertExists()
         row("${words(Res.string.saved_title)}, $pinned").assertExists()
         onAllNodesWithContentDescription(pinned, substring = true).assertCountEquals(2)
     }

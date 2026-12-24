@@ -18,6 +18,7 @@ import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.SecretStore
 import com.yet1other.bit.vault.nativeSecretStore
 import com.yet1other.bit.wipe.AppWipeSteps
+import com.yet1other.bit.wipe.AudioSwitch
 import com.yet1other.bit.wipe.DatabaseSwitch
 import com.yet1other.bit.wipe.SavedKeep
 import com.yet1other.bit.wipe.DefaultWipeService
@@ -66,9 +67,10 @@ class AppRoot(
     private val databases = DatabaseSwitch()
     private val marker = fileWipeMarker(NativePlatformWipe.markerPath())
     private val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.Default), wipePending = marker::exists)
+    private val audio = AudioSwitch()
     private val wipe = DefaultWipeService(
         marker = marker,
-        steps = AppWipeSteps(secrets, radios, databases, keep, NativePlatformWipe()),
+        steps = AppWipeSteps(secrets, radios, databases, keep, NativePlatformWipe(), audio),
         scope = MainScope(),
         afterWipe = ::reset,
     )
@@ -144,7 +146,10 @@ class AppRoot(
         database = databases.current(nativeDatabaseDriverFactory()),
         secrets = secrets,
         wipe = wipe,
-    ).also { keep.attach(it.savedRestore) }
+    ).also {
+        keep.attach(it.savedRestore)
+        audio.attach(it.audioShutdown)
+    }
 
     /**
      * After a finished wipe (main thread): a new graph over a new radio generation and a new database gate, and a new

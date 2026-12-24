@@ -149,6 +149,7 @@ class OutboxComponentTest {
 
         assertEquals(Recipient.Person(PeerName("Levan", "0D44")), cards[0].recipient)
         assertEquals("L" to 5, cards[0].initials to cards[0].colorIndex)
+        assertEquals(Avatar.Shape(0, 0), cards[0].avatar)
         assertEquals(Preview.Text("Did you get it?"), cards[0].preview)
         assertEquals(Recipient.Person(PeerName(null, "91C0")), cards[1].recipient)
         assertEquals("9", cards[1].initials)
