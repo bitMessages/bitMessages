@@ -64,7 +64,8 @@ class NativeMigrationTest {
     private fun schemaEight(rows: String) = oldFile(
         version = 8,
         common +
-            "CREATE TABLE private_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id)); " +
+            "CREATE TABLE private_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id), " +
+            "sender BLOB, sender_seq INTEGER NOT NULL DEFAULT 1, sort_key INTEGER NOT NULL DEFAULT 1); " +
             "CREATE TABLE live_message(message_id BLOB NOT NULL PRIMARY KEY, " +
             "chat_id INTEGER NOT NULL REFERENCES chat(chat_id) ON DELETE CASCADE, sender BLOB, sent_at INTEGER NOT NULL, " +
             "received_at INTEGER, sort_key INTEGER NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL, " +
@@ -138,21 +139,22 @@ class NativeMigrationTest {
         oldFile(
             version = 9,
             common +
-                "CREATE TABLE private_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id), body TEXT NOT NULL); " +
+                "CREATE TABLE private_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id), " +
+                "sender BLOB, sender_seq INTEGER NOT NULL DEFAULT 1, sort_key INTEGER NOT NULL DEFAULT 1, body TEXT NOT NULL); " +
                 "INSERT INTO peer(peer_id) VALUES (X'01'), (X'02'), (X'03'), (X'04'), (X'05'), (X'06'); " +
                 "INSERT INTO chat(chat_id, kind, peer_id, unread, pinned, archived, muted) VALUES (1, 'PRIVATE', X'01', 0, 0, 0, 0), " +
                 "(2, 'PRIVATE', X'02', 3, 0, 0, 0), (3, 'PRIVATE', X'03', 0, 1, 0, 0), (4, 'PRIVATE', X'04', 0, 0, 1, 0), " +
-                "(5, 'PRIVATE', X'05', 0, 0, 0, 1), (6, 'PRIVATE', X'06', 0, 0, 0, 0); " +
-                "INSERT INTO private_message VALUES (X'B6', 6, 'a text');",
+                "(5, 'PRIVATE', X'05', 0, 0, 0, 1), (6, 'PRIVATE', X'06', 1, 0, 0, 0); " +
+                "INSERT INTO private_message(message_id, chat_id, sender, body) VALUES (X'B5', 6, X'06', 'read'), (X'B6', 6, X'06', 'a text');",
         )
 
         val driver = nativeDriver(dir)
 
         assertEquals(
-            listOf<String?>("1|0|000|0", "2|3|000|1", "3|0|100|1", "4|0|010|1", "5|0|001|1", "6|0|000|1"),
+            listOf<String?>("1|0|000|0", "2|0|000|1", "3|0|100|1", "4|0|010|1", "5|0|001|1", "6|0|000|1"),
             driver.rows("SELECT chat_id || '|' || unread || '|' || pinned || archived || muted || '|' || touched FROM chat ORDER BY chat_id"),
         )
-        assertEquals(listOf<String?>("a text"), driver.rows("SELECT body FROM private_message"))
+        assertEquals(listOf<String?>("read|0", "a text|1"), driver.rows("SELECT body || '|' || unread FROM private_message ORDER BY rowid"))
         assertEquals(listOf<String?>("31"), driver.rows("SELECT value FROM setting WHERE key = 'stranger_sweep_wait'"))
         assertEquals(listOf<String?>("0"), driver.rows("SELECT CAST(count(*) AS TEXT) FROM media_message"))
         assertEquals(emptyList(), driver.rows("SELECT \"table\" FROM pragma_foreign_key_check"))
@@ -167,12 +169,13 @@ class NativeMigrationTest {
             version = 11,
             common +
                 "ALTER TABLE chat ADD COLUMN touched INTEGER NOT NULL DEFAULT 0; " +
-                "CREATE TABLE private_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id), body TEXT NOT NULL); " +
+                "CREATE TABLE private_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id), " +
+                "sender BLOB, sender_seq INTEGER NOT NULL DEFAULT 1, sort_key INTEGER NOT NULL DEFAULT 1, body TEXT NOT NULL); " +
                 "CREATE TABLE saved_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id) ON DELETE CASCADE, " +
                 "sent_at INTEGER NOT NULL, sort_key INTEGER NOT NULL, body TEXT NOT NULL, reply_to BLOB, forwarded_from TEXT); " +
                 "INSERT INTO peer(peer_id) VALUES (X'01'); " +
                 "INSERT INTO chat(chat_id, kind, peer_id, touched) VALUES (1, 'PRIVATE', X'01', 1), (2, 'SAVED', NULL, 0); " +
-                "INSERT INTO private_message VALUES (X'B1', 1, 'theirs'); " +
+                "INSERT INTO private_message(message_id, chat_id, body) VALUES (X'B1', 1, 'theirs'); " +
                 "INSERT INTO saved_message VALUES (X'C1', 2, 40, 40, 'a note', NULL, NULL), (X'C2', 2, 41, 41, 'an answer', X'C1', 'Alex'); " +
                 "INSERT INTO setting(key, value) VALUES ('saved_erase_on_wipe', 'off');",
         )

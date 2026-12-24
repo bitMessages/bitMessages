@@ -1,0 +1,93 @@
+package com.yet1other.bit.data.chat.history
+
+import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.data.chat.toMessageId
+import com.yet1other.bit.data.live.LiveChat
+import com.yet1other.bit.data.saved.SavedChat
+import com.yet1other.bit.data.storage.now
+import com.yet1other.bit.data.storage.shown
+import com.yet1other.bit.data.storage.stored
+import com.yet1other.bit.database.message.HistoryDao
+import com.yet1other.bit.database.message.MessageDao
+import com.yet1other.bit.database.message.MessagePlace
+import com.yet1other.bit.domain.chat.ChatHistory
+import com.yet1other.bit.domain.chat.ChatHistoryRepository
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.DeleteMessagesResult
+import com.yet1other.bit.domain.chat.HistoryPlace
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.settings.SettingsRepository
+import com.yet1other.bit.messaging.DeleteMessagesResult as MessagingDeleteResult
+import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.Messaging
+import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+
+@Inject
+internal class DefaultChatHistoryRepository(
+    private val dao: HistoryDao,
+    private val messages: MessageDao,
+    private val messaging: Messaging,
+    private val settings: SettingsRepository,
+    private val saved: SavedChat,
+    private val live: LiveChat,
+    private val dispatchers: AppDispatchers,
+) : ChatHistoryRepository {
+
+    private suspend fun rowsOf(chat: ChatId): HistoryRows = when {
+        saved.isSaved(chat) -> ListRows(saved.messages())
+        live.isLive(chat) -> ListRows(live.lines())
+        else -> PrivateRows(chat, dao, settings)
+    }
+
+    override fun history(chat: ChatId, start: HistoryPlace): ChatHistory = WindowedChatHistory(start, dispatchers) { rowsOf(chat) }
+
+    override fun message(chat: ChatId, key: MessageKey): Flow<ChatMessage?> = flow {
+        val rows = rowsOf(chat)
+        emitAll(rows.changes().conflate().map { rows.message(key)?.second })
+    }.distinctUntilChanged().flowOn(dispatchers.default).shown("read a message")
+
+    override suspend fun messages(chat: ChatId, keys: Set<MessageKey>): List<ChatMessage> = stored {
+        val rows = rowsOf(chat)
+        keys.mapNotNull { rows.message(it) }.sortedWith { a, b -> a.first.compareTo(b.first) }.map { it.second }
+    }
+
+    private suspend fun HistoryRows.message(key: MessageKey): Pair<MessagePlace, ChatMessage>? {
+        val place = placeOf(key) ?: return null
+        return (between(place, place).singleOrNull()?.entry as? ChatMessage)?.let { place to it }
+    }
+
+    override fun search(chat: ChatId, query: String): Flow<List<MessageKey>> {
+        val needle = query.trim()
+        if (needle.isEmpty()) return flowOf(emptyList())
+        return flow { emitAll(rowsOf(chat).search(needle)) }.flowOn(dispatchers.default).shown("search a chat")
+    }
+
+    override suspend fun markRead(chat: ChatId, upTo: MessageKey) = stored {
+        if (saved.isSaved(chat) || live.isLive(chat)) return@stored
+        val id = upTo.toMessageId() ?: return@stored
+        if (settings.readReceipts.now()) messaging.markReadUpTo(chat.value, id) else {
+            messages.markReadUpTo(chat.value, id.toBytes(), tellPeer = false)
+            Unit
+        }
+    }
+
+    override suspend fun clear(chat: ChatId): DeleteMessagesResult = stored {
+        if (live.isLive(chat)) return@stored DeleteMessagesResult.Committed(0)
+        val all = rowsOf(chat).after(MessagePlace.FIRST, Int.MAX_VALUE)
+        if (saved.isSaved(chat)) return@stored DeleteMessagesResult.Committed(saved.delete(all.map { it.key }))
+        if (all.isEmpty()) return@stored DeleteMessagesResult.Committed(0)
+        when (val result = messaging.deleteMessages(all.map { MessageId.of(it.messageId) }, forEveryone = false)) {
+            is MessagingDeleteResult.Committed -> DeleteMessagesResult.Committed(result.deleted)
+            MessagingDeleteResult.NotOwn -> DeleteMessagesResult.NotOwn
+        }
+    }
+}

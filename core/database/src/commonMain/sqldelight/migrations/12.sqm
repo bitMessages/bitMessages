@@ -1,0 +1,22 @@
+-- Schema 12 -> 13: unread is a mark on the message (the chat window). chat.unread counted the newest messages by arrival, which
+-- cannot say which ones are left once a late message, shown above others, is read first.
+ALTER TABLE private_message ADD COLUMN unread INTEGER NOT NULL DEFAULT 0;
+
+CREATE INDEX private_message_unread ON private_message(chat_id, sort_key, sender_seq) WHERE unread = 1;
+
+-- The newest chat.unread peer messages by arrival (rowid), one step back at a time: LIMIT takes no column, and a count for each
+-- row would read a long chat once per message. The plus keeps SQLite on the rowid, so a step ends at its first match.
+WITH RECURSIVE newest(chat_id, remaining, message) AS (
+    SELECT c.chat_id, c.unread, (
+        SELECT m.rowid FROM private_message m WHERE +m.chat_id = c.chat_id AND m.sender IS NOT NULL ORDER BY m.rowid DESC LIMIT 1
+    ) FROM chat c WHERE c.kind = 'PRIVATE' AND c.unread > 0
+    UNION ALL
+    SELECT n.chat_id, n.remaining - 1, (
+        SELECT m.rowid FROM private_message m
+        WHERE +m.chat_id = n.chat_id AND m.sender IS NOT NULL AND m.rowid < n.message ORDER BY m.rowid DESC LIMIT 1
+    ) FROM newest n WHERE n.remaining > 1 AND n.message IS NOT NULL
+)
+UPDATE private_message SET unread = 1 WHERE rowid IN (SELECT message FROM newest);
+
+-- Not used any more. It stays: DROP COLUMN needs SQLite 3.35 and Android 10 has 3.22, and other tables refer to chat.
+UPDATE chat SET unread = 0 WHERE unread <> 0;

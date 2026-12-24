@@ -139,8 +139,9 @@ internal class DefaultChatDao(
     }
 
     override suspend fun clearUnread(chatId: Long) = withContext(dispatchers.io) {
-        database.chatQueries.clearUnread(chatId)
-        Unit
+        database.transaction {
+            if (database.chatQueries.unreadCount(chatId).awaitAsOne() > 0) database.chatQueries.clearUnread(chatId)
+        }
     }
 }
 

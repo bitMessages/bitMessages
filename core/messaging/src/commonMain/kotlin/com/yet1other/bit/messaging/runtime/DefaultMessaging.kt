@@ -79,6 +79,7 @@ import com.yet1other.bit.vault.KeyVaultResult
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,6 +89,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
@@ -643,8 +645,20 @@ class DefaultMessaging(
 
     override suspend fun markChatRead(chatId: Long) {
         // Stored even before the runtime runs: an owed mark goes at the peer's next session.
-        val peer = messages.markChatRead(chatId) ?: return
-        stack?.inbox?.readMarked(PeerId.of(peer))
+        tellRead { messages.markChatRead(chatId) }
+    }
+
+    override suspend fun markReadUpTo(chatId: Long, upTo: MessageId) {
+        tellRead { messages.markReadUpTo(chatId, upTo.toBytes(), tellPeer = true) }
+    }
+
+    /**
+     * Not cancelled between the two: a user who reads the last message and goes back ends the caller just then, and the mark, stored
+     * and never asked for again, would wait for the peer's next session.
+     */
+    private suspend fun tellRead(mark: suspend () -> ByteArray?) = withContext(NonCancellable) {
+        mark()?.let { stack?.inbox?.readMarked(PeerId.of(it)) }
+        Unit
     }
 
     override suspend fun chatWith(peer: PeerId): Long = chats.ensurePrivateChat(peer.toBytes(), wall.nowEpochMs())

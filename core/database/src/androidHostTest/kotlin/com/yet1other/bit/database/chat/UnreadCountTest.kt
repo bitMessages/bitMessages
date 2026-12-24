@@ -1,5 +1,6 @@
 package com.yet1other.bit.database.chat
 
+import app.cash.sqldelight.Query
 import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
@@ -15,7 +16,9 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** The C2 unread badge (task 6): peer messages since the user last had the chat's newest messages on screen. */
 class UnreadCountTest {
@@ -183,5 +186,146 @@ class UnreadCountTest {
 
         assertEquals(1, chats.unread(chat))
         assertEquals(listOf("in 4"), messages.messages(chat).first().map { it.body })
+    }
+
+    /** 3 came before 2 did, and 2 stands above it. */
+    @Test
+    fun readingALateMessageAboveLeavesTheOnesBelowUnread() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        listOf(1, 3, 4, 2).forEach { messages.insertIncoming(incoming(chat, it)) }
+
+        messages.markReadUpTo(chat, id(2), tellPeer = true)
+
+        assertEquals(2, chats.unread(chat))
+        assertContentEquals(id(2), messages.owedReadMark(peer))
+        messages.deleteOnThisPhone(listOf(id(3)), nowMs = 100)
+        assertEquals(1, chats.unread(chat), "3 was one of the two")
+    }
+
+    @Test
+    fun theReadMarkNeverGoesBackAndAMessageThatIsGoneOrYoursChangesNothing() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        val elsewhere = chats.ensurePrivateChat(other, 1)
+        (1..4).forEach { messages.insertIncoming(incoming(chat, it)) }
+        messages.insertOutgoing(NewOutgoing(id(9), chat, peer, "mine", 40, 999, MessageStatus.SENDING))
+
+        assertContentEquals(peer, messages.markReadUpTo(chat, id(3), tellPeer = true))
+        assertNull(messages.markReadUpTo(chat, id(1), tellPeer = true))
+        assertNull(messages.markReadUpTo(chat, id(9), tellPeer = true), "yours")
+        assertNull(messages.markReadUpTo(chat, id(77), tellPeer = true), "gone")
+        assertNull(messages.markReadUpTo(elsewhere, id(4), tellPeer = true), "of another chat")
+
+        assertEquals(1, chats.unread(chat))
+        assertContentEquals(id(3), messages.owedReadMark(peer))
+    }
+
+    @Test
+    fun withoutReceiptsOnlyTheUnreadOnesGo() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        (1..2).forEach { messages.insertIncoming(incoming(chat, it)) }
+
+        assertNull(messages.markReadUpTo(chat, id(2), tellPeer = false))
+
+        assertEquals(0, chats.unread(chat))
+        assertNull(messages.owedReadMark(peer))
+    }
+
+    /** The peer's clock went back after 1: 2 stands above it, and a READ for 2 would tell the peer that 1 was read too. */
+    @Test
+    fun theReadMarkStopsBelowAnUnreadMessageAlsoWhenThePeersClockWentBack() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.insertIncoming(incoming(chat, 1)) { 100 }
+        messages.insertIncoming(incoming(chat, 2)) { 50 }
+
+        assertNull(messages.markReadUpTo(chat, id(2), tellPeer = true))
+        assertEquals(1, chats.unread(chat))
+        assertNull(messages.owedReadMark(peer))
+
+        assertContentEquals(peer, messages.markReadUpTo(chat, id(1), tellPeer = true))
+        assertEquals(0, chats.unread(chat))
+    }
+
+    /** The peer's clock is ahead: 3 came first, and 2, late, stands below it. Read in that order, both are read at the peer. */
+    @Test
+    fun onceAllIsReadTheMarkIsTheHighestNumberNotTheLastShown() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.insertIncoming(incoming(chat, 1)) { 50 }
+        messages.insertIncoming(incoming(chat, 3)) { 100 }
+        messages.insertIncoming(incoming(chat, 2)) { 200 }
+
+        messages.markReadUpTo(chat, id(3), tellPeer = true)
+        assertContentEquals(id(1), messages.owedReadMark(peer), "2 is unread, and a READ for 3 would cover it")
+        messages.markReadUpTo(chat, id(2), tellPeer = true)
+
+        assertContentEquals(id(3), messages.owedReadMark(peer))
+    }
+
+    /** The user stands still with unread messages below. */
+    @Test
+    fun readingTheSameAgainWithUnreadOnesBelowChangesNoMessage() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        (1..10).forEach { messages.insertIncoming(incoming(chat, it)) }
+        messages.markReadUpTo(chat, id(3), tellPeer = true)
+        var changes = 0
+        driver.addListener("private_message", listener = Query.Listener { changes++ })
+
+        repeat(5) { messages.markReadUpTo(chat, id(3), tellPeer = true) }
+
+        assertEquals(0, changes)
+        messages.markReadUpTo(chat, id(4), tellPeer = true)
+        assertEquals(1, changes, "the listener works")
+    }
+
+    @Test
+    fun ofMessagesOfOneTimeOnlyThoseUpToTheReadOneGo() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        (1..3).forEach { n -> messages.insertIncoming(incoming(chat, n)) { 100 } }
+
+        messages.markReadUpTo(chat, id(2), tellPeer = true)
+
+        assertEquals(1, chats.unread(chat))
+        assertContentEquals(id(2), messages.owedReadMark(peer))
+    }
+
+    @Test
+    fun aLateMessageThatStandsLastDoesNotTakeTheReadMarkBack() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        messages.insertIncoming(incoming(chat, 3)) { 100 }
+        messages.markChatRead(chat)
+        messages.insertIncoming(incoming(chat, 2)) { 200 }
+
+        assertNull(messages.markChatRead(chat))
+
+        assertEquals(0, chats.unread(chat))
+        assertContentEquals(id(3), messages.owedReadMark(peer))
+    }
+
+    /** An open chat marks itself read whenever its messages change, so this must not count as a change. */
+    @Test
+    fun readingAChatThatIsReadChangesNoMessage() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        (1..2).forEach { messages.insertIncoming(incoming(chat, it)) }
+        messages.markChatRead(chat)
+        var changes = 0
+        val listener = Query.Listener { changes++ }
+        driver.addListener("private_message", listener = listener)
+
+        messages.markChatRead(chat)
+        messages.markReadUpTo(chat, id(2), tellPeer = true)
+        messages.markReadUpTo(chat, id(1), tellPeer = false)
+        chats.clearUnread(chat)
+        assertEquals(0, changes)
+
+        messages.insertIncoming(incoming(chat, 3))
+        assertEquals(1, changes, "the listener works")
     }
 }

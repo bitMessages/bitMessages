@@ -150,9 +150,8 @@ class SavedVoiceMigrationTest {
 
     @Test
     fun theMigratedFileEndsAsAFreshInstall() {
-        assertEquals(before + 1, schema.version)
         val old = listOf("INSERT INTO chat(chat_id, kind, unread, last_activity) VALUES (1, 'LIVE', 0, 40)")
-        for (version in 6L..before) assertSameAsFresh(migrate(version, old))
+        for (version in 6L until schema.version) assertSameAsFresh(migrate(version, old))
     }
 
     /** Tables, indexes, columns in their order, references and CHECKs. */
