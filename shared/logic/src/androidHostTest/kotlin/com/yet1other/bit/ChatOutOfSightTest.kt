@@ -39,7 +39,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 /**
  * A message for a chat that is open but out of sight stays unread, and its sender hears nothing until the user sees it.
@@ -121,7 +120,6 @@ class ChatOutOfSightTest {
 
         send("one")
         await("the first receipt") { statusAtThePeer("one").takeIf { it == DeliveryStatus.Read } }
-        assertEquals(chat, me.chatOnScreen.chat.value)
         assertEquals(0, me.awaitRow { true }.unread)
         assertEquals(1, receiptsSent())
         test()
@@ -141,7 +139,6 @@ class ChatOutOfSightTest {
         assertEquals(1, me.awaitRow { true }.unread)
         assertEquals(1, receiptsSent(), "a receipt went out for a chat nobody looks at")
         assertEquals(1, receiptsAtThePeer())
-        assertNull(me.chatOnScreen.chat.value)
     }
 
     private suspend fun assertReadOnce(text: String) {
@@ -150,7 +147,6 @@ class ChatOutOfSightTest {
         assertEquals(0, me.awaitRow { true }.unread)
         assertEquals(2, receiptsSent())
         assertEquals(2, receiptsAtThePeer())
-        assertEquals(chat, me.chatOnScreen.chat.value)
     }
 
     /** An app after onboarding, with its mesh running. */

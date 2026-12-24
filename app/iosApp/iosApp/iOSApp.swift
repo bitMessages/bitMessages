@@ -53,15 +53,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         return true
     }
 
-    /// The app is in front, on another screen than this chat (the notifier makes none for the open chat): a banner.
-    /// A passive one only corrects what is shown, so it goes into the list quietly.
+    /// The app is in front, where no message is announced (MessageNotifier). What still comes here corrects one that is
+    /// in the list, or was on its way when the app was opened: into the list, with no banner and no sound.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        let quiet = notification.request.content.interruptionLevel == .passive
-        completionHandler(quiet ? [.list] : [.banner, .list, .sound])
+        completionHandler([.list])
     }
 
     /// A tap on a message notification, also the one that started the app: opens its chat.
