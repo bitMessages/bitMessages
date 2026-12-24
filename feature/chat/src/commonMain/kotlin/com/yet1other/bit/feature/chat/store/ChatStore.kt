@@ -141,6 +141,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
     /** One-off events for the component; not kept in [State], so they never come back after a restore. */
     sealed interface Label {
+        /** The phone could not store a change (mute, a delete, a reaction); the chat still shows what is stored. */
+        data object NotSaved : Label
+
         /** A new reaction was refused: you already have the most a person can put on one message. */
         data object ReactionLimitReached : Label
 

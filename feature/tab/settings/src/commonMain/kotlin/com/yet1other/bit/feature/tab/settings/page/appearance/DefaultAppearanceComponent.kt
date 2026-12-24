@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.domain.settings.ChatBackground
 import com.yet1other.bit.domain.settings.ColorPalette
@@ -11,9 +12,12 @@ import com.yet1other.bit.domain.settings.MessageTextSize
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponent.Output
 import com.yet1other.bit.feature.tab.settings.page.appearance.mapper.toModel
+import com.yet1other.bit.feature.tab.settings.page.appearance.store.AppearanceStore
 import com.yet1other.bit.feature.tab.settings.page.appearance.store.AppearanceStore.Intent
 import com.yet1other.bit.feature.tab.settings.page.appearance.store.AppearanceStoreFactory
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 internal class DefaultAppearanceComponent(
     componentContext: ComponentContext,
@@ -24,6 +28,12 @@ internal class DefaultAppearanceComponent(
     private val store = instanceKeeper.getStore { storeFactory.create() }
 
     override val model: Value<AppearanceComponent.Model> = store.asValue().map { it.toModel() }
+
+    override val notSaved: Flow<Unit> = store.labels.map { label ->
+        when (label) {
+            AppearanceStore.Label.NotSaved -> Unit
+        }
+    }
 
     override fun onThemeSelected(mode: ThemeMode) = store.accept(Intent.SelectTheme(mode))
 

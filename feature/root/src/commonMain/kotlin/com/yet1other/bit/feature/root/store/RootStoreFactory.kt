@@ -5,12 +5,14 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.common.Log
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.settings.AppearanceRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
+import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import dev.zacsweers.metro.Inject
@@ -80,8 +82,12 @@ internal class RootStoreFactory(
         private suspend fun canOpenOnceReady(id: ChatId): Boolean =
             identity.state.transformLatest<IdentityState, Boolean> { if (it is IdentityState.Ready) emit(canOpen(id)) }.first()
 
-        private suspend fun canOpen(id: ChatId): Boolean =
-            chats.chat(id).first() != null && wipe.state.value == WipeState.Idle
+        /** A chat the phone could not get ready is not opened: the tabs show their list, as for one that is gone. */
+        private suspend fun canOpen(id: ChatId): Boolean {
+            var there = false
+            storing(onNotStored = { Log.w(TAG, "chat not opened: not stored") }) { there = chats.chat(id).first() != null }
+            return there && wipe.state.value == WipeState.Idle
+        }
     }
 
     private object ReducerImpl : Reducer<RootStore.State, RootStore.Msg> {
@@ -93,5 +99,9 @@ internal class RootStoreFactory(
                 is RootStore.Msg.AppearanceLoaded -> copy(appearance = msg.appearance)
                 is RootStore.Msg.StartChatChecked -> copy(startChat = msg.startChat)
             }
+    }
+
+    private companion object {
+        const val TAG = "Root"
     }
 }

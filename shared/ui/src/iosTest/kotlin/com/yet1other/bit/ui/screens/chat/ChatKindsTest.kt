@@ -132,13 +132,17 @@ class ChatKindsTest {
 
     /** A screen reader hears what the button does here: Saved messages keeps, a private chat sends. */
     @Test
-    fun theSendButtonsOfSavedMessagesSave() = runComposeUiTest { sendButtons(State.Saved, Res.string.saved_save, Res.string.saved_save_voice) }
+    fun theSendButtonsOfSavedMessagesSave() = runComposeUiTest {
+        sendButtons(State.Saved, Res.string.saved_save, Res.string.saved_save_voice, Res.string.saved_rec_review)
+    }
 
     @Test
     fun theSendButtonsOfAPrivateChatSend() =
-        runComposeUiTest { sendButtons(State.Normal, Res.string.chat_send_message, Res.string.chat_rec_send) }
+        runComposeUiTest {
+            sendButtons(State.Normal, Res.string.chat_send_message, Res.string.chat_rec_send, Res.string.chat_rec_review)
+        }
 
-    private fun ComposeUiTest.sendButtons(state: State, text: StringResource, voice: StringResource) {
+    private fun ComposeUiTest.sendButtons(state: State, text: StringResource, voice: StringResource, review: StringResource) {
         val chat = PreviewChatComponent(state)
         val recorder = MutableValue<ChildSlot<*, VoiceRecorderComponent>>(ChildSlot<Unit, VoiceRecorderComponent>())
         val shown = object : ChatComponent by chat {
@@ -149,9 +153,11 @@ class ChatKindsTest {
         waitForIdle()
         onNodeWithContentDescription(words(text)).assertIsEnabled()
 
-        recorder.value = ChildSlot(Child.Created(Unit, PreviewVoiceRecorderComponent(VoiceRecorderComponent.Phase.Review)))
+        val preview = PreviewVoiceRecorderComponent(VoiceRecorderComponent.Phase.Review)
+        recorder.value = ChildSlot(Child.Created(Unit, preview))
         waitForIdle()
         onNodeWithContentDescription(words(voice)).assertIsEnabled()
+        described(words(review, preview.model.value.elapsed), 1)
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent.Output
@@ -11,6 +12,8 @@ import com.yet1other.bit.feature.tab.chats.page.archive.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStore
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStoreFactory
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 
@@ -25,6 +28,12 @@ internal class DefaultArchiveComponent(
     private val zone = TimeZone.currentSystemDefault()
 
     override val model: Value<ArchiveComponent.Model> = store.asValue().map { it.toModel(zone, Clock.System.now()) }
+
+    override val notSaved: Flow<Unit> = store.labels.map { label ->
+        when (label) {
+            ArchiveStore.Label.NotSaved -> Unit
+        }
+    }
 
     override fun onChatClicked(id: ChatId) = onOutput(Output.OpenChat(id))
 

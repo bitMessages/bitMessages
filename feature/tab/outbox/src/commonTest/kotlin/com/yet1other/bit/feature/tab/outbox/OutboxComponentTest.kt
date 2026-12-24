@@ -28,6 +28,7 @@ import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.peer.PeerRepository
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Notice
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Preview
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Reason
@@ -265,7 +266,7 @@ class OutboxComponentTest {
     @Test
     fun whatDidNotWorkIsSaidAndCanBeTriedAgain() {
         stored.value = listOf(item("a", LEVAN))
-        gate = CompletableDeferred<Unit>().also { it.completeExceptionally(IllegalStateException("disk full")) }
+        gate = CompletableDeferred<Unit>().also { it.completeExceptionally(NotStoredException(IllegalStateException())) }
         component.onRetryClicked(MessageKey("a"))
         component.onCancelClicked(MessageKey("a"))
         gate = null

@@ -7,7 +7,7 @@ import com.yet1other.bit.domain.settings.ColorPalette
 import com.yet1other.bit.domain.settings.MessageTextSize
 import com.yet1other.bit.domain.settings.ThemeMode
 
-internal interface AppearanceStore : Store<AppearanceStore.Intent, AppearanceStore.State, Nothing> {
+internal interface AppearanceStore : Store<AppearanceStore.Intent, AppearanceStore.State, AppearanceStore.Label> {
 
     sealed interface Intent {
         data class SelectTheme(val mode: ThemeMode) : Intent
@@ -22,6 +22,11 @@ internal interface AppearanceStore : Store<AppearanceStore.Intent, AppearanceSto
         val theme: ThemeMode = ThemeMode.System,
         val appearance: Appearance = Appearance(),
     )
+
+    sealed interface Label {
+        /** The phone could not store the change; the state still shows what is stored. */
+        data object NotSaved : Label
+    }
 
     sealed interface Action {
         data object Observe : Action

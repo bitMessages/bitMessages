@@ -1,6 +1,7 @@
 package com.yet1other.bit.ui.screens.chat
 
 import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.resources.common_not_saved
 import com.yet1other.bit.resources.saved_title
 import com.yet1other.bit.resources.ic_bookmark
 import com.yet1other.bit.resources.outbox_send_again_failed
@@ -279,7 +280,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                     val words = composerWords(model.kind, model.composer, peerName)
                     when {
                         model.composer.blocked -> BlockedComposer(peerName, component::onUnblockClicked)
-                        recorder != null -> key(recorder) { VoiceRecorder(recorder, sendLabel = words.sendVoice, holdState = holdState) }
+                        recorder != null -> key(recorder) { VoiceRecorder(recorder, words.sendVoice, words.reviewVoice, holdState = holdState) }
                         else -> Column {
                             ChatComposer(
                                 composer = model.composer,
@@ -411,7 +412,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
         component.notices.collect { notice ->
             if (notice is Notice.Copied && systemShowsCopiedNotice) return@collect
             if (showing?.isActive == true) {
-                if (notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed && notice !is Notice.GreetingFailed &&
+                if (notice !is Notice.NotSaved && notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed && notice !is Notice.GreetingFailed &&
                     notice !is Notice.SendAgainFailed && notice !is Notice.TooOldToSendAgain && notice !is Notice.NoPrivateChat && notice !is Notice.VoiceSendFailed && notice !is Notice.VoiceUnavailable &&
                     notice !is Notice.HoldToRecord
                 ) return@collect
@@ -419,6 +420,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
             }
             val message = when (notice) {
                 is Notice.ReactionLimit -> getPluralString(Res.plurals.chat_reaction_limit, notice.max, notice.max)
+                Notice.NotSaved -> getString(Res.string.common_not_saved)
                 Notice.ReactionFailed -> getString(Res.string.chat_reaction_failed)
                 Notice.DeleteFailed -> getString(Res.string.chat_delete_failed)
                 Notice.SendFailed -> getString(textFailedWords(component.model.value.kind))

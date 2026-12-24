@@ -6,6 +6,7 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.settings.AppearanceRepository
+import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.store.ChatBackgroundsStore.Intent
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.store.ChatBackgroundsStore.Msg
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.store.ChatBackgroundsStore.State
@@ -21,7 +22,7 @@ internal class ChatBackgroundsStoreFactory(
     private val appearance: AppearanceRepository,
 ) {
     fun create(): ChatBackgroundsStore =
-        object : ChatBackgroundsStore, Store<Intent, State, Nothing> by storeFactory.create(
+        object : ChatBackgroundsStore, Store<Intent, State, ChatBackgroundsStore.Label> by storeFactory.create(
             name = "ChatBackgroundsStore",
             initialState = State(),
             bootstrapper = SimpleBootstrapper(ChatBackgroundsStore.Action.Observe),
@@ -29,7 +30,7 @@ internal class ChatBackgroundsStoreFactory(
             reducer = ReducerImpl,
         ) {}
 
-    private inner class ExecutorImpl : CoroutineExecutor<Intent, ChatBackgroundsStore.Action, State, Msg, Nothing>() {
+    private inner class ExecutorImpl : CoroutineExecutor<Intent, ChatBackgroundsStore.Action, State, Msg, ChatBackgroundsStore.Label>() {
 
         override fun executeAction(action: ChatBackgroundsStore.Action) {
             when (action) {
@@ -42,8 +43,16 @@ internal class ChatBackgroundsStoreFactory(
 
         override fun executeIntent(intent: Intent) {
             when (intent) {
-                is Intent.Set -> scope.launch { appearance.setChatBackground(intent.background) }
+                is Intent.Set -> save {
+                    appearance.setChatBackground(intent.background)
+                    publish(ChatBackgroundsStore.Label.Stored)
+                }
             }
+        }
+
+        /** The state follows the stored value, so a write that failed leaves the old one there. */
+        private fun save(write: suspend () -> Unit) {
+            scope.launch { storing(onNotStored = { publish(ChatBackgroundsStore.Label.NotSaved) }) { write() } }
         }
     }
 

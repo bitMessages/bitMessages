@@ -6,10 +6,10 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.storage.NotStoredException
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -62,10 +62,8 @@ internal class ChatSender(
 
     private suspend fun store(chat: ChatId, text: String, replyTo: MessageKey?): SendResult? = try {
         chats.sendText(chat, text, replyTo)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Log.w(TAG, "text not stored (${e::class.simpleName})")
+    } catch (_: NotStoredException) {
+        Log.w(TAG, "text not stored")
         null
     }
 

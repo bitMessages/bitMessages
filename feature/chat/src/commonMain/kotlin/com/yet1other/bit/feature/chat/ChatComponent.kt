@@ -582,6 +582,9 @@ interface ChatComponent {
     }
 
     sealed interface Notice {
+        /** The phone could not store a change; the chat still shows what is stored. */
+        data object NotSaved : Notice
+
         /**
          * A new reaction was refused: you already have [max] different emoji on that message
          * ([com.yet1other.bit.domain.chat.MessageReactions.MAX_PER_PERSON]). Removing one of yours always works.

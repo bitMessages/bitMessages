@@ -9,6 +9,7 @@ import com.arkivanov.decompose.router.slot.dismiss
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.settings.SettingsRepository
@@ -24,6 +25,8 @@ import com.yet1other.bit.feature.tab.settings.list.mapper.toQrModel
 import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore
 import com.yet1other.bit.feature.tab.settings.list.store.SettingsStoreFactory
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
 /**
@@ -45,6 +48,12 @@ internal class DefaultSettingsComponent(
 
     override val model: Value<SettingsComponent.Model> =
         store.asValue().map { it.toModel(settings.about, notifications.controlsLockScreenText) }
+
+    override val notSaved: Flow<Unit> = store.labels.map { label ->
+        when (label) {
+            SettingsStore.Label.NotSaved -> Unit
+        }
+    }
 
     override val dialogSlot: Value<ChildSlot<*, Dialog>> = childSlot(
         source = dialogNavigation,

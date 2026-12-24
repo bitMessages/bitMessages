@@ -1,5 +1,8 @@
 package com.yet1other.bit.feature.tab.chats
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
@@ -66,6 +69,8 @@ internal class DefaultChatsComponent(
 
     override val model: Value<ChatsComponent.Model> = store.asValue().map { it.toModel(zone, Clock.System.now()) }
 
+    override val notSaved: Flow<Unit> = store.labels.filterIsInstance<ChatsStore.Label.NotSaved>().map { }
+
     /** Back ends selection mode before it leaves the tab. */
     private val selectionBack = BackCallback(isEnabled = false) { store.accept(ChatsStore.Intent.ClearSelection) }
 
@@ -85,6 +90,7 @@ internal class DefaultChatsComponent(
             store.labels.collect { label ->
                 when (label) {
                     is ChatsStore.Label.OpenChat -> onOutput(Output.OpenChat(label.id))
+                    ChatsStore.Label.NotSaved -> Unit // Goes out as notSaved.
                 }
             }
         }

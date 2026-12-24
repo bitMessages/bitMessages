@@ -28,8 +28,10 @@ class SettingsRepositoryTest {
         }
     }
     private val messageCalls = mutableListOf<String>()
-    private val messageDao = Proxy.newProxyInstance(MessageDao::class.java.classLoader, arrayOf(MessageDao::class.java)) { _, method, _ ->
+    private val messageDao = Proxy.newProxyInstance(MessageDao::class.java.classLoader, arrayOf(MessageDao::class.java)) { _, method, args ->
         messageCalls += method.name
+        // One transaction with the setting.
+        if (method.name == "dropOwedReadMarks") values.value += args[0] as String to args[1] as String
         Unit
     } as MessageDao
 

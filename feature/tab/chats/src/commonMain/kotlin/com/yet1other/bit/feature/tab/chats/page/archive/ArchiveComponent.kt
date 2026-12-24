@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
+import kotlinx.coroutines.flow.Flow
 
 /**
  * The Archived page over Home: a back button, the title "Archived", the note "A chat comes back to Chats when a new
@@ -14,6 +15,9 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent
  */
 interface ArchiveComponent {
     val model: Value<Model>
+
+    /** A change the phone could not store; [model] shows the stored one again. */
+    val notSaved: Flow<Unit>
 
     fun onChatClicked(id: ChatId)
 

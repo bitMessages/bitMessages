@@ -6,7 +6,7 @@ import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.ThemeMode
 
-internal interface SettingsStore : Store<SettingsStore.Intent, SettingsStore.State, Nothing> {
+internal interface SettingsStore : Store<SettingsStore.Intent, SettingsStore.State, SettingsStore.Label> {
 
     sealed interface Intent {
         data object ToggleFingerprint : Intent
@@ -23,6 +23,11 @@ internal interface SettingsStore : Store<SettingsStore.Intent, SettingsStore.Sta
         val textOnLockScreen: Boolean = false,
         val fingerprintOpen: Boolean = false,
     )
+
+    sealed interface Label {
+        /** The phone could not store the change; the state still shows what is stored. */
+        data object NotSaved : Label
+    }
 
     sealed interface Action {
         data object Observe : Action
