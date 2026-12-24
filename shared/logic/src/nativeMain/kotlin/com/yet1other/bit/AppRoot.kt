@@ -1,5 +1,6 @@
 package com.yet1other.bit
 
+import com.yet1other.bit.common.state.SystemClocks
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.Lifecycle
@@ -72,6 +73,7 @@ class AppRoot(
         marker = marker,
         steps = AppWipeSteps(secrets, radios, databases, keep, NativePlatformWipe(), audio),
         scope = MainScope(),
+        clock = SystemClocks.monotonic,
         afterWipe = ::reset,
     )
 

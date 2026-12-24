@@ -1,5 +1,7 @@
 package com.yet1other.bit.wipe
 
+import com.yet1other.bit.common.state.MonotonicClock
+import com.yet1other.bit.common.state.SystemClocks
 import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.arkivanov.decompose.DefaultComponentContext
@@ -251,7 +253,7 @@ class WipeStepsTest {
     fun by_the_hold_with_the_switch_off_the_texts_come_back_and_the_voice_note_does_not() = runTest {
         savedWithAVoiceNote(graph())
         val finished = CompletableDeferred<Unit>()
-        val service = DefaultWipeService(marker, steps(keep(secrets)), CoroutineScope(SupervisorJob() + Dispatchers.Default)) { finished.complete(Unit) }
+        val service = DefaultWipeService(marker, steps(keep(secrets)), CoroutineScope(SupervisorJob() + Dispatchers.Default), SystemClocks.monotonic) { finished.complete(Unit) }
 
         service.holdStarted()
         // In real time: the hold's 3 s and the copy's time limit.
@@ -313,7 +315,7 @@ class WipeStepsTest {
         marker.write()
         onFiles = { error("a folder that cannot be emptied") }
         val finished = CompletableDeferred<Unit>()
-        val service = DefaultWipeService(marker, steps(), backgroundScope) { finished.complete(Unit) }
+        val service = DefaultWipeService(marker, steps(), backgroundScope, MonotonicClock { testScheduler.currentTime }) { finished.complete(Unit) }
         // As the apps: the graph and its copy of Saved messages hang off the launch.
         val start = launch(service)
 
@@ -333,7 +335,7 @@ class WipeStepsTest {
 
         // The restarted process: a switch and a service of its own.
         databases.next()
-        assertIs<AppStart.Ready>(launch(DefaultWipeService(marker, steps(), backgroundScope) {}))
+        assertIs<AppStart.Ready>(launch(DefaultWipeService(marker, steps(), backgroundScope, MonotonicClock { testScheduler.currentTime }) {}))
         assertRestored("Gate code 4417")
     }
 
@@ -341,12 +343,12 @@ class WipeStepsTest {
     fun only_the_launch_that_finished_the_wipe_refuses_the_state_the_system_saved_before_it() = runTest {
         marker.write()
 
-        val resumed = launch(DefaultWipeService(marker, steps(), backgroundScope) {})
+        val resumed = launch(DefaultWipeService(marker, steps(), backgroundScope, MonotonicClock { testScheduler.currentTime }) {})
         assertFalse(marker.exists())
         assertFalse(assertIs<AppStart.Ready>(resumed).launch.restoresState)
 
         databases.next()
-        val normal = launch(DefaultWipeService(marker, steps(), backgroundScope) {})
+        val normal = launch(DefaultWipeService(marker, steps(), backgroundScope, MonotonicClock { testScheduler.currentTime }) {})
         assertTrue(assertIs<AppStart.Ready>(normal).launch.restoresState)
     }
 
@@ -514,7 +516,7 @@ class WipeStepsTest {
 
     /** A wipe that a kill interrupted after the marker. */
     private fun TestScope.wipe(keep: SavedKeep) =
-        DefaultWipeService(marker.also { it.write() }, steps(keep), backgroundScope) {}
+        DefaultWipeService(marker.also { it.write() }, steps(keep), backgroundScope, MonotonicClock { testScheduler.currentTime }) {}
 
     /** The launch after the wipe: no copy, no notes, and the switch at its default. */
     private suspend fun assertNothingRestored() {
