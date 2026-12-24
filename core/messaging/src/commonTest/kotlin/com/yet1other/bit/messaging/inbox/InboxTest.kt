@@ -6,8 +6,12 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.message.MessageStatus
+import com.yet1other.bit.database.message.NewOutgoing
 import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.delivery.DeliveryEngine
+import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.messaging.sim.FailingDriver
 import com.yet1other.bit.protocol.EstablishedPeer
@@ -98,7 +102,12 @@ class InboxTest {
         override val counters: StateFlow<SessionCounters> = MutableStateFlow(SessionCounters())
     }
 
-    private class Fixture(val test: TestScope, context: CoroutineContext = EmptyCoroutineContext) {
+    private class Fixture(
+        val test: TestScope,
+        context: CoroutineContext = EmptyCoroutineContext,
+        val wall: WallClock = WallClock { 1_800_000_000_000L + test.testScheduler.currentTime },
+    ) {
+        var toDelivery: (DeliveryEvent) -> Unit = {}
         val dispatcher = StandardTestDispatcher(test.testScheduler)
         val driver = FailingDriver((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
         val daos = DatabaseDaos.create(
@@ -113,9 +122,9 @@ class InboxTest {
             session,
             daos.chats,
             daos.messages,
-            WallClock { 1_800_000_000_000L + test.testScheduler.currentTime },
+            wall,
             readyLinks = { ready },
-        ) {}
+        ) { toDelivery(it) }
     }
 
     private suspend fun TestScope.deliver(f: Fixture) {
@@ -968,6 +977,40 @@ class InboxTest {
         advanceTimeBy(1_000)
         assertEquals(listOf<MessageId?>(null, null), f.session.sentAckReads)
         assertEquals(1, f.inbox.counters.value.databaseFailures)
+    }
+
+    /**
+     * The mark rides on the ack of "one" and is stored first. The clock runs, as a real one: each look at it is 1 ms later. Two
+     * looks, one here and one in delivery, made "one" delivered after the reading, and it stayed Delivered for good.
+     */
+    @Test
+    fun aMarkInTheAckOfAnEarlierTextIsNotOlderThanTheAck() = runTest {
+        var looks = 0
+        val f = Fixture(this, wall = { 1_800_000_000_000L + testScheduler.currentTime + looks++ })
+        val engine = DeliveryEngine(
+            CoroutineScope(backgroundScope.coroutineContext + f.dispatcher), f.session, f.daos.messages,
+            { testScheduler.currentTime }, f.wall,
+        )
+        f.toDelivery = { engine.offer(it) }
+        f.session.refuse = SessionSendResult.NoRoute // delivery sends nothing here
+        val chat = f.daos.chats.ensurePrivateChat(peer.toBytes(), 1)
+        val (one, two) = listOf(MessageId(5, 1), MessageId(5, 2))
+        for (id in listOf(one, two)) {
+            f.daos.messages.insertOutgoing(NewOutgoing(id.toBytes(), chat, peer.toBytes(), "a", 1, Long.MAX_VALUE, MessageStatus.SENDING))
+            engine.offer(DeliveryEvent.Enqueued(id, peer))
+        }
+        runCurrent()
+        suspend fun status(id: MessageId) = f.daos.messages.messages(chat).first().single { it.message_id.contentEquals(id.toBytes()) }.status
+
+        f.driver.fails = { "UPDATE outbox SET state = 'DONE'" in it }
+        f.session.inbound.emit(InboundPayload(peer, 0, LinkId(1), InnerPayload.encode(InnerPayload.DeliveryAck(listOf(one), readUpTo = two))))
+        runCurrent()
+        assertEquals("READ", status(two), "the mark came first")
+        assertTrue(status(one) != "READ")
+
+        f.driver.fails = { false }
+        advanceTimeBy(5_000)
+        assertEquals("READ", status(one))
     }
 
     /** Reads that fail bring everything again once they work, also a given-up READ, which only a new session asks for. */

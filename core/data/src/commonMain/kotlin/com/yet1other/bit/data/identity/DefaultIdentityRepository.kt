@@ -95,9 +95,9 @@ internal class DefaultIdentityRepository(
     }
 
     /**
-     * The mesh setting, read as off once a read of it fails: an unreadable database (a sealed gate after a wipe, a
-     * file that will not open) must neither crash the app from this scope nor start the mesh the user may have turned
-     * off. The flow ends there, so the mesh stays off until the next launch reads the setting again.
+     * The mesh setting. A read the database refuses is tried again by [settings], and until one succeeds the mesh does not start: the
+     * user may have turned it off. Any other failure (the database sealed by a wipe, a mistake of ours) reads as off until the next
+     * launch: it must neither crash the app from this scope nor start the mesh.
      */
     private fun meshOnOrOff(): Flow<Boolean> = settings.meshOn.catch { emit(false) }
 
