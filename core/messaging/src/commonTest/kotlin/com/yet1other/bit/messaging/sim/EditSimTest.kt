@@ -26,7 +26,7 @@ import kotlin.time.Duration.Companion.minutes
 /** Editing a sent text between two phones on the simulated air (ADR-048). "*": shown as edited, "?": the peer has not acked it. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditSimTest {
-    private val edits = PeerCapabilities(PeerCapabilities.SUPPORTED.features or PeerCapabilities.EDIT)
+    private val edits = PeerCapabilities.SUPPORTED
     private val noEdits = PeerCapabilities(PeerCapabilities.SUPPORTED.features and PeerCapabilities.EDIT.inv())
 
     /** Loses what this phone receives in the session: at the sender every end-to-end ack, at the receiver every message. */

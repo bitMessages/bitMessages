@@ -219,6 +219,13 @@
   `pending_ack` again and again must leave out `settling`: on a full disk settled rows stay, and each would go once more for its own hop ack.
 - 2026-12-24: What one packet says has one time: the Inbox looks at the clock once and gives it to `DeliveryEvent.Acked` and to the read mark. Two looks made a
   text delivered 1 ms after its own reading. A simulation cannot show this, its clock stands still between two steps: use a clock that moves at each look.
+- 2026-12-24 (ADR-048, edit): `outbox.attempts` of a text is 0 only while no send ever read its row: `outgoingForSend` marks it in the same transaction as
+  the read, and nothing sets it back. An edit relies on it. So on a full disk the first try of a text waits (Backpressure) and does not go out unmarked.
+- 2026-12-24: An edit of a text that is not Delivered is an Outbox row in state WAITING. Delivery must never learn of one (no timer, no airtime). The transaction
+  that stores Delivered releases it, under `outboxLock`: without the lock an edit could read "not delivered" and store a WAITING row nobody releases.
+- 2026-12-24: `PeerCapabilities.features` is one Int: bits 0-7 are chatFeatures (0x01), bits 8 and up moreFeatures (0x02). Go through its constants, a bit number of
+  an ADR is not the constant. A wrong 0x02 costs only its own bits.
+- 2026-12-24: A sim with fixed pauses did not hit an edit between the read of a text and its send. A gate in the DAO (`wrapMessages`) does (`EditSimTest`).
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps

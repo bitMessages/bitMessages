@@ -403,6 +403,7 @@ class InnerPayloadTest {
         assertEquals(PeerCapabilities.VOICE, InnerPayload.featureOf(InnerPayload.encode(voiceNote())))
         assertEquals(PeerCapabilities.VOICE, InnerPayload.featureOf(InnerPayload.encode(InnerPayload.MediaPart(partId, id, 0, byteArrayOf(1)))))
         assertTrue(PeerCapabilities.SUPPORTED.has(PeerCapabilities.VOICE), "this build stores and plays voice notes")
+        assertTrue(PeerCapabilities.SUPPORTED.has(PeerCapabilities.EDIT), "this build takes edits (ADR-048)")
     }
 
     private fun ByteArray.indexOfSequence(sequence: ByteArray): Int =
