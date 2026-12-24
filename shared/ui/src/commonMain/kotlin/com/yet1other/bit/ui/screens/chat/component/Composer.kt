@@ -93,7 +93,7 @@ import org.jetbrains.compose.resources.stringResource
  * counter below it), and Send while there is text, else the mic. Placeholder "Message (goes to Outbox)" while
  * the peer is out of range. [micModifier] goes on the mic when voice is available: the hold gesture
  * (VoiceRecorder.kt) starts there and takes every touch; [onMicClick] is the mic's click for screen readers and
- * keyboards (hands free). With a hardware keyboard, Ctrl+Enter (Cmd+Enter on an iPad) sends when Send
+ * keyboards (hands free). With a hardware keyboard, Ctrl+Enter (Cmd+Enter on an iPhone) sends when Send
  * could; a plain Enter stays a new line, as on the phone.
  *
  * [words] name whom the text is for. With nobody in the Live area a line above the text says so ([Composer.nobodyNear]);

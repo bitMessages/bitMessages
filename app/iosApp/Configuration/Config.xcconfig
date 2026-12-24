@@ -1,4 +1,7 @@
+// Your signing team, for a build on a phone. Do not write it here or in the project: git would see it. Make the file
+// Local.xcconfig beside this one, with the one line TEAM_ID=<your Apple team id>. Git ignores that file.
 TEAM_ID=
+#include? "Local.xcconfig"
 
 PRODUCT_NAME=BitMessage
 // One id for Android and iOS (app.basePackage); fastlane reads it from here.
