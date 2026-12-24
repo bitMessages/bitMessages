@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.chat.sheet.forward
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.common.Log
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
@@ -14,6 +15,7 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
+import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.mapper.identityColorOf
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Output
@@ -58,7 +60,12 @@ internal class DefaultForwardComponent(
     init {
         val scope = coroutineScope()
         scope.launch { chats.chats().collect { list -> update { copy(chats = list) } } }
-        scope.launch { saved.summary.collect { summary -> update { copy(saved = summary) } } }
+        scope.launch {
+            // The first look makes the chat; without room for it Saved messages is not among the targets.
+            storing(onNotStored = { Log.w(TAG, "no Saved messages to forward to: not stored") }) {
+                saved.summary.collect { summary -> update { copy(saved = summary) } }
+            }
+        }
         scope.launch { chats.chat(source).collect { header -> update { copy(sourceCode = (header?.kind as? ChatKind.Private)?.peerCode?.ifEmpty { null }) } } }
         scope.launch { chats.messages(source).collect { list -> update { copy(messages = list) } } }
     }
@@ -134,6 +141,10 @@ internal class DefaultForwardComponent(
             canSend = !sent && checked.isNotEmpty() && selected.isNotEmpty(),
             count = selected.size,
         )
+    }
+
+    private companion object {
+        const val TAG = "Forward"
     }
 }
 

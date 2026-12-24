@@ -9,10 +9,12 @@ import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.device.NotificationPermission
+import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.Nickname
 import com.yet1other.bit.domain.identity.NicknameCheck
 import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
@@ -25,7 +27,7 @@ internal class OnboardingStoreFactory(
     private val notifications: NotificationAccess,
 ) {
     fun create(): OnboardingStore =
-        object : OnboardingStore, Store<OnboardingStore.Intent, OnboardingStore.State, Nothing> by storeFactory.create(
+        object : OnboardingStore, Store<OnboardingStore.Intent, OnboardingStore.State, OnboardingStore.Label> by storeFactory.create(
             name = "OnboardingStore",
             initialState = OnboardingStore.State(),
             bootstrapper = SimpleBootstrapper(OnboardingStore.Action.ObservePermission),
@@ -34,7 +36,7 @@ internal class OnboardingStoreFactory(
         ) {}
 
     private inner class ExecutorImpl :
-        CoroutineExecutor<OnboardingStore.Intent, OnboardingStore.Action, OnboardingStore.State, OnboardingStore.Msg, Nothing>() {
+        CoroutineExecutor<OnboardingStore.Intent, OnboardingStore.Action, OnboardingStore.State, OnboardingStore.Msg, OnboardingStore.Label>() {
 
         override fun executeAction(action: OnboardingStore.Action) {
             // Back from the system settings with Bluetooth allowed: leave the blocking screen.
@@ -68,9 +70,7 @@ internal class OnboardingStoreFactory(
                     Step.LocationOff -> bluetooth.openLocationSettings()
                     Step.Identity, Step.MyQrCode -> start()
                 }
-                OnboardingStore.Intent.Secondary -> if (state.step == Step.Identity) {
-                    dispatch(OnboardingStore.Msg.StepChanged(Step.MyQrCode))
-                }
+                OnboardingStore.Intent.Secondary -> if (state.step == Step.Identity) toMyQrCode()
                 OnboardingStore.Intent.Back -> back(state.step)?.let { dispatch(OnboardingStore.Msg.StepChanged(it)) }
             }
         }
@@ -104,9 +104,32 @@ internal class OnboardingStoreFactory(
             if (state().keys != null) return
             dispatch(OnboardingStore.Msg.Busy(true))
             scope.launch {
-                identity.prepare()?.let { dispatch(OnboardingStore.Msg.KeysReady(it)) }
+                makeKeys()
                 dispatch(OnboardingStore.Msg.Busy(false))
             }
+        }
+
+        /** Without keys there is no code to show: they are tried again, and the step waits for them. */
+        private fun toMyQrCode() {
+            if (state().keys != null) {
+                dispatch(OnboardingStore.Msg.StepChanged(Step.MyQrCode))
+                return
+            }
+            dispatch(OnboardingStore.Msg.Busy(true))
+            scope.launch {
+                val made = makeKeys()
+                dispatch(OnboardingStore.Msg.Busy(false))
+                if (made) dispatch(OnboardingStore.Msg.StepChanged(Step.MyQrCode))
+            }
+        }
+
+        /** True once the keys are there. False: they could not be stored, and the person was told. */
+        private suspend fun makeKeys(): Boolean {
+            if (state().keys != null) return true
+            var keys: IdentityKeysView? = null
+            storing(onNotStored = {}) { keys = identity.prepare() }
+            keys?.let { dispatch(OnboardingStore.Msg.KeysReady(it)) } ?: publish(OnboardingStore.Label.NotSaved)
+            return keys != null
         }
 
         private fun start() {
@@ -120,8 +143,15 @@ internal class OnboardingStoreFactory(
             dispatch(OnboardingStore.Msg.Busy(true))
             scope.launch {
                 // Success moves the identity to Ready and the root leaves onboarding.
-                if (!identity.finish(state.nickname, state.avatar)) dispatch(OnboardingStore.Msg.Busy(false))
+                if (!makeKeys() || !finish(state.nickname, state.avatar)) dispatch(OnboardingStore.Msg.Busy(false))
             }
+        }
+
+        private suspend fun finish(nickname: String, avatar: Avatar?): Boolean {
+            var finished = false
+            storing(onNotStored = {}) { finished = identity.finish(nickname, avatar) }
+            if (!finished) publish(OnboardingStore.Label.NotSaved)
+            return finished
         }
 
         private fun back(step: Step): Step? = when (step) {

@@ -8,6 +8,7 @@ import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.domain.settings.NotificationSettingsRepository
+import com.yet1other.bit.domain.storage.storing
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
@@ -21,7 +22,7 @@ internal class NotificationsStoreFactory(
     fun create(): NotificationsStore =
         object :
             NotificationsStore,
-            Store<NotificationsStore.Intent, NotificationsStore.State, Nothing> by storeFactory.create(
+            Store<NotificationsStore.Intent, NotificationsStore.State, NotificationsStore.Label> by storeFactory.create(
                 name = "NotificationsStore",
                 initialState = NotificationsStore.State(permission = access.permission.value),
                 bootstrapper = SimpleBootstrapper(NotificationsStore.Action.Observe),
@@ -31,7 +32,7 @@ internal class NotificationsStoreFactory(
 
     private inner class ExecutorImpl :
         CoroutineExecutor<
-            NotificationsStore.Intent, NotificationsStore.Action, NotificationsStore.State, NotificationsStore.Msg, Nothing,
+            NotificationsStore.Intent, NotificationsStore.Action, NotificationsStore.State, NotificationsStore.Msg, NotificationsStore.Label,
             >() {
 
         override fun executeAction(action: NotificationsStore.Action) {
@@ -50,9 +51,8 @@ internal class NotificationsStoreFactory(
             val state = state()
             when (intent) {
                 NotificationsStore.Intent.Allow -> scope.launch { allow(state.permission) }
-                NotificationsStore.Intent.ToggleMessages -> scope.launch { settings.setMessages(!state.messages) }
-                NotificationsStore.Intent.ToggleTextOnLockScreen ->
-                    scope.launch { settings.setTextOnLockScreen(!state.textOnLockScreen) }
+                NotificationsStore.Intent.ToggleMessages -> save { settings.setMessages(!state.messages) }
+                NotificationsStore.Intent.ToggleTextOnLockScreen -> save { settings.setTextOnLockScreen(!state.textOnLockScreen) }
             }
         }
 
@@ -63,6 +63,11 @@ internal class NotificationsStoreFactory(
         private suspend fun allow(before: NotificationPermission) {
             val after = access.request()
             if (before == NotificationPermission.Denied && after == NotificationPermission.Denied) access.openSettings()
+        }
+
+        /** The state follows the stored value, so a write that failed leaves the old one there. */
+        private fun save(write: suspend () -> Unit) {
+            scope.launch { storing(onNotStored = { publish(NotificationsStore.Label.NotSaved) }) { write() } }
         }
     }
 

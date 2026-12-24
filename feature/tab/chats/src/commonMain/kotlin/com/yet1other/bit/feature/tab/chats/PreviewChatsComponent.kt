@@ -25,6 +25,8 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent.Time
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.PreviewArchiveComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.PreviewNetworkSheetComponent
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.DayOfWeek
 
 /**
@@ -101,6 +103,7 @@ class PreviewChatsComponent(
         ),
     )
     override val model: Value<Model> = mutableModel
+    override val notSaved: Flow<Unit> = emptyFlow()
 
     private val mutableSheetSlot = MutableValue(
         if (state == State.Network) networkSheet() else ChildSlot<Any, Sheet>(),

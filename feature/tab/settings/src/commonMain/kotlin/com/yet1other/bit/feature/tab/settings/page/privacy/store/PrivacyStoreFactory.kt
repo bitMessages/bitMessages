@@ -7,6 +7,7 @@ import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
+import com.yet1other.bit.domain.storage.storing
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
@@ -18,7 +19,7 @@ internal class PrivacyStoreFactory(
     private val saved: SavedMessagesRepository,
 ) {
     fun create(): PrivacyStore =
-        object : PrivacyStore, Store<PrivacyStore.Intent, PrivacyStore.State, Nothing> by storeFactory.create(
+        object : PrivacyStore, Store<PrivacyStore.Intent, PrivacyStore.State, PrivacyStore.Label> by storeFactory.create(
             name = "PrivacyStore",
             initialState = PrivacyStore.State(),
             bootstrapper = SimpleBootstrapper(PrivacyStore.Action.Observe),
@@ -27,7 +28,7 @@ internal class PrivacyStoreFactory(
         ) {}
 
     private inner class ExecutorImpl :
-        CoroutineExecutor<PrivacyStore.Intent, PrivacyStore.Action, PrivacyStore.State, PrivacyStore.Msg, Nothing>() {
+        CoroutineExecutor<PrivacyStore.Intent, PrivacyStore.Action, PrivacyStore.State, PrivacyStore.Msg, PrivacyStore.Label>() {
 
         override fun executeAction(action: PrivacyStore.Action) {
             when (action) {
@@ -44,11 +45,15 @@ internal class PrivacyStoreFactory(
         override fun executeIntent(intent: PrivacyStore.Intent) {
             val state = state()
             when (intent) {
-                PrivacyStore.Intent.ToggleReadReceipts -> scope.launch { settings.setReadReceipts(!state.readReceipts) }
-                PrivacyStore.Intent.ToggleTypingIndicator ->
-                    scope.launch { settings.setTypingIndicator(!state.typingIndicator) }
-                PrivacyStore.Intent.ToggleEraseSaved -> scope.launch { saved.setEraseOnWipe(!state.eraseSaved) }
+                PrivacyStore.Intent.ToggleReadReceipts -> save { settings.setReadReceipts(!state.readReceipts) }
+                PrivacyStore.Intent.ToggleTypingIndicator -> save { settings.setTypingIndicator(!state.typingIndicator) }
+                PrivacyStore.Intent.ToggleEraseSaved -> save { saved.setEraseOnWipe(!state.eraseSaved) }
             }
+        }
+
+        /** The state follows the stored value, so a write that failed leaves the old one there. */
+        private fun save(write: suspend () -> Unit) {
+            scope.launch { storing(onNotStored = { publish(PrivacyStore.Label.NotSaved) }) { write() } }
         }
     }
 

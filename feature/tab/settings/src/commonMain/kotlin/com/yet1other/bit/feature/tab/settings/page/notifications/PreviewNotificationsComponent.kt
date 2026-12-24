@@ -2,6 +2,8 @@ package com.yet1other.bit.feature.tab.settings.page.notifications
 
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * For Compose previews and UI tests: all on, the lock screen text off. [textOnLockScreen]: null draws the iPhone
@@ -22,6 +24,7 @@ class PreviewNotificationsComponent(
         ),
     )
     override val model: Value<NotificationsComponent.Model> = state
+    override val notSaved: Flow<Unit> = emptyFlow()
 
     override fun onAllowClicked() = update { copy(allowed = true) }
     override fun onMessagesToggled() = update { copy(messages = !messages) }

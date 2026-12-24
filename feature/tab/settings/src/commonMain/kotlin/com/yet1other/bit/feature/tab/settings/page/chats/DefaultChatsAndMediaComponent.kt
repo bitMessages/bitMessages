@@ -9,6 +9,7 @@ import com.arkivanov.decompose.router.slot.dismiss
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.feature.tab.settings.dialog.choice.ChoiceComponent
@@ -19,6 +20,8 @@ import com.yet1other.bit.feature.tab.settings.page.chats.mapper.toModel
 import com.yet1other.bit.feature.tab.settings.page.chats.store.ChatsAndMediaStore
 import com.yet1other.bit.feature.tab.settings.page.chats.store.ChatsAndMediaStoreFactory
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
 /**
@@ -35,6 +38,12 @@ internal class DefaultChatsAndMediaComponent(
     private val dialogNavigation = SlotNavigation<DialogConfig>()
 
     override val model: Value<ChatsAndMediaComponent.Model> = store.asValue().map { it.toModel() }
+
+    override val notSaved: Flow<Unit> = store.labels.map { label ->
+        when (label) {
+            ChatsAndMediaStore.Label.NotSaved -> Unit
+        }
+    }
 
     override val dialogSlot: Value<ChildSlot<*, Dialog>> = childSlot(
         source = dialogNavigation,

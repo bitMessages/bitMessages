@@ -3,12 +3,15 @@ package com.yet1other.bit.feature.tab.settings.dialog.nickname.store
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.tab.settings.dialog.nickname.mapper.toModel
 import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.identity.NicknameCheck
 import com.yet1other.bit.domain.peer.Avatar
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +32,7 @@ class EditNicknameStoreTest {
 
     private val renamed = mutableListOf<String>()
     private var renameSucceeds = true
+    private var full = false
 
     private val identity = object : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(IdentityState.Loading)
@@ -36,6 +40,7 @@ class EditNicknameStoreTest {
         override suspend fun finish(nickname: String, avatar: Avatar?) = true
         override suspend fun rename(nickname: String): Boolean {
             renamed += nickname
+            if (full) throw NotStoredException(IllegalStateException())
             return renameSucceeds
         }
         override suspend fun setAvatar(avatar: Avatar) = true
@@ -109,6 +114,7 @@ class EditNicknameStoreTest {
 
         assertEquals(listOf("Ruslan"), renamed)
         assertEquals(emptyList(), labels)
+        assertTrue(store.state.toModel().notSaved)
     }
 
     @Test
@@ -137,5 +143,25 @@ class EditNicknameStoreTest {
         // 26 bytes of Latin: 6 more fit.
         store.accept(EditNicknameStore.Intent.ChangeText("abcdefghijklmnopqrstuvwxyz"))
         assertEquals(6, store.state.toModel().left)
+    }
+
+    @Test
+    fun aNicknameThePhoneCannotStoreStaysInTheFieldAndCanBeSavedAgain() {
+        full = true
+        val store = store()
+        val labels = mutableListOf<EditNicknameStore.Label>()
+        store.labels.onEach { labels += it }.launchIn(TestScope(dispatcher))
+        store.accept(EditNicknameStore.Intent.ChangeText("Sam"))
+
+        store.accept(EditNicknameStore.Intent.Save)
+        assertEquals(EditNicknameStore.State("Sam", notSaved = true), store.state)
+        assertEquals(emptyList(), labels, "the dialog stays")
+
+        full = false
+        store.accept(EditNicknameStore.Intent.Save)
+        assertEquals(listOf<EditNicknameStore.Label>(EditNicknameStore.Label.Saved), labels)
+
+        store.accept(EditNicknameStore.Intent.ChangeText("Samo"))
+        assertFalse(store.state.notSaved)
     }
 }

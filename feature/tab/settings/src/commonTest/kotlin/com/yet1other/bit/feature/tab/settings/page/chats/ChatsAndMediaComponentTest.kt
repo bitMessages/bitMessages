@@ -9,10 +9,14 @@ import com.yet1other.bit.domain.settings.AboutInfo
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.tab.settings.page.chats.store.ChatsAndMediaStoreFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -26,6 +30,9 @@ import kotlin.test.assertNull
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatsAndMediaComponentTest {
 
+    /** No room left on the phone: every write throws. */
+    private var full = false
+
     private val settings = object : SettingsRepository {
         override val theme = MutableStateFlow(ThemeMode.System)
         override suspend fun setTheme(mode: ThemeMode) = Unit
@@ -36,6 +43,7 @@ class ChatsAndMediaComponentTest {
         override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
         val written = mutableListOf<LiveHistory>()
         override suspend fun setLiveHistory(history: LiveHistory) {
+            if (full) throw NotStoredException(IllegalStateException())
             written += history
             liveHistory.value = history
         }
@@ -123,5 +131,23 @@ class ChatsAndMediaComponentTest {
         page().onBackClicked()
 
         assertEquals(listOf<ChatsAndMediaComponent.Output>(ChatsAndMediaComponent.Output.Back), outputs)
+    }
+
+    @Test
+    fun aHistoryChoiceThePhoneCannotStoreSaysNotSavedAndThePageShowsTheStoredOne() {
+        full = true
+        val page = page()
+        var told = 0
+        page.notSaved.onEach { told++ }.launchIn(TestScope(UnconfinedTestDispatcher()))
+
+        page.onLiveHistoryClicked()
+        page.liveDialog().apply {
+            onOptionSelected(LiveHistory.OneDay)
+            onConfirmClicked()
+        }
+
+        assertEquals(1, told)
+        assertNull(page.dialogSlot.value.child)
+        assertEquals(LiveHistory.ClearOnLeave, page.model.value.liveHistory)
     }
 }

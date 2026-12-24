@@ -9,6 +9,7 @@ import com.arkivanov.decompose.router.slot.dismiss
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Sheet
@@ -16,6 +17,8 @@ import com.yet1other.bit.feature.onboarding.mapper.toModel
 import com.yet1other.bit.feature.onboarding.store.OnboardingStore
 import com.yet1other.bit.feature.onboarding.store.OnboardingStoreFactory
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 internal class DefaultOnboardingComponent(
     componentContext: ComponentContext,
@@ -27,6 +30,12 @@ internal class DefaultOnboardingComponent(
     private val sheetNavigation = SlotNavigation<SheetConfig>()
 
     override val model: Value<OnboardingComponent.Model> = store.asValue().map { it.toModel() }
+
+    override val notSaved: Flow<Unit> = store.labels.map { label ->
+        when (label) {
+            OnboardingStore.Label.NotSaved -> Unit
+        }
+    }
 
     override val sheetSlot: Value<ChildSlot<*, Sheet>> = childSlot(
         source = sheetNavigation,

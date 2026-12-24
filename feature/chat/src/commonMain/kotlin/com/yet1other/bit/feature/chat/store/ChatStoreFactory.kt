@@ -15,8 +15,8 @@ import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.outbox.OutboxRepository
 import com.yet1other.bit.domain.outbox.SendAgainResult
+import com.yet1other.bit.domain.storage.storing
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
@@ -78,7 +78,7 @@ internal class ChatStoreFactory(
                 ChatStore.Action.Observe -> {
                     sender.sending(chat)?.let(::follow)
                     scope.launch { chats.chat(chat).collect { dispatch(ChatStore.Msg.HeaderLoaded(it)) } }
-                    scope.launch { for (typing in typingChanges) chats.setTyping(chat, typing) }
+                    scope.launch { for (typing in typingChanges) silently("typing") { chats.setTyping(chat, typing) } }
                     scope.launch {
                         chats.entries(chat).collect {
                             dispatch(ChatStore.Msg.EntriesLoaded(it))
@@ -120,11 +120,12 @@ internal class ChatStoreFactory(
                     if (can?.canDelete == true && can.canDeleteMessages) clearHistory()
                 }
                 is ChatStore.Intent.SetMuted ->
-                    if (state().can?.canMute == true) scope.launch { chats.setMuted(setOf(chat), intent.on) }
+                    if (state().can?.canMute == true) scope.launch { saving { chats.setMuted(setOf(chat), intent.on) } }
                 is ChatStore.Intent.MessagePrivately -> scope.launch {
-                    // Null: the keys cannot be read, or the peer is you.
-                    val private = chats.privateChat(intent.peer)
-                    publish(if (private != null) ChatStore.Label.OpenChat(private) else ChatStore.Label.NoPrivateChat)
+                    // Null: the keys cannot be read, the peer is you, or the new chat could not be stored.
+                    var private: ChatId? = null
+                    silently("private chat") { private = chats.privateChat(intent.peer) }
+                    publish(private?.let(ChatStore.Label::OpenChat) ?: ChatStore.Label.NoPrivateChat)
                 }
                 is ChatStore.Intent.Visible -> {
                     visible = intent.visible
@@ -169,7 +170,7 @@ internal class ChatStoreFactory(
 
         /** A read receipt for what is on screen. The repository sends nothing when the newest peer message is known. */
         private fun markRead() {
-            if (visible && state().messages.any { !it.mine }) scope.launch { chats.markRead(chat) }
+            if (visible && state().messages.any { !it.mine }) scope.launch { silently("read mark") { chats.markRead(chat) } }
         }
 
         /** Not in this store's scope: closing the chat right after the confirm must not stop it. */
@@ -178,18 +179,29 @@ internal class ChatStoreFactory(
             if (keys.isEmpty()) return
             dispatch(ChatStore.Msg.SelectionCleared)
             if (state().replyTo != null) dispatch(ChatStore.Msg.ReplyChanged(null))
-            clearer.clear(chat, keys)
+            val clearing = clearer.clear(chat, keys)
+            scope.launch { if (!clearing.await()) publish(ChatStore.Label.NotSaved) }
         }
+
+        /** [write], or "Not saved". The list follows the database, so it still shows what is stored. */
+        private suspend fun saving(write: suspend () -> Unit) =
+            storing(onNotStored = { publish(ChatStore.Label.NotSaved) }) { write() }
+
+        /** [write] that nobody asked for by hand, so nobody is told when it could not be stored; [what] is for the log. */
+        private suspend fun silently(what: String, write: suspend () -> Unit) =
+            storing(onNotStored = { Log.w(TAG, "$what not stored") }) { write() }
 
         private fun delete(keys: List<MessageKey>, forEveryone: Boolean) {
             if (keys.isEmpty()) return
             dispatch(ChatStore.Msg.SelectionCleared)
             if (state().replyTo in keys) dispatch(ChatStore.Msg.ReplyChanged(null))
             scope.launch {
-                when (chats.deleteMessages(chat, keys, forEveryone)) {
-                    // Fewer than asked: the peer deleted some meanwhile, and they are gone as asked.
-                    is DeleteMessagesResult.Committed -> Unit
-                    DeleteMessagesResult.NotOwn -> publish(ChatStore.Label.DeleteRefused)
+                saving {
+                    when (chats.deleteMessages(chat, keys, forEveryone)) {
+                        // Fewer than asked: the peer deleted some meanwhile, and they are gone as asked.
+                        is DeleteMessagesResult.Committed -> Unit
+                        DeleteMessagesResult.NotOwn -> publish(ChatStore.Label.DeleteRefused)
+                    }
                 }
             }
         }
@@ -211,10 +223,12 @@ internal class ChatStoreFactory(
                 }
             }
             scope.launch {
-                when (chats.setReactions(chat, key, next)) {
-                    // A fast second tap sends the same set; a message the peer just deleted leaves the list.
-                    SetReactionsResult.Committed, SetReactionsResult.Unchanged, SetReactionsResult.NoSuchMessage -> Unit
-                    SetReactionsResult.Invalid -> publish(ChatStore.Label.ReactionRefused)
+                saving {
+                    when (chats.setReactions(chat, key, next)) {
+                        // A fast second tap sends the same set; a message the peer just deleted leaves the list.
+                        SetReactionsResult.Committed, SetReactionsResult.Unchanged, SetReactionsResult.NoSuchMessage -> Unit
+                        SetReactionsResult.Invalid -> publish(ChatStore.Label.ReactionRefused)
+                    }
                 }
             }
         }
@@ -295,16 +309,13 @@ internal class ChatStoreFactory(
             scope.launch {
                 try {
                     opening.join()
-                    when (outbox.sendAgain(chat, key)) {
-                        // Not there: delivered meanwhile or deleted, and the list shows it.
-                        SendAgainResult.Queued, SendAgainResult.NotInOutbox -> Unit
-                        SendAgainResult.TooOld -> publish(ChatStore.Label.TooOldToSendAgain)
+                    storing(onNotStored = { publish(ChatStore.Label.NotQueuedAgain) }) {
+                        when (outbox.sendAgain(chat, key)) {
+                            // Not there: delivered meanwhile or deleted, and the list shows it.
+                            SendAgainResult.Queued, SendAgainResult.NotInOutbox -> Unit
+                            SendAgainResult.TooOld -> publish(ChatStore.Label.TooOldToSendAgain)
+                        }
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.w(TAG, "message not queued again (${e::class.simpleName})")
-                    publish(ChatStore.Label.NotQueuedAgain)
                 } finally {
                     sendingAgain -= key
                 }
@@ -315,13 +326,17 @@ internal class ChatStoreFactory(
         private fun sendAgainNow(key: MessageKey) {
             if (!sendingAgain.add(key)) return
             scope.launch {
-                val result = chats.sendAgain(chat, key)
-                sendingAgain -= key
-                when (result) {
-                    SendResult.Committed -> Unit
-                    SendResult.OutOfArea -> publish(ChatStore.Label.StillNobodyNear)
-                    // It is not waiting any more: sent by a tap before the list followed, or gone with the history.
-                    SendResult.NotAllowed, SendResult.Invalid, SendResult.NoSuchChat -> Unit
+                try {
+                    storing(onNotStored = { publish(ChatStore.Label.NotQueuedAgain) }) {
+                        when (chats.sendAgain(chat, key)) {
+                            SendResult.Committed -> Unit
+                            SendResult.OutOfArea -> publish(ChatStore.Label.StillNobodyNear)
+                            // It is not waiting any more: sent by a tap before the list followed, or gone with the history.
+                            SendResult.NotAllowed, SendResult.Invalid, SendResult.NoSuchChat -> Unit
+                        }
+                    }
+                } finally {
+                    sendingAgain -= key
                 }
             }
         }

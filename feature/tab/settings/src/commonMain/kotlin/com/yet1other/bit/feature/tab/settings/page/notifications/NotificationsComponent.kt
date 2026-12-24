@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.tab.settings.page.notifications
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
+import kotlinx.coroutines.flow.Flow
 
 /**
  * C10 Notifications: Messages, Groups and Reactions (switches); Privacy: Text on lock screen (Android) or "Previews
@@ -13,6 +14,9 @@ import com.arkivanov.decompose.value.Value
  */
 interface NotificationsComponent {
     val model: Value<Model>
+
+    /** A choice the phone could not store; [model] shows the stored one again. */
+    val notSaved: Flow<Unit>
 
     /** Asks for the permission, or opens the system settings once the system no longer asks. Only when not [Model.allowed]. */
     fun onAllowClicked()

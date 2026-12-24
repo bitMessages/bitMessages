@@ -9,6 +9,7 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.storage.NotStoredException
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -60,10 +61,8 @@ internal class ChatVoices(
                 after.join()
                 chats.sendVoice(chat, voice, replyTo)
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "voice note not stored (${e::class.simpleName})")
+        } catch (_: NotStoredException) {
+            Log.w(TAG, "voice note not stored")
             null
         } finally {
             drafts.delete(draft)

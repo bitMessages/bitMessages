@@ -44,6 +44,9 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Chats
 
     sealed interface Label {
         data class OpenChat(val id: ChatId) : Label
+
+        /** The phone could not store the change; the rows still show what is stored. */
+        data object NotSaved : Label
     }
 
     sealed interface Action {

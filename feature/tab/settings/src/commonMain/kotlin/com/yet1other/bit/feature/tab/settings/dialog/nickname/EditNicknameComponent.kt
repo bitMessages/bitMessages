@@ -22,6 +22,8 @@ interface EditNicknameComponent {
         val text: String,
         /** Why the text cannot be saved (shown after Save); null while there is nothing to say. */
         val error: NicknameCheck?,
+        /** "Not saved" under the field: the phone could not store it. The text stays, and Save tries again. */
+        val notSaved: Boolean,
         /** "2 left": characters that still fit; null below 80% of the limit (no counter). */
         val left: Int?,
     )

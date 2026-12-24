@@ -5,8 +5,10 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.common.Log
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
+import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.tab.main.search.RecentSearches
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -57,7 +59,12 @@ internal class SearchStoreFactory(
                     scope.launch { recents.items.collect { dispatch(SearchStore.Msg.RecentsLoaded(it)) } }
 
                 SearchStore.Action.ObserveSavedMessages ->
-                    scope.launch { savedMessages.summary.collect { dispatch(SearchStore.Msg.SavedMessagesLoaded(it)) } }
+                    scope.launch {
+                        // The first look makes the chat; without room for it Saved messages is not among the results.
+                        storing(onNotStored = { Log.w(TAG, "no Saved messages in search: not stored") }) {
+                            savedMessages.summary.collect { dispatch(SearchStore.Msg.SavedMessagesLoaded(it)) }
+                        }
+                    }
             }
         }
 
@@ -105,5 +112,9 @@ internal class SearchStoreFactory(
                 is SearchStore.Msg.RecentsLoaded -> copy(recents = msg.recents)
                 is SearchStore.Msg.SavedMessagesLoaded -> copy(savedMessages = msg.saved)
             }
+    }
+
+    private companion object {
+        const val TAG = "Search"
     }
 }

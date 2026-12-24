@@ -76,6 +76,7 @@ import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.FloatingBarDefaults
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.chat.component.Waveform
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -205,12 +206,13 @@ private suspend fun AwaitPointerEventScope.consumeUntilLifted(pointer: PointerId
  * above the mic and a ring that follows the level.
  * Locked: two rows with Delete, Pause and Send. Review: play and the whole waveform, then Delete, record more
  * and Send. Under reduce motion: no ring, no blink, no scrolling; the waveform fills in place and phases fade.
- * [sendLabel] names Send for a screen reader. [holdState] moves the mic with the finger (the screen passes the one its gesture uses).
+ * [sendLabel] names Send for a screen reader, [reviewLabel] the finished recording (with its length). [holdState] moves the mic with the finger (the screen passes the one its gesture uses).
  */
 @Composable
 internal fun VoiceRecorder(
     component: VoiceRecorderComponent,
     sendLabel: String,
+    reviewLabel: StringResource,
     modifier: Modifier = Modifier,
     holdState: VoiceHoldState? = null,
 ) {
@@ -227,7 +229,7 @@ internal fun VoiceRecorder(
         label = "recorderRows",
     ) { expanded ->
         if (expanded) {
-            HandsFreePanel(model, sendLabel, component)
+            HandsFreePanel(model, sendLabel, reviewLabel, component)
         } else {
             HoldRow(model, holdState)
         }
@@ -396,10 +398,15 @@ private fun share(x: Float, width: Int, rtl: Boolean): Float {
 
 /** Locked and Review: the recording on the first row, the buttons on the second. */
 @Composable
-private fun HandsFreePanel(model: VoiceRecorderComponent.Model, sendLabel: String, component: VoiceRecorderComponent) {
+private fun HandsFreePanel(
+    model: VoiceRecorderComponent.Model,
+    sendLabel: String,
+    reviewLabel: StringResource,
+    component: VoiceRecorderComponent,
+) {
     val colors = MaterialTheme.colorScheme
     val review = model.phase == Phase.Review
-    val label = stringResource(if (review) Res.string.chat_rec_review else Res.string.chat_rec_recording, model.elapsed)
+    val label = stringResource(if (review) reviewLabel else Res.string.chat_rec_recording, model.elapsed)
     Surface(
         modifier = Modifier.fillMaxWidth().padding(4.dp),
         shape = RoundedCornerShape(AppTokens.Corner.extraLarge),
@@ -565,7 +572,11 @@ private fun Timer(elapsed: String, alert: Boolean) {
 private fun RecorderPreview(phase: Phase, dark: Boolean) {
     AppTheme(darkTheme = dark) {
         Surface(color = MaterialTheme.colorScheme.surface) {
-            VoiceRecorder(PreviewVoiceRecorderComponent(phase = phase), sendLabel = stringResource(Res.string.chat_rec_send))
+            VoiceRecorder(
+                PreviewVoiceRecorderComponent(phase = phase),
+                sendLabel = stringResource(Res.string.chat_rec_send),
+                reviewLabel = Res.string.chat_rec_review,
+            )
         }
     }
 }
