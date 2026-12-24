@@ -10,6 +10,8 @@ import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent.
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent.Dialog
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent.GroupHistory
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent.OutboxPeriod
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * For Compose previews and UI tests: [model] starts on the design's defaults; [LiveOnly] is what the Default shows.
@@ -24,6 +26,7 @@ class PreviewChatsAndMediaComponent(
 
     private val state = MutableValue(model)
     override val model: Value<ChatsAndMediaComponent.Model> = state
+    override val notSaved: Flow<Unit> = emptyFlow()
 
     private val dialogs = MutableValue(dialog?.let(::slot) ?: ChildSlot<Any, Dialog>())
     override val dialogSlot: Value<ChildSlot<*, Dialog>> = dialogs

@@ -7,6 +7,8 @@ import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.DayOfWeek
 
 /** For Compose previews and UI tests: the design's two archived chats. Unarchive and Delete remove the row. */
@@ -18,6 +20,7 @@ class PreviewArchiveComponent(
         ArchiveComponent.Model(rows = rows, actions = ArchiveComponent.Action.entries.toSet()),
     )
     override val model: Value<ArchiveComponent.Model> = state
+    override val notSaved: Flow<Unit> = emptyFlow()
 
     override fun onChatClicked(id: ChatId) = Unit
 

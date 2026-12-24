@@ -65,6 +65,7 @@ internal fun PrivacyContent(component: PrivacyComponent, modifier: Modifier = Mo
         title = stringResource(Res.string.settings_privacy),
         onBack = if (showBack) component::onBackClicked else null,
         modifier = modifier,
+        notSaved = component.notSaved,
     ) {
         val blocked = model.blocked
         val count = if (blocked == null) 2 else 3

@@ -162,6 +162,7 @@ import com.yet1other.bit.ui.common.ChatWallpaper
 import com.yet1other.bit.ui.common.GroupedListDefaults
 import com.yet1other.bit.ui.common.GroupedListSection
 import com.yet1other.bit.ui.common.GroupedSwitchListItem
+import com.yet1other.bit.ui.common.NotSavedEffect
 import com.yet1other.bit.ui.common.focusRing
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.common.toAppPalette
@@ -198,6 +199,7 @@ internal fun AppearanceContent(
     val paletteHint = stringResource(Res.string.appearance_palette_hint)
 
     BackgroundSetSnackbar(model.chatBackground, snackbar)
+    NotSavedEffect(component.notSaved, snackbar)
 
     Box(modifier.fillMaxSize()) {
         SettingsPage(

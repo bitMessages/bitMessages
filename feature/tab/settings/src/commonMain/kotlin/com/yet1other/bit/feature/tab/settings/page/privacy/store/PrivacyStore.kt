@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.tab.settings.page.privacy.store
 
 import com.arkivanov.mvikotlin.core.store.Store
 
-internal interface PrivacyStore : Store<PrivacyStore.Intent, PrivacyStore.State, Nothing> {
+internal interface PrivacyStore : Store<PrivacyStore.Intent, PrivacyStore.State, PrivacyStore.Label> {
 
     sealed interface Intent {
         data object ToggleReadReceipts : Intent
@@ -15,6 +15,11 @@ internal interface PrivacyStore : Store<PrivacyStore.Intent, PrivacyStore.State,
         val typingIndicator: Boolean = true,
         val eraseSaved: Boolean = true,
     )
+
+    sealed interface Label {
+        /** The phone could not store the change; the state still shows what is stored. */
+        data object NotSaved : Label
+    }
 
     sealed interface Action {
         data object Observe : Action

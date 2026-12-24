@@ -204,6 +204,20 @@ class ChatExtensionsSimTest {
     }
 
     @Test
+    fun aReactionThatComesBeforeItsVoiceNoteIsShownWhenTheNoteComes() = runTest(timeout = 5.minutes) {
+        val p = linkedPair(seed = 112)
+        val atB = p.b.chatWith(p.a)
+        var dropped = 0
+        p.b.dropFromPeerWhile { dropped++ < 1 } // the note's first copy is lost, its parts wait for it
+        val m = p.a.sendVoice(p.a.chatWith(p.b), List(20) { byteArrayOf(30) + ByteArray(30) }.reduce(ByteArray::plus), durationMs = 400)
+        p.a.react(m, "🔥")
+        awaitUntil("the note came whole") { p.b.mediaState(m) == "COMPLETE" }
+        advanceTimeBy(5_000)
+        assertEquals(1L, p.b.runtime.diagnostics().inbox.earlyReactionsHeld, "the case: the reaction came first")
+        assertEquals(listOf("peer:🔥"), p.b.reactions(atB))
+    }
+
+    @Test
     fun aReactionWhoseMessageDoesNotComeWithinFiveMinutesIsDropped() = runTest(timeout = 5.minutes) {
         val p = linkedPair(seed = 111)
         val atB = p.b.chatWith(p.a)

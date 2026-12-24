@@ -2,6 +2,7 @@ package com.yet1other.bit.ui.screens.tab.chats.page.archive
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -56,6 +57,7 @@ import com.yet1other.bit.resources.ic_arrow_back
 import com.yet1other.bit.resources.ic_unarchive
 import com.yet1other.bit.ui.common.EmptyPage
 import com.yet1other.bit.ui.common.EmptyState
+import com.yet1other.bit.ui.common.NotSavedSnackbar
 import com.yet1other.bit.ui.screens.tab.chats.component.ChatRow
 import com.yet1other.bit.ui.screens.tab.chats.component.SwipeAction
 import com.yet1other.bit.ui.screens.tab.chats.component.rowAnimation
@@ -76,63 +78,72 @@ fun ArchiveContent(
     val model by component.model.subscribeAsState()
     val colors = MaterialTheme.colorScheme
     var topRow by remember { mutableIntStateOf(0) }
-    Column(
-        modifier
-            .fillMaxSize()
-            .background(colors.surface)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .onSizeChanged { topRow = it.height }
-                .heightIn(min = AppTokens.Spacing.space800)
-                .padding(horizontal = AppTokens.Spacing.space50),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space50),
+    Box(modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(colors.surface)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
         ) {
-            IconButton(onClick = component::onBackClicked) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_arrow_back),
-                    contentDescription = stringResource(Res.string.home_archive_back),
-                )
-            }
-            Text(
-                text = stringResource(Res.string.home_archived),
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.onSurface,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-        }
-        val below = AppTokens.Spacing.space200
-        val systemBottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = systemBottom + below),
-        ) {
-            if (model.empty) {
-                item(key = "empty", contentType = "empty") {
-                    EmptyPage(above = with(LocalDensity.current) { topRow.toDp() }, below = below, before = { ArchiveNote() }) {
-                        EmptyState(
-                            title = stringResource(Res.string.home_archive_empty),
-                            icon = painterResource(Res.drawable.ic_archive),
-                        )
-                    }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { topRow = it.height }
+                    .heightIn(min = AppTokens.Spacing.space800)
+                    .padding(horizontal = AppTokens.Spacing.space50),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space50),
+            ) {
+                IconButton(onClick = component::onBackClicked) {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_arrow_back),
+                        contentDescription = stringResource(Res.string.home_archive_back),
+                    )
                 }
-                return@LazyColumn
-            }
-            item(key = "note", contentType = "note") { ArchiveNote() }
-            items(model.rows, key = { "r-${it.id.value}" }, contentType = { "row" }) { row ->
-                ArchiveRow(
-                    row = row,
-                    actions = model.actions,
-                    highlighted = row.id == selected,
-                    onClick = { component.onChatClicked(row.id) },
-                    onAction = { component.onChatAction(row.id, it) },
-                    modifier = rowAnimation(),
+                Text(
+                    text = stringResource(Res.string.home_archived),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.onSurface,
+                    modifier = Modifier.weight(1f).semantics { heading() },
                 )
             }
+            val below = AppTokens.Spacing.space200
+            val systemBottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = systemBottom + below),
+            ) {
+                if (model.empty) {
+                    item(key = "empty", contentType = "empty") {
+                        EmptyPage(above = with(LocalDensity.current) { topRow.toDp() }, below = below, before = { ArchiveNote() }) {
+                            EmptyState(
+                                title = stringResource(Res.string.home_archive_empty),
+                                icon = painterResource(Res.drawable.ic_archive),
+                            )
+                        }
+                    }
+                    return@LazyColumn
+                }
+                item(key = "note", contentType = "note") { ArchiveNote() }
+                items(model.rows, key = { "r-${it.id.value}" }, contentType = { "row" }) { row ->
+                    ArchiveRow(
+                        row = row,
+                        actions = model.actions,
+                        highlighted = row.id == selected,
+                        onClick = { component.onChatClicked(row.id) },
+                        onAction = { component.onChatAction(row.id, it) },
+                        modifier = rowAnimation(),
+                    )
+                }
+            }
         }
+        NotSavedSnackbar(
+            component.notSaved,
+            Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .padding(AppTokens.Spacing.space200),
+        )
     }
 }
 

@@ -5,6 +5,7 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.common.Log
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
@@ -12,6 +13,7 @@ import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.live.LiveAreaRepository
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
+import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
@@ -53,7 +55,12 @@ internal class ChatsStoreFactory(
                     scope.launch { live.area.collect { dispatch(ChatsStore.Msg.LiveAreaChanged(it.inArea)) } }
 
                 ChatsStore.Action.ObserveSaved ->
-                    scope.launch { saved.summary.collect { dispatch(ChatsStore.Msg.SavedLoaded(it)) } }
+                    scope.launch {
+                        // The first look makes the chat; without room for it the row is not there, and nothing else is lost.
+                        storing(onNotStored = { Log.w(TAG, "no Saved messages row: not stored") }) {
+                            saved.summary.collect { dispatch(ChatsStore.Msg.SavedLoaded(it)) }
+                        }
+                    }
             }
         }
 
@@ -61,7 +68,7 @@ internal class ChatsStoreFactory(
             when (intent) {
                 is ChatsStore.Intent.Search -> dispatch(ChatsStore.Msg.QueryChanged(intent.query))
                 ChatsStore.Intent.FixBluetooth -> fixBluetooth()
-                ChatsStore.Intent.OpenLiveArea -> scope.launch { publish(ChatsStore.Label.OpenChat(live.chat())) }
+                ChatsStore.Intent.OpenLiveArea -> save { publish(ChatsStore.Label.OpenChat(live.chat())) }
                 is ChatsStore.Intent.ToggleSelected -> toggleSelected(intent.id)
                 ChatsStore.Intent.ClearSelection -> dispatch(ChatsStore.Msg.SelectionChanged(emptySet()))
                 is ChatsStore.Intent.Act -> act(setOf(intent.id), intent.action)
@@ -88,7 +95,7 @@ internal class ChatsStoreFactory(
             val targets = state().chats.filter { it.id in ids }
             if (targets.isEmpty()) return
             val chosen = targets.mapTo(mutableSetOf(), ChatSummary::id)
-            scope.launch {
+            save {
                 when (action) {
                     ChatAction.Pin -> chats.setPinned(chosen, on = !targets.all { it.pinned })
                     ChatAction.Mute -> chats.setMuted(chosen, on = !targets.all { it.muted })
@@ -108,6 +115,11 @@ internal class ChatsStoreFactory(
                 BluetoothPermission.Granted -> Unit
             }
         }
+
+        /** The rows follow the database, so a write that failed leaves them as they were. */
+        private fun save(write: suspend () -> Unit) {
+            scope.launch { storing(onNotStored = { publish(ChatsStore.Label.NotSaved) }) { write() } }
+        }
     }
 
     private object ReducerImpl : Reducer<ChatsStore.State, ChatsStore.Msg> {
@@ -124,6 +136,10 @@ internal class ChatsStoreFactory(
         /** A selected chat that left the list (deleted, archived, or out of a search that ended) is unselected. */
         private fun ChatsStore.State.keepListedSelection(): ChatsStore.State =
             copy(selection = selection.filterTo(mutableSetOf()) { id -> chats.any { it.id == id && it.listedFor(query) } })
+    }
+
+    private companion object {
+        const val TAG = "Chats"
     }
 }
 

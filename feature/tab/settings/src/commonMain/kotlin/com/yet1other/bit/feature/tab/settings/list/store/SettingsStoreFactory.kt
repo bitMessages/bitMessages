@@ -12,6 +12,7 @@ import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.NotificationSettingsRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
+import com.yet1other.bit.domain.storage.storing
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
@@ -24,7 +25,7 @@ internal class SettingsStoreFactory(
     private val access: NotificationAccess,
 ) {
     fun create(): SettingsStore =
-        object : SettingsStore, Store<SettingsStore.Intent, SettingsStore.State, Nothing> by storeFactory.create(
+        object : SettingsStore, Store<SettingsStore.Intent, SettingsStore.State, SettingsStore.Label> by storeFactory.create(
             name = "SettingsStore",
             initialState = SettingsStore.State(),
             bootstrapper = SimpleBootstrapper(SettingsStore.Action.Observe),
@@ -33,7 +34,7 @@ internal class SettingsStoreFactory(
         ) {}
 
     private inner class ExecutorImpl :
-        CoroutineExecutor<SettingsStore.Intent, SettingsStore.Action, SettingsStore.State, SettingsStore.Msg, Nothing>() {
+        CoroutineExecutor<SettingsStore.Intent, SettingsStore.Action, SettingsStore.State, SettingsStore.Msg, SettingsStore.Label>() {
 
         override fun executeAction(action: SettingsStore.Action) {
             when (action) {
@@ -71,7 +72,12 @@ internal class SettingsStoreFactory(
         /** The card follows identity.state. The avatar in use is not written again, so a default that was never changed stays one. */
         private fun setAvatar(avatar: Avatar) {
             if (avatar == state().identity?.avatar) return
-            scope.launch { identity.setAvatar(avatar) }
+            save { if (!identity.setAvatar(avatar)) publish(SettingsStore.Label.NotSaved) }
+        }
+
+        /** The state follows the stored value, so a write that failed leaves the old one there. */
+        private fun save(write: suspend () -> Unit) {
+            scope.launch { storing(onNotStored = { publish(SettingsStore.Label.NotSaved) }) { write() } }
         }
     }
 

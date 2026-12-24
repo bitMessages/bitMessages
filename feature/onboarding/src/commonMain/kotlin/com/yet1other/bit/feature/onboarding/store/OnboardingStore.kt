@@ -6,7 +6,7 @@ import com.yet1other.bit.domain.identity.NicknameCheck
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 
-internal interface OnboardingStore : Store<OnboardingStore.Intent, OnboardingStore.State, Nothing> {
+internal interface OnboardingStore : Store<OnboardingStore.Intent, OnboardingStore.State, OnboardingStore.Label> {
 
     sealed interface Intent {
         data object Primary : Intent
@@ -27,6 +27,11 @@ internal interface OnboardingStore : Store<OnboardingStore.Intent, OnboardingSto
         val avatar: Avatar? = null,
         val busy: Boolean = false,
     )
+
+    sealed interface Label {
+        /** The keys or the nickname could not be stored; the step stays and can be tried again. */
+        data object NotSaved : Label
+    }
 
     sealed interface Action {
         data object ObservePermission : Action

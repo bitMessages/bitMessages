@@ -4,7 +4,10 @@ import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.data.storage.shown
+import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.SavedMessages
+import com.yet1other.bit.database.failure.isDatabaseRefusal
 import com.yet1other.bit.database.saved.EraseSavedOnWipe
 import com.yet1other.bit.database.saved.NewSaved
 import com.yet1other.bit.database.saved.NewSavedVoice
@@ -31,11 +34,11 @@ import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
@@ -52,40 +55,48 @@ internal class DefaultSavedMessagesRepository(
     private val random: RandomBytes,
 ) : SavedMessagesRepository, SavedRestore, SavedChat {
 
-    override suspend fun chat(): ChatId = ChatId(saved.ensureChat(wall.nowEpochMs()))
+    override suspend fun chat(): ChatId = stored { ChatId(saved.ensureChat(wall.nowEpochMs())) }
 
-    override val summary: Flow<SavedSummary> = flow {
-        saved.ensureChat(wall.nowEpochMs())
-        emitAll(
-            saved.summary().filterNotNull().map { row ->
+    /** Only reads, except on the first look of a new database: with no chat yet it makes one, and the row comes with that write. */
+    override val summary: Flow<SavedSummary>
+        get() = saved.summary()
+            .onEach { row -> if (row == null) saved.ensureChat(wall.nowEpochMs()) }
+            .filterNotNull()
+            .map { row ->
                 SavedSummary(
                     id = ChatId(row.chat_id),
                     lastText = row.last_body,
                     lastActivity = Instant.fromEpochMilliseconds(row.last_at ?: row.last_activity),
                     lastVoice = row.last_voice_ms?.milliseconds,
                 )
-            },
-        )
-    }
+            }
+            .shown("read the Saved messages row")
 
     /** A blank or too long text is left out and the others are stored; false when any was left out. */
     override suspend fun save(items: List<SavedItem>): Boolean {
         val rows = rows(items)
-        if (rows.isNotEmpty()) saved.insert(rows)
+        if (rows.isNotEmpty()) stored { saved.insert(rows) }
         return rows.size == items.size
     }
 
-    override suspend fun restoreOnce(items: List<SavedItem>) = saved.restoreOnce(rows(items), wall.nowEpochMs())
+    override suspend fun restoreOnce(items: List<SavedItem>) = stored { saved.restoreOnce(rows(items), wall.nowEpochMs()) }
 
     private fun rows(items: List<SavedItem>): List<NewSaved> {
         val now = wall.nowEpochMs()
         return items.mapNotNull { item -> MessageText.normalize(item.text)?.let { NewSaved(newId(), it, now, item.from) } }
     }
 
-    override val eraseOnWipe: Flow<Boolean> get() = settings.value(EraseSavedOnWipe.KEY).map { it != EraseSavedOnWipe.OFF }
+    /** A choice that cannot be read counts as erase (ADR-052, rule 1), until it can be read again. */
+    override val eraseOnWipe: Flow<Boolean>
+        get() = settings.value(EraseSavedOnWipe.KEY).map { it != EraseSavedOnWipe.OFF }
+            .catch { e ->
+                if (e is Exception && e.isDatabaseRefusal()) emit(true)
+                throw e
+            }
+            .shown("read a Saved messages setting")
 
     override suspend fun setEraseOnWipe(erase: Boolean) =
-        settings.put(EraseSavedOnWipe.KEY, if (erase) EraseSavedOnWipe.ON else EraseSavedOnWipe.OFF)
+        stored { settings.put(EraseSavedOnWipe.KEY, if (erase) EraseSavedOnWipe.ON else EraseSavedOnWipe.OFF) }
 
     override suspend fun isSaved(chat: ChatId): Boolean = saved.isSavedChat(chat.value)
 

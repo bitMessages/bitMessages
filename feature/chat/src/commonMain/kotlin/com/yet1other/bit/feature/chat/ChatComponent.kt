@@ -325,7 +325,7 @@ interface ChatComponent {
         val id: PeerId,
         val name: PeerName,
         val initial: String,
-        val colorIndex: Int,
+        val avatar: Avatar,
         val verified: Boolean,
     )
 
@@ -481,6 +481,8 @@ interface ChatComponent {
         val author: PeerName? = null,
         /** False: this phone does not have the original, and the quote says only that. */
         val isHere: Boolean = true,
+        /** Of [author], where several people write; null in a chat of two. */
+        val avatar: Avatar? = null,
     )
 
     /** Up to 5 chips, else 4 chips and [more] ("+N", opens who reacted). The peer's emoji first, then yours. */
@@ -580,6 +582,9 @@ interface ChatComponent {
     }
 
     sealed interface Notice {
+        /** The phone could not store a change; the chat still shows what is stored. */
+        data object NotSaved : Notice
+
         /**
          * A new reaction was refused: you already have [max] different emoji on that message
          * ([com.yet1other.bit.domain.chat.MessageReactions.MAX_PER_PERSON]). Removing one of yours always works.

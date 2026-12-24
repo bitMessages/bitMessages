@@ -41,6 +41,7 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.chat.dialog.clear.DefaultClearHistoryComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DefaultDeleteMessagesComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
@@ -237,7 +238,7 @@ class ChatComponentTest {
         override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendAgainResult {
             queuedAgain += chat to key
             againGate?.await()
-            check(!outboxFails) { "disk full" }
+            if (outboxFails) throw NotStoredException(IllegalStateException())
             return queuedAgainResult
         }
     }

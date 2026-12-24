@@ -501,6 +501,85 @@ class AppChildPanelsTest {
         }
     }
 
+    /**
+     * A notification opens a page while a Back still moves the ones before it. Decompose's stacks end that move at
+     * different times: the list left before the new page came, and the screen beside it was empty.
+     */
+    @Test
+    fun aPageOpenedWhileABackStillMovesLeavesNoGap() = openedDuringABack(reduceMotion = false)
+
+    @Test
+    fun aPageOpenedWhileABackStillMovesLeavesNoGapWithReducedMotion() = openedDuringABack(reduceMotion = true)
+
+    private fun openedDuringABack(reduceMotion: Boolean) = runPanels(reduceMotion = reduceMotion) {
+        for (from in Back.entries) for ((wait, deep) in listOf(1 to false, 9 to false, 9 to true, 25 to false)) {
+            val case = "$from, opened after $wait frames, two levels $deep"
+            panels.value = panels.value.copy(details = null, extra = null)
+            frames(80)
+            from.leave(this@AppChildPanelsTest, this)
+            frames(wait)
+            open("second")
+            if (deep) {
+                frames(2)
+                openSecondLevel()
+            }
+            repeat(80) { frame ->
+                frames(1)
+                assertNoGap("$case, frame $frame")
+            }
+            val pages = if (deep) listOf("second level", "second") else listOf("second")
+            assertEquals(pages.take(1), pagesOnScreen(), case)
+            // Back still closes exactly the page on top.
+            pages.indices.forEach { i ->
+                closes = 0
+                back.back()
+                frames(80)
+                assertEquals(1, closes, case)
+                assertEquals(listOf(pages.getOrElse(i + 1) { "list" }), pagesOnScreen(), case)
+            }
+        }
+    }
+
+    /** The ways a page leaves. */
+    private enum class Back(val leave: AppChildPanelsTest.(ComposeUiTest) -> Unit) {
+        Press({ it.run { open(); frames(60); back.back() } }),
+        DuringThePush({ it.run { open(); frames(4); back.back() } }),
+        AfterAGesture({
+            it.run {
+                open()
+                frames(60)
+                back.startPredictiveBack(BackEvent(progress = 0f))
+                back.progressPredictiveBack(BackEvent(progress = 0.5f))
+                frames(2)
+                back.back()
+            }
+        }),
+        TwoLevels({ it.run { open(); frames(60); openSecondLevel(); frames(60); back.back(); frames(3); back.back() } }),
+        TwoLevelsDuringThePush({ it.run { open(); frames(60); openSecondLevel(); frames(4); back.back(); frames(3); back.back() } }),
+    }
+
+    /** The same chat again: its key is the one that just left, its component is new. */
+    @Test
+    fun theSamePageOpenedAgainWhileItLeavesIsShown() = runPanels {
+        for (duringThePush in listOf(false, true)) for (wait in listOf(1, 4, 15)) {
+            val case = "again after $wait frames, during the push $duringThePush"
+            open()
+            frames(if (duringThePush) 4 else 60)
+            back.back()
+            frames(wait)
+            panels.value = panels.value.copy(details = Child.Created(configuration = "page", instance = "second"))
+            repeat(80) { frame ->
+                frames(1)
+                assertNoGap("$case, frame $frame")
+            }
+            assertEquals(1, count("second"), case)
+            assertEquals(listOf("second"), pagesOnScreen(), case)
+            back.back()
+            frames(80)
+            assertEquals(listOf("list"), pagesOnScreen(), case)
+        }
+    }
+
     private fun pagesOnScreen() = listOf("list", "page", "second", "second level").filter(places::isShown)
 
     /** The pages on screen cover it from edge to edge. */

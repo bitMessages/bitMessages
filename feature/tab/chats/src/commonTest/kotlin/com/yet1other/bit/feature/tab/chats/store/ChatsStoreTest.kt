@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.tab.chats.store
 
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
@@ -26,10 +27,14 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.mapper.voiceLength
 import com.yet1other.bit.feature.tab.chats.mapper.toNetworkSheetModel
+import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
+import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStore
+import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStoreFactory
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,6 +42,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -65,14 +74,17 @@ class ChatsStoreTest {
         override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) = Unit
         // Like the database: an archived chat is not pinned, and archiving unpins.
         override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) {
+            if (full) throw NotStoredException(IllegalStateException())
             calls += "pin $on ${chats.ids()}"
             update(chats) { if (on && it.archived) it else it.copy(pinned = on) }
         }
         override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) {
+            if (full) throw NotStoredException(IllegalStateException())
             calls += "archive $on ${chats.ids()}"
             update(chats) { it.copy(archived = on, pinned = if (on) false else it.pinned) }
         }
         override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) {
+            if (full) throw NotStoredException(IllegalStateException())
             calls += "mute $on ${chats.ids()}"
             update(chats) { it.copy(muted = on) }
         }
@@ -81,6 +93,9 @@ class ChatsStoreTest {
     }
 
     private val calls = mutableListOf<String>()
+
+    /** No room left on the phone: every write throws. */
+    private var full = false
 
     private fun Set<ChatId>.ids() = map { it.value }.sorted()
 
@@ -106,7 +121,7 @@ class ChatsStoreTest {
     private val liveArea = MutableStateFlow(LiveArea(inArea = 4))
     private val live = object : LiveAreaRepository {
         override val area: Flow<LiveArea> = liveArea
-        override suspend fun chat() = ChatId(77)
+        override suspend fun chat(): ChatId = if (full) throw NotStoredException(IllegalStateException()) else ChatId(77)
     }
 
     /** Null: the Saved row has not loaded, so the tests about private chats see only them. */
@@ -578,5 +593,57 @@ class ChatsStoreTest {
 
         assertNull(model().selection)
         assertEquals(emptyList(), calls)
+    }
+
+    @Test
+    fun aChangeThePhoneCannotStoreSaysNotSavedAndTheRowStaysAsItIs() {
+        full = true
+        chats.value = listOf(summary(1, "AAAA", "a"))
+        val before = rows()
+        val labels = labelsOf(store)
+
+        store.accept(ChatsStore.Intent.Act(ChatId(1), ChatsComponent.ChatAction.Pin))
+        store.accept(ChatsStore.Intent.Act(ChatId(1), ChatsComponent.ChatAction.Mute))
+        store.accept(ChatsStore.Intent.ToggleSelected(ChatId(1)))
+        store.accept(ChatsStore.Intent.ActOnSelection(ChatsComponent.ChatAction.Archive))
+        store.accept(ChatsStore.Intent.OpenLiveArea)
+
+        assertEquals(List<ChatsStore.Label>(4) { ChatsStore.Label.NotSaved }, labels)
+        assertEquals(before, rows())
+    }
+
+    /** The first look at the summary makes the chat. */
+    @Test
+    fun withNoRoomForTheSavedChatTheOtherRowsAreThere() {
+        val broken = object : SavedMessagesRepository by saved {
+            override val summary: Flow<SavedSummary> = flow { throw NotStoredException(IllegalStateException()) }
+        }
+        store = ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, broken).create()
+        val labels = labelsOf(store)
+        chats.value = listOf(summary(1, "AAAA", "a"))
+
+        assertEquals(listOf("AAAA"), rows().map { it.name })
+        assertEquals(emptyList(), labels, "nobody asked for it")
+    }
+
+    @Test
+    fun anArchivedChatThePhoneCannotUnarchiveOrMuteStaysAsItIs() {
+        full = true
+        chats.value = listOf(summary(1, "AAAA", "a", archived = true))
+        val archive = ArchiveStoreFactory(DefaultStoreFactory(), repository).create()
+        val labels = mutableListOf<ArchiveStore.Label>()
+        archive.labels.onEach { labels += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
+
+        archive.accept(ArchiveStore.Intent.Act(ChatId(1), ArchiveComponent.Action.Unarchive))
+        archive.accept(ArchiveStore.Intent.Act(ChatId(1), ArchiveComponent.Action.Mute))
+
+        assertEquals(List<ArchiveStore.Label>(2) { ArchiveStore.Label.NotSaved }, labels)
+        assertEquals(chats.value, archive.state.chats)
+    }
+
+    private fun labelsOf(store: ChatsStore): List<ChatsStore.Label> {
+        val labels = mutableListOf<ChatsStore.Label>()
+        store.labels.onEach { labels += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
+        return labels
     }
 }

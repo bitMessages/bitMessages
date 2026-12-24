@@ -5,6 +5,8 @@ import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Model
 import com.yet1other.bit.resources.*
+import com.yet1other.bit.resources.chat_rec_review
+import com.yet1other.bit.resources.saved_rec_review
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -79,6 +81,8 @@ internal class ComposerWords(
     val send: String,
     /** The recorder's send button for a screen reader. */
     val sendVoice: String,
+    /** The finished recording for a screen reader; the argument is its length. */
+    val reviewVoice: StringResource,
     /** Under a text over the limit. */
     val tooLong: String,
     /** Beside "65 left"; null for none. */
@@ -94,6 +98,7 @@ internal fun composerWords(kind: ChatKind?, composer: Composer, peerName: String
             label = hint,
             send = stringResource(Res.string.saved_save),
             sendVoice = stringResource(Res.string.saved_save_voice),
+            reviewVoice = Res.string.saved_rec_review,
             tooLong = stringResource(Res.string.chat_too_long),
             limitHint = null,
         )
@@ -105,6 +110,7 @@ internal fun composerWords(kind: ChatKind?, composer: Composer, peerName: String
             label = hint,
             send = stringResource(Res.string.live_send),
             sendVoice = stringResource(Res.string.chat_rec_send),
+            reviewVoice = Res.string.chat_rec_review,
             tooLong = stringResource(Res.string.live_counter_hint_over),
             limitHint = stringResource(Res.string.live_counter_hint),
         )
@@ -114,6 +120,7 @@ internal fun composerWords(kind: ChatKind?, composer: Composer, peerName: String
         label = stringResource(Res.string.chat_composer_label, peerName),
         send = stringResource(Res.string.chat_send_message),
         sendVoice = stringResource(Res.string.chat_rec_send),
+        reviewVoice = Res.string.chat_rec_review,
         tooLong = stringResource(Res.string.chat_too_long),
         limitHint = null,
     )

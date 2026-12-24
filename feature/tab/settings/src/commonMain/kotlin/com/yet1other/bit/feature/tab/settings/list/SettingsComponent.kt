@@ -10,6 +10,7 @@ import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.tab.settings.dialog.nickname.EditNicknameComponent
 import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
+import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 
 /**
@@ -27,6 +28,9 @@ import kotlinx.serialization.Serializable
  */
 interface SettingsComponent {
     val model: Value<Model>
+
+    /** A choice the phone could not store; [model] shows the stored one again. */
+    val notSaved: Flow<Unit>
 
     val dialogSlot: Value<ChildSlot<*, Dialog>>
 

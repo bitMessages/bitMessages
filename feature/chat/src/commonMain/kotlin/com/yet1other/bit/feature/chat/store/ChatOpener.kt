@@ -4,10 +4,10 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.Log
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.storage.storing
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -29,13 +29,7 @@ internal class ChatOpener(
 
     /** Ends when it is stored, or could not be: a send that waits for it must go in both cases. */
     fun open(chat: ChatId): Job = scope.launch {
-        try {
-            chats.markOpened(chat)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "chat not marked as opened (${e::class.simpleName})")
-        }
+        storing(onNotStored = { Log.w(TAG, "chat not marked as opened: not stored") }) { chats.markOpened(chat) }
     }
 
     private companion object {

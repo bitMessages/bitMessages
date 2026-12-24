@@ -1,13 +1,14 @@
 package com.yet1other.bit.data.live
 
 import com.yet1other.bit.common.AppDispatchers
-import com.yet1other.bit.common.Log
 import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.peer.PeerRetention
+import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.data.text.DisplayText
 import com.yet1other.bit.domain.identity.Nickname
+import com.yet1other.bit.database.failure.databaseCall
 import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
@@ -24,7 +25,6 @@ import com.yet1other.bit.domain.live.LiveText
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,8 +42,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-
-private const val TAG = "LiveArea"
 
 /**
  * The Live area (C5, ADR-011) over the `live_message` rows and a [LiveSource]. Once [start]ed (with the
@@ -73,7 +71,7 @@ internal class DefaultLiveAreaRepository(
 
     override val area: Flow<LiveArea> = inAreaNow.map(::LiveArea)
 
-    override suspend fun chat(): ChatId = ChatId(live.ensureChat(wall.nowEpochMs()))
+    override suspend fun chat(): ChatId = stored { ChatId(live.ensureChat(wall.nowEpochMs())) }
 
     override suspend fun isLive(chat: ChatId): Boolean = live.isLiveChat(chat.value)
 
@@ -84,6 +82,9 @@ internal class DefaultLiveAreaRepository(
     private val lock = Mutex()
     private var inArea = 0
     private var markedAt = Long.MIN_VALUE
+
+    /** The entry into the area whose [LiveRetention.onAreaEntered] is not done; no mark is written before it is. */
+    private var enteredAt: Long? = null
 
     /** One [sendAgain] at a time. */
     private val again = Mutex()
@@ -97,8 +98,8 @@ internal class DefaultLiveAreaRepository(
         scope.launch {
             while (true) {
                 // The one sweep job of the app (§6.4).
-                attempt("Live") { retention.sweep(wall.nowEpochMs()) }
-                attempt("strangers") { strangers.sweep(wall.nowEpochMs()) }
+                databaseCall("sweep the Live area") { retention.sweep(wall.nowEpochMs()) }
+                databaseCall("sweep the strangers") { strangers.sweep(wall.nowEpochMs()) }
                 delay(LiveRetention.SWEEP_EVERY_MS)
             }
         }
@@ -106,19 +107,8 @@ internal class DefaultLiveAreaRepository(
         scope.launch {
             while (true) {
                 delay(LiveRetention.IN_AREA_MARK_EVERY_MS)
-                lock.withLock { if (inArea > 0) markInArea(wall.nowEpochMs(), force = false) }
+                lock.withLock { if (inArea > 0) stayInArea(wall.nowEpochMs()) }
             }
-        }
-    }
-
-    /** A database error (a full disk) would end the app on Android. The next sweep tries again; the message is not logged. */
-    private suspend fun attempt(sweep: String, block: suspend () -> Unit) {
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "the sweep failed ($sweep): ${e::class.simpleName}")
         }
     }
 
@@ -181,22 +171,34 @@ internal class DefaultLiveAreaRepository(
                 inAreaNow.value = inArea
                 val now = wall.nowEpochMs()
                 if (before == 0 && inArea > 0) {
-                    retention.onAreaEntered(now)
-                    markInArea(now, force = true)
+                    enteredAt = now
+                    markedAt = Long.MIN_VALUE
+                    stayInArea(now)
                 }
                 if (before > 0 && inArea == 0) {
-                    retention.markLeft(now)
-                    insertSystem(LiveKind.LEFT, sender = null)
+                    // Left before the entry was done: the marks still say when this phone was last out, for the next entry.
+                    if (enteredAt == null) databaseCall("mark the Live area as left") { retention.markLeft(now) }
+                    databaseCall("store a Live line") { insertSystem(LiveKind.LEFT, sender = null) }
                 }
             }
-            is LiveEvent.Received -> receive(event)
+            // Nobody sends it again: one that is not stored is not shown.
+            is LiveEvent.Received -> databaseCall("store a Live message") { receive(event) }
         }
     }
 
-    private suspend fun markInArea(now: Long, force: Boolean) {
-        if (!force && now - markedAt < LiveRetention.IN_AREA_MARK_EVERY_MS) return
-        retention.markInArea(now)
-        markedAt = now
+    /**
+     * In the area at [now]. The entry first: Clear on leave compares it with the marks, so one the database refused is done
+     * again before a new mark hides how long this phone was out (its clear then takes the lines of this minute along).
+     */
+    private suspend fun stayInArea(now: Long) {
+        databaseCall("enter the Live area") {
+            enteredAt?.let { retention.onAreaEntered(it) }
+            enteredAt = null
+            if (markedAt == Long.MIN_VALUE || now - markedAt >= LiveRetention.IN_AREA_MARK_EVERY_MS) {
+                retention.markInArea(now)
+                markedAt = now
+            }
+        }
     }
 
     private suspend fun receive(packet: LiveEvent.Received) {

@@ -23,6 +23,7 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Output
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetKind
@@ -32,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -96,13 +98,17 @@ class ForwardComponentTest {
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
         override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
     }
+    private var noSavedChat = false
     private val saved = object : SavedMessagesRepository {
         override suspend fun chat(): ChatId = savedId
-        override val summary: Flow<SavedSummary> = MutableStateFlow(SavedSummary(savedId, lastText = null, lastActivity = at))
+        override val summary: Flow<SavedSummary> = flow {
+            if (noSavedChat) throw NotStoredException(IllegalStateException())
+            emit(SavedSummary(savedId, lastText = null, lastActivity = at))
+        }
         override suspend fun save(items: List<SavedItem>): Boolean {
             savedItems += items
             hold?.await()
-            if (broken) error("disk full")
+            if (broken) throw NotStoredException(IllegalStateException())
             return items.none { it.text.isBlank() }
         }
         override val eraseOnWipe: Flow<Boolean> = MutableStateFlow(true)
@@ -282,6 +288,14 @@ class ForwardComponentTest {
         assertEquals(2, sent.size)
         assertEquals(2, savedItems.size)
         assertEquals(ForwardResult(chats = 2, asked = 4, stored = 2, toSavedOnly = false), result())
+    }
+
+    /** The first look at the summary makes the chat. */
+    @Test
+    fun withNoRoomForTheSavedChatThePeopleCanStillBePicked() {
+        noSavedChat = true
+
+        assertEquals(listOf(gone, nino, levan), forward(listOf("a")).model.value.targets.map { it.chat })
     }
 
     private fun sentOutput(): Output.Sent = assertIs<Output.Sent>(outputs.single())
