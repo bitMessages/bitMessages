@@ -17,16 +17,19 @@ import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.identity.MyIdentity
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.AvatarSeed
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.testing.MemorySecretStore
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.IdentityKeys
+import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
@@ -50,7 +53,7 @@ class DefaultIdentityRepositoryTest {
     private val daos = DatabaseDaos.create(database, AppDispatchers(default = io, io = io, unconfined = io))
 
     /** Another one over the same vault and database is a restart. */
-    private fun repository() = DefaultIdentityRepository(
+    private fun repository(vault: KeyVault = this.vault) = DefaultIdentityRepository(
         vault,
         daos.identities,
         object : MeshRuntime {
@@ -114,6 +117,23 @@ class DefaultIdentityRepositoryTest {
         disk.fails = { sql -> sql.trimStart().startsWith("SELECT") && refused++ == 0 }
         assertEquals("Kim", repository().await("the second read") { true }.nickname)
         assertTrue(refused > 1)
+    }
+
+    /** The phone is unlocked while the database cannot be read: that wait holds nobody else up. */
+    @Test
+    fun anUnlockThatWaitsForTheDatabaseDoesNotHoldUpPrepare() = runTest {
+        val locked = object : KeyVault by vault {
+            override suspend fun identity() = KeyVaultResult.Unavailable
+        }
+        val repository = repository(locked)
+        withContext(Dispatchers.Default) {
+            withTimeout(10_000) { repository.state.first { it == IdentityState.Locked } }
+            var refused = 0
+            disk.fails = { sql -> sql.trimStart().startsWith("SELECT").also { if (it) refused++ } }
+            repository.unlocked()
+            withTimeout(10_000) { while (refused == 0) delay(5) }
+            assertFailsWith<NotStoredException> { withTimeout(5_000) { repository.prepare() } }
+        }
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.yet1other.bit.data.peer
 
 import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.peer.PeopleRepository
@@ -29,5 +30,5 @@ internal class DefaultPeopleRepository(
             val peer = peerOf(id.toDomain(), row.nickname, row.avatar_seed, row.last_seen, known = row.user_wrote == 1L)
             id to Person(peer, ChatId(row.chat_id), nearby = id in nearby)
         }
-    }.distinctUntilChanged().map { it.values.toList() }.flowOn(dispatchers.default)
+    }.distinctUntilChanged().map { it.values.toList() }.flowOn(dispatchers.default).shown("read the people")
 }

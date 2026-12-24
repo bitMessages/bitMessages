@@ -401,8 +401,8 @@ interface MessageDao {
     suspend fun purgeDeleted(beforeMs: Long)
 
     /**
-     * The chat is on screen: its newest message from the peer becomes the read mark, owed to the peer until a
-     * packet carrying it is hop-acked. Returns the peer when a new mark is owed, null when nothing changed.
+     * The chat is on screen, one transaction: its unread count goes, and its newest message from the peer becomes the read mark, owed to
+     * the peer until a packet carrying it is hop-acked. Returns the peer when a new mark is owed, null when nothing changed.
      */
     suspend fun markChatRead(chatId: Long): ByteArray?
 
@@ -848,6 +848,7 @@ internal class DefaultMessageDao(
 
     override suspend fun markChatRead(chatId: Long): ByteArray? = withContext(dispatchers.io) {
         database.transactionWithResult {
+            chats.clearUnread(chatId)
             val mark = chats.newestFromPeer(chatId).awaitAsOneOrNull() ?: return@transactionWithResult null
             if (chats.setReadMark(mark = mark, chat_id = chatId) == 0L) return@transactionWithResult null
             chats.peerOfChat(chatId).awaitAsOneOrNull()?.peer_id

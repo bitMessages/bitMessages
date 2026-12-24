@@ -5,6 +5,7 @@ import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.peer.PeerRetention
+import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.data.text.DisplayText
 import com.yet1other.bit.domain.identity.Nickname
 import com.yet1other.bit.database.failure.databaseCall
@@ -70,7 +71,7 @@ internal class DefaultLiveAreaRepository(
 
     override val area: Flow<LiveArea> = inAreaNow.map(::LiveArea)
 
-    override suspend fun chat(): ChatId = ChatId(live.ensureChat(wall.nowEpochMs()))
+    override suspend fun chat(): ChatId = stored { ChatId(live.ensureChat(wall.nowEpochMs())) }
 
     override suspend fun isLive(chat: ChatId): Boolean = live.isLiveChat(chat.value)
 
