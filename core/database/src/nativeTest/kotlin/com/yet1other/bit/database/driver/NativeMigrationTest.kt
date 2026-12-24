@@ -53,6 +53,11 @@ class NativeMigrationTest {
         "CREATE TABLE setting(key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL); " +
         "CREATE TABLE outbox(message_id BLOB NOT NULL UNIQUE, kind TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0); "
 
+    /** From 8 on. */
+    private val savedMessage =
+        "CREATE TABLE saved_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id) ON DELETE CASCADE, " +
+            "sent_at INTEGER NOT NULL, sort_key INTEGER NOT NULL, body TEXT NOT NULL, reply_to BLOB, forwarded_from TEXT); "
+
     private fun schemaSeven(rows: String) = oldFile(
         version = 7,
         common +
@@ -64,7 +69,7 @@ class NativeMigrationTest {
 
     private fun schemaEight(rows: String) = oldFile(
         version = 8,
-        common +
+        common + savedMessage +
             "CREATE TABLE private_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id), " +
             "sender BLOB, sender_seq INTEGER NOT NULL DEFAULT 1, sort_key INTEGER NOT NULL DEFAULT 1); " +
             "CREATE TABLE live_message(message_id BLOB NOT NULL PRIMARY KEY, " +
@@ -139,7 +144,7 @@ class NativeMigrationTest {
     fun opening_a_schema_nine_file_keeps_its_chats_and_marks_those_with_something_in_them() {
         oldFile(
             version = 9,
-            common +
+            common + savedMessage +
                 "CREATE TABLE private_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id), " +
                 "sender BLOB, sender_seq INTEGER NOT NULL DEFAULT 1, sort_key INTEGER NOT NULL DEFAULT 1, body TEXT NOT NULL); " +
                 "INSERT INTO peer(peer_id) VALUES (X'01'), (X'02'), (X'03'), (X'04'), (X'05'), (X'06'); " +
@@ -172,8 +177,7 @@ class NativeMigrationTest {
                 "ALTER TABLE chat ADD COLUMN touched INTEGER NOT NULL DEFAULT 0; " +
                 "CREATE TABLE private_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id), " +
                 "sender BLOB, sender_seq INTEGER NOT NULL DEFAULT 1, sort_key INTEGER NOT NULL DEFAULT 1, body TEXT NOT NULL); " +
-                "CREATE TABLE saved_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id) ON DELETE CASCADE, " +
-                "sent_at INTEGER NOT NULL, sort_key INTEGER NOT NULL, body TEXT NOT NULL, reply_to BLOB, forwarded_from TEXT); " +
+                savedMessage +
                 "INSERT INTO peer(peer_id) VALUES (X'01'); " +
                 "INSERT INTO chat(chat_id, kind, peer_id, touched) VALUES (1, 'PRIVATE', X'01', 1), (2, 'SAVED', NULL, 0); " +
                 "INSERT INTO private_message(message_id, chat_id, body) VALUES (X'B1', 1, 'theirs'); " +
