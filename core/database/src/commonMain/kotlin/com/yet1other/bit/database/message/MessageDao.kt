@@ -200,6 +200,9 @@ class OwnEdit(
     val expiresAtMs: Long,
 )
 
+/** What a peer's read mark did: how many messages became READ, and the edit that waited for the marked one, which goes now. */
+class PeerReadResult(val read: Long, val edit: EventEntry?)
+
 /** A peer's EDIT, as received. */
 class PeerEdit(
     val eventId: ByteArray,
@@ -475,9 +478,9 @@ interface MessageDao {
     /**
      * [peer] read up to [mark], an own message in its private chat: it and the delivered own messages sent before
      * it become READ. A marked voice note with parts still open keeps the mark's time and its status; it becomes READ
-     * when its last part is acked ([markDelivered]). Returns how many became READ; 0 for a mark that is not such a message.
+     * when its last part is acked ([markDelivered]). A mark that is not such a message changes nothing.
      */
-    suspend fun applyPeerRead(peer: ByteArray, mark: ByteArray, atMs: Long): Long
+    suspend fun applyPeerRead(peer: ByteArray, mark: ByteArray, atMs: Long): PeerReadResult
 }
 
 @Inject
@@ -782,11 +785,14 @@ internal class DefaultMessageDao(
             val message = mediaRows.ownMessageOfPart(messageId).awaitAsOneOrNull() ?: messageId
             messages.keepLaterRead(message_id = messageId, at = atMs)
             if (mediaRows.unackedEntriesOf(message).awaitAsOne() == 0L) messages.setDelivered(atMs, message)
-            outbox.waitingEditOf(message).awaitAsOneOrNull()?.let {
-                outbox.endWait(it.message_id)
-                EventEntry(it.message_id, it.recipient)
-            }
+            releaseEdit(message)
         }
+    }
+
+    /** The edit that waited until the peer has [messageId]: it goes now. Null while the message is neither DELIVERED nor READ. */
+    private suspend fun releaseEdit(messageId: ByteArray): EventEntry? = outbox.waitingEditOf(messageId).awaitAsOneOrNull()?.let {
+        outbox.endWait(it.message_id)
+        EventEntry(it.message_id, it.recipient)
     }
 
     override suspend fun editOwn(
@@ -973,12 +979,13 @@ internal class DefaultMessageDao(
         }
     }
 
-    override suspend fun applyPeerRead(peer: ByteArray, mark: ByteArray, atMs: Long): Long = withContext(dispatchers.io) {
+    override suspend fun applyPeerRead(peer: ByteArray, mark: ByteArray, atMs: Long): PeerReadResult = withContext(dispatchers.io) {
         database.transactionWithResult {
-            val own = messages.ownMessageForRead(mark, peer).awaitAsOneOrNull() ?: return@transactionWithResult 0L
+            val own = messages.ownMessageForRead(mark, peer).awaitAsOneOrNull() ?: return@transactionWithResult PeerReadResult(0, null)
             val read = messages.markReadUpTo(at = atMs, chat_id = own.chat_id, mark = mark, seq = own.sender_seq)
             messages.keepReadMark(at = atMs, chat_id = own.chat_id, mark = mark, seq = own.sender_seq)
-            read
+            // The marked one only: an earlier one was DELIVERED before, and that released its edit.
+            PeerReadResult(read, releaseEdit(mark))
         }
     }
 

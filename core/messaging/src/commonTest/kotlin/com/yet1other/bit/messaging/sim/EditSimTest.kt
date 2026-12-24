@@ -114,6 +114,25 @@ class EditSimTest {
         awaitUntil("the edit follows the message") { p.texts() == (listOf("new*") and listOf("new*")) }
     }
 
+    /** A's disk refuses only the ack, so its message is READ and never DELIVERED. */
+    @Test
+    fun aReadMarkReleasesTheEditWhenTheAckCannotBeStored() = runTest(timeout = 10.minutes) {
+        val p = two(814)
+        p.deafA.on = true
+        val id = p.a.send(p.atA, "old")
+        awaitUntil("B has it", maxMs = 5_000) { p.b.received() == listOf("old") }
+        p.a.edit(p.atA, id, "new")
+        p.a.disk.fails = { "SET state = 'DONE'" in it }
+        p.deafA.on = false
+        p.b.look(p.atB)
+
+        awaitUntil("the edit went") { p.b.texts(p.atB) == listOf("new*") }
+        assertEquals("READ", p.a.sentStatus()["new"])
+
+        p.a.disk.works()
+        awaitUntil("all is closed") { p.a.texts(p.atA) == listOf("new*") && p.a.runtime.diagnostics().openDeliveries == 0 }
+    }
+
     @Test
     fun aWaitingEditSurvivesARestart() = runTest(timeout = 10.minutes) {
         val p = two(804)

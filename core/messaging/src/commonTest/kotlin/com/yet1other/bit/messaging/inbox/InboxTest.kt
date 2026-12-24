@@ -141,6 +141,7 @@ class InboxTest {
             counted,
             wall,
             readyLinks = { ready },
+            applyRead = { from, mark, at -> daos.messages.applyPeerRead(from.toBytes(), mark.toBytes(), at) },
         ) { toDelivery(it) }
     }
 
@@ -439,7 +440,7 @@ class InboxTest {
         f.session.gate = null
         val again = Inbox(
             CoroutineScope(backgroundScope.coroutineContext + f.dispatcher), f.session, f.daos.chats, f.daos.messages,
-            WallClock { 1_800_000_000_000L + testScheduler.currentTime }, readyLinks = { f.ready },
+            WallClock { 1_800_000_000_000L + testScheduler.currentTime }, readyLinks = { f.ready }, applyRead = { _, _, _ -> error("no mark comes") },
         ) {}
         again.peerReachable(peer)
         runCurrent()
@@ -700,6 +701,7 @@ class InboxTest {
                 f.daos.messages,
                 WallClock { 1_800_000_000_000L + testScheduler.currentTime },
                 readyLinks = { f.ready },
+                applyRead = { _, _, _ -> error("no mark comes") },
             ) {}
             runCurrent()
             inbox.sessionEstablished(peer, epoch = 2)

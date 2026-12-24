@@ -127,6 +127,8 @@ class Inbox(
     private val readyLinks: () -> Set<LinkId>,
     /** Now for a voice note's 72 h: [com.yet1other.bit.messaging.voice.VoiceClock] in the runtime. */
     private val voiceNow: () -> Long = { wall.nowEpochMs() },
+    /** Stores a peer's read mark with its time ([com.yet1other.bit.messaging.delivery.DeliveryEngine.peerRead]). May throw when the database refuses. */
+    private val applyRead: suspend (PeerId, MessageId, Long) -> Unit,
     /** To delivery: an ack received, or this phone's own entries a peer's delete made pointless. */
     private val toDelivery: (DeliveryEvent) -> Unit,
 ) {
@@ -217,7 +219,7 @@ class Inbox(
 
     /** Peers' read marks with their time: a mark is sent once. A newer one covers the ones before it. */
     private val peerReads = UntilStored<PeerId, Pair<MessageId, Long>>(scope, "store a peer's read mark", ::countFailure) { peer, (mark, at) ->
-        messages.applyPeerRead(peer.toBytes(), mark.toBytes(), at)
+        applyRead(peer, mark, at)
     }
 
     /** Early reaction sets whose message is here now. They were acked when they came. */

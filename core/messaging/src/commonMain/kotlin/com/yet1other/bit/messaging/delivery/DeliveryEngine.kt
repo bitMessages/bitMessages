@@ -9,6 +9,7 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.OutgoingForSend
 import com.yet1other.bit.database.failure.UntilStored
 import com.yet1other.bit.database.failure.databaseCall
+import com.yet1other.bit.database.message.EventEntry
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.messaging.MessageId
@@ -37,8 +38,8 @@ class DeliveryEngine(
     private val clock: MonotonicClock,
     private val wall: WallClock,
     /**
-     * The runtime's lock around a write that closes or opens Outbox entries and its event to delivery: an edit that waited for its
-     * message is opened by the Delivered stored here.
+     * The runtime's lock around a write that closes or opens Outbox entries and its event to delivery, so delivery hears of an entry in
+     * the order of the writes: an edit opened here ([persist], [peerRead]) can be closed by a newer one at once.
      */
     private val outboxLock: Mutex = Mutex(),
     /** A message that was written before is transmitted again (the recovery timeline). */
@@ -155,10 +156,21 @@ class DeliveryEngine(
                 ?: messages.markPending(id, MessageStatus.SENDING)
             DeliveryStatus.Sent -> messages.markSent(id)
             DeliveryStatus.Delivered -> outboxLock.withLock {
-                messages.markDelivered(id, atMs)?.let { offerUntilTaken(DeliveryEvent.Enqueued(MessageId.of(it.eventId), PeerId.of(it.recipient))) }
+                messages.markDelivered(id, atMs)?.let { released(it) }
             }
         }
     }
+
+    /**
+     * [peer] read up to [mark]. Here for the edit that waited for the marked message: the mark says that the peer has it, also when its own
+     * ack is never stored.
+     */
+    suspend fun peerRead(peer: PeerId, mark: MessageId, atMs: Long) = outboxLock.withLock {
+        messages.applyPeerRead(peer.toBytes(), mark.toBytes(), atMs).edit?.let { released(it) }
+        Unit
+    }
+
+    private suspend fun released(edit: EventEntry) = offerUntilTaken(DeliveryEvent.Enqueued(MessageId.of(edit.eventId), PeerId.of(edit.recipient)))
 
     private companion object {
         const val TAG = "Delivery"

@@ -108,6 +108,25 @@ class OwnEditTest {
         assertEquals("new 10 10 -", row(1), "acked")
     }
 
+    /** The ack of the message may never be stored: the mark says as well that the peer has it. */
+    @Test
+    fun aReadMarkReleasesTheEditOfTheMarkedMessageOnly() = edits {
+        for (n in 1..2) {
+            text(n)
+            messages.outgoingForSend(id(n))
+            edit(n, event = 0x50 + n, "new")
+        }
+
+        val next = assertNotNull(messages.applyPeerRead(peer, id(2), 6).edit)
+
+        assertContentEquals(id(0x52), next.eventId)
+        assertContentEquals(peer, next.recipient)
+        assertEquals(listOf("WAITING 0A", "PENDING 0A"), listOf(entry(0x51), entry(0x52)), "the first is not confirmed: the peer may not have it")
+        assertNull(messages.applyPeerRead(peer, id(2), 7).edit, "once")
+        assertNull(messages.markDelivered(id(2), 8), "nor by its ack")
+        assertNotNull(messages.markDelivered(id(1), 8))
+    }
+
     @Test
     fun anEditOfADeliveredOrReadTextGoesAtOnce() = edits {
         delivered(1)

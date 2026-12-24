@@ -333,6 +333,7 @@ class DefaultMessaging(
             wall,
             readyLinks = { links.links.value.keys },
             voiceNow = voiceClock::nowMs,
+            applyRead = delivery::peerRead,
             toDelivery = delivery::offer,
         )
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;

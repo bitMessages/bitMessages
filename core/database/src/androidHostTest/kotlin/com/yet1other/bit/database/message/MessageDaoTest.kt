@@ -536,9 +536,9 @@ class MessageDaoTest {
         messages.markDelivered(id(1), 20)
         messages.markSent(id(2)) // not confirmed: it may not have arrived
 
-        assertEquals(0, messages.applyPeerRead(stranger, id(3), 30), "only the chat's own peer reads it")
-        assertEquals(0, messages.applyPeerRead(peer, id(9), 30), "unknown mark")
-        assertEquals(2, messages.applyPeerRead(peer, id(3), 30))
+        assertEquals(0, messages.applyPeerRead(stranger, id(3), 30).read, "only the chat's own peer reads it")
+        assertEquals(0, messages.applyPeerRead(peer, id(9), 30).read, "unknown mark")
+        assertEquals(2, messages.applyPeerRead(peer, id(3), 30).read)
         assertEquals(listOf("READ", "SENT", "READ", "SENDING"), database.messagesOf(chat).map { it.status })
 
         // The ack of the marked message comes after the mark: it stays READ, the delivery time is kept.
@@ -639,7 +639,7 @@ class MessageDaoTest {
     fun aReadMarkNamingALiveIdReadsNothing() = runTest {
         withLiveRows { chat, _, messages ->
             messages.markDelivered(id(5), atMs = 20)
-            assertEquals(0, messages.applyPeerRead(peer, id(1), atMs = 50))
+            assertEquals(0, messages.applyPeerRead(peer, id(1), atMs = 50).read)
             assertEquals("DELIVERED", database.messagesOf(chat).single().status)
         }
     }

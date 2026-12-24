@@ -36,7 +36,7 @@ VALUES (?, ?, ?, 'PENDING', 0, NULL, ?, NULL, NULL, ?);
 insertEdit:
 INSERT INTO outbox(message_id, recipient, kind, state, expires_at, payload) VALUES (:event, :recipient, 'EDIT', :state, :expires_at, :payload);
 
--- The edit of an own message that is DELIVERED now.
+-- The edit of an own message that is DELIVERED or READ now.
 waitingEditOf:
 SELECT o.message_id, o.recipient FROM private_message m JOIN outbox o ON o.message_id = m.edit_event
 WHERE m.message_id = ? AND m.status IN ('DELIVERED', 'READ') AND o.state = 'WAITING';
