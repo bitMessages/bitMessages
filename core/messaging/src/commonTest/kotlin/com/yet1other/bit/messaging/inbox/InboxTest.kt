@@ -1276,6 +1276,38 @@ class InboxTest {
         assertEquals(2, f.session.sentAckReads.size)
     }
 
+    /** The peer sent a message again, so an ack is owed anew: the write that is still to come belongs to the acks before it. */
+    @Test
+    fun aRowADuplicateBroughtBackStaysUntilItsOwnHopAck() = runTest {
+        for (refused in listOf("SET read_owed = 0", "DELETE FROM pending_ack")) {
+            val f = received()
+            f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
+            f.daos.readAll(f.daos.chats.ensurePrivateChat(peer.toBytes(), 0))
+            f.inbox.peerReachable(peer)
+            runCurrent()
+            f.driver.fails = { refused in it }
+            f.inbox.onHopAck(listOf(2), epoch = 1)
+            runCurrent()
+            val second = MessageId(1, 3)
+            val inner = InnerPayload.encode(InnerPayload.PrivateMessage(second, senderSeq = 2, sentAtMs = 1_800_000_000_000L, text = "two"))
+            f.session.inbound.emit(InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = inner))
+            advanceTimeBy(300)
+            f.inbox.onHopAck(listOf(3), epoch = 1)
+            runCurrent()
+
+            deliver(f)
+            assertEquals(listOf(listOf(message), listOf(message), listOf(second), listOf(message)), f.session.sentAcks)
+            f.driver.works()
+            advanceTimeBy(5_000)
+            assertNull(f.owedRead(), refused)
+            assertEquals(1, f.owed(), "$refused: the copy's ack is on the way")
+
+            f.inbox.onHopAck(listOf(4), epoch = 1)
+            runCurrent()
+            assertEquals(0, f.owed(), refused)
+        }
+    }
+
     /** Review of the full disk, finding 1: each hop ack brought the next copy, one a second. */
     @Test
     fun aFullDiskSendsNoAckAgainForItsHopAck() = runTest {
