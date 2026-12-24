@@ -12,6 +12,7 @@ import com.yet1other.bit.testing.Impairment
 import com.yet1other.bit.testing.SimAir
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.test.TestScope
@@ -131,6 +132,57 @@ class EditSimTest {
 
         p.a.disk.works()
         awaitUntil("all is closed") { p.a.texts(p.atA) == listOf("new*") && p.a.runtime.diagnostics().openDeliveries == 0 }
+    }
+
+    @Test
+    fun aNewerEditTakesTheOneBeforeOutOfDelivery() = runTest(timeout = 10.minutes) {
+        val p = two(815)
+        val id = p.a.send(p.atA, "old")
+        awaitUntil("delivered") { p.a.sentStatus()["old"] == "DELIVERED" }
+        p.air.setInRange("A", "B", false)
+        advanceTimeBy(1.minutes)
+
+        p.a.edit(p.atA, id, "newer")
+        advanceTimeBy(1_000)
+        p.a.edit(p.atA, id, "new")
+        advanceTimeBy(1_000)
+        assertEquals(1, p.a.runtime.diagnostics().openDeliveries)
+
+        p.air.setInRange("A", "B", true)
+        awaitUntil("both") { p.texts() == (listOf("new*") and listOf("new*")) }
+        assertEquals(1, p.editsAtB)
+    }
+
+    /** The Delivered that releases the first edit is stored, and delivery has not heard of that edit yet: the second one closes it now. */
+    @Test
+    fun anEditWhileTheOneBeforeIsReleasedLeavesNothingOpen() = runTest(timeout = 10.minutes) {
+        val gate = CompletableDeferred<Unit>()
+        var held = false
+        val p = two(816, messages = { dao ->
+            object : MessageDao by dao {
+                override suspend fun markDelivered(messageId: ByteArray, atMs: Long) = dao.markDelivered(messageId, atMs).also { edit ->
+                    if (edit != null) {
+                        held = true
+                        gate.await()
+                    }
+                }
+            }
+        })
+        p.deafA.on = true
+        val id = p.a.send(p.atA, "old")
+        awaitUntil("B has it", maxMs = 5_000) { p.b.received() == listOf("old") }
+        p.a.edit(p.atA, id, "newer")
+        p.deafA.on = false
+        awaitUntil("released") { held }
+
+        val second = async { p.a.edit(p.atA, id, "new") }
+        advanceTimeBy(1_000)
+        gate.complete(Unit)
+        second.await()
+
+        awaitUntil("both") { p.texts() == (listOf("new*") and listOf("new*")) }
+        advanceTimeBy(1.minutes)
+        assertEquals(0, p.a.runtime.diagnostics().openDeliveries)
     }
 
     @Test

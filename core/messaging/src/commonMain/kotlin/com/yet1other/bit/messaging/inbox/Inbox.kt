@@ -177,7 +177,8 @@ class Inbox(
         val isEmpty: Boolean get() = ids.isEmpty() && !more && read == null
     }
 
-    /** For tests: the ids kept in memory for [peer]. */
+    /** For tests: the ids kept in memory for [peer], and those whose rows are still to be deleted. */
+    internal fun settlingIds(peer: PeerId): Int = settling[peer]?.ids?.size ?: 0
     internal fun unsentIds(peer: PeerId): Int = unsent[peer]?.ids?.size ?: 0
 
     /** The read mark on the way to each peer, from before its [send] (then in some entry of [acksInFlight]): not sent again meanwhile. */

@@ -1307,6 +1307,7 @@ class InboxTest {
             f.inbox.onHopAck(listOf(4), epoch = 1)
             runCurrent()
             assertEquals(0, f.owed(), refused)
+            assertEquals(0, f.inbox.settlingIds(peer), "$refused: nothing is kept of what is written")
         }
     }
 
