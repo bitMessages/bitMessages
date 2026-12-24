@@ -127,7 +127,8 @@ internal class DefaultRootComponent(
             IdentityState.Loading -> top
             IdentityState.NeedsOnboarding -> Config.Onboarding
             is IdentityState.Ready -> if (top is Config.Tab) top else firstTabs(state.startChat) ?: top
-            IdentityState.Locked, IdentityState.Failed -> Config.Waiting(blocked = true, startChatId = waitingChatId())
+            IdentityState.Locked -> Config.Waiting(blocked = true, startChatId = waitingChatId())
+            IdentityState.Failed -> Config.Waiting(blocked = true, startChatId = waitingChatId(), failed = true)
         }
         if (next != top) navigation.replaceAll(next)
     }
@@ -141,7 +142,7 @@ internal class DefaultRootComponent(
 
     private fun child(config: Config, context: ComponentContext): RootComponent.Child =
         when (config) {
-            is Config.Waiting -> RootComponent.Child.Waiting(config.blocked)
+            is Config.Waiting -> RootComponent.Child.Waiting(config.blocked, config.failed)
             Config.Onboarding -> RootComponent.Child.Onboarding(factories.onboarding(context))
             is Config.Tab ->
                 RootComponent.Child.Tab(factories.tab(context, config.startChatId?.let(::ChatId), ::onTabOutput))
@@ -163,7 +164,7 @@ internal class DefaultRootComponent(
     @Serializable
     private sealed interface Config {
         @Serializable
-        data class Waiting(val blocked: Boolean, val startChatId: Long? = null) : Config
+        data class Waiting(val blocked: Boolean, val startChatId: Long? = null, val failed: Boolean = false) : Config
 
         @Serializable
         data object Onboarding : Config

@@ -36,14 +36,20 @@ sealed interface KeyVaultResult<out T> {
 
     /** The device was not unlocked since boot: retry later, never recreate (architecture §3.8). */
     data object Unavailable : KeyVaultResult<Nothing>
+
+    /** The entry is there and cannot be read, or the store does not work. Never recreate. */
     data class Failed(val cause: String) : KeyVaultResult<Nothing>
 }
 
 /**
- * The one KSafe store the vault uses (`fileName = "secrets"`). Values are strings. [get] throws when the key
- * material is locked; it never returns a default for a locked entry (KSafe `get()`, not `getDirect()`).
+ * The one KSafe store the vault uses (`fileName = "secrets"`). Values are strings. [get] is null only when there is no such
+ * entry or it is empty. An entry that cannot be read throws: [SecretsLockedException] when an unlock or a later try may
+ * help, anything else when it is a fault.
  */
 interface SecretStore {
     suspend fun get(key: String): String?
     suspend fun put(key: String, value: String)
 }
+
+/** The key store does not answer before the device is unlocked, or for now. */
+class SecretsLockedException(cause: Throwable? = null) : Exception("the key store is locked", cause)

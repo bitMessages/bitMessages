@@ -274,6 +274,18 @@ class RootComponentTest {
         assertEquals(RootComponent.Child.Waiting(blocked = true), root.stack.value.active.instance)
     }
 
+    /** Unlocking does not help there, so it is told apart, also after the process ended. */
+    @Test
+    fun keysThatFailedAreNotALockedPhone() {
+        val root = root()
+        identityState.value = IdentityState.Failed
+        assertEquals(RootComponent.Child.Waiting(blocked = true, failed = true), root.stack.value.active.instance)
+        assertEquals(RootComponent.Child.Waiting(blocked = true, failed = true), root(saved = saved()).stack.value.active.instance)
+
+        identityState.value = IdentityState.Locked
+        assertEquals(RootComponent.Child.Waiting(blocked = true), root.stack.value.active.instance)
+    }
+
     @Test
     fun aReadyIdentityKeepsTheTabs() {
         identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
