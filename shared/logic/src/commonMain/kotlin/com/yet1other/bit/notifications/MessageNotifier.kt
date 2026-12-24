@@ -3,6 +3,7 @@ package com.yet1other.bit.notifications
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.wipe.WipeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
@@ -134,7 +135,7 @@ internal class MessageNotifier(
         val last = chat.lastMessage?.takeUnless { it.mine }
         return MessageNotification(
             chat = chat.id,
-            name = chat.peerCode,
+            name = notificationName(chat.peer?.name ?: PeerName(nickname = null, code = chat.peerCode)),
             text = (if (last?.voice != null || last?.needsUpdate == true) voice else last?.text)
                 ?.takeIf { !locked || textOnLockScreen },
             label = label,
@@ -151,6 +152,13 @@ internal class MessageNotifier(
         is WipeState.Erasing, is WipeState.Failed -> false
     }
 }
+
+/**
+ * "Alex #3F2A", and "3F2A" without a nickname, as in the chat list. The system takes one string, so the code cannot be an
+ * element of its own (ADR-055 §2). The nickname is isolated instead (FSI, PDI): one that runs right to left does not move
+ * the code. It cannot close the isolation itself, a [PeerName] has no direction controls.
+ */
+private fun notificationName(name: PeerName): String = name.nickname?.let { "\u2068$it\u2069 #${name.code}" } ?: name.code
 
 /** "0:12": a voice note's length as the chat list shows it, whole seconds rounded up so a short note never reads 0:00. */
 internal fun voiceLength(length: Duration): String {

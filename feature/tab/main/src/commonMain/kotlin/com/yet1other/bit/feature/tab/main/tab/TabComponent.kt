@@ -48,7 +48,7 @@ interface TabComponent {
     data class BarSearch(val search: SearchComponent?)
 
     data class Model(
-        /** The Outbox badge: messages that failed. 0 until the Outbox exists (M4). */
+        /** The Outbox badge: messages that failed; 0 for none. */
         val outboxFailed: Int,
     )
 

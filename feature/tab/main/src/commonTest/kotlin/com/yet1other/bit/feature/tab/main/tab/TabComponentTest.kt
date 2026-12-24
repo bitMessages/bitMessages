@@ -8,13 +8,25 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
+import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.outbox.OutboxContent
+import com.yet1other.bit.domain.outbox.OutboxItem
+import com.yet1other.bit.domain.outbox.OutboxRepository
+import com.yet1other.bit.domain.outbox.SendAgainResult
+import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
 import com.yet1other.bit.feature.tab.main.search.FakeSearchComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
+import com.yet1other.bit.feature.tab.main.tab.store.TabStoreFactory
 import com.yet1other.bit.feature.tab.outbox.PreviewOutboxComponent
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -22,7 +34,16 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TabComponentTest {
 
     private val back = BackDispatcher()
@@ -38,10 +59,29 @@ class TabComponentTest {
     private val chatsSearch = FakeSearchComponent(SearchComponent.Origin.Chats) {}
     private val peopleSearch = FakeSearchComponent(SearchComponent.Origin.People) {}
 
+    private val outboxItems = MutableStateFlow(emptyList<OutboxItem>())
+    private val outbox = object : OutboxRepository {
+        override val items: Flow<List<OutboxItem>> = outboxItems
+        override suspend fun sendAgain(chat: ChatId, key: MessageKey) = SendAgainResult.NotInOutbox
+    }
+
+    @BeforeTest
+    fun setUp() {
+        isAssertOnMainThreadEnabled = false
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+        isAssertOnMainThreadEnabled = true
+    }
+
     private fun tabs(startChat: ChatId? = null, saved: SerializableContainer? = null): TabComponent {
         keeper = StateKeeperDispatcher(saved)
         val lifecycle = LifecycleRegistry().apply { resume() }
         return DefaultTabComponentFactory(
+            TabStoreFactory(DefaultStoreFactory(), outbox),
             TabFactories(
                 chats = { _, chat -> startChats += chat; FakeChats(openedChats, chatsSearch) { modes["chats"] = it } },
                 people = { _, onOutput ->
@@ -171,9 +211,21 @@ class TabComponentTest {
     }
 
     @Test
-    fun noOutboxBadgeBeforeTheOutboxExists() {
-        assertEquals(0, tabs().model.value.outboxFailed)
+    fun theOutboxBadgeCountsFailedMessagesOnly() {
+        val tabs = tabs()
+        assertEquals(0, tabs.model.value.outboxFailed)
+
+        outboxItems.value = listOf(item("a", DeliveryStatus.Failed), item("b", DeliveryStatus.Queued), item("c", DeliveryStatus.Failed))
+        assertEquals(2, tabs.model.value.outboxFailed)
+
+        outboxItems.value = listOf(item("a", DeliveryStatus.Queued))
+        assertEquals(0, tabs.model.value.outboxFailed)
     }
+
+    private fun item(key: String, status: DeliveryStatus) = OutboxItem(
+        MessageKey(key), ChatId(1), PeerId(1), nearby = false, OutboxContent.Text("hi"), status,
+        sentAt = Instant.DISTANT_PAST, expiresAt = Instant.DISTANT_PAST,
+    )
 
     @Test
     fun theBarSearchIsTheShownTabsOwnAndNoneOnOutboxOrSettings() {
