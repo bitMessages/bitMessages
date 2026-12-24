@@ -58,7 +58,7 @@ data class LinkLimits(
      */
     val largeQueue: Int = 5,
     /** Other phones' fragments of large packets ([TrafficClass.RelayedParts]). */
-    val relayedPartsQueue: Int = 64,
+    val relayedPartsQueue: Int = 128,
     val keepAliveAfterMs: Long = 20_000,
     /** A frame from the neighbor after this much real time without a write of ours gets a LINK_KEEPALIVE back. */
     val answerAfterMs: Long = 10_000,

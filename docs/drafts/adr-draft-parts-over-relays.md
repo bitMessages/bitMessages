@@ -32,7 +32,13 @@ floods (ADR-020 B), so about 60 link writes per fragment. Two other phones' text
 ## Queue rules in the branch
 - Large = 6 fragments or more (the longest text has 5). Large packets wait behind small frames on every link.
 - Our own are queued whole or refused, at most 5 per link. They take turns with relayed fragments; after 4 small relayed frames one fragment goes.
-- A relay takes a large packet only if the link has room for all of it.
+- A relay decides per link: a large packet goes there only if its rest fits, at its first fragment for that link. If no link takes it, the
+  fragments get no ack; one that comes again, or from another neighbor, is decided anew.
+- The 128 places per link are divided equally among the neighbors that can give something for it (at least 9 each), so none can use up another's.
+- The fragment count is not proven. An unfinished packet holds room only for as many fragments to come as already came, until 5 s after the last
+  one or until the link it came over goes. So two packets of one neighbor that start together can both be let in and then lack room; the
+  refused fragments come again after 5 s.
+- With 64 places the note in the room of 16 took 101.5 s instead of 26.5 s: five givers had 12 each.
 - A relayed fragment goes again when 5 s passed since the last fragment of its packet was written, not since its own. Each round of sends
   counts apart.
 - Our large packets leave 4 of the burst for packets to far peers free, and take no share when no link queued them.

@@ -84,4 +84,4 @@ It cannot make us send more than a plain flood: each packet goes at most once to
 ## Text for the architecture documents
 - 04 §4.1, table, "no link, no announce for 3 announce intervals": "3 intervals of the slowest profile (180 s), or no link at all for 10 s".
 - 05 §5.5, LEAVE, GROUP_MESSAGE: "not relayed until their signature is checked". §5.7, seen-set: "broadcasts: 30 min, and longer while the timestamp can still pass".
-- 08 §8.5, relay row: relayed broadcasts take at most 32 of the 64 frames of the relay queue; past it the new frame is refused (`broadcastQueueDrops`). Relayed fragments of large packets have 64 places of their own.
+- 08 §8.5, relay row: relayed broadcasts take at most 32 of the 64 frames of the relay queue; past it the new frame is refused (`broadcastQueueDrops`). Relayed fragments of large packets have 128 places of their own.
