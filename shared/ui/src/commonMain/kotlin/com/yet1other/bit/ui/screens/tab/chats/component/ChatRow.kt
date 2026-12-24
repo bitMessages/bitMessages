@@ -49,6 +49,7 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chat_empty
+import com.yet1other.bit.resources.chat_typing
 import com.yet1other.bit.resources.home_preview_reaction
 import com.yet1other.bit.resources.home_preview_sender
 import com.yet1other.bit.resources.home_preview_voice
@@ -349,8 +350,9 @@ internal fun NameLine(row: ChatsComponent.Row) {
     }
 }
 
+/** Internal for its test, as [NameLine]. */
 @Composable
-private fun PreviewLine(row: ChatsComponent.Row, showUnread: Boolean) {
+internal fun PreviewLine(row: ChatsComponent.Row, showUnread: Boolean) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val unread = row.unread > 0
@@ -359,15 +361,19 @@ private fun PreviewLine(row: ChatsComponent.Row, showUnread: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val preview = row.preview
-        val status = (preview as? ChatsComponent.Preview.Message)?.takeIf { it.mine }?.status
+        val status = (preview as? ChatsComponent.Preview.Message)?.takeIf { it.mine && !row.typing }?.status
         if (status != null) {
             val failed = status == ChatsComponent.Status.Failed
             RowIcon(status.icon, tint = if (failed) colors.error else colors.onSurfaceVariant)
         }
         Text(
-            text = previewText(preview),
+            text = if (row.typing) stringResource(Res.string.chat_typing) else previewText(preview),
             style = if (unread) type.bodyMediumEmphasized else type.bodyMedium,
-            color = if (unread) colors.onSurface else colors.onSurfaceVariant,
+            color = when {
+                row.typing -> colors.primary
+                unread -> colors.onSurface
+                else -> colors.onSurfaceVariant
+            },
             maxLines = if (isLargeText) 2 else 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -486,6 +492,7 @@ private fun chatRowLabel(row: ChatsComponent.Row, showUnread: Boolean): String {
     }.joinToString(", ")
     val preview = row.preview
     val message = when {
+        row.typing -> stringResource(Res.string.chat_typing)
         preview is ChatsComponent.Preview.Message && preview.mine -> {
             val text = stringResource(Res.string.you_prefix, preview.text)
             val status = preview.status?.label()

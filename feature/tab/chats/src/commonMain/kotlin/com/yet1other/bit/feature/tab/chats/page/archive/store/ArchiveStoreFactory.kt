@@ -5,9 +5,13 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent.Action as RowAction
+import com.yet1other.bit.feature.tab.chats.store.nearbyIds
+import com.yet1other.bit.feature.tab.chats.store.typingIn
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -20,21 +24,28 @@ internal class ArchiveStoreFactory(
         object : ArchiveStore, Store<ArchiveStore.Intent, ArchiveStore.State, Nothing> by storeFactory.create(
             name = "ArchiveStore",
             initialState = ArchiveStore.State(),
-            bootstrapper = SimpleBootstrapper(ArchiveStore.Action.ObserveChats),
+            bootstrapper = SimpleBootstrapper(ArchiveStore.Action.ObserveChats, ArchiveStore.Action.ObserveTyping),
             executorFactory = ::ExecutorImpl,
             reducer = ReducerImpl,
         ) {}
 
     private inner class ExecutorImpl :
         CoroutineExecutor<ArchiveStore.Intent, ArchiveStore.Action, ArchiveStore.State, ArchiveStore.Msg, Nothing>() {
+        private val nearby = MutableStateFlow(emptySet<ChatId>())
 
         override fun executeAction(action: ArchiveStore.Action) {
             when (action) {
                 ArchiveStore.Action.ObserveChats -> scope.launch {
                     chats.chats()
                         .map { all -> all.filter { it.archived }.sortedByDescending { it.lastActivity } }
-                        .collect { dispatch(ArchiveStore.Msg.ChatsLoaded(it)) }
+                        .collect {
+                            dispatch(ArchiveStore.Msg.ChatsLoaded(it))
+                            nearby.value = it.nearbyIds()
+                        }
                 }
+
+                ArchiveStore.Action.ObserveTyping ->
+                    scope.launch { chats.typingIn(nearby).collect { dispatch(ArchiveStore.Msg.TypingChanged(it)) } }
             }
         }
 
@@ -62,6 +73,7 @@ internal class ArchiveStoreFactory(
         override fun ArchiveStore.State.reduce(msg: ArchiveStore.Msg): ArchiveStore.State =
             when (msg) {
                 is ArchiveStore.Msg.ChatsLoaded -> copy(chats = msg.chats, loaded = true)
+                is ArchiveStore.Msg.TypingChanged -> copy(typing = msg.typing)
             }
     }
 }

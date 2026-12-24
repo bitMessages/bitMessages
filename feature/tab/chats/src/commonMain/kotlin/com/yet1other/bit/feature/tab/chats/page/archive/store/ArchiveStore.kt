@@ -13,13 +13,20 @@ internal interface ArchiveStore : Store<ArchiveStore.Intent, ArchiveStore.State,
     }
 
     /** [chats]: the archived chats only. [loaded]: they are the archive's, not the empty start. */
-    data class State(val chats: List<ChatSummary> = emptyList(), val loaded: Boolean = false)
+    data class State(
+        val chats: List<ChatSummary> = emptyList(),
+        val loaded: Boolean = false,
+        /** Chats whose peer is typing now. */
+        val typing: Set<ChatId> = emptySet(),
+    )
 
     sealed interface Action {
         data object ObserveChats : Action
+        data object ObserveTyping : Action
     }
 
     sealed interface Msg {
         data class ChatsLoaded(val chats: List<ChatSummary>) : Msg
+        data class TypingChanged(val typing: Set<ChatId>) : Msg
     }
 }

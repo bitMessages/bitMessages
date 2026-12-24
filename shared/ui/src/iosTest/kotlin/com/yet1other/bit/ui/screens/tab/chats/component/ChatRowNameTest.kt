@@ -1,8 +1,10 @@
 package com.yet1other.bit.ui.screens.tab.chats.component
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -11,6 +13,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -25,6 +28,7 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.chat_typing
 import com.yet1other.bit.resources.live_nickname_fingerprint
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
@@ -86,6 +90,31 @@ class ChatRowNameTest {
 
         val spoken = runBlocking { getString(Res.string.live_nickname_fingerprint, "\u2068Nino\u2069", "3F2A") }
         onNodeWithContentDescription(spoken, substring = true).assertExists()
+    }
+
+    /** B8: as in the chat's header. */
+    @Test
+    fun whileThePeerTypesTheRowSaysSoInPlaceOfTheLastMessage() = runComposeUiTest {
+        val last = ChatsComponent.Preview.Message("On my way", mine = true, sender = null, status = ChatsComponent.Status.Sent)
+        val shown = mutableStateOf(row("Nino").copy(preview = last))
+        setContent {
+            AppTheme(darkTheme = false) {
+                Column {
+                    ChatRow(shown.value, onClick = {})
+                    PreviewLine(shown.value, showUnread = true)
+                }
+            }
+        }
+        waitForIdle()
+        val typing = runBlocking { getString(Res.string.chat_typing) }
+        onAllNodesWithText(typing).assertCountEquals(0)
+
+        shown.value = shown.value.copy(typing = true)
+        waitForIdle()
+        onNodeWithText(typing).assertExists()
+        onAllNodesWithText("On my way").assertCountEquals(0)
+        onNodeWithContentDescription(typing, substring = true).assertExists()
+        onAllNodesWithContentDescription("On my way", substring = true).assertCountEquals(0)
     }
 
     private companion object {
