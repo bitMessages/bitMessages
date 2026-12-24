@@ -9,7 +9,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -37,13 +36,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -54,7 +50,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -65,8 +60,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Item
@@ -78,6 +71,8 @@ import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.PeerAvatar
 import com.yet1other.bit.ui.common.PeerNameLine
+import com.yet1other.bit.ui.common.ReplySwipe
+import com.yet1other.bit.ui.common.ReplySwipeIcon
 import com.yet1other.bit.ui.common.peerNameSpoken
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.onClick
@@ -87,16 +82,13 @@ import com.yet1other.bit.ui.common.ReactionChipRow
 import com.yet1other.bit.ui.common.ReactionOverflowChip
 import com.yet1other.bit.ui.common.focusRing
 import com.yet1other.bit.ui.common.rememberAppMotion
+import com.yet1other.bit.ui.common.rememberReplySwipe
+import com.yet1other.bit.ui.common.replySwipe
+import com.yet1other.bit.ui.common.swipedBy
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
-
-/** Swipe distance that replies (Motion specimens: 56 dp), and how far the row follows the finger. */
-private val SwipeThreshold = 56.dp
-private val SwipeMax = 72.dp
 
 /** Between an author's avatar and the bubbles. */
 private val AvatarGap = 8.dp
@@ -104,8 +96,8 @@ private val AvatarGap = 8.dp
 /**
  * One message in the list: the quote it answers, the bubble, reaction chips overlapping the bubble's lower
  * edge, the note ("Queued in the Outbox") and "Send again". Aligned to its side with 16 dp page margins; a
- * selected message gets a full-width primary 12 % band. Swipe toward the end replies when [canReply]
- * (threshold 56 dp, a tick, then the row springs back). As in Telegram for Android, a tap anywhere on the bubble
+ * selected message gets a full-width primary 12 % band. A swipe to the left replies when [canReply]
+ * ([ReplySwipe]). As in Telegram for Android, a tap anywhere on the bubble
  * opens the message menu ([onClick] gets the bubble's coordinates and the touch point in them, so the menu can sit
  * next to the bubble, or at the touch on a long one; no point for a keyboard or screen-reader click) and a long
  * press selects the message (a tick). While selecting, both toggle the message.
@@ -152,13 +144,9 @@ internal fun MessageRow(
     onVoiceClick: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
-    val motion = rememberAppMotion()
     val haptics = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val swipe = remember { Animatable(0f) }
+    val swipe = rememberReplySwipe(onReply)
     val coordinates = remember { CoordinatesHolder() }
-    val currentOnReply by rememberUpdatedState(onReply)
     val swipeEnabled = canReply && !selecting
 
     val label = messageLabel(message, message.author?.let { peerNameSpoken(it.name, it.verified) } ?: peerName)
@@ -188,65 +176,13 @@ internal fun MessageRow(
         modifier = modifier
             .fillMaxWidth()
             .then(if (message.selected) Modifier.background(colors.primary.copy(alpha = 0.12f)) else Modifier)
-            .then(
-                if (swipeEnabled) {
-                    Modifier.pointerInput(rtl) {
-                        val threshold = SwipeThreshold.toPx()
-                        val max = SwipeMax.toPx()
-                        var offset = 0f
-                        var crossed = false
-                        detectHorizontalDragGestures(
-                            onDragStart = {
-                                offset = swipe.value
-                                crossed = false
-                            },
-                            onDragEnd = {
-                                if (crossed) currentOnReply()
-                                scope.launch { swipe.animateTo(0f, motion.fastSpatial()) }
-                            },
-                            onDragCancel = { scope.launch { swipe.animateTo(0f, motion.fastSpatial()) } },
-                            onHorizontalDrag = { change, amount ->
-                                change.consume()
-                                offset = (offset + if (rtl) -amount else amount).coerceIn(0f, max)
-                                val target = offset
-                                scope.launch { swipe.snapTo(target) }
-                                if (!crossed && target >= threshold) {
-                                    crossed = true
-                                    haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                                } else if (crossed && target < threshold) {
-                                    crossed = false
-                                }
-                            },
-                        )
-                    }
-                } else {
-                    Modifier
-                },
-            ),
+            .replySwipe(swipe, swipeEnabled),
     ) {
-        // The reply icon waits 32 dp before the start edge and comes in with the row (state read in layout/draw).
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .offset { IntOffset((swipe.value - 32.dp.toPx()).roundToInt(), 0) }
-                .graphicsLayer { alpha = (swipe.value / SwipeThreshold.toPx()).coerceIn(0f, 1f) }
-                .size(32.dp)
-                .clip(CircleShape)
-                .background(colors.secondaryContainer)
-                .clearAndSetSemantics { },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painterResource(Res.drawable.ic_reply),
-                contentDescription = null,
-                tint = colors.onSecondaryContainer,
-                modifier = Modifier.size(AppTokens.Size.iconMedium),
-            )
-        }
+        ReplySwipeIcon(swipe)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset { IntOffset(swipe.value.roundToInt(), 0) }
+                .swipedBy(swipe)
                 .padding(horizontal = 16.dp)
                 .padding(start = if (message.author != null) AvatarSize.Small + AvatarGap else 0.dp),
             horizontalAlignment = if (message.mine) Alignment.End else Alignment.Start,
@@ -369,7 +305,7 @@ internal fun MessageRow(
             Box(
                 Modifier
                     .align(Alignment.BottomStart)
-                    .offset { IntOffset(swipe.value.roundToInt(), 0) }
+                    .swipedBy(swipe)
                     .padding(start = 16.dp),
             ) {
                 PeerAvatar(

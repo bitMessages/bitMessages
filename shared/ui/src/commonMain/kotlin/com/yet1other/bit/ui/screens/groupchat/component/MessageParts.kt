@@ -12,17 +12,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,22 +34,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -60,8 +48,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.IdentityColors
@@ -71,12 +57,15 @@ import com.yet1other.bit.resources.ic_close
 import com.yet1other.bit.resources.ic_keyboard_arrow_down
 import com.yet1other.bit.resources.ic_reply
 import com.yet1other.bit.ui.common.CircleIconButton
+import com.yet1other.bit.ui.common.ReplySwipe
+import com.yet1other.bit.ui.common.ReplySwipeIcon
 import com.yet1other.bit.ui.common.messageTextStyle
 import com.yet1other.bit.ui.common.rememberAppMotion
-import kotlinx.coroutines.launch
+import com.yet1other.bit.ui.common.rememberReplySwipe
+import com.yet1other.bit.ui.common.replySwipe
+import com.yet1other.bit.ui.common.swipedBy
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
-import kotlin.math.roundToInt
 import androidx.compose.animation.core.animate as animateValue
 
 /*
@@ -368,12 +357,7 @@ internal fun ScrollToLatestButton(
     }
 }
 
-/**
- * Swipe a message towards the end to reply: the row follows the finger up to 80 dp and a reply circle shows
- * behind it; past 56 dp it arms with a haptic tick and lifting the finger calls [onReply]. Screen readers get
- * the same through the bubble's Reply action instead. The return glides on the theme's fast spatial spring
- * (snaps under reduce motion).
- */
+/** [content] with [ReplySwipe]: a swipe to the left calls [onReply]. Screen readers have the bubble's Reply action. */
 @Composable
 internal fun SwipeToReply(
     onReply: () -> Unit,
@@ -381,71 +365,10 @@ internal fun SwipeToReply(
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val motion = rememberAppMotion()
-    val haptics = LocalHapticFeedback.current
-    val density = LocalDensity.current
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val threshold = with(density) { 56.dp.toPx() }
-    val limit = with(density) { 80.dp.toPx() }
-    val scope = rememberCoroutineScope()
-    val currentOnReply by rememberUpdatedState(onReply)
-    var offset by remember { mutableFloatStateOf(0f) }
-    var armed by remember { mutableStateOf(false) }
-
-    fun settle() {
-        val from = offset
-        scope.launch { animateValue(from, 0f, animationSpec = motion.fastSpatial()) { value, _ -> offset = value } }
-    }
-
-    Box(
-        modifier = modifier.then(
-            if (enabled) {
-                Modifier.pointerInput(rtl) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = {
-                            if (armed) currentOnReply()
-                            armed = false
-                            settle()
-                        },
-                        onDragCancel = {
-                            armed = false
-                            settle()
-                        },
-                        onHorizontalDrag = { change, dragAmount ->
-                            val towardsEnd = if (rtl) -dragAmount else dragAmount
-                            offset = (offset + towardsEnd).coerceIn(0f, limit)
-                            if (offset != 0f) change.consume()
-                            val nowArmed = offset >= threshold
-                            if (nowArmed && !armed) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            armed = nowArmed
-                        },
-                    )
-                }
-            } else {
-                Modifier
-            },
-        ),
-    ) {
-        if (offset > 0f) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 8.dp)
-                    .size(32.dp)
-                    .graphicsLayer { alpha = (offset / threshold).coerceIn(0f, 1f) }
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_reply),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(AppTokens.Size.iconMedium),
-                )
-            }
-        }
-        Box(Modifier.offset { IntOffset(x = (if (rtl) -offset else offset).roundToInt(), y = 0) }) { content() }
+    val swipe = rememberReplySwipe(onReply)
+    Box(modifier.replySwipe(swipe, enabled)) {
+        ReplySwipeIcon(swipe)
+        Box(Modifier.swipedBy(swipe)) { content() }
     }
 }
 
