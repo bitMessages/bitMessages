@@ -63,6 +63,9 @@ internal class WindowedChatHistory(
         try {
             emitAll(windows.shown("read the window of a chat"))
         } finally {
+            // The next collection opens anew, where a goTo until then says.
+            view = null
+            unread = null
             collected.value = false
             overtake()
         }

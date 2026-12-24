@@ -303,6 +303,22 @@ class ChatHistoryTest {
         assertEquals(1, screen.windows.size, "opened there, not moved there")
     }
 
+    /** The screen went and came back over the same history. */
+    @Test
+    fun aSecondCollectionOpensAnewAtTheNewStart() = chat(1..30) {
+        val first = open(history(HistoryPlace.FirstUnread))
+        assertEquals(key(1), first.now.unread?.first)
+        first.close()
+        daos.messages.markReadUpTo(chat.value, id(30), tellPeer = false)
+
+        assertEquals(GoTo.Shown, first.history.goTo(HistoryPlace.Message(key(20))))
+        val second = open(first.history)
+
+        assertEquals(numbers(17..23), second.shown)
+        assertEquals(key(20), second.now.at)
+        assertNull(second.now.unread)
+    }
+
     @Test
     fun aMoveWhenTheScreenClosesIsOvertaken() = chat(1..30) {
         val reading = MutableStateFlow(false)
