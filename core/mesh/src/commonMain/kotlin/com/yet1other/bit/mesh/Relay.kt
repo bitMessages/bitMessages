@@ -52,8 +52,11 @@ data class RelayLimits(
     val maxPending: Int = 256,
     /** The same for the packets of one neighbor, so that eight of them always find a place. */
     val maxPendingPerNeighbor: Int = 32,
-    /** Fragments of large packets that wait on one link: the link's own bound ([com.yet1other.bit.transport.link.LinkLimits.relayedPartsQueue]). */
-    val partsQueue: Int = 64,
+    /**
+     * Fragments of large packets that wait on one link: the link's own bound
+     * ([com.yet1other.bit.transport.link.LinkLimits.relayedPartsQueue]). Divided among the neighbors they come from.
+     */
+    val partsQueue: Int = 128,
     /** A forward without a hop ack goes out again this long after its write, as our own packets do (ADR-028). */
     val ackTimeoutMs: Long = 5_000,
     val resends: Int = 2,
@@ -114,8 +117,28 @@ internal class Relay(
     /** For tests: how many neighbor shares, sender shares and waiting forwards are kept. */
     internal val sizes: Triple<Int, Int, Int> get() = Triple(neighborShares.size, senderShares.size, pending.values.sumOf { it.size })
 
-    /** A large packet on its way through us: [left] fragments still to come, or refused whole. */
-    private class Large(var left: Int, val refused: Boolean, var at: Long, rounds: Int) {
+    /**
+     * A large packet of [count] fragments on its way through us. What it says of itself is not proven, so it holds room only
+     * for as many fragments to come as already came ([held]).
+     */
+    private class Large(val count: Int, rounds: Int) {
+        /** The fragments taken so far. */
+        var taken = 0
+
+        /** Who gave the last fragment, over which link and when. */
+        var from: PeerId? = null
+        var ingress: LinkId? = null
+        var at = 0L
+
+        /** Per link, whether the packet goes there. Decided at its first fragment for that link; false = that link gets no more of it. */
+        val goes = HashMap<LinkId, Boolean>()
+
+        /** The packet ids refused to [from] while no link takes it. One of them again is a resend. */
+        val refused = HashSet<Long>()
+
+        val left get() = maxOf(0, count - taken)
+        val held get() = minOf(left, taken)
+
         /**
          * When the last write of one of its fragments ended, for the first send and for each resend. Apart, or the first fragment
          * sent again would make the others wait a whole ack time more.
@@ -123,11 +146,13 @@ internal class Relay(
         val writtenAt = List(rounds) { MutableStateFlow(0L) }
     }
 
-    /** By sender and fragment id, oldest first, for [LARGE_KEPT_MS] after the last fragment. */
-    private val large = LinkedHashMap<Pair<PeerId, Long>, Large>()
+    private data class LargeKey(val sender: PeerId, val fragmentId: Long, val count: Int)
 
-    /** Fragments of large packets in each link's queue. The writes end on another thread. */
-    private val queuedParts = MutableStateFlow<Map<LinkId, Int>>(emptyMap())
+    /** Oldest first, for [LARGE_KEPT_MS] after the last fragment, at most [MAX_LARGE_PER_NEIGHBOR] of each neighbor. */
+    private val large = LinkedHashMap<LargeKey, Large>()
+
+    /** Fragments of large packets in each link's queue, by the neighbor that gave them. The writes end on another thread. */
+    private val queuedParts = MutableStateFlow<Map<Pair<LinkId, PeerId?>, Int>>(emptyMap())
 
     private class Forward(val packet: MeshPacket, val frame: ByteArray, val ingress: LinkId, val from: PeerId?) {
         /** A fragment of a large packet waits behind the small ones on the link. */
@@ -163,7 +188,12 @@ internal class Relay(
             return count { copy(relayNeighborLimitDrops = relayNeighborLimitDrops + 1) }
         }
         if (forward.cls == TrafficClass.RelayedParts && !admits(forward, targets, now)) return count { copy(relayQueueDrops = relayQueueDrops + 1) }
-        if (!send(forward, targets)) return count { copy(relayQueueDrops = relayQueueDrops + 1) }
+        if (!send(forward, targets.filter { goes(forward, it) })) return count { copy(relayQueueDrops = relayQueueDrops + 1) }
+        forward.large?.let { known ->
+            known.taken++
+            // A link that had no room for this one could not complete the packet.
+            for (target in targets) if (target.id !in forward.sentOn) known.goes[target.id] = false
+        }
         seen.firstSeen(packet.sender, packet.packetId, now)
         ackCustody(ingress, packet.packetId)
         count { copy(relayedPackets = relayedPackets + 1) }
@@ -174,24 +204,48 @@ internal class Relay(
     }
 
     /**
-     * A large packet is worth nothing without its last fragment. So the first one that comes decides for all: they go on only if
-     * the queue of a link has room for every fragment, beside those still to come of the packets taken before. Refused
-     * fragments get no ack, and the sender comes again later with the whole packet.
+     * A large packet is worth nothing without its last fragment. So the first fragment for a link decides for all: the packet goes
+     * there only if the neighbor that gives it has room for the rest in that link's queue. If no link takes it, its fragments
+     * get no ack until one of them comes again, or comes from another neighbor: then it is decided anew.
      */
     private fun admits(forward: Forward, targets: List<LinkInfo>, now: Long): Boolean {
         val packet = forward.packet
         val fragment = (FragmentPayload.decode(packet.payload) as? Decoded.Ok)?.value ?: return true
         large.entries.removeAll { now - it.value.at >= LARGE_KEPT_MS }
-        val known = large.getOrPut(packet.sender to fragment.fragmentId) {
-            if (large.size >= MAX_LARGE) large.remove(large.keys.first())
-            val toCome = large.values.sumOf { if (it.refused) 0 else it.left }
-            val room = targets.maxOf { limits.partsQueue - (queuedParts.value[it.id] ?: 0) } - toCome
-            Large(fragment.count, refused = fragment.count > room, now, rounds = 1 + limits.resends)
+        val known = large.getOrPut(LargeKey(packet.sender, fragment.fragmentId, fragment.count)) {
+            val same = large.entries.filter { it.value.from == forward.from }
+            if (same.size >= MAX_LARGE_PER_NEIGHBOR) large.remove(same.first().key)
+            Large(fragment.count, rounds = 1 + limits.resends)
         }
+        if (known.refused.isNotEmpty() && (known.from != forward.from || packet.packetId.value in known.refused)) {
+            known.refused.clear()
+            known.goes.clear()
+        }
+        known.from = forward.from
+        known.ingress = forward.ingress
         known.at = now
         forward.large = known
-        if (!known.refused) known.left = maxOf(0, known.left - 1)
-        return !known.refused
+        for (target in targets) known.goes.getOrPut(target.id) { known.left <= room(target, known, now) }
+        val goes = targets.any { goes(forward, it) }
+        // Once a fragment was taken, a refusal is only of this one.
+        if (!goes && known.taken == 0) known.refused += packet.packetId.value
+        return goes
+    }
+
+    private fun goes(forward: Forward, link: LinkInfo) = forward.large?.goes?.get(link.id) != false
+
+    /** What the neighbor that gives [packet] may still put in the queue of [link], beside what its other packets hold there. */
+    private fun room(link: LinkInfo, packet: Large, now: Long): Int {
+        val held = large.values.sumOf {
+            if (it !== packet && it.from == packet.from && it.ingress != null && it.goes[link.id] == true && now - it.at < HELD_MS) it.held else 0
+        }
+        return share(link) - (queuedParts.value[link.id to packet.from] ?: 0) - held
+    }
+
+    /** An equal part of the link's queue for each neighbor that can give us something for it, whether it does or not. */
+    private fun share(link: LinkInfo): Int {
+        val givers = links.links.value.values.mapTo(HashSet()) { it.neighborHint }.also { it -= link.neighborHint }.size
+        return maxOf(limits.partsQueue / maxOf(1, givers), MIN_SHARE)
     }
 
     private fun hasPendingRoom(from: PeerId?): Boolean {
@@ -222,7 +276,11 @@ internal class Relay(
         neighborShares.entries.retainAll { it.key in here || !it.value.isFull(now) }
         senderShares.entries.retainAll { it.key.first in here || !it.value.isFull(now) }
         val ids = ready.mapTo(HashSet()) { it.id }
-        queuedParts.update { all -> all.filterKeys { it in ids } }
+        queuedParts.update { all -> all.filterKeys { it.first in ids } }
+        for (known in large.values) {
+            if (known.ingress !in ids) known.ingress = null
+            known.goes.keys.retainAll(ids)
+        }
     }
 
     /** The neighbor it came from is excluded by name too: it may have another link, or a new one by a resend. */
@@ -231,19 +289,21 @@ internal class Relay(
 
     /** True if at least one link queue took it. */
     private fun send(forward: Forward, targets: List<LinkInfo>, round: Int = 0): Boolean {
-        // Listed before the send: the write can end at once.
+        val part = forward.cls == TrafficClass.RelayedParts
         val taken = targets.filter { link ->
+            val slot = link.id to forward.from
+            if (part && (queuedParts.value[slot] ?: 0) >= share(link)) return@filter false
+            // Listed before the send: the write can end at once.
             forward.copies.update { it + (link.id to null) }
-            val part = forward.cls == TrafficClass.RelayedParts
-            if (part) queuedParts.update { it + (link.id to (it[link.id] ?: 0) + 1) }
+            if (part) queuedParts.update { it + (slot to (it[slot] ?: 0) + 1) }
             val result = links.send(link.id, Channel.Mesh, forward.frame, forward.cls) {
                 forward.copies.update { it + (link.id to clock.nowMs()) }
                 forward.large?.writtenAt?.get(round)?.value = clock.nowMs()
-                if (part) unqueue(link.id)
+                if (part) unqueue(slot)
             }
             if (result != SendResult.Queued) {
                 forward.copies.update { it - link.id }
-                if (part) unqueue(link.id)
+                if (part) unqueue(slot)
             }
             result == SendResult.Queued
         }
@@ -253,9 +313,9 @@ internal class Relay(
         return true
     }
 
-    private fun unqueue(link: LinkId) = queuedParts.update { all ->
-        val left = (all[link] ?: return@update all) - 1
-        if (left > 0) all + (link to left) else all - link
+    private fun unqueue(slot: Pair<LinkId, PeerId?>) = queuedParts.update { all ->
+        val left = (all[slot] ?: return@update all) - 1
+        if (left > 0) all + (slot to left) else all - slot
     }
 
     /** The recipient acks only what its session opens, so never a handshake; a relay acks every packet it takes. */
@@ -269,7 +329,7 @@ internal class Relay(
             val now = clock.nowMs()
             // What is left are copies whose ack may still come; the others are over.
             forward.copies.update { it.filterValues { writtenAt -> writtenAt == null || now - writtenAt < limits.ackTimeoutMs } }
-            val targets = targets(forward).filter { it.id !in forward.copies.value }
+            val targets = targets(forward).filter { it.id !in forward.copies.value && goes(forward, it) }
             if (targets.isNotEmpty() && send(forward, targets, round + 1)) {
                 count { copy(relayResends = relayResends + 1) }
                 if (!awaitsAck(forward.packet, targets)) {
@@ -314,7 +374,13 @@ internal class Relay(
 
         /** As long as the recipient waits for the rest of a packet (§5.6). */
         const val LARGE_KEPT_MS = 30_000L
-        const val MAX_LARGE = 256
+        const val MAX_LARGE_PER_NEIGHBOR = 64
+
+        /** A packet whose fragments stopped holds its room this much longer. Its fragments may still come after that. */
+        const val HELD_MS = 5_000L
+
+        /** Fragments of a full part of a voice note: with more than eight neighbors each still gets one through. */
+        const val MIN_SHARE = 9
     }
 }
 
