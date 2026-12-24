@@ -46,6 +46,7 @@ private val MessageTextSize.lineHeight: Int
     }
 
 internal fun ColorPalette.toAppPalette(): AppPalette = when (this) {
+    ColorPalette.BitMessages -> AppPalette.BitMessages
     ColorPalette.Purple -> AppPalette.Purple
     ColorPalette.Blue -> AppPalette.Blue
     ColorPalette.Teal -> AppPalette.Teal

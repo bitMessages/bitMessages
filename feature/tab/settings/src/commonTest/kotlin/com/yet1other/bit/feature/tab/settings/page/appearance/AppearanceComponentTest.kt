@@ -99,7 +99,7 @@ class AppearanceComponentTest {
         page.onPaletteSelected(ColorPalette.Red)
 
         assertEquals(listOf<Any>("wallpaper true"), settings.writes)
-        assertEquals(ColorPalette.Purple, page.model.value.palette)
+        assertEquals(ColorPalette.BitMessages, page.model.value.palette)
 
         page.onWallpaperColorsToggled(false)
         page.onPaletteSelected(ColorPalette.Red)

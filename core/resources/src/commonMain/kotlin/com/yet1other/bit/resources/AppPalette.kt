@@ -5,11 +5,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 
 /**
- * The C20 colour palettes, in the order the picker shows them. [Purple] is the app's own colours (tokens.css); the
- * others are AppPalettes.kt. shared/ui maps the stored domain choice to this, so core:resources stays free of
+ * The C20 colour palettes, in the order the picker shows them. [BitMessages], the default, is
+ * BitMessagesPalette.kt; [Purple], the default until 2026-12-24, is AppColorScheme.kt (tokens.css); the others are AppPalettes.kt. shared/ui maps the stored domain choice to this, so core:resources stays free of
  * core:domain.
  */
-enum class AppPalette { Purple, Blue, Teal, Green, Amber, Red, Pink, Grey }
+enum class AppPalette { BitMessages, Purple, Blue, Teal, Green, Amber, Red, Pink, Grey }
 
 /**
  * The scheme [AppTheme] uses: [wallpaper] (Android 12+ dynamic colour) when given, else [palette]; then pure black
@@ -26,6 +26,7 @@ fun appColorScheme(
 }
 
 private fun AppPalette.scheme(dark: Boolean): ColorScheme = when (this) {
+    AppPalette.BitMessages -> if (dark) BitMessagesDarkColorScheme else BitMessagesLightColorScheme
     AppPalette.Purple -> if (dark) AppDarkColorScheme else AppLightColorScheme
     AppPalette.Blue -> if (dark) BlueDarkColorScheme else BlueLightColorScheme
     AppPalette.Teal -> if (dark) TealDarkColorScheme else TealLightColorScheme
