@@ -302,7 +302,7 @@ class ChatComponentTest {
 
     private fun chat(
         context: ComponentContext = DefaultComponentContext(lifecycle, backHandler = back),
-        drafts: ChatDrafts = ChatDrafts(),
+        drafts: ChatDrafts = testChatDrafts(),
     ): ChatComponent {
         val storeFactory = DefaultStoreFactory()
         val wallClock = WallClock { Instant.parse("2026-11-27T15:00:00Z").toEpochMilliseconds() }
@@ -396,7 +396,7 @@ class ChatComponentTest {
 
     @Test
     fun aRestoredDraftTakesEmojiAtItsEnd() {
-        val drafts = ChatDrafts()
+        val drafts = testChatDrafts()
         chat(drafts = drafts).onTextChanged("draft ")
 
         val again = chat(DefaultComponentContext(lifecycle, backHandler = BackDispatcher()), drafts)

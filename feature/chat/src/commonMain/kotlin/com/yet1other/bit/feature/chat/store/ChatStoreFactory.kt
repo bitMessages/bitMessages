@@ -41,7 +41,7 @@ internal class ChatStoreFactory(
     fun create(chat: ChatId): ChatStore =
         object : ChatStore, Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> by storeFactory.create(
             name = "ChatStore",
-            initialState = ChatStore.State(text = drafts[chat]),
+            initialState = ChatStore.State(),
             bootstrapper = SimpleBootstrapper(ChatStore.Action.Observe),
             executorFactory = { ExecutorImpl(chat) },
             reducer = ReducerImpl,
@@ -53,6 +53,9 @@ internal class ChatStoreFactory(
         private val history = histories.history(chat, HistoryPlace.FirstUnread)
 
         private var visible = false
+
+        /** The user wrote or picked something here: a draft that is read later does not take its place. */
+        private var composed = false
 
         /** What the list shows; null from a move of the window until the list tells it there. */
         private var shown: ChatStore.Intent.Shown? = null
@@ -104,6 +107,7 @@ internal class ChatStoreFactory(
             when (action) {
                 ChatStore.Action.Observe -> {
                     sender.sending(chat)?.let(::follow)
+                    scope.launch { restoreDraft() }
                     scope.launch { chats.chat(chat).collect { dispatch(ChatStore.Msg.HeaderLoaded(it)) } }
                     scope.launch { for (typing in typingChanges) silently("typing") { chats.setTyping(chat, typing) } }
                     scope.launch {
@@ -151,8 +155,8 @@ internal class ChatStoreFactory(
                     dispatch(ChatStore.Msg.SearchChanged(null))
                 }
                 is ChatStore.Intent.StartReply ->
-                    if (state().messages.any { it.key == intent.key && !it.notSent }) dispatch(ChatStore.Msg.ReplyChanged(intent.key))
-                ChatStore.Intent.CancelReply -> dispatch(ChatStore.Msg.ReplyChanged(null))
+                    if (state().messages.any { it.key == intent.key && !it.notSent }) changeReply(intent.key)
+                ChatStore.Intent.CancelReply -> changeReply(null)
                 is ChatStore.Intent.ShowOriginal -> showOriginal(intent.reply, intent.original)
                 is ChatStore.Intent.Placed -> dispatch(ChatStore.Msg.Placed(intent.move))
                 is ChatStore.Intent.Shown -> if (state().place == null) {
@@ -177,7 +181,12 @@ internal class ChatStoreFactory(
                 }
                 is ChatStore.Intent.Visible -> {
                     visible = intent.visible
-                    if (visible) markSeen() else typingChanges.trySend(false)
+                    if (visible) {
+                        markSeen()
+                    } else {
+                        typingChanges.trySend(false)
+                        drafts.save(chat)
+                    }
                 }
                 is ChatStore.Intent.SendVoice -> sendVoice(intent.draft)
                 is ChatStore.Intent.ToggleVoice ->
@@ -211,7 +220,7 @@ internal class ChatStoreFactory(
             val sending = voices.send(chat, draft, replyTo, after = opening)
             scope.launch {
                 val result = sending.await()
-                if (result == SendResult.Committed && state().replyTo == replyTo) dispatch(ChatStore.Msg.ReplyChanged(null))
+                if (result == SendResult.Committed && state().replyTo == replyTo) changeReply(null)
                 if (result == SendResult.Committed) goToEnd() else publish(ChatStore.Label.VoiceSendRefused)
             }
         }
@@ -315,7 +324,7 @@ internal class ChatStoreFactory(
         private fun clearHistory() {
             if (state().entries.isEmpty()) return
             dispatch(ChatStore.Msg.SelectionCleared)
-            if (state().replyTo != null) dispatch(ChatStore.Msg.ReplyChanged(null))
+            if (state().replyTo != null) changeReply(null)
             val clearing = clearer.clear(chat)
             scope.launch { if (!clearing.await()) publish(ChatStore.Label.NotSaved) }
         }
@@ -331,7 +340,7 @@ internal class ChatStoreFactory(
         private fun delete(keys: List<MessageKey>, forEveryone: Boolean) {
             if (keys.isEmpty()) return
             dispatch(ChatStore.Msg.SelectionCleared)
-            if (state().replyTo in keys) dispatch(ChatStore.Msg.ReplyChanged(null))
+            if (state().replyTo in keys) changeReply(null)
             scope.launch {
                 saving {
                     when (chats.deleteMessages(chat, keys, forEveryone)) {
@@ -370,10 +379,30 @@ internal class ChatStoreFactory(
             }
         }
 
+        /** From the last visit, or from before the app was closed. */
+        private suspend fun restoreDraft() {
+            val draft = drafts.load(chat)
+            if (composed || draft.isEmpty) return
+            dispatch(ChatStore.Msg.TextChanged(draft.text))
+            dispatch(ChatStore.Msg.ReplyChanged(draft.replyTo))
+            // The message it replies to can be anywhere in the chat.
+            findKept()
+        }
+
         /** The draft follows every change, so leaving the chat keeps it. */
+        private fun keepDraft() {
+            composed = true
+            drafts.change(chat, Unsent(state().text, state().replyTo))
+        }
+
+        private fun changeReply(to: MessageKey?) {
+            dispatch(ChatStore.Msg.ReplyChanged(to))
+            keepDraft()
+        }
+
         private fun changeText(text: String) {
-            drafts[chat] = text
             dispatch(ChatStore.Msg.TextChanged(text))
+            keepDraft()
             // Every change: messaging sends a start at most every 10 s, and a stop only after a start.
             if (state().can?.showsTyping == true) typingChanges.trySend(text.isNotBlank())
         }

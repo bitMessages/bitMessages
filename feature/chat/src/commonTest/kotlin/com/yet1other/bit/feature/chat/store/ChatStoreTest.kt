@@ -3,6 +3,9 @@ package com.yet1other.bit.feature.chat.store
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.yet1other.bit.domain.chat.ChatDraft
+import com.yet1other.bit.feature.chat.TestDrafts
+import com.yet1other.bit.feature.chat.testChatDrafts
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
@@ -39,6 +42,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -168,7 +172,8 @@ class ChatStoreTest {
             return SendAgainResult.Queued
         }
     }
-    private val drafts = ChatDrafts()
+    private val stored = TestDrafts()
+    private var drafts = testChatDrafts(stored)
     private lateinit var sender: ChatSender
     private lateinit var voices: ChatVoices
     private val player = TestAudioPlayer()
@@ -262,7 +267,7 @@ class ChatStoreTest {
         assertEquals(listOf(wave), sent)
         assertEquals(listOf<MessageKey?>(null), sentReplyTo)
         assertEquals(wave, store.state.text)
-        assertEquals(wave, drafts[ChatId(1)])
+        assertEquals(wave, draftOf(ChatId(1)))
 
         messages.value = listOf(message("w", wave))
         assertNull(store.state.toModel(TimeZone.UTC, NOW).greeting)
@@ -281,7 +286,7 @@ class ChatStoreTest {
 
         assertEquals(listOf(wave), sent)
         assertEquals(wave, store.state.text)
-        assertEquals(wave, drafts[ChatId(1)])
+        assertEquals(wave, draftOf(ChatId(1)))
     }
 
     @Test
@@ -354,6 +359,167 @@ class ChatStoreTest {
         assertEquals("half a sent", store.state.text)
     }
 
+    /** What the composer of the chat would have now. */
+    private fun draftOf(chat: ChatId): String = runBlocking { drafts.load(chat).text }
+
+    /** The process ends, and the next one has only what was stored. */
+    private fun restart() {
+        store.dispose()
+        drafts = testChatDrafts(stored)
+        sender = ChatSender(repository, drafts, AppDispatchers())
+    }
+
+    private fun pass(ms: Long) = main.scheduler.advanceTimeBy(ms)
+
+    @Test
+    fun theTextAndTheReplyAreThereAfterARestartInEveryKindOfChat() {
+        messages.value = listOf(message("a", "hi"), message("b", "yo"))
+        for (chat in listOf(ChatKind.Private("3F2A"), ChatKind.Saved, ChatKind.Live)) {
+            kind = chat
+            restart()
+            store = storeFor(ChatId(1))
+            store.accept(ChatStore.Intent.ChangeText("half a $chat"))
+            store.accept(ChatStore.Intent.StartReply(MessageKey("a")))
+            store.accept(ChatStore.Intent.Visible(false))
+
+            restart()
+            store = storeFor(ChatId(1))
+
+            assertEquals("half a $chat" to MessageKey("a"), store.state.text to store.state.replyTo)
+        }
+    }
+
+    /** The reply may be far above what the chat opens with. */
+    @Test
+    fun aReplyOutOfTheWindowIsRestoredAndOneThatIsGoneIsNot() {
+        history.side = 2
+        messages.value = List(10) { message("m$it", "text $it").copy(at = NOW + it.seconds) }
+        val one = MessageKey("m0")
+        stored.drafts.value = mapOf(ChatId(1) to ChatDraft("to the first", one, NOW), ChatId(2) to ChatDraft("to nobody", MessageKey("gone"), NOW))
+
+        restart()
+        store = storeFor(ChatId(1))
+        assertTrue(store.state.messages.none { it.key == one })
+        assertEquals("text 0", store.state.message(one)?.text)
+        assertEquals(one, store.state.replyTo)
+
+        store.dispose()
+        store = storeFor(ChatId(2))
+        assertEquals("to nobody" to null, store.state.text to store.state.replyTo)
+    }
+
+    @Test
+    fun typingIsStoredAfterAPauseAndAtOnceWhenTheChatIsLeft() {
+        for (text in listOf("h", "he", "hel")) {
+            store.accept(ChatStore.Intent.ChangeText(text))
+            pass(300)
+        }
+        assertEquals(emptyList(), stored.writes)
+        pass(300)
+        assertEquals(listOf<String?>("hel"), stored.writes)
+
+        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.accept(ChatStore.Intent.Visible(false))
+        assertEquals(listOf<String?>("hel", "hello"), stored.writes)
+        pass(1_000)
+        assertEquals(2, stored.writes.size, "the pause has nothing left to store")
+    }
+
+    /** Also when the chat closes in the middle of the pause. */
+    @Test
+    fun theStoreOfADraftOutlivesTheChat() {
+        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.dispose()
+        pass(600)
+
+        assertEquals(listOf<String?>("hello"), stored.writes)
+    }
+
+    @Test
+    fun aLateStoreNeverBringsASentTextBack() {
+        // Only the first write is slow: one that did not wait for it would be overwritten by it.
+        val gate = CompletableDeferred<Unit>()
+        stored.onWrite = {
+            stored.onWrite = {}
+            gate.await()
+        }
+        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.accept(ChatStore.Intent.Visible(false))
+        store.accept(ChatStore.Intent.Send)
+        commit.complete(SendResult.Committed)
+        gate.complete(Unit)
+        pass(1_000)
+
+        assertEquals(listOf("hello", null), stored.writes)
+        restart()
+        store = storeFor(ChatId(1))
+        assertEquals("", store.state.text)
+    }
+
+    /** The chat is opened again, and reads its draft while the text of the last visit is stored as a message. */
+    @Test
+    fun aDraftReadWhileItIsSentIsNotRestored() {
+        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.accept(ChatStore.Intent.Visible(false))
+        store.accept(ChatStore.Intent.Send)
+        store.dispose()
+        val gate = CompletableDeferred<Unit>()
+        stored.onRead = {
+            stored.onRead = {}
+            gate.await()
+        }
+        store = storeFor(ChatId(1))
+
+        commit.complete(SendResult.Committed)
+        gate.complete(Unit)
+
+        assertEquals("", store.state.text)
+        assertTrue(stored.drafts.value.isEmpty())
+    }
+
+    @Test
+    fun whatIsTypedBeforeTheDraftIsReadStays() {
+        restart()
+        stored.drafts.value = mapOf(ChatId(1) to ChatDraft("old", null, NOW))
+        val gate = CompletableDeferred<Unit>()
+        stored.onRead = { gate.await() }
+        store = storeFor(ChatId(1))
+
+        store.accept(ChatStore.Intent.ChangeText("new"))
+        gate.complete(Unit)
+
+        assertEquals("new", store.state.text)
+    }
+
+    @Test
+    fun aPhoneWithoutRoomKeepsTheTextInTheComposerAndStoresItLater() {
+        stored.full = true
+        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.accept(ChatStore.Intent.Visible(false))
+        assertEquals("hello", store.state.text)
+
+        store.dispose()
+        store = storeFor(ChatId(1))
+        assertEquals("hello", store.state.text, "another visit has it too")
+
+        stored.full = false
+        store.accept(ChatStore.Intent.Visible(false))
+        assertEquals("hello", stored.drafts.value[ChatId(1)]?.text)
+    }
+
+    @Test
+    fun anEmptyComposerLeavesNoDraft() {
+        messages.value = listOf(message("a", "hi"))
+        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.accept(ChatStore.Intent.StartReply(MessageKey("a")))
+        store.accept(ChatStore.Intent.Visible(false))
+        store.accept(ChatStore.Intent.ChangeText(" "))
+        store.accept(ChatStore.Intent.CancelReply)
+        store.accept(ChatStore.Intent.Visible(false))
+
+        assertTrue(stored.drafts.value.isEmpty())
+    }
+
     @Test
     fun eachChatKeepsItsOwnDraft() {
         store.accept(ChatStore.Intent.ChangeText("to one"))
@@ -362,8 +528,8 @@ class ChatStoreTest {
         other.accept(ChatStore.Intent.ChangeText("to two"))
         other.dispose()
 
-        assertEquals("to one", drafts[ChatId(1)])
-        assertEquals("to two", drafts[ChatId(2)])
+        assertEquals("to one", draftOf(ChatId(1)))
+        assertEquals("to two", draftOf(ChatId(2)))
     }
 
     @Test
@@ -430,10 +596,10 @@ class ChatStoreTest {
         store.accept(ChatStore.Intent.ChangeText("hello"))
         store.accept(ChatStore.Intent.Send)
         store.dispose()
-        assertEquals("hello", drafts[ChatId(1)], "not stored yet")
+        assertEquals("hello", draftOf(ChatId(1)), "not stored yet")
 
         commit.complete(SendResult.Committed)
-        assertEquals("", drafts[ChatId(1)])
+        assertEquals("", draftOf(ChatId(1)))
 
         store = storeFor(ChatId(1))
         assertEquals("", store.state.text)
@@ -466,7 +632,7 @@ class ChatStoreTest {
         store.dispose()
         commit.complete(SendResult.Committed)
 
-        assertEquals("and more", drafts[ChatId(1)])
+        assertEquals("and more", draftOf(ChatId(1)))
     }
 
     @Test

@@ -20,7 +20,8 @@ import kotlinx.coroutines.launch
 /**
  * Owns a text once Send is pressed: the chat may close at once, and the text still goes. Until it is stored it is also
  * the chat's draft, so it is always in one of the two places; a chat opened again meanwhile finds it in [sending] and
- * does not send it twice. A greeting takes the same one place per chat and leaves the draft alone. Lives for the app process, on the main thread like [ChatDrafts].
+ * does not send it twice. A greeting takes the same one place per chat and leaves the draft alone. Lives for the app process, on
+ * the main thread like [ChatDrafts].
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -49,8 +50,7 @@ internal class ChatSender(
             try {
                 after.join()
                 sent = store(chat, text, replyTo)
-                // What was typed meanwhile is the new draft and stays.
-                if (!greeting && sent.isStored && drafts[chat] == text) drafts[chat] = ""
+                if (!greeting && sent.isStored) drafts.sent(chat, Unsent(text, replyTo))
             } finally {
                 // Also when it was cancelled: the chat waits for this and could not send again.
                 sending -= chat

@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.chat.store
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.yet1other.bit.feature.chat.testChatDrafts
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
@@ -113,7 +114,7 @@ class ChatPlaceTest {
     }
 
     private fun open(visible: Boolean = true): ChatStore {
-        val drafts = ChatDrafts()
+        val drafts = testChatDrafts()
         val store = ChatStoreFactory(
             DefaultStoreFactory(), repository, history, drafts, ChatSender(repository, drafts, AppDispatchers()),
             testChatVoices(repository, TestAudioPlayer()), ChatClearer(history, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox,
