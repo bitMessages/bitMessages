@@ -38,7 +38,12 @@ Every store change stays a draft until a human submits it for review.
   would never match).
 - iOS: `metadata/ios/<locale>/{name,subtitle,description,keywords,release_notes,support_url,privacy_url}.txt`.
   The release-notes lane fails when a locale has an empty `release_notes.txt`.
-- Screenshots: `fastlane/screenshots/<locale>/` (git-ignored; generate or drop them in before uploading).
+- iOS screenshots: `screenshots/<locale>/`, PNG or JPEG without transparency. `deliver` finds the device by the exact
+  size in pixels (1320x2868 for the 6.9" iPhone; 1398x2034 and 2007x2853 for the outer and inner display of iPhone Duo),
+  sorts by file name and takes at most 10 per device. Both displays of iPhone Duo count as one device.
+- Android pictures: `metadata/android/<locale>/images/featureGraphic.png` (1024x500) and `images/phoneScreenshots/`
+  (at most 8, sorted by file name). `supply` has no folder for foldables: upload those in Play Console by hand.
+- The listing lanes upload everything in these folders, so only finished pictures belong here.
 
 ## Tag-driven releases (`.github/workflows/release.yml`)
 
