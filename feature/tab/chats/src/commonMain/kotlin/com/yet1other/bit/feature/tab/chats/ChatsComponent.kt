@@ -162,6 +162,8 @@ interface ChatsComponent : BackHandlerOwner {
         val peer: PeerName? = null,
         /** Null when it is not known: [initials] on [colorIndex]. */
         val avatar: Avatar? = null,
+        /** The peer is typing to you now: "typing…" takes the place of [preview], as in the chat's header. */
+        val typing: Boolean = false,
     )
 
     /** Read in the row's label; the avatar has the radar badge for [Nearby] and [ViaHops]. */
