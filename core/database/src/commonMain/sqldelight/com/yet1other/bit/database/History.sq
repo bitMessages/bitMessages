@@ -1,0 +1,63 @@
+-- An open private chat reads a window of its messages (ChatHistoryRepository). A place in a chat is (sort_key, sender_seq,
+-- message_id), the display order of §6.3. The bound on sort_key alone is for the index private_message_chat_sort; the rest decides
+-- between messages of one sort_key. Never OFFSET.
+
+placeOf:
+SELECT sort_key, sender_seq, message_id FROM private_message WHERE message_id = ? AND chat_id = ?;
+
+placesBefore:
+SELECT sort_key, sender_seq, message_id FROM private_message
+WHERE chat_id = :chat_id AND sort_key <= :sort_key
+  AND (sort_key < :sort_key OR sender_seq < :sender_seq OR (sender_seq = :sender_seq AND message_id < :message_id))
+ORDER BY sort_key DESC, sender_seq DESC, message_id DESC LIMIT :count;
+
+placesAfter:
+SELECT sort_key, sender_seq, message_id FROM private_message
+WHERE chat_id = :chat_id AND sort_key >= :sort_key
+  AND (sort_key > :sort_key OR sender_seq > :sender_seq OR (sender_seq = :sender_seq AND message_id > :message_id))
+ORDER BY sort_key, sender_seq, message_id LIMIT :count;
+
+-- As messagesOfChat, from one place to another, both in.
+messagesBetween:
+SELECT m.message_id, m.sender IS NULL AS mine, m.body, m.status, m.sort_key, m.sender_seq,
+       m.reply_to, q.body AS reply_body, q.message_id IS NOT NULL AND q.sender IS NULL AS reply_mine,
+       mm.mime AS media_mime, mm.parts AS media_parts, mm.state AS media_state, mm.duration_ms AS media_duration_ms,
+       mm.waveform AS media_waveform, mm.codec AS media_codec,
+       (SELECT count(*) FROM media_part p WHERE p.message_id = m.message_id) AS media_arrived
+FROM private_message m LEFT JOIN private_message q ON q.message_id = m.reply_to AND q.chat_id = m.chat_id
+     LEFT JOIN media_message mm ON mm.message_id = m.message_id
+WHERE m.chat_id = :chat_id AND m.sort_key >= :from_key AND m.sort_key <= :to_key
+  AND (m.sort_key > :from_key OR m.sender_seq > :from_seq OR (m.sender_seq = :from_seq AND m.message_id >= :from_id))
+  AND (m.sort_key < :to_key OR m.sender_seq < :to_seq OR (m.sender_seq = :to_seq AND m.message_id <= :to_id))
+ORDER BY m.sort_key, m.sender_seq, m.message_id;
+
+-- As reactionsOfChat. By the time only: the caller drops those of a message at the edge that is not in its window.
+reactionsBetween:
+SELECT r.message_id, length(r.reactor) = 0 AS mine, r.emoji,
+       length(r.reactor) = 0 AND o.state IS NOT NULL AND o.state <> 'DONE' AS pending
+FROM private_message m
+CROSS JOIN reaction r ON r.message_id = m.message_id
+LEFT JOIN reaction_set s ON s.message_id = r.message_id AND s.reactor = r.reactor
+LEFT JOIN outbox o ON o.message_id = s.event_id
+WHERE m.chat_id = :chat_id AND m.sort_key >= :from_key AND m.sort_key <= :to_key
+ORDER BY r.message_id, length(r.reactor) = 0 DESC, r.reactor, r.position;
+
+firstUnread:
+SELECT sort_key, sender_seq, message_id FROM private_message
+WHERE chat_id = ? AND unread = 1 ORDER BY sort_key, sender_seq, message_id LIMIT 1;
+
+unreadAfter:
+SELECT count(*) FROM private_message
+WHERE chat_id = :chat_id AND unread = 1 AND sort_key >= :sort_key
+  AND (sort_key > :sort_key OR sender_seq > :sender_seq OR (sender_seq = :sender_seq AND message_id > :message_id));
+
+-- For a search: the texts from a place on.
+textsAfter:
+SELECT sort_key, sender_seq, message_id, body FROM private_message
+WHERE chat_id = :chat_id AND sort_key >= :sort_key
+  AND (sort_key > :sort_key OR sender_seq > :sender_seq OR (sender_seq = :sender_seq AND message_id > :message_id))
+ORDER BY sort_key, sender_seq, message_id LIMIT :count;
+
+-- Changes when a message comes or goes, not with a tick: a text never changes.
+contentOf:
+SELECT count(*) AS total, max(rowid) AS newest FROM private_message WHERE chat_id = ?;

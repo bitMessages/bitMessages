@@ -11,7 +11,9 @@ import com.yet1other.bit.database.live.DefaultLiveDao
 import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.setting.DefaultSettingDao
 import com.yet1other.bit.database.setting.SettingDao
+import com.yet1other.bit.database.message.DefaultHistoryDao
 import com.yet1other.bit.database.message.DefaultMessageDao
+import com.yet1other.bit.database.message.HistoryDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.peer.DefaultPeerDao
 import com.yet1other.bit.database.peer.PeerDao
@@ -32,6 +34,9 @@ abstract class DatabaseBindings {
 
     @Binds
     internal abstract val DefaultMessageDao.bindMessageDao: MessageDao
+
+    @Binds
+    internal abstract val DefaultHistoryDao.bindHistoryDao: HistoryDao
 
     @Binds
     internal abstract val DefaultIdentityDao.bindIdentityDao: IdentityDao
@@ -73,6 +78,7 @@ class DatabaseDaos(
     val live: LiveDao,
     val saved: SavedDao,
     val peers: PeerDao,
+    val history: HistoryDao,
 ) {
     companion object {
         fun create(database: AppDatabase, dispatchers: com.yet1other.bit.common.AppDispatchers) = DatabaseDaos(
@@ -83,6 +89,7 @@ class DatabaseDaos(
             live = DefaultLiveDao(database, dispatchers),
             saved = DefaultSavedDao(database, dispatchers),
             peers = DefaultPeerDao(database, dispatchers),
+            history = DefaultHistoryDao(database, dispatchers),
         )
     }
 }
