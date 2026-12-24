@@ -1,5 +1,6 @@
 package com.yet1other.bit.messaging
 
+import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.StateFlow
 
@@ -11,12 +12,22 @@ interface Messaging {
      */
     val nearby: StateFlow<Set<PeerId>>
 
+    /** The peers with a direct link or a session now, also one over relays. */
+    val connected: Set<PeerId> get() = nearby.value
+
     /**
      * Commits the message and its Outbox entry in one transaction (ADR-009); the UI shows it only after this
      * returns. Delivery continues in the background, also across restarts. [replyTo] quotes an earlier message
      * of the chat; the peer shows the quote only if it has that message.
      */
     suspend fun sendText(chatId: Long, text: String, replyTo: MessageId? = null): SendTextResult
+
+    /**
+     * A voice note (draft ADR-040 amendment 1): commits the message, its parts and their Outbox entries in one
+     * transaction, as [sendText] does. The message goes first, then each part as an event of its own, so a lost part
+     * is sent again alone. Only a peer whose handshake announced voice notes is sent them; for any other they wait.
+     */
+    suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId? = null): SendVoiceResult
 
     /**
      * Replaces this phone's reactions on [target] with [emoji] (empty removes them) and queues the whole set for the
@@ -55,10 +66,33 @@ interface Messaging {
     suspend fun chatWith(peer: PeerId): Long
 }
 
+/** The Outbox: what the user does with a message that waits or failed. */
+interface OutboxControl {
+    /**
+     * A failed own message waits again, as the same message with a new time limit; one that waits goes now, without its backoff.
+     * Committed when this returns. The rules are those of `OutboxRepository.sendAgain`.
+     */
+    suspend fun sendAgain(chatId: Long, id: MessageId): SendAgainResult
+}
+
 sealed interface SendTextResult {
     data class Committed(val id: MessageId) : SendTextResult
     data object NoSuchChat : SendTextResult
     data object Invalid : SendTextResult
+}
+
+/**
+ * A recorded voice note: [frames] are Opus frames of 20 ms (ADR-047 settings), each `len(1) ‖ frame`; [waveform] is
+ * 1..64 bars of 0..255 for the bubble.
+ */
+class VoiceNote(val frames: ByteArray, val durationMs: Long, val waveform: List<Int>)
+
+sealed interface SendVoiceResult {
+    data class Committed(val id: MessageId) : SendVoiceResult
+    data object NoSuchChat : SendVoiceResult
+
+    /** Not whole frames, longer than 60 s or 16 parts, or a waveform out of range. */
+    data object Invalid : SendVoiceResult
 }
 
 sealed interface SetReactionsResult {
@@ -76,7 +110,8 @@ interface MeshRuntime {
 
     /**
      * Opens the vault, then builds and starts the stack. Without an identity (onboarding not done) it stops in
-     * [RuntimeMode.NoIdentity] and may be started again later. Idempotent while running.
+     * [RuntimeMode.NoIdentity], and with keys the phone still refuses in [RuntimeMode.Locked]; from both it may be
+     * started again later. Idempotent while running.
      */
     fun start()
 }

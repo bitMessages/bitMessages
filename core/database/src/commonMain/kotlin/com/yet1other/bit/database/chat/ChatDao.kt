@@ -32,6 +32,9 @@ interface ChatDao {
      */
     suspend fun openPrivateChat(peerId: ByteArray, nowMs: Long): Long
 
+    /** The user opened a private chat: it is never swept. Writes only the first time, and nothing for a chat of another kind. */
+    suspend fun markOpened(chatId: Long)
+
     fun chatSummaries(): Flow<List<ChatSummaries>>
 
     fun chat(chatId: Long): Flow<ChatById?>
@@ -93,8 +96,17 @@ internal class DefaultChatDao(
         database.transactionWithResult {
             database.chatQueries.insertPeerFromLive(peer_id = peerId, now = nowMs)
             database.chatQueries.insertOpenedChat(peerId)
-            database.chatQueries.chatIdForPeer(peerId).awaitAsOne()
+            database.chatQueries.chatIdForPeer(peerId).awaitAsOne().also { touch(it) }
         }
+    }
+
+    override suspend fun markOpened(chatId: Long) = withContext(dispatchers.io) {
+        database.transaction { touch(chatId) }
+    }
+
+    /** Asks first: every list is read again after an UPDATE, also one that changes nothing. */
+    private suspend fun touch(chatId: Long) {
+        if (database.chatQueries.isUntouched(chatId).awaitAsOne() > 0) database.chatQueries.setTouched(chatId)
     }
 
     override fun chatSummaries(): Flow<List<ChatSummaries>> =

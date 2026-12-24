@@ -6,7 +6,6 @@
     <string name="settings_fingerprint_closed_label">Fingerprint starts %1$s. Show all</string>
     <string name="settings_fingerprint_open_label">Fingerprint: %1$s. Hide</string>
     <string name="settings_edit_label">Edit nickname</string>
-    <string name="settings_photo_change_label">Change profile photo</string>
 
     <!-- Rows -->
     <string name="settings_privacy">Privacy and security</string>

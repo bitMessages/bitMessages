@@ -15,7 +15,6 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -137,6 +137,8 @@ internal fun MessageRow(
     canSelect: Boolean = true,
     onAuthorClick: () -> Unit = {},
     authorMenu: (@Composable () -> Unit)? = null,
+    /** The play circle of a voice message. */
+    onVoiceClick: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val motion = rememberAppMotion()
@@ -152,6 +154,8 @@ internal fun MessageRow(
     val actionsLabel = stringResource(Res.string.chat_message_actions)
     val selectLabel = stringResource(Res.string.chat_action_select)
     val replyLabel = stringResource(Res.string.chat_action_reply)
+    val voice = message.body as? Body.Voice
+    val voiceLabel = voice?.let { stringResource(if (it.playing) Res.string.chat_voice_pause else Res.string.chat_voice_play) }
     // Screen readers can't reach the links inside the bubble's text, so each one is an action on the bubble.
     val uriHandler = LocalUriHandler.current
     val links = remember(message.body) { (message.body as? Body.Text)?.let { findLinks(it.text) }.orEmpty() }
@@ -250,6 +254,7 @@ internal fun MessageRow(
                 linksEnabled = !selecting,
                 header = message.forwardedFrom?.let { stringResource(Res.string.saved_forwarded_from, it) },
                 playback = playback,
+                onVoiceClick = onVoiceClick,
                 modifier = Modifier
                     // onPlaced, not onGloballyPositioned: the menu only needs the node, and global position callbacks
                     // would run for every visible bubble on every scroll frame.
@@ -289,6 +294,7 @@ internal fun MessageRow(
                         val actions = buildList {
                             if (swipeEnabled) add(CustomAccessibilityAction(replyLabel) { onReply(); true })
                             if (!selecting) {
+                                voiceLabel?.let { add(CustomAccessibilityAction(it) { onVoiceClick(); true }) }
                                 if (playback != null) {
                                     if (canSelect) add(CustomAccessibilityAction(selectLabel) { onLongPress(); true })
                                     playable.forEachIndexed { i, emoji ->
@@ -314,7 +320,7 @@ internal fun MessageRow(
             }
             message.note?.let { NoteLine(it, message.body, peerName) }
             if (message.sendAgain) {
-                SendAgainRow(message.body, peerName.takeIf { message.note !is Note.NotSent }, onSendAgainClick)
+                SendAgainButton(message.body, shown = !selecting, onClick = onSendAgainClick)
             }
         }
     }
@@ -396,8 +402,10 @@ internal fun bodyLabel(body: Body, mine: Boolean, peerName: String): String = wh
     }
     is Body.Voice -> spokenLine(
         stringResource(Res.string.chat_voice_label, body.duration),
-        if (!mine && !body.played) stringResource(Res.string.chat_voice_unplayed) else null,
+        body.arrival?.let { voiceArrivalText(it) }
+            ?: if (!mine && !body.played) stringResource(Res.string.chat_voice_unplayed) else null,
     )
+    Body.NeedsUpdate -> stringResource(Res.string.chat_body_needs_update)
 }
 
 @Composable
@@ -416,6 +424,7 @@ private fun noteText(note: Note, body: Body, peerName: String): String = when (n
         peerName,
     )
     Note.Failed -> stringResource(Res.string.chat_note_failed)
+    Note.TooOldToSendAgain -> stringResource(Res.string.chat_note_too_old)
     Note.NotSent -> stringResource(Res.string.live_not_sent)
     Note.Paused -> stringResource(Res.string.chat_note_paused, peerName)
 }
@@ -423,43 +432,38 @@ private fun noteText(note: Note, body: Body, peerName: String): String = when (n
 /** The small line under a bubble; Failed in the error colour. Part of the bubble's label, so hidden here. */
 @Composable
 private fun NoteLine(note: Note, body: Body, peerName: String) {
-    val color = if (note is Note.Failed || note is Note.NotSent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    val error = note is Note.Failed || note is Note.TooOldToSendAgain || note is Note.NotSent
+    val color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = Modifier.padding(horizontal = 4.dp).clearAndSetSemantics { },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (note is Note.NotSent) {
+        if (error) {
             Icon(painterResource(Res.drawable.ic_error), contentDescription = null, tint = color, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
         }
         Text(noteText(note, body, peerName), style = MaterialTheme.typography.labelMedium, color = color)
     }
 }
 
-/** A small text button "Send again" (send icon), after "Sam is reachable now." where one peer is waited for ([reachable]). */
+/**
+ * A small text button "Send again" (send icon) with a 48 dp touch area. Not [shown] while messages are selected: it keeps
+ * its place then, so the list does not move, and a tap goes to the row.
+ */
 @Composable
-private fun SendAgainRow(body: Body, reachable: String?, onClick: () -> Unit) {
+private fun SendAgainButton(body: Body, shown: Boolean, onClick: () -> Unit) {
     val label = stringResource(Res.string.chat_send_again_label, bodySummary(body))
-    FlowRow(
-        modifier = Modifier.padding(start = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    TextButton(
+        onClick = onClick,
+        enabled = shown,
+        contentPadding = ButtonDefaults.SmallContentPadding,
+        modifier = Modifier
+            .padding(start = 4.dp)
+            .then(if (shown) Modifier.semantics { contentDescription = label } else Modifier.alpha(0f).clearAndSetSemantics { }),
     ) {
-        if (reachable != null) {
-            Text(
-                stringResource(Res.string.chat_reachable_now, reachable),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        TextButton(
-            onClick = onClick,
-            contentPadding = ButtonDefaults.SmallContentPadding,
-            modifier = Modifier.semantics { contentDescription = label },
-        ) {
-            Icon(painterResource(Res.drawable.ic_send), contentDescription = null, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(stringResource(Res.string.chat_send_again), modifier = Modifier.clearAndSetSemantics { })
-        }
+        Icon(painterResource(Res.drawable.ic_send), contentDescription = null, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(stringResource(Res.string.chat_send_again), modifier = Modifier.clearAndSetSemantics { })
     }
 }
 
@@ -513,7 +517,7 @@ private fun AuthorLine(author: Author, onClick: () -> Unit) {
 internal fun Quote.who(peerName: String): String =
     from ?: if (mine) stringResource(Res.string.chat_you) else author?.let { peerNameSpoken(it) } ?: peerName
 
-/** [Quote.who] as drawn: where several people write, the name with its code. */
+/** [Quote.who] as drawn: a person is the name with its code. */
 @Composable
 internal fun QuoteWho(quote: Quote, peerName: String, color: Color) {
     val style = MaterialTheme.typography.titleSmall

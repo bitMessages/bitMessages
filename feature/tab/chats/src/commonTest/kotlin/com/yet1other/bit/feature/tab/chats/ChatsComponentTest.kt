@@ -3,7 +3,10 @@ package com.yet1other.bit.feature.tab.chats
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
+import com.arkivanov.essenty.lifecycle.pause
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.lifecycle.stop
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.ChatHeader
@@ -23,18 +26,24 @@ import com.yet1other.bit.domain.live.LiveAreaRepository
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
+import com.yet1other.bit.domain.wipe.WipeService
+import com.yet1other.bit.domain.wipe.WipeState
+import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Output
+import com.yet1other.bit.feature.tab.chats.ChatsComponent.WipeCountdown
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.DefaultArchiveComponentFactory
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStoreFactory
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
+import com.yet1other.bit.feature.tab.chats.sheet.network.PreviewNetworkSheetComponent
 import com.yet1other.bit.feature.tab.chats.store.ChatsStoreFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -99,15 +108,29 @@ class ChatsComponentTest {
         override suspend fun chat() = ChatId(77)
     }
 
+    private val eraseSaved = MutableStateFlow(true)
     private val saved = object : SavedMessagesRepository {
         override suspend fun chat() = ChatId(99)
         override val summary: Flow<SavedSummary> = emptyFlow()
         override suspend fun save(items: List<SavedItem>) = true
-        override val eraseOnWipe: Flow<Boolean> = emptyFlow()
+        override val eraseOnWipe: Flow<Boolean> = eraseSaved
         override suspend fun setEraseOnWipe(erase: Boolean) = Unit
     }
 
-    private val networkSheet = NetworkSheetComponent.Factory { _, _, _ -> error("not opened in these tests") }
+    private val networkSheet = NetworkSheetComponent.Factory { _, _, _ -> PreviewNetworkSheetComponent() }
+    /** As `DefaultWipeService`, whose own tests cover the time: here a test moves the seconds itself. */
+    private val wipe = object : WipeService {
+        override val state = MutableStateFlow<WipeState>(WipeState.Idle)
+        override fun holdStarted() = error("the hold is C11's")
+        override fun holdReleased() = error("the hold is C11's")
+        override fun countdownStarted() {
+            if (state.value == WipeState.Idle) state.value = WipeState.CountingDown(WipeService.COUNTDOWN_SECONDS)
+        }
+        override fun countdownCancelled() {
+            if (state.value is WipeState.CountingDown) state.value = WipeState.Idle
+        }
+    }
+    private val lifecycle = LifecycleRegistry()
     private val back = BackDispatcher()
     private val outputs = mutableListOf<Output>()
     private lateinit var component: ChatsComponent
@@ -116,13 +139,18 @@ class ChatsComponentTest {
     fun setUp() {
         isAssertOnMainThreadEnabled = false
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        val lifecycle = LifecycleRegistry().apply { resume() }
-        component = ChatsComponentFactory(
+        lifecycle.resume()
+        component = component()
+    }
+
+    private fun component(): ChatsComponent =
+        ChatsComponentFactory(
             ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, saved),
             networkSheet,
             DefaultArchiveComponentFactory(ArchiveStoreFactory(DefaultStoreFactory(), repository)),
+            wipe,
+            saved,
         )(DefaultComponentContext(lifecycle, backHandler = back)) { outputs += it }
-    }
 
     @AfterTest
     fun tearDown() {
@@ -220,12 +248,14 @@ class ChatsComponentTest {
 
         page.onChatAction(ChatId(2), ArchiveComponent.Action.Mute)
         assertTrue(page.model.value.rows.single().muted)
+        assertFalse(page.model.value.empty)
         page.onChatAction(ChatId(2), ArchiveComponent.Action.Mute)
         page.onChatAction(ChatId(2), ArchiveComponent.Action.Unarchive)
 
         assertEquals(listOf(setOf(ChatId(2)) to true, setOf(ChatId(2)) to false), muted)
         assertEquals(listOf(setOf(ChatId(2)) to true, setOf(ChatId(2)) to false), archived)
         assertEquals(emptyList(), page.model.value.rows)
+        assertTrue(page.model.value.empty)
         assertNull(component.model.value.archived)
     }
 
@@ -234,5 +264,175 @@ class ChatsComponentTest {
         component.onLiveAreaClicked()
 
         assertEquals(listOf<Output>(Output.OpenChat(ChatId(77))), outputs)
+    }
+
+    private fun countdown() = component.wipeCountdown.value
+
+    private fun counting() = wipe.state.value is WipeState.CountingDown
+
+    @Test
+    fun aLongPressOnTheTitleCountsDownAndZeroHidesTheSnackbar() {
+        assertEquals(WipeCountdown.Hidden, countdown())
+
+        component.onTitleLongPressed()
+        assertEquals(WipeCountdown.Running(secondsLeft = 5, seconds = 5, keepsSaved = false), countdown())
+        wipe.state.value = WipeState.CountingDown(1)
+        assertEquals(WipeCountdown.Running(secondsLeft = 1, seconds = 5, keepsSaved = false), countdown())
+
+        // From here C11 shows the steps (the root opens it), and back is not the list's any more.
+        wipe.state.value = WipeState.Erasing(WipeStep.Marker)
+        assertEquals(WipeCountdown.Hidden, countdown())
+        assertFalse(back.isEnabled)
+    }
+
+    @Test
+    fun theCountdownSaysThatSavedMessagesStayWhenSettingsKeepThem() {
+        eraseSaved.value = false
+        component.onTitleLongPressed()
+
+        assertEquals(WipeCountdown.Running(secondsLeft = 5, seconds = 5, keepsSaved = true), countdown())
+    }
+
+    @Test
+    fun cancelOrASwipeStopsTheCountdownAndSaysSoUntilItIsRead() {
+        component.onTitleLongPressed()
+        component.onWipeCancelled()
+
+        assertFalse(counting())
+        assertEquals(WipeCountdown.Stopped(leftScreen = false), countdown())
+        component.onWipeNoticeDismissed()
+        assertEquals(WipeCountdown.Hidden, countdown())
+    }
+
+    @Test
+    fun backStopsTheCountdownBeforeItClosesAnything() {
+        component.onTitleLongPressed()
+        component.onChatLongClicked(ChatId(1)) // a selection made during the countdown has a back of its own
+
+        assertTrue(back.back())
+        assertFalse(counting())
+        assertEquals(setOf(ChatId(1)), selected())
+
+        assertTrue(back.back())
+        assertNull(selected())
+        assertFalse(back.isEnabled)
+    }
+
+    /** ADR-039: the stop is in the onStop call itself, so a return in the same moment finds nothing to go on with. */
+    @Test
+    fun leavingTheScreenStopsTheCountdownInTheSameCallAndComingBackDoesNotGoOn() {
+        component.onTitleLongPressed()
+
+        lifecycle.stop()
+        assertFalse(counting())
+        lifecycle.resume()
+
+        assertFalse(counting())
+        assertEquals(WipeCountdown.Stopped(leftScreen = true), countdown())
+    }
+
+    /** The collectors of a phone in the background may not run at all: with Main stuck, onStop still stops it. */
+    @Test
+    fun leavingTheScreenDoesNotWaitForTheMainDispatcher() {
+        Dispatchers.setMain(StandardTestDispatcher()) // nothing dispatched to it runs in this test
+        component = component()
+        component.onTitleLongPressed()
+        assertTrue(counting())
+
+        lifecycle.stop()
+        assertFalse(counting())
+    }
+
+    @Test
+    fun leavingTheScreenWithNoCountdownSaysNothing() {
+        lifecycle.stop()
+        lifecycle.resume()
+
+        assertEquals(WipeCountdown.Hidden, countdown())
+    }
+
+    /** Control Center or a system dialog on iOS: the app stays on screen, and the countdown may be under it. */
+    @Test
+    fun aPauseWithoutAStopStopsTheCountdownInTheSameCall() {
+        component.onTitleLongPressed()
+
+        lifecycle.pause()
+        assertFalse(counting())
+        lifecycle.resume()
+
+        assertFalse(counting())
+        assertEquals(WipeCountdown.Stopped(leftScreen = true), countdown())
+    }
+
+    /** The notification shade on Android: no pause, only the focus of the window goes. */
+    @Test
+    fun lostFocusStopsTheCountdownInTheSameCall() {
+        component.onTitleLongPressed()
+
+        component.onWindowFocusLost()
+
+        assertFalse(counting())
+        assertEquals(WipeCountdown.Stopped(leftScreen = true), countdown())
+    }
+
+    @Test
+    fun lostFocusOrAPauseWithNoCountdownSaysNothing() {
+        component.onWindowFocusLost()
+        lifecycle.pause()
+        lifecycle.resume()
+
+        assertEquals(WipeCountdown.Hidden, countdown())
+    }
+
+    @Test
+    fun aDestroyedListStopsItsCountdown() {
+        component.onTitleLongPressed()
+        lifecycle.destroy()
+
+        assertFalse(counting())
+    }
+
+    @Test
+    fun aPressThatArrivesAfterTheListLeftStartsNothing() {
+        lifecycle.pause()
+        component.onTitleLongPressed()
+        assertFalse(counting())
+
+        lifecycle.stop()
+        component.onTitleLongPressed()
+        assertFalse(counting())
+    }
+
+    @Test
+    fun thereIsNoCountdownWhileRowsAreSelected() {
+        component.onChatLongClicked(ChatId(1))
+        component.onTitleLongPressed()
+
+        assertFalse(counting())
+    }
+
+    @Test
+    fun aSheetOrAPageOverTheListStopsTheCountdownItWouldCover() {
+        component.onTitleLongPressed()
+        component.onNetworkClicked()
+        assertFalse(counting())
+        component.onSheetDismissed()
+
+        component.onTitleLongPressed()
+        assertTrue(counting())
+        component.onArchivedClicked()
+        assertFalse(counting())
+    }
+
+    @Test
+    fun aNewLongPressReplacesNothingErased() {
+        component.onTitleLongPressed()
+        component.onWipeCancelled()
+        component.onTitleLongPressed()
+
+        assertEquals(WipeCountdown.Running(secondsLeft = 5, seconds = 5, keepsSaved = false), countdown())
+        component.onWipeNoticeDismissed() // the old notice's timer, late
+        assertTrue(counting())
+        assertEquals(WipeCountdown.Running(secondsLeft = 5, seconds = 5, keepsSaved = false), countdown())
     }
 }

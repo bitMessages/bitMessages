@@ -1,9 +1,12 @@
 package com.yet1other.bit.data.chat
 
+import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.live.LiveChat
+import com.yet1other.bit.data.peer.peerOf
+import com.yet1other.bit.data.peer.toDomain
 import com.yet1other.bit.data.peer.toTransport
 import com.yet1other.bit.data.saved.SavedChat
 import com.yet1other.bit.database.ChatById
@@ -12,7 +15,10 @@ import com.yet1other.bit.database.MessagesOfChat
 import com.yet1other.bit.database.ReactionsOfChat
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.message.MessageDao
+import com.yet1other.bit.database.message.MediaState
 import com.yet1other.bit.database.message.MessageStatus
+import com.yet1other.bit.domain.audio.EncodedVoice
+import com.yet1other.bit.domain.audio.VoiceCodec
 import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
@@ -27,25 +33,32 @@ import com.yet1other.bit.domain.chat.LastMessage
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
+import com.yet1other.bit.domain.chat.MessageVoice
 import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult as DomainSetReactionsResult
+import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.SendTextResult
+import com.yet1other.bit.messaging.SendVoiceResult
 import com.yet1other.bit.messaging.SetReactionsResult
+import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 /**
@@ -53,6 +66,9 @@ import kotlin.time.Instant
  * own messages show Delivered instead of Read, or the header shows no typing. The Saved messages chat goes to [saved]:
  * its rows never reach messaging. The Live area goes to [live], and what it has no function for is refused here (ADR-044
  * §12), whatever a screen offers.
+ *
+ * The rows are read again after every write to a chat, a message or a peer, so only a changed list or header is passed on, and it
+ * is mapped on the default dispatcher: a store collects on the main thread.
  */
 @Inject
 internal class DefaultChatRepository(
@@ -63,13 +79,14 @@ internal class DefaultChatRepository(
     private val saved: SavedChat,
     private val live: LiveChat,
     private val vault: KeyVault,
+    private val dispatchers: AppDispatchers,
     private val wall: WallClock,
 ) : ChatRepository {
 
     override fun chats(): Flow<List<ChatSummary>> =
         combine(chats.chatSummaries(), messaging.nearby, settings.readReceipts) { rows, nearby, showRead ->
             rows.map { it.toDomain(nearby, showRead) }
-        }
+        }.distinctUntilChanged().flowOn(dispatchers.default)
 
     override fun chat(id: ChatId): Flow<ChatHeader?> = flow {
         if (saved.isSaved(id)) {
@@ -83,7 +100,7 @@ internal class DefaultChatRepository(
         emitAll(
             combine(chats.chat(id.value), messaging.nearby, messaging.typing, settings.typingIndicator) { row, nearby, typing, on ->
                 row?.toDomain(nearby, if (on) typing else emptySet())
-            },
+            }.distinctUntilChanged().flowOn(dispatchers.default),
         )
     }
 
@@ -94,6 +111,8 @@ internal class DefaultChatRepository(
         if (id == PeerId.of(own.peerId)) return null
         return ChatId(chats.openPrivateChat(id.toBytes(), wall.nowEpochMs()))
     }
+
+    override suspend fun markOpened(chat: ChatId) = chats.markOpened(chat.value)
 
     override fun messages(id: ChatId): Flow<List<ChatMessage>> = flow {
         if (saved.isSaved(id)) {
@@ -200,26 +219,49 @@ internal class DefaultChatRepository(
         }
     }
 
+    /** In Saved messages the note is kept on this phone (ADR-052 amendment 1); the Live area takes no voice (ADR-044 §12). */
+    override suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey?): SendResult {
+        if (saved.isSaved(chat)) return saved.voice(voice, replyTo)
+        if (live.isLive(chat)) return SendResult.NotAllowed
+        val note = VoiceNote(voice.content, voice.durationMs, voice.waveform)
+        return when (messaging.sendVoice(chat.value, note, replyTo?.toMessageId())) {
+            is SendVoiceResult.Committed -> SendResult.Committed
+            SendVoiceResult.Invalid -> SendResult.Invalid
+            SendVoiceResult.NoSuchChat -> SendResult.NoSuchChat
+        }
+    }
+
+    override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? {
+        if (saved.isSaved(chat)) return saved.voiceContent(key)
+        if (live.isLive(chat)) return null
+        val id = key.toMessageId()?.toBytes() ?: return null
+        if (messages.details(chat.value, id) == null) return null
+        return messages.mediaArrived(id)
+    }
+
     /** Only the Live area keeps such messages: a private one waits in the Outbox, a note is never sent. */
     override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult =
         if (live.isLive(chat)) live.sendAgain(key) else SendResult.NotAllowed
 }
 
-private fun peerOf(bytes: ByteArray?): PeerId? = bytes?.takeIf { it.size == PeerId.SIZE }?.let(PeerId::of)
+private fun peerIdOf(bytes: ByteArray?): PeerId? = bytes?.takeIf { it.size == PeerId.SIZE }?.let(PeerId::of)
 
 internal fun ChatSummaries.toDomain(nearby: Set<PeerId>, showRead: Boolean = true): ChatSummary {
-    val peer = peerOf(peer_id)
+    val peer = peerIdOf(peer_id)
     return ChatSummary(
         id = ChatId(chat_id),
         peerCode = peer?.shortCode().orEmpty(),
         nearby = peer != null && peer in nearby,
         lastMessage = last_body?.let { body ->
             val mine = last_mine == true
+            val playable = playableVoice(last_media_mime, last_media_codec)
             LastMessage(
                 text = body,
                 mine = mine,
                 status = if (mine) last_status?.toDeliveryStatus(showRead) else null,
                 at = Instant.fromEpochMilliseconds(last_at ?: last_activity),
+                voice = last_voice_ms?.takeIf { playable }?.milliseconds,
+                needsUpdate = last_media_mime != null && (!playable || last_voice_ms == null),
             )
         },
         lastActivity = Instant.fromEpochMilliseconds(last_activity),
@@ -227,11 +269,12 @@ internal fun ChatSummaries.toDomain(nearby: Set<PeerId>, showRead: Boolean = tru
         archived = archived == 1L,
         muted = muted == 1L,
         unread = unread.toInt(),
+        peer = peer?.let { peerOf(it.toDomain(), nickname, avatar_seed, last_seen, known = user_wrote == 1L) },
     )
 }
 
 internal fun ChatById.toDomain(nearby: Set<PeerId>, typing: Set<PeerId> = emptySet()): ChatHeader {
-    val peer = peerOf(peer_id)
+    val peer = peerIdOf(peer_id)
     // M2: a peer is nearby (reachable) when its session is Established over a Ready link (ADR-029).
     return ChatHeader(
         ChatId(chat_id),
@@ -239,6 +282,7 @@ internal fun ChatById.toDomain(nearby: Set<PeerId>, typing: Set<PeerId> = emptyS
         nearby = peer != null && peer in nearby,
         typing = peer != null && peer in typing,
         muted = muted == 1L,
+        peer = peer?.let { peerOf(it.toDomain(), nickname, avatar_seed, last_seen, known = user_wrote == 1L) },
     )
 }
 
@@ -253,6 +297,33 @@ internal fun MessagesOfChat.toDomain(showRead: Boolean = true): ChatMessage {
         replyTo = reply_to?.let { id ->
             QuotedMessage(MessageKey(id.toHex()), text = reply_body, mine = reply_mine.takeIf { reply_body != null })
         },
+        voice = voice(),
+        needsUpdate = media_mime != null && voice() == null,
+    )
+}
+
+/** The mime of a voice note this build plays (InnerPayload.VOICE_MIME). */
+private const val PLAYABLE_VOICE_MIME = "audio/opus"
+
+/** A voice note this build can play; any other content in parts (a later kind, a later codec) is null. */
+/** A voice note this build plays: the voice mime in a codec it knows. */
+private fun playableVoice(mime: String?, codec: Long?): Boolean =
+    mime == PLAYABLE_VOICE_MIME && codec?.let { VoiceCodec.of(it.toInt()) } == VoiceCodec.OpusFrames
+
+private fun MessagesOfChat.voice(): MessageVoice? {
+    if (!playableVoice(media_mime, media_codec)) return null
+    val duration = media_duration_ms ?: return null
+    val parts = media_parts ?: return null
+    return MessageVoice(
+        duration = duration.milliseconds,
+        waveform = media_waveform?.map { it.toInt() and 0xFF }.orEmpty(),
+        state = when (media_state) {
+            MediaState.COMPLETE -> VoiceState.Complete
+            MediaState.BROKEN -> VoiceState.Broken
+            else -> VoiceState.Receiving
+        },
+        partsHere = media_arrived.toInt(),
+        parts = parts.toInt(),
     )
 }
 
@@ -264,7 +335,7 @@ internal fun List<ReactionsOfChat>.toDomain(): MessageReactions = MessageReactio
 )
 
 /** A key of this chat's messages (hex of the 16-byte id); null for anything else. */
-private fun MessageKey.toMessageId(): MessageId? =
+internal fun MessageKey.toMessageId(): MessageId? =
     runCatching { value.hexToBytes() }.getOrNull()?.takeIf { it.size == MessageId.SIZE }?.let(MessageId::of)
 
 /** [showRead] false: read receipts are off here, so Read shows as Delivered. */
@@ -274,5 +345,6 @@ internal fun String.toDeliveryStatus(showRead: Boolean = true): DeliveryStatus =
     MessageStatus.SENT -> DeliveryStatus.Sent
     MessageStatus.DELIVERED -> DeliveryStatus.Delivered
     MessageStatus.READ -> if (showRead) DeliveryStatus.Read else DeliveryStatus.Delivered
+    MessageStatus.FAILED -> DeliveryStatus.Failed
     else -> DeliveryStatus.Queued
 }

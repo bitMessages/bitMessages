@@ -3,6 +3,7 @@ package com.yet1other.bit.domain.chat
 import kotlin.jvm.JvmInline
 import com.yet1other.bit.domain.live.LiveText
 import com.yet1other.bit.domain.peer.Peer
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 @JvmInline
@@ -17,9 +18,13 @@ value class MessageKey(val value: String)
  * receipt reached it, ADR draft 2026-12-11). Failed and Cancelled come with M4.
  * The UI maps each value to exactly one icon (13-ui-coverage.md, status icon map).
  */
-enum class DeliveryStatus { Queued, Sending, Sent, Delivered, Read }
+/** [Failed]: the Outbox gave up after its time limit (a voice note after 72 h, draft ADR-040 amendment §3a). */
+enum class DeliveryStatus { Queued, Sending, Sent, Delivered, Read, Failed }
 
-/** A Home row (C2). [peerCode] is "3F2A" until nicknames arrive with announces in M3 (ADR-029). */
+/**
+ * A Home row (C2). [peer] is who the chat is with: name and avatar come from it (ADR-055). [peerCode] is the code of
+ * [peer]; it goes when nothing reads it any more.
+ */
 data class ChatSummary(
     val id: ChatId,
     val peerCode: String,
@@ -34,6 +39,8 @@ data class ChatSummary(
     val muted: Boolean = false,
     /** Messages from the peer since the chat was last on screen with its newest messages (task 6). */
     val unread: Int = 0,
+    /** Null only in Saved messages: the repository names every private chat's peer, also before the first announce. */
+    val peer: Peer? = null,
 )
 
 data class LastMessage(
@@ -42,6 +49,13 @@ data class LastMessage(
     /** Null for a message from the peer. */
     val status: DeliveryStatus?,
     val at: Instant,
+    /** The length of a voice note ([text] is empty then); null for a text. */
+    val voice: Duration? = null,
+    /**
+     * Content this build cannot open ([ChatMessage.needsUpdate]: a kind it does not know, or a voice note in a codec it
+     * cannot play); [text] is empty and [voice] null, and the row reads "Update BitMessage to open this".
+     */
+    val needsUpdate: Boolean = false,
 )
 
 /**
@@ -56,34 +70,36 @@ sealed interface ChatKind {
     val capabilities: ChatCapabilities
         get() = when (this) {
             is Private -> ChatCapabilities(
-                hasProfile = true, showsAuthors = false, canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
+                hasProfile = true, showsAuthors = false, hasGreeting = true,
+                canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
                 canDeleteForEveryone = true, hasDeliveryInfo = true, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = true, canAttach = true, showsTyping = true,
                 canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
-                canPin = true, canMute = true, canArchive = true, canDelete = true,
+                canPin = true, canMute = true, canArchive = true, canDelete = true, sendsVoice = true,
             )
             Saved -> ChatCapabilities(
-                hasProfile = false, showsAuthors = false, canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
+                hasProfile = false, showsAuthors = false, hasGreeting = false,
+                canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
                 canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = true, canAttach = true, showsTyping = false,
                 canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
-                canPin = false, canMute = false, canArchive = false, canDelete = false,
+                canPin = false, canMute = false, canArchive = false, canDelete = false, sendsVoice = true,
             )
             // What ADR-046 does not name stays off here (ADR-044 §12). Reactions, selection, forward and search come with W5.
             Live -> ChatCapabilities(
-                hasProfile = false, showsAuthors = true, canReply = true, reactionsPerPerson = 0,
+                hasProfile = false, showsAuthors = true, hasGreeting = false, canReply = true, reactionsPerPerson = 0,
                 canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = LiveText.MAX_BYTES,
                 acceptsForwards = false, canAttach = false, showsTyping = false,
                 canSelect = false, canForward = false, canSearch = false, canDeleteMessages = false,
-                canPin = false, canMute = false, canArchive = false, canDelete = false,
+                canPin = false, canMute = false, canArchive = false, canDelete = false, sendsVoice = false,
             )
             // Only its row on Chats is there; the group chat (C4) sets the rest when it comes.
             Group -> ChatCapabilities(
-                hasProfile = false, showsAuthors = false, canReply = false, reactionsPerPerson = 0,
+                hasProfile = false, showsAuthors = false, hasGreeting = false, canReply = false, reactionsPerPerson = 0,
                 canDeleteForEveryone = false, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
                 acceptsForwards = false, canAttach = false, showsTyping = false,
                 canSelect = false, canForward = false, canSearch = false, canDeleteMessages = false,
-                canPin = true, canMute = true, canArchive = true, canDelete = true,
+                canPin = true, canMute = true, canArchive = true, canDelete = true, sendsVoice = false,
             )
         }
 
@@ -112,6 +128,11 @@ data class ChatCapabilities(
     val hasProfile: Boolean,
     /** Several people write here: the name and the code stand above a bubble, and a tap on them opens the author's menu. */
     val showsAuthors: Boolean,
+    /**
+     * While it is empty, the chat offers a wave that one tap sends as a message. Only where one person gets it: in the
+     * Live area a slip would go to everybody near, and a note greets nobody.
+     */
+    val hasGreeting: Boolean,
     val canReply: Boolean,
     /** How many emoji one person may put on a message; 0 = no reactions. */
     val reactionsPerPerson: Int,
@@ -140,6 +161,11 @@ data class ChatCapabilities(
     val canMute: Boolean,
     val canArchive: Boolean,
     val canDelete: Boolean,
+    /**
+     * Voice notes are recorded here (draft ADR-040 amendment 1): sent in a private chat, kept on this phone in Saved messages
+     * (ADR-052 amendment 1). Not in the Live area.
+     */
+    val sendsVoice: Boolean,
 ) {
     val canReact: Boolean
         get() = reactionsPerPerson > 0
@@ -159,6 +185,8 @@ data class ChatHeader(
     val inArea: Int? = null,
     /** Muted on Chats or in the chat menu ([ChatRepository.setMuted]); only a kind with [ChatCapabilities.canMute]. */
     val muted: Boolean = false,
+    /** [ChatKind.Private] only: who the chat is with, now and after every change of their name or avatar. */
+    val peer: Peer? = null,
 )
 
 /** One line of a chat, oldest first. [key] is unique in the chat. */
@@ -195,7 +223,37 @@ data class ChatMessage(
      * ([ChatRepository.sendAgain]). One that a link took says nothing more: the Live area has no ticks (ADR-046 §7).
      */
     val notSent: Boolean = false,
+    /** The voice note this message is (its [text] is empty then); null for a text message. */
+    val voice: MessageVoice? = null,
+    /**
+     * Content in parts that this build cannot open: a kind it does not know, or a voice note in a codec it cannot
+     * play. Its [text] is empty and [voice] null; the bubble asks to update BitMessage.
+     */
+    val needsUpdate: Boolean = false,
 ) : ChatEntry
+
+/**
+ * A voice note in a message (draft ADR-040 amendment 1). [waveform]: its bars, 0..255 each. [partsHere] of [parts] are on
+ * this phone; the run from part 0 can be played before the rest arrives ([ChatRepository.voiceContent]).
+ */
+data class MessageVoice(
+    val duration: Duration,
+    val waveform: List<Int>,
+    val state: VoiceState,
+    val partsHere: Int,
+    val parts: Int,
+)
+
+enum class VoiceState {
+    /** Parts are still missing. */
+    Receiving,
+
+    /** Every part is here and the note matches its hash. */
+    Complete,
+
+    /** The parts did not match the note: nothing to play. */
+    Broken,
+}
 
 /**
  * What this phone keeps about one message of a private chat or the Live area (message info, C3). Times are this

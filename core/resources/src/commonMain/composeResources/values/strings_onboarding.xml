@@ -1,7 +1,6 @@
 <resources>
     <!-- C1 onboarding (shared/ui screens/onboarding). The step texts are the ob_* keys in strings.xml. -->
-    <string name="onboarding_avatar_label">Your avatar. Color comes from your identity key.</string>
-    <string name="onboarding_add_photo">Add photo</string>
+    <string name="onboarding_avatar_note">Tap the avatar to change it.</string>
     <string name="onboarding_fingerprint_label">Fingerprint: %1$s</string>
     <string name="onboarding_perm_note_android">On Android 11 and earlier, the app asks for Location. Android needs it to scan for Bluetooth.</string>
     <string name="onboarding_location_body">On Android 11 and earlier, Bluetooth finds no phones while location is off. The app does not use your location.</string>

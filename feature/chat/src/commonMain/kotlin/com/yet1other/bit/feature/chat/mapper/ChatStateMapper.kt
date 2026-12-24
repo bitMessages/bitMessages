@@ -8,6 +8,9 @@ import com.yet1other.bit.domain.chat.ChatNote
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.chat.MessageVoice
+import com.yet1other.bit.domain.chat.VoiceState
+import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.peer.Peer as DomainPeer
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
@@ -30,6 +33,8 @@ import com.yet1other.bit.feature.chat.ChatComponent.SystemEvent
 import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.feature.chat.store.ChatStore
+import com.yet1other.bit.feature.chat.store.Greeting
+import com.yet1other.bit.feature.chat.store.failed
 import com.yet1other.bit.feature.chat.store.searchMatches
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -37,29 +42,33 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * What the chat's kind and the domain give today: text messages, the draft, and for a private chat the peer's code and whether
- * they are near (the only bearer is Bluetooth GATT). [now] names the days (Today, Yesterday, a date).
+ * What the chat's kind and the domain give today: text messages, the draft, and for a private chat the peer and whether they
+ * are near (the only bearer is Bluetooth GATT). [now] names the days (Today, Yesterday, a date).
  */
 internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
-    val code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty()
+    val name = header?.peer?.name ?: PeerName(nickname = null, code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty())
     val nearby = header?.nearby == true
     // The search match while searching, else the original of the last tapped quote.
-    val lines = itemsOf(entries, selection, search?.current ?: original, can?.showsAuthors == true, zone, now.toLocalDateTime(zone).date)
+    val voices = VoiceView(playback, played)
+    val lines = itemsOf(entries, selection, search?.current ?: original, can?.showsAuthors == true, header?.peer?.name, voices, zone, now)
     return Model(
         kind = header?.kind,
         peer = Peer(
-            name = PeerName(nickname = null, code = code),
-            initial = initialOf(code),
-            colorIndex = identityColorOf(code),
-            verified = false,
-            favorite = false,
+            name = name,
+            initial = name.initial,
+            colorIndex = identityColorOf(name.code),
+            verified = header?.peer?.verified == true,
+            favorite = header?.peer?.favorite == true,
             muted = header?.muted == true,
+            avatar = header?.peer?.avatar,
         ),
         reach = if (nearby) Reach.Nearby else Reach.OutOfRange(lastSeen = null),
         typing = nearby && can?.showsTyping == true && header?.typing == true,
         transport = if (nearby) Transport.Bluetooth else null,
         noPeers = false,
         inArea = header?.inArea,
+        loaded = loaded && header != null,
+        greeting = Greeting.takeIf { canGreet },
         hasMenu = can?.hasMenu != false,
         canSelect = can?.canSelect == true,
         canReply = can?.canReply == true,
@@ -72,7 +81,11 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
             // What has a delivery waits in the Outbox for its peer.
             toOutbox = can?.hasDeliveryInfo == true && !nearby,
             canAttach = false,
-            voice = if (can?.canAttach == false) Voice.None else Voice.NotAvailable,
+            voice = when {
+                can?.sendsVoice == true -> Voice.Available
+                can?.canAttach == false -> Voice.None
+                else -> Voice.NotAvailable
+            },
             blocked = false,
             nobodyNear = nobodyNear,
         ),
@@ -93,8 +106,44 @@ internal fun firstLineOf(kind: ChatKind?): Item.System? = when (kind) {
 
 private fun ChatStore.State.replyQuote(): Quote? =
     replyTo?.let { key -> messages.firstOrNull { it.key == key } }?.let {
-        Quote(it.key, mine = it.mine && it.forwardedFrom == null, Body.Text(it.text), from = it.forwardedFrom, author = it.author?.name)
+        Quote(it.key, mine = it.mine && it.forwardedFrom == null, it.quotedBody(), from = it.forwardedFrom, author = it.author?.name ?: header?.peer?.name.takeUnless { _ -> it.mine })
     }
+
+/** What a quote of this message shows: its text, or that it is a voice note or content this build cannot open. */
+private fun ChatMessage.quotedBody(): Body = when {
+    needsUpdate -> Body.NeedsUpdate
+    else -> voice?.let { voiceBody(it, mine, played = true, playback = null) } ?: Body.Text(text)
+}
+
+/** What the list needs to draw voice notes: the one that plays, and those played. */
+private class VoiceView(val playback: ChatStore.Playback?, val played: Set<MessageKey>)
+
+/**
+ * A voice note's bubble: its length ("0:12"), bars 0..1 from the note's 0..255, and while it plays or is paused the
+ * position and the share played. Your own notes never show the unplayed dot.
+ */
+internal fun voiceBody(voice: MessageVoice, mine: Boolean, played: Boolean, playback: ChatStore.Playback?): Body.Voice {
+    val total = voice.duration.inWholeMilliseconds
+    return Body.Voice(
+        duration = voiceClock(total),
+        levels = voice.waveform.map { it.coerceIn(0, 255) / 255f },
+        played = mine || played,
+        position = playback?.let { voiceClock(it.positionMs) },
+        progress = playback?.let { if (total > 0) (it.positionMs.toFloat() / total).coerceIn(0f, 1f) else 0f },
+        playing = playback?.playing == true,
+        arrival = if (mine) null else when (voice.state) {
+            VoiceState.Complete -> null
+            VoiceState.Receiving -> ChatComponent.VoiceArrival.Partly(voice.partsHere, voice.parts)
+            VoiceState.Broken -> ChatComponent.VoiceArrival.NotReceived
+        },
+    )
+}
+
+/** "0:07", "1:00": whole seconds, rounded up for a length so a short note never reads 0:00. */
+internal fun voiceClock(ms: Long): String {
+    val seconds = (ms.coerceAtLeast(0) + 999) / 1000
+    return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+}
 
 /** "1 of 3" counts from the newest match, as Telegram does; up goes to older matches. */
 private fun searchOf(messages: List<ChatMessage>, search: ChatStore.Search): ChatComponent.Search {
@@ -114,10 +163,17 @@ private fun itemsOf(
     selection: Set<MessageKey>,
     match: MessageKey?,
     showsMissingQuotes: Boolean,
+    /** The one who writes to you in a private chat; null elsewhere, and while nothing is known of them. */
+    peer: PeerName?,
+    voices: VoiceView,
     zone: TimeZone,
-    today: LocalDate,
+    now: Instant,
 ): List<Item> {
+    val today = now.toLocalDateTime(zone).date
     val items = ArrayList<Item>(entries.size + 4)
+    // A quote carries only the text, which is empty for a voice note and for content this build cannot open: what it is
+    // comes from the original, which is in the list whenever the quote has a text.
+    val withoutText = entries.mapNotNull { entry -> (entry as? ChatMessage)?.takeIf { it.voice != null || it.needsUpdate } }.associateBy { it.key }
     var day: LocalDate? = null
     for ((index, entry) in entries.withIndex()) {
         val at = entry.at.toLocalDateTime(zone)
@@ -137,20 +193,30 @@ private fun itemsOf(
             }
         }
         val next = entries.getOrNull(index + 1) as? ChatMessage
+        val canRetry = message.failed && canSendAgain(message.at, now)
         val quote = message.replyTo?.let { quoted ->
             // A message this phone never got, or that is gone: said in the Live area (ADR-046 §6), no quote elsewhere.
-            quoted.text?.let { Quote(quoted.key, quoted.mine == true, Body.Text(it), quoted.from, quoted.author?.name) }
+            quoted.text?.let { text ->
+                val body = withoutText[quoted.key]?.quotedBody() ?: Body.Text(text)
+                Quote(quoted.key, quoted.mine == true, body, quoted.from, quoted.author?.name ?: peer.takeUnless { quoted.mine == true })
+            }
                 ?: Quote(quoted.key, mine = false, Body.Text(""), isHere = false).takeIf { showsMissingQuotes }
         }
         items += Item.Message(
             key = message.key,
             mine = message.mine,
-            body = Body.Text(message.text, bigEmoji = if (quote == null && message.forwardedFrom == null) EmojiText.bigEmoji(message.text) else emptyList()),
+            body = if (message.needsUpdate) Body.NeedsUpdate else message.voice?.let {
+                voiceBody(it, message.mine, played = message.key in voices.played, playback = voices.playback?.takeIf { p -> p.key == message.key })
+            } ?: Body.Text(message.text, bigEmoji = if (quote == null && message.forwardedFrom == null) EmojiText.bigEmoji(message.text) else emptyList()),
             time = clockOf(at),
             status = if (message.mine) message.status?.toStatus() else null,
             // Under the last of a run of queued messages (Chat.dc.html "out-of-range", "no-peers").
-            note = if (message.notSent) Note.NotSent else Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true },
-            sendAgain = message.notSent,
+            note = when {
+                message.notSent -> Note.NotSent
+                message.failed -> if (canRetry) Note.Failed else Note.TooOldToSendAgain
+                else -> Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true }
+            },
+            sendAgain = message.notSent || canRetry,
             canReply = !message.notSent,
             quote = quote,
             reactions = message.reactions.let { reactionsOf(it.peer, it.mine, it.pending) },
@@ -165,21 +231,23 @@ private fun itemsOf(
 }
 
 private fun DomainPeer.toAuthor(): Author =
-    Author(id, name, initialOf(nickname ?: id.code), id.colorIndex, verified)
+    Author(id, name, name.initial, id.colorIndex, verified)
 
 private fun ChatMessage.isQueued(): Boolean = mine && status == DeliveryStatus.Queued
 
 private fun selectionOf(messages: List<ChatMessage>, selection: Set<MessageKey>, can: ChatCapabilities): Selection? {
     if (selection.isEmpty()) return null
     val selected = messages.filter { it.key in selection }
+    // A voice note has no text to copy, and Forward sends texts only.
+    val texts = selected.filter { it.voice == null && !it.needsUpdate }
     return Selection(
         count = selected.size,
         actions = listOfNotNull(
-            SelectionAction.Copy,
-            SelectionAction.Forward.takeIf { can.canForward },
+            SelectionAction.Copy.takeIf { texts.isNotEmpty() },
+            SelectionAction.Forward.takeIf { can.canForward && texts.size == selected.size },
             SelectionAction.Delete.takeIf { can.canDeleteMessages },
         ),
-        copyText = selected.joinToString("\n") { it.text },
+        copyText = texts.joinToString("\n") { it.text },
     )
 }
 

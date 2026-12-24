@@ -11,6 +11,14 @@ import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.message.NewIncoming
+import com.yet1other.bit.database.message.NewMedia
+import com.yet1other.bit.database.message.PeerPart
+import com.yet1other.bit.domain.audio.EncodedVoice
+import com.yet1other.bit.domain.chat.MessageVoice
+import com.yet1other.bit.domain.chat.VoiceState
+import kotlinx.coroutines.flow.first
+import kotlin.time.Duration.Companion.milliseconds
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
@@ -22,7 +30,9 @@ import com.yet1other.bit.messaging.DeleteMessagesResult as Deleted
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.SendTextResult
+import com.yet1other.bit.messaging.SendVoiceResult
 import com.yet1other.bit.messaging.SetReactionsResult as Reacted
+import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.Flow
@@ -42,7 +52,7 @@ class ChatRepositoryRoutingTest {
     private val saved = FakeSavedChat()
     private val messaging = FakeMessaging()
 
-    private class Fixture(val repository: DefaultChatRepository, val chatA: ChatId, val chatB: ChatId)
+    private class Fixture(val repository: DefaultChatRepository, val chatA: ChatId, val chatB: ChatId, val daos: DatabaseDaos)
 
     /** Two private chats, each with one own message: [KEY_A] in A and [KEY_B] in B. */
     private suspend fun TestScope.fixture(): Fixture {
@@ -58,8 +68,8 @@ class ChatRepositoryRoutingTest {
         }
         val chatA = chatWith(1)
         val chatB = chatWith(2)
-        val repository = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, NoVault) { 0 }
-        return Fixture(repository, chatA, chatB)
+        val repository = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, NoVault, dispatchers) { 0 }
+        return Fixture(repository, chatA, chatB, daos)
     }
 
     @Test
@@ -125,12 +135,106 @@ class ChatRepositoryRoutingTest {
         }
     }
 
+    @Test
+    fun aVoiceNoteGoesToMessagingOnlyFromAPrivateChatAndStaysHereInSaved() = runTest {
+        val f = fixture()
+        val voice = EncodedVoice(byteArrayOf(2, 0x11, 0x22), durationMs = 20, waveform = listOf(0, 255))
+
+        assertEquals(SendResult.Committed, f.repository.sendVoice(SAVED, voice, replyTo = KEY_A))
+        assertEquals(emptyList(), messaging.voices, "a voice note in Saved messages is never sent")
+        assertEquals(listOf<Pair<EncodedVoice, MessageKey?>>(voice to KEY_A), saved.voices)
+
+        assertEquals(SendResult.Committed, f.repository.sendVoice(f.chatA, voice, replyTo = KEY_A))
+        val (chat, note, replyTo) = messaging.voices.single()
+        assertEquals(f.chatA.value, chat)
+        assertEquals(listOf<Byte>(2, 0x11, 0x22), note.frames.toList())
+        assertEquals(20L to listOf(0, 255), note.durationMs to note.waveform)
+        assertEquals(MessageId.of(id(1)), replyTo)
+    }
+
+    @Test
+    fun aNoteShowsItsPartsAndPlaysWhatHasArrivedOnlyInItsChat() = runTest {
+        val f = fixture()
+        val peer = ByteArray(8) { 1 }
+        val note = id(0x30)
+        f.daos.messages.insertIncomingMedia(
+            NewIncoming(note, f.chatA.value, peer, senderSeq = 1, sentAtMs = 20, receivedAtMs = 21, body = "", hops = 0),
+            NewMedia("audio/opus", size = 6, parts = 2, sha256 = ByteArray(32), codec = 2, durationMs = 40, waveform = byteArrayOf(9, -1)),
+        ) { 20 }
+        f.daos.messages.applyPeerPart(PeerPart(id(0x31), note, peer, index = 0, data = byteArrayOf(2, 1, 2), receivedAtMs = 22), { ByteArray(32) }, staleUpToMs = 0)
+
+        val shown = f.repository.messages(f.chatA).first().single { it.key == MessageKey(note.toHex()) }
+        assertEquals(MessageVoice(40.milliseconds, listOf(9, 255), VoiceState.Receiving, partsHere = 1, parts = 2), shown.voice)
+        assertEquals(null, f.repository.messages(f.chatA).first().single { it.key == KEY_A }.voice, "a text has none")
+
+        assertEquals(listOf<Byte>(2, 1, 2), f.repository.voiceContent(f.chatA, MessageKey(note.toHex()))?.toList())
+        assertEquals(null, f.repository.voiceContent(f.chatB, MessageKey(note.toHex())), "not through another chat")
+        assertEquals(null, f.repository.voiceContent(f.chatA, KEY_A), "a text has none")
+        assertEquals(null, f.repository.voiceContent(SAVED, MessageKey(note.toHex())), "Saved messages has its own notes only")
+    }
+
+    @Test
+    fun contentThisBuildCannotOpenAsksForAnUpdateAndIsNoVoiceNote() = runTest {
+        val f = fixture()
+        val peer = ByteArray(8) { 1 }
+        val laterCodec = id(0x40)
+        val laterKind = id(0x41)
+        f.daos.messages.insertIncomingMedia(
+            NewIncoming(laterCodec, f.chatA.value, peer, senderSeq = 1, sentAtMs = 20, receivedAtMs = 21, body = "", hops = 0),
+            NewMedia("audio/opus", size = 6, parts = 2, sha256 = ByteArray(32), codec = 9, durationMs = 40, waveform = byteArrayOf(9)),
+        ) { 20 }
+        f.daos.messages.insertIncomingMedia(
+            NewIncoming(laterKind, f.chatA.value, peer, senderSeq = 2, sentAtMs = 22, receivedAtMs = 23, body = "", hops = 0),
+            NewMedia("image/webp", size = 6, parts = 2, sha256 = ByteArray(32)),
+        ) { 22 }
+
+        val shown = f.repository.messages(f.chatA).first().associateBy { it.key }
+        for (id in listOf(laterCodec, laterKind)) {
+            val message = shown.getValue(MessageKey(id.toHex()))
+            assertEquals(null, message.voice)
+            assertEquals(true, message.needsUpdate)
+        }
+        assertEquals(false, shown.getValue(KEY_A).needsUpdate, "a text opens")
+    }
+
+    @Test
+    fun theChatListRowOfContentThisBuildCannotOpenAsksForAnUpdate() = runTest {
+        val f = fixture()
+        val peer = ByteArray(8) { 1 }
+        suspend fun last() = f.repository.chats().first().single { it.id == f.chatA }.lastMessage!!
+
+        f.daos.messages.insertIncomingMedia(
+            NewIncoming(id(0x50), f.chatA.value, peer, senderSeq = 1, sentAtMs = 20, receivedAtMs = 21, body = "", hops = 0),
+            NewMedia("audio/opus", size = 6, parts = 2, sha256 = ByteArray(32), codec = 2, durationMs = 40, waveform = byteArrayOf(9)),
+        ) { 20 }
+        assertEquals(40.milliseconds to false, last().let { it.voice to it.needsUpdate }, "a voice note it plays")
+
+        f.daos.messages.insertIncomingMedia(
+            NewIncoming(id(0x51), f.chatA.value, peer, senderSeq = 2, sentAtMs = 22, receivedAtMs = 23, body = "", hops = 0),
+            NewMedia("audio/opus", size = 6, parts = 2, sha256 = ByteArray(32), codec = 9, durationMs = 40, waveform = byteArrayOf(9)),
+        ) { 22 }
+        assertEquals(null to true, last().let { it.voice to it.needsUpdate }, "a voice note in a later codec")
+
+        f.daos.messages.insertIncomingMedia(
+            NewIncoming(id(0x52), f.chatA.value, peer, senderSeq = 3, sentAtMs = 24, receivedAtMs = 25, body = "", hops = 0),
+            NewMedia("image/webp", size = 6, parts = 2, sha256 = ByteArray(32)),
+        ) { 24 }
+        assertEquals(null to true, last().let { it.voice to it.needsUpdate }, "a kind it does not know")
+    }
+
     private class FakeSavedChat : SavedChat {
         val deletes = mutableListOf<List<MessageKey>>()
         override suspend fun isSaved(chat: ChatId) = chat == SAVED
         override fun header(chat: ChatId): ChatHeader = error("not asked")
         override fun messages(): Flow<List<ChatMessage>> = emptyFlow()
         override suspend fun note(text: String, replyTo: MessageKey?): SendResult = error("not asked")
+
+        val voices = mutableListOf<Pair<EncodedVoice, MessageKey?>>()
+        override suspend fun voice(voice: EncodedVoice, replyTo: MessageKey?): SendResult {
+            voices += voice to replyTo
+            return SendResult.Committed
+        }
+        override suspend fun voiceContent(key: MessageKey): ByteArray? = null
 
         val reactions = mutableListOf<Pair<MessageKey, List<String>>>()
         override suspend fun setReactions(key: MessageKey, emoji: List<String>): SetReactionsResult {
@@ -153,6 +257,11 @@ class ChatRepositoryRoutingTest {
         override val nearby = MutableStateFlow(emptySet<PeerId>())
         override val typing = MutableStateFlow(emptySet<PeerId>())
         override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?) = SendTextResult.NoSuchChat
+        val voices = mutableListOf<Triple<Long, VoiceNote, MessageId?>>()
+        override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?): SendVoiceResult {
+            voices += Triple(chatId, note, replyTo)
+            return SendVoiceResult.Committed(MessageId(0, 2))
+        }
         override suspend fun setReactions(target: MessageId, emoji: List<String>): Reacted {
             reactions += target to emoji
             return reacted

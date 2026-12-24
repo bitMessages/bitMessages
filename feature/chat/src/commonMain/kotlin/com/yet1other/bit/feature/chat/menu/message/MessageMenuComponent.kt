@@ -46,7 +46,7 @@ interface MessageMenuComponent {
     data class QuickChoice(val reaction: QuickReaction, val mine: Boolean)
 
     enum class MessageAction {
-        /** send: a message that nobody took. */
+        /** send: a message that nobody took, or that failed. */
         SendAgain,
 
         /** reply (M4). */
@@ -90,6 +90,8 @@ interface MessageMenuComponent {
             can: ChatCapabilities,
             /** Nobody took the message: Send again, and no Reply. */
             notSent: Boolean,
+            /** Its Outbox time limit ended, and it is not too old to send again: Send again. */
+            canRetry: Boolean,
             onOutput: (Output) -> Unit,
         ): MessageMenuComponent
     }

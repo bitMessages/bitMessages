@@ -35,12 +35,14 @@ M7 is far. One encrypted message holds at most 64 KiB after reassembly (§5.6) a
   at once.
 - MEDIA_MESSAGE is generic on purpose: a picture or a small file can use it later with another mime and no codec or
   waveform. In this build `codec`, `durationMs` and `waveform` are required for `audio/*`; a mime this build does not
-  know is shown as "Update BitMessage to open this", acked, and its parts are acked and dropped.
-- MEDIA_PART carries the bytes `[index × 8 192, …)` of the content, cut **on a frame border** so each part plays alone.
+  know is shown as "Update BitMessage to open this", acked, and its parts are stored and acked as they come, so a later
+  build can open it.
+- MEDIA_PART `index` carries the next piece of the content, in order, of at most 8 192 B and cut **on a frame border** so
+  each part plays alone; the content is the parts joined by index.
   Each part is an event of its own in the Outbox with its own id (`partId`), acked by DELIVERY_ACK like a reaction set,
   so **a lost part is sent again on its own**, not the whole note.
-- Limits: `parts` 1..16, `size` ≤ 16 × 8 192 = 131 072 B, every part but the last exactly fills its range only up to a
-  frame border, so the receiver checks `sum(part sizes) == size` and the SHA-256 when the last part is in.
+- Limits: `parts` 1..16, `size` ≤ 16 × 8 192 = 131 072 B. Parts end on frame borders, so they differ in size: the
+  receiver checks `sum(part sizes) == size` and the SHA-256 when the last part is in.
 - Both payloads are sent only to a peer whose handshake sets bit 5 (`0x20`) of `chatFeatures`, **"voice notes"**. For
   any other peer they wait in the Outbox, as reactions do. Bit 4 stays live talk (ADR-047).
 
@@ -55,10 +57,23 @@ M7 is far. One encrypted message holds at most 64 KiB after reassembly (§5.6) a
   shown as "This voice message could not be received" and its parts are deleted; the parts are acked anyway, because
   sending them again would not help.
 
+### 3a. Delivered and the 72 h limit (review of PR #59, 2026-12-23)
+- The sender shows the note **Delivered only when the MEDIA_MESSAGE and every part are acked**, in whatever order
+  the acks come. Until then the hop ack of the MEDIA_MESSAGE shows Sent.
+- The note goes for the Outbox period of ADR-025, **72 h** (`expires_at`). At each start and every 5 minutes the
+  sender closes a note whose message or parts are still open past it: those entries are EXPIRED, nothing of the note
+  goes again, and the note is **Failed** ("Not delivered"), a final status.
+- The receiver waits as long for the parts, **72 h from the arrival of the MEDIA_MESSAGE** (`received_at`), checked at
+  each start and every 5 minutes: a note still missing parts is then **broken** (`BROKEN`, parts deleted, final). A part
+  that comes after that wait is acked and not stored, so the sender stops sending it.
+- A received part keeps the id the peer gave it; that id never names an entry of this phone's Outbox.
+- Plain texts and other events do not expire yet; they get the same limit with the text Outbox expiry.
+
 ### 4. Storage
 A migration of its own (provisional number; renumbered after the lead's 10 and 11 before it reaches `main`):
 - `media_message`: message id (references `private_message`, cascade), mime, size, parts, sha256, codec, duration,
-  waveform, complete. The `private_message` row has an empty body.
+  waveform, state (`RECEIVING`, `COMPLETE`, `BROKEN`). The `private_message` row has an empty body; an own note that
+  did not arrive in time has the status `FAILED`, which needs no new column.
 - `media_part`: message id (cascade), index, data. Delete, Clear history, Delete chat and the wipe remove it with the
   message.
 - The sender keeps its own copy the same way, so its note plays from the database too, and the voice-drafts folder is

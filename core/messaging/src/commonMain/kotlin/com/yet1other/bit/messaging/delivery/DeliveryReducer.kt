@@ -9,8 +9,8 @@ import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 
 /**
- * Delivery status of one outgoing message (architecture §4.3 with the hop ack of ADR-028). Read, Failed
- * (expiry) and Cancelled come with the Outbox milestone (M4).
+ * Delivery status of one outgoing message (architecture §4.3 with the hop ack of ADR-028). Read and Failed
+ * (the time limit) are the database's: such an entry leaves the state ([DeliveryEvent.Cancelled]).
  *
  *  - Queued: no path (no Established session with the peer), waits for reachability or the retry timer.
  *  - Sending: a path exists; being written, waiting for a slot in the window, or written and waiting for the
@@ -80,7 +80,10 @@ data class DeliveryState(
      * link's [DeliveryEvent.LinkDropped] (review 3.6 finding 3): such a link is no part of the attempt.
      */
     val goneLinks: Set<LinkId> = emptySet(),
-)
+) {
+    /** An entry whose ack can still come now: its peer has a path and takes it ([Delivery.parked]). */
+    val delivering: Boolean get() = entries.values.any { !it.parked && it.to in reachable }
+}
 
 /**
  * ADR-031 item 3, data for the owed-traffic check C (M3). Counting only; nothing closes a link. Per link:
@@ -245,6 +248,13 @@ sealed interface DeliveryEvent {
 
     /** The message and its Outbox entry are committed. */
     data class Enqueued(val id: MessageId, val to: PeerId) : DeliveryEvent
+
+    /**
+     * The user asks for these to go now. One that is not here (it had failed) starts as new; one that waits loses its backoff and
+     * its place among the overdue; one being written stays. One for a peer that does not take it stays parked.
+     */
+    data class SendNow(val ids: List<MessageId>, val to: PeerId) : DeliveryEvent
+
     /** [relays]: relays on the route to each of [peers] that the directory shows over hops (the retry times grow). */
     data class Reachable(val peers: Set<PeerId>, val relays: Map<PeerId, Int> = emptyMap()) : DeliveryEvent
     data class Transmitted(val id: MessageId, val result: SessionSendResult) : DeliveryEvent
@@ -360,6 +370,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
         val next = when (event) {
             is DeliveryEvent.Restored -> restored(state, event, effects)
             is DeliveryEvent.Enqueued -> enqueued(state, event, effects)
+            is DeliveryEvent.SendNow -> sendNow(state, event, effects)
             is DeliveryEvent.Reachable -> reachable(state, event, effects)
             is DeliveryEvent.Transmitted -> transmitted(state, event, effects)
             is DeliveryEvent.Parked -> parked(state, event, effects)
@@ -399,6 +410,27 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
         // The enqueue transaction already wrote a status; write the settled one if it differs from Queued.
         if (settled.entries.getValue(event.id).status == DeliveryStatus.Queued) {
             effects += DeliveryEffect.Persist(event.id, DeliveryStatus.Queued)
+        }
+        return settled
+    }
+
+    private fun sendNow(state: DeliveryState, event: DeliveryEvent.SendNow, effects: MutableList<DeliveryEffect>): DeliveryState {
+        var next = state
+        for (id in event.ids) {
+            val entry = next.entries[id]
+            if (entry == null) {
+                next = next.put(Delivery(id, event.to, DeliveryStatus.Queued))
+                continue
+            }
+            if (entry.transmitting || entry.written) continue
+            if (entry.status == DeliveryStatus.Sent) next = requeue(next, entry, effects)
+            effects += DeliveryEffect.CancelTimer(DeliveryTimer.Retry(id))
+            next = next.put(next.entries.getValue(id).copy(held = false, waitsForRoute = false, ackTimeouts = 0, overdue = false))
+        }
+        val settled = settle(next, event.to, effects)
+        // The database wrote a status for the new ones, as for Enqueued.
+        for (id in event.ids) {
+            if (id !in state.entries && settled.entries.getValue(id).status == DeliveryStatus.Queued) effects += DeliveryEffect.Persist(id, DeliveryStatus.Queued)
         }
         return settled
     }

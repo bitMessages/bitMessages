@@ -11,7 +11,7 @@ CREATE TABLE identity (
 
 -- Written once, by onboarding (C1), when the person taps Start (ADR-005).
 insert:
-INSERT OR IGNORE INTO identity(id, nickname, status_text, avatar_file, created_at) VALUES (1, ?, NULL, NULL, ?);
+INSERT OR IGNORE INTO identity(id, nickname, status_text, avatar_file, created_at, avatar_seed) VALUES (1, ?, NULL, NULL, ?, ?);
 
 count:
 SELECT count(*) FROM identity;

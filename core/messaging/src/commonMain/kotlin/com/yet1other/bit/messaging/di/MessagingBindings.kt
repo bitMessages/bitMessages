@@ -9,9 +9,11 @@ import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.mesh.MeshRouterFactory
+import com.yet1other.bit.messaging.DeliveryProgress
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.Messaging
+import com.yet1other.bit.messaging.OutboxControl
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
 import com.yet1other.bit.protocol.SessionLayerFactory
 import com.yet1other.bit.transport.LinkManagerFactory
@@ -48,7 +50,13 @@ object MessagingBindings {
     fun provideMessaging(messaging: DefaultMessaging): Messaging = messaging
 
     @Provides
+    fun provideOutboxControl(messaging: DefaultMessaging): OutboxControl = messaging
+
+    @Provides
     fun provideMeshRuntime(messaging: DefaultMessaging): MeshRuntime = messaging
+
+    @Provides
+    fun provideDeliveryProgress(messaging: DefaultMessaging): DeliveryProgress = messaging
 
     @Provides
     fun provideLiveStream(messaging: DefaultMessaging): LiveStream = messaging.live

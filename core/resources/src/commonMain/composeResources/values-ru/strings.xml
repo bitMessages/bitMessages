@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">BitMessage</string>
-    <string name="home_title">Чаты</string>
     <string name="home_empty_title">Чатов пока нет</string>
     <string name="home_empty_body">Когда рядом телефон с BitMessage, его чат появится здесь.</string>
     <string name="peer_name">Собеседник %1$s</string>
@@ -16,6 +15,7 @@
     <string name="status_sent">Отправлено</string>
     <string name="status_delivered">Доставлено</string>
     <string name="status_read">Прочитано</string>
+    <string name="status_failed">Не доставлено</string>
     <string name="tab_chats">Чаты</string>
     <string name="tab_settings">Настройки</string>
     <string name="chat_encrypted">Сквозное шифрование</string>
@@ -52,7 +52,6 @@
     <string name="ob_refused_android">Без доступа к устройствам поблизости приложение не работает. Разрешите его в настройках.</string>
     <string name="ob_refused_ios">Без Bluetooth приложение не работает. Разрешите Bluetooth для приложения в Настройках.</string>
     <string name="ob_identity_title">Создайте свою личность</string>
-    <string name="ob_identity_color">Цвет зависит от ключа вашей личности.</string>
     <string name="ob_nickname">Имя</string>
     <string name="ob_nickname_help">Это имя видят люди рядом. Оно не обязано быть уникальным.</string>
     <string name="ob_nickname_error">Введите имя</string>
@@ -83,12 +82,9 @@
     <string name="ob_location_title">Включите геолокацию</string>
     <string name="ob_location_body">На Android 11 и старше Bluetooth не находит телефоны, пока геолокация выключена. Приложение не использует ваше местоположение.</string>
     <string name="action_open_location">Открыть настройки геолокации</string>
-    <string name="chat_empty_body">Сообщения с %1$s защищены сквозным шифрованием.</string>
-    <string name="chat_empty_nearby">%1$s сейчас рядом.</string>
+    <string name="chat_empty_hint">Этот чат видите только вы двое.</string>
     <string name="transport_ble">Bluetooth-сеть</string>
     <string name="tab_people">Люди</string>
     <string name="tab_outbox">Исходящие</string>
-    <string name="people_empty">Здесь появятся люди, которых вы встретите рядом.</string>
-    <string name="outbox_empty">Здесь появятся сообщения, которые ждут собеседника в зоне связи.</string>
     <string name="chats_no_selection">Выберите чат</string>
 </resources>

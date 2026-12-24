@@ -3,8 +3,10 @@ package com.yet1other.bit.domain.wipe
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Emergency wipe (M9, C11; architecture §2.7, §3.7, §6.6) as the wipe screen sees it. The 3 s hold is timed here, not
- * in the UI, so a screen that is recreated or closed while holding can never start a wipe by itself.
+ * Emergency wipe (M9, C11; architecture §2.7, §3.7, §6.6) as its two ways in see it: the 3 s hold of the wipe screen
+ * and the 5 s countdown of the title of Chats (ADR-039, amendment of 2026-12-22). Both are timed here, not in the UI,
+ * so a screen that is recreated or closed can never start a wipe by itself. They exclude each other: while one runs,
+ * a start of the other is ignored.
  *
  * Implemented in `:core:wipe`; resuming an unfinished wipe at launch is the app's start-up path, not the screen's.
  */
@@ -17,9 +19,21 @@ interface WipeService {
     /** Released before the hold completed: nothing is erased. Ignored once the wipe has started. */
     fun holdReleased()
 
+    /**
+     * The long press on the title: [WipeState.CountingDown] runs for [COUNTDOWN_SECONDS] with no finger on the screen,
+     * then the wipe starts. Only from [WipeState.Idle]; a second long press does not start it over.
+     */
+    fun countdownStarted()
+
+    /** Stops the countdown at once: nothing is erased. Ignored when none runs and once the wipe has started. */
+    fun countdownCancelled()
+
     companion object {
         /** The hold time the design approved (C11). */
         const val HOLD_MILLIS: Long = 3_000L
+
+        /** The countdown after the long press on the title of Chats. */
+        const val COUNTDOWN_SECONDS: Int = 5
     }
 }
 
@@ -30,7 +44,10 @@ sealed interface WipeState {
     /** The hold runs; [progress] is 0..1 of [WipeService.HOLD_MILLIS]. */
     data class Holding(val progress: Float) : WipeState
 
-    /** The hold completed and the erase steps run (under 3 s). No way back from here. */
+    /** The countdown runs; [secondsLeft] goes from [WipeService.COUNTDOWN_SECONDS] to 1. */
+    data class CountingDown(val secondsLeft: Int) : WipeState
+
+    /** The hold or the countdown completed and the erase steps run (under 3 s). No way back from here. */
     data class Erasing(val step: WipeStep) : WipeState
 
     /**

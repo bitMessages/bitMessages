@@ -2,19 +2,18 @@ package com.yet1other.bit.ui.screens.tab.chats.page.archive
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,8 +23,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -44,10 +48,14 @@ import com.yet1other.bit.resources.home_action_open
 import com.yet1other.bit.resources.home_action_unarchive
 import com.yet1other.bit.resources.home_action_unmute
 import com.yet1other.bit.resources.home_archive_back
+import com.yet1other.bit.resources.home_archive_empty
 import com.yet1other.bit.resources.home_archive_note
 import com.yet1other.bit.resources.home_archived
+import com.yet1other.bit.resources.ic_archive
 import com.yet1other.bit.resources.ic_arrow_back
 import com.yet1other.bit.resources.ic_unarchive
+import com.yet1other.bit.ui.common.EmptyPage
+import com.yet1other.bit.ui.common.EmptyState
 import com.yet1other.bit.ui.screens.tab.chats.component.ChatRow
 import com.yet1other.bit.ui.screens.tab.chats.component.SwipeAction
 import com.yet1other.bit.ui.screens.tab.chats.component.rowAnimation
@@ -67,6 +75,7 @@ fun ArchiveContent(
 ) {
     val model by component.model.subscribeAsState()
     val colors = MaterialTheme.colorScheme
+    var topRow by remember { mutableIntStateOf(0) }
     Column(
         modifier
             .fillMaxSize()
@@ -76,6 +85,7 @@ fun ArchiveContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .onSizeChanged { topRow = it.height }
                 .heightIn(min = AppTokens.Spacing.space800)
                 .padding(horizontal = AppTokens.Spacing.space50),
             verticalAlignment = Alignment.CenterVertically,
@@ -94,21 +104,24 @@ fun ArchiveContent(
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
         }
+        val below = AppTokens.Spacing.space200
+        val systemBottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = AppTokens.Spacing.space200),
+            contentPadding = PaddingValues(bottom = systemBottom + below),
         ) {
-            item(key = "note", contentType = "note") {
-                Text(
-                    text = stringResource(Res.string.home_archive_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.padding(
-                        horizontal = AppTokens.Spacing.space200,
-                        vertical = AppTokens.Spacing.space100,
-                    ),
-                )
+            if (model.empty) {
+                item(key = "empty", contentType = "empty") {
+                    EmptyPage(above = with(LocalDensity.current) { topRow.toDp() }, below = below, before = { ArchiveNote() }) {
+                        EmptyState(
+                            title = stringResource(Res.string.home_archive_empty),
+                            icon = painterResource(Res.drawable.ic_archive),
+                        )
+                    }
+                }
+                return@LazyColumn
             }
+            item(key = "note", contentType = "note") { ArchiveNote() }
             items(model.rows, key = { "r-${it.id.value}" }, contentType = { "row" }) { row ->
                 ArchiveRow(
                     row = row,
@@ -119,11 +132,19 @@ fun ArchiveContent(
                     modifier = rowAnimation(),
                 )
             }
-            item(key = "bottom", contentType = "inset") {
-                Box(Modifier.windowInsetsBottomHeight(WindowInsets.safeDrawing))
-            }
         }
     }
+}
+
+/** When a chat leaves the archive by itself. */
+@Composable
+private fun ArchiveNote() {
+    Text(
+        text = stringResource(Res.string.home_archive_note),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space100),
+    )
 }
 
 @Composable
@@ -174,4 +195,10 @@ private fun ArchiveLightPreview() {
 @Composable
 private fun ArchiveDarkPreview() {
     AppTheme(darkTheme = true) { ArchiveContent(PreviewArchiveComponent()) }
+}
+
+@Preview
+@Composable
+private fun ArchiveEmptyPreview() {
+    AppTheme(darkTheme = false) { ArchiveContent(PreviewArchiveComponent(rows = emptyList())) }
 }

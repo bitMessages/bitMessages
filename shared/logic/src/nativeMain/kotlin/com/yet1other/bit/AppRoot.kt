@@ -3,6 +3,7 @@ package com.yet1other.bit
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.Lifecycle
+import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.yet1other.bit.database.driver.nativeDatabaseDriverFactory
 import com.yet1other.bit.database.driver.nativeDatabaseVersionCheck
@@ -17,6 +18,7 @@ import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.SecretStore
 import com.yet1other.bit.vault.nativeSecretStore
 import com.yet1other.bit.wipe.AppWipeSteps
+import com.yet1other.bit.wipe.AudioSwitch
 import com.yet1other.bit.wipe.DatabaseSwitch
 import com.yet1other.bit.wipe.SavedKeep
 import com.yet1other.bit.wipe.DefaultWipeService
@@ -35,6 +37,8 @@ import platform.Foundation.NSCoder
  * [start] at launch, forwards the system's state restoration to [saveState] / [restoreState] and renders [launch] once
  * the UI is created. [graphStarted] gets each graph once it runs (the notifications about messages). The UI drives
  * [backDispatcher] with its back gesture; Apple platforms have no system back of their own.
+ *
+ * Made only when the files can be read ([nativeUnlockGate]): its constructor already opens the keys and the database.
  *
  * An unfinished emergency wipe is finished first (architecture §7.5), then the database check runs (package A). When
  * the wipe fails again, or the file was saved by a newer build, no graph, radio or Bluetooth access is made, [start],
@@ -63,9 +67,10 @@ class AppRoot(
     private val databases = DatabaseSwitch()
     private val marker = fileWipeMarker(NativePlatformWipe.markerPath())
     private val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.Default), wipePending = marker::exists)
+    private val audio = AudioSwitch()
     private val wipe = DefaultWipeService(
         marker = marker,
-        steps = AppWipeSteps(secrets, radios, databases, keep, NativePlatformWipe()),
+        steps = AppWipeSteps(secrets, radios, databases, keep, NativePlatformWipe(), audio),
         scope = MainScope(),
         afterWipe = ::reset,
     )
@@ -123,8 +128,14 @@ class AppRoot(
 
     fun saveState(coder: NSCoder) = save(coder, stateKeeper.save())
 
-    fun restoreState(coder: NSCoder) {
-        stateKeeper = StateKeeperDispatcher(savedState = restore(coder))
+    /** [state] is what [restore] read from the system's archive. */
+    fun restoreState(state: SerializableContainer?) {
+        stateKeeper = StateKeeperDispatcher(savedState = state)
+    }
+
+    /** The phone was unlocked: what could not read the keys while it was locked tries again. */
+    fun unlocked() {
+        graph?.unlockRetry?.unlocked()
     }
 
     /** A graph over the current radio generation and database gate. */
@@ -135,7 +146,10 @@ class AppRoot(
         database = databases.current(nativeDatabaseDriverFactory()),
         secrets = secrets,
         wipe = wipe,
-    ).also { keep.attach(it.savedRestore) }
+    ).also {
+        keep.attach(it.savedRestore)
+        audio.attach(it.audioShutdown)
+    }
 
     /**
      * After a finished wipe (main thread): a new graph over a new radio generation and a new database gate, and a new

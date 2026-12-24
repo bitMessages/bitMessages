@@ -10,6 +10,7 @@ class ChatCapabilitiesTest {
         buildSet {
             if (hasProfile) add("profile")
             if (showsAuthors) add("authors")
+            if (hasGreeting) add("greeting")
             if (canReply) add("reply")
             if (canReact) add("react $reactionsPerPerson")
             if (canDeleteForEveryone) add("delete for everyone")
@@ -20,6 +21,7 @@ class ChatCapabilitiesTest {
             if (canSearch) add("search")
             if (canDeleteMessages) add("delete messages")
             if (canAttach) add("attach")
+            if (sendsVoice) add("voice")
             if (showsTyping) add("typing")
             if (canPin) add("pin")
             if (canMute) add("mute")
@@ -31,8 +33,8 @@ class ChatCapabilitiesTest {
     @Test
     fun aPrivateChatCanDoEverything() = assertEquals(
         setOf(
-            "profile", "reply", "react 8", "delete for everyone", "info", "forward into", "select", "forward",
-            "search", "delete messages", "attach", "typing",
+            "profile", "greeting", "reply", "react 8", "delete for everyone", "info", "forward into", "select", "forward",
+            "search", "delete messages", "attach", "voice", "typing",
             "pin", "mute", "archive", "delete chat",
         ),
         of(ChatKind.Private("3F2A")),
@@ -40,7 +42,7 @@ class ChatCapabilitiesTest {
 
     @Test
     fun savedMessagesHasNobodyToTellAndStaysInItsPlace() = assertEquals(
-        setOf("reply", "react 8", "forward into", "select", "forward", "search", "delete messages", "attach"),
+        setOf("reply", "react 8", "forward into", "select", "forward", "search", "delete messages", "attach", "voice"),
         of(ChatKind.Saved),
     )
 
@@ -64,9 +66,9 @@ class ChatCapabilitiesTest {
 
     private companion object {
         val FLAGS = listOf(
-            "hasProfile", "showsAuthors", "canReply", "reactionsPerPerson", "canDeleteForEveryone", "hasDeliveryInfo",
+            "hasProfile", "showsAuthors", "hasGreeting", "canReply", "reactionsPerPerson", "canDeleteForEveryone", "hasDeliveryInfo",
             "maxTextBytes", "acceptsForwards", "canSelect", "canForward", "canSearch", "canDeleteMessages", "canAttach",
-            "showsTyping", "canPin", "canMute", "canArchive", "canDelete",
+            "showsTyping", "canPin", "canMute", "canArchive", "canDelete", "sendsVoice",
         )
     }
 

@@ -3,8 +3,10 @@ package com.yet1other.bit.data.peer
 import app.cash.turbine.test
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toBytes
+import com.yet1other.bit.data.live.NoPeers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.PeersByIds
+import com.yet1other.bit.database.People
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.message.MessageStatus
@@ -172,10 +174,11 @@ class DefaultPeerRepositoryTest {
                 return PeersByIds(bytes(alex), "Alex", null, 7, false)
             }
         }
-        val dao = object : PeerDao {
+        val dao = object : PeerDao by NoPeers {
             override fun peer(peerId: ByteArray): Flow<PeersByIds?> = error("not used")
             override fun peers(peerIds: Collection<ByteArray>): Flow<List<PeersByIds>> = flowOf(rows)
             override fun ids(): Flow<List<ByteArray>> = error("not used")
+            override fun people(): Flow<List<People>> = error("not used")
             override suspend fun setAnnounced(announced: AnnouncedPeer) = error("not used")
             override suspend fun setSeen(announced: AnnouncedPeer, seenAtMs: Long) = error("not used")
         }

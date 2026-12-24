@@ -12,6 +12,8 @@ import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.saved.SavedToKeep
 import com.yet1other.bit.database.saved.savedToKeep
 import com.yet1other.bit.di.AppGraph
+import com.yet1other.bit.domain.audio.EncodedVoice
+import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.device.NotificationAccess
@@ -33,6 +35,8 @@ import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.KeyVaultResult
 import com.yet1other.bit.vault.SecretStore
 import dev.zacsweers.metro.AppScope
+import com.yet1other.bit.audio.di.AndroidAudioBindings
+import com.yet1other.bit.di.HostAudio
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraphFactory
@@ -113,7 +117,7 @@ class WipeStepsTest {
         val before = graph()
         before.identityRepository.state.first { it != IdentityState.Loading }
         before.identityRepository.prepare()
-        assertEquals(true, before.identityRepository.finish("Ruslan"))
+        assertEquals(true, before.identityRepository.finish("Ruslan", avatar = null))
         before.identityRepository.state.filter { it is IdentityState.Ready }.first()
         before.settingsRepository.setTheme(ThemeMode.Dark)
         assertIs<KeyVaultResult.Present<*>>(DefaultKeyVault(secrets).identity())
@@ -231,6 +235,49 @@ class WipeStepsTest {
         assertEquals(true, withContext(Dispatchers.Default) { wipe(keep(secrets)).resumeIfMarked() })
 
         assertRestored("Gate code 4417", "Meet at the tent")
+    }
+
+    /** Texts and a voice note in Saved with the switch off: only the texts may come back (ADR-052 amendment 1, rules 6 and 7). */
+    private suspend fun savedWithAVoiceNote(graph: WipeTestGraph) {
+        graph.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null)))
+        val chat = graph.savedMessages.chat()
+        assertEquals(SendResult.Committed, graph.chatRepository.sendVoice(chat, EncodedVoice(byteArrayOf(2, 1, 2), 1_000, listOf(9))))
+        graph.savedMessages.save(listOf(SavedItem("Meet at the tent", from = "3F2A")))
+        graph.savedMessages.setEraseOnWipe(false)
+        assertEquals(3, savedTexts(graph).size)
+    }
+
+    @Test
+    fun by_the_hold_with_the_switch_off_the_texts_come_back_and_the_voice_note_does_not() = runTest {
+        savedWithAVoiceNote(graph())
+        val finished = CompletableDeferred<Unit>()
+        val service = DefaultWipeService(marker, steps(keep(secrets)), CoroutineScope(SupervisorJob() + Dispatchers.Default)) { finished.complete(Unit) }
+
+        service.holdStarted()
+        // In real time: the hold's 3 s and the copy's time limit.
+        withContext(Dispatchers.Default) { withTimeout(15_000) { finished.await() } }
+
+        assertFalse(database.exists())
+        assertRestored("Gate code 4417", "Meet at the tent")
+        assertVoiceGone()
+    }
+
+    @Test
+    fun killed_after_the_marker_the_resumed_wipe_keeps_the_texts_and_not_the_voice_note() = runTest {
+        savedWithAVoiceNote(graph())
+
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep(secrets)).resumeIfMarked() })
+
+        assertRestored("Gate code 4417", "Meet at the tent")
+        assertVoiceGone()
+    }
+
+    /** After [assertRestored]: the new database has no voice row, and nothing in the copy of the store can make one. */
+    private fun assertVoiceGone() {
+        JdbcSqliteDriver("jdbc:sqlite:${database.path}", Properties()).use { db ->
+            val count = db.executeQuery(null, "SELECT count(*) FROM saved_voice", { c -> c.next(); app.cash.sqldelight.db.QueryResult.Value(c.getLong(0)) }, 0).value
+            assertEquals(0L, count)
+        }
     }
 
     @Test
@@ -525,6 +572,7 @@ class WipeStepsTest {
             override fun deleteFiles() = onFiles()
             override fun clearSystemTraces() = Unit
         },
+        AudioSwitch(),
     )
 
     private fun graph(): WipeTestGraph = createGraphFactory<WipeTestGraph.Factory>().create(
@@ -537,8 +585,8 @@ class WipeStepsTest {
     )
 }
 
-@DependencyGraph(AppScope::class)
-internal interface WipeTestGraph : AppGraph {
+@DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class])
+internal interface WipeTestGraph : AppGraph, HostAudio {
     val savedMessages: SavedMessagesRepository
 
     @Provides
@@ -567,6 +615,8 @@ internal interface WipeTestGraph : AppGraph {
         override val state = MutableStateFlow<WipeState>(WipeState.Idle)
         override fun holdStarted() = Unit
         override fun holdReleased() = Unit
+        override fun countdownStarted() = Unit
+        override fun countdownCancelled() = Unit
     }
 
     @DependencyGraph.Factory
@@ -575,7 +625,7 @@ internal interface WipeTestGraph : AppGraph {
     }
 }
 
-private class MapSecretStore : SecretStore {
+internal class MapSecretStore : SecretStore {
     private val values = ConcurrentHashMap<String, String>()
     override suspend fun get(key: String) = values[key]
     override suspend fun put(key: String, value: String) {
@@ -615,7 +665,7 @@ private class TroubledStore(private val store: SecretStore) : SecretStore {
     suspend fun idle() = queue.withLock { }
 }
 
-private class MemoryMarker : WipeMarker {
+internal class MemoryMarker : WipeMarker {
     private var present = false
     override fun exists() = present
     override fun write() {
@@ -626,7 +676,7 @@ private class MemoryMarker : WipeMarker {
     }
 }
 
-private object QuietRadio : BleRadio {
+internal object QuietRadio : BleRadio {
     override val events: Flow<RadioEvent> = emptyFlow()
     override fun startScan() = Unit
     override fun stopScan() = Unit

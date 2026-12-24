@@ -3,7 +3,6 @@
 
     <!-- Плашка заголовка и шапка -->
     <string name="profile_verified">Проверен(а)</string>
-    <string name="profile_name_verified">%1$s, проверен(а)</string>
     <string name="profile_reach">Доступность</string>
     <plurals name="profile_reach_hops">
         <item quantity="one">Через %1$d узел</item>

@@ -43,11 +43,24 @@ and `createBlueFalconPeripheral()` without restoration identifiers.
 - The writer's keepalive is a `delay`. It does not run in a suspended app, and the neighbor hangs up after 45 s of
   silence (ADR-031). PR 38 answers any frame with a keepalive when nothing was written for 10 s. It was written for a
   dozing Android, and it is what a suspended iPhone needs too: the neighbor's frame wakes it, and it answers.
-- `RuntimeMode.Locked` is never left: `DefaultMessaging.start()` returns unless the mode is Stopped or NoIdentity. And
-  before the vault is asked, `provideDatabase` throws when the file cannot be opened. By TN3115 iOS does not relaunch us
-  before the first unlock, so this is a safety net and not the usual path.
+- Before the first unlock after a restart iOS keeps the keys and the database closed (ADR-007). Since step 1 (2026-12-23)
+  the whole app waits then: `UnlockGate` makes no `AppRoot`, so nothing reads the keys, opens the database or resumes a
+  wipe, and what the system hands over (saved state, a link) is kept for after the unlock. This replaces the
+  `ProtectedDataUnavailable` answer of the database factory in ADR-007. "Locked" is asked of the file itself: iOS
+  refuses it (EPERM) or it is missing, **and** protected data is not available. `isProtectedDataAvailable` alone is also
+  false on a phone that is locked after its first unlock, where the background has to work. Any other error stays the
+  error it was. Nothing is ever deleted or made again because of a lock.
+- If the keys are refused later, `RuntimeMode.Locked` and `IdentityState.Locked` are left at the next unlock. By TN3115
+  iOS does not relaunch us before the first unlock, so all this is a safety net and not the usual path.
 - Nothing on iOS excludes the database from backups, although ADR-007 decides it (only voice drafts are excluded).
 - A wipe makes a new radio generation in the same process while the old one still exists (`RadioSwitch`).
+- Since step 3 (2026-12-23) the app asks iOS for time (`beginBackgroundTask`) when it leaves the screen while something
+  of ours is on its way to a peer we can reach (`DeliveryProgress`), and also when that starts just after. It gives the
+  time back at the last ack, on return to the screen, when a wipe starts and when the system says so; after the last
+  one it does not ask again until the app was on screen. What waits for a peer out of reach asks for nothing.
+  Before step 5 this helps mostly on links where the iPhone is the central: without `bluetooth-peripheral` iOS
+  answers a central's writes to an app in the background with an error ([guide][guide], "Foreground-Only Apps"), so an
+  ack on such a link cannot come in, and the message goes again when the app is back.
 
 ## Options
 | Option | Verdict |

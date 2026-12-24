@@ -23,6 +23,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -49,7 +50,7 @@ class VoiceRecorderComponentTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun recorder(): VoiceRecorderComponent {
+    private fun recorder(handsFree: Boolean = false): VoiceRecorderComponent {
         val lifecycle = LifecycleRegistry().also { it.resume() }
         lifecycles += lifecycle
         val component = DefaultVoiceRecorderComponent(
@@ -59,6 +60,7 @@ class VoiceRecorderComponentTest {
             joiner,
             microphone,
             drafts,
+            handsFree,
             outputs::add,
         )
         scheduler.runCurrent()
@@ -93,9 +95,19 @@ class VoiceRecorderComponentTest {
         val second = recorder()
         pass(100)
         second.onReleased()
-        assertEquals(listOf<Output>(Output.Cancelled, Output.Cancelled), outputs)
+        assertEquals(listOf<Output>(Output.TooShort, Output.TooShort), outputs, "the parent says to hold")
         assertTrue(folder.files.isEmpty())
         assertFalse(recorder.running)
+    }
+
+    @Test
+    fun a_quick_slide_to_cancel_is_no_tap() {
+        val component = recorder()
+        pass(100)
+        component.onHoldCancelled()
+        component.onReleased()
+        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+        assertTrue(folder.files.isEmpty())
     }
 
     @Test
@@ -155,17 +167,21 @@ class VoiceRecorderComponentTest {
     }
 
     @Test
-    fun sliding_left_and_releasing_cancels_and_deletes() {
+    fun sliding_left_cancels_at_once_and_the_next_recording_works() {
         val component = recorder()
         pass(1_000)
-        component.onCancelArmed(true)
-        assertEquals(Phase.SlideToCancel, component.now.phase)
-        component.onCancelArmed(false)
-        assertEquals(Phase.Recording, component.now.phase)
-        component.onCancelArmed(true)
-        component.onReleased()
-        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+        component.onHoldCancelled()
+        assertEquals(listOf<Output>(Output.Cancelled), outputs, "before the finger is up")
+        assertFalse(recorder.running)
         assertTrue(folder.files.isEmpty())
+        component.onReleased()
+        pass(1_000)
+        assertEquals(1, outputs.size, "the lift sends nothing")
+
+        val next = recorder()
+        pass(1_000)
+        next.onReleased()
+        assertEquals(setOf(assertIs<Output.Sent>(outputs.last()).file), folder.files)
     }
 
     @Test
@@ -297,7 +313,6 @@ class VoiceRecorderComponentTest {
     fun a_call_stops_recording_into_review_and_keeps_it() {
         val component = recorder()
         pass(3_000)
-        component.onCancelArmed(true)
         recorder.interrupt()
         scheduler.runCurrent()
         assertEquals(Phase.Review, component.now.phase)
@@ -344,6 +359,84 @@ class VoiceRecorderComponentTest {
     }
 
     @Test
+    fun a_touch_the_system_cancels_sends_nothing_and_leaves_no_file() {
+        val component = recorder()
+        pass(3_000)
+        component.onHoldCancelled()
+        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+        assertTrue(folder.files.isEmpty())
+        assertFalse(recorder.running)
+    }
+
+    @Test
+    fun a_cancelled_touch_leaves_a_locked_recording_going() {
+        val component = recorder()
+        pass(500)
+        component.onLocked()
+        component.onHoldCancelled()
+        pass(500)
+        assertTrue(outputs.isEmpty())
+        assertEquals(Phase.Locked, component.now.phase)
+        assertTrue(recorder.running)
+    }
+
+    @Test
+    fun a_touch_cancelled_before_the_microphone_answers_records_nothing() {
+        microphone.answersAfterMs = 300
+        val component = recorder()
+        component.onHoldCancelled()
+        component.onReleased()
+        pass(500)
+        assertEquals(listOf<Output>(Output.Cancelled), outputs, "not a tap")
+        assertEquals(0, recorder.starts)
+        assertTrue(folder.files.isEmpty())
+    }
+
+    @Test
+    fun a_finger_up_before_the_microphone_answers_records_nothing() {
+        microphone.answersAfterMs = 300
+        val component = recorder()
+        pass(100)
+        component.onReleased()
+        pass(500)
+        assertEquals(listOf<Output>(Output.TooShort), outputs, "a tap")
+        assertEquals(0, recorder.starts)
+        assertFalse(recorder.running)
+        assertTrue(folder.files.isEmpty())
+    }
+
+    /** A quick slide up before the microphone answers: the lock is kept and the recording starts locked. */
+    @Test
+    fun a_lock_before_the_microphone_answers_starts_the_recording_locked() {
+        microphone.answersAfterMs = 300
+        val component = recorder()
+        pass(100)
+        component.onLocked()
+        assertEquals(Phase.Locked, component.now.phase, "the buttons show at once")
+        pass(300)
+        assertTrue(recorder.running)
+        component.onReleased()
+        pass(1_000)
+        assertEquals(Phase.Locked, component.now.phase, "never recording without a finger or a button")
+        assertTrue(outputs.isEmpty())
+        component.onStopClicked()
+        assertEquals(Phase.Review, component.now.phase)
+        component.onSendClicked()
+        assertIs<Output.Sent>(outputs.single())
+    }
+
+    @Test
+    fun the_app_going_away_before_the_microphone_answers_records_nothing() {
+        microphone.answersAfterMs = 300
+        recorder()
+        lifecycles.last().stop()
+        pass(500)
+        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+        assertEquals(0, recorder.starts)
+        assertFalse(recorder.running)
+    }
+
+    @Test
     fun a_refused_microphone_records_nothing() {
         microphone.permission = MicrophonePermission.Denied
         recorder()
@@ -363,6 +456,65 @@ class VoiceRecorderComponentTest {
         microphone.permission = MicrophonePermission.NotAsked
         recorder()
         assertEquals(Output.Unavailable(Reason.MicrophoneDenied), outputs.last())
+    }
+
+    @Test
+    fun hands_free_starts_locked_and_sends_only_on_send() {
+        val component = recorder(handsFree = true)
+        assertEquals(Phase.Locked, component.now.phase)
+        assertTrue(recorder.running)
+        pass(2_000)
+        component.onReleased()
+        component.onHoldCancelled()
+        assertEquals(Phase.Locked, component.now.phase, "no finger to lift or lose")
+        assertTrue(outputs.isEmpty())
+        component.onSendClicked()
+        assertEquals("0:02", assertIs<Output.Sent>(outputs.single()).duration)
+    }
+
+    @Test
+    fun hands_free_shows_its_buttons_before_the_microphone_answers() {
+        microphone.answersAfterMs = 300
+        val component = recorder(handsFree = true)
+        assertEquals(Phase.Locked, component.now.phase)
+        component.onDeleteClicked()
+        pass(500)
+        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+        assertEquals(0, recorder.starts)
+        assertTrue(folder.files.isEmpty())
+    }
+
+    @Test
+    fun hands_free_records_once_the_microphone_is_allowed() {
+        microphone.permission = MicrophonePermission.NotAsked
+        microphone.answer = MicrophonePermission.Granted
+        val component = recorder(handsFree = true)
+        assertEquals(1, microphone.asked)
+        assertEquals(Phase.Locked, component.now.phase)
+        assertTrue(recorder.running, "nothing is held, so the answer starts the recording")
+        assertTrue(outputs.isEmpty())
+    }
+
+    /** The system's question takes the touch away; whatever the finger did, the first hold records nothing. */
+    @Test
+    fun the_first_hold_records_nothing_however_it_ends() {
+        microphone.permission = MicrophonePermission.NotAsked
+        microphone.answer = MicrophonePermission.Granted
+        microphone.answersAfterMs = 300
+        recorder().onHoldCancelled()
+        pass(500)
+        microphone.permission = MicrophonePermission.NotAsked
+        recorder().onLocked()
+        pass(500)
+        microphone.permission = MicrophonePermission.NotAsked
+        recorder()
+        pass(500)
+        assertEquals(listOf<Output>(Output.Cancelled, Output.Cancelled, Output.Cancelled), outputs)
+        assertEquals(0, recorder.starts)
+        assertTrue(folder.files.isEmpty())
+        recorder()
+        pass(500)
+        assertEquals(1, recorder.starts, "the next hold records")
     }
 
     @Test
@@ -394,7 +546,7 @@ class VoiceRecorderComponentTest {
     private class FakeDrafts(private val folder: FakeFolder) : VoiceDrafts {
         private var next = 0
 
-        override fun newPath(): String = "draft-${next++}.m4a"
+        override fun newPath(): String = "draft-${next++}.wav"
 
         override fun delete(path: String) {
             folder.files -= path
@@ -487,7 +639,13 @@ class VoiceRecorderComponentTest {
         var answer = MicrophonePermission.Granted
         var asked = 0
 
-        override suspend fun current(): MicrophonePermission = permission
+        /** How long the platform takes to say whether the microphone may be used. */
+        var answersAfterMs = 0L
+
+        override suspend fun current(): MicrophonePermission {
+            delay(answersAfterMs)
+            return permission
+        }
 
         override suspend fun request(): MicrophonePermission {
             asked++

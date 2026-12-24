@@ -161,6 +161,8 @@ class SchemaEightMigrationTest {
                 "(${id("B1")}, 1, $peer, 2, 100, 100, 100, 'TEXT', 'came first, read', 'RECEIVED', NULL, 0, NULL, NULL, NULL), " +
                 "(${id("B2")}, 1, $peer, 1, 50, 101, 50, 'TEXT', 'came late, unread', 'RECEIVED', NULL, 0, NULL, NULL, NULL)",
         )
+        // Today's DAOs need today's schema; the later migrations keep the rowids.
+        schema.migrate(db, 8, schema.version)
         val database = AppDatabase(db)
 
         DefaultMessageDao(database, dispatchers())

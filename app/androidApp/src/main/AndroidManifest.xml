@@ -23,7 +23,12 @@
     <!-- API 31+, granted without a question: no other app's window lies over the emergency wipe screen (C11). -->
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
 
+    <!-- Voice messages: the recorder asks for it the first time the mic is held. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
+    <!-- RECORD_AUDIO would make a microphone required; phones without one still get the app. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- Architecture §6.5: nothing of the app goes into backups. -->
     <application

@@ -6,13 +6,13 @@ import com.arkivanov.decompose.router.slot.SlotNavigation
 import com.arkivanov.decompose.router.slot.activate
 import com.arkivanov.decompose.router.slot.childSlot
 import com.arkivanov.decompose.router.slot.dismiss
-import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.settings.SettingsRepository
+import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.tab.settings.dialog.nickname.EditNicknameComponent
 import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Dialog
@@ -27,13 +27,13 @@ import dev.zacsweers.metro.Inject
 import kotlinx.serialization.Serializable
 
 /**
- * The identity card, Privacy and security, Notifications, Chats and media, Appearance and About. The rows and the
- * photo sheet the Model leaves out are never clicked, so their intents do nothing here.
+ * The identity card, Privacy and security, Notifications, Chats and media, Appearance and About. The rows the
+ * Model leaves out are never clicked, so their intents do nothing here.
  */
 internal class DefaultSettingsComponent(
     componentContext: ComponentContext,
     storeFactory: SettingsStoreFactory,
-    private val dialogs: SettingsDialogFactories,
+    private val children: SettingsChildFactories,
     settings: SettingsRepository,
     notifications: NotificationAccess,
     private val onOutput: (Output) -> Unit,
@@ -41,6 +41,7 @@ internal class DefaultSettingsComponent(
 
     private val store = instanceKeeper.getStore { storeFactory.create() }
     private val dialogNavigation = SlotNavigation<DialogConfig>()
+    private val sheetNavigation = SlotNavigation<SheetConfig>()
 
     override val model: Value<SettingsComponent.Model> =
         store.asValue().map { it.toModel(settings.about, notifications.controlsLockScreenText) }
@@ -53,18 +54,33 @@ internal class DefaultSettingsComponent(
         childFactory = ::dialog,
     )
 
-    /** No photo sheet until profile photos exist (M7). */
-    override val sheetSlot: Value<ChildSlot<*, Sheet>> = MutableValue(ChildSlot<Nothing, Sheet>())
+    override val sheetSlot: Value<ChildSlot<*, Sheet>> = childSlot(
+        source = sheetNavigation,
+        serializer = SheetConfig.serializer(),
+        key = "sheet",
+        handleBackButton = true,
+        childFactory = ::sheet,
+    )
 
     private fun dialog(config: DialogConfig, context: ComponentContext): Dialog =
         when (config) {
             DialogConfig.MyQrCode -> Dialog.MyQrCode(
-                dialogs.myQrCode(context, store.asValue().map { it.toQrModel() }, onClose = dialogNavigation::dismiss),
+                children.myQrCode(context, store.asValue().map { it.toQrModel() }, onClose = dialogNavigation::dismiss),
             )
             is DialogConfig.EditNickname -> Dialog.EditNickname(
-                dialogs.editNickname(context, config.nickname, onFinished = dialogNavigation::dismiss),
+                children.editNickname(context, config.nickname, onFinished = dialogNavigation::dismiss),
             )
         }
+
+    private fun sheet(config: SheetConfig, context: ComponentContext): Sheet =
+        when (config) {
+            is SheetConfig.AvatarPicker -> Sheet.AvatarPicker(children.avatarPicker(context, config.start, ::onAvatarPickerOutput))
+        }
+
+    private fun onAvatarPickerOutput(output: AvatarPickerComponent.Output) {
+        if (output is AvatarPickerComponent.Output.Chosen) store.accept(SettingsStore.Intent.SetAvatar(output.avatar))
+        sheetNavigation.dismiss()
+    }
 
     override fun onFingerprintToggled() = store.accept(SettingsStore.Intent.ToggleFingerprint)
 
@@ -73,7 +89,11 @@ internal class DefaultSettingsComponent(
     override fun onEditClicked() =
         dialogNavigation.activate(DialogConfig.EditNickname(store.state.identity?.nickname.orEmpty()))
 
-    override fun onPhotoClicked() = Unit
+    override fun onAvatarClicked() {
+        val identity = store.state.identity ?: return
+        val start = AvatarPickerComponent.Start(identity.nickname, identity.avatar, identity.keys.defaultAvatar)
+        sheetNavigation.activate(SheetConfig.AvatarPicker(start))
+    }
 
     override fun onPrivacyClicked() = onOutput(Output.OpenPage(Page.Privacy))
 
@@ -91,8 +111,6 @@ internal class DefaultSettingsComponent(
 
     override fun onDialogDismissed() = dialogNavigation.dismiss()
 
-    override fun onSheetDismissed() = Unit
-
     @Serializable
     private sealed interface DialogConfig {
         @Serializable
@@ -102,22 +120,29 @@ internal class DefaultSettingsComponent(
         @Serializable
         data class EditNickname(val nickname: String) : DialogConfig
     }
+
+    @Serializable
+    private sealed interface SheetConfig {
+        @Serializable
+        data class AvatarPicker(val start: AvatarPickerComponent.Start) : SheetConfig
+    }
 }
 
-/** The dialog factories, so the component factory takes one dependency for them. */
+/** The factories of the dialogs and the sheet, so the component factory takes one dependency for them. */
 @Inject
-internal class SettingsDialogFactories(
+internal class SettingsChildFactories(
     val myQrCode: MyQrCodeComponent.Factory,
     val editNickname: EditNicknameComponent.Factory,
+    val avatarPicker: AvatarPickerComponent.Factory,
 )
 
 @Inject
 internal class DefaultSettingsComponentFactory(
     private val storeFactory: SettingsStoreFactory,
-    private val dialogs: SettingsDialogFactories,
+    private val children: SettingsChildFactories,
     private val settings: SettingsRepository,
     private val notifications: NotificationAccess,
 ) : SettingsComponent.Factory {
     override fun invoke(componentContext: ComponentContext, onOutput: (Output) -> Unit): SettingsComponent =
-        DefaultSettingsComponent(componentContext, storeFactory, dialogs, settings, notifications, onOutput)
+        DefaultSettingsComponent(componentContext, storeFactory, children, settings, notifications, onOutput)
 }

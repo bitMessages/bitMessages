@@ -57,7 +57,13 @@ interface WipeComponent {
         /** The hold runs: [progress] 0..1 of [Model.holdMillis]. */
         data class Holding(val progress: Float) : State
 
-        /** The hold completed and the data is being erased (under 3 s; not drawn: full bar, button disabled). */
+        /**
+         * The countdown of the title of Chats runs and this screen was opened over it (a shortcut, ADR-039): the
+         * countdown wins, so the button does nothing, and Close, Cancel and back stop it.
+         */
+        data class CountingDown(val secondsLeft: Int, val seconds: Int) : State
+
+        /** The hold or the countdown completed and the data is being erased (under 3 s; not drawn: full bar, button disabled). */
         data object Erasing : State
 
         /** "Wipe did not finish": hold again to finish (the next launch also resumes from the marker). No way out. */
