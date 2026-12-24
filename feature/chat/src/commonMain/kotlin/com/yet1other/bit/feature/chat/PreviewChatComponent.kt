@@ -45,6 +45,8 @@ import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.author.PreviewAuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.PreviewChatMenuComponent
+import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
+import com.yet1other.bit.feature.chat.menu.link.PreviewLinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.PreviewMessageMenuComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
@@ -60,6 +62,7 @@ import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.info.PreviewMessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.PreviewReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
+import com.yet1other.bit.feature.chat.sheet.text.PreviewSelectTextComponent
 import com.yet1other.bit.feature.chat.store.Greeting
 import com.yet1other.bit.feature.chat.voice.PreviewVoiceRecorderComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
@@ -219,6 +222,7 @@ class PreviewChatComponent(
                     MessageMenuComponent.MessageAction.SendAgain -> message.note == Note.NotSent
                     MessageMenuComponent.MessageAction.Reply -> can.canReply && message.note != Note.NotSent
                     MessageMenuComponent.MessageAction.Copy -> true
+                    MessageMenuComponent.MessageAction.SelectText -> message.body is Body.Text
                     MessageMenuComponent.MessageAction.Forward -> can.canForward
                     MessageMenuComponent.MessageAction.Info -> can.hasDeliveryInfo
                     MessageMenuComponent.MessageAction.Select -> can.canSelect
@@ -241,6 +245,15 @@ class PreviewChatComponent(
             if (output == AuthorMenuComponent.Output.MessagePrivately) onOutput(Output.OpenChat(CHAT))
         }
         menus.value = previewSlot(Menu.Author(key, menu))
+    }
+
+    override fun onLinkLongPressed(key: MessageKey, text: String, url: String) {
+        if (selection.isNotEmpty()) return
+        val menu = PreviewLinkMenuComponent(LinkMenuComponent.Model(text, url)) { output ->
+            closeMenu()
+            if (output == LinkMenuComponent.Output.Copied) noticeEvents.tryEmit(Notice.Copied)
+        }
+        menus.value = previewSlot(Menu.Link(key, menu))
     }
 
     override fun onMessageSwiped(key: MessageKey) {
@@ -430,6 +443,9 @@ class PreviewChatComponent(
                 MessageMenuComponent.MessageAction.SendAgain -> onSendAgainClicked(key)
                 MessageMenuComponent.MessageAction.Reply -> onMessageSwiped(key)
                 MessageMenuComponent.MessageAction.Copy -> noticeEvents.tryEmit(Notice.Copied)
+                MessageMenuComponent.MessageAction.SelectText -> (messageOf(key)?.body as? Body.Text)?.let {
+                    sheets.value = previewSlot(Sheet.SelectText(PreviewSelectTextComponent(it.text, ::closeSheet)))
+                }
                 MessageMenuComponent.MessageAction.Forward ->
                     openForward(listOf(key), photo = messageOf(key)?.body !is Body.Text)
                 MessageMenuComponent.MessageAction.Info -> openInfo(key)

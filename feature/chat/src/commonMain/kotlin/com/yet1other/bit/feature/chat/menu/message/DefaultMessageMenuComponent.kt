@@ -37,6 +37,7 @@ internal class DefaultMessageMenuComponent(
                 MessageAction.SendAgain.takeIf { notSent || canRetry },
                 MessageAction.Reply.takeIf { can.canReply && !notSent },
                 MessageAction.Copy.takeIf { bubble.body is ChatComponent.Body.Text },
+                MessageAction.SelectText.takeIf { bubble.body is ChatComponent.Body.Text },
                 MessageAction.Forward.takeIf { can.canForward && bubble.body is ChatComponent.Body.Text },
                 MessageAction.Info.takeIf { can.hasDeliveryInfo },
                 MessageAction.Select.takeIf { can.canSelect },

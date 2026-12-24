@@ -39,11 +39,13 @@ import com.yet1other.bit.feature.chat.mapper.toModel
 import com.yet1other.bit.feature.chat.mapper.voiceClock
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
+import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
+import com.yet1other.bit.feature.chat.sheet.text.SelectTextComponent
 import com.yet1other.bit.feature.chat.store.ChatStore
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
 import com.yet1other.bit.feature.chat.store.failed
@@ -74,7 +76,9 @@ internal class DefaultChatComponent(
     private val messageMenu: MessageMenuComponent.Factory,
     private val chatMenu: ChatMenuComponent.Factory,
     private val authorMenu: AuthorMenuComponent.Factory,
+    private val linkMenu: LinkMenuComponent.Factory,
     private val messageInfo: MessageInfoComponent.Factory,
+    private val selectText: SelectTextComponent.Factory,
     private val emojiPicker: EmojiPickerComponent.Factory,
     private val emojiPanel: EmojiPanelComponent.Factory,
     private val reactions: ReactionsComponent.Factory,
@@ -183,7 +187,7 @@ internal class DefaultChatComponent(
         val watch = store.asValue().subscribe {
             searchBack.isEnabled = it.search != null
             selectionBack.isEnabled = it.selection.isNotEmpty()
-            closeAuthorMenuWithoutMessage(it)
+            closeWithoutMessage(it)
         }
         lifecycle.doOnDestroy(watch::cancel)
         scope.launch { store.labels.collect { if (it is ChatStore.Label.OpenChat) onOutput(Output.OpenChat(it.chat)) } }
@@ -194,10 +198,20 @@ internal class DefaultChatComponent(
         )
     }
 
-    /** The author menu is drawn at its message: without it nothing is on screen, and Back would close nothing visible. */
-    private fun closeAuthorMenuWithoutMessage(state: ChatStore.State) {
-        val open = menuSlot.value.child?.configuration as? MenuConfig.Author ?: return
-        if (state.loaded && state.messages.none { it.key.value == open.key }) menuNavigation.dismiss()
+    /**
+     * The author and link menus are drawn at their message: without it nothing is on screen, and Back would close nothing
+     * visible. The sheet with a message's text does not outlive the message either.
+     */
+    private fun closeWithoutMessage(state: ChatStore.State) {
+        if (!state.loaded) return
+        fun gone(key: String) = state.messages.none { it.key.value == key }
+        (sheetSlot.value.child?.configuration as? SheetConfig.SelectText)?.let { if (gone(it.key)) sheetNavigation.dismiss() }
+        val at = when (val open = menuSlot.value.child?.configuration) {
+            is MenuConfig.Author -> open.key
+            is MenuConfig.Link -> open.key
+            else -> return
+        }
+        if (gone(at)) menuNavigation.dismiss()
     }
 
     /** The field's cursor or selection, as the UI last told it; null is the end of the text (a restored draft). */
@@ -239,12 +253,20 @@ internal class DefaultChatComponent(
                 MessageKey(config.key),
                 authorMenu(context, PeerName(config.nickname, config.peer.code)) { onAuthorMenuOutput(config.peer, it) },
             )
+            is MenuConfig.Link -> Menu.Link(
+                MessageKey(config.key),
+                linkMenu(context, LinkMenuComponent.Model(config.text, config.url)) { output ->
+                    menuNavigation.dismiss()
+                    if (output == LinkMenuComponent.Output.Copied) ownNotices.tryEmit(Notice.Copied)
+                },
+            )
         }
 
     private fun sheet(config: SheetConfig, context: ComponentContext): Sheet =
         when (config) {
             is SheetConfig.Info ->
                 Sheet.Info(messageInfo(context, chat, MessageKey(config.key), onDismissed = sheetNavigation::dismiss))
+            is SheetConfig.SelectText -> Sheet.SelectText(selectText(context, config.text, sheetNavigation::dismiss))
             is SheetConfig.EmojiPicker -> {
                 val key = MessageKey(config.key)
                 val mine = store.state.messages.firstOrNull { it.key == key }?.reactions?.mine.orEmpty().toSet()
@@ -358,6 +380,9 @@ internal class DefaultChatComponent(
         when (output.action) {
             MessageMenuComponent.MessageAction.Info ->
                 if (can { it.hasDeliveryInfo }) sheetNavigation.activate(SheetConfig.Info(key.value))
+            MessageMenuComponent.MessageAction.SelectText -> store.state.messages.firstOrNull { it.key == key }?.let {
+                sheetNavigation.activate(SheetConfig.SelectText(key.value, it.text))
+            }
             MessageMenuComponent.MessageAction.Select -> onMessageLongPressed(key)
             MessageMenuComponent.MessageAction.Reply -> onMessageSwiped(key)
             MessageMenuComponent.MessageAction.SendAgain -> onSendAgainClicked(key)
@@ -436,6 +461,10 @@ internal class DefaultChatComponent(
     /** Telegram for Android: a long press selects the message (and toggles it while selecting). */
     override fun onMessageLongPressed(key: MessageKey) {
         if (can { it.canSelect }) store.accept(ChatStore.Intent.ToggleSelection(key))
+    }
+
+    override fun onLinkLongPressed(key: MessageKey, text: String, url: String) {
+        if (!selecting()) menuNavigation.activate(MenuConfig.Link(key.value, text, url))
     }
 
     override fun onMessageSwiped(key: MessageKey) {
@@ -574,6 +603,10 @@ internal class DefaultChatComponent(
         /** Who wrote the message [key], as named when the menu opened. */
         @Serializable
         data class Author(val key: String, val peer: PeerId, val nickname: String?) : MenuConfig
+
+        /** A link in the message [key]. */
+        @Serializable
+        data class Link(val key: String, val text: String, val url: String) : MenuConfig
     }
 
     private data class RecorderConfig(val handsFree: Boolean)
@@ -598,6 +631,10 @@ internal class DefaultChatComponent(
         @Serializable
         data class Info(val key: String) : SheetConfig
 
+        /** The [text] of the message [key]. */
+        @Serializable
+        data class SelectText(val key: String, val text: String) : SheetConfig
+
         @Serializable
         data class EmojiPicker(val key: String) : SheetConfig
 
@@ -617,7 +654,9 @@ internal class DefaultChatComponentFactory(
     private val messageMenu: MessageMenuComponent.Factory,
     private val chatMenu: ChatMenuComponent.Factory,
     private val authorMenu: AuthorMenuComponent.Factory,
+    private val linkMenu: LinkMenuComponent.Factory,
     private val messageInfo: MessageInfoComponent.Factory,
+    private val selectText: SelectTextComponent.Factory,
     private val emojiPicker: EmojiPickerComponent.Factory,
     private val emojiPanel: EmojiPanelComponent.Factory,
     private val reactions: ReactionsComponent.Factory,
@@ -628,7 +667,7 @@ internal class DefaultChatComponentFactory(
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
-            componentContext, storeFactory, wallClock, messageMenu, chatMenu, authorMenu, messageInfo, emojiPicker, emojiPanel, reactions,
+            componentContext, storeFactory, wallClock, messageMenu, chatMenu, authorMenu, linkMenu, messageInfo, selectText, emojiPicker, emojiPanel, reactions,
             deleteMessages, clearHistory, forward, recorder,
             chat,
             onOutput,
