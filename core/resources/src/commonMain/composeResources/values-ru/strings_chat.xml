@@ -211,6 +211,8 @@
     <string name="chat_action_reply">Ответить</string>
     <string name="chat_action_info">Сведения</string>
     <string name="chat_action_select">Выбрать</string>
+    <!-- A message's text on a sheet, to copy a part of it: the menu item and the sheet's title. -->
+    <string name="chat_action_select_text">Выделить текст</string>
 
     <!-- Запись голоса -->
     <string name="chat_rec_hold">Удерживайте для записи…</string>

@@ -45,6 +45,7 @@ import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
+import com.yet1other.bit.feature.chat.sheet.text.SelectTextComponent
 import com.yet1other.bit.feature.chat.store.ChatStore
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
 import com.yet1other.bit.feature.chat.store.failed
@@ -77,6 +78,7 @@ internal class DefaultChatComponent(
     private val authorMenu: AuthorMenuComponent.Factory,
     private val linkMenu: LinkMenuComponent.Factory,
     private val messageInfo: MessageInfoComponent.Factory,
+    private val selectText: SelectTextComponent.Factory,
     private val emojiPicker: EmojiPickerComponent.Factory,
     private val emojiPanel: EmojiPanelComponent.Factory,
     private val reactions: ReactionsComponent.Factory,
@@ -184,7 +186,7 @@ internal class DefaultChatComponent(
         val watch = store.asValue().subscribe {
             searchBack.isEnabled = it.search != null
             selectionBack.isEnabled = it.selection.isNotEmpty()
-            closeMenuWithoutMessage(it)
+            closeWithoutMessage(it)
         }
         lifecycle.doOnDestroy(watch::cancel)
         scope.launch { store.labels.collect { if (it is ChatStore.Label.OpenChat) onOutput(Output.OpenChat(it.chat)) } }
@@ -195,14 +197,20 @@ internal class DefaultChatComponent(
         )
     }
 
-    /** The author and link menus are drawn at their message: without it nothing is on screen, and Back would close nothing visible. */
-    private fun closeMenuWithoutMessage(state: ChatStore.State) {
+    /**
+     * The author and link menus are drawn at their message: without it nothing is on screen, and Back would close nothing
+     * visible. The sheet with a message's text does not outlive the message either.
+     */
+    private fun closeWithoutMessage(state: ChatStore.State) {
+        if (!state.loaded) return
+        fun gone(key: String) = state.messages.none { it.key.value == key }
+        (sheetSlot.value.child?.configuration as? SheetConfig.SelectText)?.let { if (gone(it.key)) sheetNavigation.dismiss() }
         val at = when (val open = menuSlot.value.child?.configuration) {
             is MenuConfig.Author -> open.key
             is MenuConfig.Link -> open.key
             else -> return
         }
-        if (state.loaded && state.messages.none { it.key.value == at }) menuNavigation.dismiss()
+        if (gone(at)) menuNavigation.dismiss()
     }
 
     /** The field's cursor or selection, as the UI last told it; null is the end of the text (a restored draft). */
@@ -257,6 +265,7 @@ internal class DefaultChatComponent(
         when (config) {
             is SheetConfig.Info ->
                 Sheet.Info(messageInfo(context, chat, MessageKey(config.key), onDismissed = sheetNavigation::dismiss))
+            is SheetConfig.SelectText -> Sheet.SelectText(selectText(context, config.text, sheetNavigation::dismiss))
             is SheetConfig.EmojiPicker -> {
                 val key = MessageKey(config.key)
                 val mine = store.state.messages.firstOrNull { it.key == key }?.reactions?.mine.orEmpty().toSet()
@@ -370,6 +379,9 @@ internal class DefaultChatComponent(
         when (output.action) {
             MessageMenuComponent.MessageAction.Info ->
                 if (can { it.hasDeliveryInfo }) sheetNavigation.activate(SheetConfig.Info(key.value))
+            MessageMenuComponent.MessageAction.SelectText -> store.state.messages.firstOrNull { it.key == key }?.let {
+                sheetNavigation.activate(SheetConfig.SelectText(key.value, it.text))
+            }
             MessageMenuComponent.MessageAction.Select -> onMessageLongPressed(key)
             MessageMenuComponent.MessageAction.Reply -> onMessageSwiped(key)
             MessageMenuComponent.MessageAction.SendAgain -> onSendAgainClicked(key)
@@ -618,6 +630,10 @@ internal class DefaultChatComponent(
         @Serializable
         data class Info(val key: String) : SheetConfig
 
+        /** The [text] of the message [key]. */
+        @Serializable
+        data class SelectText(val key: String, val text: String) : SheetConfig
+
         @Serializable
         data class EmojiPicker(val key: String) : SheetConfig
 
@@ -639,6 +655,7 @@ internal class DefaultChatComponentFactory(
     private val authorMenu: AuthorMenuComponent.Factory,
     private val linkMenu: LinkMenuComponent.Factory,
     private val messageInfo: MessageInfoComponent.Factory,
+    private val selectText: SelectTextComponent.Factory,
     private val emojiPicker: EmojiPickerComponent.Factory,
     private val emojiPanel: EmojiPanelComponent.Factory,
     private val reactions: ReactionsComponent.Factory,
@@ -649,7 +666,7 @@ internal class DefaultChatComponentFactory(
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
-            componentContext, storeFactory, wallClock, messageMenu, chatMenu, authorMenu, linkMenu, messageInfo, emojiPicker, emojiPanel, reactions,
+            componentContext, storeFactory, wallClock, messageMenu, chatMenu, authorMenu, linkMenu, messageInfo, selectText, emojiPicker, emojiPanel, reactions,
             deleteMessages, clearHistory, forward, recorder,
             chat,
             onOutput,

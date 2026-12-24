@@ -62,6 +62,7 @@ import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.info.PreviewMessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.PreviewReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
+import com.yet1other.bit.feature.chat.sheet.text.PreviewSelectTextComponent
 import com.yet1other.bit.feature.chat.store.Greeting
 import com.yet1other.bit.feature.chat.voice.PreviewVoiceRecorderComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
@@ -221,6 +222,7 @@ class PreviewChatComponent(
                     MessageMenuComponent.MessageAction.SendAgain -> message.note == Note.NotSent
                     MessageMenuComponent.MessageAction.Reply -> can.canReply && message.note != Note.NotSent
                     MessageMenuComponent.MessageAction.Copy -> true
+                    MessageMenuComponent.MessageAction.SelectText -> message.body is Body.Text
                     MessageMenuComponent.MessageAction.Forward -> can.canForward
                     MessageMenuComponent.MessageAction.Info -> can.hasDeliveryInfo
                     MessageMenuComponent.MessageAction.Select -> can.canSelect
@@ -441,6 +443,9 @@ class PreviewChatComponent(
                 MessageMenuComponent.MessageAction.SendAgain -> onSendAgainClicked(key)
                 MessageMenuComponent.MessageAction.Reply -> onMessageSwiped(key)
                 MessageMenuComponent.MessageAction.Copy -> noticeEvents.tryEmit(Notice.Copied)
+                MessageMenuComponent.MessageAction.SelectText -> (messageOf(key)?.body as? Body.Text)?.let {
+                    sheets.value = previewSlot(Sheet.SelectText(PreviewSelectTextComponent(it.text, ::closeSheet)))
+                }
                 MessageMenuComponent.MessageAction.Forward ->
                     openForward(listOf(key), photo = messageOf(key)?.body !is Body.Text)
                 MessageMenuComponent.MessageAction.Info -> openInfo(key)

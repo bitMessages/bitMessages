@@ -21,6 +21,7 @@ import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
+import com.yet1other.bit.feature.chat.sheet.text.SelectTextComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import kotlinx.coroutines.flow.Flow
 
@@ -565,6 +566,9 @@ interface ChatComponent {
 
     sealed interface Sheet {
         class Info(val component: MessageInfoComponent) : Sheet
+
+        /** The text of one message, to copy a part of it. */
+        class SelectText(val component: SelectTextComponent) : Sheet
 
         /** Every emoji, from the "+" in the message menu's reaction row. */
         class EmojiPicker(val component: EmojiPickerComponent) : Sheet

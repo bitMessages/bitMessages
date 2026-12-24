@@ -138,6 +138,7 @@ import com.yet1other.bit.ui.screens.chat.sheet.emoji.EmojiPickerSheet
 import com.yet1other.bit.ui.screens.chat.sheet.forward.ForwardSheet
 import com.yet1other.bit.ui.screens.chat.sheet.info.MessageInfoSheet
 import com.yet1other.bit.ui.screens.chat.sheet.reactions.ReactionsSheet
+import com.yet1other.bit.ui.screens.chat.sheet.text.SelectTextSheet
 import com.yet1other.bit.ui.screens.chat.voice.VoiceRecorder
 import com.yet1other.bit.ui.screens.chat.voice.message
 import com.yet1other.bit.ui.screens.chat.voice.rememberVoiceHoldState
@@ -389,6 +390,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     // Sheets and the dialog open their own windows; a new child gets a fresh sheet state.
     when (val sheet = sheetSlot.child?.instance) {
         is Sheet.Info -> key(sheet) { MessageInfoSheet(sheet.component) }
+        is Sheet.SelectText -> key(sheet) { SelectTextSheet(sheet.component) }
         is Sheet.EmojiPicker -> key(sheet) { EmojiPickerSheet(sheet.component) }
         is Sheet.Reactions -> key(sheet) { ReactionsSheet(sheet.component) }
         is Sheet.Attach -> key(sheet) { AttachSheet(sheet.component) }

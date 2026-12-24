@@ -374,7 +374,7 @@ private fun ReactionPicker(
     }
 }
 
-/** Reply, Copy, Forward, Info, Delete on this phone (error colour), Select: 48 dp rows, icon and body-large. */
+/** Reply, Copy, Select text, Forward, Info, Delete on this phone (error colour), Select: 48 dp rows, icon and body-large. */
 @Composable
 private fun ActionList(actions: List<MessageAction>, onAction: (MessageAction) -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -426,6 +426,7 @@ private fun MessageAction.visual(): Pair<DrawableResource, StringResource> = whe
     MessageAction.SendAgain -> Res.drawable.ic_send to Res.string.chat_send_again
     MessageAction.Reply -> Res.drawable.ic_reply to Res.string.chat_action_reply
     MessageAction.Copy -> Res.drawable.ic_content_copy to Res.string.chat_copy
+    MessageAction.SelectText -> Res.drawable.ic_text_select to Res.string.chat_action_select_text
     MessageAction.Forward -> Res.drawable.ic_forward to Res.string.chat_forward
     MessageAction.Info -> Res.drawable.ic_info to Res.string.chat_action_info
     MessageAction.Delete -> Res.drawable.ic_delete to Res.string.chat_delete_on_phone

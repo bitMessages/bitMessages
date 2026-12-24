@@ -195,6 +195,8 @@
     <string name="chat_action_reply">Reply</string>
     <string name="chat_action_info">Info</string>
     <string name="chat_action_select">Select</string>
+    <!-- A message's text on a sheet, to copy a part of it: the menu item and the sheet's title. -->
+    <string name="chat_action_select_text">Select text</string>
 
     <!-- Voice recorder -->
     <string name="chat_rec_hold">Hold to record…</string>
