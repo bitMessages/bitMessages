@@ -1,6 +1,7 @@
 # ADR-014: Media pipeline: re-encode, Kim check, blurhash
 
-Status: Accepted (fixed decision) · 2026-11-27
+Status: Accepted (fixed decision) · 2026-11-27. Amended by [ADR-049](049-photos-and-files.md): photos at most 128 KiB, our own list of allowed
+JPEG segments in place of Kim, photos are received by themselves; video comes after the first beta
 
 ## Context
 Fixed: expect/actual image pipeline (resize, EXIF strip); Kim as a metadata validator; own blurhash in

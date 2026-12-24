@@ -142,7 +142,8 @@ Inner payloads (first byte of the Noise plaintext; all TLV):
 | Live area text | 500 B (single packet) |
 | Nickname | 32 B; status text 60 B |
 | Group | 16 members (ADR-024), name 48 B |
-| File or photo over Bluetooth | 1 MB, direct link only; no relayed file data in v1 (ADR-023) |
+| Photo | 128 KiB, in parts, relays too ([ADR-049](adr/049-photos-and-files.md)) |
+| File over Bluetooth | 1 MB, direct link only; no relayed file data (ADR-023, ADR-049) |
 | Avatar | 8 KiB |
 | Blurhash | ~28 B (4×3 components) |
 | File chunk | 4 KiB (GATT), 16 KiB (L2CAP, fast transfer) |

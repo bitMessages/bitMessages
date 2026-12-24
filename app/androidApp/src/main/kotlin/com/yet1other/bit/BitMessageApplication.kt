@@ -40,6 +40,7 @@ class BitMessageApplication : Application() {
                     // Here, not in the activity: the system may start the process with none (MeshRestartReceiver).
                     it.graph.notifyAboutMessages(
                         messageNotifications,
+                        inFront = meshService.radioState.inFront,
                         locked = phoneLocked(),
                         voiceMessage = { length -> getString(Res.string.home_preview_voice, length) },
                         needsUpdate = { getString(Res.string.chat_body_needs_update) },

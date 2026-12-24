@@ -1,5 +1,11 @@
 package com.yet1other.bit.notifications
 
+import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.create
+import com.arkivanov.essenty.lifecycle.pause
+import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.lifecycle.start
+import com.arkivanov.essenty.lifecycle.stop
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.LastMessage
@@ -30,7 +36,7 @@ private val AT = Instant.fromEpochSeconds(1_000)
 
 class MessageNotifierTest {
     private val inputs = MutableStateFlow(
-        MessageNotifier.Inputs(chats = emptyList(), messagesOn = true, textOnLockScreen = false, onScreen = null, locked = false),
+        MessageNotifier.Inputs(chats = emptyList(), messagesOn = true, textOnLockScreen = false, inFront = false, locked = false),
     )
     private val wipe = MutableStateFlow<WipeState>(WipeState.Idle)
     private val presenter = FakePresenter()
@@ -79,6 +85,8 @@ class MessageNotifierTest {
         lastSeen = null,
         known = false,
     )
+
+    private fun inFront(value: Boolean) = inputs.update { it.copy(inFront = value) }
 
     private fun chats(vararg chats: ChatSummary) = inputs.update { it.copy(chats = chats.toList()) }
 
@@ -159,14 +167,124 @@ class MessageNotifierTest {
     }
 
     @Test
-    fun theOpenChatIsSilentAlsoAfterItIsLeft() = runTest {
+    fun inFrontNothingIsShownAndLeavingAnnouncesNothing() = runTest {
         start(chat())
-        inputs.update { it.copy(onScreen = SAM) }
+        inFront(true)
 
-        chats(chat(unread = 1))
-        inputs.update { it.copy(onScreen = null) }
+        chats(chat(unread = 1), chat(ALEX, unread = 1))
+        inFront(false)
 
         assertEquals(emptyList(), presenter.log)
+    }
+
+    @Test
+    fun theNextMessageAfterLeavingAlertsWithEverythingUnread() = runTest {
+        start(chat())
+        inFront(true)
+        chats(chat(unread = 2, text = "two"))
+        inFront(false)
+
+        chats(chat(unread = 3, text = "three"))
+
+        assertEquals(Triple("three", 3, true), presenter.log.single().let { Triple(it.text, it.unread, it.alert) })
+    }
+
+    @Test
+    fun oneThatIsThereStaysWhenTheAppOpensAndLeavesAgain() = runTest {
+        start(chat())
+        chats(chat(unread = 1))
+
+        inFront(true)
+        inFront(false)
+
+        assertEquals(setOf(SAM), presenter.onPhone.keys)
+        assertEquals(1, presenter.log.size, "nothing is drawn again")
+    }
+
+    @Test
+    fun oneThatIsThereIsCorrectedSilentlyByAMessageInFront() = runTest {
+        start(chat(), chat(ALEX))
+        chats(chat(unread = 1, text = "one"), chat(ALEX))
+        inFront(true)
+
+        chats(chat(unread = 2, text = "two"), chat(ALEX, unread = 1))
+
+        assertEquals(setOf(SAM), presenter.onPhone.keys, "the other chat gets none")
+        assertEquals(Triple("two", 2, false), presenter.log.last().let { Triple(it.text, it.unread, it.alert) })
+    }
+
+    @Test
+    fun inFrontItGoesAwayWhenItsChatIsRead() = runTest {
+        start(chat())
+        chats(chat(unread = 1))
+        inFront(true)
+
+        chats(chat())
+
+        assertEquals(emptySet(), presenter.onPhone.keys)
+    }
+
+    /** The app leaves while the label is still being read for a message that came in front. */
+    @Test
+    fun aMessageJustBeforeTheAppLeavesIsNotAnnounced() = runTest {
+        start(chat())
+        inFront(true)
+        label = CompletableDeferred()
+        chats(chat(unread = 1))
+
+        inFront(false)
+        label.complete("New message")
+        assertEquals(emptyList(), presenter.log)
+
+        chats(chat(unread = 2))
+        assertEquals(listOf(2 to true), presenter.log.map { it.unread to it.alert })
+    }
+
+    @Test
+    fun aMessageJustAfterTheAppLeftAlerts() = runTest {
+        start(chat())
+        inFront(true)
+        label = CompletableDeferred()
+
+        inFront(false)
+        chats(chat(unread = 1))
+        label.complete("New message")
+
+        assertEquals(listOf(true), presenter.log.map { it.alert })
+    }
+
+    /** It came just before the app was opened, and was not drawn yet. */
+    @Test
+    fun aMessageOnItsWayWhenTheAppOpensIsNotAnnouncedNorLater() = runTest {
+        start(chat())
+        label = CompletableDeferred()
+        chats(chat(unread = 1))
+
+        inFront(true)
+        label.complete("New message")
+        inFront(false)
+
+        assertEquals(emptyList(), presenter.log)
+    }
+
+    /** Pulling Notification Center down pauses the app, and it stays in front; the lifecycle outlives the graph. */
+    @Test
+    fun theAppIsInFrontFromStartToStopOfItsLifecycle() {
+        val lifecycle = LifecycleRegistry()
+        val inFront = lifecycle.inFront()
+        lifecycle.create()
+        assertEquals(false, inFront.value)
+
+        lifecycle.resume()
+        assertEquals(true, inFront.value)
+        lifecycle.pause()
+        assertEquals(true, inFront.value, "paused")
+
+        lifecycle.stop()
+        assertEquals(false, inFront.value)
+        lifecycle.start()
+        assertEquals(true, inFront.value)
+        assertEquals(true, lifecycle.inFront().value, "asked for in a running app")
     }
 
     @Test
@@ -193,10 +311,9 @@ class MessageNotifierTest {
     }
 
     @Test
-    fun itGoesAwayWhenTheChatIsReadOpenedMutedDeletedOrMessagesAreSwitchedOff() = runTest {
+    fun itGoesAwayWhenTheChatIsReadMutedDeletedOrMessagesAreSwitchedOff() = runTest {
         val reasons = mapOf<String, (MessageNotifier.Inputs) -> MessageNotifier.Inputs>(
             "read" to { it.copy(chats = listOf(chat())) },
-            "opened" to { it.copy(onScreen = SAM) },
             "muted" to { it.copy(chats = listOf(chat(unread = 1, muted = true))) },
             "deleted" to { it.copy(chats = emptyList()) },
             "switched off" to { it.copy(messagesOn = false) },
@@ -334,18 +451,6 @@ class MessageNotifierTest {
     }
 
     @Test
-    fun aChatOpenedBeforeTheNotificationWasReadyIsNotAnnounced() = runTest {
-        start(chat())
-        label = CompletableDeferred()
-        chats(chat(unread = 1))
-
-        inputs.update { it.copy(onScreen = SAM) }
-        label.complete("New message")
-
-        assertEquals(emptyList(), presenter.log)
-    }
-
-    @Test
     fun nothingAppearsOnceTheErasingHasStarted() = runTest {
         start(chat())
         label = CompletableDeferred()
@@ -390,6 +495,20 @@ class MessageNotifierTest {
 
         chats(chat(unread = 1))
 
+        assertEquals(1, presenter.log.size)
+    }
+
+    @Test
+    fun theNewGraphAfterAWipeIsSilentInFrontFromItsFirstLook() = runTest {
+        inFront(true)
+        wipe.value = WipeState.Done
+        start()
+
+        chats(chat(unread = 1))
+        inFront(false)
+        assertEquals(emptyList(), presenter.log)
+
+        chats(chat(unread = 2))
         assertEquals(1, presenter.log.size)
     }
 }

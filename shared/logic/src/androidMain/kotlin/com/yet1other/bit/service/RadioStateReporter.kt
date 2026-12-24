@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Tells the radio whether the app is in the foreground (ADR-041): from the started activities, and from the launch
+ * Tells the radio, and the notifications ([inFront]), whether the app is in the foreground (ADR-041): from the started activities, and from the launch
  * for a process that has none. One per process. It reports nothing until [attach], which only a launch with a graph
  * makes, and then at once what it already knows.
  *
@@ -21,6 +21,11 @@ class RadioStateReporter(private val screenOn: () -> Boolean) {
 
     /** How many activities are started. During a rotation it is 0 for a moment, with no report to the radio. */
     val startedActivities: StateFlow<Int> = started.asStateFlow()
+
+    private val front = MutableStateFlow(false)
+
+    /** Is an activity on screen. It stays true through a rotation, so no message is announced in the middle of one. */
+    val inFront: StateFlow<Boolean> = front.asStateFlow()
 
     /** Null until something is known. The launch of an activity is such a moment: the radio's default fits it. */
     private var state: AppRadioState? = null
@@ -42,13 +47,17 @@ class RadioStateReporter(private val screenOn: () -> Boolean) {
 
     fun activityStarted() {
         started.value++
+        front.value = true
         report(AppRadioState.Foreground)
     }
 
     /** [recreating] (`isChangingConfigurations`): a new instance of the activity starts next, so nothing is reported. */
     fun activityStopped(recreating: Boolean) {
         started.value--
-        if (started.value == 0 && !recreating) report(background())
+        if (started.value == 0 && !recreating) {
+            front.value = false
+            report(background())
+        }
     }
 
     private fun background() =
