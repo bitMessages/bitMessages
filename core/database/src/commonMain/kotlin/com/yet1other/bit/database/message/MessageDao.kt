@@ -340,7 +340,8 @@ interface MessageDao {
 
     /**
      * Outbox DONE + message DELIVERED. Idempotent. A voice note and its parts are entries of their own: the note is
-     * DELIVERED by the ack that leaves none of them open ([messageId] is the note or one of its parts).
+     * DELIVERED by the ack that leaves none of them open ([messageId] is the note or one of its parts). [atMs]: when the ack came,
+     * also when it is stored later: a read mark on a later message that came after it covers this one, so it becomes READ.
      */
     suspend fun markDelivered(messageId: ByteArray, atMs: Long)
 
@@ -720,6 +721,7 @@ internal class DefaultMessageDao(
             outbox.markDone(messageId)
             // A voice note is Delivered once its message and every part are acked, in whatever order the acks come.
             val message = mediaRows.ownMessageOfPart(messageId).awaitAsOneOrNull() ?: messageId
+            messages.keepLaterRead(message_id = messageId, at = atMs)
             if (mediaRows.unackedEntriesOf(message).awaitAsOne() == 0L) messages.setDelivered(atMs, message)
         }
     }

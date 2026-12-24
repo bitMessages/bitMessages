@@ -351,14 +351,14 @@ class DefaultMessaging(
         scope.launch { delivery.state.collect { mutableDelivering.value = it.delivering } }
 
         // The row and the chat of a peer: a session is told once, and without them nobody can write to the peer.
-        val proven = UntilStored<PeerId, ProvenPeer>(scope, "store a proven peer") { _, peer -> chats.recordPeer(peer, wall.nowEpochMs()) }
+        val proven = UntilStored<PeerId, Pair<ProvenPeer, Long>>(scope, "store a proven peer") { _, (peer, seenAt) -> chats.recordPeer(peer, seenAt) }
         scope.launch {
             session.peers.collect { peer ->
                 delivery.offer(DeliveryEvent.SessionEstablished(peer.peer, peer.epoch))
                 // A new session may replace one in place (the peer never left the reachable set): the acks it is
                 // owed may have been lost with the old one, so they go out again now.
                 inbox.sessionEstablished(peer.peer, peer.epoch)
-                proven.put(peer.peer, ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey))
+                proven.put(peer.peer, ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey) to wall.nowEpochMs())
             }
         }
         scope.launch {
@@ -442,7 +442,7 @@ class DefaultMessaging(
                 sent = row.state == "IN_FLIGHT" && row.status == MessageStatus.SENT,
             )
         }
-        delivery.offer(DeliveryEvent.Restored(open))
+        delivery.restore(open)
     }
 
     /**
@@ -452,6 +452,8 @@ class DefaultMessaging(
      * its start nor ends the checks.
      */
     private suspend fun expireOutbox(delivery: DeliveryEngine, voiceClock: VoiceClock) {
+        // A message whose ack came while the database refused is delivered, not expired.
+        delivery.writeKept()
         databaseCall("expire the Outbox") {
             val now = voiceClock.nowMs()
             outboxLock.withLock {

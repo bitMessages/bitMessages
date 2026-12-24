@@ -31,6 +31,10 @@ class DatabaseFaultSimTest {
         return Two(a, b, air, a.chatWith(b), b.chatWith(a))
     }
 
+    private companion object {
+        const val MINUTE = 60_000L
+    }
+
     private suspend fun SimNode.statusOf(text: String) = sentStatus()[text]
 
     /** Both ways, whatever failed before. */
@@ -193,6 +197,86 @@ class DatabaseFaultSimTest {
         textsStillGo(p)
     }
 
+    /** Review, finding 2: the mark is stored at once and skips a message whose Delivered still waits. */
+    @Test
+    fun aDeliveredThatWaitsBecomesReadThoughTheMarkWasStoredFirst() = runTest(timeout = 10.minutes) {
+        val p = two(714)
+        p.a.send(p.chat, "one")
+        p.a.send(p.chat, "two")
+        p.a.disk.full()
+        awaitUntil("both acked", maxMs = 10_000) { p.a.runtime.diagnostics().openDeliveries == 0 }
+        advanceTimeBy(130_000)
+        p.a.disk.works()
+        p.b.look(p.chatOfB)
+        awaitUntil("the mark", maxMs = 5_000) { p.a.statusOf("two") == "READ" }
+        assertTrue(p.a.statusOf("one") != "READ", "the case: the mark came first")
+
+        advanceTimeBy(2 * 60_000)
+        assertEquals("READ", p.a.statusOf("one"))
+    }
+
+    /** Review, finding 4: Send again puts the message into the state once more, its row looks open. */
+    @Test
+    fun aDeliveredThatWaitsIsNotReplacedBySendAgain() = runTest(timeout = 10.minutes) {
+        val p = two(715)
+        val id = p.a.send(p.chat, "hello")
+        p.a.disk.full()
+        awaitUntil("the ack", maxMs = 10_000) { p.a.runtime.diagnostics().openDeliveries == 0 }
+        advanceTimeBy(130_000)
+        p.air.setInRange("A", "B", false)
+        advanceTimeBy(5_000)
+        p.a.disk.works()
+        assertTrue(p.a.sendAgain(p.chat, id))
+        advanceTimeBy(1_000)
+        assertEquals("DELIVERED", p.a.statusOf("hello"))
+        advanceTimeBy(2 * 60_000)
+        assertEquals("DELIVERED", p.a.statusOf("hello"))
+    }
+
+    /** Review, findings 5 and 6: the 72 h end before the state is written. The ack came in time, and its time is kept. */
+    @Test
+    fun aDeliveredThatWaitsIsNotExpiredAndKeepsItsTime() = runTest(timeout = 10.minutes) {
+        val p = two(716)
+        suspend fun passTo(ms: Long) = advanceTimeBy(ms - testScheduler.currentTime)
+        p.air.setInRange("A", "B", false)
+        passTo(1 * MINUTE)
+        val id = p.a.send(p.chat, "hello")
+        // Three steps of the clock that VoiceClock takes for time that passed: 71.7 h.
+        for (step in 1..3L) {
+            listOf(p.a, p.b).forEach { it.wallShiftMs += 239 * 6 * MINUTE }
+            passTo(step * 5 * MINUTE + 1_000)
+        }
+        p.a.disk.full()
+        p.air.setInRange("A", "B", true)
+        awaitUntil("the ack", maxMs = 2 * MINUTE) { p.a.runtime.diagnostics().openDeliveries == 0 }
+        val acked = p.a.now()
+        passTo(20 * MINUTE - 500)
+        p.a.disk.works()
+        assertTrue(p.a.statusOf("hello") != "DELIVERED", "the case: it still waits")
+
+        passTo(22 * MINUTE)
+        assertEquals("DELIVERED", p.a.statusOf("hello"))
+        val at = assertNotNull(p.a.deliveredAt(p.chat, id))
+        assertTrue(at in acked - 1_000..acked, "${at - acked}")
+    }
+
+    /** Review, finding 12: the wipe seals the database while writes wait for it. They end, nothing lands. */
+    @Test
+    fun aWipeEndsTheWritesThatWait() = runTest(timeout = 10.minutes) {
+        val p = two(717)
+        p.a.send(p.chat, "hello")
+        p.a.disk.full()
+        awaitUntil("the ack", maxMs = 10_000) { p.a.runtime.diagnostics().openDeliveries == 0 }
+        p.b.send(p.chatOfB, "unstored")
+        advanceTimeBy(10_000)
+        var asked = 0
+        p.a.wipeGate.seal()
+        p.a.disk.fails = { asked++; false }
+        advanceTimeBy(10 * 60_000)
+        assertEquals(0, asked)
+        assertTrue(p.a.statusOnDisk("hello") != "DELIVERED")
+    }
+
     /** A session is told once: without the row the person would be in no list. */
     @Test
     fun aPeerMetWhileTheDiskIsFullIsStoredLater() = runTest(timeout = 10.minutes) {
@@ -208,6 +292,25 @@ class DatabaseFaultSimTest {
         a.disk.works()
         awaitUntil("the row and what the announces say", maxMs = 5 * 60_000L) { a.row(b.self)?.nickname == "B" }
         assertNotNull(a.row(b.self))
+    }
+
+    /** Review, finding 6: who went hours ago is not "seen now" because the row could be written now. */
+    @Test
+    fun aPeerStoredLaterWasSeenWhenItWasNear() = runTest(timeout = 10.minutes) {
+        val air = SimAir(backgroundScope, 718) { testScheduler.currentTime }
+        val a = SimNode("A", air, this, 73).also { it.start() }
+        val b = SimNode("B", air, this, 74)
+        a.disk.full()
+        b.start()
+        awaitUntil("a session") { a.runtime.nearby.value.isNotEmpty() }
+        val near = a.now()
+        air.setInRange("A", "B", false)
+        advanceTimeBy(60 * MINUTE)
+
+        a.disk.works()
+        awaitUntil("the row", maxMs = 61_000) { a.row(b.self) != null }
+        val seen = a.row(b.self)?.last_seen ?: 0
+        assertTrue(seen in near - 1_000..near + 5 * MINUTE, "${seen - near}")
     }
 
     /** The clean-up and the Outbox at the start: the phone comes up, and what waits goes once it can be read. */

@@ -352,6 +352,13 @@ class SimNode(
     suspend fun sentStatus(): Map<String, String> =
         database.messageQueries.allMessages().awaitAsList().filter { it.status != "RECEIVED" }.associate { it.body to it.status }
 
+    suspend fun deliveredAt(chat: Long, id: MessageId): Long? = daos.messages.details(chat, id.toBytes())?.delivered_at
+
+    /** As [sentStatus], past a sealed [wipeGate]. */
+    suspend fun statusOnDisk(text: String): String? = onDisk.messageQueries.allMessages().awaitAsList().find { it.body == text }?.status
+
+    fun now(): Long = wall.nowEpochMs()
+
     private companion object {
         /** The vault entry of `DefaultKeyVault` (private there): Noise private key ‖ Ed25519 seed, hex. */
         const val IDENTITY_ENTRY = "identity.keys.v2"
