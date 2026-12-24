@@ -27,13 +27,16 @@ and Blue Falcon already wraps the iOS part.
   `UNUserNotificationCenter`, behind one common interface. The permission goes through Grant (ADR-056,
   `AppGrant.NOTIFICATION`).
 - **One `MessageNotifier` in common code decides**, on the main thread, from the chat list (`ChatRepository.chats()`),
-  the settings, the chat on screen, whether text may be shown, and the emergency wipe. The presenters only draw. No
+  the settings, whether the app is in front, whether text may be shown, and the emergency wipe. The presenters only draw. No
   second path from the mesh: what is in the database is what is notified, so a duplicate, a hidden message or a blocked
   sender cannot slip in.
-- **When.** A chat's unread count rose, the chat is not muted, Messages is on, and the chat is not the one on screen.
+- **When.** A chat's unread count rose, the chat is not muted, Messages is on, and the app is not in front.
   One notification per chat, replaced by the next. What was unread when the process started makes no sound.
   Unmuting a chat or switching Messages on does not announce old messages.
-- **When it goes away.** The chat was read, opened, muted, cleared or deleted, or Messages was switched off. If the last
+- **Nothing while the app is in front** (Ruslan, 2026-12-24), on any of its screens: no banner, no sound, nothing in the
+  shade. The number on the chat's row says it. What came in that time is not announced later either; the next message after
+  the app left notifies with the full count. A notification that is there already is only corrected, silently.
+- **When it goes away.** The chat was read, muted, cleared or deleted, or Messages was switched off. If the last
   message changed without a new one (deleted by its author), the notification changes silently.
 - **Archive.** The notifier has no rule of its own: a muted archived chat stays archived and silent, any other comes
   back to the list with the new message and notifies (the rule of the repository).
@@ -42,8 +45,8 @@ and Blue Falcon already wraps the iOS part.
 - **Tap.** The notification carries `AppLink.Chat(id).url`. Android starts `MainActivity` by name, never through an
   intent filter; iOS hands it from the notification delegate to `AppRoot.openLink`. A tap that starts the app goes into
   the tree through the component factories (ADR-057).
-- **The chat on screen** is known from the lifecycle of the chat's details in the Chats panels: resumed means visible.
-  On a tablet the chat beside the list counts; under another tab it does not.
+- **In front** is, on Android, an activity on screen, also through a rotation; on iOS the app from started to stopped, so under
+  Notification Center it still counts. Another app's full screen over ours (a picker on Android) does not.
 
 ### What the lock screen shows
 - **"Text on lock screen" is off by default**: "Sam: New message". The name is shown, as the design says; a chat whose
@@ -85,7 +88,7 @@ and Blue Falcon already wraps the iOS part.
   messenger shows on an unlocked phone. Open for Ruslan: it is one line in the iOS presenter.
 
 ## To verify on a phone
-App open on another tab, in the background, swiped away; the chat open; muted; archived with and without mute; the phone
+App open on each tab and in a chat (nothing), then left (still nothing), then a new message; swiped away; muted; archived with and without mute; the phone
 locked, with the switch on and off and the phone's own setting at "show all"; lock with a notification shown; a second
 message in the same chat; two chats; a tap from a cold start; reading in the app removes it; permission refused, then
 allowed in the system settings; the wipe with notifications shown.

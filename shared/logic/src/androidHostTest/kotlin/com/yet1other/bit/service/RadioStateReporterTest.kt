@@ -69,6 +69,39 @@ class RadioStateReporterTest {
     }
 
     @Test
+    fun theAppIsInFrontFromTheFirstStartToTheLastStopThroughEveryRotation() {
+        val seen = mutableListOf(reporter.inFront.value)
+        fun look() = seen.add(reporter.inFront.value)
+
+        reporter.activityStarted().also { look() }
+        reporter.activityStopped(recreating = true).also { look() }
+        reporter.activityStarted().also { look() }
+        reporter.activityStopped(recreating = false).also { look() }
+        reporter.activityStarted().also { look() }
+
+        assertEquals(listOf(false, true, true, true, false, true), seen)
+    }
+
+    @Test
+    fun withTwoActivitiesTheAppIsInFrontUntilBothStopped() {
+        reporter.activityStarted()
+        reporter.activityStarted()
+        reporter.activityStopped(recreating = false)
+        assertEquals(true, reporter.inFront.value)
+
+        reporter.activityStopped(recreating = false)
+        assertEquals(false, reporter.inFront.value)
+    }
+
+    /** Boot or a sticky restart: messages are announced. */
+    @Test
+    fun aStartWithoutAnActivityIsNotInFront() {
+        reporter.startedBySystem()
+
+        assertEquals(false, reporter.inFront.value)
+    }
+
+    @Test
     fun withTwoActivitiesOnlyTheLastStopCounts() {
         openApp()
         reporter.activityStarted()

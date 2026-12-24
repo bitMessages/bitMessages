@@ -30,7 +30,6 @@ internal class DefaultChatsPanelComponent(
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
     search: SearchComponent.Factory,
-    private val chatOnScreen: ChatOnScreen,
 ) : ChatsPanelComponent, ComponentContext by componentContext {
 
     /** The tab's search, kept while the tab lives; its recent queries are this tab's own. */
@@ -53,7 +52,6 @@ internal class DefaultChatsPanelComponent(
             mainFactory = { _, context -> chats(context, ::onChatsOutput) },
             detailsFactory = { config, context ->
                 val id = ChatId((config as DetailsConfig.Chat).chatId)
-                chatOnScreen.follow(context.lifecycle, id)
                 Details(id, chat(context, id, ::onChatOutput))
             },
             extraFactory = { config, context ->
@@ -149,8 +147,7 @@ internal class DefaultChatsPanelComponentFactory(
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
     private val search: SearchComponent.Factory,
-    private val chatOnScreen: ChatOnScreen,
 ) : ChatsPanelComponent.Factory {
     override fun invoke(componentContext: ComponentContext, startChat: ChatId?): ChatsPanelComponent =
-        DefaultChatsPanelComponent(componentContext, startChat, chats, chat, profile, search, chatOnScreen)
+        DefaultChatsPanelComponent(componentContext, startChat, chats, chat, profile, search)
 }

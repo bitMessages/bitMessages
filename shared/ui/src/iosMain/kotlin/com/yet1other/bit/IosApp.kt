@@ -11,6 +11,7 @@ import com.arkivanov.essenty.lifecycle.ApplicationLifecycle
 import com.yet1other.bit.background.IosBackgroundTime
 import com.yet1other.bit.background.deliverInBackground
 import com.yet1other.bit.notifications.NativeMessageNotifications
+import com.yet1other.bit.notifications.inFront
 import com.yet1other.bit.notifications.notifyAboutMessages
 import com.yet1other.bit.permissions.nativeBluetoothAccess
 import com.yet1other.bit.permissions.nativeNotificationAccess
@@ -36,6 +37,9 @@ import platform.UIKit.UIViewController
 class IosApp {
     private val lifecycle = ApplicationLifecycle()
 
+    /** One for the process: the graph that a wipe makes takes the same. */
+    private val inFront = lifecycle.inFront()
+
     private val messageNotifications = NativeMessageNotifications()
 
     /** No [AppRoot] before the first unlock after a restart: iOS keeps the keys and the database closed until then. */
@@ -54,6 +58,7 @@ class IosApp {
             // Never locked here: the system hides the text itself ("Show Previews").
             graph.notifyAboutMessages(
                 messageNotifications,
+                inFront = inFront,
                 locked = flowOf(false),
                 voiceMessage = { length -> getString(Res.string.home_preview_voice, length) },
                 needsUpdate = { getString(Res.string.chat_body_needs_update) },
