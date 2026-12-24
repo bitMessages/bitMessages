@@ -54,7 +54,7 @@ WHERE c.kind = 'SAVED';
 -- Oldest first; a burst in one millisecond keeps its order (insertSaved takes a sort key past the newest).
 -- reply_body is null when the quoted row is gone. The voice_ columns are null for a text; the frames are read on their own.
 savedMessages:
-SELECT m.message_id, m.body, m.sort_key, m.forwarded_from,
+SELECT m.message_id, m.body, m.sort_key, m.forwarded_from, m.edited_at,
        m.reply_to, q.body AS reply_body, q.forwarded_from AS reply_from,
        v.codec AS voice_codec, v.duration_ms AS voice_duration_ms, v.waveform AS voice_waveform
 FROM saved_message m LEFT JOIN saved_message q ON q.message_id = m.reply_to
@@ -67,6 +67,16 @@ SELECT MAX(sort_key) AS max_key FROM saved_message;
 insertSaved:
 INSERT OR IGNORE INTO saved_message(message_id, chat_id, sent_at, sort_key, body, reply_to, forwarded_from)
 SELECT ?, chat_id, ?, ?, ?, ?, ? FROM chat WHERE kind = 'SAVED';
+
+-- A note of your own only: a forwarded copy stays what its author wrote. Not the text it already has.
+replaceSavedText:
+UPDATE saved_message SET body = :body, edited_at = :at
+WHERE message_id = :message_id AND body <> :body AND forwarded_from IS NULL
+  AND NOT EXISTS (SELECT 1 FROM saved_voice v WHERE v.message_id = saved_message.message_id);
+
+savedTextToEdit:
+SELECT m.body, m.forwarded_from IS NULL AND NOT EXISTS (SELECT 1 FROM saved_voice v WHERE v.message_id = m.message_id) AS editable
+FROM saved_message m WHERE m.message_id = ?;
 
 insertSavedVoice:
 INSERT INTO saved_voice(message_id, codec, duration_ms, waveform, data) VALUES (?, ?, ?, ?, ?);

@@ -15,6 +15,8 @@ import com.yet1other.bit.database.message.MessagePlace
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.database.message.NewIncoming
 import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.message.OwnEdit
+import com.yet1other.bit.database.message.PeerEdit
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHistory
@@ -60,6 +62,7 @@ class ChatHistoryTest {
         override suspend fun note(text: String, replyTo: MessageKey?) = error("not asked")
         override suspend fun voice(voice: EncodedVoice, replyTo: MessageKey?) = error("not asked")
         override suspend fun voiceContent(key: MessageKey) = error("not asked")
+        override suspend fun edit(key: MessageKey, text: String) = error("not asked")
         override suspend fun setReactions(key: MessageKey, emoji: List<String>) = error("not asked")
         override suspend fun delete(keys: List<MessageKey>) = error("not asked")
     }
@@ -485,6 +488,43 @@ class ChatHistoryTest {
     }
 
     /** The new message takes the rowid of the deleted one, and their number stays. */
+    @Test
+    fun searchSeesAnEditedText() = chat(1..5) {
+        mine(6, "the bakery")
+        val seen = mutableListOf<List<MessageKey>>()
+        test.backgroundScope.launch { repository.search(chat, "bakery").collect { seen += it } }
+        test.runCurrent()
+        suspend fun theirs(event: Int, version: Long, text: String) =
+            assertTrue(daos.messages.applyPeerEdit(PeerEdit(id(event), id(3), peer, version, text, receivedAtMs = 9)))
+        suspend fun mine(event: Int, version: Long, text: String) =
+            daos.messages.editOwn(OwnEdit(chat.value, id(6), text, id(event), 9, 9_999), { true }, { version }) { ByteArray(1) }
+
+        theirs(50, version = 7, "at the bakery")
+        test.runCurrent()
+        mine(51, version = 7, "the cinema") // never went out: no trace of an edit but the text
+        test.runCurrent()
+        theirs(52, version = Long.MAX_VALUE, "at the cinema")
+        test.runCurrent()
+
+        assertEquals(listOf(listOf(key(6)), listOf(key(3), key(6)).sortedBy { it.value }, listOf(key(3)), emptyList()), seen)
+    }
+
+    @Test
+    fun anEditedTextChangesInItsPlaceAndInItsQuotes() = chat(1..5) {
+        daos.messages.insertOutgoing(NewOutgoing(id(6), chat.value, peer, "6", 6, 9_999, MessageStatus.SENDING, replyTo = id(4)))
+        val screen = open(history())
+        assertEquals(listOf("4", "5", "6"), screen.shown)
+        val unread = screen.now.unreadNow
+
+        daos.messages.applyPeerEdit(PeerEdit(id(50), id(4), peer, version = 7, "four", receivedAtMs = 9))
+
+        assertEquals(listOf("four", "5", "6"), screen.shown)
+        val shown = screen.now.entries.map { it as ChatMessage }
+        assertEquals(listOf(true, false, false), shown.map { it.edited })
+        assertEquals("four", shown.last().replyTo?.text)
+        assertEquals(unread, screen.now.unreadNow)
+    }
+
     @Test
     fun searchSeesAMessageThatCameRightAfterTheNewestWasDeleted() = chat(1..5) {
         val seen = mutableListOf<List<MessageKey>>()

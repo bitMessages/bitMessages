@@ -19,6 +19,7 @@ import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
+import com.yet1other.bit.domain.chat.EditResult
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageVoice
 import com.yet1other.bit.domain.chat.QuotedMessage
@@ -125,6 +126,44 @@ class SavedMessagesRepositoryTest {
         chats.deleteMessages(id, listOf(copy.key), forEveryone = false)
         val left = history.messagesOf(id).single { it.text == "call back" }
         assertEquals(QuotedMessage(copy.key, text = null, mine = null), left.replyTo)
+    }
+
+    @Test
+    fun aNoteCanBeEditedAtAnyTimeAndIsNeverSent() = runTest {
+        val id = saved.chat()
+        chats.sendText(id, "buy bread", replyTo = null)
+        val note = history.messagesOf(id).single()
+        chats.sendText(id, "done", replyTo = note.key)
+
+        assertEquals(EditResult.Done, chats.editText(id, note.key, "buy bread"))
+        assertFalse(history.messagesOf(id).first().edited, "the same text writes nothing")
+        assertEquals(EditResult.Done, chats.editText(id, note.key, " buy milk "))
+        assertEquals(EditResult.Invalid, chats.editText(id, note.key, "  "))
+        assertEquals(EditResult.Invalid, chats.editText(id, note.key, "x".repeat(4_097)))
+
+        val (edited, reply) = history.messagesOf(id)
+        assertEquals(note.copy(text = "buy milk", edited = true), edited, "in its place")
+        assertEquals("buy milk", reply.replyTo?.text)
+        assertFalse(reply.edited)
+        assertEquals(listOf(note.key), history.search(id, "milk").first())
+        assertEquals(emptyList(), history.search(id, "bread").first())
+        assertEquals(emptyList(), database.outboxQueries.openEntries().executeAsList())
+
+        chats.editText(id, reply.key, "really done")
+        assertEquals("really done", saved.summary.first().lastText)
+    }
+
+    @Test
+    fun aCopyAVoiceNoteAndARowThatIsGoneCannotBeEdited() = runTest {
+        val id = saved.chat()
+        saved.save(listOf(SavedItem("from the gate", from = "3F2A")))
+        chats.sendVoice(id, EncodedVoice(byteArrayOf(2, 1, 1), 20, listOf(1)), replyTo = null)
+        val before = history.messagesOf(id)
+
+        for (row in before) assertEquals(EditResult.NotAllowed, chats.editText(id, row.key, "new"))
+        for (gone in listOf(MessageKey("7f".repeat(16)), MessageKey("no id"))) assertEquals(EditResult.Gone, chats.editText(id, gone, "new"))
+
+        assertEquals(before, history.messagesOf(id))
     }
 
     @Test

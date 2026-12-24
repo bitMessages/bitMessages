@@ -38,6 +38,7 @@ import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatNote
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.MessageDetails
+import com.yet1other.bit.domain.chat.EditResult
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.chat.SendResult
@@ -519,6 +520,7 @@ class LiveChatTest {
         receive(text(1))
         assertEquals(SetReactionsResult.Invalid, chats.setReactions(live, key(1), listOf("\uD83D\uDC4D")))
         assertEquals(SetReactionsResult.Invalid, chats.setReactions(live, key(1), emptyList()))
+        assertEquals(EditResult.NotAllowed, chats.editText(live, key(1), "new"))
     }
 
     @Test

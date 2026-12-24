@@ -32,6 +32,9 @@ class NewSavedVoice(val codec: Long, val durationMs: Long, val waveform: ByteArr
     }
 }
 
+/** The outcome of [SavedDao.edit]. [Done]: also when the note already has that text; nothing is written then. */
+enum class SavedEdit { Done, NotAllowed, NoSuchMessage }
+
 /** Saved messages (Saved.sq): the one SAVED chat and its rows, all on this phone only. */
 interface SavedDao {
     /** Makes the SAVED chat if needed; returns its id. */
@@ -64,6 +67,9 @@ interface SavedDao {
 
     /** The frames of the voice note [messageId]; null when it is no Saved voice note. */
     suspend fun voiceData(messageId: ByteArray): ByteArray?
+
+    /** Replaces the text of your own note; a voice note or a forwarded copy is [SavedEdit.NotAllowed]. The row keeps its place. */
+    suspend fun edit(messageId: ByteArray, text: String, nowMs: Long): SavedEdit
 
     /** Deletes the rows of the SAVED chat among [messageIds], their voice with them; ids of other chats are not touched. Returns how many. */
     suspend fun delete(messageIds: List<ByteArray>): Int
@@ -146,6 +152,15 @@ internal class DefaultSavedDao(
 
     override suspend fun voiceData(messageId: ByteArray): ByteArray? = withContext(dispatchers.io) {
         saved.savedVoiceData(messageId).awaitAsOneOrNull()
+    }
+
+    override suspend fun edit(messageId: ByteArray, text: String, nowMs: Long): SavedEdit = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            // The write first: a transaction that starts with a read can fail at its first write (SQLITE_BUSY).
+            if (saved.replaceSavedText(body = text, at = nowMs, message_id = messageId) > 0) return@transactionWithResult SavedEdit.Done
+            val row = saved.savedTextToEdit(messageId).awaitAsOneOrNull() ?: return@transactionWithResult SavedEdit.NoSuchMessage
+            if (row.editable) SavedEdit.Done else SavedEdit.NotAllowed
+        }
     }
 
     override suspend fun delete(messageIds: List<ByteArray>): Int = withContext(dispatchers.io) {

@@ -11,6 +11,7 @@ import com.yet1other.bit.database.saved.EraseSavedOnWipe
 import com.yet1other.bit.database.saved.NewSaved
 import com.yet1other.bit.database.saved.NewSavedVoice
 import com.yet1other.bit.database.saved.SavedDao
+import com.yet1other.bit.database.saved.SavedEdit
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.audio.VoiceCodec
@@ -19,6 +20,7 @@ import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.EditResult
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.MessageText
@@ -122,6 +124,16 @@ internal class DefaultSavedMessagesRepository(
 
     override suspend fun voiceContent(key: MessageKey): ByteArray? = key.toId()?.let { saved.voiceData(it) }
 
+    override suspend fun edit(key: MessageKey, text: String): EditResult {
+        val body = MessageText.normalize(text) ?: return EditResult.Invalid
+        val id = key.toId() ?: return EditResult.Gone
+        return when (saved.edit(id, body, wall.nowEpochMs())) {
+            SavedEdit.Done -> EditResult.Done
+            SavedEdit.NotAllowed -> EditResult.NotAllowed
+            SavedEdit.NoSuchMessage -> EditResult.Gone
+        }
+    }
+
     override suspend fun setReactions(key: MessageKey, emoji: List<String>): SetReactionsResult {
         // The rules a private chat takes from its wire format.
         val valid = emoji.size <= MessageReactions.MAX_PER_PERSON && emoji.distinct().size == emoji.size && emoji.all(ReactionEmoji::isValid)
@@ -188,4 +200,5 @@ private fun SavedMessages.toDomain(): ChatMessage = ChatMessage(
     },
     forwardedFrom = forwarded_from,
     voice = voice(),
+    edited = edited_at != null,
 )
