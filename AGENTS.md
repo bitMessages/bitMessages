@@ -158,8 +158,8 @@ serialization, datetime) · SQLDelight · Kermit · Compose resources. Tests: ko
 ./gradlew :sharedUI:linkDebugFrameworkIosSimulatorArm64   # iOS framework link check
 ```
 
-iOS: open `app/iosApp/iosApp.xcodeproj` and run; set `TEAM_ID` in `app/iosApp/Configuration/Config.xcconfig`
-for a device build.
+iOS: open `app/iosApp/iosApp.xcodeproj` and run. For a device build make `app/iosApp/Configuration/Local.xcconfig` with the
+one line `TEAM_ID=<your Apple team id>`; git ignores it, and the team is never committed.
 
 ## CI and releases (`.github/workflows`, `fastlane/`)
 
