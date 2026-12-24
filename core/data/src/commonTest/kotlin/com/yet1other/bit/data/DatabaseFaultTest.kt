@@ -23,6 +23,7 @@ import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.settings.AppVersion
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -128,7 +129,20 @@ class DatabaseFaultTest {
         assertNotNull(daos.settings.value(LiveRetention.IN_AREA_AT).first())
     }
 
-    /** The chat lists collect it as long as the app is open, and its first act is a write. */
+    /** The row of Saved is a read: a phone without room still shows it, and opening Chats writes nothing. */
+    @Test
+    fun savedMessagesShowOnAFullDiskOnceTheirChatIsThere() = runTest {
+        val daos = daos()
+        val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, WallClock { now }, random)
+        assertTrue(saved.save(listOf(SavedItem("note", null))))
+        disk.full()
+        var shown: SavedSummary? = null
+        backgroundScope.launch { saved.summary.collect { shown = it } }
+        advanceTimeBy(500)
+        assertEquals("note", shown?.lastText)
+    }
+
+    /** The chat lists collect it as long as the app is open, and its first look makes the chat. */
     @Test
     fun savedMessagesComeOnceTheirChatCanBeMade() = runTest {
         val daos = daos()
@@ -139,7 +153,7 @@ class DatabaseFaultTest {
         backgroundScope.launch(CoroutineExceptionHandler { _, e -> thrown += e }) { saved.summary.collect { shown = it } }
         advanceTimeBy(10_000)
         assertNull(shown)
-        assertFailsWith<Exception> { saved.save(listOf(SavedItem("note", null))) }
+        assertFailsWith<NotStoredException> { saved.save(listOf(SavedItem("note", null))) }
 
         disk.works()
         advanceTimeBy(10_000)

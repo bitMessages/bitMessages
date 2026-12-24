@@ -37,9 +37,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
@@ -58,20 +57,20 @@ internal class DefaultSavedMessagesRepository(
 
     override suspend fun chat(): ChatId = stored { ChatId(saved.ensureChat(wall.nowEpochMs())) }
 
-    override val summary: Flow<SavedSummary> = flow {
-        saved.ensureChat(wall.nowEpochMs())
-        emitAll(
-            saved.summary().filterNotNull().map { row ->
+    /** Only reads, except on the first look of a new database: with no chat yet it makes one, and the row comes with that write. */
+    override val summary: Flow<SavedSummary>
+        get() = saved.summary()
+            .onEach { row -> if (row == null) saved.ensureChat(wall.nowEpochMs()) }
+            .filterNotNull()
+            .map { row ->
                 SavedSummary(
                     id = ChatId(row.chat_id),
                     lastText = row.last_body,
                     lastActivity = Instant.fromEpochMilliseconds(row.last_at ?: row.last_activity),
                     lastVoice = row.last_voice_ms?.milliseconds,
                 )
-            },
-        )
-        // It makes the chat's row first, and the lists that show it are read as long as the app is open.
-    }.shown("make the Saved messages chat")
+            }
+            .shown("read the Saved messages row")
 
     /** A blank or too long text is left out and the others are stored; false when any was left out. */
     override suspend fun save(items: List<SavedItem>): Boolean {
