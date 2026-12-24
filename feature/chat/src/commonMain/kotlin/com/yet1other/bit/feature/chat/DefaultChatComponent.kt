@@ -39,6 +39,7 @@ import com.yet1other.bit.feature.chat.mapper.toModel
 import com.yet1other.bit.feature.chat.mapper.voiceClock
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
+import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
@@ -74,6 +75,7 @@ internal class DefaultChatComponent(
     private val messageMenu: MessageMenuComponent.Factory,
     private val chatMenu: ChatMenuComponent.Factory,
     private val authorMenu: AuthorMenuComponent.Factory,
+    private val linkMenu: LinkMenuComponent.Factory,
     private val messageInfo: MessageInfoComponent.Factory,
     private val emojiPicker: EmojiPickerComponent.Factory,
     private val emojiPanel: EmojiPanelComponent.Factory,
@@ -182,7 +184,7 @@ internal class DefaultChatComponent(
         val watch = store.asValue().subscribe {
             searchBack.isEnabled = it.search != null
             selectionBack.isEnabled = it.selection.isNotEmpty()
-            closeAuthorMenuWithoutMessage(it)
+            closeMenuWithoutMessage(it)
         }
         lifecycle.doOnDestroy(watch::cancel)
         scope.launch { store.labels.collect { if (it is ChatStore.Label.OpenChat) onOutput(Output.OpenChat(it.chat)) } }
@@ -193,10 +195,14 @@ internal class DefaultChatComponent(
         )
     }
 
-    /** The author menu is drawn at its message: without it nothing is on screen, and Back would close nothing visible. */
-    private fun closeAuthorMenuWithoutMessage(state: ChatStore.State) {
-        val open = menuSlot.value.child?.configuration as? MenuConfig.Author ?: return
-        if (state.loaded && state.messages.none { it.key.value == open.key }) menuNavigation.dismiss()
+    /** The author and link menus are drawn at their message: without it nothing is on screen, and Back would close nothing visible. */
+    private fun closeMenuWithoutMessage(state: ChatStore.State) {
+        val at = when (val open = menuSlot.value.child?.configuration) {
+            is MenuConfig.Author -> open.key
+            is MenuConfig.Link -> open.key
+            else -> return
+        }
+        if (state.loaded && state.messages.none { it.key.value == at }) menuNavigation.dismiss()
     }
 
     /** The field's cursor or selection, as the UI last told it; null is the end of the text (a restored draft). */
@@ -237,6 +243,13 @@ internal class DefaultChatComponent(
             is MenuConfig.Author -> Menu.Author(
                 MessageKey(config.key),
                 authorMenu(context, PeerName(config.nickname, config.peer.code)) { onAuthorMenuOutput(config.peer, it) },
+            )
+            is MenuConfig.Link -> Menu.Link(
+                MessageKey(config.key),
+                linkMenu(context, LinkMenuComponent.Model(config.text, config.url)) { output ->
+                    menuNavigation.dismiss()
+                    if (output == LinkMenuComponent.Output.Copied) ownNotices.tryEmit(Notice.Copied)
+                },
             )
         }
 
@@ -437,6 +450,10 @@ internal class DefaultChatComponent(
         if (can { it.canSelect }) store.accept(ChatStore.Intent.ToggleSelection(key))
     }
 
+    override fun onLinkLongPressed(key: MessageKey, text: String, url: String) {
+        if (!selecting()) menuNavigation.activate(MenuConfig.Link(key.value, text, url))
+    }
+
     override fun onMessageSwiped(key: MessageKey) {
         if (!selecting() && can { it.canReply }) store.accept(ChatStore.Intent.StartReply(key))
     }
@@ -573,6 +590,10 @@ internal class DefaultChatComponent(
         /** Who wrote the message [key], as named when the menu opened. */
         @Serializable
         data class Author(val key: String, val peer: PeerId, val nickname: String?) : MenuConfig
+
+        /** A link in the message [key]. */
+        @Serializable
+        data class Link(val key: String, val text: String, val url: String) : MenuConfig
     }
 
     private data class RecorderConfig(val handsFree: Boolean)
@@ -616,6 +637,7 @@ internal class DefaultChatComponentFactory(
     private val messageMenu: MessageMenuComponent.Factory,
     private val chatMenu: ChatMenuComponent.Factory,
     private val authorMenu: AuthorMenuComponent.Factory,
+    private val linkMenu: LinkMenuComponent.Factory,
     private val messageInfo: MessageInfoComponent.Factory,
     private val emojiPicker: EmojiPickerComponent.Factory,
     private val emojiPanel: EmojiPanelComponent.Factory,
@@ -627,7 +649,7 @@ internal class DefaultChatComponentFactory(
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
-            componentContext, storeFactory, wallClock, messageMenu, chatMenu, authorMenu, messageInfo, emojiPicker, emojiPanel, reactions,
+            componentContext, storeFactory, wallClock, messageMenu, chatMenu, authorMenu, linkMenu, messageInfo, emojiPicker, emojiPanel, reactions,
             deleteMessages, clearHistory, forward, recorder,
             chat,
             onOutput,

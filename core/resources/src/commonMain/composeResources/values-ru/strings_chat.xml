@@ -239,4 +239,7 @@
         <item quantity="other">К последнему сообщению, %1$d нового</item>
     </plurals>
     <string name="chat_action_open_link">Открыть %1$s</string>
+    <!-- A long press on a link in a message, and the same for a screen reader; the argument is the link. -->
+    <string name="chat_link_open">Открыть</string>
+    <string name="chat_action_link_menu">Действия: %1$s</string>
 </resources>

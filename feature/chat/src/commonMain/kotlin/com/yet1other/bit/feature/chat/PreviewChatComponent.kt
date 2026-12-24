@@ -45,6 +45,8 @@ import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.author.PreviewAuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.PreviewChatMenuComponent
+import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
+import com.yet1other.bit.feature.chat.menu.link.PreviewLinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.PreviewMessageMenuComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
@@ -241,6 +243,15 @@ class PreviewChatComponent(
             if (output == AuthorMenuComponent.Output.MessagePrivately) onOutput(Output.OpenChat(CHAT))
         }
         menus.value = previewSlot(Menu.Author(key, menu))
+    }
+
+    override fun onLinkLongPressed(key: MessageKey, text: String, url: String) {
+        if (selection.isNotEmpty()) return
+        val menu = PreviewLinkMenuComponent(LinkMenuComponent.Model(text, url)) { output ->
+            closeMenu()
+            if (output == LinkMenuComponent.Output.Copied) noticeEvents.tryEmit(Notice.Copied)
+        }
+        menus.value = previewSlot(Menu.Link(key, menu))
     }
 
     override fun onMessageSwiped(key: MessageKey) {

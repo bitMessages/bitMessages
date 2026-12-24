@@ -33,6 +33,7 @@
 - 2026-12-22: The author menu names its message (Menu.Author.message): the dropdown is drawn in that row, at the name.
 - 2026-12-22: A text lives in ChatSender (app scope) from Send on, and stays the draft until it is stored; a chat opened again meanwhile follows that send. Nothing else may clear a draft.
 - 2026-12-22: A menu drawn at a message closes when the message leaves the list (author menu); the message menu keeps its own snapshot and stays.
+- 2026-12-24 (B12): Links in a text are found on this phone (`findLinks`), and a link that is missed is better than one that is wrong: bare domains by a list of top-level domains, never for a name that can be a file, phones by the length of their country. A new form goes into MessageLinksTest with what must stay plain. A tap is the text's own LinkAnnotation; it has no long press, so the bubble times that (MessageRow) and takes the rest of the touch, else the lift opens the link.
 - 2026-12-22: A page that replaces another while that one still slides in is in place at once (AppChildPanels, key on replacements during a push). Decompose queues it behind the push, and a Back meanwhile left a blank screen.
 - 2026-12-22: MainActivity answers its intent only for a new start (isNewLaunchRequest, shared/logic androidMain) and in onNewIntent: not after a rotation or a process death, and not from Recents, where the task keeps the shortcut's intent.
 - 2026-12-22: The wipe marker's folder is synced after the marker is made and after it is deleted, best effort: a folder that cannot be opened never stops a wipe.

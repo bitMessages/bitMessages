@@ -131,6 +131,7 @@ import com.yet1other.bit.ui.screens.chat.menu.author.AuthorMenu
 import com.yet1other.bit.ui.screens.chat.dialog.clear.ClearHistoryDialog
 import com.yet1other.bit.ui.screens.chat.dialog.delete.DeleteMessagesDialog
 import com.yet1other.bit.ui.screens.chat.menu.chat.ChatMenu
+import com.yet1other.bit.ui.screens.chat.menu.link.LinkMenu
 import com.yet1other.bit.ui.screens.chat.menu.message.MessageMenu
 import com.yet1other.bit.ui.screens.chat.sheet.attach.AttachSheet
 import com.yet1other.bit.ui.screens.chat.sheet.emoji.EmojiPickerSheet
@@ -183,6 +184,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val clipboard = LocalClipboardManager.current
     val peerName = peerNameText(model.peer.name)
     val authorMenu = menuSlot.child?.instance as? Menu.Author
+    val linkMenu = menuSlot.child?.instance as? Menu.Link
 
     // The message menu sits next to the tapped bubble: its bounds in this screen's coordinates.
     val root = remember { CoordinatesHolder() }
@@ -339,6 +341,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                             motion = motion,
                             component = component,
                             authorMenu = authorMenu,
+                            linkMenu = linkMenu,
                             onMessageTap = { key, coordinates, tap ->
                                 val screen = root.coordinates
                                 if (coordinates != null && coordinates.isAttached && screen != null && screen.isAttached) {
@@ -479,6 +482,7 @@ private fun MessageList(
     motion: AppMotion,
     component: ChatComponent,
     authorMenu: Menu.Author?,
+    linkMenu: Menu.Link?,
     onMessageTap: (MessageKey, LayoutCoordinates?, Offset?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -609,6 +613,10 @@ private fun MessageList(
                         onAuthorClick = { component.onAuthorClicked(item.key) },
                         authorMenu = authorMenu?.takeIf { it.message == item.key }?.let { menu ->
                             { key(menu) { AuthorMenu(menu.component) } }
+                        },
+                        onLinkLongPress = { component.onLinkLongPressed(item.key, it.text, it.url) },
+                        linkMenu = linkMenu?.takeIf { it.message == item.key }?.let { menu ->
+                            { key(menu) { LinkMenu(menu.component) } }
                         },
                     )
                 }

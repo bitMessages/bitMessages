@@ -1,5 +1,6 @@
 package com.yet1other.bit.ui.screens.chat.component
 
+import androidx.compose.foundation.layout.absoluteOffset
 import com.yet1other.bit.resources.saved_forwarded_from
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -144,6 +145,9 @@ internal fun MessageRow(
     endsRun: Boolean = true,
     onAuthorClick: () -> Unit = {},
     authorMenu: (@Composable () -> Unit)? = null,
+    /** A long press on a link in the text; [linkMenu] opens at the touch. */
+    onLinkLongPress: (MessageLink) -> Unit = {},
+    linkMenu: (@Composable () -> Unit)? = null,
     /** The play circle of a voice message. */
     onVoiceClick: () -> Unit = {},
 ) {
@@ -163,10 +167,13 @@ internal fun MessageRow(
     val replyLabel = stringResource(Res.string.chat_action_reply)
     val voice = message.body as? Body.Voice
     val voiceLabel = voice?.let { stringResource(if (it.playing) Res.string.chat_voice_pause else Res.string.chat_voice_play) }
-    // Screen readers can't reach the links inside the bubble's text, so each one is an action on the bubble.
+    // Screen readers can't reach the links inside the bubble's text, so each one has its actions on the bubble.
     val uriHandler = LocalUriHandler.current
-    val links = remember(message.body) { (message.body as? Body.Text)?.let { findLinks(it.text) }.orEmpty() }
-    val linkLabels = links.map { stringResource(Res.string.chat_action_open_link, it.url) }
+    val links = rememberMessageLinks(message.body)
+    val linkLabels = links?.found.orEmpty().map { stringResource(Res.string.chat_action_open_link, it.text) }
+    val linkMenuLabels = links?.found.orEmpty().map { stringResource(Res.string.chat_action_link_menu, it.text) }
+    val activeLinks by rememberUpdatedState(links.takeUnless { selecting })
+    val currentOnLinkLongPress by rememberUpdatedState(onLinkLongPress)
     val playback = rememberEmojiPlayback((message.body as? Body.Text)?.bigEmoji.orEmpty())
     // A tap on big emoji plays them, and a chat without selection has nothing else for a long press: both open the menu.
     val longPressOpensMenu = playback != null || !canSelect
@@ -252,71 +259,98 @@ internal fun MessageRow(
                 }
             }
             message.quote?.let { QuoteBlock(it, peerName, onQuoteClick) }
-            MessageBubble(
-                body = message.body,
-                mine = message.mine,
-                time = message.time,
-                status = message.status,
-                joined = message.joined,
-                searchQuery = searchQuery,
-                linksEnabled = !selecting,
-                header = message.forwardedFrom?.let { stringResource(Res.string.saved_forwarded_from, it) },
-                playback = playback,
-                onVoiceClick = onVoiceClick,
-                modifier = Modifier
-                    // onPlaced, not onGloballyPositioned: the menu only needs the node, and global position callbacks
-                    // would run for every visible bubble on every scroll frame.
-                    .onPlaced { coordinates.value = it }
-                    // Notes where a touch lands, in the same coordinates, without taking it from the click below. A
-                    // touch that turns into a scroll is forgotten, so a later keyboard or screen-reader click has none.
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            coordinates.tap = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
-                            if (waitForUpOrCancellation(PointerEventPass.Initial) == null) coordinates.tap = null
-                        }
-                    }
-                    .focusRing(focused, shape, colors.primary)
-                    .focusRing(highlight > 0f, shape, colors.primary.copy(alpha = highlight), width = 2.dp)
-                    .clip(shape)
-                    .combinedClickable(
-                        interactionSource = interactions,
-                        indication = if (playback != null && !selecting) null else ripple(),
-                        onClickLabel = if (selecting) null else actionsLabel,
-                        onLongClickLabel = if (selecting) null else if (longPressOpensMenu) actionsLabel else selectLabel,
-                        onLongClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            if (longPressOpensMenu && !selecting) onClick(coordinates.value, coordinates.tap) else onLongPress()
-                            coordinates.tap = null
-                        },
-                        onClick = {
-                            val tap = coordinates.tap
-                            coordinates.tap = null
-                            val onMessage = selecting || playback == null || tap == null ||
-                                playback.onTap(playback.indexAt(coordinates.value, tap))
-                            if (onMessage) onClick(coordinates.value, tap)
-                        },
-                    )
-                    .semantics {
-                        contentDescription = label
-                        if (selecting) selected = message.selected
-                        val actions = buildList {
-                            if (swipeEnabled) add(CustomAccessibilityAction(replyLabel) { onReply(); true })
-                            if (!selecting) {
-                                voiceLabel?.let { add(CustomAccessibilityAction(it) { onVoiceClick(); true }) }
-                                if (playback != null) {
-                                    if (canSelect) add(CustomAccessibilityAction(selectLabel) { onLongPress(); true })
-                                    playable.forEachIndexed { i, emoji ->
-                                        add(CustomAccessibilityAction(playLabels[i]) { playback.play(emoji); true })
-                                    }
+            Box {
+                MessageBubble(
+                    body = message.body,
+                    mine = message.mine,
+                    time = message.time,
+                    status = message.status,
+                    joined = message.joined,
+                    searchQuery = searchQuery,
+                    links = links.takeUnless { selecting },
+                    header = message.forwardedFrom?.let { stringResource(Res.string.saved_forwarded_from, it) },
+                    playback = playback,
+                    onVoiceClick = onVoiceClick,
+                    modifier = Modifier
+                        // onPlaced, not onGloballyPositioned: the menu only needs the node, and global position callbacks
+                        // would run for every visible bubble on every scroll frame.
+                        .onPlaced { coordinates.value = it }
+                        // Notes where a touch lands, in the same coordinates, without taking it from the click below. A
+                        // touch that turns into a scroll is forgotten, so a later keyboard or screen-reader click has none.
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
+                                coordinates.tap = down
+                                val link = activeLinks?.at(coordinates.value, down)
+                                if (link == null) {
+                                    if (waitForUpOrCancellation(PointerEventPass.Initial) == null) coordinates.tap = null
+                                    return@awaitEachGesture
                                 }
-                                links.forEachIndexed { i, link ->
-                                    add(CustomAccessibilityAction(linkLabels[i]) { uriHandler.openUri(link.url); true })
+                                // The link takes the touch from the bubble and has no long press of its own, so the bubble
+                                // times it here and then takes the rest of the touch: the lift does not open the link.
+                                var ended = false
+                                withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                                    waitForUpOrCancellation(PointerEventPass.Initial)
+                                    ended = true
                                 }
+                                coordinates.tap = null
+                                if (ended) return@awaitEachGesture
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                coordinates.link = down
+                                currentOnLinkLongPress(link)
+                                do {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    event.changes.forEach { it.consume() }
+                                } while (event.changes.any { it.pressed })
                             }
                         }
-                        if (actions.isNotEmpty()) customActions = actions
-                    },
-            )
+                        .focusRing(focused, shape, colors.primary)
+                        .focusRing(highlight > 0f, shape, colors.primary.copy(alpha = highlight), width = 2.dp)
+                        .clip(shape)
+                        .combinedClickable(
+                            interactionSource = interactions,
+                            indication = if (playback != null && !selecting) null else ripple(),
+                            onClickLabel = if (selecting) null else actionsLabel,
+                            onLongClickLabel = if (selecting) null else if (longPressOpensMenu) actionsLabel else selectLabel,
+                            onLongClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if (longPressOpensMenu && !selecting) onClick(coordinates.value, coordinates.tap) else onLongPress()
+                                coordinates.tap = null
+                            },
+                            onClick = {
+                                val tap = coordinates.tap
+                                coordinates.tap = null
+                                val onMessage = selecting || playback == null || tap == null ||
+                                    playback.onTap(playback.indexAt(coordinates.value, tap))
+                                if (onMessage) onClick(coordinates.value, tap)
+                            },
+                        )
+                        .semantics {
+                            contentDescription = label
+                            if (selecting) selected = message.selected
+                            val actions = buildList {
+                                if (swipeEnabled) add(CustomAccessibilityAction(replyLabel) { onReply(); true })
+                                if (!selecting) {
+                                    voiceLabel?.let { add(CustomAccessibilityAction(it) { onVoiceClick(); true }) }
+                                    if (playback != null) {
+                                        if (canSelect) add(CustomAccessibilityAction(selectLabel) { onLongPress(); true })
+                                        playable.forEachIndexed { i, emoji ->
+                                            add(CustomAccessibilityAction(playLabels[i]) { playback.play(emoji); true })
+                                        }
+                                    }
+                                    links?.found.orEmpty().forEachIndexed { i, link ->
+                                        add(CustomAccessibilityAction(linkLabels[i]) { uriHandler.open(link.url); true })
+                                        add(CustomAccessibilityAction(linkMenuLabels[i]) { currentOnLinkLongPress(link); true })
+                                    }
+                                }
+                            }
+                            if (actions.isNotEmpty()) customActions = actions
+                        },
+                )
+                linkMenu?.let { menu ->
+                    Box(Modifier.absoluteOffset { IntOffset(coordinates.link.x.roundToInt(), coordinates.link.y.roundToInt()) }) { menu() }
+                }
+            }
             message.reactions?.let { reactions ->
                 MessageReactions(
                     reactions = reactions,
@@ -384,6 +418,9 @@ private class CoordinatesHolder {
 
     /** The last touch on the bubble, until a click uses it. */
     var tap: Offset? = null
+
+    /** The last long press on a link. */
+    var link: Offset = Offset.Zero
 }
 
 /** "You: Yes, at the east side. 14:03. Read 14:04." with the status, note and reactions in words. */

@@ -13,6 +13,7 @@ import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
+import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
 import com.yet1other.bit.feature.chat.sheet.attach.AttachComponent
@@ -93,6 +94,12 @@ interface ChatComponent {
 
     /** A tap on the name above a bubble ([Item.Message.author]): the author's menu. */
     fun onAuthorClicked(key: MessageKey)
+
+    /**
+     * Long press on a link in the text of [key]: its menu. [text] is the link as written, [url] what it opens; the UI finds
+     * them, as it draws them.
+     */
+    fun onLinkLongPressed(key: MessageKey, text: String, url: String)
 
     /** Long press: starts selection with this message; toggles it while selecting. Only when [Model.canSelect]. */
     fun onMessageLongPressed(key: MessageKey)
@@ -551,6 +558,9 @@ interface ChatComponent {
 
         /** Opens at the name above [message]. */
         class Author(val message: MessageKey, val component: AuthorMenuComponent) : Menu
+
+        /** Opens at the link in [message]. */
+        class Link(val message: MessageKey, val component: LinkMenuComponent) : Menu
     }
 
     sealed interface Sheet {

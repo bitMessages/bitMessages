@@ -47,6 +47,8 @@ import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.menu.author.DefaultAuthorMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.DefaultChatMenuComponentFactory
+import com.yet1other.bit.feature.chat.menu.link.DefaultLinkMenuComponentFactory
+import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.DefaultMessageMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.panel.emoji.DefaultEmojiPanelComponentFactory
@@ -302,6 +304,7 @@ class ChatComponentTest {
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),
             authorMenu = DefaultAuthorMenuComponentFactory(),
+            linkMenu = DefaultLinkMenuComponentFactory(),
             messageInfo = DefaultMessageInfoComponentFactory(MessageInfoStoreFactory(storeFactory, repository), wallClock),
             emojiPicker = DefaultEmojiPickerComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             emojiPanel = DefaultEmojiPanelComponentFactory(EmojiPickerStoreFactory(storeFactory)),
@@ -565,6 +568,46 @@ class ChatComponentTest {
 
         sheet.onAddClicked()
         assertIs<ChatComponent.Sheet.EmojiPicker>(chat.sheetSlot.value.child?.instance)
+    }
+
+    private fun ChatComponent.linkMenu() = assertIs<ChatComponent.Menu.Link>(menuSlot.value.child?.instance)
+
+    @Test
+    fun aLongPressOnALinkOffersOpenAndCopy() {
+        val chat = chat()
+        val notices = noticesOf(chat)
+        val link = LinkMenuComponent.Model("example.com", "https://example.com")
+
+        chat.onLinkLongPressed(MessageKey("b"), link.text, link.url)
+        assertEquals(MessageKey("b") to link, chat.linkMenu().message to chat.linkMenu().component.model.value)
+        assertNull(chat.model.value.selection, "the message is not selected")
+        chat.linkMenu().component.onOpenClicked()
+        assertNull(chat.menuSlot.value.child)
+        assertEquals(emptyList(), notices)
+
+        chat.onLinkLongPressed(MessageKey("b"), link.text, link.url)
+        chat.linkMenu().component.onCopyClicked()
+        assertNull(chat.menuSlot.value.child)
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.Copied), notices)
+
+        chat.onMessageLongPressed(MessageKey("b"))
+        chat.onLinkLongPressed(MessageKey("b"), link.text, link.url)
+        assertNull(chat.menuSlot.value.child, "not while selecting")
+    }
+
+    @Test
+    fun theLinkMenuIsRestoredAndClosesWithItsMessage() {
+        liveChat = true
+        val lines = MutableStateFlow<List<ChatEntry>>(listOf(ChatMessage(MessageKey("a"), "example.com", mine = false, status = null, at = at, author = alex)))
+        liveLines = lines
+        val state = StateKeeperDispatcher()
+        chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher()))
+            .onLinkLongPressed(MessageKey("a"), "example.com", "https://example.com")
+
+        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), BackDispatcher()))
+        assertEquals("https://example.com", again.linkMenu().component.model.value.url)
+        lines.value = emptyList()
+        assertNull(again.menuSlot.value.child)
     }
 
     @Test

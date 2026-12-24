@@ -222,4 +222,7 @@
         <item quantity="other">Scroll to the latest message, %1$d new</item>
     </plurals>
     <string name="chat_action_open_link">Open %1$s</string>
+    <!-- A long press on a link in a message, and the same for a screen reader; the argument is the link. -->
+    <string name="chat_link_open">Open</string>
+    <string name="chat_action_link_menu">Options for %1$s</string>
 </resources>
