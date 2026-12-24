@@ -13,7 +13,7 @@ object EraseSavedOnWipe {
 data class SavedToKeep(val text: String, val from: String?)
 
 /**
- * What an emergency wipe keeps of Saved messages (ADR-052, wipe rules 3 and 4), oldest first; null when the user did
+ * What an emergency wipe keeps of Saved messages (ADR-052, wipe rules 3, 4 and 7: texts only), oldest first; null when the user did
  * not choose to keep them. [rows] runs one statement on a read-only connection of the wipe's own to the old database
  * and returns its columns as text: no graph, no driver, no migration. SQL by hand for that reason; its test runs it on
  * the real schema.
@@ -26,10 +26,27 @@ fun savedToKeep(rows: (sql: String) -> List<List<String?>>): List<SavedToKeep>? 
     if (version == null || version !in FIRST_SCHEMA..AppDatabase.Schema.version) return null
     val choice = rows("SELECT value FROM setting WHERE key = '${EraseSavedOnWipe.KEY}'").singleOrNull()?.single()
     if (choice != EraseSavedOnWipe.OFF) return null
+    // Schema 8 split Saved rows into saved_message (forwarded_from); before that they were `message` rows of the
+    // SAVED chat (sender_name). Both read oldest first, as the restore writes them back in order. From schema 12 a voice
+    // note is left out altogether (ADR-052 amendment 1, wipe rules 6 and 7): its audio is always erased, and no empty
+    // note comes back. An older file has no saved_voice to ask.
     return rows(
-        "SELECT m.body, m.sender_name FROM message m JOIN chat c ON c.chat_id = m.chat_id " +
-            "WHERE c.kind = 'SAVED' ORDER BY m.sort_key, m.message_id",
+        if (version >= VOICE_SCHEMA) {
+            "SELECT m.body, m.forwarded_from FROM saved_message m " +
+                "WHERE NOT EXISTS (SELECT 1 FROM saved_voice v WHERE v.message_id = m.message_id) ORDER BY m.sort_key, m.message_id"
+        } else if (version >= SPLIT_SCHEMA) {
+            "SELECT m.body, m.forwarded_from FROM saved_message m ORDER BY m.sort_key, m.message_id"
+        } else {
+            "SELECT m.body, m.sender_name FROM message m JOIN chat c ON c.chat_id = m.chat_id " +
+                "WHERE c.kind = 'SAVED' ORDER BY m.sort_key, m.message_id"
+        },
     ).mapNotNull { (text, from) -> text?.takeIf { it.isNotEmpty() }?.let { SavedToKeep(it, from) } }
 }
 
 private const val FIRST_SCHEMA = 6L
+
+/** The schema that split `message` into one table per chat kind (see Saved.sq). */
+private const val SPLIT_SCHEMA = 8L
+
+/** The schema that added `saved_voice` (see Saved.sq). */
+private const val VOICE_SCHEMA = 12L

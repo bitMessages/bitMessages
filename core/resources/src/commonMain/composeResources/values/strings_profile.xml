@@ -4,8 +4,6 @@
 
     <!-- Title pill and hero -->
     <string name="profile_verified">Verified</string>
-    <!-- 1: the peer's name. -->
-    <string name="profile_name_verified">%1$s, verified</string>
     <string name="profile_reach">Reachability</string>
     <plurals name="profile_reach_hops">
         <item quantity="one">Via %1$d hop</item>

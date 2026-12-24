@@ -21,6 +21,8 @@ object FakeCrypto : PacketVerifier {
     private fun digest(bytes: ByteArray): ByteArray = ByteArray(32) { i ->
         var h = 0x9E3779B9L * (i + 1)
         for (b in bytes) h = (h xor (b.toLong() and 0xFF)) * 0x100000001B3L
+        // The last bytes moved only the low bits so far: without this a changed last byte could keep the digest.
+        h = (h xor (h ushr 33)) * -0x00AE502812AA7333L
         (h ushr 24).toByte()
     }
 }

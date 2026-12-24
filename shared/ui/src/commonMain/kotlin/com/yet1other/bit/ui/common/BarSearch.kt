@@ -6,7 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -49,73 +50,78 @@ import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.common_clear_search
 import com.yet1other.bit.resources.ic_close
 import com.yet1other.bit.resources.ic_search
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Search in the [FloatingTabBar] (design N6 v3, Dec 12): a glass circle at the bar's right end that widens right to
- * left into a compact field while the tab group folds into one Close circle. The tab under it keeps its page and
- * switches its own list to its search state.
+ * Search in the [FloatingTabBar] of a tab that has it (Chats and People): a glass field over the tabs. A tap moves it
+ * down beside the tab group, which folds into one Close circle, and the keyboard comes up under both. The tab keeps its
+ * page and switches its own list to its search state.
  */
 @Immutable
-internal sealed interface BarSearch {
-    /** No slot: the rail and previews. The bar is the tab group alone, 296 dp. */
-    data object None : BarSearch
-
-    /** Outbox and Settings: an empty slot, so the bar is 352 dp on every tab. */
-    data object Hidden : BarSearch
-
-    data class Available(
-        val open: Boolean,
-        val query: String,
-        /** "Search chats" or "Search people": the closed button's name and the field's hint. */
-        val placeholder: String,
-        /** 0 at rest, up to 1 while a back gesture is held: the open motion runs backwards. */
-        val backProgress: Float,
-        val onOpen: () -> Unit,
-        val onQueryChange: (String) -> Unit,
-        val onClose: () -> Unit,
-        /** The keyboard's search key. */
-        val onSubmit: () -> Unit,
-    ) : BarSearch
-}
+internal data class BarSearch(
+    val open: Boolean,
+    val query: String,
+    /** "Search chats" or "Search people": what the closed field says and the open one's hint. */
+    val placeholder: String,
+    /** 0 at rest, up to 1 while a back gesture is held: the open motion runs backwards. */
+    val backProgress: Float,
+    val onOpen: () -> Unit,
+    val onQueryChange: (String) -> Unit,
+    val onClose: () -> Unit,
+    /** The keyboard's search key. */
+    val onSubmit: () -> Unit,
+)
 
 internal object BarSearchDefaults {
+    /** The Close circle, and the field's height at the usual text sizes. */
     val Circle = 48.dp
     val Gap = 8.dp
 
-    /** The open field, as wide as the tab group. */
-    val FieldWidth = FloatingTabBarDefaults.SlotWidth * 4 + FloatingTabBarDefaults.Padding * 2
+    /** The field leaves the page's margin at both sides and stops growing on a wide window. */
+    val MaxWidth = 480.dp
+
+    /** What the closed field adds over the tabs. */
+    val Room = Circle + Gap
 }
 
 /**
- * The bar's search slot: the closed glass circle ([fold] 0) or the field ([fold] 1), end edge fixed, width
- * 48 to 296 dp in between. [fieldAlpha] dims the field under reduce motion, where the back gesture is opacity only.
+ * The field: over the tabs and as wide as the bar's room ([fold] 0), or in the tabs' row beside the Close circle
+ * ([fold] 1). Its end edge stays. [fieldAlpha] dims it under reduce motion, where the back gesture is opacity only.
+ * [enabled] is off while it fades out on a tab that has no search.
  */
 @Composable
-internal fun BarSearchSlot(
-    search: BarSearch.Available,
+internal fun BarSearchField(
+    search: BarSearch,
+    enabled: Boolean,
     fold: () -> Float,
     fieldAlpha: () -> Float,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     Box(
         modifier
-            .layout { measurable, _ ->
-                val width = lerp(BarSearchDefaults.Circle.toPx(), BarSearchDefaults.FieldWidth.toPx(), fold()).toInt()
-                val circle = BarSearchDefaults.Circle.roundToPx()
-                // The open field may grow with a large font, up to the bar's own height; the closed circle stays
-                // 48 dp.
-                val maxHeight = if (search.open) FloatingTabBarDefaults.Height.roundToPx() else circle
-                val placeable = measurable.measure(Constraints(width, width, circle, maxHeight))
-                layout(width, placeable.height) { placeable.place(0, 0) }
+            .layout { measurable, constraints ->
+                val open = fold()
+                val beside = (BarSearchDefaults.Circle + BarSearchDefaults.Gap).toPx()
+                // The spring goes a little past both ends; the field never gets wider than its room.
+                val width = (constraints.maxWidth - beside * open).roundToInt().coerceIn(0, constraints.maxWidth)
+                val tabs = FloatingTabBarDefaults.Height.toPx()
+                val placeable = measurable.measure(
+                    // A large font may make it taller, up to the bar's own height.
+                    Constraints(width, width, BarSearchDefaults.Circle.roundToPx(), tabs.roundToInt()),
+                )
+                val overTabs = constraints.maxHeight - tabs - BarSearchDefaults.Gap.toPx() - placeable.height
+                val inTabs = constraints.maxHeight - (tabs + placeable.height) / 2f
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    placeable.placeRelative(constraints.maxWidth - width, lerp(overTabs, inTabs, open).roundToInt())
+                }
             }
-            .focusRing(focused && !search.open, CircleShape, colors.primary)
+            .graphicsLayer { alpha = fieldAlpha() }
+            .focusRing(focused && !search.open, CircleShape, MaterialTheme.colorScheme.primary)
             .glassSurface(CircleShape),
-        contentAlignment = Alignment.CenterEnd,
     ) {
         if (search.open) {
             CompactSearchField(
@@ -124,43 +130,48 @@ internal fun BarSearchSlot(
                 onQueryChange = search.onQueryChange,
                 onSubmit = search.onSubmit,
                 onClose = search.onClose,
-                // Laid out at full width and clipped by the slot, so the field is revealed from its end edge
-                // (right to left, mirrored in a right-to-left layout).
-                modifier = Modifier
-                    .layout { measurable, constraints ->
-                        val width = BarSearchDefaults.FieldWidth.roundToPx()
-                        val placeable = measurable.measure(
-                            Constraints(width, width, constraints.minHeight, constraints.maxHeight),
-                        )
-                        layout(constraints.maxWidth, placeable.height) {
-                            placeable.placeRelative(constraints.maxWidth - width, 0)
-                        }
-                    }
-                    .graphicsLayer { alpha = fieldAlpha() },
             )
         } else {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        interactionSource = interactions,
-                        indication = ripple(),
-                        role = Role.Button,
-                        onClick = search.onOpen,
-                    )
-                    .semantics { contentDescription = search.placeholder },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_search),
-                    contentDescription = null,
-                    tint = colors.onSurface,
-                    modifier = Modifier.size(AppTokens.Size.icon),
-                )
-            }
+            ClosedSearchField(
+                placeholder = search.placeholder,
+                modifier = Modifier.clickable(
+                    interactionSource = interactions,
+                    indication = ripple(),
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = search.onOpen,
+                ),
+            )
         }
     }
 }
+
+/** The icon and the hint at the same places as in [CompactSearchField], so that nothing jumps as it opens. */
+@Composable
+private fun ClosedSearchField(placeholder: String, modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier.fillMaxWidth().heightIn(min = BarSearchDefaults.Circle),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(Res.drawable.ic_search),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.padding(start = FieldStart).size(20.dp),
+        )
+        Text(
+            text = placeholder,
+            style = MaterialTheme.typography.bodyLarge,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 10.dp, end = 16.dp),
+        )
+    }
+}
+
+private val FieldStart = 14.dp
 
 /**
  * The folded tab circle while search is open: the Close button over the 48 dp pill, which holds the current tab's
@@ -194,7 +205,7 @@ internal fun CompactSearchField(
     onSubmit: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    startPadding: Dp = 14.dp,
+    startPadding: Dp = FieldStart,
 ) {
     val colors = MaterialTheme.colorScheme
     val textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface)

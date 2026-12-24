@@ -1,6 +1,7 @@
 package com.yet1other.bit.messaging.sim
 
 import com.yet1other.bit.common.bytes.Decoded
+import com.yet1other.bit.crypto.DefaultAvatar
 import com.yet1other.bit.mesh.wire.LiveMessage
 import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.mesh.wire.PacketCodec
@@ -175,6 +176,25 @@ class LiveSimTest {
         assertTrue(p.a.sendLive("again"))
         advanceTimeBy(2_000)
         assertEquals(listOf("again"), p.b.liveTexts())
+    }
+
+    @Test
+    fun aChosenAvatarReachesTheOtherPhoneAndSurvivesARestart() = runTest(timeout = 5.minutes) {
+        val p = pair(seed = 11)
+        fun shownAtB() = p.b.live.filterIsInstance<LiveStreamEvent.Joined>().last().sender.avatarSeed
+        assertEquals(DefaultAvatar.seed(p.a.self.value), shownAtB(), "nothing chosen yet")
+
+        p.a.chooseAvatar(0x100501)
+        advanceTimeBy(2_000) // less than the announce interval
+        assertTrue(p.a.sendLive("with the fox"))
+        advanceTimeBy(2_000)
+        assertEquals(0x100501, p.b.live.filterIsInstance<LiveStreamEvent.Message>().last().sender.avatarSeed)
+
+        p.a.kill()
+        awaitUntil("A gone", maxMs = 120_000) { p.b.inArea() == 0 }
+        p.a.start()
+        awaitUntil("A back", maxMs = 120_000) { p.b.inArea() == 1 }
+        assertEquals(0x100501, shownAtB(), "from A's database")
     }
 
     @Test

@@ -1,11 +1,21 @@
 package com.yet1other.bit.feature.chat.mapper
 
+import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.ChatNote
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessageVoice
 import com.yet1other.bit.domain.chat.QuotedMessage
+import com.yet1other.bit.domain.chat.VoiceState
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
 import com.yet1other.bit.feature.chat.ChatComponent.Item
@@ -13,11 +23,14 @@ import com.yet1other.bit.feature.chat.ChatComponent.Note
 import com.yet1other.bit.feature.chat.ChatComponent.Quote
 import com.yet1other.bit.feature.chat.ChatComponent.Reach
 import com.yet1other.bit.feature.chat.ChatComponent.ReactionChip
+import com.yet1other.bit.feature.chat.ChatComponent.SystemEvent
 import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.store.ChatStore
+import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -105,8 +118,8 @@ class ChatStateMapperTest {
 
     @Test
     fun theHeaderShowsThePeerTypingOnlyWhileNearby() {
-        val typing = state(header = ChatHeader(ChatId(1), "7C41", nearby = true, typing = true)).toModel(TimeZone.UTC, NOW)
-        val gone = state(header = ChatHeader(ChatId(1), "7C41", nearby = false, typing = true)).toModel(TimeZone.UTC, NOW)
+        val typing = state(header = ChatHeader(ChatId(1), ChatKind.Private("7C41"), nearby = true, typing = true)).toModel(TimeZone.UTC, NOW)
+        val gone = state(header = ChatHeader(ChatId(1), ChatKind.Private("7C41"), nearby = false, typing = true)).toModel(TimeZone.UTC, NOW)
 
         assertTrue(typing.typing)
         assertFalse(gone.typing)
@@ -115,8 +128,8 @@ class ChatStateMapperTest {
 
     @Test
     fun theHeaderShowsReachAndTheIdentityColour() {
-        val nearby = state(header = ChatHeader(ChatId(1), "7C41", nearby = true)).toModel(TimeZone.UTC, NOW)
-        val away = state(header = ChatHeader(ChatId(1), "7C41", nearby = false)).toModel(TimeZone.UTC, NOW)
+        val nearby = state(header = ChatHeader(ChatId(1), ChatKind.Private("7C41"), nearby = true)).toModel(TimeZone.UTC, NOW)
+        val away = state(header = ChatHeader(ChatId(1), ChatKind.Private("7C41"), nearby = false)).toModel(TimeZone.UTC, NOW)
 
         assertEquals(Reach.Nearby, nearby.reach)
         assertEquals(Transport.Bluetooth, nearby.transport)
@@ -126,7 +139,7 @@ class ChatStateMapperTest {
         assertEquals(Reach.OutOfRange(lastSeen = null), away.reach)
         assertNull(away.transport)
         assertTrue(away.composer.toOutbox)
-        assertEquals(Voice.NotAvailable, away.composer.voice)
+        assertEquals(Voice.Available, away.composer.voice, "a private chat records; the note waits in the Outbox")
         assertFalse(away.composer.canAttach)
     }
 
@@ -195,14 +208,45 @@ class ChatStateMapperTest {
         assertFalse(items.getValue("b").joined, "a bubble with a quote starts a new run")
     }
 
+    /** The quote's own text is empty for both, in a private chat and in Saved messages. */
+    @Test
+    fun aQuoteOfAMessageWithoutATextSaysWhatItIs() {
+        val voice = MessageVoice(12_300.milliseconds, listOf(0, 255), VoiceState.Complete, partsHere = 1, parts = 1)
+        val messages = listOf(
+            message("v").copy(text = "", voice = voice),
+            message("n").copy(text = "", needsUpdate = true),
+            message("b").copy(replyTo = QuotedMessage(MessageKey("v"), text = "", mine = true)),
+            message("c").copy(replyTo = QuotedMessage(MessageKey("n"), text = "", mine = true)),
+        )
+        for (kind in listOf(ChatKind.Private("3F2A"), ChatKind.Saved)) {
+            val state = state(header = ChatHeader(ChatId(1), kind, nearby = false), messages = messages)
+            val quotes = state.toModel(TimeZone.UTC, NOW).items.filterIsInstance<Item.Message>().associate { it.key.value to it.quote?.body }
+
+            assertEquals("0:13", assertIs<Body.Voice>(quotes["b"], "$kind").duration)
+            assertEquals(Body.NeedsUpdate, quotes["c"], "$kind")
+            val draft = state.copy(replyTo = MessageKey("v")).toModel(TimeZone.UTC, NOW).composer.reply
+            assertIs<Body.Voice>(draft?.body, "the reply above the composer, $kind")
+        }
+    }
+
+    /** The history was cleared, and only your message that was not sent stayed. */
+    @Test
+    fun theLiveAreaSaysThatAQuotedMessageIsNotHere() {
+        val header = ChatHeader(ChatId(1), ChatKind.Live, nearby = false, inArea = 3)
+        val orphan = message("c").copy(replyTo = QuotedMessage(MessageKey("zz"), text = null, mine = null), notSent = true)
+        val item = ChatStore.State(header = header, entries = listOf(orphan)).toModel(TimeZone.UTC, NOW).items
+            .filterIsInstance<Item.Message>().single()
+        assertEquals(false, item.quote?.isHere)
+    }
+
     @Test
     fun aTappedQuoteHighlightsItsOriginalUnlessSearchIsOpen() {
         val messages = listOf(message("a"), message("b"))
-        val shown = ChatStore.State(messages = messages, original = MessageKey("a")).toModel(TimeZone.UTC, NOW)
+        val shown = ChatStore.State(entries = messages, original = MessageKey("a")).toModel(TimeZone.UTC, NOW)
         assertEquals(listOf("a"), shown.items.filterIsInstance<Item.Message>().filter { it.highlighted }.map { it.key.value })
 
         val searching = ChatStore.State(
-            messages = messages,
+            entries = messages,
             original = MessageKey("a"),
             search = ChatStore.Search("x", current = MessageKey("b")),
         ).toModel(TimeZone.UTC, NOW)
@@ -218,7 +262,7 @@ class ChatStateMapperTest {
                 pending = setOf("👍"),
             ),
         )
-        val items = ChatStore.State(messages = listOf(reacted, message("b"))).toModel(TimeZone.UTC, NOW)
+        val items = ChatStore.State(entries = listOf(reacted, message("b"))).toModel(TimeZone.UTC, NOW)
             .items.filterIsInstance<Item.Message>()
 
         assertEquals(
@@ -234,11 +278,125 @@ class ChatStateMapperTest {
         assertNull(items.last().reactions, "nobody reacted")
     }
 
+    @Test
+    fun oneToThreeEmojiAloneShowLargeUnlessTheMessageQuotes() {
+        val messages = listOf(
+            message("a").copy(text = "👍🏽"),
+            message("b").copy(text = "🔥🔥🔥"),
+            message("c").copy(text = "🔥🔥🔥🔥"),
+            message("d").copy(text = "ok 🔥"),
+            message("e").copy(text = "😂", replyTo = QuotedMessage(MessageKey("a"), text = "👍🏽", mine = true)),
+        )
+        val bodies = state(messages = messages).toModel(TimeZone.UTC, NOW).items
+            .filterIsInstance<Item.Message>().map { it.body as Body.Text }
+
+        assertEquals(listOf(listOf("👍🏽"), listOf("🔥", "🔥", "🔥"), emptyList(), emptyList(), emptyList()), bodies.map { it.bigEmoji })
+    }
+
+    @Test
+    fun theLiveAreaCountsAndCutsAt500Bytes() {
+        val live = ChatHeader(ChatId(1), ChatKind.Live, nearby = false, inArea = 12)
+        assertNull(state(live, text = "a".repeat(399)).toModel(TimeZone.UTC, NOW).composer.counter)
+        assertEquals(Counter(100, over = false), state(live, text = "a".repeat(400)).toModel(TimeZone.UTC, NOW).composer.counter)
+
+        val full = state(live, text = "a".repeat(500)).toModel(TimeZone.UTC, NOW).composer
+        assertTrue(full.canSend)
+        val over = state(live, text = "a".repeat(501)).toModel(TimeZone.UTC, NOW).composer
+        assertFalse(over.canSend)
+        assertEquals(Counter(-1, over = true), over.counter)
+        assertTrue(state(live.copy(inArea = 0), text = "hi").toModel(TimeZone.UTC, NOW).composer.canSend, "it is kept as not sent")
+    }
+
+    @Test
+    fun theLiveAreaNamesTheAuthorsAndOpensWithWhoCanRead() {
+        val alex = peer(0x371C_0000_0000_0001, "Alex")
+        val otherAlex = peer(0x50E0_0000_0000_0002, "Alex")
+        val nameless = peer(0x19D3_0000_0000_0004, null)
+        val items = state(
+            ChatHeader(ChatId(1), ChatKind.Live, nearby = false, inArea = 12),
+            listOf(
+                live("a", alex),
+                live("b", alex),
+                ChatNote.Joined(MessageKey("j"), NOW, otherAlex),
+                live("c", otherAlex, QuotedMessage(MessageKey("a"), text = "text a", mine = false, author = alex)),
+                live("d", nameless),
+                live("e", alex),
+                ChatNote.YouLeft(MessageKey("l"), Instant.parse("2026-11-27T14:40:00Z")),
+            ),
+        ).toModel(TimeZone.UTC, NOW).items
+
+        assertEquals(
+            listOf(
+                Item.System("line:public", SystemEvent.PublicArea, null),
+                Item.System("j", SystemEvent.JoinedArea, null, PeerName("Alex", "50E0")),
+                Item.System("l", SystemEvent.LeftArea, "14:40"),
+            ),
+            items.filterIsInstance<Item.System>(),
+        )
+        val messages = items.filterIsInstance<Item.Message>()
+        assertEquals(listOf(false, true, false, false, false), messages.map { it.joined }, "a run is one person's")
+        assertEquals(
+            listOf(PeerName("Alex", "371C"), PeerName("Alex", "371C"), PeerName("Alex", "50E0"), PeerName(null, "19D3"), PeerName("Alex", "371C")),
+            messages.map { it.author?.name },
+        )
+        assertEquals(listOf("A", "A", "A", "1", "A"), messages.map { it.author?.initial })
+        assertEquals(PeerName("Alex", "371C"), messages[2].quote?.author)
+        assertTrue(messages.all { it.status == null }, "no ticks")
+    }
+
+    @Test
+    fun theHeaderHasTheNicknameTheAvatarAndTheTrustOfThePeer() {
+        val nino = peer(0x3F2A_0000_0000_0001, "nino").copy(avatar = Avatar.Emoji(index = 5, color = 1), verified = true)
+        val header = ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true, muted = true, peer = nino)
+
+        assertEquals(
+            ChatComponent.Peer(
+                PeerName("nino", "3F2A"), initial = "N", colorIndex = 0x3F % 8, verified = true, favorite = false, muted = true,
+                avatar = Avatar.Emoji(index = 5, color = 1),
+            ),
+            state(header).toModel(TimeZone.UTC, NOW).peer,
+        )
+        val renamed = header.copy(peer = nino.copy(nickname = "Nina"))
+        assertEquals(PeerName("Nina", "3F2A"), state(renamed).toModel(TimeZone.UTC, NOW).peer.name)
+    }
+
+    @Test
+    fun aQuoteNamesThePeerWithTheirCodeAndYouAsBefore() {
+        val nino = peer(0x3F2A_0000_0000_0001, "Nino")
+        val header = ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true, peer = nino)
+        val lines = listOf(
+            message("a").copy(replyTo = QuotedMessage(MessageKey("x"), text = "theirs", mine = false)),
+            message("b").copy(replyTo = QuotedMessage(MessageKey("y"), text = "yours", mine = true)),
+        )
+        fun quoted(header: ChatHeader) =
+            state(header, lines).toModel(TimeZone.UTC, NOW).items.filterIsInstance<Item.Message>().map { it.quote?.author }
+
+        assertEquals(listOf(PeerName("Nino", "3F2A"), null), quoted(header))
+        assertEquals(listOf<PeerName?>(null, null), quoted(header.copy(peer = null)))
+        val reply = ChatStore.State(header = header, entries = listOf(message("c", mine = false, status = null)), replyTo = MessageKey("c"))
+        assertEquals(PeerName("Nino", "3F2A"), reply.toModel(TimeZone.UTC, NOW).composer.reply?.author)
+    }
+
+    @Test
+    fun aHeaderWithoutAPeerHasTheCodeAndNoAvatar() {
+        assertEquals(
+            ChatComponent.Peer(PeerName(null, "3F2A"), initial = "3", colorIndex = 0x3F % 8, verified = false, favorite = false, muted = false),
+            state().toModel(TimeZone.UTC, NOW).peer,
+        )
+    }
+
+    private fun peer(id: Long, nickname: String?) = Peer(
+        PeerId(id), nickname, Avatar.Shape(0, 0), verified = false, favorite = false, blocked = false, lastSeen = null, known = false,
+    )
+
+    private fun live(key: String, author: Peer, replyTo: QuotedMessage? = null) =
+        message(key, mine = false, status = null).copy(author = author, replyTo = replyTo)
+
     private fun state(
-        header: ChatHeader? = ChatHeader(ChatId(1), "3F2A", nearby = true),
-        messages: List<ChatMessage> = emptyList(),
+        header: ChatHeader? = ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true),
+        messages: List<ChatEntry> = emptyList(),
         text: String = "",
-    ) = ChatStore.State(header = header, messages = messages, text = text)
+    ) = ChatStore.State(header = header, entries = messages, text = text)
 
     private fun message(
         key: String,

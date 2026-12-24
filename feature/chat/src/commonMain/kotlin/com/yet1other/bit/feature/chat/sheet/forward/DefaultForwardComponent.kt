@@ -5,16 +5,17 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.mapper.identityColorOf
-import com.yet1other.bit.feature.chat.mapper.initialOf
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Output
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Target
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetKind
@@ -58,7 +59,7 @@ internal class DefaultForwardComponent(
         val scope = coroutineScope()
         scope.launch { chats.chats().collect { list -> update { copy(chats = list) } } }
         scope.launch { saved.summary.collect { summary -> update { copy(saved = summary) } } }
-        scope.launch { chats.chat(source).collect { header -> update { copy(sourceCode = header?.peerCode?.ifEmpty { null }) } } }
+        scope.launch { chats.chat(source).collect { header -> update { copy(sourceCode = (header?.kind as? ChatKind.Private)?.peerCode?.ifEmpty { null }) } } }
         scope.launch { chats.messages(source).collect { list -> update { copy(messages = list) } } }
     }
 
@@ -99,21 +100,29 @@ internal class DefaultForwardComponent(
                 available = true, checked = it.id in checked)
         }
         val people = chats
-            .filter { needle.isEmpty() || it.peerCode.contains(needle, ignoreCase = true) }
-            .map {
+            .map { it to (it.peer?.name ?: PeerName(nickname = null, code = it.peerCode)) }
+            .filter { (_, name) -> name.matches(needle) }
+            .map { (it, name) ->
                 Target(
                     chat = it.id,
                     kind = TargetKind.Person,
-                    name = it.peerCode,
-                    initials = initialOf(it.peerCode),
-                    colorIndex = identityColorOf(it.peerCode),
+                    name = name.nickname ?: name.code,
+                    initials = name.initial,
+                    colorIndex = identityColorOf(name.code),
                     reach = if (it.nearby) TargetReach.Nearby else TargetReach.WaitsInOutbox,
                     available = true,
                     checked = it.id in checked,
+                    peer = name,
+                    avatar = it.peer?.avatar,
                 )
             }
         return listOfNotNull(savedTarget) + people
     }
+
+    /** By nickname or code, the code also as the screen shows it ("#3F2A"). */
+    private fun PeerName.matches(needle: String): Boolean =
+        needle.isEmpty() || nickname?.contains(needle, ignoreCase = true) == true ||
+            code.contains(if (needle.length > 1) needle.removePrefix("#") else needle, ignoreCase = true)
 
     private fun State.toModel(): ForwardComponent.Model {
         val selected = selected()

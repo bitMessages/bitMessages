@@ -6,17 +6,17 @@ import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.SectionKind
 
-internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Nothing> {
+internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, ChatsStore.Label> {
 
     sealed interface Intent {
         data class Search(val query: String) : Intent
 
-        data class ToggleSection(val kind: SectionKind) : Intent
-
         /** The Bluetooth card's button: ask for the permission, or open the system page that fixes it. */
         data object FixBluetooth : Intent
+
+        /** The Live area's row: [Label.OpenChat] with its chat. */
+        data object OpenLiveArea : Intent
 
         /** Long press, or a tap while selecting: adds or removes a private chat; the last one out ends selection. */
         data class ToggleSelected(val id: ChatId) : Intent
@@ -34,8 +34,6 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Nothi
         val chats: List<ChatSummary> = emptyList(),
         val query: String = "",
         val permission: BluetoothPermission = BluetoothPermission.NotAsked,
-        /** Collapsible sections the user closed. */
-        val collapsed: Set<SectionKind> = emptySet(),
         /** Phones in the Live area now; null until the Live area reports. */
         val liveInArea: Int? = null,
         /** The Saved messages row; null until it loads. */
@@ -43,6 +41,10 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Nothi
         /** Selected private chats; empty when not selecting. */
         val selection: Set<ChatId> = emptySet(),
     )
+
+    sealed interface Label {
+        data class OpenChat(val id: ChatId) : Label
+    }
 
     sealed interface Action {
         data object ObserveChats : Action
@@ -55,7 +57,6 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Nothi
         data class ChatsLoaded(val chats: List<ChatSummary>) : Msg
         data class PermissionChanged(val permission: BluetoothPermission) : Msg
         data class QueryChanged(val query: String) : Msg
-        data class SectionToggled(val kind: SectionKind) : Msg
         data class LiveAreaChanged(val inArea: Int) : Msg
         data class SavedLoaded(val saved: SavedSummary) : Msg
         data class SelectionChanged(val selection: Set<ChatId>) : Msg

@@ -3,13 +3,16 @@ package com.yet1other.bit.data.live
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.data.peer.PeerRetention
 import com.yet1other.bit.data.identity.DefaultIdentityRepository
 import com.yet1other.bit.data.settings.FakeSettingsRepository
 import com.yet1other.bit.database.identity.IdentityDao
+import com.yet1other.bit.database.identity.OwnProfile
+import com.yet1other.bit.database.live.LiveStatus
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
-import com.yet1other.bit.domain.live.LiveEntry
-import com.yet1other.bit.domain.live.LiveSendResult
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.messaging.MeshRuntime
@@ -55,14 +58,15 @@ class MeshLiveSourceTest {
     private val stream = FakeLiveStream()
     private val source = MeshLiveSource(stream)
     private val dao = FakeLiveDao()
-    private val alex = MeshLiveSender(PeerId(7), ByteArray(16) { 0xB7.toByte() }, "Alex")
+    private val alex = MeshLiveSender(PeerId(7), ByteArray(16) { 0xB7.toByte() }, "Alex", avatarSeed = null)
 
     private fun id(n: Int) = ByteArray(16) { n.toByte() }
 
-    private fun repository(dispatchers: AppDispatchers) = DefaultLiveRepository(
+    private fun repository(dispatchers: AppDispatchers) = DefaultLiveAreaRepository(
         live = dao,
         source = source,
         retention = LiveRetention(dao, FakeSettingDao()),
+        strangers = PeerRetention(NoPeers, NoMessaging(), FakeSettingDao()),
         wall = WallClock { 1_000 },
         random = RandomBytes { ByteArray(it) { 42 } },
         dispatchers = dispatchers,
@@ -132,9 +136,10 @@ class MeshLiveSourceTest {
         }
         val identities = object : IdentityDao {
             override suspend fun exists() = true
-            override fun nickname(): Flow<String?> = MutableStateFlow("Me")
-            override suspend fun create(nickname: String, nowMs: Long) = Unit
+            override fun own(): Flow<OwnProfile?> = MutableStateFlow(OwnProfile("Me", null))
+            override suspend fun create(nickname: String, avatarSeed: Int?, nowMs: Long) = Unit
             override suspend fun setNickname(nickname: String) = Unit
+            override suspend fun setAvatarSeed(seed: Int) = true
         }
         val bluetooth = object : BluetoothAccess {
             override val permission = MutableStateFlow(BluetoothPermission.Granted)
@@ -147,8 +152,8 @@ class MeshLiveSourceTest {
             withContext(Dispatchers.Default) {
                 withTimeout(10_000) {
                     assertEquals(1, subscribers.await())
-                    val entries = repository.entries().first { it.isNotEmpty() }
-                    assertEquals("first", assertIs<LiveEntry.Message>(entries.single()).text)
+                    val entries = repository.lines().first { it.isNotEmpty() }
+                    assertEquals("first", assertIs<ChatMessage>(entries.single()).text)
                 }
             }
         } finally {
@@ -157,7 +162,7 @@ class MeshLiveSourceTest {
     }
 
     @Test
-    fun aBroadcastNobodyTookWritesNoRow() = runTest {
+    fun aBroadcastNobodyTookIsKeptAsNotSent() = runTest {
         val repository = repository(AppDispatchers())
         try {
             repository.start()
@@ -165,10 +170,10 @@ class MeshLiveSourceTest {
             withContext(Dispatchers.Default) { withTimeout(10_000) { repository.area.first { it.inArea == 1 } } }
             stream.accepts = false
 
-            assertEquals(LiveSendResult.OutOfArea, repository.send("hello", null))
+            assertEquals(SendResult.OutOfArea, repository.sendText("hello", null))
 
             assertEquals(1, stream.sent.size)
-            assertEquals(emptyList(), dao.rows.value)
+            assertEquals(LiveStatus.NOT_SENT, dao.rows.value.single().status)
         } finally {
             repository.close()
         }

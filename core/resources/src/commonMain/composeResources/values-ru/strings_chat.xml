@@ -70,6 +70,7 @@
     <string name="chat_message_actions">Действия с сообщением</string>
     <string name="chat_status_read">Прочитано</string>
     <string name="chat_typing">печатает…</string>
+    <string name="chat_copied">Скопировано</string>
     <string name="chat_status_failed">Не доставлено</string>
     <string name="chat_reactions_label">Реакции: %1$s</string>
 
@@ -82,10 +83,13 @@
     <string name="chat_note_waits_file">Файл уйдёт, когда %1$s будет рядом.</string>
     <string name="chat_note_waits_message">Сообщение уйдёт, когда %1$s будет рядом.</string>
     <string name="chat_note_failed">Не доставлено. Время ожидания в Исходящих истекло.</string>
+    <string name="chat_note_too_old">Не доставлено. Отправить снова уже нельзя: прошло больше 30 дней.</string>
     <string name="chat_note_paused">Пауза: %1$s вне зоны. Продолжим, когда %1$s вернётся.</string>
-    <string name="chat_reachable_now">%1$s снова на связи.</string>
+    <string name="chat_quote_missing">Исходного сообщения здесь нет</string>
     <string name="chat_send_again">Отправить снова</string>
     <string name="chat_send_again_label">Отправить снова: %1$s</string>
+
+    <string name="chat_delete_failed">Сообщения не удалены. Для всех можно удалить только свои.</string>
 
     <!-- Цитаты -->
     <string name="chat_quote_label">Ответ для %1$s: %2$s</string>
@@ -102,6 +106,7 @@
         <item quantity="many">Можно поставить не больше %1$d реакций на сообщение.</item>
         <item quantity="other">Можно поставить не больше %1$d реакции на сообщение.</item>
     </plurals>
+    <string name="chat_reaction_failed">Реакция не изменена.</string>
     <string name="chat_emoji_thumbs_up">большой палец вверх</string>
     <string name="chat_emoji_red_heart">красное сердце</string>
     <string name="chat_emoji_joy">лицо со слезами радости</string>
@@ -113,6 +118,7 @@
     <string name="chat_kind_photo">Фото</string>
     <string name="chat_kind_file">Файл</string>
     <string name="chat_kind_voice">Голосовое сообщение</string>
+    <string name="chat_body_needs_update">Обновите BitMessage, чтобы открыть</string>
     <string name="chat_file_label">Файл %1$s, %2$s</string>
     <string name="chat_photo_label">Фото %1$s, %2$s</string>
     <string name="chat_meta_join">%1$s · %2$s</string>
@@ -147,12 +153,29 @@
     <string name="chat_album_more">+%1$d</string>
     <string name="chat_voice_label">Голосовое сообщение, %1$s</string>
     <string name="chat_voice_unplayed">Не прослушано</string>
+    <string name="chat_voice_received_parts">получено %1$d из %2$d</string>
+    <string name="chat_voice_not_received">не получено</string>
+    <string name="chat_voice_play">Слушать</string>
+    <string name="chat_voice_pause">Пауза</string>
+    <string name="chat_voice_send_failed">Голосовое не отправилось</string>
+    <string name="chat_voice_not_here">Голосовое ещё не пришло</string>
+    <string name="chat_voice_not_playable">Это голосовое не проиграть</string>
     <string name="chat_voice_position">%1$s / %2$s</string>
 
     <!-- Поле ввода -->
     <string name="chat_attach">Прикрепить фото или файл</string>
+    <string name="chat_emoji_open">Эмодзи</string>
+    <string name="chat_emoji_keyboard">Показать клавиатуру</string>
+    <string name="chat_emoji_panel">Эмодзи</string>
+    <string name="chat_emoji_backspace">Удалить последний символ</string>
+    <string name="chat_emoji_insert">Вставить</string>
+    <string name="chat_emoji_play">Показать анимацию: %1$s</string>
     <string name="chat_composer_outbox">Сообщение (уйдёт в Исходящие)</string>
     <string name="chat_composer_label">Сообщение для %1$s</string>
+    <string name="chat_send_failed">Сообщение не отправлено. Текст остался в поле.</string>
+    <!-- The waving hand in an empty chat; read by screen readers. -->
+    <string name="chat_greeting">Отправить приветствие</string>
+    <string name="chat_greeting_failed">Не отправлено. Нажмите ещё раз.</string>
     <string name="chat_send_message">Отправить сообщение</string>
     <string name="chat_send_too_long">Отправить сообщение. Слишком длинное</string>
     <string name="chat_counter_left">Осталось %1$d</string>
@@ -191,8 +214,8 @@
 
     <!-- Запись голоса -->
     <string name="chat_rec_hold">Удерживайте для записи…</string>
+    <string name="chat_rec_hold_hint">Удерживайте для записи</string>
     <string name="chat_rec_cancel">Отмена</string>
-    <string name="chat_rec_release_cancel">Отпустите для отмены</string>
     <string name="chat_rec_lock">Сдвиньте вверх, чтобы записывать без рук</string>
     <string name="chat_rec_recording">Идёт запись, %1$s</string>
     <string name="chat_rec_locked">Запись без рук</string>

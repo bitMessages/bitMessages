@@ -1,9 +1,7 @@
 <resources>
     <!-- C1 onboarding (shared/ui screens/onboarding). -->
-    <string name="onboarding_avatar_label">Ваш аватар. Цвет зависит от ключа вашей личности.</string>
-    <string name="onboarding_add_photo">Добавить фото</string>
+    <string name="onboarding_avatar_note">Нажмите на аватар, чтобы сменить его.</string>
     <string name="onboarding_fingerprint_label">Отпечаток: %1$s</string>
-    <string name="onboarding_required_label">%1$s, обязательно</string>
     <string name="onboarding_perm_note_android">На Android 11 и ниже приложение просит доступ к местоположению: без него Android не ищет Bluetooth-устройства.</string>
     <string name="onboarding_location_body">На Android 11 и ниже Bluetooth не находит телефоны, пока геолокация выключена. Приложение не использует ваше местоположение.</string>
 </resources>

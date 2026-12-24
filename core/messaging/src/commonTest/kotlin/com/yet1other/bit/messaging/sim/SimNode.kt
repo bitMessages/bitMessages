@@ -1,10 +1,15 @@
 package com.yet1other.bit.messaging.sim
 
+import com.yet1other.bit.database.peer.PeerDao
+import com.yet1other.bit.database.message.MessageDao
+import com.yet1other.bit.database.driver.DatabaseGate
+import com.yet1other.bit.database.PeersByIds
 import com.yet1other.bit.transport.LinkId
 
 import com.yet1other.bit.mesh.wire.PacketType
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOne
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.crypto.KeyPair
@@ -27,8 +32,11 @@ import com.yet1other.bit.mesh.ReceivedPacket
 import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.messaging.RuntimeMode
+import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.SendTextResult
+import com.yet1other.bit.messaging.SendVoiceResult
+import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.SetReactionsResult
 import com.yet1other.bit.messaging.inner.InnerPayload
@@ -46,6 +54,7 @@ import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.link.DefaultLinkManager
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.IdentityKeys
+import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -81,20 +90,40 @@ class SimNode(
     private val directory: ((MeshRouter, CoroutineScope) -> PeerDirectory)? = null,
     /** What this phone's handshake announces; [PeerCapabilities.NONE] is an M2 build. Read at each [start]. */
     var capabilities: PeerCapabilities = PeerCapabilities.SUPPORTED,
+    /** Wraps the peer rows of this phone, to count or hold the writes. */
+    wrapPeers: (PeerDao) -> PeerDao = { it },
+    /** Wraps the message rows of this phone, to make a write fail. */
+    wrapMessages: (MessageDao) -> MessageDao = { it },
 ) {
     private val dispatcher = StandardTestDispatcher(test.testScheduler)
     private val store = MemorySecretStore()
-    private val database = AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+    private val driver = (inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver
+
+    /** The gate of the emergency wipe. [database] is behind it, [onDisk] reads past it. */
+    val wipeGate = DatabaseGate()
+    private val database = AppDatabase((wipeGate.wrap { DriverResult.Ok(driver) }.create(null) as DriverResult.Ok).driver)
+    private val onDisk = AppDatabase(driver)
     private val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
+    private val peers = wrapPeers(daos.peers)
+    private val messageRows = wrapMessages(daos.messages)
     private val random = Random(seed)
     private val bytes = RandomBytes { random.nextBytes(it) }
     private val clock = MonotonicClock { test.testScheduler.currentTime }
-    private val wall = WallClock { 1_800_000_000_000L + test.testScheduler.currentTime }
+
+    /** Moves this phone's wall clock, as the user or the network can; negative is back in time. */
+    var wallShiftMs = 0L
+    private val wall = WallClock { 1_800_000_000_000L + test.testScheduler.currentTime + wallShiftMs }
 
     /** Changes a packet for this phone after the mesh took it and before the session layer sees it. */
     var tamper: (ReceivedPacket) -> ReceivedPacket = { it }
 
     private val vault = DefaultKeyVault(store)
+
+    /** The phone refuses its keys, as iOS does before the first unlock: [start] ends in [RuntimeMode.Locked]. */
+    var keysRefused = false
+    private val guardedVault = object : KeyVault by vault {
+        override suspend fun identity() = if (keysRefused) KeyVaultResult.Unavailable else vault.identity()
+    }
     private var job: Job? = null
     private var identityMade = false
     lateinit var runtime: DefaultMessaging
@@ -112,7 +141,7 @@ class SimNode(
                 // link wins and who initiates, so a seed reproduces a run only with fixed keys. Test code only.
                 store.put(IDENTITY_ENTRY, random.nextBytes(2 * KeyPair.KEY_SIZE).toHex())
                 check(vault.identity() is KeyVaultResult.Present)
-                daos.identities.create(name, 0)
+                daos.identities.create(name, avatarSeed = null, nowMs = 0)
             }
             test.runCurrent()
         }
@@ -122,10 +151,11 @@ class SimNode(
         radio = air.radio(name)
         val radioNow = radio
         runtime = DefaultMessaging(
-            vault = vault,
+            vault = guardedVault,
             identities = daos.identities,
             chats = daos.chats,
-            messages = daos.messages,
+            peers = peers,
+            messages = messageRows,
             settings = daos.settings,
             linkManagers = LinkManagerFactory { self, s ->
                 wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, bytes)).also { links = it }
@@ -144,7 +174,7 @@ class SimNode(
         scope.launch(start = CoroutineStart.UNDISPATCHED) { events.collect { onLive(it); live += it } }
         runtime.start()
         test.runCurrent()
-        check(runtime.mode.value == RuntimeMode.Foreground) { "$name: ${runtime.mode.value}" }
+        check(runtime.mode.value == if (keysRefused) RuntimeMode.Locked else RuntimeMode.Foreground) { "$name: ${runtime.mode.value}" }
     }
 
     /** The link manager of this run, wrapped. */
@@ -211,6 +241,8 @@ class SimNode(
 
     suspend fun rename(nickname: String) = daos.identities.setNickname(nickname)
 
+    suspend fun chooseAvatar(seed: Int) = check(daos.identities.setAvatarSeed(seed))
+
     /** The process dies: memory, timers and links are gone; the database and the vault stay. */
     fun kill() {
         job?.cancel()
@@ -219,11 +251,43 @@ class SimNode(
 
     suspend fun chatWith(other: SimNode): Long = daos.chats.ensurePrivateChat(other.self.toBytes(), 0)
 
+    /** What the app does for "Message privately". */
+    suspend fun openChat(other: PeerId): Long = daos.chats.openPrivateChat(other.toBytes(), wall.nowEpochMs())
+
+    /** The row of [other], read past the [wipeGate]; null when there is none. */
+    suspend fun row(other: PeerId): PeersByIds? = onDisk.peerQueries.peersByIds(listOf(other.toBytes())).awaitAsList().singleOrNull()
+
+    suspend fun rowCount(): Int = onDisk.peerQueries.peerIds().awaitAsList().size
+
     suspend fun send(chat: Long, text: String, replyTo: MessageId? = null): MessageId {
         val result = runtime.sendText(chat, text, replyTo)
         check(result is SendTextResult.Committed)
         return result.id
     }
+
+    suspend fun sendVoice(chat: Long, frames: ByteArray, durationMs: Long = 60_000L): MessageId {
+        val result = runtime.sendVoice(chat, VoiceNote(frames, durationMs, List(32) { it * 8 }))
+        check(result is SendVoiceResult.Committed) { "$name: $result" }
+        return result.id
+    }
+
+    suspend fun sendAgain(chat: Long, id: MessageId): Boolean = runtime.sendAgain(chat, id) == SendAgainResult.Queued
+
+    /** The voice note's state here (RECEIVING, COMPLETE, BROKEN), and its content once whole. */
+    suspend fun mediaState(id: MessageId): String? = daos.messages.media(id.toBytes())?.state
+
+    suspend fun mediaContent(id: MessageId): ByteArray? = daos.messages.mediaContent(id.toBytes())
+
+    /** What the app does when the chat is on screen. */
+    suspend fun look(chat: Long) {
+        daos.chats.clearUnread(chat)
+        runtime.markChatRead(chat)
+    }
+
+    suspend fun unread(chat: Long): Long = database.chatQueries.unreadOfPrivateChat(chat).awaitAsOne()
+
+    /** The parts of the voice note stored here. */
+    suspend fun mediaParts(id: MessageId): Long = database.mediaQueries.partCount(id.toBytes()).awaitAsOne()
 
     suspend fun react(target: MessageId, vararg emoji: String) {
         val result = runtime.setReactions(target, emoji.toList())
@@ -247,7 +311,10 @@ class SimNode(
 
     private suspend fun storeEvent(target: MessageId, encode: (event: ByteArray, version: Long) -> ByteArray) {
         val set = OwnReactions(bytes.next(16), target.toBytes(), listOf("👍"), wall.nowEpochMs(), Long.MAX_VALUE)
-        val result = daos.messages.setOwnReactions(set) { version -> encode(set.eventId, version) }
+        val result = daos.messages.setOwnReactions(
+            set,
+            nextVersion = { last -> maxOf(set.nowMs, (last ?: 0) + 1) },
+        ) { version -> encode(set.eventId, version) }
         check(result is OwnReactionsResult.Committed)
     }
 

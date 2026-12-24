@@ -2,17 +2,13 @@ package com.yet1other.bit.ui.screens.tab.people
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import com.arkivanov.decompose.extensions.compose.experimental.panels.ChildPanels
-import com.arkivanov.decompose.extensions.compose.experimental.panels.HorizontalChildPanelsLayout
-import com.arkivanov.decompose.extensions.compose.experimental.stack.animation.PredictiveBackParams
-import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.materialPredictiveBackAnimatable
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.arkivanov.decompose.router.panels.ChildPanelsMode
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.people_no_selection
+import com.yet1other.bit.ui.common.AppChildPanels
 import com.yet1other.bit.ui.screens.profile.ProfileContent
 import com.yet1other.bit.ui.screens.tab.main.PanelPlaceholder
 import org.jetbrains.compose.resources.stringResource
@@ -30,8 +26,10 @@ fun PeoplePanelContent(
     val panels by component.panels.subscribeAsState()
     val twoPanes = panels.mode != ChildPanelsMode.SINGLE
 
-    ChildPanels(
+    AppChildPanels(
         panels = component.panels,
+        backHandler = component.backHandler,
+        onBack = component::onBackClicked,
         mainChild = {
             PeopleContent(
                 component = it.instance,
@@ -42,17 +40,5 @@ fun PeoplePanelContent(
         detailsChild = { ProfileContent(component = it.instance.component, modifier = Modifier) },
         modifier = modifier,
         secondPanelPlaceholder = { PanelPlaceholder(stringResource(Res.string.people_no_selection)) },
-        layout = remember { HorizontalChildPanelsLayout(dualWeights = 0.4f to 0.6f) },
-        predictiveBackParams = { state ->
-            if (state.mode == ChildPanelsMode.SINGLE && state.details != null) {
-                PredictiveBackParams(
-                    backHandler = component.backHandler,
-                    onBack = component::onBackClicked,
-                    animatable = ::materialPredictiveBackAnimatable,
-                )
-            } else {
-                null
-            }
-        },
     )
 }

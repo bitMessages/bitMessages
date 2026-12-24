@@ -38,6 +38,19 @@ class LibrariesTest {
         assertEquals(emptyList(), libraries.filter { it.licenseTexts.isEmpty() }.map { it.uniqueId })
     }
 
+    /** Noto has no Maven artifact, so no export or catalog check would miss it. */
+    @Test
+    fun theAnimatedEmojiAndTheirPlayerCarryTheirCopyright() {
+        fun shown(id: String) = libraries.first { it.uniqueId == id }.noticeBlocks()
+            .filterIsInstance<NoticeBlock.Line>().joinToString("\n") { it.text }
+
+        val noto = shown("bitmessage:noto-animated-emoji")
+        assertTrue("Google LLC" in noto && "unchanged" in noto && "Attribution 4.0 International" in noto)
+        listOf("compottie" to 2023, "compottie-core" to 2023, "keight" to 2025, "keight-core" to 2025).forEach { (artifact, year) ->
+            assertTrue("Copyright (c) $year Alexander Zhirkevich" in shown("io.github.alexzhirkevich:$artifact"), artifact)
+        }
+    }
+
     @Test
     fun noBundledBlockIsLongerThanFortyLinesAndNoLineIsLost() {
         val blocks = libraries.flatMap { it.noticeBlocks() }.filterIsInstance<NoticeBlock.Line>()
@@ -65,6 +78,7 @@ class LibrariesTest {
             "kotlin-test-annotations",
             "kotlinx-coroutines-test",
             "turbine",
+            "grant-testing", // Grant's fakes for host and iOS tests
             "compose-uiTest", // iOS simulator tests of :sharedUI
             "android-gradlePlugin",
             "kotlin-gradlePlugin",

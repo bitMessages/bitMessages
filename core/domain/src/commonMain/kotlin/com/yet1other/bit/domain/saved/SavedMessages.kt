@@ -2,13 +2,14 @@ package com.yet1other.bit.domain.saved
 
 import com.yet1other.bit.domain.chat.ChatId
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
  * Saved messages (C16, ADR-052), as in Telegram but only on this phone: notes to yourself and copies of
  * messages forwarded here. Nothing in it is ever sent. Its messages, notes and deletes go through
- * [com.yet1other.bit.domain.chat.ChatRepository] with [chat]'s id, whose header says
- * [com.yet1other.bit.domain.chat.ChatHeader.saved].
+ * [com.yet1other.bit.domain.chat.ChatRepository] with [chat]'s id, whose header's kind is
+ * [com.yet1other.bit.domain.chat.ChatKind.Saved].
  */
 interface SavedMessagesRepository {
     /** The Saved messages chat; made on first use. */
@@ -29,7 +30,8 @@ interface SavedMessagesRepository {
     suspend fun setEraseOnWipe(erase: Boolean)
 }
 
-data class SavedSummary(val id: ChatId, val lastText: String?, val lastActivity: Instant)
+/** The Chats row of Saved messages. [lastVoice] is the length of the newest note when it is a voice note. */
+data class SavedSummary(val id: ChatId, val lastText: String?, val lastActivity: Instant, val lastVoice: Duration? = null)
 
 /** One message to keep: its text and, for someone else's message, the author's label ("3F2A"). */
 data class SavedItem(val text: String, val from: String?)

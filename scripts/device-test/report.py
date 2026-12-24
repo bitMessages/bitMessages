@@ -63,7 +63,7 @@ CHUNK = re.compile(r"stats\[([A-Za-z0-9_-]+):(\d+)/(\d+)\] (.*)$")
 
 def rows(path, tag):
     db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    q = "SELECT body, status, sender IS NULL, sent_at, delivered_at, received_at FROM message WHERE body LIKE ?"
+    q = "SELECT body, status, sender IS NULL, sent_at, delivered_at, received_at FROM private_message WHERE body LIKE ?"
     return db.execute(q, (f"{tag} %",)).fetchall()
 
 
@@ -332,7 +332,7 @@ def throughput(db, prefix, per_burst=5, receiver=None):
     """Bursts of `per_burst` texts tagged `<prefix><burst>-<k>` sent from `db`, one clock (the sender's)."""
     tag_re = re.compile(rf"^({re.escape(prefix)}\d+)-(\d+)$")
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-    q = "SELECT body, status, sent_at, delivered_at FROM message WHERE sender IS NULL AND body LIKE ?"
+    q = "SELECT body, status, sent_at, delivered_at FROM private_message WHERE sender IS NULL AND body LIKE ?"
     bursts = {}
     for body, status, sent, done in con.execute(q, (f"{prefix}%",)):
         m = tag_re.match(body.split(" ", 1)[0])
@@ -344,7 +344,7 @@ def throughput(db, prefix, per_burst=5, receiver=None):
     if receiver:
         rc = sqlite3.connect(f"file:{receiver}?mode=ro", uri=True)
         got = [b.split(" ", 1)[0] for (b,) in rc.execute(
-            "SELECT body FROM message WHERE sender IS NOT NULL AND body LIKE ?", (f"{prefix}%",))]
+            "SELECT body FROM private_message WHERE sender IS NOT NULL AND body LIKE ?", (f"{prefix}%",))]
     out, all_acks, expected = [], [], 0
     for name in sorted(bursts):
         expected += max(per_burst, len(bursts[name]))

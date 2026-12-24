@@ -4,26 +4,16 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import com.yet1other.bit.domain.audio.MicrophoneAccess
-import com.yet1other.bit.domain.audio.MicrophonePermission
+import dev.brewkits.grant.GrantFactory
 
 /**
- * RECORD_AUDIO. While the app does not declare it (ADR-017), the answer is always [MicrophonePermission.Denied] and
- * nothing is asked. Asking needs an Activity, as Bluetooth does: when M7 adds the permission, the app's permission
- * controller takes over [request] (the PR of package C has the manifest line).
+ * RECORD_AUDIO through Grant, which asks from its own activity. The app's manifest declares it; a build without the
+ * line reads as denied and asks nothing.
  */
-internal class AndroidMicrophoneAccess(private val context: Context) : MicrophoneAccess {
+internal fun androidMicrophoneAccess(context: Context): MicrophoneAccess =
+    GrantMicrophoneAccess(GrantFactory.create(context.applicationContext)) { context.declaresRecordAudio() }
 
-    override fun current(): MicrophonePermission = when {
-        context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
-            MicrophonePermission.Granted
-        !declared() -> MicrophonePermission.Denied
-        else -> MicrophonePermission.NotAsked
-    }
-
-    override suspend fun request(): MicrophonePermission = current()
-
-    private fun declared(): Boolean {
-        val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
-        return info.requestedPermissions.orEmpty().contains(Manifest.permission.RECORD_AUDIO)
-    }
+private fun Context.declaresRecordAudio(): Boolean {
+    val info = packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+    return info.requestedPermissions.orEmpty().contains(Manifest.permission.RECORD_AUDIO)
 }

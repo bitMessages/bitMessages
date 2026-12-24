@@ -6,7 +6,6 @@ import com.yet1other.bit.feature.chat.ChatComponent.Reach
 import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
-import com.yet1other.bit.feature.chat.PeerName
 import com.yet1other.bit.feature.chat.QuickReaction
 import com.yet1other.bit.resources.*
 import org.jetbrains.compose.resources.DrawableResource
@@ -19,10 +18,6 @@ import kotlin.math.roundToLong
  * Words the chat screen builds from the Model: names, sizes, days, statuses and the short summary of a body
  * (quotes, reply preview, screen reader labels). Formatting lives in the UI because it follows the app language.
  */
-
-/** The nickname, else "Peer 7C41". */
-@Composable
-internal fun peerNameText(name: PeerName): String = name.nickname ?: stringResource(Res.string.peer_name, name.code)
 
 /** "840 KB", "2.4 MB", "18 MB" (decimal units, one decimal below 10). */
 @Composable
@@ -107,6 +102,7 @@ internal fun bodySummary(body: Body): String = when (body) {
             pluralStringResource(Res.plurals.chat_photos, body.count, body.count)
         }
     is Body.Voice -> stringResource(Res.string.chat_kind_voice)
+    Body.NeedsUpdate -> stringResource(Res.string.chat_body_needs_update)
 }
 
 /** The spoken status of an own message ("Delivered"). */

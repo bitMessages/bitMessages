@@ -57,6 +57,21 @@ class WipeComponentTest {
         assertEquals(WipeComponent.State.Ready, wipe.model.value.state)
     }
 
+    /** ADR-039: opened over the countdown of the title, the countdown wins, is seen here and can be stopped here. */
+    @Test
+    fun a_countdown_under_the_screen_is_shown_and_closing_stops_it() {
+        service.state.value = WipeState.CountingDown(4)
+        val wipe = component()
+        assertEquals(WipeComponent.State.CountingDown(secondsLeft = 4, seconds = 5), wipe.model.value.state)
+
+        service.state.value = WipeState.CountingDown(3)
+        assertEquals(WipeComponent.State.CountingDown(secondsLeft = 3, seconds = 5), wipe.model.value.state)
+
+        wipe.onCloseClicked()
+        assertEquals(listOf("cancel"), service.calls)
+        assertEquals(listOf<WipeComponent.Output>(WipeComponent.Output.Close), outputs)
+    }
+
     @Test
     fun the_ready_frame_says_saved_messages_stay_while_the_switch_is_off() {
         val wipe = component()
@@ -183,6 +198,13 @@ private class FakeWipeService : WipeService {
     override fun holdReleased() {
         calls += "release"
         if (state.value is WipeState.Holding) state.value = WipeState.Idle
+    }
+
+    override fun countdownStarted() = error("only the title of Chats starts it")
+
+    override fun countdownCancelled() {
+        calls += "cancel"
+        if (state.value is WipeState.CountingDown) state.value = WipeState.Idle
     }
 }
 

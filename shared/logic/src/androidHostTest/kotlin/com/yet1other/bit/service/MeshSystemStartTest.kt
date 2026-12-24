@@ -1,6 +1,7 @@
 package com.yet1other.bit.service
 
 import com.yet1other.bit.service.MeshSystemStart.Result
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -17,6 +18,7 @@ class MeshSystemStartTest {
     private var wiping = false
     private var permitted = true
     private var meshOn = true
+    private var meshOnFails: Exception? = null
     private var identityReady = true
     private var meshRunning = true
     private var meshNeverStarts = false
@@ -26,7 +28,11 @@ class MeshSystemStartTest {
         appReady = { asked += "app"; appReady },
         wiping = { asked += "wipe"; wiping },
         permitted = { asked += "permission"; permitted },
-        meshOn = { asked += "meshOn"; meshOn },
+        meshOn = {
+            asked += "meshOn"
+            meshOnFails?.let { throw it }
+            meshOn
+        },
         identityReady = { asked += "identity"; identityReady },
         meshRunning = {
             asked += "mode"
@@ -122,5 +128,21 @@ class MeshSystemStartTest {
         meshNeverStarts = true
 
         assertEquals(Result.TimedOut, check().decide())
+    }
+
+    @Test
+    fun aMeshSettingThatCannotBeReadCountsAsOff() = runTest {
+        meshOnFails = IllegalStateException("setting table cannot be read")
+
+        assertEquals(Result.MeshOff, check().decide())
+        assertEquals(listOf("unlocked", "app", "wipe", "permission", "meshOn"), asked)
+    }
+
+    @Test
+    fun aDatabaseSealedByAWipeCountsAsOffToo() = runTest {
+        // The gate's refusal is a CancellationException, though nothing cancelled this start.
+        meshOnFails = CancellationException("database sealed by the emergency wipe")
+
+        assertEquals(Result.MeshOff, check().decide())
     }
 }

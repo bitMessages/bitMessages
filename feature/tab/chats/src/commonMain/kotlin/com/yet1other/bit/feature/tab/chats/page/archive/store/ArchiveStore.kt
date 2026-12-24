@@ -12,8 +12,8 @@ internal interface ArchiveStore : Store<ArchiveStore.Intent, ArchiveStore.State,
         data class Act(val id: ChatId, val action: RowAction) : Intent
     }
 
-    /** [chats]: the archived chats only. */
-    data class State(val chats: List<ChatSummary> = emptyList())
+    /** [chats]: the archived chats only. [loaded]: they are the archive's, not the empty start. */
+    data class State(val chats: List<ChatSummary> = emptyList(), val loaded: Boolean = false)
 
     sealed interface Action {
         data object ObserveChats : Action

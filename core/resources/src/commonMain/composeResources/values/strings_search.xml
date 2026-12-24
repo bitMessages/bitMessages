@@ -1,5 +1,5 @@
 <resources>
-    <!-- N3 Search. shared/ui screens/tab/main/search and the search button on Chats and People. -->
+    <!-- N3 Search. shared/ui screens/tab/main/search and the search field on Chats and People. -->
     <string name="search_open">Search</string>
     <string name="search_close">Close search</string>
     <string name="search_close_to_tab">Close search, back to %1$s</string>

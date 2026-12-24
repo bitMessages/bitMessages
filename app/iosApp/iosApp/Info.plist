@@ -6,6 +6,9 @@
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>BitMessage sends and receives messages over Bluetooth with phones nearby, without the internet.</string>
+	<!-- Localized in */InfoPlist.strings. -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>BitMessage records a voice message while you hold the mic in a chat.</string>
 	<!-- Home screen quick action: opens the emergency wipe screen. The title is localized in */InfoPlist.strings. -->
 	<key>UIApplicationShortcutItems</key>
 	<array>
@@ -18,7 +21,7 @@
 			<string>trash</string>
 		</dict>
 	</array>
-	<!-- Debug links of the device tests (bitmessage://debug/...); release builds ignore them. -->
+	<!-- Links of the device tests (bitmessage://debug/..., bitmessage://chat/1); release builds ignore them (ADR-057). -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

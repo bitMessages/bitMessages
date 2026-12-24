@@ -9,6 +9,7 @@ import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.SavedMessages
+import com.yet1other.bit.database.SavedReactions
 import com.yet1other.bit.database.SavedSummary
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
@@ -16,9 +17,20 @@ import kotlinx.coroutines.withContext
 
 /**
  * One Saved messages row to store. [atMs] is when it was saved; the row sorts after every row already there.
- * [from] is the author's label of a forwarded copy, null for your own note.
+ * [from] is the author's label of a forwarded copy, null for your own note. [replyTo] is the row a note replies to.
  */
-class NewSaved(val messageId: ByteArray, val body: String, val atMs: Long, val from: String?)
+class NewSaved(val messageId: ByteArray, val body: String, val atMs: Long, val from: String?, val replyTo: ByteArray? = null)
+
+/**
+ * The voice of a Saved note (ADR-052 amendment 1): [data] is the whole note in [codec], at most [MAX_BYTES]; [waveform] its
+ * 1..64 bars. It stays on this phone and an emergency wipe always erases it.
+ */
+class NewSavedVoice(val codec: Long, val durationMs: Long, val waveform: ByteArray, val data: ByteArray) {
+    companion object {
+        /** The CHECK of `saved_voice.data`: 93 KiB, 60 s of Opus at 12 kbit/s with its length bytes and room to spare. */
+        const val MAX_BYTES = 93 * 1024
+    }
+}
 
 /** Saved messages (Saved.sq): the one SAVED chat and its rows, all on this phone only. */
 interface SavedDao {
@@ -44,8 +56,26 @@ interface SavedDao {
      */
     suspend fun restoreOnce(rows: List<NewSaved>, nowMs: Long)
 
-    /** Deletes the rows of the SAVED chat among [messageIds]; ids of other chats are not touched. Returns how many. */
+    /**
+     * Makes the chat if needed and stores the voice note [row] (its body empty) with [voice], in one transaction. False
+     * when a row with its id exists; nothing is stored then.
+     */
+    suspend fun insertVoice(row: NewSaved, voice: NewSavedVoice): Boolean
+
+    /** The frames of the voice note [messageId]; null when it is no Saved voice note. */
+    suspend fun voiceData(messageId: ByteArray): ByteArray?
+
+    /** Deletes the rows of the SAVED chat among [messageIds], their voice with them; ids of other chats are not touched. Returns how many. */
     suspend fun delete(messageIds: List<ByteArray>): Int
+
+    /** Your reactions on Saved rows, in the order chosen. */
+    fun reactions(): Flow<List<SavedReactions>>
+
+    /**
+     * Replaces your reactions on [messageId]; empty removes them. Nothing is queued: they stay on this phone. False when
+     * there is no such Saved row.
+     */
+    suspend fun setReactions(messageId: ByteArray, emoji: List<String>): Boolean
 }
 
 @Inject
@@ -97,17 +127,52 @@ internal class DefaultSavedDao(
         for (row in rows) {
             // Past the newest row: two notes saved in one millisecond keep the order they were saved in.
             val sortKey = maxOf(row.atMs, last + 1)
-            saved.insertSaved(row.messageId, row.atMs, sortKey, row.body, row.from)
+            saved.insertSaved(row.messageId, row.atMs, sortKey, row.body, row.replyTo, row.from)
             last = sortKey
         }
         saved.touchSavedChat(rows.maxOf { it.atMs })
     }
 
+    override suspend fun insertVoice(row: NewSaved, voice: NewSavedVoice): Boolean = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            // The write first: a transaction that starts with a read can fail at its first write (SQLITE_BUSY).
+            saved.insertSavedChat(row.atMs)
+            if (saved.countSaved(row.messageId).awaitAsOne() > 0) return@transactionWithResult false
+            store(listOf(row))
+            saved.insertSavedVoice(row.messageId, voice.codec, voice.durationMs, voice.waveform, voice.data)
+            true
+        }
+    }
+
+    override suspend fun voiceData(messageId: ByteArray): ByteArray? = withContext(dispatchers.io) {
+        saved.savedVoiceData(messageId).awaitAsOneOrNull()
+    }
+
     override suspend fun delete(messageIds: List<ByteArray>): Int = withContext(dispatchers.io) {
-        database.transactionWithResult { messageIds.sumOf { saved.deleteSaved(it) }.toInt() }
+        database.transactionWithResult {
+            messageIds.count { id ->
+                val deleted = saved.deleteSaved(id) > 0
+                if (deleted) database.reactionQueries.deleteReactionsOfMessage(id)
+                deleted
+            }
+        }
+    }
+
+    override fun reactions(): Flow<List<SavedReactions>> = saved.savedReactions().asFlow().mapToList(dispatchers.io)
+
+    override suspend fun setReactions(messageId: ByteArray, emoji: List<String>): Boolean = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            // The write comes first: a transaction that starts with a read can fail at its first write (SQLITE_BUSY).
+            saved.clearSavedReactions(messageId)
+            val here = saved.countSaved(messageId).awaitAsOne() > 0
+            if (here) emoji.forEachIndexed { place, e -> database.reactionQueries.insertReaction(messageId, ME, e, place.toLong()) }
+            here
+        }
     }
 
     private companion object {
+        /** The reactor of this phone's own reactions (Reaction.sq). */
+        val ME = ByteArray(0)
         const val RESTORED_KEY = "saved_restored"
         const val RESTORED = "1"
     }

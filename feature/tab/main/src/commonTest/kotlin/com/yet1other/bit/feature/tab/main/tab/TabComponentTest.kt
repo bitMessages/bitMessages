@@ -6,6 +6,8 @@ import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackHandler
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.statekeeper.SerializableContainer
+import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent
@@ -26,17 +28,22 @@ class TabComponentTest {
     private val back = BackDispatcher()
     private val modes = mutableMapOf<String, ChildPanelsMode>()
     private val openedChats = mutableListOf<ChatId>()
+
+    /** What each Chats tab was made with. */
+    private val startChats = mutableListOf<ChatId?>()
+    private var keeper = StateKeeperDispatcher()
     private var peopleOutput: ((PeoplePanelComponent.Output) -> Unit)? = null
     private var settingsOutput: ((SettingsPanelComponent.Output) -> Unit)? = null
     private val tabOutputs = mutableListOf<TabComponent.Output>()
     private val chatsSearch = FakeSearchComponent(SearchComponent.Origin.Chats) {}
     private val peopleSearch = FakeSearchComponent(SearchComponent.Origin.People) {}
 
-    private fun tabs(): TabComponent {
+    private fun tabs(startChat: ChatId? = null, saved: SerializableContainer? = null): TabComponent {
+        keeper = StateKeeperDispatcher(saved)
         val lifecycle = LifecycleRegistry().apply { resume() }
         return DefaultTabComponentFactory(
             TabFactories(
-                chats = { FakeChats(openedChats, chatsSearch) { modes["chats"] = it } },
+                chats = { _, chat -> startChats += chat; FakeChats(openedChats, chatsSearch) { modes["chats"] = it } },
                 people = { _, onOutput ->
                     peopleOutput = onOutput
                     FakePeople(peopleSearch) { modes["people"] = it }
@@ -44,7 +51,7 @@ class TabComponentTest {
                 outbox = { PreviewOutboxComponent() },
                 settings = { _, onOutput -> settingsOutput = onOutput; FakeSettings { modes["settings"] = it } },
             ),
-        )(DefaultComponentContext(lifecycle, backHandler = back)) { tabOutputs += it }
+        )(DefaultComponentContext(lifecycle, keeper, backHandler = back), startChat) { tabOutputs += it }
     }
 
     @Test
@@ -110,6 +117,44 @@ class TabComponentTest {
 
         assertIs<TabComponent.MainChild.ChatsChild>(tabs.childStack.value.active.instance)
         assertEquals(listOf(ChatId(9)), openedChats)
+    }
+
+    /** A link on a cold start (ADR-057). */
+    @Test
+    fun aStartChatGoesToTheFirstChatsTabThroughItsFactory() {
+        val tabs = tabs(startChat = ChatId(9))
+
+        assertIs<TabComponent.MainChild.ChatsChild>(tabs.childStack.value.active.instance)
+        assertEquals(listOf<ChatId?>(ChatId(9)), startChats)
+        assertEquals(emptyList(), openedChats, "nothing is opened by a call")
+        assertFalse(back.back(), "no tab under it")
+    }
+
+    @Test
+    fun theChatsTabThatStartedOnAChatIsKeptWhenOpenedAgain() {
+        val tabs = tabs(startChat = ChatId(9))
+        val chats = (tabs.childStack.value.active.instance as TabComponent.MainChild.ChatsChild).component
+        tabs.openPeople()
+        tabs.openChat(ChatId(4))
+
+        assertSame(chats, (tabs.childStack.value.active.instance as TabComponent.MainChild.ChatsChild).component)
+        assertEquals(1, startChats.size)
+        assertEquals(listOf(ChatId(4)), openedChats)
+        assertEquals(2, tabs.childStack.value.items.size)
+    }
+
+    @Test
+    fun aChatsTabMadeLaterStartsOnTheListAlsoAfterARestore() {
+        val tabs = tabs(startChat = ChatId(9))
+        tabs.openPeople()
+        tabs.openChats()
+        assertTrue(back.back(), "back takes the Chats tab away")
+
+        val restored = tabs(startChat = ChatId(9), saved = keeper.save())
+        assertIs<TabComponent.MainChild.PeopleChild>(restored.childStack.value.active.instance)
+        restored.openChats()
+
+        assertEquals(listOf(ChatId(9), null), startChats)
     }
 
     @Test
@@ -189,7 +234,6 @@ class TabComponentTest {
         override fun openChat(id: ChatId) {
             opened += id
         }
-        override fun openLiveArea() = Unit
         override fun openProfile(chat: ChatId) = Unit
     }
 

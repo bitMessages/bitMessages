@@ -11,18 +11,22 @@ import com.arkivanov.decompose.router.stack.StackNavigation
 import com.arkivanov.decompose.router.stack.childStack
 import com.arkivanov.decompose.router.stack.pop
 import com.arkivanov.decompose.router.stack.replaceAll
-import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.decompose.value.operator.map
+import com.arkivanov.essenty.lifecycle.doOnDestroy
+import com.arkivanov.mvikotlin.core.instancekeeper.getStore
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
+import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.decompose.coroutineScope
-import com.yet1other.bit.domain.identity.IdentityRepository
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.settings.Appearance
-import com.yet1other.bit.domain.settings.AppearanceRepository
-import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
-import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
+import com.yet1other.bit.feature.root.link.AppLink
+import com.yet1other.bit.feature.root.store.RootStore
+import com.yet1other.bit.feature.root.store.RootStoreFactory
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
 import dev.zacsweers.metro.Inject
@@ -31,27 +35,24 @@ import kotlinx.serialization.Serializable
 
 internal class DefaultRootComponent(
     componentContext: ComponentContext,
+    startLink: AppLink?,
     private val factories: RootFactories,
-    identity: IdentityRepository,
-    settings: SettingsRepository,
-    appearance: AppearanceRepository,
-    wipe: WipeService,
+    storeFactory: RootStoreFactory,
 ) : RootComponent, ComponentContext by componentContext {
 
+    private val store = instanceKeeper.getStore { storeFactory.create() }
     private val navigation = StackNavigation<Config>()
-    private val mutableTheme = MutableValue(ThemeMode.System)
-    private val mutableAppearance = MutableValue(Appearance())
 
     override val stack: Value<ChildStack<*, RootComponent.Child>> = childStack(
         source = navigation,
         serializer = Config.serializer(),
-        initialConfiguration = Config.Waiting(blocked = false),
+        initialConfiguration = Config.Waiting(blocked = false, startChatId = startLink?.chat?.value),
         childFactory = ::child,
     )
 
-    override val theme: Value<ThemeMode> = mutableTheme
+    override val theme: Value<ThemeMode> = store.asValue().map { it.theme }
 
-    override val appearance: Value<Appearance> = mutableAppearance
+    override val appearance: Value<Appearance> = store.asValue().map { it.appearance }
 
     private val wipeNavigation = SlotNavigation<WipeConfig>()
 
@@ -60,7 +61,7 @@ internal class DefaultRootComponent(
         serializer = WipeConfig.serializer(),
         key = "wipe",
         // A wipe failed in this process and the activity was made again: C11's error frame, to hold again (architecture §3.7).
-        initialConfiguration = { if (wipe.state.value is WipeState.Failed) WipeConfig else null },
+        initialConfiguration = { if (store.state.wipe is WipeState.Failed) WipeConfig else null },
         handleBackButton = false,
     ) { _, context -> factories.wipe(context, ::onWipeOutput) }
 
@@ -77,29 +78,73 @@ internal class DefaultRootComponent(
 
     override fun onBackClicked() = navigation.pop()
 
-    init {
-        val scope = coroutineScope()
-        scope.launch { identity.state.collect(::onIdentity) }
-        scope.launch { settings.theme.collect { mutableTheme.value = it } }
-        scope.launch { appearance.appearance.collect { mutableAppearance.value = it } }
+    override fun openLink(link: AppLink) {
+        if (store.state.wipe != WipeState.Idle) return
+        when (val top = top()) {
+            // The tabs are not made yet: they start on the newest chat asked for.
+            is Config.Waiting -> {
+                navigation.replaceAll(top.copy(startChatId = link.chat.value))
+                store.accept(RootStore.Intent.CheckStartChat(link.chat))
+            }
+            is Config.Tab -> store.accept(RootStore.Intent.OpenChat(link.chat))
+            Config.Onboarding -> Unit // Without an identity there is no chat.
+        }
     }
 
-    /** Onboarding until Ready; restored tabs stay as they are. The stack always holds one destination. */
-    private fun onIdentity(state: IdentityState) {
-        val top = stack.value.active.configuration
-        when (state) {
-            IdentityState.Loading -> Unit
-            IdentityState.NeedsOnboarding -> if (top != Config.Onboarding) navigation.replaceAll(Config.Onboarding)
-            is IdentityState.Ready -> if (top != Config.Tab) navigation.replaceAll(Config.Tab)
-            IdentityState.Locked, IdentityState.Failed -> navigation.replaceAll(Config.Waiting(blocked = true))
+    private val AppLink.chat: ChatId
+        get() = when (this) {
+            is AppLink.Chat -> id
         }
+
+    private fun top(): Config = stack.value.active.configuration as Config
+
+    private fun waitingChatId(): Long? = (top() as? Config.Waiting)?.startChatId
+
+    init {
+        coroutineScope().launch {
+            store.labels.collect { label ->
+                when (label) {
+                    is RootStore.Label.OpenChat ->
+                        (stack.value.active.instance as? RootComponent.Child.Tab)?.component?.openChat(label.id)
+                }
+            }
+        }
+        // From the start link, or from the saved state.
+        waitingChatId()?.let { store.accept(RootStore.Intent.CheckStartChat(ChatId(it))) }
+        val watch = store.asValue().subscribe(::follow)
+        lifecycle.doOnDestroy(watch::cancel)
+    }
+
+    /**
+     * Onboarding until Ready; restored tabs stay as they are. The stack always holds one destination. The countdown
+     * of the title of Chats has no wipe screen of its own: from its zero on, C11 shows the steps and a failed one
+     * with its second try (ADR-039, amendment of 2026-12-22). The hold has C11 open already.
+     */
+    private fun follow(state: RootStore.State) {
+        if (state.wipe is WipeState.Erasing || state.wipe is WipeState.Failed) openWipe()
+        val top = top()
+        val next = when (state.identity) {
+            IdentityState.Loading -> top
+            IdentityState.NeedsOnboarding -> Config.Onboarding
+            is IdentityState.Ready -> if (top is Config.Tab) top else firstTabs(state.startChat) ?: top
+            IdentityState.Locked, IdentityState.Failed -> Config.Waiting(blocked = true, startChatId = waitingChatId())
+        }
+        if (next != top) navigation.replaceAll(next)
+    }
+
+    /** The tabs on the chat that waits, if it can be opened; null while the store still reads it. */
+    private fun firstTabs(checked: RootStore.StartChat?): Config.Tab? {
+        val asked = waitingChatId() ?: return Config.Tab()
+        if (checked == null || checked.id.value != asked) return null
+        return Config.Tab(asked.takeIf { checked.canOpen })
     }
 
     private fun child(config: Config, context: ComponentContext): RootComponent.Child =
         when (config) {
             is Config.Waiting -> RootComponent.Child.Waiting(config.blocked)
             Config.Onboarding -> RootComponent.Child.Onboarding(factories.onboarding(context))
-            Config.Tab -> RootComponent.Child.Tab(factories.tab(context, ::onTabOutput))
+            is Config.Tab ->
+                RootComponent.Child.Tab(factories.tab(context, config.startChatId?.let(::ChatId), ::onTabOutput))
         }
 
     private fun onTabOutput(output: TabComponent.Output) {
@@ -111,16 +156,20 @@ internal class DefaultRootComponent(
     @Serializable
     private data object WipeConfig
 
+    /**
+     * The chat the app was asked for goes from [Waiting] to [Tab] when the identity is ready. It waits here and not in
+     * the store, because the stack saves it (ADR-057). A state saved before 2026-12-23 has none.
+     */
     @Serializable
     private sealed interface Config {
         @Serializable
-        data class Waiting(val blocked: Boolean) : Config
+        data class Waiting(val blocked: Boolean, val startChatId: Long? = null) : Config
 
         @Serializable
         data object Onboarding : Config
 
         @Serializable
-        data object Tab : Config
+        data class Tab(val startChatId: Long? = null) : Config
     }
 }
 
@@ -135,11 +184,8 @@ internal class RootFactories(
 @Inject
 internal class DefaultRootComponentFactory(
     private val factories: RootFactories,
-    private val identity: IdentityRepository,
-    private val settings: SettingsRepository,
-    private val appearance: AppearanceRepository,
-    private val wipe: WipeService,
+    private val storeFactory: RootStoreFactory,
 ) : RootComponent.Factory {
-    override fun invoke(componentContext: ComponentContext): RootComponent =
-        DefaultRootComponent(componentContext, factories, identity, settings, appearance, wipe)
+    override fun invoke(componentContext: ComponentContext, startLink: AppLink?): RootComponent =
+        DefaultRootComponent(componentContext, startLink, factories, storeFactory)
 }

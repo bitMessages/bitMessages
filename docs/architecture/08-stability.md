@@ -25,7 +25,7 @@ State machine: [04-state-machines.md §4.1](04-state-machines.md#41-peer-link-li
 
 | Concern | Rule |
 |---|---|
-| Idempotency | 16-byte random `messageId` per message, stable across retries and Send again. Receiver keeps it unique (`message` PK + `received_id` tombstones). |
+| Idempotency | 16-byte random `messageId` per message, stable across retries and Send again. Receiver keeps it unique (one message table per id, ADR-045, + `received_id` tombstones). |
 | Dedup at every hop | `(sender, packetId)` seen-set, 16 384 entries, 15 min. |
 | TTL | initial 7; hops counted in the header; relays never raise it. |
 | Acks | End-to-end `DELIVERY_ACK` inside Noise, sent only after the receiver's commit. Batched: up to 32 ids, flushed after 200 ms. Read receipts only when the receiver's setting is on. |

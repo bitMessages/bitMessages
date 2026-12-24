@@ -1,0 +1,28 @@
+-- Schema 9 -> 10: content in parts (draft ADR-040 amendment 1), a voice note now. PROVISIONAL NUMBER: the lead plans
+-- schemas 10 and 11 (auto-cleanup, Live reactions); this file is renumbered after them before it reaches main.
+CREATE TABLE media_message (
+    message_id BLOB NOT NULL PRIMARY KEY REFERENCES private_message(message_id) ON DELETE CASCADE,
+    mime TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    parts INTEGER NOT NULL,
+    sha256 BLOB NOT NULL,
+    codec INTEGER,
+    duration_ms INTEGER,
+    waveform BLOB,
+    state TEXT NOT NULL,
+    CHECK (state IN ('RECEIVING', 'COMPLETE', 'BROKEN')),
+    CHECK (parts BETWEEN 1 AND 16),
+    CHECK (size BETWEEN parts AND parts * 8192),
+    CHECK (length(sha256) = 32),
+    CHECK ((codec IS NULL) = (duration_ms IS NULL) AND (codec IS NULL) = (waveform IS NULL))
+);
+
+CREATE TABLE media_part (
+    message_id BLOB NOT NULL REFERENCES media_message(message_id) ON DELETE CASCADE,
+    part_index INTEGER NOT NULL,
+    part_id BLOB NOT NULL,
+    data BLOB NOT NULL,
+    PRIMARY KEY (message_id, part_index),
+    CHECK (part_index BETWEEN 0 AND 15),
+    CHECK (length(data) BETWEEN 1 AND 8192)
+);

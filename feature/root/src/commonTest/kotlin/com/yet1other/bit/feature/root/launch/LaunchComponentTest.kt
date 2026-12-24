@@ -11,6 +11,7 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.settings.Appearance
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeState
@@ -18,6 +19,7 @@ import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.feature.root.launch.LaunchComponent.Child
 import com.yet1other.bit.feature.root.launch.LaunchComponent.Start
+import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.wipe.PreviewWipeComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
 import kotlin.test.Test
@@ -37,14 +39,15 @@ class LaunchComponentTest {
     private val roots = mutableListOf<FakeRoot>()
     private var wipesMade = 0
 
-    private val rootFactory = RootComponent.Factory { context -> FakeRoot(context).also { roots += it } }
+    private val rootFactory = RootComponent.Factory { context, startLink -> FakeRoot(context, startLink).also { roots += it } }
     private val wipeFactory = WipeComponent.Factory { _, _ -> wipesMade++; PreviewWipeComponent() }
 
     private val wipeState = MutableStateFlow<WipeState>(WipeState.Idle)
 
     private fun ready(restoresState: Boolean = true) = Start.Ready(rootFactory, wipeState, restoresState)
 
-    private fun launch(start: Start) = launchComponent(DefaultComponentContext(lifecycle), start)
+    private fun launch(start: Start, startLink: AppLink? = null) =
+        launchComponent(DefaultComponentContext(lifecycle), start, startLink)
 
     @Test
     fun aReadyLaunchShowsTheAppAndTheShortcutOpensC11OverIt() {
@@ -54,6 +57,43 @@ class LaunchComponentTest {
         assertSame(roots.single(), main.root)
         launch.openWipe()
         assertEquals(1, roots.single().wipesOpened)
+    }
+
+    @Test
+    fun aLinkReachesTheAppsRootAndNoOtherScreen() {
+        val link = AppLink.Chat(ChatId(1))
+
+        launch(Start.DatabaseNewer).openLink(link)
+        val launch = launch(Start.WipeUnfinished(wipeFactory))
+        launch.openLink(link)
+        assertTrue(roots.isEmpty())
+
+        launch.showApp(ready())
+        assertEquals(emptyList(), roots.single().links, "a link asked for before the wipe finished is gone")
+        launch.openLink(link)
+        assertEquals(listOf<AppLink>(link), roots.single().links)
+    }
+
+    @Test
+    fun aStartLinkGoesToTheFirstRootThroughItsFactoryAndToNoLaterOne() {
+        val link = AppLink.Chat(ChatId(1))
+        val launch = launch(ready(), link)
+
+        assertEquals(link, roots.single().startLink)
+        assertEquals(emptyList(), roots.single().links)
+
+        launch.showApp(ready())
+        assertNull(roots.last().startLink, "the new root after a wipe starts without it")
+        assertEquals(emptyList(), roots.last().links)
+    }
+
+    @Test
+    fun aStartLinkIsGoneOnALaunchWithoutAGraph() {
+        val launch = launch(Start.WipeUnfinished(wipeFactory), AppLink.Chat(ChatId(1)))
+        launch.showApp(ready())
+
+        assertNull(roots.single().startLink)
+        assertEquals(emptyList(), roots.single().links)
     }
 
     @Test
@@ -100,14 +140,26 @@ class LaunchComponentTest {
     }
 
     /** One process: restored with [saved], runs [block], then the system saves. Through JSON, as on iOS. */
-    private fun process(saved: String?, start: Start, block: (LaunchComponent) -> Unit = {}): String {
+    private fun process(
+        saved: String?,
+        start: Start,
+        startLink: AppLink? = null,
+        block: (LaunchComponent) -> Unit = {},
+    ): String {
         val keeper = StateKeeperDispatcher(saved?.let { Json.decodeFromString(SerializableContainer.serializer(), it) })
-        block(launchComponent(DefaultComponentContext(LifecycleRegistry().apply { resume() }, keeper), start))
+        block(launchComponent(DefaultComponentContext(LifecycleRegistry().apply { resume() }, keeper), start, startLink))
         return Json.encodeToString(SerializableContainer.serializer(), keeper.save())
     }
 
-    /** What the system holds after a process that saved nothing of the tree. */
-    private val nothingSaved = process(null, Start.DatabaseNewer)
+    /**
+     * [saved] holds nothing of a tree: the next launch's root starts with no screens. Compared by what a new process
+     * restores, not as text: on the JVM the saved state is zipped with the time of the save (2 s steps).
+     */
+    private fun assertNothingSavedIn(saved: String, message: String? = null) {
+        wipeState.value = WipeState.Idle
+        process(saved, ready())
+        assertNull(roots.last().screens, message)
+    }
 
     private fun savedApp(screens: String): String = process(null, ready()) { roots.last().screens = screens }
 
@@ -118,6 +170,28 @@ class LaunchComponentTest {
         assertEquals("chat with Ann", roots.last().screens)
         process(second, ready())
         assertEquals("chat with Ann", roots.last().screens)
+    }
+
+    /** Its saved screens would hide a start link, so the restored root is asked as in a running app. */
+    @Test
+    fun aStartLinkOverARestoredAppIsOpenedInIt() {
+        val link = AppLink.Chat(ChatId(1))
+
+        process(savedApp("chat with Ann"), ready(), startLink = link)
+
+        assertEquals("chat with Ann", roots.last().screens)
+        assertNull(roots.last().startLink)
+        assertEquals(listOf<AppLink>(link), roots.last().links)
+    }
+
+    @Test
+    fun aStartLinkOverAStateThatIsDroppedGoesThroughTheFactory() {
+        val link = AppLink.Chat(ChatId(1))
+
+        process(savedApp("old"), ready(restoresState = false), startLink = link)
+
+        assertEquals(link, roots.last().startLink)
+        assertEquals(emptyList(), roots.last().links)
     }
 
     @Test
@@ -160,8 +234,8 @@ class LaunchComponentTest {
     fun aLaunchWithoutAGraphDropsTheOldStateAndSavesNone() {
         val old = savedApp("old")
 
-        assertEquals(nothingSaved, process(old, Start.WipeUnfinished(wipeFactory)))
-        assertEquals(nothingSaved, process(old, Start.DatabaseNewer))
+        assertNothingSavedIn(process(old, Start.WipeUnfinished(wipeFactory)), "no graph")
+        assertNothingSavedIn(process(old, Start.DatabaseNewer), "a newer database")
     }
 
     @Test
@@ -195,12 +269,13 @@ class LaunchComponentTest {
 
         for (state in listOf(WipeState.Erasing(WipeStep.Keys), WipeState.Failed(WipeStep.Files), WipeState.Done)) {
             wipeState.value = WipeState.Idle
-            assertEquals(nothingSaved, process(old, ready()) { wipeState.value = state }, "$state")
+            assertNothingSavedIn(process(old, ready()) { wipeState.value = state }, "$state")
         }
     }
 
-    private class FakeRoot(context: ComponentContext) : RootComponent, ComponentContext by context {
+    private class FakeRoot(context: ComponentContext, val startLink: AppLink?) : RootComponent, ComponentContext by context {
         var wipesOpened = 0
+        val links = mutableListOf<AppLink>()
 
         /** Stands for the navigation below the root: restored, and saved with it. */
         var screens: String? = stateKeeper.consume("screens", String.serializer())
@@ -217,6 +292,9 @@ class LaunchComponentTest {
         override fun onBackClicked() = Unit
         override fun openWipe() {
             wipesOpened++
+        }
+        override fun openLink(link: AppLink) {
+            links += link
         }
     }
 }

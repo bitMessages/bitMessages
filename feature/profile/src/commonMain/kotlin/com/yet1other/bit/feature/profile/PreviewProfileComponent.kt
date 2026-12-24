@@ -3,7 +3,10 @@ package com.yet1other.bit.feature.profile
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.profile.ProfileComponent.ActionButton
 import com.yet1other.bit.feature.profile.ProfileComponent.BlockRow
 import com.yet1other.bit.feature.profile.ProfileComponent.Dialog
@@ -32,6 +35,8 @@ class PreviewProfileComponent(
     verify: PreviewVerifyComponent.State? = null,
     private val onOutput: (Output) -> Unit = {},
 ) : ProfileComponent {
+    /** For tests: a `BackDispatcher`, which can play a gesture. */
+    override val backHandler: BackDispatcher = BackDispatcher()
 
     /** The design's profile frames ("scrolled" is the UI's scroll position). */
     enum class State { Unknown, Favorite, FavoritePaired, Verified, OutOfRange, Blocked }
@@ -148,13 +153,13 @@ class PreviewProfileComponent(
         val paired = fastTransfer == FastTransfer.Paired
         return ProfileComponent.Model(
             peer = ProfileComponent.Peer(
-                nickname = "Sam K.",
-                code = CODE,
+                name = PeerName("Sam K.", CODE),
                 initial = "S",
                 colorIndex = 5,
                 verified = verified && !blocked,
                 status = if (favorite && !blocked) "At camp B until Sunday" else null,
                 blocked = blocked,
+                avatar = Avatar.Emoji(index = 5, color = 13),
             ),
             reach = reach,
             fingerprint = FINGERPRINT,

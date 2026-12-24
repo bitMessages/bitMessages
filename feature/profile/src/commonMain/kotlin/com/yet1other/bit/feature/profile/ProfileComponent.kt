@@ -3,7 +3,10 @@ package com.yet1other.bit.feature.profile
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.profile.dialog.block.BlockPeerComponent
 import com.yet1other.bit.feature.profile.menu.more.ProfileMenuComponent
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent
@@ -13,15 +16,14 @@ import com.yet1other.bit.feature.profile.page.verify.VerifyComponent
  * line, reach), the Message / Favorite / Verify buttons, the fingerprint, the trust level, the fast transfer row and
  * Block. Shown in the chats panel's extra pane, opened from the chat's title.
  *
- * In the code (M2, from `ChatRepository.chat(id)`): the peer code, the identity colour, nearby or out of range, trust
- * Unknown (nobody is a favorite or verified yet) and Message. Beyond the code, filled only by
+ * In the code (from `ChatRepository.chat(id)`): the peer's name, avatar and trust, nearby or out of range, and Message. Beyond the code, filled only by
  * [PreviewProfileComponent] (docs/architecture/12-milestones.md):
- * - M3: nickname (announces, ADR-029), "via 2 hops", "seen 14:20".
+ * - M3: "via 2 hops", "seen 14:20".
  * - M5: the fingerprint, the status line (PEER_STATE), Favorite and mutual favorite, Verify and the verified badge
  *   ([Page.Verify], ADR-013), Block and Unblock ([Dialog.Block]).
  * - M10: the fast transfer row and the menu with Unpair fast transfer ([Menu.More]).
  */
-interface ProfileComponent {
+interface ProfileComponent : BackHandlerOwner {
     val model: Value<Model>
 
     /** More options in the top bar: only when [Model.hasMenu]. */
@@ -62,10 +64,7 @@ interface ProfileComponent {
     )
 
     data class Peer(
-        /** "Sam K."; null: the UI names the peer by [code] (M3 brings nicknames). */
-        val nickname: String?,
-        /** The first 2 fingerprint bytes in hex ("7C41"). */
-        val code: String,
+        val name: PeerName,
         val initial: String,
         /** Identity colour (first fingerprint byte mod 8); null: neutral. */
         val colorIndex: Int?,
@@ -75,6 +74,8 @@ interface ProfileComponent {
         val status: String?,
         /** Blocked: the avatar at 38 %. */
         val blocked: Boolean,
+        /** Null when it is not known: [initial] on [colorIndex]. */
+        val avatar: Avatar?,
     )
 
     /** With its icon: radar, route, link_off. */

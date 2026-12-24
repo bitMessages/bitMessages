@@ -1,0 +1,12 @@
+-- Schema 11 -> 12: the voice notes of Saved messages (ADR-052 amendment 1), in a table of their own. It names saved_message,
+-- never private_message, so no query of the mesh can see a note; it goes with its saved_message row.
+CREATE TABLE saved_voice (
+    message_id BLOB NOT NULL PRIMARY KEY REFERENCES saved_message(message_id) ON DELETE CASCADE,
+    codec INTEGER NOT NULL,
+    duration_ms INTEGER NOT NULL,
+    waveform BLOB NOT NULL,
+    data BLOB NOT NULL,
+    CHECK (duration_ms BETWEEN 1 AND 60000),
+    CHECK (length(waveform) BETWEEN 1 AND 64),
+    CHECK (length(data) BETWEEN 1 AND 95232)
+);

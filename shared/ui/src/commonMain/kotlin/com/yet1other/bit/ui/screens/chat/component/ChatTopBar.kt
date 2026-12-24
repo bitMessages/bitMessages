@@ -1,10 +1,11 @@
 package com.yet1other.bit.ui.screens.chat.component
 
-import com.yet1other.bit.resources.saved_title
-import com.yet1other.bit.resources.saved_only_here
-import com.yet1other.bit.resources.ic_smartphone
-import com.yet1other.bit.ui.common.SavedAvatar
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import com.yet1other.bit.ui.common.PeerAvatar
+import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,7 +39,9 @@ import com.yet1other.bit.ui.common.FloatingBarDefaults
 import com.yet1other.bit.ui.common.FloatingTitlePill
 import com.yet1other.bit.ui.common.FloatingTitlePillDefaults
 import com.yet1other.bit.ui.common.FloatingTopBar
-import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.PeerNameLine
+import com.yet1other.bit.ui.common.peerNameSpoken
+import com.yet1other.bit.ui.common.peerNameText
 import com.yet1other.bit.ui.common.isApplePlatform
 import com.yet1other.bit.ui.common.isHugeText
 import org.jetbrains.compose.resources.painterResource
@@ -51,8 +54,8 @@ import org.jetbrains.compose.resources.stringResource
  * At large text the status line shrinks to the reach icon; at the largest the transport drops. Screen readers
  * hear the pill as one button: "Sam K., verified, favorite. Nearby. Fast transfer. End-to-end encrypted."
  * [moreMenu] is drawn in the Box that holds More, so a DropdownMenu there (ChatMenu) opens under the button.
- * While the peer is [typing], "typing…" stands in place of the reach text. In Saved messages ([saved], C16) the pill
- * is the bookmark avatar, "Saved messages" and "Only on this phone", and it opens nothing.
+ * While the peer is [typing], "typing…" stands in place of the reach text. For a [place] (Saved messages, the Live
+ * area) the pill has its icon, title and status, and it opens nothing. More is there when it has something to offer ([showMore]).
  */
 @Composable
 internal fun ChatTopBar(
@@ -66,21 +69,20 @@ internal fun ChatTopBar(
     modifier: Modifier = Modifier,
     moreMenu: @Composable () -> Unit = {},
     typing: Boolean = false,
-    saved: Boolean = false,
+    place: ChatPlace? = null,
+    showMore: Boolean = true,
 ) {
-    val name = if (saved) stringResource(Res.string.saved_title) else peerNameText(peer.name)
     // The peer typing takes the reach text's place; the reach icon stays.
     val reachLine = if (typing) stringResource(Res.string.chat_typing) else reachText(reach)
     val transportLine = transport?.let { transportText(it) }
     val encrypted = stringResource(Res.string.chat_encrypted)
     val nameLine = listOfNotNull(
-        name,
+        peerNameSpoken(peer.name),
         if (peer.verified) stringResource(Res.string.chat_header_verified) else null,
         if (peer.favorite) stringResource(Res.string.chat_header_favorite) else null,
     ).joinToString(", ")
     val muted = if (peer.muted) stringResource(Res.string.chat_header_muted) else null
-    val onlyHere = stringResource(Res.string.saved_only_here)
-    val label = if (saved) spokenLine(name, onlyHere) else spokenLine(nameLine, muted, reachLine, transportLine, encrypted)
+    val label = if (place != null) spokenLine(place.title, place.statusSpoken) else spokenLine(nameLine, muted, reachLine, transportLine, encrypted)
     val hugeText = isHugeText
     FloatingTopBar(
         modifier = modifier,
@@ -96,7 +98,7 @@ internal fun ChatTopBar(
             null
         },
         actions = {
-            Box {
+            if (showMore) Box {
                 CircleIconButton(
                     painter = painterResource(Res.drawable.ic_more_vert),
                     contentDescription = stringResource(Res.string.common_more_options),
@@ -106,28 +108,30 @@ internal fun ChatTopBar(
             }
         },
         title = title@{
-            if (saved) {
+            if (place != null) {
                 FloatingTitlePill(
-                    title = name,
+                    title = place.title,
+                    modifier = Modifier.semantics { heading() },
                     contentDescription = label,
-                    avatar = { SavedAvatar(AvatarSize.Small) },
+                    avatar = { PlaceAvatar(place.icon) },
                     status = {
                         FloatingTitlePillDefaults.StatusIcon(
-                            painterResource(Res.drawable.ic_smartphone),
+                            painterResource(place.statusIcon),
                             Modifier.align(Alignment.CenterVertically),
                         )
-                        FloatingTitlePillDefaults.StatusText(onlyHere)
+                        FloatingTitlePillDefaults.StatusText(place.status)
                     },
-                    compactStatus = { FloatingTitlePillDefaults.StatusIcon(painterResource(Res.drawable.ic_smartphone)) },
+                    compactStatus = { FloatingTitlePillDefaults.StatusIcon(painterResource(place.statusIcon)) },
                 )
                 return@title
             }
             FloatingTitlePill(
-                title = name,
+                title = peerNameText(peer.name),
+                titleContent = { style -> PeerNameLine(peer.name, style, Modifier.weight(1f, fill = false)) },
                 onClick = onTitleClick,
                 onClickLabel = stringResource(Res.string.chat_open_profile),
                 contentDescription = label,
-                avatar = { IdentityAvatar(peer.initial, peer.colorIndex, AvatarSize.Small) },
+                avatar = { PeerAvatar(peer.avatar, peer.initial, peer.colorIndex, AvatarSize.Small) },
                 titleIcons = if (peer.verified || peer.favorite || peer.muted) {
                     {
                         if (peer.verified) FloatingTitlePillDefaults.TitleIcon(painterResource(Res.drawable.ic_verified_filled))
@@ -156,6 +160,18 @@ internal fun ChatTopBar(
             )
         },
     )
+}
+
+/** The title's avatar of a place: a 32 dp circle with its icon. */
+@Composable
+private fun PlaceAvatar(icon: DrawableResource) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier.size(32.dp).clip(CircleShape).background(colors.surfaceContainerHighest),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(AppTokens.Size.iconMedium))
+    }
 }
 
 /**

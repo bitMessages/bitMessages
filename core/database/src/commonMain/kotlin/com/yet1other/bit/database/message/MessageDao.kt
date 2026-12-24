@@ -7,16 +7,21 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.MediaOf
+import com.yet1other.bit.database.MessageDetails
+import com.yet1other.bit.database.MessageForDelete
 import com.yet1other.bit.database.MessagesOfChat
 import com.yet1other.bit.database.OpenEntries
 import com.yet1other.bit.database.EventToSend
+import com.yet1other.bit.database.OutboxItems
 import com.yet1other.bit.database.OutgoingForSend
+import com.yet1other.bit.database.OwnMessage
 import com.yet1other.bit.database.ReactionsOfChat
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
-/** Status values in the `message` table (architecture §4.3, M1 states). */
+/** Status values in the `private_message` table (architecture §4.3, M1 states). */
 object MessageStatus {
     const val QUEUED = "QUEUED"
     const val SENDING = "SENDING"
@@ -25,6 +30,12 @@ object MessageStatus {
 
     /** The peer's read mark reached it (schema 5). Never goes back. */
     const val READ = "READ"
+
+    /**
+     * Not delivered within the Outbox period (ADR-025, 72 h): its open entries were closed. Only
+     * [MessageDao.sendAgain] leaves it.
+     */
+    const val FAILED = "FAILED"
     const val RECEIVED = "RECEIVED"
 }
 
@@ -52,6 +63,76 @@ class NewIncoming(
     /** The message this one replies to, or null. It may name a message this phone never got. */
     val replyTo: ByteArray? = null,
 )
+
+/**
+ * Content in parts (draft ADR-040 amendment 1): what the bubble needs, stored with the message. [codec],
+ * [durationMs] and [waveform] are set for audio only.
+ */
+class NewMedia(
+    val mime: String,
+    val size: Int,
+    val parts: Int,
+    val sha256: ByteArray,
+    val codec: Int? = null,
+    val durationMs: Long? = null,
+    val waveform: ByteArray? = null,
+)
+
+/** One part of this phone's own content, with the id of its Outbox event. */
+class NewPart(val index: Int, val partId: ByteArray, val data: ByteArray)
+
+/** What [MessageDao.sendAgain] did. */
+sealed interface SentAgain {
+    /** It waits. [entries]: what is left to send, the message first, then its parts in order. */
+    class Waits(val recipient: ByteArray, val entries: List<ByteArray>) : SentAgain
+
+    /** No own message of that chat that is waiting or failed. Nothing changed. */
+    data object NotInOutbox : SentAgain
+
+    /** Failed, and too old to go again. Nothing changed. */
+    data object TooOld : SentAgain
+}
+
+/** A part as received from [sender]. */
+class PeerPart(
+    val partId: ByteArray,
+    val messageId: ByteArray,
+    val sender: ByteArray,
+    val index: Int,
+    val data: ByteArray,
+    val receivedAtMs: Long,
+)
+
+/** What became of a received part. [acked]: the sender is owed an ack. Never for a part that is not here, but for a deleted note. */
+enum class PartResult(val acked: Boolean) {
+    /** Stored; parts are still missing. */
+    Stored(true),
+
+    /** The last part: every size and the SHA-256 match, the content is whole. */
+    Complete(true),
+
+    /** The last part, but the content does not match its message: the parts are deleted. */
+    Broken(false),
+
+    /** A copy of a part already here, or one of a note deleted here or by its sender. */
+    Ignored(true),
+
+    /** One that does not fit the message it names. */
+    Refused(false),
+
+    /** The note is broken, now or before: its parts are gone, this one is not stored. Only its first message opens it again. */
+    Late(false),
+
+    /** Its message is not here (yet), so the sender sends it again. */
+    NoMessage(false),
+}
+
+/** `media_message.state`. */
+object MediaState {
+    const val RECEIVING = "RECEIVING"
+    const val COMPLETE = "COMPLETE"
+    const val BROKEN = "BROKEN"
+}
 
 /** This phone's reactor value in the reaction tables. */
 private val OWN = ByteArray(0)
@@ -160,13 +241,89 @@ interface MessageDao {
 
     /**
      * The message and its pending ack, atomically; an archived chat that is not muted comes back to Chats in the same
-     * transaction. Returns false for a duplicate (same message id): nothing is inserted except the ack it is owed
-     * again, and an archived chat stays archived.
+     * transaction. [sortKey] computes the row's display sort key from the previous max sort key of the same sender
+     * before [NewIncoming.senderSeq] (null when none) inside the transaction, keeping read-modify-write atomic while
+     * leaving the ordering rule (§6.3) to the caller in `:core:messaging`. Returns false for a duplicate (same
+     * message id): nothing is inserted except the ack it is owed again, and an archived chat stays archived.
      */
-    suspend fun insertIncoming(message: NewIncoming): Boolean
+    suspend fun insertIncoming(message: NewIncoming, sortKey: (previousMax: Long?) -> Long): Boolean
+
+    /**
+     * This phone's message with content in [parts], in one transaction (ADR-009): the message (empty body), its media,
+     * every part, and Outbox entries for the message ([encodeMessage] with its sender sequence) and for each part in
+     * order ([encodePart]). Returns the sender sequence.
+     */
+    suspend fun insertOutgoingMedia(
+        message: NewOutgoing,
+        media: NewMedia,
+        parts: List<NewPart>,
+        encodeMessage: (senderSeq: Long) -> ByteArray,
+        encodePart: (NewPart) -> ByteArray,
+    ): Long
+
+    /**
+     * As [insertIncoming], with the message's [media]; its parts come later ([applyPeerPart]). One that comes again for a note that
+     * is not whole starts the note's wait anew, and opens a broken one: its sender may have sent it again. False also then.
+     */
+    suspend fun insertIncomingMedia(message: NewIncoming, media: NewMedia, sortKey: (previousMax: Long?) -> Long): Boolean
+
+    /**
+     * Stores a peer's part of a message it sent, and owes the ack in the same transaction ([PartResult.acked]). With the last
+     * part in, checks the content against its message with [sha256]. A note whose message came at or before [staleUpToMs]
+     * waited long enough: it is broken instead.
+     */
+    suspend fun applyPeerPart(part: PeerPart, sha256: (ByteArray) -> ByteArray, staleUpToMs: Long): PartResult
+
+    /**
+     * Peers' notes still missing parts whose message came at or before [receivedUpToMs]: they are BROKEN, their parts
+     * deleted, and the acks still owed for them and for the message too. Returns how many.
+     */
+    suspend fun expirePeerMedia(receivedUpToMs: Long): Int
+
+    /**
+     * Closes this phone's texts and voice notes that are not delivered at [nowMs], their expiry (ADR-025): the open entries of
+     * the message and of its parts are EXPIRED and the message is [MessageStatus.FAILED], in one transaction. Reactions, read
+     * marks and deletes do not expire. Returns the entries closed; delivery must drop them.
+     */
+    suspend fun expireOwn(nowMs: Long): List<ByteArray>
+
+    /** Own private messages waiting or failed, oldest first, of all chats. Emits again after every write to a message. */
+    fun outboxItems(): Flow<List<OutboxItems>>
+
+    /**
+     * Send again: a [MessageStatus.FAILED] message waits anew, in one transaction, with [expiresAtMs]. It
+     * keeps its id, sequence, time and place. A voice note goes whole, also what was acked: the peer may have dropped its parts
+     * since. A message that waits already is left as it is. [encodeMessage] and
+     * [encodePart] make a voice note's payloads again. [allowed] decides by its own
+     * time whether a failed one may go again; one that waits always may.
+     */
+    suspend fun sendAgain(
+        chatId: Long,
+        messageId: ByteArray,
+        expiresAtMs: Long,
+        allowed: (sentAtMs: Long) -> Boolean,
+        status: (recipient: ByteArray) -> String,
+        encodeMessage: (OwnMessage, MediaOf) -> ByteArray,
+        encodePart: (NewPart) -> ByteArray,
+    ): SentAgain
+
+    /** The media of [messageId], with who sent it; null for a message without media. */
+    suspend fun media(messageId: ByteArray): MediaOf?
+
+    /** The whole content of [messageId], only once it is [MediaState.COMPLETE]. */
+    suspend fun mediaContent(messageId: ByteArray): ByteArray?
+
+    /**
+     * The parts of [messageId] that are here, from part 0 up to the first one missing, joined: what can be played before
+     * the rest arrives. Null when part 0 is not here or the content is [MediaState.BROKEN].
+     */
+    suspend fun mediaArrived(messageId: ByteArray): ByteArray?
 
     /** When [sender]'s incoming message [messageId] arrived; null when the row is gone, has no time, or is not from [sender]. */
     suspend fun receivedAt(sender: ByteArray, messageId: ByteArray): Long?
+
+    /** The stored times and hop count of [messageId] in private chat [chatId]; null when it is not there. */
+    suspend fun details(chatId: Long, messageId: ByteArray): MessageDetails?
 
     suspend fun outgoingForSend(messageId: ByteArray): OutgoingForSend?
 
@@ -181,7 +338,10 @@ interface MessageDao {
     /** Message SENT: the next phone acknowledged it (hop ack, ADR-028). The Outbox entry stays IN_FLIGHT. */
     suspend fun markSent(messageId: ByteArray)
 
-    /** Outbox DONE + message DELIVERED. Idempotent. */
+    /**
+     * Outbox DONE + message DELIVERED. Idempotent. A voice note and its parts are entries of their own: the note is
+     * DELIVERED by the ack that leaves none of them open ([messageId] is the note or one of its parts).
+     */
     suspend fun markDelivered(messageId: ByteArray, atMs: Long)
 
     suspend fun pendingAcks(peer: ByteArray): List<ByteArray>
@@ -194,10 +354,16 @@ interface MessageDao {
     fun reactions(chatId: Long): Flow<List<ReactionsOfChat>>
 
     /**
-     * Replaces this phone's reactions on [OwnReactions.target] and queues their event, atomically. The version is
-     * max(now, last + 1), so it grows even when the wall clock steps back. [encode] builds the payload from it.
+     * Replaces this phone's reactions on [OwnReactions.target] and queues their event, atomically. [nextVersion]
+     * computes the new version from the stored set's version (null when none) inside the transaction, keeping
+     * read-modify-write atomic while leaving the version policy to the caller in `:core:messaging`. [encode] builds
+     * the payload from that version.
      */
-    suspend fun setOwnReactions(set: OwnReactions, encode: (version: Long) -> ByteArray): OwnReactionsResult
+    suspend fun setOwnReactions(
+        set: OwnReactions,
+        nextVersion: (lastVersion: Long?) -> Long,
+        encode: (version: Long) -> ByteArray,
+    ): OwnReactionsResult
 
     /**
      * A peer's set, atomically with the ack it is owed ([oweAck]: always, so a resend stops even when the set is
@@ -250,7 +416,8 @@ interface MessageDao {
 
     /**
      * [peer] read up to [mark], an own message in its private chat: it and the delivered own messages sent before
-     * it become READ. Returns how many changed; 0 for a mark that is not such a message.
+     * it become READ. A marked voice note with parts still open keeps the mark's time and its status; it becomes READ
+     * when its last part is acked ([markDelivered]). Returns how many became READ; 0 for a mark that is not such a message.
      */
     suspend fun applyPeerRead(peer: ByteArray, mark: ByteArray, atMs: Long): Long
 }
@@ -266,6 +433,7 @@ internal class DefaultMessageDao(
     private val reactions get() = database.reactionQueries
     private val deleted get() = database.deletedMessageQueries
     private val chats get() = database.chatQueries
+    private val mediaRows get() = database.mediaQueries
 
     override fun messages(chatId: Long): Flow<List<MessagesOfChat>> =
         messages.messagesOfChat(chatId).asFlow().mapToList(dispatchers.io)
@@ -291,38 +459,233 @@ internal class DefaultMessageDao(
         }
     }
 
-    override suspend fun insertIncoming(message: NewIncoming): Boolean = withContext(dispatchers.io) {
+    override suspend fun insertIncoming(message: NewIncoming, sortKey: (previousMax: Long?) -> Long): Boolean = withContext(dispatchers.io) {
+        database.transactionWithResult { incoming(message, sortKey) }
+    }
+
+    override suspend fun insertOutgoingMedia(
+        message: NewOutgoing,
+        media: NewMedia,
+        parts: List<NewPart>,
+        encodeMessage: (senderSeq: Long) -> ByteArray,
+        encodePart: (NewPart) -> ByteArray,
+    ): Long = withContext(dispatchers.io) {
         database.transactionWithResult {
-            outbox.insertPendingAck(message.messageId, message.sender, message.receivedAtMs)
-            if (messages.countById(message.messageId).awaitAsOne() > 0) return@transactionWithResult false
-            // Deleted by its sender before it got here, or deleted here and resent: acked, not shown.
-            if (deleted.countTombstones(message.messageId, message.sender).awaitAsOne() > 0) return@transactionWithResult false
-            // §6.3: min(sent_at, received_at), never before an earlier message of the same sender.
-            val previous = messages.maxSortKeyBefore(message.chatId, message.sender, message.senderSeq)
-                .awaitAsOneOrNull()?.max_key ?: Long.MIN_VALUE
-            val sortKey = maxOf(minOf(message.sentAtMs, message.receivedAtMs), previous)
-            messages.insertIncoming(
+            val seq = messages.nextOwnSeq().awaitAsOne()
+            messages.insertOutgoing(
                 message_id = message.messageId,
                 chat_id = message.chatId,
-                sender = message.sender,
-                sender_seq = message.senderSeq,
-                sent_at = message.sentAtMs,
-                received_at = message.receivedAtMs,
-                sort_key = sortKey,
+                sender_seq = seq,
+                sent_at = message.nowMs,
+                sort_key = message.nowMs,
                 body = message.body,
-                hops = message.hops.toLong(),
+                status = message.status,
                 reply_to = message.replyTo,
             )
-            database.chatQueries.touchChat(sortKey, message.chatId)
-            // A new message from the peer, not a duplicate (returned above): back to Chats unless muted.
-            database.chatQueries.unarchiveForPeerMessage(message.chatId)
-            database.chatQueries.addUnread(message.chatId)
-            true
+            insertMedia(message.messageId, media, MediaState.COMPLETE)
+            outbox.insertEvent(message.messageId, message.recipient, KIND_MEDIA_MESSAGE, message.expiresAtMs, encodeMessage(seq))
+            for (part in parts) {
+                mediaRows.insertPart(message.messageId, part.index.toLong(), part.partId, part.data)
+                outbox.insertEvent(part.partId, message.recipient, KIND_MEDIA_PART, message.expiresAtMs, encodePart(part))
+            }
+            database.chatQueries.touchChat(message.nowMs, message.chatId)
+            database.chatQueries.setUserWrote(message.chatId)
+            database.chatQueries.unarchiveForOwnMessage(message.chatId)
+            seq
         }
+    }
+
+    override suspend fun insertIncomingMedia(message: NewIncoming, media: NewMedia, sortKey: (previousMax: Long?) -> Long): Boolean =
+        withContext(dispatchers.io) {
+            database.transactionWithResult {
+                incoming(message, sortKey).also { inserted ->
+                    if (inserted) insertMedia(message.messageId, media, MediaState.RECEIVING) else waitAnew(message)
+                }
+            }
+        }
+
+    private suspend fun waitAnew(message: NewIncoming) {
+        val row = mediaRows.mediaOf(message.messageId).awaitAsOneOrNull() ?: return
+        if (!row.isFrom(message.sender) || row.state == MediaState.COMPLETE) return
+        mediaRows.setState(MediaState.RECEIVING, message.messageId)
+        messages.setReceivedAt(message.receivedAtMs, message.messageId, message.sender)
+    }
+
+    private fun MediaOf.isFrom(peer: ByteArray) = sender?.contentEquals(peer) == true && peer_id?.contentEquals(peer) == true
+
+    override suspend fun applyPeerPart(part: PeerPart, sha256: (ByteArray) -> ByteArray, staleUpToMs: Long): PartResult = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            storePart(part, sha256, staleUpToMs).also {
+                if (it.acked) outbox.insertPendingAck(part.partId, part.sender, part.receivedAtMs)
+            }
+        }
+    }
+
+    private suspend fun storePart(part: PeerPart, sha256: (ByteArray) -> ByteArray, staleUpToMs: Long): PartResult {
+        val media = mediaRows
+        val row = media.mediaOf(part.messageId).awaitAsOneOrNull()
+            ?: return when {
+                // Deleted here or by its sender: acked so the sender stops.
+                deleted.countTombstones(part.messageId, part.sender).awaitAsOne() > 0 -> PartResult.Ignored
+                messages.countById(part.messageId).awaitAsOne() > 0 -> PartResult.Refused
+                else -> PartResult.NoMessage
+            }
+        if (!row.isFrom(part.sender) || part.index >= row.parts) return PartResult.Refused
+        if (row.state == MediaState.COMPLETE) return PartResult.Ignored
+        if (row.state == MediaState.BROKEN) return PartResult.Late
+        if ((row.received_at ?: Long.MAX_VALUE) <= staleUpToMs) {
+            breakForTime(part.messageId, part.sender)
+            return PartResult.Late
+        }
+        val before = media.partCount(part.messageId).awaitAsOne()
+        media.insertPart(part.messageId, part.index.toLong(), part.partId, part.data)
+        val after = media.partCount(part.messageId).awaitAsOne()
+        if (after == before) return PartResult.Ignored
+        if (after < row.parts) return PartResult.Stored
+        val content = media.partsOf(part.messageId).awaitAsList().fold(ByteArray(0)) { all, it -> all + it.data_ }
+        if (content.size.toLong() == row.size && sha256(content).contentEquals(row.sha256)) {
+            media.setState(MediaState.COMPLETE, part.messageId)
+            return PartResult.Complete
+        }
+        breakMedia(part.messageId)
+        return PartResult.Broken
+    }
+
+    override suspend fun expirePeerMedia(receivedUpToMs: Long): Int = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            val stale = mediaRows.staleReceiving(receivedUpToMs).awaitAsList()
+            stale.forEach { breakForTime(it.message_id, it.sender) }
+            stale.size
+        }
+    }
+
+    /** The ack of the message goes too: it would take the first message of the next try, which opens the note, out of the sender's Outbox. */
+    private suspend fun breakForTime(messageId: ByteArray, sender: ByteArray) {
+        breakMedia(messageId)
+        outbox.deletePendingAck(messageId, sender)
+    }
+
+    private suspend fun breakMedia(messageId: ByteArray) {
+        mediaRows.deletePartAcks(messageId)
+        mediaRows.deleteParts(messageId)
+        mediaRows.setState(MediaState.BROKEN, messageId)
+    }
+
+    override suspend fun expireOwn(nowMs: Long): List<ByteArray> = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            val messageIds = outbox.expiredTexts(nowMs).awaitAsList() + mediaRows.expiredOwnMedia(nowMs).awaitAsList()
+            messageIds.flatMap { message ->
+                val open = mediaRows.openEntriesOf(message).awaitAsList()
+                open.forEach { outbox.markExpired(it) }
+                messages.setFailed(message)
+                open
+            }
+        }
+    }
+
+    override fun outboxItems(): Flow<List<OutboxItems>> = outbox.outboxItems().asFlow().mapToList(dispatchers.io)
+
+    override suspend fun sendAgain(
+        chatId: Long,
+        messageId: ByteArray,
+        expiresAtMs: Long,
+        allowed: (sentAtMs: Long) -> Boolean,
+        status: (recipient: ByteArray) -> String,
+        encodeMessage: (OwnMessage, MediaOf) -> ByteArray,
+        encodePart: (NewPart) -> ByteArray,
+    ): SentAgain = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            val message = messages.ownMessage(messageId, chatId).awaitAsOneOrNull() ?: return@transactionWithResult SentAgain.NotInOutbox
+            val recipient = message.peer_id ?: return@transactionWithResult SentAgain.NotInOutbox
+            if (message.status == MessageStatus.DELIVERED || message.status == MessageStatus.READ) return@transactionWithResult SentAgain.NotInOutbox
+            val failed = message.status == MessageStatus.FAILED
+            if (failed && !allowed(message.sent_at)) return@transactionWithResult SentAgain.TooOld
+            val left = outbox.entriesOf(messageId).awaitAsList().filter { failed || it.state in OPEN }
+            if (left.isEmpty()) return@transactionWithResult SentAgain.NotInOutbox
+            if (failed) {
+                for (entry in left) {
+                    val payload = when (entry.kind) {
+                        KIND_MEDIA_MESSAGE -> encodeMessage(message, mediaRows.mediaOf(messageId).awaitAsOne())
+                        KIND_MEDIA_PART -> mediaRows.partData(messageId, entry.message_id).awaitAsOne()
+                            .let { encodePart(NewPart(it.part_index.toInt(), entry.message_id, it.data_)) }
+                        else -> null
+                    }
+                    outbox.reopen(expiresAtMs, payload, entry.message_id)
+                }
+                messages.queuedAgain(status(recipient), messageId)
+            }
+            SentAgain.Waits(recipient, left.map { it.message_id })
+        }
+    }
+
+    override suspend fun media(messageId: ByteArray): MediaOf? = withContext(dispatchers.io) {
+        mediaRows.mediaOf(messageId).awaitAsOneOrNull()
+    }
+
+    override suspend fun mediaContent(messageId: ByteArray): ByteArray? = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            if (mediaRows.mediaOf(messageId).awaitAsOneOrNull()?.state != MediaState.COMPLETE) return@transactionWithResult null
+            mediaRows.partsOf(messageId).awaitAsList().fold(ByteArray(0)) { all, it -> all + it.data_ }
+        }
+    }
+
+    override suspend fun mediaArrived(messageId: ByteArray): ByteArray? = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            val state = mediaRows.mediaOf(messageId).awaitAsOneOrNull()?.state
+            if (state == null || state == MediaState.BROKEN) return@transactionWithResult null
+            val parts = mediaRows.partsOf(messageId).awaitAsList()
+            val run = parts.withIndex().takeWhile { (i, part) -> part.part_index == i.toLong() }.map { it.value.data_ }
+            if (run.isEmpty()) null else run.fold(ByteArray(0)) { all, data -> all + data }
+        }
+    }
+
+    private suspend fun insertMedia(messageId: ByteArray, media: NewMedia, state: String) {
+        mediaRows.insertMedia(
+            message_id = messageId,
+            mime = media.mime,
+            size = media.size.toLong(),
+            parts = media.parts.toLong(),
+            sha256 = media.sha256,
+            codec = media.codec?.toLong(),
+            duration_ms = media.durationMs,
+            waveform = media.waveform,
+            state = state,
+        )
+    }
+
+    private suspend fun incoming(message: NewIncoming, sortKey: (previousMax: Long?) -> Long): Boolean {
+        outbox.insertPendingAck(message.messageId, message.sender, message.receivedAtMs)
+        if (messages.countById(message.messageId).awaitAsOne() > 0) return false
+        // Deleted by its sender before it got here, or deleted here and resent: acked, not shown.
+        if (deleted.countTombstones(message.messageId, message.sender).awaitAsOne() > 0) return false
+        val previous = messages.maxSortKeyBefore(message.chatId, message.sender, message.senderSeq)
+            .awaitAsOneOrNull()?.max_key
+        val key = sortKey(previous)
+        messages.insertIncoming(
+            message_id = message.messageId,
+            chat_id = message.chatId,
+            sender = message.sender,
+            sender_seq = message.senderSeq,
+            sent_at = message.sentAtMs,
+            received_at = message.receivedAtMs,
+            sort_key = key,
+            body = message.body,
+            hops = message.hops.toLong(),
+            reply_to = message.replyTo,
+        )
+        database.chatQueries.touchChat(key, message.chatId)
+        // A new message from the peer, not a duplicate (returned above): back to Chats unless muted.
+        database.chatQueries.unarchiveForPeerMessage(message.chatId)
+        database.chatQueries.addUnread(message.chatId)
+        return true
     }
 
     override suspend fun receivedAt(sender: ByteArray, messageId: ByteArray): Long? = withContext(dispatchers.io) {
         messages.receivedAtOf(messageId, sender).awaitAsOneOrNull()?.received_at
+    }
+
+    override suspend fun details(chatId: Long, messageId: ByteArray): MessageDetails? = withContext(dispatchers.io) {
+        messages.messageDetails(messageId, chatId).awaitAsOneOrNull()
     }
 
     override suspend fun outgoingForSend(messageId: ByteArray): OutgoingForSend? = withContext(dispatchers.io) {
@@ -355,7 +718,9 @@ internal class DefaultMessageDao(
     override suspend fun markDelivered(messageId: ByteArray, atMs: Long) = withContext(dispatchers.io) {
         database.transaction {
             outbox.markDone(messageId)
-            messages.setDelivered(atMs, messageId)
+            // A voice note is Delivered once its message and every part are acked, in whatever order the acks come.
+            val message = mediaRows.ownMessageOfPart(messageId).awaitAsOneOrNull() ?: messageId
+            if (mediaRows.unackedEntriesOf(message).awaitAsOne() == 0L) messages.setDelivered(atMs, message)
         }
     }
 
@@ -376,7 +741,11 @@ internal class DefaultMessageDao(
     override fun reactions(chatId: Long): Flow<List<ReactionsOfChat>> =
         reactions.reactionsOfChat(chatId).asFlow().mapToList(dispatchers.io)
 
-    override suspend fun setOwnReactions(set: OwnReactions, encode: (version: Long) -> ByteArray): OwnReactionsResult =
+    override suspend fun setOwnReactions(
+        set: OwnReactions,
+        nextVersion: (lastVersion: Long?) -> Long,
+        encode: (version: Long) -> ByteArray,
+    ): OwnReactionsResult =
         withContext(dispatchers.io) {
             database.transactionWithResult {
                 val recipient = reactions.peerOfMessage(set.target).awaitAsOneOrNull()?.peer_id
@@ -386,7 +755,7 @@ internal class DefaultMessageDao(
                     return@transactionWithResult OwnReactionsResult.Unchanged
                 }
                 if (last == null && set.emoji.isEmpty()) return@transactionWithResult OwnReactionsResult.Unchanged
-                val version = maxOf(set.nowMs, (last?.version ?: 0) + 1)
+                val version = nextVersion(last?.version)
                 val replaced = last?.event_id?.takeIf { outbox.stateOf(it).awaitAsOneOrNull() != "DONE" }
                 if (replaced != null) outbox.markDone(replaced)
                 write(set.target, OWN, set.emoji, version, set.eventId)
@@ -424,6 +793,7 @@ internal class DefaultMessageDao(
                 // Every one gets a DELETE, even one this phone never wrote to a link: a send already under way when the
                 // user deleted can still reach the peer, and the peer's tombstone makes a DELETE for a message it never
                 // got harmless and keeps that late copy out.
+                lowerUnreadFor(rows)
                 val cancelled = rows.flatMap { remove(it.message_id) }
                 val events = if (recipient == null) emptyList() else rows.chunked(MAX_DELETE_TARGETS).map { chunk ->
                     val event = delete.newEventId()
@@ -439,6 +809,7 @@ internal class DefaultMessageDao(
             database.transactionWithResult {
                 val rows = messageIds.mapNotNull { messages.messageForDelete(it).awaitAsOneOrNull() }
                 rows.forEach { row -> row.sender?.let { deleted.insertTombstone(row.message_id, it, nowMs) } }
+                lowerUnreadFor(rows)
                 DeleteResult.Committed(rows.size, rows.flatMap { remove(it.message_id) })
             }
         }
@@ -446,8 +817,7 @@ internal class DefaultMessageDao(
     override suspend fun applyPeerDelete(delete: PeerDelete): DeleteResult.Committed = withContext(dispatchers.io) {
         database.transactionWithResult {
             outbox.insertPendingAck(delete.eventId, delete.sender, delete.receivedAtMs)
-            var count = 0
-            val cancelled = mutableListOf<ByteArray>()
+            val removing = mutableListOf<MessageForDelete>()
             for (target in delete.targets) {
                 val row = messages.messageForDelete(target).awaitAsOneOrNull()
                 if (row == null) {
@@ -462,10 +832,10 @@ internal class DefaultMessageDao(
                 // Only the sender's own message, and only in its chat with that sender.
                 if (row.sender?.contentEquals(delete.sender) != true || row.peer_id?.contentEquals(delete.sender) != true) continue
                 deleted.insertTombstone(target, delete.sender, delete.receivedAtMs)
-                cancelled += remove(target)
-                count++
+                removing += row
             }
-            DeleteResult.Committed(count, cancelled)
+            lowerUnreadFor(removing)
+            DeleteResult.Committed(removing.size, removing.flatMap { remove(it.message_id) })
         }
     }
 
@@ -499,18 +869,35 @@ internal class DefaultMessageDao(
     override suspend fun applyPeerRead(peer: ByteArray, mark: ByteArray, atMs: Long): Long = withContext(dispatchers.io) {
         database.transactionWithResult {
             val own = messages.ownMessageForRead(mark, peer).awaitAsOneOrNull() ?: return@transactionWithResult 0L
-            messages.markReadUpTo(at = atMs, chat_id = own.chat_id, mark = mark, seq = own.sender_seq)
+            val read = messages.markReadUpTo(at = atMs, chat_id = own.chat_id, mark = mark, seq = own.sender_seq)
+            messages.keepReadMark(at = atMs, chat_id = own.chat_id, mark = mark, seq = own.sender_seq)
+            read
         }
     }
 
-    /** Removes one message, its reactions and its open Outbox entries (and its place in the unread count); returns the entries it closed. */
+    /**
+     * Lowers the unread count of each chat by the peer messages of [rows] that are unread, before any of them is removed:
+     * the unread ones are the newest `unread` peer messages of the chat, read once per chat. Clearing a chat of 8 000
+     * messages took seconds when each removal counted the chat again.
+     */
+    private suspend fun lowerUnreadFor(rows: List<MessageForDelete>) {
+        rows.filter { it.sender != null }.groupBy { it.chat_id }.forEach { (chat, removed) ->
+            val unread = chats.unreadOfPrivateChat(chat).awaitAsOneOrNull() ?: return@forEach
+            if (unread == 0L) return@forEach
+            val newest = chats.newestPeerMessages(chat, unread).awaitAsList().mapTo(HashSet()) { it.toList() }
+            val gone = removed.count { it.message_id.toList() in newest }
+            if (gone > 0) chats.lowerUnreadBy(removed = gone.toLong(), chat_id = chat)
+        }
+    }
+
+    /** Removes one message, its reactions and its open Outbox entries; returns the entries it closed. [lowerUnreadFor] first. */
     private suspend fun remove(messageId: ByteArray): List<ByteArray> {
-        val entries = listOfNotNull(messageId, reactions.ownEventOf(messageId).awaitAsOneOrNull())
-        val open = entries.filter { (outbox.stateOf(it).awaitAsOneOrNull() ?: "DONE") != "DONE" }
+        val entries = listOfNotNull(messageId, reactions.ownEventOf(messageId).awaitAsOneOrNull()) +
+            mediaRows.partEventsOf(messageId).awaitAsList()
+        val open = entries.filter { outbox.stateOf(it).awaitAsOneOrNull() in OPEN }
         open.forEach { outbox.markDone(it) }
         reactions.deleteReactionsOfMessage(messageId)
         reactions.deleteSetsOfMessage(messageId)
-        database.chatQueries.lowerUnreadForRemoved(messageId)
         messages.deleteMessage(messageId)
         return open
     }
@@ -527,5 +914,10 @@ internal class DefaultMessageDao(
     private companion object {
         const val KIND_REACTION = "REACTION"
         const val KIND_DELETE = "DELETE"
+        const val KIND_MEDIA_MESSAGE = "MEDIA_MESSAGE"
+        const val KIND_MEDIA_PART = "MEDIA_PART"
+
+        /** Outbox states of an entry still to send. */
+        val OPEN = setOf("PENDING", "IN_FLIGHT")
     }
 }

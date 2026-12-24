@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.chat.menu.message
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.domain.chat.ChatCapabilities
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.QuickReaction
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent.MessageAction
@@ -11,27 +12,36 @@ import dev.zacsweers.metro.Inject
 
 /**
  * What the domain can do today: the quick reaction row (yours pressed) with its "+" for the emoji picker, Reply, Copy
- * (text), Info, Select and Delete. In Saved messages ([saved]): Copy, Select and Delete only, with no reaction row;
- * Reply and Info have nothing to say about a note that is never sent.
+ * (text), Forward (text), Info, Select and Delete. The chat's kind decides all but Copy (its capabilities, `can`).
  */
 internal class DefaultMessageMenuComponent(
     componentContext: ComponentContext,
     bubble: MessageMenuComponent.Bubble,
     mine: Set<String>,
-    saved: Boolean,
+    can: ChatCapabilities,
+    notSent: Boolean,
+    canRetry: Boolean,
     private val onOutput: (Output) -> Unit,
 ) : MessageMenuComponent, ComponentContext by componentContext {
 
     override val model: Value<MessageMenuComponent.Model> = MutableValue(
         MessageMenuComponent.Model(
             bubble = bubble,
-            reactions = if (saved) {
-                emptyList()
-            } else {
+            reactions = if (can.canReact) {
                 QuickReaction.entries.map { MessageMenuComponent.QuickChoice(it, mine = it.emoji in mine) }
+            } else {
+                emptyList()
             },
-            moreReactions = !saved,
-            actions = actionsOf(bubble, saved),
+            moreReactions = can.canReact,
+            actions = listOfNotNull(
+                MessageAction.SendAgain.takeIf { notSent || canRetry },
+                MessageAction.Reply.takeIf { can.canReply && !notSent },
+                MessageAction.Copy.takeIf { bubble.body is ChatComponent.Body.Text },
+                MessageAction.Forward.takeIf { can.canForward && bubble.body is ChatComponent.Body.Text },
+                MessageAction.Info.takeIf { can.hasDeliveryInfo },
+                MessageAction.Select.takeIf { can.canSelect },
+                MessageAction.Delete.takeIf { can.canDeleteMessages },
+            ),
         ),
     )
 
@@ -48,17 +58,6 @@ internal class DefaultMessageMenuComponent(
     }
 
     override fun onDismissed() = onOutput(Output.Dismissed)
-
-    companion object {
-        internal fun actionsOf(bubble: MessageMenuComponent.Bubble, saved: Boolean = false): List<MessageAction> = listOfNotNull(
-            MessageAction.Reply.takeUnless { saved },
-            MessageAction.Copy.takeIf { bubble.body is ChatComponent.Body.Text },
-            MessageAction.Forward.takeIf { bubble.body is ChatComponent.Body.Text },
-            MessageAction.Info.takeUnless { saved },
-            MessageAction.Select,
-            MessageAction.Delete,
-        )
-    }
 }
 
 @Inject
@@ -67,7 +66,9 @@ internal class DefaultMessageMenuComponentFactory : MessageMenuComponent.Factory
         componentContext: ComponentContext,
         bubble: MessageMenuComponent.Bubble,
         mine: Set<String>,
-        saved: Boolean,
+        can: ChatCapabilities,
+        notSent: Boolean,
+        canRetry: Boolean,
         onOutput: (Output) -> Unit,
-    ): MessageMenuComponent = DefaultMessageMenuComponent(componentContext, bubble, mine, saved, onOutput)
+    ): MessageMenuComponent = DefaultMessageMenuComponent(componentContext, bubble, mine, can, notSent, canRetry, onOutput)
 }

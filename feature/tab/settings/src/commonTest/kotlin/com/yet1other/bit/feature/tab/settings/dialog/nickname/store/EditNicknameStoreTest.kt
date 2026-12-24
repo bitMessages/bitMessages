@@ -7,6 +7,8 @@ import com.yet1other.bit.feature.tab.settings.dialog.nickname.mapper.toModel
 import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
+import com.yet1other.bit.domain.identity.NicknameCheck
+import com.yet1other.bit.domain.peer.Avatar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,11 +33,12 @@ class EditNicknameStoreTest {
     private val identity = object : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(IdentityState.Loading)
         override suspend fun prepare(): IdentityKeysView? = null
-        override suspend fun finish(nickname: String) = true
+        override suspend fun finish(nickname: String, avatar: Avatar?) = true
         override suspend fun rename(nickname: String): Boolean {
             renamed += nickname
             return renameSucceeds
         }
+        override suspend fun setAvatar(avatar: Avatar) = true
     }
 
     private val dispatcher = UnconfinedTestDispatcher()
@@ -65,11 +68,21 @@ class EditNicknameStoreTest {
         store.accept(EditNicknameStore.Intent.ChangeText("   "))
         store.accept(EditNicknameStore.Intent.Save)
 
-        assertEquals(EditNicknameStore.State("   ", error = true), store.state)
+        assertEquals(EditNicknameStore.State("   ", error = NicknameCheck.Empty), store.state)
         assertEquals(emptyList(), renamed)
 
         store.accept(EditNicknameStore.Intent.ChangeText("Sam"))
-        assertEquals(EditNicknameStore.State("Sam", error = false), store.state)
+        assertEquals(EditNicknameStore.State("Sam", error = null), store.state)
+    }
+
+    /** An older build let "#" in, so the dialog can open with a name it cannot save. */
+    @Test
+    fun anOldNicknameWithANumberSignIsNotSavedAndSaysWhy() {
+        val store = EditNicknameStoreFactory(DefaultStoreFactory(), identity).create("C#")
+        store.accept(EditNicknameStore.Intent.Save)
+
+        assertEquals(NicknameCheck.HasNumberSign, store.state.toModel().error)
+        assertEquals(emptyList(), renamed)
     }
 
     @Test

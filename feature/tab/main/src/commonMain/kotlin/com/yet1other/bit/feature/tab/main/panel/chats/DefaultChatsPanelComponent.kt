@@ -10,9 +10,9 @@ import com.arkivanov.decompose.router.panels.childPanels
 import com.arkivanov.decompose.router.panels.setMode
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.instancekeeper.getOrCreate
+import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.chat.ChatComponent
-import com.yet1other.bit.feature.live.LiveComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent.Details
@@ -25,11 +25,12 @@ import kotlinx.serialization.builtins.serializer
 
 internal class DefaultChatsPanelComponent(
     componentContext: ComponentContext,
+    startChat: ChatId?,
     private val chats: ChatsComponent.Factory,
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
-    private val live: LiveComponent.Factory,
     search: SearchComponent.Factory,
+    private val chatOnScreen: ChatOnScreen,
 ) : ChatsPanelComponent, ComponentContext by componentContext {
 
     /** The tab's search, kept while the tab lives; its recent queries are this tab's own. */
@@ -45,18 +46,15 @@ internal class DefaultChatsPanelComponent(
     override val panels: Value<ChildPanels<*, ChatsComponent, *, Details, *, Extra>> =
         childPanels(
             source = navigation,
-            serializers = Triple(Unit.serializer(), DetailsConfig.serializer(), ProfileConfig.serializer()),
-            initialPanels = { Panels(main = Unit) },
+            initialPanels = { Panels(main = Unit, details = startChat?.let { DetailsConfig.Chat(it.value) }) },
+            savePanels = { SerializableContainer(it, panelsSerializer) },
+            restorePanels = { it.consume(panelsSerializer)?.withoutLivePage() },
             handleBackButton = true,
             mainFactory = { _, context -> chats(context, ::onChatsOutput) },
             detailsFactory = { config, context ->
-                when (config) {
-                    is DetailsConfig.Chat -> {
-                        val id = ChatId(config.chatId)
-                        Details.Chat(id, chat(context, id, ::onChatOutput))
-                    }
-                    DetailsConfig.Live -> Details.Live(live(context, ::onLiveOutput))
-                }
+                val id = ChatId((config as DetailsConfig.Chat).chatId)
+                chatOnScreen.follow(context.lifecycle, id)
+                Details(id, chat(context, id, ::onChatOutput))
             },
             extraFactory = { config, context ->
                 val id = ChatId(config.chatId)
@@ -64,10 +62,15 @@ internal class DefaultChatsPanelComponent(
             },
         )
 
+    init {
+        // An open search takes the title away and its keyboard covers the countdown to the wipe that the title started:
+        // one that nobody sees must not run (ADR-039).
+        this.search.model.subscribe { if (it.active) panels.value.main.instance.onWipeCancelled() }
+    }
+
     private fun onChatsOutput(output: ChatsComponent.Output) {
         when (output) {
             is ChatsComponent.Output.OpenChat -> openChat(output.id)
-            ChatsComponent.Output.OpenLiveArea -> openLiveArea()
         }
     }
 
@@ -82,17 +85,8 @@ internal class DefaultChatsPanelComponent(
         when (output) {
             ChatComponent.Output.Back -> onBackClicked()
             is ChatComponent.Output.OpenProfile -> openProfile(output.chat)
-        }
-    }
-
-    private fun onLiveOutput(output: LiveComponent.Output) {
-        when (output) {
-            LiveComponent.Output.Back -> onBackClicked()
             // Message privately: the peer's chat takes the Live area's place.
-            is LiveComponent.Output.OpenChat -> openChat(output.chat)
-            // View profile: over the peer's chat, so back from the profile lands in that chat.
-            is LiveComponent.Output.OpenProfile ->
-                navigate { it.copy(details = DetailsConfig.Chat(output.chat.value), extra = ProfileConfig(output.chat.value)) }
+            is ChatComponent.Output.OpenChat -> openChat(output.chat)
         }
     }
 
@@ -112,14 +106,12 @@ internal class DefaultChatsPanelComponent(
     /**
      * One pane: an open search closes under the chat, so it does not keep focus and the keyboard behind it, and back
      * from the chat lands on the list. Two panes: the chat opens beside the results, which stay. Every way in takes
-     * this path: a search result, a row, another tab, later a notification.
+     * this path: a search result, a row, another tab, a link.
      */
     override fun openChat(id: ChatId) {
         if (panels.value.mode == ChildPanelsMode.SINGLE) search.onCloseClicked()
         navigate { it.copy(details = DetailsConfig.Chat(id.value), extra = null) }
     }
-
-    override fun openLiveArea() = navigate { it.copy(details = DetailsConfig.Live, extra = null) }
 
     override fun openProfile(chat: ChatId) = navigate { it.copy(extra = ProfileConfig(chat.value)) }
 
@@ -134,12 +126,21 @@ internal class DefaultChatsPanelComponent(
         @Serializable
         data class Chat(val chatId: Long) : DetailsConfig
 
+        /** The Live area had a page of its own until 2026-12-22; only a state saved before that still names it. */
         @Serializable
         data object Live : DetailsConfig
     }
 
     @Serializable
     private data class ProfileConfig(val chatId: Long)
+
+    private companion object {
+        val panelsSerializer = Panels.serializer(Unit.serializer(), DetailsConfig.serializer(), ProfileConfig.serializer())
+
+        /** An older saved state opens on the list instead of failing to load. */
+        fun Panels<Unit, DetailsConfig, ProfileConfig>.withoutLivePage() =
+            if (details == DetailsConfig.Live) copy(details = null, extra = null) else this
+    }
 }
 
 @Inject
@@ -147,9 +148,9 @@ internal class DefaultChatsPanelComponentFactory(
     private val chats: ChatsComponent.Factory,
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
-    private val live: LiveComponent.Factory,
     private val search: SearchComponent.Factory,
+    private val chatOnScreen: ChatOnScreen,
 ) : ChatsPanelComponent.Factory {
-    override fun invoke(componentContext: ComponentContext): ChatsPanelComponent =
-        DefaultChatsPanelComponent(componentContext, chats, chat, profile, live, search)
+    override fun invoke(componentContext: ComponentContext, startChat: ChatId?): ChatsPanelComponent =
+        DefaultChatsPanelComponent(componentContext, startChat, chats, chat, profile, search, chatOnScreen)
 }

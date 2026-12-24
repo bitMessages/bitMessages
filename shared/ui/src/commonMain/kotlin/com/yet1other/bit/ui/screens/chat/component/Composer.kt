@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,10 +33,22 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -45,6 +58,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -63,6 +78,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.CircleIconButtonStyle
+import com.yet1other.bit.ui.common.FloatingBarDefaults
 import com.yet1other.bit.ui.common.FloatingComposerBar
 import com.yet1other.bit.ui.common.FloatingComposerField
 import com.yet1other.bit.ui.common.FloatingComposerSurface
@@ -76,52 +92,100 @@ import org.jetbrains.compose.resources.stringResource
  * The floating composer: Attach (when [Composer.canAttach]), the field (reply preview above the text, byte
  * counter below it), and Send while there is text, else the mic. Placeholder "Message (goes to Outbox)" while
  * the peer is out of range. [micModifier] goes on the mic when voice is available: the hold gesture
- * (VoiceRecorder.kt) starts there. With a hardware keyboard, Ctrl+Enter (Cmd+Enter on an iPad) sends when Send
+ * (VoiceRecorder.kt) starts there and takes every touch; [onMicClick] is the mic's click for screen readers and
+ * keyboards (hands free). With a hardware keyboard, Ctrl+Enter (Cmd+Enter on an iPad) sends when Send
  * could; a plain Enter stays a new line, as on the phone.
+ *
+ * [words] name whom the text is for. With nobody in the Live area a line above the text says so ([Composer.nobodyNear]);
+ * the field stays on. A chat that takes no voice ([Voice.None]) shows Send at all times.
+ *
+ * The emoji button at the field's end opens the emoji section ([emojiOpen]) in the keyboard's place; it then shows a
+ * keyboard icon that brings the keyboard back. Opening the section takes focus from the field, so a tap on the field
+ * focuses it again and [onFocused] closes the section. [windowInsets] are the bar's (no bottom inset while the
+ * section is open, since the section pads for the navigation bar).
  */
 @Composable
 internal fun ChatComposer(
     composer: Composer,
+    words: ComposerWords,
     peerName: String,
     onTextChange: (String) -> Unit,
     onSendClick: () -> Unit,
     onAttachClick: () -> Unit,
-    onMicPress: () -> Unit,
+    onMicClick: () -> Unit,
     onReplyCancel: () -> Unit,
     modifier: Modifier = Modifier,
     micModifier: Modifier = Modifier,
+    emojiOpen: Boolean = false,
+    onEmojiClick: () -> Unit = {},
+    onFocused: () -> Unit = {},
+    onCursorChange: (start: Int, end: Int) -> Unit = { _, _ -> },
+    windowInsets: WindowInsets = FloatingBarDefaults.bottomWindowInsets,
 ) {
     val reply = composer.reply
     val counter = composer.counter
+    // The field owns its cursor; a text that came from elsewhere (the emoji section, Send) moves it along.
+    var typed by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(composer.text, TextRange(composer.text.length)))
+    }
+    val field = if (typed.text == composer.text) {
+        typed
+    } else {
+        TextFieldValue(composer.text, TextRange(cursorAfter(typed.text, typed.selection.max, composer.text)))
+    }
+    SideEffect { if (typed != field) typed = field }
+    LaunchedEffect(field.text, field.selection) { onCursorChange(field.selection.min, field.selection.max) }
+    val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     FloatingComposerBar(
         modifier = modifier,
+        windowInsets = windowInsets,
         actions = {
             SendOrMic(
-                showSend = composer.text.isNotEmpty(),
+                showSend = composer.text.isNotEmpty() || composer.voice == Voice.None,
                 canSend = composer.canSend,
-                over = counter?.over == true,
+                label = if (counter?.over == true) stringResource(Res.string.chat_send_too_long) else words.send,
                 voice = composer.voice,
                 onSendClick = onSendClick,
-                onMicPress = onMicPress,
+                onMicClick = onMicClick,
                 micModifier = micModifier,
             )
         },
         field = {
             FloatingComposerField(
-                value = composer.text,
-                onValueChange = onTextChange,
-                placeholder = stringResource(
-                    when {
-                        composer.note -> Res.string.saved_composer_hint
-                        composer.toOutbox -> Res.string.chat_composer_outbox
-                        else -> Res.string.composer_hint
+                value = field,
+                onValueChange = { next ->
+                    val changed = next.text != typed.text
+                    typed = next
+                    if (changed) onTextChange(next.text)
+                    onCursorChange(next.selection.min, next.selection.max)
+                },
+                placeholder = words.hint,
+                accessibilityLabel = words.label,
+                textFieldModifier = Modifier
+                    .focusRequester(focusRequester)
+                    .onFocusChanged { if (it.isFocused) onFocused() }
+                    .onPreviewKeyEvent { event ->
+                        if (!event.isSendShortcut()) return@onPreviewKeyEvent false
+                        if (composer.canSend) onSendClick()
+                        true
                     },
-                ),
-                accessibilityLabel = stringResource(Res.string.chat_composer_label, peerName),
-                textFieldModifier = Modifier.onPreviewKeyEvent { event ->
-                    if (!event.isSendShortcut()) return@onPreviewKeyEvent false
-                    if (composer.canSend) onSendClick()
-                    true
+                trailing = {
+                    EmojiToggle(
+                        open = emojiOpen,
+                        onClick = {
+                            if (emojiOpen) {
+                                onEmojiClick()
+                                focusRequester.requestFocus()
+                                keyboard?.show()
+                            } else {
+                                keyboard?.hide()
+                                focusManager.clearFocus()
+                                onEmojiClick()
+                            }
+                        },
+                    )
                 },
                 leading = if (composer.canAttach) {
                     {
@@ -136,19 +200,45 @@ internal fun ChatComposer(
                 } else {
                     null
                 },
-                top = if (reply != null) {
-                    { ReplyPreview(reply, peerName, onReplyCancel) }
+                top = if (reply != null || composer.nobodyNear) {
+                    {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (composer.nobodyNear) ComposerNote(stringResource(Res.string.live_nobody_near))
+                            if (reply != null) ReplyPreview(reply, peerName, onReplyCancel)
+                        }
+                    }
                 } else {
                     null
                 },
                 bottom = if (counter != null) {
-                    { ByteCounter(counter) }
+                    { ByteCounter(counter, words) }
                 } else {
                     null
                 },
             )
         },
     )
+}
+
+/**
+ * Where the cursor goes when [old], with its cursor at [cursor], became [new] without the field: what follows the
+ * cursor stays after it, so it lands behind an emoji put there or where one was deleted. Any other text: the end.
+ */
+internal fun cursorAfter(old: String, cursor: Int, new: String): Int {
+    val tail = old.substring(cursor.coerceIn(0, old.length))
+    return if (new.endsWith(tail)) new.length - tail.length else new.length
+}
+
+/** The smile, or the keyboard while the emoji section is open. */
+@Composable
+private fun EmojiToggle(open: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            painterResource(if (open) Res.drawable.ic_keyboard else Res.drawable.ic_sentiment_satisfied),
+            contentDescription = stringResource(if (open) Res.string.chat_emoji_keyboard else Res.string.chat_emoji_open),
+            modifier = Modifier.size(AppTokens.Size.icon),
+        )
+    }
 }
 
 /** Ctrl+Enter or Cmd+Enter, on key down. */
@@ -163,10 +253,10 @@ internal fun KeyEvent.isSendShortcut(): Boolean =
 private fun SendOrMic(
     showSend: Boolean,
     canSend: Boolean,
-    over: Boolean,
+    label: String,
     voice: Voice,
     onSendClick: () -> Unit,
-    onMicPress: () -> Unit,
+    onMicClick: () -> Unit,
     micModifier: Modifier,
 ) {
     val motion = rememberAppMotion()
@@ -185,29 +275,30 @@ private fun SendOrMic(
         if (send) {
             CircleIconButton(
                 painter = painterResource(Res.drawable.ic_send),
-                contentDescription = stringResource(if (over) Res.string.chat_send_too_long else Res.string.chat_send_message),
+                contentDescription = label,
                 onClick = onSendClick,
                 enabled = canSend,
                 style = CircleIconButtonStyle.Filled,
             )
         } else {
-            MicButton(voice, onMicPress, micModifier)
+            MicButton(voice, onMicClick, micModifier)
         }
     }
 }
 
 /**
- * The mic. [Voice.Available]: pressing it starts the recorder (the hold gesture lives in [modifier]); screen
- * readers double tap it. [Voice.NotAvailable] (ADR-017): drawn disabled; a tap or long press shows the
+ * The mic. [Voice.Available]: pressing it starts the recorder (the hold gesture lives in [modifier] and takes the
+ * touch); a screen reader's double tap or a keyboard clicks it, [onMicClick], hands free. [Voice.NotAvailable] (ADR-017): drawn disabled; a tap or long press shows the
  * "Voice messages are not available yet" tooltip.
  */
 @Composable
-private fun MicButton(voice: Voice, onMicPress: () -> Unit, modifier: Modifier) {
+private fun MicButton(voice: Voice, onMicClick: () -> Unit, modifier: Modifier) {
     when (voice) {
+        Voice.None -> Unit
         Voice.Available -> CircleIconButton(
             painter = painterResource(Res.drawable.ic_mic),
             contentDescription = stringResource(Res.string.chat_record_voice),
-            onClick = onMicPress,
+            onClick = onMicClick,
             modifier = modifier,
         )
         Voice.NotAvailable -> {
@@ -241,11 +332,22 @@ private fun MicButton(voice: Voice, onMicPress: () -> Unit, modifier: Modifier) 
     }
 }
 
+/** A line above the text: nobody is near right now. Sending stays on. */
+@Composable
+private fun ComposerNote(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
 /** "Replying to Sam": reply icon and who in primary, one line of the original, and Cancel reply (xs). */
 @Composable
 private fun ReplyPreview(reply: Quote, peerName: String, onCancel: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val who = if (reply.mine) stringResource(Res.string.chat_you) else peerName
+    val who = reply.who(peerName)
     val text = bodySummary(reply.body)
     val label = stringResource(Res.string.chat_replying_to, who, text)
     Row(
@@ -270,7 +372,7 @@ private fun ReplyPreview(reply: Quote, peerName: String, onCancel: () -> Unit) {
                 modifier = Modifier.size(AppTokens.Size.iconMedium),
             )
             Column(Modifier.weight(1f)) {
-                Text(who, style = MaterialTheme.typography.titleSmall, color = colors.primary, maxLines = 1)
+                QuoteWho(reply, peerName, colors.primary)
                 Text(
                     text,
                     style = MaterialTheme.typography.bodySmall,
@@ -295,12 +397,12 @@ private fun ReplyPreview(reply: Quote, peerName: String, onCancel: () -> Unit) {
  * it in two parts." (Limits). Read politely as it changes.
  */
 @Composable
-private fun ByteCounter(counter: Counter) {
+private fun ByteCounter(counter: Counter, words: ComposerWords) {
     val colors = MaterialTheme.colorScheme
     val spoken = if (counter.over) {
         spokenLine(
             pluralStringResource(Res.plurals.chat_counter_over_label, -counter.left, -counter.left),
-            stringResource(Res.string.chat_too_long),
+            words.tooLong,
         )
     } else {
         pluralStringResource(Res.plurals.chat_counter_left_label, counter.left, counter.left)
@@ -318,13 +420,18 @@ private fun ByteCounter(counter: Counter) {
     ) {
         if (counter.over) {
             Text(
-                stringResource(Res.string.chat_too_long),
+                words.tooLong,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.error,
                 modifier = Modifier.weight(1f),
             )
         } else {
-            Spacer(Modifier.weight(1f))
+            Text(
+                words.limitHint.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
         }
         Text(
             text = if (counter.over) {

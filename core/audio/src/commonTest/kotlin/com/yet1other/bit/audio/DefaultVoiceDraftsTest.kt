@@ -18,29 +18,29 @@ class DefaultVoiceDraftsTest {
         val first = drafts.newPath()
         val second = drafts.newPath()
 
-        assertEquals("000102030405060708090a0b0c0d0e0f.m4a", first)
+        assertEquals("000102030405060708090a0b0c0d0e0f.wav", first)
         assertNotEquals(first, second)
     }
 
     @Test
     fun files_left_by_a_crash_go_at_the_first_recording() {
-        folder.files += "left-by-crash.m4a"
+        folder.files += "left-by-crash.wav"
 
         drafts.newPath()
 
-        assertFalse("left-by-crash.m4a" in folder.files)
+        assertFalse("left-by-crash.wav" in folder.files)
     }
 
     @Test
     fun clean_deletes_every_draft_and_the_next_path_keeps_the_files_after_it() {
-        folder.files += "left-by-crash.m4a"
+        folder.files += "left-by-crash.wav"
 
         drafts.clean()
         assertTrue(folder.files.isEmpty())
 
-        folder.files += "being-recorded.m4a"
+        folder.files += "being-recorded.wav"
         drafts.newPath()
-        assertEquals(setOf("being-recorded.m4a"), folder.files)
+        assertEquals(setOf("being-recorded.wav"), folder.files)
     }
 
     private class FakeFolder : DraftFolder {

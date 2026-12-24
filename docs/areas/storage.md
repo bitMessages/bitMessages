@@ -1,0 +1,82 @@
+# storage area notes
+
+Older notes on schemas 6 to 8 are in `app.md`.
+
+## Decisions
+- 2026-12-22: Schema 9 (8.sqm, ADR-055 §6): `peer.announce_seq`, `peer.avatar_seed`, `identity.avatar_seed`; `live_message` copied once with `avatar_seed`,
+  `hops` and the status NOT_SENT. `avatar_seed` is written since W2; nothing writes `hops` yet. NULL = unknown, never 0 (0 hops is a real value).
+- 2026-12-22: `PeerDao` (Peer.sq; the table stays in Chat.sq) reads what the app shows of a peer. `setAnnounced` writes only over an older sequence, says
+  whether it wrote, and makes no row. It does not compare the content: "only a change" (ADR-055 §7.1) is the writer's part.
+- 2026-12-22: `PeerMapper.kt` in core:data is the only place that converts the two `PeerId`s, resolves an avatar and makes a stored nickname
+  safe to show (`Nickname.shown`). The row keeps what was received.
+- 2026-12-22: core:data sees `core:transport` through `api` edges (messaging -> protocol -> mesh -> transport); it needs no edge of its own.
+- 2026-12-22: `DisplayText` (was `LiveDisplayText`) is for message text only. A received name goes through `Nickname.shown`, your own announced one through
+  `Nickname.announced`; `Nickname.normalize` is for typed text, as it refuses a "#" that an older build may have stored. `live_message.sender_name` is cleaned on
+  the write, so a row of an older build shows its old name until it expires (1 day).
+- 2026-12-22 (W3 C, ADR-055 §7): `PeerDao.setAnnounced` (a new name or avatar) and `setSeen` (the same plus `last_seen`) are written by `PeerWriter` in
+  core:messaging only. Both answer `Written`, `OldSequence`, `OtherKey` or `NoRow` from one transaction. `setSeen` stores the whole announce, so the
+  sequence never stands beside the name of an older one.
+- 2026-12-22 (W3 C): `peer.fingerprint` (32 B) comes from the first announce or from a handshake; `noise_key` and `signing_key` only from a handshake, so
+  "proven" is `noise_key IS NOT NULL`, not the fingerprint. A handshake wins: with another fingerprint it clears name, avatar and sequence. Before
+  a fingerprint is known the row has no name to lend to another key with the same 8 bytes.
+- 2026-12-22: `identity.avatar_seed` is NULL until you choose; the default of the key is never stored. A choice at the first launch is in the INSERT with the nickname. `MyIdentity.avatar` goes through `PeerMapper`, over
+  the nickname as others see it, so your own letter is the one they draw.
+- 2026-12-22 (W2, ADR-044 §8): `DefaultChatRepository` hands the Live chat to `LiveChat`, as Saved to `SavedChat`. `LiveChat` has no function for what the
+  area does not do; the repository refuses it: reactions `Invalid`, deletes `Committed(0)`, typing and read marks nothing. Pin, archive and mute are held by
+  `kind = 'PRIVATE'` in Chat.sq. `DefaultLiveAreaRepository` serves it.
+- 2026-12-22 (W2): The author of a Live row is joined to `peer` in `liveEntries`, on the first 8 bytes and, once a handshake gave the row its 32-byte fingerprint,
+  on the 16 bytes of the sender. Name and avatar come from one place: the peer row if it has an announced name, else the message row.
+- 2026-12-22 (W2): `live_message.sent_at` is the sender's claim (it was the display time); `sort_key` stays min(claim, received). A new `sender_name` is NULL
+  when nothing in it is visible; the code is no longer stored as a name.
+- 2026-12-22 (W2): A Live reply is broadcast with `reply_to` only when it names a stored Live message. The id of a private message must not become public.
+- 2026-12-22 (W2): `chat.last_activity` 0 = opened by `openPrivateChat`, no message yet: `chatSummaries` leaves it out. Every other writer of a private chat
+  must give a real time. The first session (`recordPeer`) or the first message gives it one (`showOpenedChat`, `touchChat`).
+- 2026-12-22 (ADR-046 §7): Your Live message that no phone took is stored as NOT_SENT. Send again goes through `LiveDao.markSent`, never through `insert`: the
+  id is in `live_seen` since the first try. The mutex in `sendAgain` holds from the check to the write, so two taps send once. "Clear on leave"
+  (`clearHistory`) keeps it, as it clears just when somebody comes near; the 1-day rule and the wipe remove it. Its quote keeps the id when the original is
+  cleared, and Send again sends that id: it named a Live message when it was written.
+- 2026-12-22 (ADR-055 §7.6): Schema 11 (10.sqm): `chat.touched`. A new way to touch a private chat must set it in the same transaction (`touchChat` does it for
+  every message). `PeerRetention` sweeps next to `LiveRetention.sweep`: `PeerDao.deleteUntouched` finds and deletes in one transaction and asks
+  `Peer.staysForGood()` for each row, so a verified peer, a contact and a blocked one stay as soon as the mapper fills those fields (M5). A session or a message
+  marks its peer as seen first, so whichever comes first, the row is there afterwards. A chat that is only tapped needs `ChatRepository.markOpened`
+  from the screen.
+- 2026-12-22 (ADR-055 §7.6): Its migration leaves old empty chats untouched and stores no date (a wrong clock would end their 30 days early): `stranger_sweep_wait` in
+  `setting` makes `PeerRetention` count 31 changes of the day before its first deletion. A new database has no such row.
+- 2026-12-23 (ADR-055 §7.6): `stranger_sweep_last` is the time of the last sweep. The first sweep deletes nobody, so a test of the sweep needs one before
+  it. More than 2 days between two sweeps, forward or back, is a jump and starts the wait of 31 counted days again: a test that sets the clock a month
+  ahead sweeps every 6 h up to then.
+- 2026-12-23 (ADR-007): On iOS `openNativeDatabase` marks the folder `Application Support/databases` as excluded from backups before it opens the driver,
+  every time. Keep new storage files in that folder, or mark their own folder. A wipe removes files, never this folder.
+- 2026-12-23 (ADR-052 amendment 1): Schema 12 (11.sqm): `saved_voice`, a voice note in Saved whole in one row. Only Saved.sq may name the table (a test
+  reads the .sq files). `savedMessages` gives length and waveform; the audio is read by itself (`voiceData`), as the list runs again after every write.
+- 2026-12-23 (ADR-052 amendment 1, rule 8): Every file the voice notes write into the drafts folder goes through `DraftWrites`. The wipe's stop
+  (`AudioGate.shutDown`) closes it and waits for a write that is running, so a decode or a join that ends later leaves no file behind the wipe. A new writer
+  of voice files must take the graph's `DraftWrites`; an instance of its own is not stopped (`NativeAudioGraphTest`).
+- 2026-12-23 (R3): `outbox.expires_at` is applied to texts and voice notes (`MessageDao.expireOwn`), not to events. FAILED leaves only through `sendAgain`, which
+  opens the EXPIRED entries again, so an ack that comes after the expiry must not make them DONE. A voice note's payloads are made again from `media_message` and
+  `media_part`. Whoever closes or opens entries of stored messages tells delivery inside `DefaultMessaging.outboxLock`.
+- 2026-12-23 (R3): Send again on a failed voice note reopens all its entries, also the acked ones: the receiver may have dropped the parts since. A broken note is
+  opened only by its first message (`insertIncomingMedia`), never by a part: a part cannot say which try it is from, and one of the old try would complete the
+  sender's acks. A part that is not stored is not acked (`PartResult.acked`; a deleted note is the exception), and breaking a note drops the acks still owed for it.
+  Opening it writes `received_at` (the 72 h count from it), not `sort_key` or `unread`.
+- 2026-12-23: A failed message goes again only while `canSendAgain` holds (30 days from its own `sent_at`), decided inside the `sendAgain` transaction; a waiting
+  one at any age. `deleted_message` keeps ids for 40 days (`DELETED_KEPT_MS`), longer than the last try can take, because a purged id brings a deleted message back.
+  A rule that removes rows of `deleted_message` earlier breaks this. The sweep of unused peers leaves them.
+
+## Known limitations
+- 2026-12-23: A voice note can, rarely, show Delivered while the recipient does not have it whole. All of this must come together: the recipient's phone broke
+  the note off first (its 72 h ended before the sender's), the sender is still on its first attempt, and the ack of the first message was lost while acks of
+  parts arrived. Then the first message goes again and opens the note, the parts acked before are not sent again, and the last open part completes the sender's
+  acks. The packet does not say which attempt it is from; closing this needs a wire change.
+- 2026-12-23 (ADR-055, step E): `chatSummaries` and `chatById` join the `peer` row, so a chat's row and header carry their `Peer` from one query, with no list
+  of ids to bind. `peerOf` maps it, as everywhere. `DefaultChatRepository` passes on only a changed list or header; a new `last_seen` is a change (every
+  session, and at most every 5 minutes for a peer near). When M5 stores verified, favorite and blocked, both queries need them too.
+
+## Pitfalls
+- 2026-12-22: Only the newest schema works with today's DAOs. An older migration's test that reads through a DAO first migrates to `schema.version`.
+- 2026-12-22: SQLDelight queries run again after any write to their tables, also one that changed no row. Every session writes `peer` and `chat`, so a peer
+  flow needs `distinctUntilChanged` on the domain type; generated rows with a BLOB never compare equal.
+- 2026-12-22: SQLite before 3.32 (Android 10 and 11) binds at most 999 values. `limit_variable_number` in the JDBC properties gives a host test the same limit.
+- 2026-12-22: The newest migration's test compares the end of the chain with a fresh install; move that part along with each new schema
+  (now `SavedVoiceMigrationTest`). Hand-made old files (`MessageDaoTest`, `NativeMigrationTest`) need every table a later migration alters.
+- 2026-12-22: SavedToKeep takes its upper bound from `AppDatabase.Schema.version`, so a new schema is accepted by itself. Check that its SQL still fits.

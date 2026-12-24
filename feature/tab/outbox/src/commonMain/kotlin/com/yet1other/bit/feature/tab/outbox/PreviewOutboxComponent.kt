@@ -4,10 +4,15 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Item
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Preview
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Reason
+import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Recipient
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.TimeLeft
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /** For Compose previews and UI tests: the design's Outbox states. Cancel removes a card, Send again requeues it. */
 class PreviewOutboxComponent(state: State = State.Normal) : OutboxComponent {
@@ -24,14 +29,11 @@ class PreviewOutboxComponent(state: State = State.Normal) : OutboxComponent {
 
         /** Two failed (time limit ended), two waiting. */
         Error,
-
-        /** What the app can show before M4's delivery work: no time left, no buttons, no "since". */
-        Today,
     }
 
-    private val actions = state != State.Today
     private val mutableModel = MutableValue(buildModel(items(state)))
     override val model: Value<OutboxComponent.Model> = mutableModel
+    override val notices: Flow<OutboxComponent.Notice> = emptyFlow()
 
     override fun onCancelClicked(key: MessageKey) {
         mutableModel.value = buildModel(mutableModel.value.items.filterNot { it.key == key })
@@ -53,7 +55,6 @@ class PreviewOutboxComponent(state: State = State.Normal) : OutboxComponent {
         items = items,
         waiting = items.count { !it.failed },
         failed = items.count { it.failed },
-        actions = actions,
     )
 
     private companion object {
@@ -61,6 +62,12 @@ class PreviewOutboxComponent(state: State = State.Normal) : OutboxComponent {
         val MARIAM = ChatId(1)
         val SAM = ChatId(2)
         val CAMP_B = ChatId(5)
+        val CODES = mapOf(LEVAN to "0D44", MARIAM to "C7E1", SAM to "7C41")
+        val AVATARS = mapOf(
+            LEVAN to Avatar.Letter(color = 11),
+            MARIAM to Avatar.Shape(index = 17, color = 0),
+            SAM to Avatar.Emoji(index = 5, color = 13),
+        )
 
         fun item(
             key: String,
@@ -69,22 +76,22 @@ class PreviewOutboxComponent(state: State = State.Normal) : OutboxComponent {
             colorIndex: Int,
             preview: Preview,
             reason: Reason,
-            timeLeft: TimeLeft?,
+            timeLeft: TimeLeft,
             group: Boolean = false,
             progress: Float? = null,
             failed: Boolean = false,
         ) = Item(
             key = MessageKey(key),
             chat = chat,
-            name = name,
+            recipient = if (group) Recipient.Group(name) else Recipient.Person(PeerName(name, CODES.getValue(chat))),
             initials = if (group) name.split(' ').joinToString("") { it.take(1) } else name.take(1),
             colorIndex = colorIndex,
-            group = group,
             preview = preview,
             reason = reason,
             progress = progress,
             timeLeft = timeLeft,
             failed = failed,
+            avatar = AVATARS[chat],
         )
 
         fun levan(reason: Reason, hours: Int) =
@@ -125,25 +132,6 @@ class PreviewOutboxComponent(state: State = State.Normal) : OutboxComponent {
                     ),
                     sam(Preview.Text("Reply when you are back in range"), Reason.PeerOutOfRange("14:20"), 47),
                     levan(Reason.PeerOutOfRange("13:05"), 46),
-                )
-                // Names are peer codes until nicknames reach private chats.
-                State.Today -> listOf(
-                    item(
-                        "01", LEVAN, "3F2A", 3, Preview.Text("Did you get the map photo?"),
-                        Reason.PeerOutOfRange(since = null), timeLeft = null,
-                    ),
-                    item(
-                        "02", SAM, "91C0", 1, Preview.Text("Reply when you are back in range"),
-                        Reason.InRangeNotSent, timeLeft = null,
-                    ),
-                    item(
-                        "03", MARIAM, "C7E1", 7, Preview.Text("See you at the north gate at 18:00"),
-                        Reason.Sending, timeLeft = null,
-                    ),
-                    item(
-                        "04", CAMP_B, "5D08", 5, Preview.Text("Fire moved to 19:30"),
-                        Reason.WaitingForRecipient, timeLeft = null,
-                    ),
                 )
             }
     }

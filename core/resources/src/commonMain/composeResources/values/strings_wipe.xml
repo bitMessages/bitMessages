@@ -7,10 +7,12 @@
     <string name="wipe_body">This erases all chats and your identity. You cannot undo this.</string>
     <!-- With "Also erase Saved messages" off (ADR-052): Saved messages are kept, unless keeping them fails. -->
     <string name="wipe_title_keep_saved">Erase chats and your identity?</string>
-    <string name="wipe_body_keep_saved">This erases all chats and your identity. Saved messages usually stay on this phone, and the ones forwarded there can show who you talk to. You cannot undo this.</string>
+    <string name="wipe_body_keep_saved">This erases all chats, your identity and the voice messages in Saved messages. Text notes there usually stay on this phone, and the ones forwarded there can show who you talk to. You cannot undo this.</string>
     <string name="wipe_failed_title">Wipe did not finish</string>
     <string name="wipe_failed_body">Some data is still on this phone. Hold the button again to retry. If it keeps failing, free up storage or delete the app.</string>
     <string name="wipe_hold">Hold to erase</string>
+    <!-- Android: over the hold button after a touch that came through another app's window. -->
+    <string name="wipe_covered">Another app covers the screen. Close it to erase.</string>
     <!-- The hold button as read. 1: seconds to hold. -->
     <plurals name="wipe_hold_description">
         <item quantity="one">Erase all data. Double tap and hold for %1$d second</item>

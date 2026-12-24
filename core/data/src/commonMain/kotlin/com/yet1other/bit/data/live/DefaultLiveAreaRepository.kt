@@ -1,0 +1,256 @@
+package com.yet1other.bit.data.live
+
+import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.common.Log
+import com.yet1other.bit.common.bytes.hexToBytes
+import com.yet1other.bit.common.state.RandomBytes
+import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.data.peer.PeerRetention
+import com.yet1other.bit.data.text.DisplayText
+import com.yet1other.bit.domain.identity.Nickname
+import com.yet1other.bit.database.live.LiveDao
+import com.yet1other.bit.database.live.LiveKind
+import com.yet1other.bit.database.live.NewLiveEntry
+import com.yet1other.bit.domain.chat.ChatEntry
+import com.yet1other.bit.domain.chat.ChatHeader
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.MessageDetails
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.live.LiveArea
+import com.yet1other.bit.domain.live.LiveAreaRepository
+import com.yet1other.bit.domain.live.LiveText
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+private const val TAG = "LiveArea"
+
+/**
+ * The Live area (C5, ADR-011) over the `live_message` rows and a [LiveSource]. Once [start]ed (with the
+ * mesh runtime) it records what the source receives, adds "You left the area" when the in-area count falls to 0,
+ * and applies [LiveRetention]. It records from the source's one ordered event stream, one event at a time, so a clear on
+ * entering an area never removes a message of the new area.
+ *
+ * Read and written as a chat through [LiveChat] (ADR-044 §8).
+ */
+@SingleIn(AppScope::class)
+@Inject
+internal class DefaultLiveAreaRepository(
+    private val live: LiveDao,
+    private val source: LiveSource,
+    private val retention: LiveRetention,
+    private val strangers: PeerRetention,
+    private val wall: WallClock,
+    private val random: RandomBytes,
+    private val dispatchers: AppDispatchers,
+) : LiveAreaRepository, LiveChat, LiveRecording {
+
+    private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
+    private val started = MutableStateFlow(false)
+
+    /** The in-area count from the last [LiveEvent.AreaChanged] recorded: what Send and the screen go by. */
+    private val inAreaNow = MutableStateFlow(0)
+
+    override val area: Flow<LiveArea> = inAreaNow.map(::LiveArea)
+
+    override suspend fun chat(): ChatId = ChatId(live.ensureChat(wall.nowEpochMs()))
+
+    override suspend fun isLive(chat: ChatId): Boolean = live.isLiveChat(chat.value)
+
+    override fun header(chat: ChatId): Flow<ChatHeader> =
+        inAreaNow.map { ChatHeader(chat, ChatKind.Live, nearby = it > 0, inArea = it) }
+
+    /** Recording state, touched under [lock] by the event collector and the once-a-minute mark. */
+    private val lock = Mutex()
+    private var inArea = 0
+    private var markedAt = Long.MIN_VALUE
+
+    /** One [sendAgain] at a time. */
+    private val again = Mutex()
+
+    override fun start() {
+        if (!started.compareAndSet(expect = false, update = true)) return
+        // Undispatched: the collector is subscribed to the source's events before start() returns.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            source.events.collect { event -> lock.withLock { record(event) } }
+        }
+        scope.launch {
+            while (true) {
+                // The one sweep job of the app (§6.4).
+                attempt("Live") { retention.sweep(wall.nowEpochMs()) }
+                attempt("strangers") { strangers.sweep(wall.nowEpochMs()) }
+                delay(LiveRetention.SWEEP_EVERY_MS)
+            }
+        }
+        // The "still in the area" mark: its own loop, so it never reorders the source's events.
+        scope.launch {
+            while (true) {
+                delay(LiveRetention.IN_AREA_MARK_EVERY_MS)
+                lock.withLock { if (inArea > 0) markInArea(wall.nowEpochMs(), force = false) }
+            }
+        }
+    }
+
+    /** A database error (a full disk) would end the app on Android. The next sweep tries again; the message is not logged. */
+    private suspend fun attempt(sweep: String, block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "the sweep failed ($sweep): ${e::class.simpleName}")
+        }
+    }
+
+    /**
+     * The history without rows older than [LiveRetention.KEEP_MS]: the sweep deletes them only every few hours, so
+     * "1 day" is exact here. While collected, the list is emitted again when its oldest row reaches the limit.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun lines(): Flow<List<ChatEntry>> = live.entries().transformLatest { rows ->
+        while (true) {
+            val cut = wall.nowEpochMs() - LiveRetention.KEEP_MS
+            val kept = rows.filter { it.sort_key >= cut }
+            emit(kept.toChatEntries())
+            val oldest = kept.minOfOrNull { it.sort_key } ?: break
+            delay(oldest - cut + 1)
+        }
+        // The rows come again after every write to a peer or a chat, and a store collects on the main thread.
+    }.distinctUntilChanged().flowOn(dispatchers.default)
+
+    override suspend fun messageDetails(key: MessageKey): MessageDetails? = idOf(key.value)?.let { live.details(it) }?.toDomain()
+
+    override suspend fun sendText(text: String, replyTo: MessageKey?): SendResult {
+        val body = LiveText.normalize(text) ?: return SendResult.Invalid
+        val id = random.next(MESSAGE_ID_SIZE)
+        val reply = replyTo?.let { idOf(it.value) }?.takeIf { live.details(it) != null }
+        val now = wall.nowEpochMs()
+        // Not cancelled between the two (the screen may close): what was broadcast is always in the history.
+        return withContext(NonCancellable) {
+            val sent = broadcast(LiveOutgoing(id, body, reply))
+            live.insert(own(id, body, reply, now, sent), seenAtMs = now)
+            if (sent) SendResult.Committed else SendResult.OutOfArea
+        }
+    }
+
+    /** Under [again] from the check to the write: a second tap finds the message sent. */
+    override suspend fun sendAgain(key: MessageKey): SendResult = again.withLock {
+        val id = idOf(key.value) ?: return SendResult.NotAllowed
+        val row = live.notSent(id) ?: return SendResult.NotAllowed
+        withContext(NonCancellable) {
+            if (!broadcast(LiveOutgoing(id, row.body, row.reply_to))) return@withContext SendResult.OutOfArea
+            live.markSent(own(id, row.body, row.reply_to, wall.nowEpochMs(), sent = true))
+            SendResult.Committed
+        }
+    }
+
+    /** False when nobody is near, also while the area still counts a peer whose link was just lost. */
+    private suspend fun broadcast(message: LiveOutgoing): Boolean = inAreaNow.value > 0 && source.broadcast(message)
+
+    private fun own(id: ByteArray, body: String, replyTo: ByteArray?, now: Long, sent: Boolean) =
+        NewLiveEntry(id, null, null, LiveKind.TEXT, body, replyTo, atMs = now, receivedAtMs = null, sent = sent)
+
+    /** For tests: stops recording. The app keeps the repository for its whole life. */
+    fun close() = scope.cancel()
+
+    private suspend fun record(event: LiveEvent) {
+        when (event) {
+            is LiveEvent.AreaChanged -> {
+                val before = inArea
+                inArea = event.inArea
+                inAreaNow.value = inArea
+                val now = wall.nowEpochMs()
+                if (before == 0 && inArea > 0) {
+                    retention.onAreaEntered(now)
+                    markInArea(now, force = true)
+                }
+                if (before > 0 && inArea == 0) {
+                    retention.markLeft(now)
+                    insertSystem(LiveKind.LEFT, sender = null)
+                }
+            }
+            is LiveEvent.Received -> receive(event)
+        }
+    }
+
+    private suspend fun markInArea(now: Long, force: Boolean) {
+        if (!force && now - markedAt < LiveRetention.IN_AREA_MARK_EVERY_MS) return
+        retention.markInArea(now)
+        markedAt = now
+    }
+
+    private suspend fun receive(packet: LiveEvent.Received) {
+        if (packet.sender.fingerprint.size != FINGERPRINT_SIZE) return
+        when (packet) {
+            is LiveEvent.Message -> {
+                if (packet.messageId.size != MESSAGE_ID_SIZE || LiveText.normalize(packet.text) == null) return
+                val text = DisplayText.message(packet.text) ?: return
+                val now = wall.nowEpochMs()
+                live.insert(
+                    NewLiveEntry(
+                        messageId = packet.messageId,
+                        sender = packet.sender.fingerprint,
+                        senderName = Nickname.shown(packet.sender.nickname),
+                        kind = LiveKind.TEXT,
+                        body = text,
+                        replyTo = packet.replyTo?.takeIf { it.size == MESSAGE_ID_SIZE },
+                        // §6.3: min(sent_at, received_at); a clock ahead of ours does not push it to the bottom.
+                        atMs = minOf(packet.sentAtMs, now),
+                        receivedAtMs = now,
+                        avatarSeed = packet.sender.avatarSeed,
+                        sentAtMs = packet.sentAtMs,
+                    ),
+                    seenAtMs = now,
+                )
+            }
+            is LiveEvent.Joined -> insertSystem(LiveKind.JOINED, packet.sender)
+        }
+    }
+
+    private suspend fun insertSystem(body: String, sender: LiveSender?) {
+        val now = wall.nowEpochMs()
+        live.insert(
+            NewLiveEntry(
+                messageId = random.next(MESSAGE_ID_SIZE),
+                sender = sender?.fingerprint,
+                senderName = sender?.nickname?.let(Nickname::shown),
+                kind = LiveKind.SYSTEM,
+                body = body,
+                replyTo = null,
+                atMs = now,
+                receivedAtMs = now,
+                avatarSeed = sender?.avatarSeed,
+            ),
+            seenAtMs = now,
+        )
+    }
+
+    private companion object {
+        const val MESSAGE_ID_SIZE = 16
+        const val FINGERPRINT_SIZE = 16
+
+        /** A [MessageKey] of a Live row back to its 16-byte id; null for anything else. */
+        fun idOf(key: String): ByteArray? =
+            runCatching { key.hexToBytes() }.getOrNull()?.takeIf { it.size == MESSAGE_ID_SIZE }
+    }
+}

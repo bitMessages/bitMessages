@@ -2,12 +2,18 @@ package com.yet1other.bit.feature.chat.di
 
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.DefaultChatComponentFactory
+import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
+import com.yet1other.bit.feature.chat.dialog.clear.DefaultClearHistoryComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DefaultDeleteMessagesComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
+import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
+import com.yet1other.bit.feature.chat.menu.author.DefaultAuthorMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.DefaultChatMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.message.DefaultMessageMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
+import com.yet1other.bit.feature.chat.panel.emoji.DefaultEmojiPanelComponentFactory
+import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.DefaultEmojiPickerComponentFactory
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
 import com.yet1other.bit.feature.chat.sheet.forward.DefaultForwardComponentFactory
@@ -24,8 +30,8 @@ import dev.zacsweers.metro.Binds
 import dev.zacsweers.metro.ContributesTo
 
 /**
- * The attach sheet has no Default, so no binding yet. The voice recorder is bound, but the chat does
- * not open it while the mic is disabled (ADR-017).
+ * The attach sheet has no Default, so no binding yet. The voice recorder is bound; the chat opens it in private
+ * chats.
  */
 @ContributesTo(AppScope::class)
 @BindingContainer
@@ -40,16 +46,25 @@ abstract class ChatBindings {
     internal abstract val DefaultChatMenuComponentFactory.bindChatMenuComponentFactory: ChatMenuComponent.Factory
 
     @Binds
+    internal abstract val DefaultAuthorMenuComponentFactory.bindAuthorMenuComponentFactory: AuthorMenuComponent.Factory
+
+    @Binds
     internal abstract val DefaultMessageInfoComponentFactory.bindMessageInfoComponentFactory: MessageInfoComponent.Factory
 
     @Binds
     internal abstract val DefaultEmojiPickerComponentFactory.bindEmojiPickerComponentFactory: EmojiPickerComponent.Factory
 
     @Binds
+    internal abstract val DefaultEmojiPanelComponentFactory.bindEmojiPanelComponentFactory: EmojiPanelComponent.Factory
+
+    @Binds
     internal abstract val DefaultReactionsComponentFactory.bindReactionsComponentFactory: ReactionsComponent.Factory
 
     @Binds
     internal abstract val DefaultDeleteMessagesComponentFactory.bindDeleteMessagesComponentFactory: DeleteMessagesComponent.Factory
+
+    @Binds
+    internal abstract val DefaultClearHistoryComponentFactory.bindClearHistoryComponentFactory: ClearHistoryComponent.Factory
 
     @Binds
     internal abstract val DefaultForwardComponentFactory.bindForwardComponentFactory: ForwardComponent.Factory

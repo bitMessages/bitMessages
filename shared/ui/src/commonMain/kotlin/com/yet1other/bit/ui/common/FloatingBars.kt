@@ -46,6 +46,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -209,7 +212,8 @@ internal fun FloatingTopBar(
 /**
  * The title pill: 40 dp high (grows with large text), 48 dp touch target, surface-container-high, level 2.
  * It fills the width it gets (in [FloatingTopBar]: what the circles leave). [avatar] is a 32 dp
- * IdentityAvatar. [titleIcons] are 16 dp icons after the name (verified, favourite, muted). [status] is the
+ * IdentityAvatar. [titleIcons] are 16 dp icons after the name (verified, favourite, muted). [titleContent] draws the title itself (a name with
+ * its code), in the style it is given. [status] is the
  * status line ([FloatingTitlePillDefaults] has its pieces); at Android 200% / iOS AX2+ text [compactStatus]
  * (one reachability icon) replaces it when given.
  *
@@ -225,6 +229,7 @@ internal fun FloatingTitlePill(
     contentDescription: String? = null,
     avatar: (@Composable () -> Unit)? = null,
     titleIcons: (@Composable RowScope.() -> Unit)? = null,
+    titleContent: (@Composable RowScope.(TextStyle) -> Unit)? = null,
     status: (@Composable RowScope.() -> Unit)? = null,
     compactStatus: (@Composable RowScope.() -> Unit)? = null,
     interactionSource: MutableInteractionSource? = null,
@@ -274,13 +279,18 @@ internal fun FloatingTitlePill(
                 avatar?.invoke()
                 Column(Modifier.weight(1f)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = title,
-                            style = if (status == null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
+                        val style = if (status == null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall
+                        if (titleContent != null) {
+                            titleContent(style)
+                        } else {
+                            Text(
+                                text = title,
+                                style = style,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                        }
                         if (titleIcons != null) {
                             CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) { titleIcons() }
                         }
@@ -395,6 +405,105 @@ internal fun FloatingComposerField(
     textFieldModifier: Modifier = Modifier,
     interactionSource: MutableInteractionSource? = null,
 ) {
+    ComposerFieldFrame(
+        empty = value.isEmpty(),
+        modifier = modifier,
+        placeholder = placeholder,
+        accessibilityLabel = accessibilityLabel,
+        enabled = enabled,
+        leading = leading,
+        trailing = trailing,
+        top = top,
+        bottom = bottom,
+        textFieldModifier = textFieldModifier,
+        interactionSource = interactionSource,
+    ) { fieldModifier, textStyle, interactions, cursorBrush, decorationBox ->
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = fieldModifier,
+            enabled = enabled,
+            textStyle = textStyle,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            maxLines = maxLines,
+            interactionSource = interactions,
+            cursorBrush = cursorBrush,
+            decorationBox = decorationBox,
+        )
+    }
+}
+
+/** The same field for a caller that keeps the cursor itself (the chat, whose emoji section types at it). */
+@Composable
+internal fun FloatingComposerField(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    accessibilityLabel: String? = null,
+    enabled: Boolean = true,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    top: (@Composable () -> Unit)? = null,
+    bottom: (@Composable () -> Unit)? = null,
+    maxLines: Int = 5,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    textFieldModifier: Modifier = Modifier,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    ComposerFieldFrame(
+        empty = value.text.isEmpty(),
+        modifier = modifier,
+        placeholder = placeholder,
+        accessibilityLabel = accessibilityLabel,
+        enabled = enabled,
+        leading = leading,
+        trailing = trailing,
+        top = top,
+        bottom = bottom,
+        textFieldModifier = textFieldModifier,
+        interactionSource = interactionSource,
+    ) { fieldModifier, textStyle, interactions, cursorBrush, decorationBox ->
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = fieldModifier,
+            enabled = enabled,
+            textStyle = textStyle,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            maxLines = maxLines,
+            interactionSource = interactions,
+            cursorBrush = cursorBrush,
+            decorationBox = decorationBox,
+        )
+    }
+}
+
+/** The field's pill around the text field that [field] draws. */
+@Composable
+private fun ComposerFieldFrame(
+    empty: Boolean,
+    modifier: Modifier,
+    placeholder: String?,
+    accessibilityLabel: String?,
+    enabled: Boolean,
+    leading: (@Composable () -> Unit)?,
+    trailing: (@Composable () -> Unit)?,
+    top: (@Composable () -> Unit)?,
+    bottom: (@Composable () -> Unit)?,
+    textFieldModifier: Modifier,
+    interactionSource: MutableInteractionSource?,
+    field: @Composable (
+        modifier: Modifier,
+        textStyle: TextStyle,
+        interactions: MutableInteractionSource,
+        cursorBrush: Brush,
+        decorationBox: @Composable (innerTextField: @Composable () -> Unit) -> Unit,
+    ) -> Unit,
+) {
     val interactions = interactionSource ?: remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
@@ -423,36 +532,29 @@ internal fun FloatingComposerField(
                 verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
             ) {
                 top?.invoke()
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    modifier = textFieldModifier
+                field(
+                    textFieldModifier
                         .fillMaxWidth()
                         .alpha(if (enabled) 1f else AppTokens.Opacity.disabledContent)
                         .then(
                             // A description on a non-empty field would hide the typed text from TalkBack.
-                            if (accessibilityLabel != null && value.isEmpty()) {
+                            if (accessibilityLabel != null && empty) {
                                 Modifier.semantics { contentDescription = accessibilityLabel }
                             } else {
                                 Modifier
                             },
                         ),
-                    enabled = enabled,
-                    textStyle = textStyle,
-                    keyboardOptions = keyboardOptions,
-                    keyboardActions = keyboardActions,
-                    maxLines = maxLines,
-                    interactionSource = interactions,
-                    cursorBrush = SolidColor(colors.primary),
-                    decorationBox = { inner ->
-                        Box {
-                            if (value.isEmpty() && placeholder != null) {
-                                Text(placeholder, style = textStyle.copy(color = colors.onSurfaceVariant), maxLines = 1)
-                            }
-                            inner()
+                    textStyle,
+                    interactions,
+                    SolidColor(colors.primary),
+                ) { inner ->
+                    Box {
+                        if (empty && placeholder != null) {
+                            Text(placeholder, style = textStyle.copy(color = colors.onSurfaceVariant), maxLines = 1)
                         }
-                    },
-                )
+                        inner()
+                    }
+                }
                 bottom?.invoke()
             }
             trailing?.invoke()

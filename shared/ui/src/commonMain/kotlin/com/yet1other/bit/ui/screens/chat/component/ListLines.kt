@@ -28,7 +28,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.feature.chat.ChatComponent.SystemEvent
 import com.yet1other.bit.feature.chat.DayLabel
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.resources.*
+import com.yet1other.bit.ui.common.PeerCode
+import com.yet1other.bit.ui.common.peerNameText
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -70,11 +73,13 @@ internal fun NewMessagesDivider(count: Int, modifier: Modifier = Modifier) {
 
 /**
  * A centred system line on a surface-container-high pill: "Sam went out of range at 14:20" (link_off),
- * "Sam is nearby. Sending photos and files" (radar), "You blocked Sam at 14:30" (block). Read politely by
+ * "Sam is nearby. Sending photos and files" (radar), "You blocked Sam at 14:30" (block). A line about somebody else than the peer
+ * of the chat ([name]) ends with their code. Read politely by
  * screen readers when it appears.
  */
 @Composable
-internal fun SystemRow(event: SystemEvent, time: String?, peerName: String, modifier: Modifier = Modifier) {
+internal fun SystemRow(event: SystemEvent, time: String?, peerName: String, modifier: Modifier = Modifier, name: PeerName? = null) {
+    val code = name?.takeIf { it.nickname != null }?.code
     val text = when (event) {
         SystemEvent.WentOutOfRange ->
             time?.let { stringResource(Res.string.chat_system_out_of_range, peerName, it) }
@@ -84,12 +89,18 @@ internal fun SystemRow(event: SystemEvent, time: String?, peerName: String, modi
             time?.let { stringResource(Res.string.chat_system_blocked, peerName, it) }
                 ?: stringResource(Res.string.chat_system_blocked_now, peerName)
         SystemEvent.OnlyOnThisPhone -> stringResource(Res.string.saved_system_line)
+        SystemEvent.PublicArea -> stringResource(Res.string.live_banner_public)
+        SystemEvent.JoinedArea -> stringResource(Res.string.live_event_joined, name?.let { peerNameText(it) } ?: peerName)
+        SystemEvent.LeftArea -> stringResource(Res.string.live_event_you_left, time.orEmpty())
     }
     val icon = when (event) {
         SystemEvent.WentOutOfRange -> Res.drawable.ic_link_off
         SystemEvent.CameNearby -> Res.drawable.ic_radar
         SystemEvent.Blocked -> Res.drawable.ic_block
         SystemEvent.OnlyOnThisPhone -> Res.drawable.ic_smartphone
+        SystemEvent.PublicArea -> Res.drawable.ic_public
+        SystemEvent.JoinedArea -> Res.drawable.ic_radar
+        SystemEvent.LeftArea -> Res.drawable.ic_link_off
     }
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Surface(
@@ -97,7 +108,7 @@ internal fun SystemRow(event: SystemEvent, time: String?, peerName: String, modi
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.clearAndSetSemantics {
-                contentDescription = text
+                contentDescription = if (code != null) spokenLine(text, code) else text
                 liveRegion = LiveRegionMode.Polite
             },
         ) {
@@ -107,7 +118,13 @@ internal fun SystemRow(event: SystemEvent, time: String?, peerName: String, modi
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(AppTokens.Size.iconMedium))
-                Text(text, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                Text(
+                    text,
+                    style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (code != null) PeerCode(code)
             }
         }
     }

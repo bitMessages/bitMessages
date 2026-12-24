@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.chat.menu.message
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.domain.chat.ChatCapabilities
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.QuickReaction
 
@@ -34,7 +35,7 @@ interface MessageMenuComponent {
         val reactions: List<QuickChoice>,
         /** The "+" at the end of the row. Only with a row. */
         val moreReactions: Boolean,
-        /** In design order: Reply, Copy, Forward, Info, Delete on this phone (error colour), Select. */
+        /** In design order: Send again, Reply, Copy, Forward, Info, Delete on this phone (error colour), Select. */
         val actions: List<MessageAction>,
     )
 
@@ -45,6 +46,9 @@ interface MessageMenuComponent {
     data class QuickChoice(val reaction: QuickReaction, val mine: Boolean)
 
     enum class MessageAction {
+        /** send: a message that nobody took, or that failed. */
+        SendAgain,
+
         /** reply (M4). */
         Reply,
 
@@ -82,8 +86,12 @@ interface MessageMenuComponent {
             bubble: Bubble,
             /** Your reactions on the message (the pressed quick choices). */
             mine: Set<String>,
-            /** Saved messages (C16): no reaction row, Reply or Info; the message stays on this phone. */
-            saved: Boolean,
+            /** Decides everything but Copy and Send again. */
+            can: ChatCapabilities,
+            /** Nobody took the message: Send again, and no Reply. */
+            notSent: Boolean,
+            /** Its Outbox time limit ended, and it is not too old to send again: Send again. */
+            canRetry: Boolean,
             onOutput: (Output) -> Unit,
         ): MessageMenuComponent
     }

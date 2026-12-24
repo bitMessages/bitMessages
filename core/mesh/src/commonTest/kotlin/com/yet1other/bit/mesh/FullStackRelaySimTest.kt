@@ -65,7 +65,7 @@ class FullStackRelaySimTest {
         val live = mutableListOf<String>()
 
         val runtime = DefaultMessaging(
-            vault, daos.identities, daos.chats, daos.messages, daos.settings,
+            vault, daos.identities, daos.chats, daos.peers, daos.messages, daos.settings,
             linkManagers = LinkManagerFactory { self, s -> DefaultLinkManager(self, air.radio(name), s, clock, bytes) },
             routers = object : MeshRouterFactory {
                 override fun create(self: PeerId, links: LinkManager, scope: CoroutineScope) = fail("the runtime signs")
@@ -88,7 +88,7 @@ class FullStackRelaySimTest {
                 // Keys from the seed, so a run repeats: the PeerIds decide which link wins and who starts a handshake.
                 store.put("identity.keys.v2", random.nextBytes(64).toHex())
                 check(vault.identity() is KeyVaultResult.Present)
-                daos.identities.create(name, 0)
+                daos.identities.create(name, avatarSeed = null, nowMs = 0)
             }
             test.backgroundScope.launch(dispatcher) {
                 runtime.live.events.collect { if (it is LiveStreamEvent.Message) live += it.text }

@@ -1,4 +1,3 @@
-import com.android.build.api.artifact.SingleArtifact
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
@@ -154,43 +153,3 @@ tasks.register<VerifyApkHasNoDebugTools>("verifyReleaseApkHasNoDebugTools") {
 }
 
 tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkReleaseHasNoDebugTools) }
-
-/**
- * Voice notes stay off until after the beta (ADR-017): the release app must not ask for the microphone. Checks the
- * merged Android manifest (a library could add RECORD_AUDIO) and the iOS Info.plist and Xcode build settings
- * (INFOPLIST_KEY_NSMicrophoneUsageDescription), so both apps are covered by the Android CI job.
- */
-abstract class VerifyNoMicrophone : DefaultTask() {
-    @get:InputFile abstract val manifest: RegularFileProperty
-    @get:InputFiles abstract val appleFiles: ConfigurableFileCollection
-
-    @TaskAction
-    fun verify() {
-        if ("android.permission.RECORD_AUDIO" in manifest.get().asFile.readText()) {
-            throw GradleException("The release manifest asks for RECORD_AUDIO; the mic stays disabled (ADR-017).")
-        }
-        appleFiles.files.forEach { file ->
-            if ("NSMicrophoneUsageDescription" in file.readText()) {
-                throw GradleException("${file.name} has NSMicrophoneUsageDescription; the mic stays disabled (ADR-017).")
-            }
-        }
-        logger.lifecycle("No microphone permission in the release apps")
-    }
-}
-
-androidComponents {
-    onVariants(selector().withBuildType("release")) { variant ->
-        tasks.register<VerifyNoMicrophone>("verifyReleaseHasNoMicrophone") {
-            group = "verification"
-            description = "Fails if the release apps ask for the microphone."
-            manifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
-            appleFiles.from(
-                rootProject.layout.projectDirectory.file("app/iosApp/iosApp/Info.plist"),
-                rootProject.layout.projectDirectory.file("app/iosApp/iosApp.xcodeproj/project.pbxproj"),
-            )
-        }
-    }
-}
-
-// Every release build, the CI's included.
-tasks.matching { it.name == "assembleRelease" }.configureEach { dependsOn("verifyReleaseHasNoMicrophone") }

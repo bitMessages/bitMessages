@@ -7,10 +7,12 @@
     <string name="wipe_body">Все чаты и ваша личность будут стёрты. Это действие нельзя отменить.</string>
     <!-- With "Also erase Saved messages" off (ADR-052): Saved messages are kept, unless keeping them fails. -->
     <string name="wipe_title_keep_saved">Стереть чаты и вашу личность?</string>
-    <string name="wipe_body_keep_saved">Все чаты и ваша личность будут стёрты. Избранное обычно остаётся на этом телефоне, а пересланные туда сообщения могут показать, с кем вы общаетесь. Это действие нельзя отменить.</string>
+    <string name="wipe_body_keep_saved">Все чаты, ваша личность и голосовые сообщения в Избранном будут стёрты. Текстовые заметки там обычно остаются на этом телефоне, а пересланные туда сообщения могут показать, с кем вы общаетесь. Это действие нельзя отменить.</string>
     <string name="wipe_failed_title">Удаление не завершено</string>
     <string name="wipe_failed_body">Часть данных ещё осталась на этом телефоне. Удерживайте кнопку снова, чтобы повторить. Если не получается, освободите место или удалите приложение.</string>
     <string name="wipe_hold">Удерживайте, чтобы стереть</string>
+    <!-- Android: over the hold button after a touch that came through another app's window. -->
+    <string name="wipe_covered">Экран закрывает другое приложение. Закройте его, чтобы стереть.</string>
     <!-- The hold button as read. 1: seconds to hold. -->
     <plurals name="wipe_hold_description">
         <item quantity="one">Стереть все данные. Нажмите дважды и удерживайте %1$d секунду</item>

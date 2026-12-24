@@ -37,7 +37,7 @@ got_text() {
   python3 - "$d/a/app.db" "$1" <<'EOF'
 import sqlite3, sys
 db = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
-bodies = [r[0] for r in db.execute("SELECT body FROM message WHERE sender IS NOT NULL")]
+bodies = [r[0] for r in db.execute("SELECT body FROM private_message WHERE sender IS NOT NULL")]
 sys.exit(0 if any(b.strip().lower() == sys.argv[2] for b in bodies) else 1)
 EOF
 }

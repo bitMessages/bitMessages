@@ -1,5 +1,7 @@
 package com.yet1other.bit.service
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -14,7 +16,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  *    Bluetooth access and no graph either.
  * 3. [wiping]: no emergency wipe started in this process. Checked again at the end, so a wipe always wins.
  * 4. [permitted]: the Bluetooth permissions are granted (Android 14 refuses a `connectedDevice` service without them).
- * 5. [meshOn]: the mesh setting is on.
+ * 5. [meshOn]: the mesh setting is on. A read that fails counts as off, as in the start condition of the identity
+ *    repository: no crash, and no mesh against a choice to keep it off.
  * 6. [identityReady]: the identity is Ready. Reading it starts the mesh, as at an ordinary launch.
  * 7. [meshRunning]: the mesh reached its running mode, within [timeoutMillis] for everything from step 5 on.
  *
@@ -41,13 +44,25 @@ class MeshSystemStart(
         if (!permitted()) return Result.NoPermission
         val result = withTimeoutOrNull(timeoutMillis) {
             when {
-                !meshOn() -> Result.MeshOff
+                !meshOnOrOff() -> Result.MeshOff
                 !identityReady() -> Result.NoIdentity
                 !meshRunning() -> Result.MeshNotRunning
                 else -> Result.Go
             }
         } ?: Result.TimedOut
         return if (result == Result.Go && wiping()) Result.Wiping else result
+    }
+
+    /**
+     * [meshOn], false when the read fails: an unreadable `setting` table, or the database gate sealed by a wipe, which
+     * throws a [kotlin.coroutines.cancellation.CancellationException] of its own. Only the timeout's cancellation of
+     * this coroutine is passed on.
+     */
+    private suspend fun meshOnOrOff(): Boolean = try {
+        meshOn()
+    } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
+        false
     }
 
     companion object {

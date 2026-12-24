@@ -3,10 +3,15 @@ package com.yet1other.bit.transport.ble
 import com.yet1other.bit.common.Log
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.SystemClocks
+import com.yet1other.bit.transport.DefaultPowerProfiles
+import com.yet1other.bit.transport.PowerProfile
+import com.yet1other.bit.transport.PowerProfiles
+import com.yet1other.bit.transport.RadioPower
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
 import com.yet1other.bit.transport.radio.ScanLoop
+import com.yet1other.bit.transport.radio.ScanSettings
 import com.yet1other.bit.transport.radio.Sightings
 import com.yet1other.bit.transport.radio.WriteResult
 import dev.bluefalcon.core.BlueFalconEngine
@@ -20,6 +25,7 @@ import dev.bluefalcon.core.CharacteristicWriteType
 import dev.bluefalcon.core.ConnectionPriority
 import dev.bluefalcon.core.NotificationSubscriptionResult
 import dev.bluefalcon.core.ScanConfig
+import dev.bluefalcon.core.ScanMode
 import dev.bluefalcon.core.ServiceDiscoveryPhase
 import dev.bluefalcon.core.ServiceDiscoveryUpdate
 import dev.bluefalcon.core.ServiceFilter
@@ -84,6 +90,14 @@ class BlueFalconRadio(
     private val engineDiscoversOnConnect: Boolean = false,
     /** The link manager's clock: it compares the times in our events with its own. */
     private val clock: MonotonicClock = SystemClocks.monotonic,
+    /**
+     * The platform reports a device once per scan (iOS in the background, ADR-041). Then every lost link and every
+     * failed connect asks for a fresh scan, or the neighbor is never reported again, and the scan is never refreshed
+     * on a timer. False (Android): reports repeat, and the scan is refreshed every 25 min.
+     */
+    private val reportsOncePerScan: Boolean = false,
+    /** The scan follows it; advertising never does (see [PowerProfile.advertisePower]). */
+    profiles: PowerProfiles = DefaultPowerProfiles(),
 ) : BleRadio {
 
     private val eventChannel = Channel<RadioEvent>(EVENT_BUFFER)
@@ -98,14 +112,20 @@ class BlueFalconRadio(
     private val scanLoop = ScanLoop(
         scope = scope,
         clock = clock,
-        startEngine = {
-            runCatching { engine.scan(listOf(ServiceFilter(GattProfile.SERVICE)), ScanConfig(allowDuplicates = true)) }
+        profile = profiles.current,
+        startEngine = { settings ->
+            if (reportsOncePerScan) sightingsLock.withLock { sightings.onFreshScan() }
+            runCatching { engine.scan(listOf(ServiceFilter(GattProfile.SERVICE)), settings.toScanConfig()) }
                 .onFailure { Log.w(TAG, "scan failed: ${it::class.simpleName}") }
         },
         stopEngine = { runCatching { engine.stopScanning() } },
+        refreshMs = if (reportsOncePerScan) null else ScanLoop.REFRESH_MS,
     )
 
     @Volatile private var wantAdvertising = false
+
+    /** Bluetooth went off since the server last started: whatever its state says, it must start again. */
+    @Volatile private var serverGone = false
     private val restartGuard = Mutex()
     private var lastServerRestartMs: Long? = null // guarded by restartGuard
     private var restartDeferred = false // guarded by restartGuard
@@ -148,6 +168,8 @@ class BlueFalconRadio(
             var last: Boolean? = null
             engine.managerState.collect { state ->
                 val on = state == BluetoothManagerState.Ready
+                // Android drops every GATT server when Bluetooth goes off, and Blue Falcon's state still says Running.
+                if (!on) serverGone = true
                 if (on != last) emit(RadioEvent.AdapterChanged(on))
                 last = on
             }
@@ -189,10 +211,9 @@ class BlueFalconRadio(
 
     /**
      * Scans for our service. Blue Falcon scans unfiltered at the Android platform level and filters in software (its
-     * issue #222). Since 3.8.2 (#349) `ScanConfig.platformServiceFilter` opts in to a platform filter; we leave it
-     * off (the default), so the scan is as in 3.8.1. Android may then stop the scan with the screen off and makes it
-     * opportunistic after 30 min; [ScanLoop]'s restart covers only the second (review 2026-12-09, finding 1).
-     * Turning the filter on is a separate decision with its own device runs.
+     * issue #222): Android may then stop the scan with the screen off and makes it opportunistic after 30 min.
+     * [ScanLoop]'s refresh covers the second. For the first, the background profile turns on
+     * `ScanConfig.platformServiceFilter` (3.8.2, #349), which adds a platform filter and keeps the one in software.
      * Every start goes through [ScanLoop], never straight to the engine.
      */
     override fun startScan() = scanLoop.start()
@@ -205,9 +226,12 @@ class BlueFalconRadio(
             peripheralLock.withLock {
                 if (!wantAdvertising) return@withLock
                 val state = peripheral.state.value
-                if (state == PeripheralManagerState.Running || state == PeripheralManagerState.Starting) return@withLock
+                val up = state == PeripheralManagerState.Running || state == PeripheralManagerState.Starting
+                if (up && !serverGone) return@withLock
                 if (state != PeripheralManagerState.Stopped) runCatching { peripheral.stop() }
                 runCatching { peripheral.start(PeripheralConfig(advertiseConfig = advertiseConfig())) }
+                    // Only a start with Bluetooth on gives a server; one while it is off must be done again.
+                    .onSuccess { if (engine.managerState.value == BluetoothManagerState.Ready) serverGone = false }
                     .onFailure { Log.w(TAG, "advertising failed: ${it::class.simpleName}") }
             }
         }
@@ -828,6 +852,8 @@ class BlueFalconRadio(
             is RadioEvent.AdapterChanged -> sightingsLock.withLock { sightings.onAdapterChanged() }
             else -> Unit
         }
+        // Also after the send: the link manager must know of the loss before the fresh scan reports the device.
+        if (reportsOncePerScan && (event is RadioEvent.Disconnected || event is RadioEvent.GattFailed)) scanLoop.restart()
     }
 
     /** Subscribes to [flow] before [trigger] runs, so a fast callback cannot be missed. */
@@ -883,6 +909,16 @@ class BlueFalconRadio(
         val TX_ID = GattCharacteristicId(GattProfile.TX)
     }
 }
+
+internal fun ScanSettings.toScanConfig() = ScanConfig(
+    mode = when (power) {
+        RadioPower.LowLatency -> ScanMode.LowLatency
+        RadioPower.Balanced -> ScanMode.Balanced
+        RadioPower.LowPower -> ScanMode.LowPower
+    },
+    allowDuplicates = true,
+    platformServiceFilter = platformFilter,
+)
 
 /**
  * The log line of one connection priority request, in a fixed format for the device-run scripts (`report.py`):

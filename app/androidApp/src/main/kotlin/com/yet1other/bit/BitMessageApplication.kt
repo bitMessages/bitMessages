@@ -4,10 +4,20 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import com.yet1other.bit.di.AppGraph
+import com.yet1other.bit.domain.device.BluetoothAccess
+import com.yet1other.bit.notifications.notifyAboutMessages
+import com.yet1other.bit.permissions.androidBluetoothAccess
+import com.yet1other.bit.permissions.androidNotificationAccess
+import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.chat_body_needs_update
+import com.yet1other.bit.resources.home_preview_voice
+import com.yet1other.bit.resources.notification_new_message
+import org.jetbrains.compose.resources.getString
 
 /** Owns the app graph for the process; the activity's `LaunchComponent` takes the root factory from it. */
 class BitMessageApplication : Application() {
-    val bluetooth: AndroidBluetoothAccess by lazy { AndroidBluetoothAccess(this) }
+    val bluetooth: BluetoothAccess by lazy { androidBluetoothAccess(this) }
+    private val messageNotifications by lazy { AndroidMessageNotifications(this) }
 
     /**
      * Decided once per process, before anything touches the database (package A). Unless it is [AppStart.Ready] the
@@ -15,7 +25,29 @@ class BitMessageApplication : Application() {
      * never reads [graph], [bluetooth] or [debugLinks], nor starts [meshService].
      */
     val start: AppStart by lazy {
-        startAndroidApp(this, bluetooth = { bluetooth }, stopMeshService = meshService::stopForWipe, restartApp = ::restart)
+        startAndroidApp(
+            context = this,
+            bluetooth = { bluetooth },
+            notifications = { androidNotificationAccess(this) },
+            radioState = meshService.radioState,
+            stopMeshService = meshService::stopForWipe,
+            restartApp = ::restart,
+        )
+            .also {
+                if (it is AppStart.Ready) {
+                    // A launch that finished an interrupted wipe stopped the service on the way; the new graph may run it again.
+                    meshService.launchReady()
+                    // Here, not in the activity: the system may start the process with none (MeshRestartReceiver).
+                    it.graph.notifyAboutMessages(
+                        messageNotifications,
+                        locked = phoneLocked(),
+                        voiceMessage = { length -> getString(Res.string.home_preview_voice, length) },
+                        needsUpdate = { getString(Res.string.chat_body_needs_update) },
+                    ) {
+                        getString(Res.string.notification_new_message)
+                    }
+                }
+            }
     }
 
     val graph: AppGraph by lazy { (start as AppStart.Ready).graph }

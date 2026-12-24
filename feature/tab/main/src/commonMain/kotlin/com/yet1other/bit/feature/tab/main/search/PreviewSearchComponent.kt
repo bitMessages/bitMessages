@@ -3,6 +3,10 @@ package com.yet1other.bit.feature.tab.main.search
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.PeerName
 
 /** Fixed search states for previews and screenshots. */
 class PreviewSearchComponent(
@@ -22,7 +26,7 @@ class PreviewSearchComponent(
     override fun onCloseClicked() = Unit
 
     companion object {
-        /** The button in the bar (frame 1). */
+        /** The closed field over the bar. */
         fun closed() = SearchComponent.Model(
             active = false,
             query = "",
@@ -38,8 +42,8 @@ class PreviewSearchComponent(
             query = "",
             recents = listOf("sa", "water", "Levan"),
             everyone = listOf(
-                SearchComponent.ChatHit(ChatId(1), "Levan · 0D44", "L", 5, nearby = true, nameMatch = null, line = "Sam is with me", lineMatch = null),
-                SearchComponent.ChatHit(ChatId(2), "Nika · 91C0", "N", 1, nearby = false, nameMatch = null, line = "ok", lineMatch = null),
+                hit(1, "Levan", "0D44", Avatar.Letter(color = 11), true, null, "Sam is with me", null),
+                hit(2, "Nika", "91C0", Avatar.Shape(index = 12, color = 4), false, null, "ok", null),
             ),
             results = null,
             searching = false,
@@ -54,8 +58,8 @@ class PreviewSearchComponent(
             results = SearchComponent.Results(
                 query = "sa",
                 chats = listOf(
-                    SearchComponent.ChatHit(ChatId(1), "Sara · 3F2A", "S", 3, true, 0..1, "On my way to the shelter", null),
-                    SearchComponent.ChatHit(ChatId(4), "Giorgi · 77B1", "G", 7, false, null, "Is the road safe now?", 13..14),
+                    hit(1, "Sara", "3F2A", Avatar.Emoji(index = 28, color = 7), true, 0..1, "On my way to the shelter", null),
+                    hit(4, "Giorgi", "77B1", Avatar.Shape(index = 57, color = 17), false, null, "Is the road safe now?", 13..14),
                 ),
                 people = emptyList(),
             ),
@@ -72,8 +76,8 @@ class PreviewSearchComponent(
                 query = "sa",
                 chats = emptyList(),
                 people = listOf(
-                    SearchComponent.ChatHit(ChatId(1), "Sara · 3F2A", "S", 3, true, 0..1, null, null),
-                    SearchComponent.ChatHit(ChatId(5), "Salome · A1E9", "S", 1, false, 0..1, null, null),
+                    hit(1, "Sara", "3F2A", Avatar.Emoji(index = 28, color = 7), true, 0..1, null, null),
+                    hit(5, "Salome", "A1E9", Avatar.Shape(index = 24, color = 15), false, 0..1, null, null),
                 ),
             ),
             searching = false,
@@ -88,5 +92,14 @@ class PreviewSearchComponent(
             results = SearchComponent.Results(query = "zebra", chats = emptyList(), people = emptyList()),
             searching = false,
         )
+
+        private fun hit(id: Long, nickname: String, code: String, avatar: Avatar, nearby: Boolean, match: IntRange?, line: String?, lineMatch: IntRange?) =
+            PeerId(code.toLong(16) shl 48).let { peer ->
+                val name = PeerName(nickname, peer.code)
+                SearchComponent.ChatHit(
+                    ChatId(id), name, name.initial, peer.colorIndex, nearby, nicknameMatch = match, codeMatch = null, line, lineMatch, avatar,
+                    ChatKind.Private(peer.code),
+                )
+            }
     }
 }

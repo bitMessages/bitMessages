@@ -48,9 +48,9 @@ Clean Architecture, SOLID, KISS, YAGNI. In practice:
 | `:core:testing` | `core/testing` | Fake radio, simulated air, in-memory stores (test source sets only) |
 | `:feature:root` | `feature/root` | `RootComponent`: onboarding until the identity is Ready, then `:feature:tab:main` (nothing else). `launch/LaunchComponent`, the top of the tree over it: picks the launch's screen from `AppStart` (the root; C11 alone after a failed resumed wipe; the "Update" screen for a newer database) and swaps in a new root after a wipe. The platform entry points choose no screen |
 | `:feature:onboarding` | `feature/onboarding` | C1 onboarding |
-| `:feature:chat` | `feature/chat` | C3 private chat |
+| `:feature:avatar` | `feature/avatar` | The avatar picker (ADR-055 §8): it only chooses; the screen that shows it keeps it in its own sheet `ChildSlot` and stores the choice |
+| `:feature:chat` | `feature/chat` | The one chat screen: private chats (C3), Saved messages (C16) and the Live area (C5). What a chat shows and allows comes from `ChatKind.capabilities` (ADR-044) |
 | `:feature:profile` | `feature/profile` | C7 profile; opened from a chat as the third Chats panel |
-| `:feature:live` | `feature/live` | C5 Live area; opened from its row on Chats as the details panel |
 | `:feature:wipe` | `feature/wipe` | C11 emergency wipe: hold 3 s, opened from Settings, the Android shortcut or the iOS quick action, in a root `ChildSlot` (ADR-039) |
 | `:feature:groupchat`, `:feature:media`, `:feature:pairing` | `feature/<name>` | Design-port contracts and previews for M6-M10 (C4, media, C13); not reachable in the app yet (review 2026-12-08) |
 | `:feature:tab:main` | `feature/tab/main` | `TabComponent` (Chats, People, Outbox, Settings; `bringToFront`) and the `ChildPanels` hosts: Chats + Chat, Settings + subpage (About). The UI sets the panels mode from the window width |
@@ -98,8 +98,12 @@ collected by the store's executor; the component maps `State → Model` in `mapp
   screen shows Chats + Chat and Settings + About side by side. A list never takes its selection as input;
   the UI derives it from `panels.details` and highlights it only in two-pane mode. Rendering `ChildPanels`
   needs `decompose-compose-experimental`.
-- Back gesture: a screen that follows it passes `PredictiveBackParams(..., animatable = ::backAnimatable)`
-  (`ui/common/BackAnimation`: Material's predictive back on Android, the UIKit edge-swipe slide on iOS).
+- Page transition and back gesture: `CupertinoTransition` (`ui/common/CupertinoPredictiveBack`) is the one push, pop
+  and back-gesture animation on both platforms: the top page slides, the page under it moves a quarter and dims;
+  reduce motion crossfades and the page does not follow the finger. Tabs with details use `AppChildPanels`
+  (`ui/common`), never Decompose's `ChildPanels` directly: without animators it shows pages at once. A full page kept
+  in a `ChildSlot` (Archived, Verify, group members) goes through `AppPageSlot`; its owner is a `BackHandlerOwner`, so
+  the page can follow the gesture. On two panes pages change at once. `RootContent` slides Onboarding -> Tab only.
   Android gets system back through `retainedComponent` (`enableOnBackInvokedCallback` is on); Apple platforms
   have no system back, so `AppRoot` owns a `BackDispatcher` and `IosApp` drives it with Decompose's
   `PredictiveBackGestureOverlay` (leading edge only).

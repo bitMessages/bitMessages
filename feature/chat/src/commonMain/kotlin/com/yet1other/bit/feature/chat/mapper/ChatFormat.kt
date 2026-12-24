@@ -37,6 +37,7 @@ internal fun DeliveryStatus.toStatus(): MessageStatus =
         DeliveryStatus.Sent -> MessageStatus.Sent
         DeliveryStatus.Delivered -> MessageStatus.Delivered
         DeliveryStatus.Read -> MessageStatus.Read
+        DeliveryStatus.Failed -> MessageStatus.Failed
     }
 
 /**
@@ -45,6 +46,3 @@ internal fun DeliveryStatus.toStatus(): MessageStatus =
  * code is not hex.
  */
 internal fun identityColorOf(code: String): Int? = code.take(2).takeIf { it.length == 2 }?.toIntOrNull(16)?.rem(8)
-
-/** The avatar letter: the name's first letter, upper case; "?" for an empty name. */
-internal fun initialOf(name: String): String = name.firstOrNull()?.uppercase() ?: "?"

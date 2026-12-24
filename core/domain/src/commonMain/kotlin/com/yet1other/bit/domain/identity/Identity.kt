@@ -1,15 +1,29 @@
 package com.yet1other.bit.domain.identity
 
+import com.yet1other.bit.domain.peer.Avatar
 import kotlinx.coroutines.flow.StateFlow
 
 /**
  * This phone's identity as people see it (C1, C10). [fingerprint]: 8 groups of 4 hex digits (ADR-018);
  * [colorIndex]: the identity colour, first fingerprint byte mod 8, the same on every phone.
  */
-data class MyIdentity(val nickname: String, val keys: IdentityKeysView)
+data class MyIdentity(
+    val nickname: String,
+    val keys: IdentityKeysView,
+    /** Always one that can be drawn: your choice, else the default of your key (ADR-055 §3). */
+    val avatar: Avatar,
+)
 
-/** What the keys show: fingerprint, colour and the QR text (a fingerprint placeholder until M5 verification). */
-data class IdentityKeysView(val fingerprint: String, val colorIndex: Int, val qrText: String)
+/**
+ * What the keys show: fingerprint, colour, the QR text (a fingerprint placeholder until M5 verification) and
+ * [defaultAvatar], the one everybody sees until you choose another (ADR-055 §3).
+ */
+data class IdentityKeysView(
+    val fingerprint: String,
+    val colorIndex: Int,
+    val qrText: String,
+    val defaultAvatar: Avatar,
+)
 
 sealed interface IdentityState {
     data object Loading : IdentityState
@@ -32,19 +46,14 @@ interface IdentityRepository {
      */
     suspend fun prepare(): IdentityKeysView?
 
-    /** Ends onboarding: stores the nickname; the mesh starts once Bluetooth is allowed. */
-    suspend fun finish(nickname: String): Boolean
+    /**
+     * Ends onboarding: stores the nickname and [avatar] in one write, so the first announce already has both; the mesh
+     * starts once Bluetooth is allowed. [avatar] is null when nothing was chosen: the default of the key stays.
+     */
+    suspend fun finish(nickname: String, avatar: Avatar?): Boolean
 
     suspend fun rename(nickname: String): Boolean
-}
 
-/** Nickname rules (C1, §5.8): trimmed, not empty, at most 32 bytes of UTF-8. Not unique. */
-object Nickname {
-    const val MAX_BYTES = 32
-
-    fun normalize(raw: String): String? {
-        val nickname = raw.trim()
-        if (nickname.isEmpty() || nickname.encodeToByteArray().size > MAX_BYTES) return null
-        return nickname
-    }
+    /** Stores your avatar; the mesh announces it at once. False before onboarding ended: there is no identity to change. */
+    suspend fun setAvatar(avatar: Avatar): Boolean
 }

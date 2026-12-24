@@ -1,8 +1,6 @@
 package com.yet1other.bit.ui.screens.profile
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,14 +66,18 @@ import com.yet1other.bit.feature.profile.ProfileComponent.Reach
 import com.yet1other.bit.feature.profile.ProfileComponent.Trust
 import com.yet1other.bit.feature.profile.page.verify.PreviewVerifyComponent
 import com.yet1other.bit.resources.*
+import com.yet1other.bit.ui.common.AppPageSlot
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.FloatingBarDefaults
 import com.yet1other.bit.ui.common.FloatingTitlePill
 import com.yet1other.bit.ui.common.FloatingTitlePillDefaults
 import com.yet1other.bit.ui.common.FloatingTopBar
-import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.PeerAvatar
+import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.isLargeText
+import com.yet1other.bit.ui.common.peerNameSpoken
+import com.yet1other.bit.ui.common.peerNameText
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.profile.dialog.block.BlockPeerDialog
 import com.yet1other.bit.ui.screens.profile.menu.more.ProfileMenu
@@ -91,7 +93,7 @@ import org.jetbrains.compose.resources.stringResource
  * C7 peer profile (Profile.dc.html, Profile-states): the hero (96 dp avatar, name with the verified badge, status
  * line, reach), Message / Favorite / Verify, the fingerprint, the trust level, the fast transfer row and Block or
  * Unblock. Back and More float on top; once the hero scrolls away the title pill fades in (a tap scrolls back up).
- * The menu, the block dialog and the verification page (full screen over the profile, faded in) come from the
+ * The menu, the block dialog and the verification page ([AppPageSlot], over the profile) come from the
  * component's slots.
  *
  * Motion-profile's shared-element morph of the chat's title pill into the hero is not drawn: the pill fades.
@@ -101,19 +103,30 @@ fun ProfileContent(component: ProfileComponent, modifier: Modifier = Modifier) {
     val model by component.model.subscribeAsState()
     val menuSlot by component.menuSlot.subscribeAsState()
     val dialogSlot by component.dialogSlot.subscribeAsState()
-    val pageSlot by component.pageSlot.subscribeAsState()
-    val page = pageSlot.child?.instance
     val motion = rememberAppMotion()
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val scrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
     val peer = model.peer
-    val name = peer.nickname ?: stringResource(Res.string.peer_name, peer.code)
-    val nameLabel = if (peer.verified) stringResource(Res.string.profile_name_verified, name) else name
+    val name = peerNameText(peer.name)
+    val nameLabel = peerNameSpoken(peer.name, peer.verified)
 
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        // Hidden from screen readers while the verification page covers it.
-        Box(Modifier.fillMaxSize().then(if (page != null) Modifier.clearAndSetSemantics { } else Modifier)) {
+    AppPageSlot(
+        slot = component.pageSlot,
+        backHandler = component.backHandler,
+        onBack = { page ->
+            when (page) {
+                is Page.Verify -> page.component.onCloseClicked()
+            }
+        },
+        page = { page ->
+            when (page) {
+                is Page.Verify -> VerifyContent(page.component)
+            }
+        },
+        modifier = modifier.fillMaxSize(),
+    ) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
             val top = FloatingBarDefaults.topWindowInsets.asPaddingValues().calculateTopPadding()
             val bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
             LazyColumn(
@@ -123,7 +136,7 @@ fun ProfileContent(component: ProfileComponent, modifier: Modifier = Modifier) {
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
                 contentPadding = PaddingValues(top = top + ContentTop, bottom = bottom + 16.dp),
             ) {
-                item(key = "hero") { Hero(model.peer, model.reach, name, nameLabel) }
+                item(key = "hero") { Hero(model.peer, model.reach, nameLabel) }
                 if (model.actions.isNotEmpty()) {
                     item(key = "actions") { Actions(model.actions, onClick = component::onActionClicked) }
                 }
@@ -175,16 +188,6 @@ fun ProfileContent(component: ProfileComponent, modifier: Modifier = Modifier) {
                 },
             )
         }
-        AnimatedContent(
-            targetState = page,
-            transitionSpec = { (motion.fadeEnter() togetherWith motion.fadeExit()).using(null) },
-            label = "verifyPage",
-        ) { shown ->
-            when (shown) {
-                is Page.Verify -> VerifyContent(shown.component)
-                null -> Unit
-            }
-        }
     }
     when (val dialog = dialogSlot.child?.instance) {
         is Dialog.Block -> BlockPeerDialog(dialog.component)
@@ -195,15 +198,19 @@ fun ProfileContent(component: ProfileComponent, modifier: Modifier = Modifier) {
 /** The bar is 56 dp (48 dp slots and 4 dp padding); the hero starts 8 dp under it. */
 private val ContentTop = 64.dp
 
-/** Avatar (38 % when blocked), "Sam K." with the verified badge (a heading), the status line and the reach line. */
+/**
+ * Avatar (38 % when blocked), "Sam K. #7C41" with the verified badge (a heading), the status line and the reach line. The
+ * nickname wraps here and is never cut.
+ */
 @Composable
-private fun Hero(peer: ProfileComponent.Peer, reach: Reach, name: String, nameLabel: String) {
+private fun Hero(peer: ProfileComponent.Peer, reach: Reach, nameLabel: String) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IdentityAvatar(
+        PeerAvatar(
+            avatar = peer.avatar,
             initial = peer.initial,
             colorIndex = peer.colorIndex,
             size = AvatarSize.Hero,
@@ -217,11 +224,11 @@ private fun Hero(peer: ProfileComponent.Peer, reach: Reach, name: String, nameLa
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = name,
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
+            PeerNameLine(
+                name = peer.name,
+                style = MaterialTheme.typography.headlineSmall.copy(textAlign = TextAlign.Center),
                 modifier = Modifier.weight(1f, fill = false),
+                maxLines = Int.MAX_VALUE,
             )
             if (peer.verified) {
                 Icon(
@@ -276,6 +283,7 @@ private fun TitlePill(peer: ProfileComponent.Peer, reach: Reach, name: String, n
     val reachIconPainter = painterResource(reachIcon(reach))
     FloatingTitlePill(
         title = name,
+        titleContent = { style -> PeerNameLine(peer.name, style, Modifier.weight(1f, fill = false)) },
         onClick = onClick,
         onClickLabel = stringResource(Res.string.profile_scroll_top),
         contentDescription = stringResource(
@@ -285,7 +293,8 @@ private fun TitlePill(peer: ProfileComponent.Peer, reach: Reach, name: String, n
             stringResource(Res.string.chat_encrypted),
         ),
         avatar = {
-            IdentityAvatar(
+            PeerAvatar(
+                avatar = peer.avatar,
                 initial = peer.initial,
                 colorIndex = peer.colorIndex,
                 size = AvatarSize.Small,

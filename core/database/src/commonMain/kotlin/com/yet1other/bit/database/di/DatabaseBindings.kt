@@ -13,6 +13,8 @@ import com.yet1other.bit.database.setting.DefaultSettingDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.message.DefaultMessageDao
 import com.yet1other.bit.database.message.MessageDao
+import com.yet1other.bit.database.peer.DefaultPeerDao
+import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.saved.DefaultSavedDao
 import com.yet1other.bit.database.saved.SavedDao
 import dev.zacsweers.metro.AppScope
@@ -43,10 +45,13 @@ abstract class DatabaseBindings {
     @Binds
     internal abstract val DefaultSavedDao.bindSavedDao: SavedDao
 
+    @Binds
+    internal abstract val DefaultPeerDao.bindPeerDao: PeerDao
+
     companion object {
         /**
-         * One database per process; the driver opens the file on first query. M1 has no locked launches
-         * (background is M8), so a driver that cannot be created is a programmer error here.
+         * One database per process; the driver opens the file on first query. While iOS keeps the file closed there is no
+         * graph (UnlockGate in shared:logic), so a driver that cannot be created is a programmer error here.
          */
         @SingleIn(AppScope::class)
         @Provides
@@ -66,6 +71,8 @@ class DatabaseDaos(
     val identities: com.yet1other.bit.database.identity.IdentityDao,
     val settings: SettingDao,
     val live: LiveDao,
+    val saved: SavedDao,
+    val peers: PeerDao,
 ) {
     companion object {
         fun create(database: AppDatabase, dispatchers: com.yet1other.bit.common.AppDispatchers) = DatabaseDaos(
@@ -74,6 +81,8 @@ class DatabaseDaos(
             identities = DefaultIdentityDao(database, dispatchers),
             settings = DefaultSettingDao(database, dispatchers),
             live = DefaultLiveDao(database, dispatchers),
+            saved = DefaultSavedDao(database, dispatchers),
+            peers = DefaultPeerDao(database, dispatchers),
         )
     }
 }
