@@ -72,6 +72,10 @@ It cannot make us send more than a plain flood: each packet goes at most once to
 ## Consequences
 - **Delay.** On average 375 ms per relay instead of 50: a live text comes 0.3 s later over one relay, 2.3 s over seven. Texts sent less than
   about half a second apart can arrive in another order; the signed time gives the right one. Private texts do not wait.
+- **Large packets in turn over a stuck link.** A relay gives each neighbor its own share of a link's queue for fragments. Fragments of several large
+  packets that come from one neighbor in turn can then all be cut: with 6 links (a share of 25) and a link that writes nothing, five notes of 9
+  fragments got 5 of 9 each through and none whole (probe of the review). This is the price of the share per neighbor, which keeps one
+  neighbor from using up another's room. The resends of the refused fragments repair it later at best.
 - A link between two other phones that just broke is believed for up to 45 s; a live text can be lost there. Announces repair themselves.
 - A peer whose own link went is shown as "1 relay away" until a relayed announce says more, at most 180 s, if we have another link.
 - **What others learn now.** The nickname and the permanent public keys go up to 8 hops away, with the distance; before, only to phones in radio
