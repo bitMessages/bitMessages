@@ -5,6 +5,8 @@ import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.data.chat.toDeliveryStatus
 import com.yet1other.bit.data.chat.toMessageId
 import com.yet1other.bit.data.peer.toDomain
+import com.yet1other.bit.data.storage.shown
+import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.OutboxItems
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.domain.chat.ChatId
@@ -35,12 +37,12 @@ internal class DefaultOutboxRepository(
 
     override val items: Flow<List<OutboxItem>> = combine(messages.outboxItems(), messaging.nearby) { rows, nearby ->
         rows.mapNotNull { it.toDomain(nearby) }
-    }.distinctUntilChanged().flowOn(dispatchers.default)
+    }.distinctUntilChanged().flowOn(dispatchers.default).shown("read the Outbox list")
 
     /** Saved messages and the Live area have no message that messaging finds, so they need no question of their own. */
     override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendAgainResult {
         val id = key.toMessageId() ?: return SendAgainResult.NotInOutbox
-        return outbox.sendAgain(chat.value, id)
+        return stored { outbox.sendAgain(chat.value, id) }
     }
 }
 

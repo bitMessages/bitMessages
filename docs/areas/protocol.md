@@ -209,6 +209,16 @@
 - 2026-12-22: A mutant or a bug that loops without a delay hangs `runTest` for ever, and no timeout stops it. Let the fake throw an `Error` after some thousand
   calls (`WatchedPeers`).
 - 2026-12-23: `DeliveryProgress.delivering` (iOS stays awake for it, ADR-059) follows delivery's reachable set, so a peer that just went counts until its session is dropped (up to 3 min), and a parked event never does.
+- 2026-12-23: Inbox under a failing database: a payload that is not stored is counted (`payloadsNotStored`) and not acked. What is owed is read
+  through `owedRows` inside `owing(peer)`, which after a refused read sends everything owed again from the rows, with a growing pause; a job outside it that touches the
+  database ends the app. What a hop ack settled is only written again (`settled`), never sent again: on a full disk each resend would get a hop ack that cannot be
+  stored either, one a second, and over a relay the two resends of ADR-030 amendment 2, item 8, would start anew. In `DeliveryEngine` a failed read of the message to
+  send counts as Backpressure (1 s), never as NoRoute, which would mean the message is gone.
+- 2026-12-24: Two waits in the Inbox, both needed: `unsent` is for a send the route refused (ids in memory, tried on a link change and in a check), `owing` for
+  rows the database refused to read. A refused read inside the check lets the `unsent` entry go, for `owing` sends everything again from the rows. Whoever reads
+  `pending_ack` again and again must leave out `settling`: on a full disk settled rows stay, and each would go once more for its own hop ack.
+- 2026-12-24: What one packet says has one time: the Inbox looks at the clock once and gives it to `DeliveryEvent.Acked` and to the read mark. Two looks made a
+  text delivered 1 ms after its own reading. A simulation cannot show this, its clock stands still between two steps: use a clock that moves at each look.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps

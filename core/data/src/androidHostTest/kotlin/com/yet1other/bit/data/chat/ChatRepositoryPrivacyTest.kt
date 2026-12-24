@@ -80,7 +80,7 @@ class ChatRepositoryPrivacyTest {
         repository.markRead(ChatId(7))
 
         assertEquals(listOf(7L), messaging.markedRead)
-        assertEquals(listOf("clearUnread" to listOf<Any?>(7L)), calls.filter { it.first == "clearUnread" })
+        assertEquals(emptyList(), calls.filter { it.first == "clearUnread" }, "the mark clears the badge in its own write")
         assertEquals(DeliveryStatus.Read, repository.messages(ChatId(7)).first().single().status)
     }
 

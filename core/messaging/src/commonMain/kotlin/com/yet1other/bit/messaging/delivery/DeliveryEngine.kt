@@ -6,6 +6,9 @@ import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.StateOwner
 import com.yet1other.bit.common.state.Timers
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.database.OutgoingForSend
+import com.yet1other.bit.database.failure.UntilStored
+import com.yet1other.bit.database.failure.databaseCall
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.messaging.MessageId
@@ -14,6 +17,7 @@ import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.protocol.SessionSendResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -33,7 +37,21 @@ class DeliveryEngine(
 ) : StateOwner<DeliveryState, DeliveryEvent> {
 
     private val transmits = Channel<DeliveryEffect.Transmit>(Channel.UNLIMITED)
-    private val persists = Channel<DeliveryEffect.Persist>(Channel.UNLIMITED)
+
+    /** With the time of the event: a state can be written much later. */
+    private class Persist(val effect: DeliveryEffect.Persist, val atMs: Long)
+
+    private val persists = Channel<Persist>(Channel.UNLIMITED)
+
+    /**
+     * One the database failed is written later: nothing brings an ack a second time, and an entry acked has left the state. A
+     * Delivered that waits is not replaced: its row still looks open, so Send again can put the message into the state once more.
+     */
+    private val statuses = UntilStored<MessageId, Persist>(
+        scope,
+        "store a delivery state",
+        newer = { kept, next -> if (kept.effect.status == DeliveryStatus.Delivered) kept else next },
+    ) { _, state -> persist(state.effect, state.atMs) }
     private val timers = Timers<DeliveryTimer>(scope, clock) { offer(DeliveryEvent.Timer(it)) }
 
     private val owner = ActorStateOwner(
@@ -50,13 +68,24 @@ class DeliveryEngine(
 
     init {
         scope.launch { for (t in transmits) transmit(t) }
-        scope.launch { for (p in persists) persist(p) }
+        scope.launch { for (p in persists) statuses.put(p.effect.id, p) }
     }
+
+    /**
+     * The open entries of the Outbox, read from the database. Unlike other events this one has no second chance: a full mailbox
+     * is asked again until it takes it.
+     */
+    suspend fun restore(open: List<RestoredEntry>) {
+        while (!offer(DeliveryEvent.Restored(open))) delay(FULL_PAUSE_MS)
+    }
+
+    /** Writes the states that wait for the database, so that a rule about undelivered messages sees them. */
+    suspend fun writeKept() = statuses.writeKept()
 
     private fun interpret(effect: DeliveryEffect) {
         when (effect) {
             is DeliveryEffect.Transmit -> transmits.trySend(effect)
-            is DeliveryEffect.Persist -> persists.trySend(effect)
+            is DeliveryEffect.Persist -> persists.trySend(Persist(effect, effect.atMs ?: wall.nowEpochMs()))
             is DeliveryEffect.StartTimer -> timers.start(effect.timer, clock.nowMs() + effect.delayMs)
             is DeliveryEffect.CancelTimer -> timers.cancel(effect.timer)
             is DeliveryEffect.Doubt -> session.doubt(effect.to)
@@ -65,8 +94,17 @@ class DeliveryEngine(
 
     private suspend fun transmit(effect: DeliveryEffect.Transmit) {
         val resend = (state.value.entries[effect.id]?.attempts ?: 0) > 0
+        val id = effect.id.toBytes()
         // An event first: a voice note is a message row too, but goes as its stored payload.
-        val inner = encodeEvent(effect) ?: encodeMessage(effect.id)
+        val (event, message) = databaseCall("read a message to send") {
+            val event = messages.eventToSend(id)?.payload
+            event to if (event == null) messages.outgoingForSend(id) else null
+        }.getOrElse {
+            // Not a missing message: the same short wait as for a full queue, then it is read again.
+            offer(DeliveryEvent.Transmitted(effect.id, SessionSendResult.Backpressure))
+            return
+        }
+        val inner = if (event != null) encodeEvent(effect, event) else message?.let { encodeMessage(effect.id, it) }
         if (inner === NOT_NOW) return
         if (inner == null) {
             offer(DeliveryEvent.Transmitted(effect.id, SessionSendResult.NoRoute))
@@ -77,25 +115,21 @@ class DeliveryEngine(
         offer(DeliveryEvent.Transmitted(effect.id, result))
     }
 
-    private suspend fun encodeMessage(id: MessageId): ByteArray? {
-        val row = messages.outgoingForSend(id.toBytes()) ?: return null
-        return InnerPayload.encode(
-            InnerPayload.PrivateMessage(
-                messageId = id,
-                senderSeq = row.sender_seq,
-                sentAtMs = row.sent_at,
-                text = row.body,
-                replyTo = row.reply_to?.let(MessageId::of),
-            ),
-        )
-    }
+    private fun encodeMessage(id: MessageId, row: OutgoingForSend): ByteArray = InnerPayload.encode(
+        InnerPayload.PrivateMessage(
+            messageId = id,
+            senderSeq = row.sender_seq,
+            sentAtMs = row.sent_at,
+            text = row.body,
+            replyTo = row.reply_to?.let(MessageId::of),
+        ),
+    )
 
     /**
      * An event entry (a reaction set, a delete, a read mark, a voice note and its parts): its stored payload, sent only to a peer that announced
      * the feature in its handshake. For any other peer it is parked until the peer's next session.
      */
-    private suspend fun encodeEvent(effect: DeliveryEffect.Transmit): ByteArray? {
-        val payload = messages.eventToSend(effect.id.toBytes())?.payload ?: return null
+    private fun encodeEvent(effect: DeliveryEffect.Transmit, payload: ByteArray): ByteArray? {
         val feature = InnerPayload.featureOf(payload) ?: return null
         if (session.capabilities.value[effect.to]?.has(feature) != true) {
             offer(DeliveryEvent.Parked(effect.id))
@@ -104,19 +138,20 @@ class DeliveryEngine(
         return payload
     }
 
-    private suspend fun persist(effect: DeliveryEffect.Persist) {
+    private suspend fun persist(effect: DeliveryEffect.Persist, atMs: Long) {
         val id = effect.id.toBytes()
         when (effect.status) {
             DeliveryStatus.Queued -> messages.markPending(id, MessageStatus.QUEUED)
             DeliveryStatus.Sending -> effect.packetId?.let { messages.markInFlight(id, it) }
                 ?: messages.markPending(id, MessageStatus.SENDING)
             DeliveryStatus.Sent -> messages.markSent(id)
-            DeliveryStatus.Delivered -> messages.markDelivered(id, wall.nowEpochMs())
+            DeliveryStatus.Delivered -> messages.markDelivered(id, atMs)
         }
     }
 
     private companion object {
         const val TAG = "Delivery"
+        const val FULL_PAUSE_MS = 50L
 
         /** [encodeEvent] already answered the transmit (the peer lacks the feature). */
         val NOT_NOW = ByteArray(0)

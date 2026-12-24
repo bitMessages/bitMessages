@@ -56,17 +56,18 @@ class UnreadCountTest {
     }
 
     @Test
-    fun ownMessagesReadMarksAndOtherChatsLeaveTheCountAlone() = runTest {
+    fun ownMessagesAndOtherChatsLeaveTheCountAloneAndTheReadMarkClearsIt() = runTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         val elsewhere = chats.ensurePrivateChat(other, 1)
         messages.insertIncoming(incoming(chat, 1))
 
         messages.insertOutgoing(NewOutgoing(id(2), chat, peer, "mine", 20, 999, MessageStatus.SENDING))
-        messages.markChatRead(chat)
         messages.insertIncoming(incoming(elsewhere, 3, from = other))
+        assertEquals(1, chats.unread(chat))
 
-        assertEquals(1, chats.unread(chat), "the read receipt is not what clears the badge")
+        messages.markChatRead(chat)
+        assertEquals(0, chats.unread(chat), "the badge and the receipt are one write")
         assertEquals(1, chats.unread(elsewhere))
     }
 
