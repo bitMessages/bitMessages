@@ -1,0 +1,142 @@
+package com.yet1other.bit.data.chat.history
+
+import com.yet1other.bit.common.bytes.hexToBytes
+import com.yet1other.bit.common.bytes.toHex
+import com.yet1other.bit.data.chat.toDomain
+import com.yet1other.bit.data.chat.toMessageId
+import com.yet1other.bit.data.storage.now
+import com.yet1other.bit.database.message.HistoryDao
+import com.yet1other.bit.database.message.MessagePlace
+import com.yet1other.bit.domain.chat.ChatEntry
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.settings.SettingsRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
+import kotlin.concurrent.Volatile
+
+internal class PlacedEntry(val place: MessagePlace, val entry: ChatEntry)
+
+/** What a window reads of its chat, a part at a time. Places as in [HistoryDao]. */
+internal interface HistoryRows {
+    /** Now, and after each change that may show in a window. */
+    fun changes(): Flow<Unit>
+
+    suspend fun placeOf(key: MessageKey): MessagePlace?
+
+    suspend fun before(place: MessagePlace, count: Int): List<MessagePlace>
+
+    suspend fun after(place: MessagePlace, count: Int): List<MessagePlace>
+
+    suspend fun between(from: MessagePlace, to: MessagePlace): List<PlacedEntry>
+
+    suspend fun firstUnread(): MessagePlace?
+
+    suspend fun unreadAfter(place: MessagePlace): Int
+
+    /** [query] is not blank. */
+    fun search(query: String): Flow<List<MessageKey>>
+}
+
+internal val MessagePlace.key get() = MessageKey(messageId.toHex())
+
+/** A private chat: queries over the index. */
+internal class PrivateRows(
+    private val chat: ChatId,
+    private val dao: HistoryDao,
+    private val settings: SettingsRepository,
+) : HistoryRows {
+
+    override fun changes(): Flow<Unit> = merge(dao.changes(), settings.readReceipts.map { })
+
+    override suspend fun placeOf(key: MessageKey) = key.toMessageId()?.let { dao.placeOf(chat.value, it.toBytes()) }
+
+    override suspend fun before(place: MessagePlace, count: Int) = dao.before(chat.value, place, count)
+
+    override suspend fun after(place: MessagePlace, count: Int) = dao.after(chat.value, place, count)
+
+    override suspend fun between(from: MessagePlace, to: MessagePlace): List<PlacedEntry> {
+        val rows = dao.between(chat.value, from, to)
+        if (rows.isEmpty()) return emptyList()
+        val showRead = settings.readReceipts.now()
+        val reactions = dao.reactions(chat.value, from, to).groupBy { it.message_id.toHex() }
+        return rows.map { row ->
+            val message = row.toDomain(showRead)
+            val withReactions = reactions[message.key.value]?.let { message.copy(reactions = it.toDomain()) } ?: message
+            PlacedEntry(MessagePlace(row.sort_key, row.sender_seq, row.message_id), withReactions)
+        }
+    }
+
+    override suspend fun firstUnread() = dao.firstUnread(chat.value)
+
+    override suspend fun unreadAfter(place: MessagePlace) = dao.unreadAfter(chat.value, place).toInt()
+
+    /** SQLite ignores the case of ASCII letters only, so the texts are compared here, some at a time. */
+    override fun search(query: String): Flow<List<MessageKey>> = dao.content(chat.value).mapLatest {
+        val found = mutableListOf<MessageKey>()
+        var place = MessagePlace.FIRST
+        while (true) {
+            val texts = dao.textsAfter(chat.value, place, SEARCH_CHUNK)
+            for (row in texts) if (row.body.contains(query, ignoreCase = true)) found += MessageKey(row.message_id.toHex())
+            if (texts.size < SEARCH_CHUNK) break
+            place = texts.last().let { MessagePlace(it.sort_key, it.sender_seq, it.message_id) }
+        }
+        found.toList()
+    }.distinctUntilChanged()
+
+    private companion object {
+        const val SEARCH_CHUNK = 500
+    }
+}
+
+/**
+ * Saved messages and the Live area: their repositories give the whole list, and the window is cut from it. The Live area holds one
+ * day, and Saved changes only when the user does something. Nothing in them is ever unread.
+ */
+internal class ListRows(private val entries: Flow<List<ChatEntry>>) : HistoryRows {
+
+    /** The list of the last change while [changes] is collected. */
+    @Volatile
+    private var latest: List<PlacedEntry>? = null
+
+    override fun changes(): Flow<Unit> = entries.onEach { latest = it.placed() }.map { }
+
+    private suspend fun all() = latest ?: entries.first().placed()
+
+    private fun List<ChatEntry>.placed() = map { PlacedEntry(MessagePlace(it.at.toEpochMilliseconds(), 0, it.key.value.hexToBytes()), it) }
+
+    override suspend fun placeOf(key: MessageKey) = all().firstOrNull { it.entry.key == key }?.place
+
+    override suspend fun before(place: MessagePlace, count: Int) =
+        all().asReversed().asSequence().map { it.place }.filter { it < place }.take(count).toList()
+
+    override suspend fun after(place: MessagePlace, count: Int) =
+        all().asSequence().map { it.place }.filter { it > place }.take(count).toList()
+
+    override suspend fun between(from: MessagePlace, to: MessagePlace) = all().filter { it.place >= from && it.place <= to }
+
+    override suspend fun firstUnread(): MessagePlace? = null
+
+    override suspend fun unreadAfter(place: MessagePlace) = 0
+
+    override fun search(query: String): Flow<List<MessageKey>> = entries.map { list ->
+        list.filter { it is ChatMessage && it.text.contains(query, ignoreCase = true) }.map { it.key }
+    }.distinctUntilChanged()
+}
+
+/** The order of the queries: SQLite compares a BLOB byte by byte, unsigned, and a shorter one stands first. */
+internal operator fun MessagePlace.compareTo(other: MessagePlace): Int {
+    val byTime = compareValuesBy(this, other, { it.sortKey }, { it.senderSeq })
+    if (byTime != 0) return byTime
+    for (i in 0 until minOf(messageId.size, other.messageId.size)) {
+        val byByte = messageId[i].toUByte().compareTo(other.messageId[i].toUByte())
+        if (byByte != 0) return byByte
+    }
+    return messageId.size.compareTo(other.messageId.size)
+}

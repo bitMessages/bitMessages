@@ -14,8 +14,9 @@ import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.ChatById
 import com.yet1other.bit.database.ChatSummaries
+import com.yet1other.bit.database.MessagesBetween
 import com.yet1other.bit.database.MessagesOfChat
-import com.yet1other.bit.database.ReactionsOfChat
+import com.yet1other.bit.database.ReactionsBetween
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MediaState
@@ -130,7 +131,7 @@ internal class DefaultChatRepository(
                 val byMessage = reactions.groupBy { it.message_id.toHex() }
                 rows.map { row ->
                     val message = row.toDomain(showRead)
-                    byMessage[message.key.value]?.let { message.copy(reactions = it.toDomain()) } ?: message
+                    byMessage[message.key.value]?.let { message.copy(reactions = it.map { r -> ReactionsBetween(r.message_id, r.mine, r.emoji, r.pending) }.toDomain()) } ?: message
                 }
             },
         )
@@ -288,7 +289,13 @@ internal fun ChatById.toDomain(nearby: Set<PeerId>, typing: Set<PeerId> = emptyS
     )
 }
 
-internal fun MessagesOfChat.toDomain(showRead: Boolean = true): ChatMessage {
+/** Goes with [ChatRepository.messages]. */
+internal fun MessagesOfChat.toDomain(showRead: Boolean = true): ChatMessage = MessagesBetween(
+    message_id, mine, body, status, sort_key, sender_seq = 0, reply_to, reply_body, reply_mine,
+    media_mime, media_parts, media_state, media_duration_ms, media_waveform, media_codec, media_arrived,
+).toDomain(showRead)
+
+internal fun MessagesBetween.toDomain(showRead: Boolean): ChatMessage {
     val isMine = mine == true
     return ChatMessage(
         key = MessageKey(message_id.toHex()),
@@ -312,7 +319,7 @@ private const val PLAYABLE_VOICE_MIME = "audio/opus"
 private fun playableVoice(mime: String?, codec: Long?): Boolean =
     mime == PLAYABLE_VOICE_MIME && codec?.let { VoiceCodec.of(it.toInt()) } == VoiceCodec.OpusFrames
 
-private fun MessagesOfChat.voice(): MessageVoice? {
+private fun MessagesBetween.voice(): MessageVoice? {
     if (!playableVoice(media_mime, media_codec)) return null
     val duration = media_duration_ms ?: return null
     val parts = media_parts ?: return null
@@ -329,8 +336,8 @@ private fun MessagesOfChat.voice(): MessageVoice? {
     )
 }
 
-/** The rows of one message, already in the order chosen (reactionsOfChat). */
-internal fun List<ReactionsOfChat>.toDomain(): MessageReactions = MessageReactions(
+/** The rows of one message, already in the order chosen (reactionsBetween). */
+internal fun List<ReactionsBetween>.toDomain(): MessageReactions = MessageReactions(
     peer = filter { !it.mine }.map { it.emoji },
     mine = filter { it.mine }.map { it.emoji },
     pending = filter { it.pending }.map { it.emoji }.toSet(),

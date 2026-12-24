@@ -101,3 +101,8 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-24: An UPDATE that matches no row still makes SQLDelight tell every query of that table to read again. The open chat marks itself read after each
   reading of its messages, so an unguarded clearUnread ran for ever. Ask first (`unreadCount`) in any write that follows a read of its own table.
 - 2026-12-24: A READ covers every lower `sender_seq` at the peer, the screen sorts by `sort_key`: the mark is taken below the first unread number.
+- 2026-12-24 (chat window): `ChatHistoryRepository` (core:data `chat/history/`). A window is two PLACES (sort_key, sender_seq, message_id), not a list: each
+  change reads what stands between them again, so a late, deleted or changed message needs no case of its own, and a place holds without its
+  message. The end of the chat is "no last place", so new messages come in by themselves. Sizes: `HistorySizes`.
+- 2026-12-24: Private chats are read by query; Saved messages and the Live area cut the window from their whole list (`ListRows`): the screen holds a window,
+  the database still reads all of them. SQLite's LIKE ignores the case of ASCII only, so a search compares in Kotlin, 500 texts at a time.
