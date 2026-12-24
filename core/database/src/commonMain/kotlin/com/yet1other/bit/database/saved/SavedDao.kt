@@ -113,7 +113,7 @@ internal class DefaultSavedDao(
 
     override suspend fun restoreOnce(rows: List<NewSaved>, nowMs: Long) = withContext(dispatchers.io) {
         database.transaction {
-            // A write first: a transaction that starts with a read fails at its first write when another one is writing.
+            // The write first: with the JDBC driver (host tests only) a transaction that starts with a read can fail at its first write.
             saved.insertSavedChat(nowMs)
             val settings = database.settingQueries
             if (settings.valueOf(RESTORED_KEY).awaitAsOneOrNull() != null) return@transaction
@@ -141,7 +141,7 @@ internal class DefaultSavedDao(
 
     override suspend fun insertVoice(row: NewSaved, voice: NewSavedVoice): Boolean = withContext(dispatchers.io) {
         database.transactionWithResult {
-            // The write first: a transaction that starts with a read can fail at its first write (SQLITE_BUSY).
+            // The write first: with the JDBC driver (host tests only) a transaction that starts with a read can fail at its first write.
             saved.insertSavedChat(row.atMs)
             if (saved.countSaved(row.messageId).awaitAsOne() > 0) return@transactionWithResult false
             store(listOf(row))
@@ -156,7 +156,7 @@ internal class DefaultSavedDao(
 
     override suspend fun edit(messageId: ByteArray, text: String, nowMs: Long): SavedEdit = withContext(dispatchers.io) {
         database.transactionWithResult {
-            // The write first: a transaction that starts with a read can fail at its first write (SQLITE_BUSY).
+            // The write first: with the JDBC driver (host tests only) a transaction that starts with a read can fail at its first write.
             if (saved.replaceSavedText(body = text, at = nowMs, message_id = messageId) > 0) return@transactionWithResult SavedEdit.Done
             val row = saved.savedTextToEdit(messageId).awaitAsOneOrNull() ?: return@transactionWithResult SavedEdit.NoSuchMessage
             if (row.editable) SavedEdit.Done else SavedEdit.NotAllowed
@@ -177,7 +177,7 @@ internal class DefaultSavedDao(
 
     override suspend fun setReactions(messageId: ByteArray, emoji: List<String>): Boolean = withContext(dispatchers.io) {
         database.transactionWithResult {
-            // The write comes first: a transaction that starts with a read can fail at its first write (SQLITE_BUSY).
+            // The write first: with the JDBC driver (host tests only) a transaction that starts with a read can fail at its first write.
             saved.clearSavedReactions(messageId)
             val here = saved.countSaved(messageId).awaitAsOne() > 0
             if (here) emoji.forEachIndexed { place, e -> database.reactionQueries.insertReaction(messageId, ME, e, place.toLong()) }

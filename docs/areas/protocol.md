@@ -222,7 +222,8 @@
 - 2026-12-24 (ADR-048, edit): `outbox.attempts` of a text is 0 only while no send ever read its row: `outgoingForSend` marks it in the same transaction as
   the read, and nothing sets it back. An edit relies on it. So on a full disk the first try of a text waits (Backpressure) and does not go out unmarked.
 - 2026-12-24: An edit of a text that is not Delivered is an Outbox row in state WAITING. Delivery must never learn of one (no timer, no airtime). The transaction
-  that stores Delivered releases it, under `outboxLock`: without the lock an edit could read "not delivered" and store a WAITING row nobody releases.
+  that stores Delivered, or the read mark that makes it READ, releases it. The transactions exclude each other by themselves; `outboxLock` is for the order in
+  which delivery hears of them: without it the `Cancelled` of a newer edit could come before the `Enqueued` of the one it closed, which then stays open.
 - 2026-12-24: `PeerCapabilities.features` is one Int: bits 0-7 are chatFeatures (0x01), bits 8 and up moreFeatures (0x02). Go through its constants, a bit number of
   an ADR is not the constant. A wrong 0x02 costs only its own bits.
 - 2026-12-24: A sim with fixed pauses did not hit an edit between the read of a text and its send. A gate in the DAO (`wrapMessages`) does (`EditSimTest`).
