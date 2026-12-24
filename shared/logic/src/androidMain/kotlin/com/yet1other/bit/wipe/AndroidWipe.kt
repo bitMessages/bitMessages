@@ -1,5 +1,6 @@
 package com.yet1other.bit.wipe
 
+import com.yet1other.bit.common.state.SystemClocks
 import android.content.Context
 import com.yet1other.bit.transport.DefaultPowerProfiles
 import com.yet1other.bit.transport.ble.androidBleRadio
@@ -32,6 +33,7 @@ internal class AndroidWipe(context: Context, stopMeshService: () -> Unit, restar
         marker = marker,
         steps = AppWipeSteps(secrets, radio, database, keep, AndroidPlatformWipe(context, stopMeshService), audio),
         scope = MainScope(),
+        clock = SystemClocks.monotonic,
         afterWipe = restart,
     )
 
