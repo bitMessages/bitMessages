@@ -15,6 +15,7 @@ import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.database.message.NewOutgoing
 import com.yet1other.bit.database.message.NewIncoming
 import com.yet1other.bit.database.message.NewMedia
+import com.yet1other.bit.database.message.OwnEdit
 import com.yet1other.bit.database.message.PeerPart
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.chat.MessageVoice
@@ -25,10 +26,12 @@ import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
+import com.yet1other.bit.domain.chat.EditResult
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.messaging.DeleteMessagesResult as Deleted
+import com.yet1other.bit.messaging.EditTextResult
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.SendTextResult
@@ -42,9 +45,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 
 /**
  * Where a call for one chat goes: Saved messages stay in their own store, a private chat goes to messaging, and a
@@ -136,6 +142,52 @@ class ChatRepositoryRoutingTest {
             messaging.reacted = from
             assertEquals(to, f.repository.setReactions(f.chatA, KEY_A, listOf("👍")))
         }
+    }
+
+    @Test
+    fun anEditGoesToItsOwnStoreAndSaysWhatItSaid() = runTest {
+        val f = fixture()
+        val said = mapOf(
+            EditTextResult.Done to EditResult.Done,
+            EditTextResult.Invalid to EditResult.Invalid,
+            EditTextResult.NotAllowed to EditResult.NotAllowed,
+            EditTextResult.NoSuchMessage to EditResult.Gone,
+        )
+        assertEquals(EditTextResult.entries.toSet(), said.keys)
+        for ((from, to) in said) {
+            messaging.edited = from
+            assertEquals(to, f.repository.editText(f.chatA, KEY_A, "new"))
+        }
+        assertEquals(Triple(f.chatA.value, MessageId.of(id(1)), "new"), messaging.edits.distinct().single(), "with its chat: messaging checks it")
+        messaging.edits.clear()
+
+        assertEquals(EditResult.Gone, f.repository.editText(f.chatA, MessageKey("no id"), "new"))
+        assertEquals(EditResult.Done, f.repository.editText(SAVED, KEY_A, "new"))
+        assertEquals(listOf(KEY_A to "new"), saved.edits)
+        assertEquals(emptyList(), messaging.edits)
+    }
+
+    /** What a screen shows of an edit: the chat row, the bubble, its info and the Outbox. */
+    @Test
+    fun anOwnEditShowsEverywhereAndWaitsUntilItIsAcked() = runTest {
+        val f = fixture()
+        val rows = mutableListOf<String?>()
+        backgroundScope.launch { f.repository.chats().collect { list -> rows += list.single { it.id == f.chatA }.lastMessage?.text } }
+        runCurrent()
+        f.daos.messages.markDelivered(id(1), atMs = 15)
+        val event = id(0x60)
+
+        f.daos.messages.editOwn(OwnEdit(f.chatA.value, id(1), "new", event, 20, 999), { true }, { 20 }) { byteArrayOf(1) }
+        runCurrent()
+
+        assertEquals(listOf<String?>("mine", "new"), rows.distinct())
+        assertEquals("new" to true, f.history.messagesOf(f.chatA).single().let { it.text to it.edited })
+        suspend fun details() = f.repository.messageDetails(f.chatA, KEY_A)!!
+        assertEquals(Instant.fromEpochMilliseconds(20) to true, details().let { it.editedAt to it.editWaiting })
+        f.daos.messages.markDelivered(event, atMs = 30)
+        assertEquals(Instant.fromEpochMilliseconds(20) to false, details().let { it.editedAt to it.editWaiting })
+        assertEquals(null to false, f.repository.messageDetails(f.chatB, KEY_B)!!.let { it.editedAt to it.editWaiting })
+        assertEquals(false, f.history.messagesOf(f.chatB).single().edited)
     }
 
     @Test
@@ -245,6 +297,12 @@ class ChatRepositoryRoutingTest {
             return SetReactionsResult.Committed
         }
 
+        val edits = mutableListOf<Pair<MessageKey, String>>()
+        override suspend fun edit(key: MessageKey, text: String): EditResult {
+            edits += key to text
+            return EditResult.Done
+        }
+
         /** One of them was already gone. */
         override suspend fun delete(keys: List<MessageKey>): Int {
             deletes += keys
@@ -268,6 +326,12 @@ class ChatRepositoryRoutingTest {
         override suspend fun setReactions(target: MessageId, emoji: List<String>): Reacted {
             reactions += target to emoji
             return reacted
+        }
+        val edits = mutableListOf<Triple<Long, MessageId, String>>()
+        var edited = EditTextResult.Done
+        override suspend fun editText(chatId: Long, id: MessageId, text: String): EditTextResult {
+            edits += Triple(chatId, id, text)
+            return edited
         }
         override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean): Deleted {
             deletes += ids to forEveryone

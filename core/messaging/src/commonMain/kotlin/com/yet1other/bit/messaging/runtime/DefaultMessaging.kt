@@ -21,10 +21,13 @@ import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.message.DeleteResult
 import com.yet1other.bit.database.message.OwnDelete
+import com.yet1other.bit.database.message.OwnEdit
+import com.yet1other.bit.database.message.OwnEditResult
 import com.yet1other.bit.database.message.SentAgain
 import com.yet1other.bit.database.message.OwnReactions
 import com.yet1other.bit.database.message.OwnReactionsResult
 import com.yet1other.bit.domain.audio.VoiceCodec
+import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.outbox.OutboxTimeLimit
 import com.yet1other.bit.domain.outbox.SendAgainLimit
@@ -45,6 +48,7 @@ import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.OutboxControl
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.messaging.DeleteMessagesResult
+import com.yet1other.bit.messaging.EditTextResult
 import com.yet1other.bit.messaging.SendTextResult
 import com.yet1other.bit.messaging.SendVoiceResult
 import com.yet1other.bit.messaging.VoiceNote
@@ -208,7 +212,7 @@ class DefaultMessaging(
 
     /**
      * Around a transaction that closes or opens Outbox entries of messages already stored, and its event to delivery: the time limit,
-     * Send again and a delete. Else delivery could hear of them in the other order and drop an entry that waits again.
+     * Send again, a delete and an edit. Else delivery could hear of them in the other order and drop an entry that waits again.
      */
     private val outboxLock = Mutex()
 
@@ -319,7 +323,7 @@ class DefaultMessaging(
         )
         gate.attach(session)
         val deliveryScope = CoroutineScope(scope.coroutineContext + ownerDispatcher())
-        val delivery = DeliveryEngine(deliveryScope, session, messages, clock, wall) { timeline.record(Timeline.Phase.Resend) }
+        val delivery = DeliveryEngine(deliveryScope, session, messages, clock, wall, outboxLock) { timeline.record(Timeline.Phase.Resend) }
         val voiceClock = VoiceClock(wall, clock)
         val inbox = Inbox(
             CoroutineScope(scope.coroutineContext + ownerDispatcher()),
@@ -329,6 +333,7 @@ class DefaultMessaging(
             wall,
             readyLinks = { links.links.value.keys },
             voiceNow = voiceClock::nowMs,
+            applyRead = delivery::peerRead,
             toDelivery = delivery::offer,
         )
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;
@@ -444,7 +449,7 @@ class DefaultMessaging(
                 sent = row.state == "IN_FLIGHT" && row.status == MessageStatus.SENT,
             )
         }
-        delivery.restore(open)
+        delivery.offerUntilTaken(DeliveryEvent.Restored(open))
     }
 
     /**
@@ -597,6 +602,34 @@ class DefaultMessaging(
             }
             OwnReactionsResult.Unchanged -> SetReactionsResult.Unchanged
             OwnReactionsResult.NoSuchMessage -> SetReactionsResult.NoSuchMessage
+        }
+    }
+
+    override suspend fun editText(chatId: Long, id: MessageId, text: String): EditTextResult {
+        val body = MessageText.normalize(text) ?: return EditTextResult.Invalid
+        val eventId = MessageId.of(random.next(MessageId.SIZE))
+        val now = wall.nowEpochMs()
+        val edit = OwnEdit(chatId, id.toBytes(), body, eventId.toBytes(), now, expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds)
+        // Not cancelled between the row and delivery: the composer closes with the edit.
+        return withContext(NonCancellable) {
+            outboxLock.withLock {
+                val result = messages.editOwn(
+                    edit,
+                    allowed = { sentAtMs -> now - sentAtMs <= ChatMessage.EDIT_TIME.inWholeMilliseconds },
+                    nextVersion = { last -> maxOf(now, (last ?: 0) + 1) },
+                ) { version -> InnerPayload.encode(InnerPayload.Edit(eventId, id, version, body)) }
+                when (result) {
+                    is OwnEditResult.Committed -> {
+                        val delivery = stack?.delivery
+                        result.replaced?.let { delivery?.offerUntilTaken(DeliveryEvent.Cancelled(listOf(MessageId.of(it)))) }
+                        result.event?.let { delivery?.offerUntilTaken(DeliveryEvent.Enqueued(MessageId.of(it.eventId), PeerId.of(it.recipient))) }
+                        EditTextResult.Done
+                    }
+                    OwnEditResult.Unchanged -> EditTextResult.Done
+                    OwnEditResult.NotAllowed -> EditTextResult.NotAllowed
+                    OwnEditResult.NoSuchMessage -> EditTextResult.NoSuchMessage
+                }
+            }
         }
     }
 

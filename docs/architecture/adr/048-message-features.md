@@ -1,6 +1,6 @@
 # ADR-048: Message features after the chat extensions: a second capability field, and editing a sent text
 
-Status: **Accepted** 2026-12-24 (Ruslan), not implemented. Extends [ADR-035](035-chat-extensions.md) (events in the Outbox,
+Status: **Accepted** 2026-12-24 (Ruslan); editing is implemented below the UI. Extends [ADR-035](035-chat-extensions.md) (events in the Outbox,
 capabilities) and [ADR-044](044-chat-kind.md) (what a chat offers). Order 3, C1.
 
 ## Context
@@ -48,7 +48,8 @@ a difference. Sent only inside Noise, through the Outbox, acked by DELIVERY_ACK(
   message when its edit comes, and a copy it got without our hearing the ack is corrected too. When it is not certain that no
   attempt was made, the event is stored: one too many does no harm.
 - A newer edit closes the older event that is not acked. Deleting the message, on this phone or for everyone, closes it too.
-- A failed message can be edited; "Send again" sends the newest text.
+- A message that failed (after 72 hours) is past its 48 hours and is not edited. "Send again" sends the text the row has, so an
+  edit made before it failed goes with it.
 - Events do not expire (ADR-035): an edit waits for the peer like a reaction.
 
 ### 4. The receiver

@@ -67,7 +67,7 @@ class DatabaseFaultSimTest {
     fun anAckThatCannotBeStoredIsStoredLater() = runTest(timeout = 10.minutes) {
         val p = two(702)
         p.a.send(p.chat, "hello")
-        p.a.disk.full()
+        p.a.disk.fullAfterTheSend()
         awaitUntil("the ack", maxMs = 10_000) { p.a.runtime.diagnostics().openDeliveries == 0 }
         advanceTimeBy(60_000)
         assertTrue(p.a.statusOf("hello") != "DELIVERED")
@@ -91,6 +91,20 @@ class DatabaseFaultSimTest {
         p.a.disk.works()
         advanceTimeBy(60_000)
         assertEquals(emptyList(), p.b.received(), "nothing goes by itself")
+        textsStillGo(p)
+    }
+
+    /** That a text was tried is stored before it goes (ADR-048 §3): it waits for the room. */
+    @Test
+    fun aTextWaitsWhileItsFirstTryCannotBeStored() = runTest(timeout = 10.minutes) {
+        val p = two(719)
+        p.a.send(p.chat, "hello")
+        p.a.disk.full()
+        advanceTimeBy(20_000)
+        assertEquals(emptyList(), p.b.received())
+
+        p.a.disk.works()
+        awaitUntil("Delivered", maxMs = 3_000) { p.a.statusOf("hello") == "DELIVERED" }
         textsStillGo(p)
     }
 
@@ -203,7 +217,7 @@ class DatabaseFaultSimTest {
         val p = two(714)
         p.a.send(p.chat, "one")
         p.a.send(p.chat, "two")
-        p.a.disk.full()
+        p.a.disk.fullAfterTheSend()
         awaitUntil("both acked", maxMs = 10_000) { p.a.runtime.diagnostics().openDeliveries == 0 }
         advanceTimeBy(130_000)
         p.a.disk.works()
@@ -220,7 +234,7 @@ class DatabaseFaultSimTest {
     fun aDeliveredThatWaitsIsNotReplacedBySendAgain() = runTest(timeout = 10.minutes) {
         val p = two(715)
         val id = p.a.send(p.chat, "hello")
-        p.a.disk.full()
+        p.a.disk.fullAfterTheSend()
         awaitUntil("the ack", maxMs = 10_000) { p.a.runtime.diagnostics().openDeliveries == 0 }
         advanceTimeBy(130_000)
         p.air.setInRange("A", "B", false)
@@ -246,7 +260,7 @@ class DatabaseFaultSimTest {
             listOf(p.a, p.b).forEach { it.wallShiftMs += 239 * 6 * MINUTE }
             passTo(step * 5 * MINUTE + 1_000)
         }
-        p.a.disk.full()
+        p.a.disk.fullAfterTheSend()
         p.air.setInRange("A", "B", true)
         awaitUntil("the ack", maxMs = 2 * MINUTE) { p.a.runtime.diagnostics().openDeliveries == 0 }
         val acked = p.a.now()
@@ -265,7 +279,7 @@ class DatabaseFaultSimTest {
     fun aWipeEndsTheWritesThatWait() = runTest(timeout = 10.minutes) {
         val p = two(717)
         p.a.send(p.chat, "hello")
-        p.a.disk.full()
+        p.a.disk.fullAfterTheSend()
         awaitUntil("the ack", maxMs = 10_000) { p.a.runtime.diagnostics().openDeliveries == 0 }
         p.b.send(p.chatOfB, "unstored")
         advanceTimeBy(10_000)

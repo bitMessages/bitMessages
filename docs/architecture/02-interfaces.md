@@ -269,16 +269,18 @@ interface ChatRepository {
     fun chats(): Flow<List<ChatSummary>>
     fun chat(id: ChatId): Flow<ChatHeader?>                 // kind (ADR-044), nearby, typing; null: not there
     suspend fun privateChat(peer: PeerId): ChatId?          // "Message privately" from the Live area
-    fun messages(id: ChatId): Flow<List<ChatMessage>>       // status, reactions, reply, author (Live)
-    fun entries(id: ChatId): Flow<List<ChatEntry>>          // the messages with the notes of the Live area
     suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails?
     suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey? = null): SendResult
     suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult  // Live: a message nobody took (ADR-046 §7)
+    suspend fun editText(chat: ChatId, key: MessageKey, text: String): EditResult  // ADR-048
     suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult
     suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult
-    suspend fun markRead(chat: ChatId); suspend fun setTyping(chat: ChatId, typing: Boolean)
+    suspend fun setTyping(chat: ChatId, typing: Boolean)
     suspend fun setPinned(chats: Set<ChatId>, on: Boolean)  // also setArchived, setMuted
 }
+// The messages: a window around a place, never the whole chat. One ChatHistory per open chat; ChatHistoryRepository opens it and marks what was seen as read.
+interface ChatHistory { val window: Flow<HistoryWindow>; suspend fun goTo(place: HistoryPlace): GoTo; fun loadOlder(); fun loadNewer() }
+interface ChatDraftRepository { val drafts: Flow<Map<ChatId, ChatDraft>> }  // an unsent text and the place of the list, per chat
 sealed interface ChatKind { val capabilities: ChatCapabilities  // what screens and menus ask (ADR-044)
                             data class Private(val peerCode: String); data object Saved; data object Live; data object Group }
 suspend fun ChatRepository.forwardText(chat: ChatId, text: String): SendResult  // the only way to forward; refuses Live

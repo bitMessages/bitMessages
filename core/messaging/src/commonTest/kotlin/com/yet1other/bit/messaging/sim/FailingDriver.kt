@@ -14,6 +14,11 @@ internal class FailingDriver(private val delegate: SqlDriver) : SqlDriver by del
         fails = { sql -> WRITE.containsMatchIn(sql) }
     }
 
+    /** As [full], but a text can still be sent: that it was tried is stored first (`outgoingForSend`). */
+    fun fullAfterTheSend() {
+        fails = { sql -> WRITE.containsMatchIn(sql) && "SET attempts = 1" !in sql }
+    }
+
     fun works() {
         fails = { false }
     }

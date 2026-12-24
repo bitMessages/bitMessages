@@ -4,6 +4,7 @@ import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.EditResult
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
@@ -35,6 +36,9 @@ internal interface SavedChat {
 
     /** The whole frames of the Saved voice note [key]; null when it is no Saved voice note. */
     suspend fun voiceContent(key: MessageKey): ByteArray?
+
+    /** Replaces the text of your own note, whenever it was written. */
+    suspend fun edit(key: MessageKey, text: String): EditResult
 
     /** Replaces your reactions on a Saved row. They stay on this phone. */
     suspend fun setReactions(key: MessageKey, emoji: List<String>): SetReactionsResult

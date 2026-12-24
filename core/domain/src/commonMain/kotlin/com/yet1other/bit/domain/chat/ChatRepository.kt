@@ -65,6 +65,13 @@ interface ChatRepository {
     suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult
 
     /**
+     * Replaces the text of your own message [key] of [chat] (ADR-048); committed when this returns, sent to the peer in the
+     * background. Only where [ChatCapabilities.canEdit], see [ChatMessage.canBeEdited]. The peer's phone keeps the earlier text
+     * until it is reached: [MessageDetails.editWaiting].
+     */
+    suspend fun editText(chat: ChatId, key: MessageKey, text: String): EditResult = EditResult.NotAllowed
+
+    /**
      * Deletes messages of [chat]; committed when this returns. [forEveryone]: your own messages only, also removed
      * from the peer's phone when it is reached (a message that never left this phone is just not sent); in Saved
      * messages there is nobody else, so it changes nothing. A key that is not a message of [chat] is skipped, also
@@ -129,4 +136,18 @@ sealed interface DeleteMessagesResult {
 
     /** Delete for everyone named a message that is not this phone's own; nothing was deleted. */
     data object NotOwn : DeleteMessagesResult
+}
+
+enum class EditResult {
+    /** Stored; also when [ChatRepository.editText] got the text the message already has. */
+    Done,
+
+    /** The text is empty or too long: nothing changed. */
+    Invalid,
+
+    /** Not your text message, too old ([ChatMessage.EDIT_TIME]), or a chat without edits. */
+    NotAllowed,
+
+    /** The message is not there any more. */
+    Gone,
 }

@@ -190,6 +190,49 @@ class OwnDelete(
     val newEventId: () -> ByteArray,
 )
 
+/** The new text of this phone's own message (ADR-048). [eventId]: of the EDIT event, if one is needed. */
+class OwnEdit(
+    val chatId: Long,
+    val target: ByteArray,
+    val text: String,
+    val eventId: ByteArray,
+    val nowMs: Long,
+    val expiresAtMs: Long,
+)
+
+/** What a peer's read mark did: how many messages became READ, and the edit that waited for the marked one, which goes now. */
+class PeerReadResult(val read: Long, val edit: EventEntry?)
+
+/** A peer's EDIT, as received. */
+class PeerEdit(
+    val eventId: ByteArray,
+    val target: ByteArray,
+    val sender: ByteArray,
+    val version: Long,
+    val text: String,
+    val receivedAtMs: Long,
+)
+
+/** An Outbox entry of an event for delivery to send. */
+class EventEntry(val eventId: ByteArray, val recipient: ByteArray)
+
+sealed interface OwnEditResult {
+    /**
+     * The row has the new text. [replaced]: the event of an earlier edit, not acked; its entry is DONE and delivery must drop it.
+     * [event]: goes now. Null when nobody can have the earlier text, or when the event waits for the message to be DELIVERED
+     * ([MessageDao.markDelivered] gives it then).
+     */
+    class Committed(val replaced: ByteArray?, val event: EventEntry?) : OwnEditResult
+
+    /** The message has this text already: nothing written. */
+    data object Unchanged : OwnEditResult
+
+    /** Not this phone's own, a voice note, or too old. */
+    data object NotAllowed : OwnEditResult
+
+    data object NoSuchMessage : OwnEditResult
+}
+
 /** Targets per DELETE event (the inner payload's limit). */
 const val MAX_DELETE_TARGETS = 32
 
@@ -321,6 +364,10 @@ interface MessageDao {
     /** The stored times and hop count of [messageId] in private chat [chatId]; null when it is not there. */
     suspend fun details(chatId: Long, messageId: ByteArray): MessageDetails?
 
+    /**
+     * An own text whose entry is open, to be sent now. The same transaction notes that it was tried, so an edit comes either
+     * before it, and the new text goes, or after it, and the peer is told ([editOwn]).
+     */
     suspend fun outgoingForSend(messageId: ByteArray): OutgoingForSend?
 
     suspend fun openOutbox(): List<OpenEntries>
@@ -338,8 +385,26 @@ interface MessageDao {
      * Outbox DONE + message DELIVERED. Idempotent. A voice note and its parts are entries of their own: the note is
      * DELIVERED by the ack that leaves none of them open ([messageId] is the note or one of its parts). [atMs]: when the ack came,
      * also when it is stored later: a read mark on a later message that came after it covers this one, so it becomes READ.
+     * Returns the edit that waited for this message: it goes now. With the id of an edit, its message waits for no ack any more.
      */
-    suspend fun markDelivered(messageId: ByteArray, atMs: Long)
+    suspend fun markDelivered(messageId: ByteArray, atMs: Long): EventEntry?
+
+    /**
+     * Replaces the text of an own message, atomically with its EDIT event for the chat's peer (ADR-048 §3). No event when the
+     * message was never tried. [allowed] decides by the time it was sent. [nextVersion] and [encode] as in [setOwnReactions].
+     */
+    suspend fun editOwn(
+        edit: OwnEdit,
+        allowed: (sentAtMs: Long) -> Boolean,
+        nextVersion: (lastVersion: Long?) -> Long,
+        encode: (version: Long) -> ByteArray,
+    ): OwnEditResult
+
+    /**
+     * A peer's EDIT, atomically with the ack it is owed: always, so that the peer stops sending it. The text changes only when the
+     * target is a text that peer wrote in its private chat and the version is above the stored one; true then.
+     */
+    suspend fun applyPeerEdit(edit: PeerEdit): Boolean
 
     suspend fun pendingAcks(peer: ByteArray): List<ByteArray>
 
@@ -413,9 +478,9 @@ interface MessageDao {
     /**
      * [peer] read up to [mark], an own message in its private chat: it and the delivered own messages sent before
      * it become READ. A marked voice note with parts still open keeps the mark's time and its status; it becomes READ
-     * when its last part is acked ([markDelivered]). Returns how many became READ; 0 for a mark that is not such a message.
+     * when its last part is acked ([markDelivered]). A mark that is not such a message changes nothing.
      */
-    suspend fun applyPeerRead(peer: ByteArray, mark: ByteArray, atMs: Long): Long
+    suspend fun applyPeerRead(peer: ByteArray, mark: ByteArray, atMs: Long): PeerReadResult
 }
 
 @Inject
@@ -681,7 +746,9 @@ internal class DefaultMessageDao(
     }
 
     override suspend fun outgoingForSend(messageId: ByteArray): OutgoingForSend? = withContext(dispatchers.io) {
-        messages.outgoingForSend(messageId).awaitAsOneOrNull()
+        database.transactionWithResult {
+            messages.outgoingForSend(messageId).awaitAsOneOrNull()?.also { if (it.attempts == 0L) outbox.markTried(messageId) }
+        }
     }
 
     override suspend fun openOutbox(): List<OpenEntries> = withContext(dispatchers.io) {
@@ -707,13 +774,59 @@ internal class DefaultMessageDao(
         Unit
     }
 
-    override suspend fun markDelivered(messageId: ByteArray, atMs: Long) = withContext(dispatchers.io) {
-        database.transaction {
+    override suspend fun markDelivered(messageId: ByteArray, atMs: Long): EventEntry? = withContext(dispatchers.io) {
+        database.transactionWithResult {
             outbox.markDone(messageId)
+            messages.messageOfEdit(messageId).awaitAsOneOrNull()?.let { edited ->
+                messages.editAcked(edited)
+                return@transactionWithResult null
+            }
             // A voice note is Delivered once its message and every part are acked, in whatever order the acks come.
             val message = mediaRows.ownMessageOfPart(messageId).awaitAsOneOrNull() ?: messageId
             messages.keepLaterRead(message_id = messageId, at = atMs)
             if (mediaRows.unackedEntriesOf(message).awaitAsOne() == 0L) messages.setDelivered(atMs, message)
+            releaseEdit(message)
+        }
+    }
+
+    /** The edit that waited until the peer has [messageId]: it goes now. Null while the message is neither DELIVERED nor READ. */
+    private suspend fun releaseEdit(messageId: ByteArray): EventEntry? = outbox.waitingEditOf(messageId).awaitAsOneOrNull()?.let {
+        outbox.endWait(it.message_id)
+        EventEntry(it.message_id, it.recipient)
+    }
+
+    override suspend fun editOwn(
+        edit: OwnEdit,
+        allowed: (sentAtMs: Long) -> Boolean,
+        nextVersion: (lastVersion: Long?) -> Long,
+        encode: (version: Long) -> ByteArray,
+    ): OwnEditResult = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            val row = messages.messageToEdit(edit.target, edit.chatId).awaitAsOneOrNull() ?: return@transactionWithResult OwnEditResult.NoSuchMessage
+            val recipient = row.peer_id
+            if (!row.mine || row.has_media || recipient == null || !allowed(row.sent_at)) return@transactionWithResult OwnEditResult.NotAllowed
+            if (row.body == edit.text) return@transactionWithResult OwnEditResult.Unchanged
+            val version = nextVersion(row.edit_version)
+            // Also when it failed without a try. DONE: acked, whatever was counted.
+            if (row.attempts == 0L && row.outbox_state != "DONE") {
+                messages.replaceUnsentText(edit.text, version, edit.target)
+                return@transactionWithResult OwnEditResult.Committed(replaced = null, event = null)
+            }
+            row.edit_event?.let { outbox.markDone(it) }
+            val delivered = row.status == MessageStatus.DELIVERED || row.status == MessageStatus.READ
+            outbox.insertEdit(edit.eventId, recipient, if (delivered) "PENDING" else WAITING, edit.expiresAtMs, encode(version))
+            messages.replaceOwnText(edit.text, version, edit.nowMs, edit.eventId, edit.target)
+            OwnEditResult.Committed(row.edit_event, EventEntry(edit.eventId, recipient).takeIf { delivered })
+        }
+    }
+
+    override suspend fun applyPeerEdit(edit: PeerEdit): Boolean = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            outbox.insertPendingAck(edit.eventId, edit.sender, edit.receivedAtMs)
+            val stored = messages.textOfPeer(edit.target, edit.sender).awaitAsOneOrNull() ?: return@transactionWithResult false
+            stored.edit_version?.let { if (it >= edit.version) return@transactionWithResult false }
+            messages.replacePeerText(edit.text, edit.version, edit.receivedAtMs, edit.target, edit.sender)
+            true
         }
     }
 
@@ -866,20 +979,22 @@ internal class DefaultMessageDao(
         }
     }
 
-    override suspend fun applyPeerRead(peer: ByteArray, mark: ByteArray, atMs: Long): Long = withContext(dispatchers.io) {
+    override suspend fun applyPeerRead(peer: ByteArray, mark: ByteArray, atMs: Long): PeerReadResult = withContext(dispatchers.io) {
         database.transactionWithResult {
-            val own = messages.ownMessageForRead(mark, peer).awaitAsOneOrNull() ?: return@transactionWithResult 0L
+            val own = messages.ownMessageForRead(mark, peer).awaitAsOneOrNull() ?: return@transactionWithResult PeerReadResult(0, null)
             val read = messages.markReadUpTo(at = atMs, chat_id = own.chat_id, mark = mark, seq = own.sender_seq)
             messages.keepReadMark(at = atMs, chat_id = own.chat_id, mark = mark, seq = own.sender_seq)
-            read
+            // The marked one only: an earlier one was DELIVERED before, and that released its edit.
+            PeerReadResult(read, releaseEdit(mark))
         }
     }
 
     /** Removes one message, its reactions and its open Outbox entries; returns the entries it closed. */
     private suspend fun remove(messageId: ByteArray): List<ByteArray> {
-        val entries = listOfNotNull(messageId, reactions.ownEventOf(messageId).awaitAsOneOrNull()) +
+        val edit = messages.editEventOf(messageId).awaitAsOneOrNull()?.edit_event
+        val entries = listOfNotNull(messageId, reactions.ownEventOf(messageId).awaitAsOneOrNull(), edit) +
             mediaRows.partEventsOf(messageId).awaitAsList()
-        val open = entries.filter { outbox.stateOf(it).awaitAsOneOrNull() in OPEN }
+        val open = entries.filter { id -> outbox.stateOf(id).awaitAsOneOrNull().let { it in OPEN || it == WAITING } }
         open.forEach { outbox.markDone(it) }
         reactions.deleteReactionsOfMessage(messageId)
         reactions.deleteSetsOfMessage(messageId)
@@ -901,6 +1016,9 @@ internal class DefaultMessageDao(
         const val KIND_DELETE = "DELETE"
         const val KIND_MEDIA_MESSAGE = "MEDIA_MESSAGE"
         const val KIND_MEDIA_PART = "MEDIA_PART"
+
+        /** An edit's entry until its message is DELIVERED. */
+        const val WAITING = "WAITING"
 
         /** Outbox states of an entry still to send. */
         val OPEN = setOf("PENDING", "IN_FLIGHT")

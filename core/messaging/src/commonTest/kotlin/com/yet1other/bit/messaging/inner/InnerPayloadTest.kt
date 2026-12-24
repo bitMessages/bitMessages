@@ -182,9 +182,51 @@ class InnerPayloadTest {
     }
 
     @Test
+    fun editMatchesTheGoldenBytes() {
+        val edit = InnerPayload.Edit(MessageId(0x1111111111111111, 0x2222222222222222), id, version = 0x0102, text = "hi")
+        val bytes = InnerPayload.encode(edit)
+
+        assertEquals(
+            "15" + "8110" + "11111111111111112222222222222222" + "8210" + "0102030405060708090a0b0c0d0e0f10" +
+                "83080000000000000102" + "84026869",
+            bytes.toHex(),
+        )
+        assertEquals(edit, (InnerPayload.decode(bytes) as Decoded.Ok).value)
+        assertEquals(PeerCapabilities.EDIT, InnerPayload.featureOf(bytes))
+    }
+
+    @Test
+    fun anEditHas1To4096BytesOfTextAndFieldsOfTheirExactSize() {
+        val longest = InnerPayload.Edit(id, id, 1, "é".repeat(2_048))
+        assertEquals(longest, (InnerPayload.decode(InnerPayload.encode(longest)) as Decoded.Ok).value)
+        assertFailsWith<IllegalArgumentException> { InnerPayload.Edit(id, id, 1, "") }
+        assertFailsWith<IllegalArgumentException> { InnerPayload.Edit(id, id, 1, "é".repeat(2_048) + "a") }
+
+        fun edit(event: Int = 16, target: Int = 16, version: Int = 8, text: ByteArray? = byteArrayOf(0x41)): Decoded<InnerPayload> {
+            val fields = Tlv.Writer().put(0x81, ByteArray(event)).put(0x82, ByteArray(target)).put(0x83, ByteArray(version))
+            text?.let { fields.put(0x84, it) }
+            return InnerPayload.decode(byteArrayOf(0x15) + fields.toByteArray())
+        }
+        assertIs<Decoded.Ok<InnerPayload>>(edit())
+        for (size in listOf(0, 15, 17)) {
+            assertIs<Decoded.Malformed>(edit(event = size), "event of $size B")
+            assertIs<Decoded.Malformed>(edit(target = size), "target of $size B")
+        }
+        for (size in listOf(0, 7, 9)) assertIs<Decoded.Malformed>(edit(version = size), "version of $size B")
+        assertIs<Decoded.Malformed>(edit(text = null), "no text")
+        assertIs<Decoded.Malformed>(edit(text = ByteArray(0)), "empty text")
+        assertIs<Decoded.Malformed>(edit(text = ByteArray(4_097) { 0x41 }), "too long")
+        assertIs<Decoded.Malformed>(edit(text = byteArrayOf(0xC3.toByte())), "not UTF-8")
+        val ok = InnerPayload.encode(InnerPayload.Edit(id, id, 1, "a"))
+        for (cut in 0 until ok.size) assertIs<Decoded.Malformed>(InnerPayload.decode(ok.copyOf(cut)), "cut at $cut")
+        assertIs<Decoded.Malformed>(InnerPayload.decode(ok + byteArrayOf(0x85.toByte(), 0)), "an unknown critical field")
+        assertIs<Decoded.Ok<InnerPayload>>(InnerPayload.decode(ok + byteArrayOf(0x05, 1, 0)), "an unknown optional one is skipped")
+    }
+
+    @Test
     fun randomBytesNeverThrow() {
         val random = Random(5)
-        val codes = listOf(0x01, 0x02, 0x03, 0x04, 0x09, 0x0A)
+        val codes = listOf(0x01, 0x02, 0x03, 0x04, 0x09, 0x0A, 0x15)
         repeat(30_000) {
             val bytes = random.nextBytes(random.nextInt(0, 301))
             if (bytes.isNotEmpty()) bytes[0] = codes[random.nextInt(codes.size)].toByte()
@@ -203,8 +245,9 @@ class InnerPayloadTest {
             InnerPayload.Reactions(id, other, 7, listOf("👍", "🔥", "👨‍👩‍👧", "🇬🇪", "1️⃣")),
             InnerPayload.Delete(id, List(32) { MessageId(it.toLong(), 2) }),
             InnerPayload.Typing(true),
+            InnerPayload.Edit(id, other, 7, "né ".repeat(60)),
         ).map(InnerPayload::encode)
-        assertEquals(listOf(0x01, 0x02, 0x03, 0x04, 0x09, 0x0A), valid.map { it[0].toInt() })
+        assertEquals(listOf(0x01, 0x02, 0x03, 0x04, 0x09, 0x0A, 0x15), valid.map { it[0].toInt() })
         for (bytes in valid) {
             for (cut in 0..bytes.size) roundTripIfDecoded(bytes.copyOf(cut))
             repeat(3_000) {
@@ -360,6 +403,7 @@ class InnerPayloadTest {
         assertEquals(PeerCapabilities.VOICE, InnerPayload.featureOf(InnerPayload.encode(voiceNote())))
         assertEquals(PeerCapabilities.VOICE, InnerPayload.featureOf(InnerPayload.encode(InnerPayload.MediaPart(partId, id, 0, byteArrayOf(1)))))
         assertTrue(PeerCapabilities.SUPPORTED.has(PeerCapabilities.VOICE), "this build stores and plays voice notes")
+        assertTrue(PeerCapabilities.SUPPORTED.has(PeerCapabilities.EDIT), "this build takes edits (ADR-048)")
     }
 
     private fun ByteArray.indexOfSequence(sequence: ByteArray): Int =

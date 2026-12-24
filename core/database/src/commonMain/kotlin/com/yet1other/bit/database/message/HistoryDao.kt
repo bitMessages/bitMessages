@@ -50,7 +50,7 @@ interface HistoryDao {
 
     suspend fun textsAfter(chatId: Long, place: MessagePlace, count: Int): List<TextsAfter>
 
-    /** Another value when a message came or went; the same after any other change. */
+    /** Another value when a message came or went or its text was replaced; the same after any other change. */
     fun content(chatId: Long): Flow<ContentOf>
 }
 

@@ -55,7 +55,7 @@ class DeliveryEngineTest {
 
         val id = MessageId(1, 2)
         // Before the actor's first turn: the mailbox is still full when it asks.
-        val restoring = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { engine.restore(listOf(RestoredEntry(id, PeerId(9), sent = false))) }
+        val restoring = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { engine.offerUntilTaken(DeliveryEvent.Restored(listOf(RestoredEntry(id, PeerId(9), sent = false)))) }
         advanceTimeBy(1_000)
         assertEquals(setOf(id), engine.state.value.entries.keys)
         assertFalse(restoring.isActive)

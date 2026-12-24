@@ -33,7 +33,7 @@ class VoiceNoteSimTest {
     private val voice = PeerCapabilities.SUPPORTED
 
     /** A build from before voice notes. */
-    private val noVoice = PeerCapabilities(PeerCapabilities.SUPPORTED.chatFeatures and PeerCapabilities.VOICE.inv())
+    private val noVoice = PeerCapabilities(PeerCapabilities.SUPPORTED.features and PeerCapabilities.VOICE.inv())
 
     /** 3 000 frames of 30 B: 60 s of ADR-047 Opus, twelve parts. */
     private val frames = (0 until 3000).fold(ByteArray(0)) { all, i -> all + byteArrayOf(30) + ByteArray(30) { (i * 7 + it).toByte() } }
