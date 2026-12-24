@@ -5,6 +5,7 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.domain.chat.ChatDraftRepository
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.storage.storing
@@ -20,12 +21,13 @@ import kotlinx.coroutines.launch
 internal class ArchiveStoreFactory(
     private val storeFactory: StoreFactory,
     private val chats: ChatRepository,
+    private val drafts: ChatDraftRepository,
 ) {
     fun create(): ArchiveStore =
         object : ArchiveStore, Store<ArchiveStore.Intent, ArchiveStore.State, ArchiveStore.Label> by storeFactory.create(
             name = "ArchiveStore",
             initialState = ArchiveStore.State(),
-            bootstrapper = SimpleBootstrapper(ArchiveStore.Action.ObserveChats, ArchiveStore.Action.ObserveTyping),
+            bootstrapper = SimpleBootstrapper(ArchiveStore.Action.ObserveChats, ArchiveStore.Action.ObserveTyping, ArchiveStore.Action.ObserveDrafts),
             executorFactory = ::ExecutorImpl,
             reducer = ReducerImpl,
         ) {}
@@ -47,6 +49,9 @@ internal class ArchiveStoreFactory(
 
                 ArchiveStore.Action.ObserveTyping ->
                     scope.launch { chats.typingIn(nearby).collect { dispatch(ArchiveStore.Msg.TypingChanged(it)) } }
+
+                ArchiveStore.Action.ObserveDrafts ->
+                    scope.launch { drafts.drafts.collect { dispatch(ArchiveStore.Msg.DraftsChanged(it)) } }
             }
         }
 
@@ -80,6 +85,7 @@ internal class ArchiveStoreFactory(
             when (msg) {
                 is ArchiveStore.Msg.ChatsLoaded -> copy(chats = msg.chats, loaded = true)
                 is ArchiveStore.Msg.TypingChanged -> copy(typing = msg.typing)
+                is ArchiveStore.Msg.DraftsChanged -> copy(drafts = msg.drafts)
             }
     }
 }

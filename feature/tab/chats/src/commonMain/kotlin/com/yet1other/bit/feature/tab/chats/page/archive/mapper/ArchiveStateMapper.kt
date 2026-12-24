@@ -11,4 +11,8 @@ internal val ArchiveActions = setOf(ArchiveComponent.Action.Unarchive, ArchiveCo
 
 /** The archived chats drawn like Home rows, newest activity first. */
 internal fun ArchiveStore.State.toModel(zone: TimeZone, now: Instant): ArchiveComponent.Model =
-    ArchiveComponent.Model(rows = chats.map { it.toRow(zone, now, typing = it.id in typing) }, actions = ArchiveActions, empty = loaded && chats.isEmpty())
+    ArchiveComponent.Model(
+        rows = chats.map { it.toRow(zone, now, typing = it.id in typing, draft = drafts[it.id]) },
+        actions = ArchiveActions,
+        empty = loaded && chats.isEmpty(),
+    )

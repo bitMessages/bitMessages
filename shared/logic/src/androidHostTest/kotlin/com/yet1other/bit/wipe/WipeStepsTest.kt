@@ -1,7 +1,9 @@
 package com.yet1other.bit.wipe
 
+import com.yet1other.bit.domain.chat.ChatDraftRepository
 import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.ChatPlace
 import com.yet1other.bit.domain.chat.HistoryPlace
 import kotlinx.coroutines.flow.map
 import com.yet1other.bit.common.state.MonotonicClock
@@ -10,6 +12,9 @@ import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
+import com.arkivanov.essenty.lifecycle.pause
+import com.arkivanov.essenty.lifecycle.resume
 import com.yet1other.bit.AppStart
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
@@ -32,6 +37,7 @@ import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
+import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.launchApp
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.radio.RadioDeviceRef
@@ -53,6 +59,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -78,6 +85,7 @@ import java.sql.DriverManager
 import java.util.Properties
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -146,6 +154,61 @@ class WipeStepsTest {
         assertFailsWith<CancellationException> { before.settingsRepository.setTheme(ThemeMode.Light) }
         assertEquals(ThemeMode.System, after.settingsRepository.theme.first())
     }
+
+    /**
+     * The chat is open under the wipe, with a text that is not stored yet, and closes only after it, as on iOS. The main thread is a
+     * real one: the database answers on others.
+     */
+    @Test
+    fun the_draft_and_the_place_are_gone_and_an_open_chat_does_not_write_them_back() = runTest {
+        val main = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+        Dispatchers.setMain(main)
+        try {
+            val before = graph()
+            before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null)))
+            val chat = before.savedMessages.chat()
+            val place = ChatPlace(saved(before).first().single().key, offset = 12)
+            val lifecycle = LifecycleRegistry()
+            val open = withContext(main) { before.chatComponent(DefaultComponentContext(lifecycle), chat) {}.also { lifecycle.resume() } }
+            eventually { withContext(main) { open.model.value.place != null } }
+            withContext(main) {
+                open.onListPlaced(open.model.value.place!!.move)
+                open.onTextChanged("Meet at the")
+                lifecycle.pause()
+            }
+            // One after the other: this driver has a connection per thread, and refuses two writers at once (SQLITE_BUSY).
+            eventually { before.chatDrafts.draft(chat)?.text == "Meet at the" }
+            withContext(main) {
+                lifecycle.resume()
+                open.onListStands(place.message.value, place.offset)
+                lifecycle.pause()
+            }
+            eventually { before.chatDrafts.place(chat) == place }
+            withContext(main) {
+                lifecycle.resume()
+                open.onTextChanged("Meet at the tent")
+            }
+
+            assertEquals(true, wipe(keep).resumeIfMarked())
+            databases.next()
+            val after = graph()
+            assertEquals(chat, after.savedMessages.chat(), "the same number, so a late write would find a chat")
+
+            withContext(main) { lifecycle.destroy() }
+            // Longer than the pause in the typing.
+            withContext(Dispatchers.Default) { delay(800) }
+            assertFailsWith<CancellationException> { before.chatDrafts.setPlace(chat, place) }
+            assertEquals(null, after.chatDrafts.draft(chat))
+            assertEquals(null, after.chatDrafts.place(chat))
+            assertEquals(emptyMap(), after.chatDrafts.drafts.first())
+        } finally {
+            Dispatchers.resetMain()
+            main.close()
+        }
+    }
+
+    private suspend fun eventually(check: suspend () -> Boolean) =
+        withContext(Dispatchers.Default) { withTimeout(5_000) { while (!check()) delay(10) } }
 
     @Test
     fun with_the_switch_off_saved_messages_come_back_after_the_wipe_and_the_switch_stays_off() = runTest {
@@ -597,6 +660,8 @@ class WipeStepsTest {
 internal interface WipeTestGraph : AppGraph, HostAudio {
     val savedMessages: SavedMessagesRepository
     val chatHistory: ChatHistoryRepository
+    val chatDrafts: ChatDraftRepository
+    val chatComponent: ChatComponent.Factory
 
     @Provides
     fun radio(): BleRadio = QuietRadio

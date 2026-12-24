@@ -5,14 +5,14 @@ import com.yet1other.bit.domain.chat.HistoryWindow
 import com.yet1other.bit.domain.chat.MessageKey
 
 /** The state with the next [window] of the chat. What it shows changes; what the user picked stays, in the window or not. */
-internal fun ChatStore.State.with(window: HistoryWindow): ChatStore.State {
+internal fun ChatStore.State.with(window: HistoryWindow, offset: Int? = null): ChatStore.State {
     val next = copy(
         entries = window.entries,
         loaded = true,
         hasOlder = window.hasOlder,
         hasNewer = window.hasNewer,
         move = window.move,
-        place = placeIn(window),
+        place = placeIn(window, offset),
         line = lineIn(window),
         unread = window.unreadNow,
     )
@@ -51,14 +51,14 @@ internal val ChatStore.State.missing: Set<MessageKey>
  * A place that the list has not gone to yet stays until it did. When its message is deleted meanwhile, it is the message after it,
  * as for the line; with none left it stays as it is, and is [lost].
  */
-private fun ChatStore.State.placeIn(window: HistoryWindow): ChatStore.Place? {
-    if (window.move != move) return ChatStore.Place(window.move, window.at)
+private fun ChatStore.State.placeIn(window: HistoryWindow, offset: Int?): ChatStore.Place? {
+    if (window.move != move) return ChatStore.Place(window.move, window.at, offset.takeIf { window.at != null })
     val at = place?.at ?: return place
     val here = window.entries.mapTo(HashSet()) { it.key }
     val was = entries.indexOfFirst { it.key == at }
     if (at in here || was < 0) return place
     val next = entries.subList(was + 1, entries.size).firstOrNull { it.key in here } ?: return place
-    return place.copy(at = next.key)
+    return place.copy(at = next.key, offset = place.offset?.let { 0 })
 }
 
 /** The message of the place is gone: the list cannot go there, wherever it stands it is not in its place. */

@@ -1,6 +1,10 @@
 package com.yet1other.bit.ui.screens.chat
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -49,6 +53,7 @@ class ChatPlaceUiTest {
 
     private val placed = mutableListOf<Int>()
     private val shown = mutableListOf<Pair<Int, Int>>()
+    private val stands = mutableListOf<Pair<String?, Int>>()
     private var downs = 0
 
     /** Messages of the peer by number; the component of the test only gives models and writes down what the list tells it. */
@@ -61,6 +66,9 @@ class ChatPlaceUiTest {
         }
         override fun onRowsShown(oldest: String, newest: String) {
             shown += number(oldest) to number(newest)
+        }
+        override fun onListStands(item: String?, below: Int) {
+            stands += item to below
         }
         override fun onDownClicked() {
             downs++
@@ -230,5 +238,62 @@ class ChatPlaceUiTest {
         waitForIdle()
         assertEquals(listOf(0, 1), placed)
         message(81).assertIsDisplayed()
+    }
+
+    /** What the list says when it is left is where it stands when it opens again. */
+    @Test
+    fun theListOpensWhereItWasLeft() {
+        var before = 0.dp
+        var left = 0
+        runComposeUiTest {
+            show(model(items(0..99)))
+            assertEquals(null to 0, stands.last(), "at the end")
+            onNode(hasScrollToIndexAction()).performTouchInput { swipeDown() }
+            waitForIdle()
+            left = number(stands.last().first!!)
+            assertTrue(left < 99)
+            before = top(left)
+        }
+        val (item, below) = stands.last()
+        for (numbers in listOf(0..99, 0..140)) runComposeUiTest {
+            show(model(items(numbers), ListPlace(1, item, below)))
+            assertTrue(abs((top(left) - before).value) <= 1f, "$item at ${top(left)}, was at $before")
+            assertTrue(1 in placed)
+            assertEquals(item, stands.last().first)
+        }
+    }
+
+    /** The profile covers the chat, and messages come meanwhile. */
+    @Test
+    fun aCoveredListStaysAtItsRow() = runComposeUiTest {
+        val chat = Chat(model(items(0..99)))
+        var covered by mutableStateOf(false)
+        setContent {
+            AppTheme(darkTheme = false, reduceMotion = true) {
+                val pages = rememberSaveableStateHolder()
+                if (!covered) pages.SaveableStateProvider("chat") { ChatContent(chat) }
+            }
+        }
+        waitForIdle()
+        onNode(hasScrollToIndexAction()).performTouchInput { swipeDown() }
+        waitForIdle()
+        val row = shown.last().second
+        val before = top(row)
+
+        covered = true
+        waitForIdle()
+        chat.models.update { it.copy(items = items(0..107)) }
+        covered = false
+        waitForIdle()
+        assertTrue(abs((top(row) - before).value) <= 1f, "$row at ${top(row)}, was at $before")
+
+        chat.models.update { it.copy(place = ListPlace(1, null)) }
+        waitForIdle()
+        covered = true
+        waitForIdle()
+        chat.models.update { it.copy(items = items(0..110)) }
+        covered = false
+        waitForIdle()
+        message(110).assertIsDisplayed()
     }
 }

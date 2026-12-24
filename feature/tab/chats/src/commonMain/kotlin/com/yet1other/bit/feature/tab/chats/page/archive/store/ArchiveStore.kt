@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.tab.chats.page.archive.store
 
 import com.arkivanov.mvikotlin.core.store.Store
+import com.yet1other.bit.domain.chat.ChatDraft
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent.Action as RowAction
@@ -18,6 +19,8 @@ internal interface ArchiveStore : Store<ArchiveStore.Intent, ArchiveStore.State,
         val loaded: Boolean = false,
         /** Chats whose peer is typing now. */
         val typing: Set<ChatId> = emptySet(),
+        /** What was not sent, of every chat. */
+        val drafts: Map<ChatId, ChatDraft> = emptyMap(),
     )
 
     sealed interface Label {
@@ -28,10 +31,12 @@ internal interface ArchiveStore : Store<ArchiveStore.Intent, ArchiveStore.State,
     sealed interface Action {
         data object ObserveChats : Action
         data object ObserveTyping : Action
+        data object ObserveDrafts : Action
     }
 
     sealed interface Msg {
         data class ChatsLoaded(val chats: List<ChatSummary>) : Msg
         data class TypingChanged(val typing: Set<ChatId>) : Msg
+        data class DraftsChanged(val drafts: Map<ChatId, ChatDraft>) : Msg
     }
 }

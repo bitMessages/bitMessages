@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.tab.chats.store
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.yet1other.bit.domain.chat.ChatDraft
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
@@ -28,6 +29,7 @@ import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.TestDrafts
 import com.yet1other.bit.feature.tab.chats.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.mapper.voiceLength
 import com.yet1other.bit.feature.tab.chats.mapper.toNetworkSheetModel
@@ -140,13 +142,14 @@ class ChatsStoreTest {
     }
 
     private val now = Instant.parse("2026-11-27T18:00:00Z") // a Friday
+    private val drafts = TestDrafts()
     private lateinit var store: ChatsStore
 
     @BeforeTest
     fun setUp() {
         isAssertOnMainThreadEnabled = false
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        store = ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, saved).create()
+        store = ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, saved, drafts).create()
     }
 
     @AfterTest
@@ -623,7 +626,7 @@ class ChatsStoreTest {
         val broken = object : SavedMessagesRepository by saved {
             override val summary: Flow<SavedSummary> = flow { throw NotStoredException(IllegalStateException()) }
         }
-        store = ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, broken).create()
+        store = ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, broken, drafts).create()
         val labels = labelsOf(store)
         chats.value = listOf(summary(1, "AAAA", "a"))
 
@@ -635,7 +638,7 @@ class ChatsStoreTest {
     fun anArchivedChatThePhoneCannotUnarchiveOrMuteStaysAsItIs() {
         full = true
         chats.value = listOf(summary(1, "AAAA", "a", archived = true))
-        val archive = ArchiveStoreFactory(DefaultStoreFactory(), repository).create()
+        val archive = ArchiveStoreFactory(DefaultStoreFactory(), repository, drafts).create()
         val labels = mutableListOf<ArchiveStore.Label>()
         archive.labels.onEach { labels += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
 
@@ -660,7 +663,7 @@ class ChatsStoreTest {
             summary(3, "CCCC", "c"),
             summary(4, "DDDD", "d", nearby = false),
         )
-        val archive = ArchiveStoreFactory(DefaultStoreFactory(), repository).create()
+        val archive = ArchiveStoreFactory(DefaultStoreFactory(), repository, drafts).create()
         assertEquals(emptyList(), typingRows())
 
         typing.value = setOf(ChatId(1), ChatId(2), ChatId(4))
@@ -679,4 +682,41 @@ class ChatsStoreTest {
     }
 
     private fun typingRows(): List<Long> = store.state.toModel(TimeZone.UTC, now).rows.filter { it.typing }.map { it.id.value }
+
+    /** The order and the times are those of the messages: a draft moves nothing. */
+    @Test
+    fun aDraftShowsInTheRowAndMovesNothing() {
+        savedSummary.value = SavedSummary(ChatId(99), lastText = "note", lastVoice = null, lastActivity = now - 1.minutes)
+        chats.value = listOf(
+            summary(1, "AAAA", "a", at = now - 3.minutes),
+            summary(2, "BBBB", "b", at = now - 2.minutes),
+            summary(3, "CCCC", "c", unread = 2),
+            summary(4, "DDDD", "d", archived = true),
+        )
+        val archive = ArchiveStoreFactory(DefaultStoreFactory(), repository, drafts).create()
+        val before = rows()
+
+        drafts.drafts.value = listOf(1L, 3L, 4L, 99L).associate { ChatId(it) to ChatDraft(" to $it \n\n and more", null, now) } +
+            (ChatId(2) to ChatDraft("", MessageKey("k"), now))
+
+        val shown = mapOf(ChatId(99) to "to 99 and more", ChatId(1) to "to 1 and more")
+        assertEquals(before.map { it.copy(draft = shown[it.id]) }, rows(), "not over unread messages, nor for a reply without a text")
+        assertEquals(listOf<String?>("to 4 and more"), archive.state.toModel(TimeZone.UTC, now).rows.map { it.draft })
+
+        chats.value = chats.value.map { it.copy(unread = 0) }
+        assertEquals("to 3 and more", rows().first { it.id == ChatId(3) }.draft, "read")
+        drafts.drafts.value = emptyMap()
+        assertEquals(before.map { it.copy(unread = 0) }, rows())
+    }
+
+    @Test
+    fun aRowThatASearchFoundShowsTheMessage() {
+        chats.value = listOf(summary(1, "AAAA", "meet at noon"))
+        drafts.drafts.value = mapOf(ChatId(1) to ChatDraft("late", null, now))
+        store.accept(ChatsStore.Intent.Search("noon"))
+        assertNull(rows().single().draft)
+
+        store.accept(ChatsStore.Intent.Search(""))
+        assertEquals("late", rows().single().draft)
+    }
 }

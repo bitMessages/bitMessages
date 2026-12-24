@@ -211,6 +211,8 @@ class PreviewChatComponent(
 
     override fun onRowsShown(oldest: String, newest: String) = Unit
 
+    override fun onListStands(item: String?, below: Int) = Unit
+
     override fun onDownClicked() {
         goTo(null)
         render()

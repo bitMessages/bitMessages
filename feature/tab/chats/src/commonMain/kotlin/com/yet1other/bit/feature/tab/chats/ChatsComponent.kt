@@ -164,6 +164,11 @@ interface ChatsComponent : BackHandlerOwner {
         val avatar: Avatar? = null,
         /** The peer is typing to you now: "typing…" takes the place of [preview], as in the chat's header. */
         val typing: Boolean = false,
+        /**
+         * What was written and not sent, on one line: "Draft: …" takes the place of [preview]. Null with unread messages: those
+         * come first. The UI leaves it out of the chat that is open in the other pane.
+         */
+        val draft: String? = null,
     )
 
     /** Read in the row's label; the avatar has the radar badge for [Nearby] and [ViaHops]. */

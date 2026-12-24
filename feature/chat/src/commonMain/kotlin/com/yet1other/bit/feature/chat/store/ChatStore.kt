@@ -7,6 +7,7 @@ import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.ChatPlace
 import com.yet1other.bit.domain.chat.HistoryWindow
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
@@ -54,6 +55,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
         /** The [oldest] and the [newest] entry on the screen, each time one of them changes. */
         data class Shown(val oldest: MessageKey, val newest: MessageKey) : Intent
+
+        /** Where the list stands, each time it moves; null at the end of the chat. Stored when the chat is left. */
+        data class Stands(val place: ChatPlace?) : Intent
 
         /** The button down: back to the quote the user came from, else to the first unread message below, else to the end. */
         data object GoDown : Intent
@@ -170,8 +174,11 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
     /** [positionMs] into the note [key]; [playing] false while paused. */
     data class Playback(val key: MessageKey, val positionMs: Long, val playing: Boolean)
 
-    /** [at]: the entry the list goes to, null for the end of the chat. */
-    data class Place(val move: Int, val at: MessageKey?)
+    /**
+     * [at]: the entry the list goes to, null for the end of the chat. [offset]: where the list stood when the chat was left, [at] the
+     * last one on the screen and so much of it below the edge, in dp; null: [at] comes near the top.
+     */
+    data class Place(val move: Int, val at: MessageKey?, val offset: Int? = null)
 
     /** The line stands before the message [before]. [count]: how many were unread when the chat opened. */
     data class Line(val before: MessageKey, val count: Int)
@@ -240,7 +247,8 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
     sealed interface Msg {
         data class HeaderLoaded(val header: ChatHeader?) : Msg
-        data class WindowLoaded(val window: HistoryWindow) : Msg
+        /** [offset]: of its place ([Place.offset]), when it is the stored one. */
+        data class WindowLoaded(val window: HistoryWindow, val offset: Int? = null) : Msg
 
         /** Of the messages [asked] for out of the window, [found] are still there. */
         data class KeptLoaded(val asked: Set<MessageKey>, val found: List<ChatMessage>) : Msg
