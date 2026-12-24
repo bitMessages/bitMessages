@@ -7,10 +7,10 @@ import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.forwardText
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
+import com.yet1other.bit.domain.storage.NotStoredException
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.SupervisorJob
@@ -66,9 +66,7 @@ internal class ForwardSender(
         } else {
             chats.forwardText(target, item.text) == SendResult.Committed
         }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
+    } catch (_: NotStoredException) {
         false
     }
 }
