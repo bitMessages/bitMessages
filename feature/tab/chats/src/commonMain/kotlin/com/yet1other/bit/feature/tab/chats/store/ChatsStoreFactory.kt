@@ -16,6 +16,7 @@ import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 @Inject
@@ -35,6 +36,7 @@ internal class ChatsStoreFactory(
                 ChatsStore.Action.ObservePermission,
                 ChatsStore.Action.ObserveLiveArea,
                 ChatsStore.Action.ObserveSaved,
+                ChatsStore.Action.ObserveTyping,
             ),
             executorFactory = ::ExecutorImpl,
             reducer = ReducerImpl,
@@ -42,11 +44,20 @@ internal class ChatsStoreFactory(
 
     private inner class ExecutorImpl :
         CoroutineExecutor<ChatsStore.Intent, ChatsStore.Action, ChatsStore.State, ChatsStore.Msg, ChatsStore.Label>() {
+        private val nearby = MutableStateFlow(emptySet<ChatId>())
 
         override fun executeAction(action: ChatsStore.Action) {
             when (action) {
                 ChatsStore.Action.ObserveChats ->
-                    scope.launch { chats.chats().collect { dispatch(ChatsStore.Msg.ChatsLoaded(it)) } }
+                    scope.launch {
+                        chats.chats().collect {
+                            dispatch(ChatsStore.Msg.ChatsLoaded(it))
+                            nearby.value = it.nearbyIds()
+                        }
+                    }
+
+                ChatsStore.Action.ObserveTyping ->
+                    scope.launch { chats.typingIn(nearby).collect { dispatch(ChatsStore.Msg.TypingChanged(it)) } }
 
                 ChatsStore.Action.ObservePermission ->
                     scope.launch { bluetooth.permission.collect { dispatch(ChatsStore.Msg.PermissionChanged(it)) } }
@@ -130,6 +141,7 @@ internal class ChatsStoreFactory(
                 is ChatsStore.Msg.QueryChanged -> copy(query = msg.query).keepListedSelection()
                 is ChatsStore.Msg.LiveAreaChanged -> copy(liveInArea = msg.inArea)
                 is ChatsStore.Msg.SavedLoaded -> copy(saved = msg.saved)
+                is ChatsStore.Msg.TypingChanged -> copy(typing = msg.typing)
                 is ChatsStore.Msg.SelectionChanged -> copy(selection = msg.selection)
             }
 

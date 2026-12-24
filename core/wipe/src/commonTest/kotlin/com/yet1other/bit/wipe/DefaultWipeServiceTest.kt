@@ -1,13 +1,24 @@
 package com.yet1other.bit.wipe
 
+import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -21,11 +32,23 @@ class DefaultWipeServiceTest {
     private val steps = FakeSteps(calls)
     private var wiped = 0
 
-    private fun TestScope.service() = DefaultWipeService(marker, steps, backgroundScope) { calls += "afterWipe"; wiped++ }
+    /** How far the clock is ahead of the timers: a main thread that was busy for that long. */
+    private var stalled = 0L
+
+    private fun TestScope.service() = DefaultWipeService(marker, steps, backgroundScope, clock()) { calls += "afterWipe"; wiped++ }
+
+    private fun TestScope.clock() = MonotonicClock { testScheduler.currentTime + stalled }
+
+    private fun TestScope.lateService(late: Long) = DefaultWipeService(
+        marker,
+        steps,
+        backgroundScope + LateTimers(late, StandardTestDispatcher(testScheduler)),
+        clock(),
+    ) { wiped++ }
 
     /** The hold and the erase run in backgroundScope, which advanceUntilIdle does not wait for. */
     private fun TestScope.finishHold() {
-        advanceTimeBy(WipeService.HOLD_MILLIS + 1)
+        advanceTimeBy(WipeService.HOLD_MILLIS + SETTLE + 1)
         runCurrent()
     }
 
@@ -34,7 +57,7 @@ class DefaultWipeServiceTest {
         val service = service()
 
         service.holdStarted()
-        advanceTimeBy(WipeService.HOLD_MILLIS + 1)
+        advanceTimeBy(WipeService.HOLD_MILLIS + SETTLE + 1)
         runCurrent()
 
         assertEquals(
@@ -79,6 +102,90 @@ class DefaultWipeServiceTest {
     }
 
     @Test
+    fun the_hold_erases_at_three_seconds_and_never_earlier() = runTest {
+        val service = service()
+
+        service.holdStarted()
+        advanceTimeBy(WipeService.HOLD_MILLIS)
+        assertTrue(calls.isEmpty(), "before 3 s")
+        assertTrue(service.state.value is WipeState.Holding)
+        advanceTimeBy(SETTLE + 1)
+
+        assertEquals(1, wiped)
+    }
+
+    /** A loaded phone: every timer comes 70 ms late, so 60 ticks would take 7.2 s. */
+    @Test
+    fun late_ticks_do_not_make_the_hold_longer_and_the_ring_never_goes_back() = runTest {
+        val late = 70L
+        val service = lateService(late)
+        val shown = mutableListOf<Float>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            service.state.collect { if (it is WipeState.Holding) shown += it.progress }
+        }
+
+        service.holdStarted()
+        advanceTimeBy(WipeService.HOLD_MILLIS)
+        assertTrue(calls.isEmpty(), "before 3 s")
+        // The tick over the end is late once, and so is each of the rounds that let input in.
+        advanceTimeBy(late + DefaultWipeService.SETTLE_ROUNDS * (SETTLE + late) + 1)
+
+        assertEquals(1, wiped)
+        assertTrue(shown.size > 10, "the ring moved: $shown")
+        assertEquals(shown.sorted(), shown)
+        assertTrue(shown.all { it in 0f..1f })
+    }
+
+    @Test
+    fun one_long_stall_over_the_end_erases_right_after_it() = runTest {
+        val service = service()
+
+        service.holdStarted()
+        advanceTimeBy(2_001L)
+        stalled = 4_000L
+        advanceTimeBy(DefaultWipeService.TICK_MILLIS + SETTLE + 1)
+
+        assertEquals(1, wiped)
+    }
+
+    /** The main thread is busy from 2 s to 6 s, the finger lifts meanwhile, and the timer gets its turn first. */
+    @Test
+    fun a_release_during_a_stall_over_the_end_wins_when_the_timer_comes_first() = runTest {
+        val service = service()
+
+        service.holdStarted()
+        advanceTimeBy(2_001L)
+        stalled = 4_000L
+        advanceTimeBy(DefaultWipeService.TICK_MILLIS)
+        assertTrue(calls.isEmpty(), "the timer saw the end and waits for the input")
+        assertTrue((service.state.value as WipeState.Holding).progress < 1f, "the ring is not full yet")
+        service.holdReleased()
+        finishHold()
+
+        assertEquals(WipeState.Idle, service.state.value)
+        assertTrue(calls.isEmpty())
+    }
+
+    /** The main thread is busy again right after the end: the release still waits behind the second stall. */
+    @Test
+    fun a_release_behind_a_second_stall_wins_too() = runTest {
+        val service = service()
+
+        service.holdStarted()
+        advanceTimeBy(2_001L)
+        stalled = 4_000L
+        advanceTimeBy(DefaultWipeService.TICK_MILLIS)
+        stalled = 5_000L
+        advanceTimeBy(SETTLE)
+        assertTrue(calls.isEmpty())
+        service.holdReleased()
+        finishHold()
+
+        assertEquals(WipeState.Idle, service.state.value)
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
     fun a_failed_step_stops_the_wipe_keeps_the_marker_and_a_new_hold_runs_every_step_again() = runTest {
         steps.failing = "eraseDatabase"
         val service = service()
@@ -113,7 +220,7 @@ class DefaultWipeServiceTest {
         val service = service()
 
         service.holdStarted()
-        advanceTimeBy(WipeService.HOLD_MILLIS + 1)
+        advanceTimeBy(WipeService.HOLD_MILLIS + SETTLE + 1)
         runCurrent()
         assertEquals(WipeState.Erasing(WipeStep.Keys), service.state.value)
 
@@ -179,7 +286,7 @@ class DefaultWipeServiceTest {
     }
 
     private fun TestScope.finishCountdown() {
-        advanceTimeBy(COUNTDOWN_MILLIS + 1)
+        advanceTimeBy(COUNTDOWN_MILLIS + SETTLE + 1)
         runCurrent()
     }
 
@@ -195,7 +302,7 @@ class DefaultWipeServiceTest {
             if (left > 1) runCurrent()
         }
         assertTrue(calls.isEmpty(), "the fifth second is not over")
-        runCurrent()
+        advanceTimeBy(SETTLE + 1)
 
         assertEquals(
             listOf(
@@ -239,6 +346,38 @@ class DefaultWipeServiceTest {
         assertEquals(WipeState.Idle, service.state.value)
     }
 
+    /** Seconds counted one after another would drift by 70 ms each. */
+    @Test
+    fun late_ticks_do_not_make_the_countdown_longer() = runTest {
+        val late = 70L
+        val service = lateService(late)
+
+        service.countdownStarted()
+        advanceTimeBy(COUNTDOWN_MILLIS)
+        assertTrue(calls.isEmpty(), "before 5 s")
+        assertEquals(WipeState.CountingDown(1), service.state.value)
+        advanceTimeBy(late + DefaultWipeService.SETTLE_ROUNDS * (SETTLE + late) + 1)
+
+        assertEquals(1, wiped)
+    }
+
+    @Test
+    fun a_cancel_during_a_stall_over_zero_wins_when_the_timer_comes_first() = runTest {
+        val service = service()
+
+        service.countdownStarted()
+        advanceTimeBy(4_001L)
+        stalled = 3_000L
+        advanceTimeBy(1_000L)
+        assertEquals(WipeState.CountingDown(1), service.state.value)
+        assertTrue(calls.isEmpty())
+        service.countdownCancelled()
+        finishCountdown()
+
+        assertTrue(calls.isEmpty())
+        assertEquals(WipeState.Idle, service.state.value)
+    }
+
     @Test
     fun a_second_long_press_does_not_start_the_countdown_over() = runTest {
         val service = service()
@@ -249,7 +388,7 @@ class DefaultWipeServiceTest {
         service.countdownStarted()
         assertEquals(WipeState.CountingDown(2), service.state.value)
 
-        advanceTimeBy(2_000L)
+        advanceTimeBy(2_000L + SETTLE)
         runCurrent()
         assertEquals(1, wiped)
         finishCountdown()
@@ -268,7 +407,7 @@ class DefaultWipeServiceTest {
         assertEquals(WipeState.CountingDown(WipeService.COUNTDOWN_SECONDS), service.state.value)
         almostFinishCountdown()
         assertTrue(calls.isEmpty())
-        runCurrent()
+        advanceTimeBy(SETTLE + 1)
         assertEquals(1, wiped)
     }
 
@@ -340,6 +479,16 @@ class DefaultWipeServiceTest {
     }
 }
 
+/** Each timer comes [late] ms after its time, as on a phone whose main thread is loaded. */
+@OptIn(InternalCoroutinesApi::class)
+private class LateTimers(private val late: Long, private val real: CoroutineDispatcher) : CoroutineDispatcher(), Delay {
+    override fun dispatch(context: CoroutineContext, block: Runnable) = real.dispatch(context, block)
+
+    override fun scheduleResumeAfterDelay(timeMillis: Long, continuation: CancellableContinuation<Unit>) =
+        (real as Delay).scheduleResumeAfterDelay(timeMillis + late, continuation)
+}
+
+private const val SETTLE = DefaultWipeService.SETTLE_MILLIS
 private const val COUNTDOWN_MILLIS = WipeService.COUNTDOWN_SECONDS * 1_000L
 
 private class FakeMarker(private val calls: MutableList<String>) : WipeMarker {

@@ -162,6 +162,8 @@ interface ChatsComponent : BackHandlerOwner {
         val peer: PeerName? = null,
         /** Null when it is not known: [initials] on [colorIndex]. */
         val avatar: Avatar? = null,
+        /** The peer is typing to you now: "typing…" takes the place of [preview], as in the chat's header. */
+        val typing: Boolean = false,
     )
 
     /** Read in the row's label; the avatar has the radar badge for [Nearby] and [ViaHops]. */
@@ -178,7 +180,7 @@ interface ChatsComponent : BackHandlerOwner {
         /**
          * [sender]: the group member who wrote it ("Ana: …"); [status]: own messages only. [voice]: the length of a voice
          * note ("0:12", "Voice message, 0:12"); [text] is empty then. [needsUpdate]: content this build cannot open
-         * ("Update BitMessage to open this"); [text] is empty and [voice] null then.
+         * ("Update bitMessages to open this"); [text] is empty and [voice] null then.
          */
         data class Message(
             val text: String,

@@ -3,6 +3,8 @@ require "fileutils"
 
 ROOT = File.expand_path("..", __dir__)
 XCCONFIG = File.join(ROOT, "app/iosApp/Configuration/Config.xcconfig")
+# Included by Config.xcconfig and ignored by git: the signing team of this Mac.
+LOCAL_XCCONFIG = File.join(ROOT, "app/iosApp/Configuration/Local.xcconfig")
 XCODEPROJ = "app/iosApp/iosApp.xcodeproj"
 
 # ---------------------------------------------------------------------------
@@ -13,8 +15,11 @@ def gradle_property(name)
   value ? value.strip : UI.user_error!("#{name} is missing from gradle.properties")
 end
 
+# A value in Local.xcconfig wins, as in Xcode. Only blanks around "=": \s would run on into the next line.
 def xcconfig_value(name)
-  value = File.read(XCCONFIG)[/^\s*#{Regexp.escape(name)}\s*=\s*([^\s\/]*)/, 1]
+  line = /^[ \t]*#{Regexp.escape(name)}[ \t]*=[ \t]*([^\s\/]*)/
+  files = [LOCAL_XCCONFIG, XCCONFIG].select { |file| File.exist?(file) }
+  value = files.map { |file| File.read(file)[line, 1] }.compact.first
   value.nil? ? UI.user_error!("#{name} is missing from Config.xcconfig") : value
 end
 
@@ -26,10 +31,10 @@ def android_package = gradle_property("app.basePackage")
 def ios_bundle_id = xcconfig_value("PRODUCT_BUNDLE_IDENTIFIER")
 def ios_marketing_version = xcconfig_value("MARKETING_VERSION")
 
-# The Apple team: IOS_TEAM_ID in CI, otherwise TEAM_ID in Config.xcconfig.
+# The Apple team: IOS_TEAM_ID in CI, otherwise TEAM_ID in Local.xcconfig.
 def ios_team_id
   team = ENV["IOS_TEAM_ID"].to_s.empty? ? xcconfig_value("TEAM_ID") : ENV["IOS_TEAM_ID"]
-  team.empty? ? UI.user_error!("Set IOS_TEAM_ID or TEAM_ID in Config.xcconfig") : team
+  team.empty? ? UI.user_error!("Set IOS_TEAM_ID or TEAM_ID in Local.xcconfig") : team
 end
 
 def version_name

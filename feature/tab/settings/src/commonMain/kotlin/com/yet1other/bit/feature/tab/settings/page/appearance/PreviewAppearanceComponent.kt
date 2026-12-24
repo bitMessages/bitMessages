@@ -35,7 +35,7 @@ class PreviewAppearanceComponent(
             theme = ThemeMode.System,
             pureBlack = false,
             wallpaperColors = false,
-            palette = ColorPalette.Purple,
+            palette = ColorPalette.BitMessages,
             messageTextSize = MessageTextSize.Default,
             chatBackground = ChatBackground.Ridges,
         )

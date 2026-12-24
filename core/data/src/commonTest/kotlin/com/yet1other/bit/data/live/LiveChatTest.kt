@@ -1,8 +1,9 @@
 package com.yet1other.bit.data.live
 
 import app.cash.sqldelight.db.QueryResult
-import app.cash.sqldelight.db.SqlDriver
 import app.cash.turbine.test
+import com.yet1other.bit.data.FailingDriver
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.testing.MemorySecretStore
 import com.yet1other.bit.database.message.NewIncoming
 import com.yet1other.bit.database.chat.ProvenPeer
@@ -41,6 +42,7 @@ import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,7 +95,7 @@ class LiveChatTest {
         val area: DefaultLiveAreaRepository,
         val chats: DefaultChatRepository,
         val live: ChatId,
-        private val driver: SqlDriver,
+        val driver: FailingDriver,
         val self: ByteArray,
         /** False: the keystore does not answer, as before the first unlock. */
         val keysReadable: MutableStateFlow<Boolean>,
@@ -119,7 +121,7 @@ class LiveChatTest {
     private fun live(inArea: Int = 1, block: suspend Fixture.() -> Unit) = runTest(timeout = 20.seconds) {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val driver = (inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver
+        val driver = FailingDriver((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
         val daos = DatabaseDaos.create(AppDatabase(driver), dispatchers)
         val source = Source()
         var nextId = 100
@@ -257,6 +259,60 @@ class LiveChatTest {
         assertEquals("hi", sent.text)
         assertEquals(ChatMessage(MessageKey(sent.messageId.toHex()), "hi", mine = true, status = null, at = at(now)), mine)
         assertEquals(emptyList(), daos.messages.openOutbox())
+    }
+
+    /** Stored first: the text the screen keeps in its field is one that nobody has. */
+    @Test
+    fun aTextThatCannotBeStoredIsNotBroadcast() = live {
+        driver.full()
+        assertFailsWith<NotStoredException> { chats.sendText(live, "hi") }
+        assertEquals(0, source.asked)
+
+        driver.works()
+        assertEquals(emptyList(), messages())
+        assertEquals(SendResult.Committed, chats.sendText(live, "hi"))
+        assertEquals(1, source.sent.size)
+    }
+
+    /** Others have it, so the send is done; the row says so once it can be written, and shows it until then. */
+    @Test
+    fun aTextThatWentOutIsSentThoughItsMarkWaits() = live(inArea = 0) {
+        chats.sendText(live, "anyone?")
+        receive(LiveEvent.AreaChanged(1))
+        val first = messages().single().key
+        now++
+        driver.fails = { it.trimStart().startsWith("UPDATE live_message") }
+
+        assertEquals(SendResult.Committed, chats.sendText(live, "hi"))
+        assertEquals(SendResult.Committed, chats.sendAgain(live, first))
+        assertEquals(SendResult.NotAllowed, chats.sendAgain(live, first), "it went out")
+        assertEquals(listOf(false, false), messages().map { it.notSent })
+        assertEquals(2, source.sent.size)
+        assertEquals(2, source.sent.count { daos.live.notSent(it.messageId) != null })
+
+        driver.works()
+        scope.advanceTimeBy(5_000)
+        assertEquals(0, source.sent.count { daos.live.notSent(it.messageId) != null })
+        assertEquals(listOf(false, false), messages().map { it.notSent })
+    }
+
+    @Test
+    fun aTextNeverFlashesAsNotSentWhileItGoesOut() = live {
+        source.takes = 1_000
+        val shown = mutableListOf<List<Boolean>>()
+        val list = scope.launch { chats.messages(live).collect { all -> shown += all.map { it.notSent } } }
+        scope.runCurrent()
+
+        chats.sendText(live, "hi")
+        scope.runCurrent()
+        assertEquals(listOf(emptyList(), listOf(false)), shown)
+
+        source.accepts = false
+        now++
+        chats.sendText(live, "lost")
+        scope.runCurrent()
+        assertEquals(listOf(emptyList(), listOf(false), listOf(false, false), listOf(false, true)), shown)
+        list.cancel()
     }
 
     @Test

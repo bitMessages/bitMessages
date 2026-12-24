@@ -268,9 +268,12 @@ class NotStoredTest {
         app.settings.setTheme(ThemeMode.Dark) // any write of a setting reads them all again
         advanceTimeBy(500)
         assertEquals(listOf(false, true), seen)
+        advanceTimeBy(60_000)
+        assertTrue(seen.size < 10, "the pause grows: ${seen.size}")
+        assertTrue(seen.drop(1).all { it })
         disk.works()
-        advanceTimeBy(2_000)
-        assertEquals(listOf(false, true, false), seen)
+        advanceTimeBy(60_000)
+        assertEquals(false, seen.last())
     }
 
     /** What screens collect: it goes on where it was once the database can be read, and ends no app. */

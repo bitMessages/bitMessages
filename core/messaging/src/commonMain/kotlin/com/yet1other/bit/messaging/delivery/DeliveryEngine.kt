@@ -85,7 +85,7 @@ class DeliveryEngine(
     private fun interpret(effect: DeliveryEffect) {
         when (effect) {
             is DeliveryEffect.Transmit -> transmits.trySend(effect)
-            is DeliveryEffect.Persist -> persists.trySend(Persist(effect, wall.nowEpochMs()))
+            is DeliveryEffect.Persist -> persists.trySend(Persist(effect, effect.atMs ?: wall.nowEpochMs()))
             is DeliveryEffect.StartTimer -> timers.start(effect.timer, clock.nowMs() + effect.delayMs)
             is DeliveryEffect.CancelTimer -> timers.cancel(effect.timer)
             is DeliveryEffect.Doubt -> session.doubt(effect.to)

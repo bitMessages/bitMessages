@@ -27,7 +27,7 @@ internal class DefaultAppearanceRepository(private val settings: SettingDao) : A
         settings.value(CHAT_BACKGROUND),
     ) { palette, wallpaper, pureBlack, textSize, background ->
         Appearance(
-            palette = ColorPalette.entries.byName(palette) ?: ColorPalette.Purple,
+            palette = ColorPalette.entries.byName(palette) ?: Appearance().palette,
             wallpaperColors = wallpaper == ON,
             pureBlack = pureBlack == ON,
             messageTextSize = MessageTextSize.entries.byName(textSize) ?: MessageTextSize.Default,

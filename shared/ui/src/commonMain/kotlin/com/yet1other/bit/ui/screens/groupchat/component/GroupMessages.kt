@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * One row of the group message list: a text bubble (incoming with its run header, or own with the delivery note
- * and Send again), an album, or a system line. Long press opens the message actions, a swipe towards the end
+ * and Send again), an album, or a system line. Long press opens the message actions, a swipe to the left
  * replies; screen readers get one element per message with Reply as an action.
  */
 @Composable

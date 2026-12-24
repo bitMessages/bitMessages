@@ -33,6 +33,7 @@ import com.yet1other.bit.feature.tab.chats.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.mapper.voiceLength
 import com.yet1other.bit.feature.tab.chats.mapper.toNetworkSheetModel
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
+import com.yet1other.bit.feature.tab.chats.page.archive.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStore
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStoreFactory
 import kotlin.time.Duration.Companion.minutes
@@ -44,6 +45,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -66,7 +68,10 @@ class ChatsStoreTest {
     private val chats = MutableStateFlow(emptyList<ChatSummary>())
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = chats
-        override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
+        override fun chat(id: ChatId): Flow<ChatHeader?> = typing.map { now ->
+            headersRead += id
+            ChatHeader(id, ChatKind.Private("3F2A"), nearby = true, typing = id in now)
+        }
         override fun messages(id: ChatId): Flow<List<ChatMessage>> = emptyFlow()
         override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?) = SendResult.Committed
         override suspend fun setReactions(chat: ChatId, key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>) = SetReactionsResult.Committed
@@ -91,6 +96,9 @@ class ChatsStoreTest {
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
         override suspend fun deleteMessages(chat: ChatId, keys: List<com.yet1other.bit.domain.chat.MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
     }
+
+    private val typing = MutableStateFlow(emptySet<ChatId>())
+    private val headersRead = mutableSetOf<ChatId>()
 
     private val calls = mutableListOf<String>()
 
@@ -646,4 +654,32 @@ class ChatsStoreTest {
         store.labels.onEach { labels += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
         return labels
     }
+
+    @Test
+    fun aPeerThatTypesShowsInTheRowAlsoWhenMutedOrArchived() {
+        chats.value = listOf(
+            summary(1, "AAAA", "a", muted = true),
+            summary(2, "BBBB", "b", archived = true),
+            summary(3, "CCCC", "c"),
+            summary(4, "DDDD", "d", nearby = false),
+        )
+        val archive = ArchiveStoreFactory(DefaultStoreFactory(), repository).create()
+        assertEquals(emptyList(), typingRows())
+
+        typing.value = setOf(ChatId(1), ChatId(2), ChatId(4))
+        assertEquals(listOf(1L), typingRows())
+        assertEquals(setOf(ChatId(2)), archive.state.typing)
+        assertEquals(listOf(true), archive.state.toModel(TimeZone.UTC, now).rows.map { it.typing })
+        store.accept(ChatsStore.Intent.Search("BBBB"))
+        assertEquals(listOf(2L), typingRows(), "a search finds the archived chat")
+        store.accept(ChatsStore.Intent.Search(""))
+        assertEquals(setOf(ChatId(1), ChatId(2), ChatId(3)), headersRead, "a peer out of range cannot type")
+
+        typing.value = setOf(ChatId(3))
+        assertEquals(listOf(3L), typingRows())
+        chats.value = chats.value.map { it.copy(nearby = false) }
+        assertEquals(emptyList(), typingRows(), "gone out of range while typing")
+    }
+
+    private fun typingRows(): List<Long> = store.state.toModel(TimeZone.UTC, now).rows.filter { it.typing }.map { it.id.value }
 }

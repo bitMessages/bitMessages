@@ -204,6 +204,8 @@
   database ends the app. What a hop ack settled is only written again (`settled`), never sent again: on a full disk each resend would get a hop ack that cannot be
   stored either, one a second, and over a relay the two resends of ADR-030 amendment 2, item 8, would start anew. In `DeliveryEngine` a failed read of the message to
   send counts as Backpressure (1 s), never as NoRoute, which would mean the message is gone.
+- 2026-12-24: What one packet says has one time: the Inbox looks at the clock once and gives it to `DeliveryEvent.Acked` and to the read mark. Two looks made a
+  text delivered 1 ms after its own reading. A simulation cannot show this, its clock stands still between two steps: use a clock that moves at each look.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps

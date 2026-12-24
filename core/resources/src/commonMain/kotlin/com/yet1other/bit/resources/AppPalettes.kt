@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.Color
 
 // Generated 1:1 from the design's appearance.css (pass 11, Dec 16): Material 3 tonal-spot schemes made with Google's
 // material-color-utilities 0.3.0, one seed per palette. background follows surface and surfaceVariant follows
-// surfaceContainerHighest, as M3 Expressive has no separate roles for them. Purple is AppColorScheme.kt.
+// surfaceContainerHighest, as M3 Expressive has no separate roles for them. Purple is AppColorScheme.kt, BitMessages is BitMessagesPalette.kt.
 
 internal val BlueLightColorScheme: ColorScheme = lightColorScheme(
     primary = Color(0xFF425E91),
