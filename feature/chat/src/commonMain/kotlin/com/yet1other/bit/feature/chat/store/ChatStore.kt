@@ -244,7 +244,6 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
         /** Of the messages [asked] for out of the window, [found] are still there. */
         data class KeptLoaded(val asked: Set<MessageKey>, val found: List<ChatMessage>) : Msg
-        data class UnreadChanged(val count: Int) : Msg
         data class Placed(val move: Int) : Msg
         data class ReturnsChanged(val keys: List<MessageKey>) : Msg
         data class TextChanged(val text: String) : Msg

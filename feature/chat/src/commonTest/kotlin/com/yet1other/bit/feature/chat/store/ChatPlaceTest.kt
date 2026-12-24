@@ -36,7 +36,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -63,9 +62,7 @@ class ChatPlaceTest {
     private var kind: ChatKind = ChatKind.Private("3F2A")
 
     private val repository = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = history.unread.map {
-            listOf(ChatSummary(ChatId(1), "3F2A", nearby = true, lastMessage = null, lastActivity = START, unread = it.size))
-        }
+        override fun chats(): Flow<List<ChatSummary>> = error("an open chat does not follow every other one")
         override fun chat(id: ChatId): Flow<ChatHeader?> = flowOf(ChatHeader(id, kind, nearby = true))
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {

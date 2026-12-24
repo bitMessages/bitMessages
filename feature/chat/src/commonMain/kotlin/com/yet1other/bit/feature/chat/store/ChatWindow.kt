@@ -14,6 +14,7 @@ internal fun ChatStore.State.with(window: HistoryWindow): ChatStore.State {
         move = window.move,
         place = placeIn(window),
         line = lineIn(window),
+        unread = window.unreadNow,
     )
     val missing = next.missing
     return if (missing.isEmpty()) next.copy(kept = emptyList()) else {

@@ -58,7 +58,7 @@ internal class TestHistory(
         private var latest = emptyList<ChatEntry>()
         private var opened: HistoryWindow.Unread? = null
 
-        override val window: Flow<HistoryWindow> = combine(entries(chat), view) { list, now ->
+        override val window: Flow<HistoryWindow> = combine(entries(chat), view, unread) { list, now, _ ->
             latest = list
             if (now != null) return@combine cut(list, now)
             opened = list.firstOrNull { it.key in unread.value }?.let { HistoryWindow.Unread(it.key, unread.value.size) }
@@ -77,6 +77,7 @@ internal class TestHistory(
                 hasNewer = to < list.lastIndex,
                 newer = list.drop(to + 1).count { it.key in unread.value },
                 unread = opened,
+                unreadNow = unread.value.size,
             )
         }
 
