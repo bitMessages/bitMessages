@@ -24,6 +24,7 @@ dependencies {
     implementation(projects.core.resources)
     implementation(libs.compose.components.resources)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.splashscreen)
     // The device-test deep links exist only in debug builds; checkReleaseHasNoDebugTools guards it.
     debugImplementation(projects.core.debugtools)
 }

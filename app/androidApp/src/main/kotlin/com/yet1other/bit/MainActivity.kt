@@ -5,11 +5,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import com.arkivanov.decompose.retainedComponent
 import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.root.launch.launchComponent
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.ui.screens.root.launch.LaunchContent
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -20,6 +23,8 @@ class MainActivity : ComponentActivity() {
     private val ready get() = app.start is AppStart.Ready
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // First: it takes the activity from the splash theme to Theme.BitMessage.
+        installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // The tree picks the screen (LaunchComponent): without a graph, C11 alone or the newer-database screen, and a
@@ -36,6 +41,7 @@ class MainActivity : ComponentActivity() {
 
         // Onboarding (C1) asks for Bluetooth; the mesh starts once there is an identity and the permission.
         app.graph.identityRepository
+        lifecycleScope.launch { app.graph.settingsRepository.theme.collect(::keepNightMode) }
         if (asked != null && startLink == null) handle(asked)
     }
 

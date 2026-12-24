@@ -1,0 +1,9 @@
+<resources>
+    <!-- As values/colors.xml, of the default palette's dark scheme. -->
+    <!-- surface -->
+    <color name="splash_background">#FF0D120F</color>
+    <!-- primaryContainer -->
+    <color name="splash_icon_background">#FF15401C</color>
+    <!-- primary -->
+    <color name="splash_icon">#FF5DE373</color>
+</resources>
