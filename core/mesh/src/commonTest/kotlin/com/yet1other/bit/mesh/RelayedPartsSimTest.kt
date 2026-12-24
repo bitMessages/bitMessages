@@ -210,6 +210,6 @@ class RelayedPartsSimTest {
     /** All phones share 5 kB/s: the relay cannot pass on as fast as it receives. Slow, but it ends, and others' texts go on. */
     @Test
     fun oneAirForAllIsSlowerButTheNoteArrives() = runTest(timeout = 20.minutes) {
-        for (h in 1..3) cost(hops = h, seed = 71L + h, oneAir = true, textEveryMs = 10_000)
+        for (hops in 1..3) cost(hops, seed = 71L + hops, oneAir = true, textEveryMs = 10_000)
     }
 }
