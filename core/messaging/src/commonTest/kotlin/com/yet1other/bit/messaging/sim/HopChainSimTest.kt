@@ -7,7 +7,6 @@ import com.yet1other.bit.mesh.MeshSendResult
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.mesh.Reachability
-import com.yet1other.bit.protocol.LinkPeerDirectory
 import com.yet1other.bit.testing.Impairment
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.PeerId
@@ -23,13 +22,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
-/** Delivery over many hops (M3 step 3.6). The directory is a fake until 3.4: the links, plus [view] for the far peers. */
+/** Delivery over many hops (M3 step 3.6). The directory of the ends is a fake: the links, plus [view] for the far peers. */
 class HopChainSimTest {
 
     private fun directory(view: StateFlow<Map<PeerId, Reachability>>, self: () -> PeerId) = { mesh: MeshRouter, owner: CoroutineScope ->
-        val near = LinkPeerDirectory(mesh.neighborLinks, owner)
         object : PeerDirectory {
-            override val reachability = combine(near.reachability, view) { links, far -> (far - self()) + links }
+            override val reachability = combine(mesh.neighborLinks, view) { links, far -> (far - self()) + links.mapValues { Reachability.Nearby } }
                 .stateIn(owner, SharingStarted.Eagerly, emptyMap())
         }
     }
@@ -79,12 +77,24 @@ class HopChainSimTest {
         assertEquals(true, nodes[3].runtime.diagnostics().mesh.relayedPackets > 0, "through the middle of the chain")
         assertEquals(true, air.lostWrites > 0, "with loss")
 
-        // Sends on the air (review 3.6 finding 4): the database has one row per text whatever comes, so count them. Each
-        // end has 7 packets to seal (its texts and an ack per text of the other); with the loss, at most twice that.
+        // Sends on the air (review 3.6 finding 4): the database has one row per text whatever comes, so count them.
         air.impairment = Impairment()
         advanceTimeBy(10 * 60_000L) // the ack resends end too
         val settled = sends.toList()
-        assertTrue(settled.first() in 7..14 && settled.last() in 2..14, "sealed packets: $settled")
+        for ((end, sealed, own) in listOf(Triple(a, settled.first(), texts.size), Triple(b, settled.last(), 1))) {
+            val diagnostics = end.runtime.diagnostics()
+            val inbox = diagnostics.inbox
+            // Over relays the hop ack of an ack never comes back, so an ack always goes 3 times (2 resends), also with no
+            // loss; several texts can share one. The count starts again with a second copy of a text, with a link that goes
+            // with an ack on it, and with a new session.
+            val starts = inbox.messagesReceived + inbox.duplicateMessagesReceived + inbox.acksResentOnLinkDrop +
+                diagnostics.sessions.handshakesCompleted
+            assertTrue(inbox.acksSent <= 3 * starts, "acks: $inbox")
+            // Absolute, so a loop of these does not raise the limit above. 10: a link seldom goes here, and never in a loop.
+            assertTrue(inbox.acksResentOnLinkDrop <= 10, "link drops: $inbox")
+            // The rest: each own text, again at most once here, and one confirmation per session.
+            assertTrue(sealed - inbox.acksSent in own..2 * own + diagnostics.sessions.handshakesCompleted, "sealed $settled, $inbox")
+        }
         assertTrue(a.runtime.diagnostics().inbox.acksResentUnconfirmed <= 2, "2 resends for the ack of one text")
         assertTrue(b.runtime.diagnostics().inbox.acksResentUnconfirmed <= 2 * texts.size, "2 resends per ack")
         for (end in listOf(a, b)) assertTrue(end.runtime.diagnostics().requeuedOnLinkDrop <= texts.size, "no drop loop")

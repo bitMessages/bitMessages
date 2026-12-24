@@ -17,12 +17,12 @@ interface PeerDirectory {
 }
 
 sealed interface Reachability {
-    /** At least one Ready link to the peer. */
+    /** A Ready link to the peer, now or a few seconds ago. */
     data object Nearby : Reachability
 
     /**
-     * Through [relays] other phones, at least 1. It is the shortest path heard lately. Information for the user only, never for trust: the hop
-     * count is not signed.
+     * Through [relays] other phones, at least 1. It is the shortest path heard lately. 1 also while nothing has come over
+     * relays since the peer's own link went. Information for the user only, never for trust: the hop count is not signed.
      */
     data class ViaHops(val relays: Int) : Reachability {
         init {
@@ -30,7 +30,7 @@ sealed interface Reachability {
         }
     }
 
-    /** Not heard for too long. [lastSeenMs]: epoch milliseconds. */
+    /** Not heard for too long, or we have no link at all. [lastSeenMs]: epoch milliseconds. */
     data class OutOfRange(val lastSeenMs: Long) : Reachability
 }
 

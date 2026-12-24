@@ -55,6 +55,11 @@ class MeshPacket(
         type, initialTtl, hops, padded, fragmentOfSigned, timestampMs, packetId, sender, recipient, payload, signature,
     )
 
+    /** This packet with another hop count. The signature does not cover it. */
+    fun withHops(hops: Int): MeshPacket = MeshPacket(
+        type, initialTtl, hops, padded, fragmentOfSigned, timestampMs, packetId, sender, recipient, payload, signature,
+    )
+
     val headerSize: Int get() = if (recipient != null) DIRECTED_HEADER else BROADCAST_HEADER
     val encodedSize: Int get() = headerSize + payload.size + (signature?.size ?: 0)
 

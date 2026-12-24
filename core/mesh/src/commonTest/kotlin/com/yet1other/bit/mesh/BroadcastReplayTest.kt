@@ -157,12 +157,12 @@ class BroadcastReplayTest {
     }
 
     @Test
-    fun aSenderThatKeepsASessionOrAnotherLinkKeepsItsInRangeEntries() = runTest(UnconfinedTestDispatcher()) {
-        // Review 1.2, T2 (mutant S2c): only senders with no Ready link and no session leave range.
+    fun aSenderTheUserKnowsOrWithAnotherLinkKeepsItsInRangeEntries() = runTest(UnconfinedTestDispatcher()) {
+        // Review 1.2, T2 (mutant S2c): only senders with no Ready link that the user does not know leave range.
         val links = FakeLinks(me.self)
         val link = links.ready(1, alex.self)
         val second = links.ready(2, alex.self) // the same neighbour on a second link
-        val gate = FakeGate().apply { sessions = setOf(alex.self) }
+        val gate = FakeGate().apply { known = setOf(alex.self) }
         val router = DefaultMeshRouter(me.self, links, backgroundScope, { mono }, { wall }, counting(), me, FakeCrypto, gate)
         // The in-range pool full: Alex and 15 throwaway identities on links of their own, all Ready at once.
         for (frame in frames(alex, NOW, announce(alex), *Array(1_023) { live(it) })) links.deliver(link, frame)
@@ -174,7 +174,7 @@ class BroadcastReplayTest {
             }
         }
         links.gone(second) // still in range on the first link
-        links.gone(link) // no link left, but still in range through the session
+        links.gone(link) // no link left, but the user knows Alex
 
         val late = FakeIdentity(600)
         val lateLink = links.ready(30, late.self)
@@ -182,6 +182,52 @@ class BroadcastReplayTest {
 
         // Alex's entries still fill the in-range pool, so the late neighbour needs an eviction there.
         assertEquals(1, router.counters.value.broadcastSendersEvicted, "Alex's entries still fill the in-range pool")
+    }
+
+    @Test
+    fun aSessionAloneDoesNotKeepTheInRangePool() = runTest(UnconfinedTestDispatcher()) {
+        // Over relays, one handshake gives a throwaway identity a session.
+        val links = FakeLinks(me.self)
+        val link = links.ready(1, alex.self)
+        val strangers = List(3) { FakeIdentity(500 + it) }
+        val gate = FakeGate().apply { sessions = strangers.map { it.self }.toSet() }
+        val seen = BroadcastSeenSet(capacity = 4, perSender = 4)
+        val router = DefaultMeshRouter(me.self, links, backgroundScope, { mono }, { wall }, counting(), me, FakeCrypto, gate, seen)
+        strangers.forEach { s -> frames(s, NOW, announce(s), live(1), live(2)).forEach { links.deliver(link, it) } }
+        assertEquals(2, router.counters.value.broadcastSendersEvicted, "they share one pool of 4")
+        links.deliver(link, frames(alex, NOW, announce(alex)).single())
+        assertEquals(2, router.counters.value.broadcastSendersEvicted, "the pool of neighbours is empty")
+    }
+
+    @Test
+    fun aReplayIsRefusedAtTheExactEdgeOfTheWindow() = runTest(UnconfinedTestDispatcher()) {
+        // R5 (a): stamped exactly 15 min ahead, replayed exactly 30 min after receipt.
+        val (announce) = frames(alex, NOW + 15 * 60_000L, announce(alex))
+        val links = FakeLinks(me.self)
+        val link = links.ready(1, alex.self)
+        val router = DefaultMeshRouter(me.self, links, backgroundScope, { mono }, { wall }, counting(), me, FakeCrypto, FakeGate())
+        links.deliver(link, announce)
+        mono += 30 * 60_000L
+        wall += 30 * 60_000L
+        links.deliver(link, announce)
+        assertEquals(1, router.counters.value.packetsIn)
+        assertEquals(1, router.counters.value.broadcastDedupDrops)
+    }
+
+    @Test
+    fun aReplayIsRefusedAfterOurWallClockWasSetBack() = runTest(UnconfinedTestDispatcher()) {
+        // R5 (b): 31 min by the monotonic clock, but the packet is only 5 min old by the wall clock.
+        val (announce, message) = frames(alex, NOW + 14 * 60_000L, announce(alex), live(1))
+        val links = FakeLinks(me.self)
+        val link = links.ready(1, alex.self)
+        val router = DefaultMeshRouter(me.self, links, backgroundScope, { mono }, { wall }, counting(), me, FakeCrypto, FakeGate())
+        links.deliver(link, announce)
+        links.deliver(link, message)
+        mono += 31 * 60_000L
+        wall += 21 * 60_000L // set back by 10 min meanwhile
+        links.deliver(link, message)
+        assertEquals(2, router.counters.value.packetsIn)
+        assertEquals(1, router.counters.value.broadcastDedupDrops)
     }
 
     @Test

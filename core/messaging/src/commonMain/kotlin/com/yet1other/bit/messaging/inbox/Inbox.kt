@@ -52,8 +52,8 @@ data class InboxCounters(
     /** Acks and READs counted as done after those resends (ADR-030 amendment 2, item 8); the sender recovers. */
     val acksGivenUp: Long = 0,
     /**
-     * DELIVERY_ACK packets the session layer refused, by reason; not retried before M3. NoRoute and NoSession
-     * follow every ordinary loss of the last link to a peer; Backpressure (a full link queue) does not.
+     * Tries to send an ack or READ that the session layer refused, by reason; one may count more than once. NoRoute and
+     * NoSession follow every ordinary loss of the last link to a peer; Backpressure (a full link queue) does not.
      */
     val acksNotSentBackpressure: Long = 0,
     val acksNotSentNoRoute: Long = 0,
@@ -145,6 +145,35 @@ class Inbox(
      */
     private val acksInFlight = HashMap<Long, AckInFlight>()
 
+    /**
+     * What found no way out (NoRoute, or a full queue) while its session stays: one entry per peer, the one served last at
+     * the end. A link change tries it, and while some link is Ready also a check every [GONE_LINK_CHECK_MS], less and less
+     * often: a link that came before the entry was made changes nothing any more. Only peers with a session are here:
+     * NoSession drops the entry, for a new session sends everything owed.
+     */
+    private val unsent = LinkedHashMap<PeerId, Unsent>()
+    private var unsentCheck: Job? = null
+
+    private class Unsent {
+        /** Ack ids with their resends so far, at most [MAX_UNSENT_IDS]. None of them is in [acksInFlight]. */
+        val ids = LinkedHashMap<MessageId, Int>()
+
+        /** More is owed in the database than [ids] may hold: read it when they are through. */
+        var more = false
+
+        /** The resends so far of the read mark that waits; null = none does. */
+        var read: Int? = null
+
+        /** Checks between two tries, and those left until the next. */
+        var pause = 1
+        var wait = 1
+
+        val isEmpty: Boolean get() = ids.isEmpty() && !more && read == null
+    }
+
+    /** For tests: the ids kept in memory for [peer]. */
+    internal fun unsentIds(peer: PeerId): Int = unsent[peer]?.ids?.size ?: 0
+
     /** The read mark on the way to each peer, from before its [send] (then in some entry of [acksInFlight]): not sent again meanwhile. */
     private val readsInFlight = HashMap<PeerId, MessageId>()
 
@@ -197,6 +226,7 @@ class Inbox(
      */
     private val settled = UntilStored<Settled, Unit>(scope, "settle what was owed", ::countFailure) { done, _ ->
         if (done.ids.isNotEmpty()) messages.deletePendingAcks(done.peer.toBytes(), done.ids.map { it.toBytes() })
+        settling -= done.ids.toSet()
         done.read?.let { read ->
             messages.readMarkSent(done.peer.toBytes(), read.toBytes())
             // Only now: until its row says so the mark still looks owed.
@@ -204,6 +234,9 @@ class Inbox(
             if (givenUpReads[done.peer] == read) givenUpReads.remove(done.peer)
         }
     }
+
+    /** The ids [settled] has not written yet: their rows still look owed. */
+    private val settling = HashSet<MessageId>()
 
     private data class Settled(val peer: PeerId, val ids: List<MessageId>, val read: MessageId?)
 
@@ -275,7 +308,7 @@ class Inbox(
                 val ack = acksInFlight[id] ?: continue
                 if (epoch == 0 || epoch != ack.epoch) continue
                 acksInFlight.remove(id)
-                settled.put(Settled(ack.peer, ack.ids, ack.read), Unit)
+                settle(ack.peer, ack.ids, ack.read)
             }
         }
     }
@@ -291,7 +324,14 @@ class Inbox(
             givenUpReads[ack.peer] = read // the newest replaces an older one
         }
         val ids = ack.ids - carried.flatMap { it.ids }.toSet()
-        if (ids.isNotEmpty()) settled.put(Settled(ack.peer, ids, read = null), Unit)
+        if (ids.isNotEmpty()) settle(ack.peer, ids, read = null)
+    }
+
+    /** [ids] and [read] are not owed any more, whenever the database takes that. */
+    private suspend fun settle(peer: PeerId, ids: List<MessageId>, read: MessageId?) {
+        unsent[peer]?.ids?.keys?.removeAll(ids.toSet())
+        settling += ids
+        settled.put(Settled(peer, ids, read), Unit)
     }
 
     /**
@@ -334,6 +374,7 @@ class Inbox(
     fun sessionEstablished(peer: PeerId, epoch: Int) {
         scope.launch {
             forget(acksInFlight.filterValues { it.peer == peer && it.epoch != epoch })
+            unsent.remove(peer) // all of it is owed and goes below
             owing(peer, givenUp = true) {
                 sendOwed(peer)
                 sendGivenUpRead(peer)
@@ -343,9 +384,11 @@ class Inbox(
 
     /** A given-up READ goes once in each new session, with no resend: its give-up comes 30 s later. */
     private suspend fun sendGivenUpRead(peer: PeerId) {
-        val mark = givenUpRead(peer)?.takeIf { session.capabilities.value[peer]?.has(PeerCapabilities.READ) == true } ?: return
-        if (onTheWay(peer, mark)) return
-        send(peer, InnerPayload.encode(InnerPayload.Read(mark)), emptyList(), mark, UNCONFIRMED_RESENDS)
+        sendableGivenUpRead(peer)?.let { sendRead(peer, it, UNCONFIRMED_RESENDS) }
+    }
+
+    private suspend fun sendableGivenUpRead(peer: PeerId): MessageId? = givenUpRead(peer)?.takeIf {
+        session.capabilities.value[peer]?.has(PeerCapabilities.READ) == true && !onTheWay(peer, it)
     }
 
     private fun onTheWay(peer: PeerId, mark: MessageId): Boolean =
@@ -364,7 +407,93 @@ class Inbox(
      * two samples of the conflated `links` flow is caught too.
      */
     fun linksChanged() {
-        scope.launch { resendFromGoneLinks() }
+        scope.launch {
+            resendFromGoneLinks()
+            unsent.values.forEach { it.pause = 0 }
+            resendUnsent(unsent.keys.toList())
+            checkUnsent()
+        }
+    }
+
+    /** One packet per peer in turn, so a peer with much to send does not use up the room of the others. */
+    private suspend fun resendUnsent(peers: List<PeerId>) {
+        if (readyLinks().isEmpty()) return // the next link change comes here again
+        val turns = ArrayDeque(peers)
+        while (true) {
+            val peer = turns.removeFirstOrNull() ?: return
+            val entry = unsent.remove(peer) ?: continue
+            unsent[peer] = entry // now the one served last
+            // Until it says otherwise: a refused read lets the entry go, for [owing] sends everything again from the rows.
+            var result: SessionSendResult? = SessionSendResult.NoSession
+            owing(peer, givenUp = entry.read != null) { result = sendUnsent(peer, entry) }
+            when (result) {
+                is SessionSendResult.Sent -> turns.addLast(peer)
+                SessionSendResult.Backpressure, SessionSendResult.NoRoute -> {
+                    entry.pause = (entry.pause * 2).coerceIn(1, MAX_UNSENT_PAUSE)
+                    entry.wait = entry.pause
+                }
+                SessionSendResult.NoSession -> if (unsent[peer] === entry) unsent.remove(peer)
+                // Something may have come while this one looked.
+                null -> if (!entry.isEmpty) turns.addLast(peer) else if (unsent[peer] === entry) unsent.remove(peer)
+            }
+        }
+    }
+
+    /** Sends one packet of what waits in [entry]; null when nothing does any more. What is refused comes back to the list. */
+    private suspend fun sendUnsent(peer: PeerId, entry: Unsent): SessionSendResult? {
+        if (entry.ids.isEmpty() && entry.more) {
+            entry.more = false
+            // Without those that are settled: on a full disk their rows stay, and would come here again and again.
+            val rows = owedRows { messages.pendingAcks(peer.toBytes()) }.map(MessageId::of).filter { it !in settling }
+            keepIds(entry, notInFlight(peer, rows), resends = 0)
+        }
+        val resends = entry.ids.values.firstOrNull() ?: entry.read ?: return null
+        val ids = entry.ids.entries.filter { it.value == resends }.take(InnerPayload.MAX_ACK_IDS).map { it.key }
+        entry.ids.keys.removeAll(ids.toSet())
+        val read = if (entry.read == resends) {
+            entry.read = null
+            owedRead(peer)
+        } else {
+            null
+        }
+        if (ids.isNotEmpty()) return sendAck(peer, ids, read, resends)
+        // A given-up READ is here only when its one send in this session was refused.
+        val mark = read ?: sendableGivenUpRead(peer) ?: return null
+        return sendRead(peer, mark, resends)
+    }
+
+    private fun notInFlight(peer: PeerId, ids: List<MessageId>): List<MessageId> {
+        val carried = acksInFlight.values.filter { it.peer == peer }.flatMapTo(HashSet()) { it.ids }
+        return ids.filter { it !in carried }
+    }
+
+    private fun keepIds(entry: Unsent, ids: List<MessageId>, resends: Int) {
+        for (id in ids) {
+            val had = entry.ids[id]
+            if (had == null && entry.ids.size >= MAX_UNSENT_IDS) {
+                entry.more = true
+                return
+            }
+            entry.ids[id] = minOf(had ?: resends, resends) // a new ack of the same message starts its own count
+        }
+    }
+
+    private fun keepUnsent(peer: PeerId, ids: List<MessageId>, read: Boolean, resends: Int) {
+        val entry = unsent.getOrPut(peer, ::Unsent)
+        keepIds(entry, notInFlight(peer, ids), resends)
+        if (read) entry.read = minOf(entry.read ?: resends, resends)
+        checkUnsent()
+    }
+
+    private fun checkUnsent() {
+        if (unsentCheck?.isActive == true) return
+        unsentCheck = scope.launch {
+            while (unsent.isNotEmpty() && readyLinks().isNotEmpty()) {
+                delay(GONE_LINK_CHECK_MS)
+                unsent.values.forEach { it.wait-- }
+                resendUnsent(unsent.filterValues { it.wait <= 0 }.keys.toList())
+            }
+        }
     }
 
     private suspend fun resendFromGoneLinks() {
@@ -382,24 +511,28 @@ class Inbox(
      */
     private suspend fun resend(ack: AckInFlight, resends: Int): Boolean {
         val pending = owedRows { messages.pendingAcks(ack.peer.toBytes()) }.map(MessageId::of).toSet()
-        val carried = acksInFlight.values.flatMap { it.ids }.toSet()
-        val ids = ack.ids.filter { it in pending && it !in carried }
+        val ids = notInFlight(ack.peer, ack.ids).filter { it in pending }
         val read = ack.read?.let { mark -> owedRead(ack.peer)?.takeIf { it == mark } }
         when {
             ids.isNotEmpty() -> sendAck(ack.peer, ids, read, resends)
-            read != null -> send(ack.peer, InnerPayload.encode(InnerPayload.Read(read)), emptyList(), read, resends)
+            read != null -> sendRead(ack.peer, read, resends)
             else -> return false
         }
         return true
     }
 
-    /** Sends what [peer] is owed; false when nothing was. */
-    private suspend fun sendOwed(peer: PeerId, resends: Int = 0): Boolean {
+    /** Sends what [peer] is owed. After a refusal the rest waits too: it would be refused as well. */
+    private suspend fun sendOwed(peer: PeerId) {
         val ids = owedRows { messages.pendingAcks(peer.toBytes()) }.map(MessageId::of)
-        if (ids.isEmpty()) return sendOwedRead(peer, resends)
+        if (ids.isEmpty()) return sendOwedRead(peer)
         val read = owedRead(peer)
-        ids.chunked(InnerPayload.MAX_ACK_IDS).forEachIndexed { i, chunk -> sendAck(peer, chunk, read.takeIf { i == 0 }, resends) }
-        return true
+        for (from in ids.indices step InnerPayload.MAX_ACK_IDS) {
+            val rest = ids.subList(from, ids.size)
+            val result = sendAck(peer, rest.take(InnerPayload.MAX_ACK_IDS), read.takeIf { from == 0 })
+            if (result is SessionSendResult.Sent) continue
+            if (result != SessionSendResult.NoSession) keepUnsent(peer, rest, read = false, resends = 0)
+            return
+        }
     }
 
     /** The read mark owed to [peer], if it has READ and the mark is not already on the way. */
@@ -410,10 +543,8 @@ class Inbox(
         return mark.takeIf { !onTheWay(peer, it) }
     }
 
-    private suspend fun sendOwedRead(peer: PeerId, resends: Int = 0): Boolean {
-        val mark = owedRead(peer) ?: return false
-        send(peer, InnerPayload.encode(InnerPayload.Read(mark)), emptyList(), mark, resends)
-        return true
+    private suspend fun sendOwedRead(peer: PeerId) {
+        owedRead(peer)?.let { sendRead(peer, it, resends = 0) }
     }
 
     private suspend fun receive(payload: InboundPayload) {
@@ -640,11 +771,14 @@ class Inbox(
         }
     }
 
-    private suspend fun sendAck(peer: PeerId, ids: List<MessageId>, read: MessageId?, resends: Int = 0) =
+    private suspend fun sendAck(peer: PeerId, ids: List<MessageId>, read: MessageId?, resends: Int = 0): SessionSendResult =
         send(peer, InnerPayload.encode(InnerPayload.DeliveryAck(ids, read)), ids, read, resends)
 
+    private suspend fun sendRead(peer: PeerId, mark: MessageId, resends: Int): SessionSendResult =
+        send(peer, InnerPayload.encode(InnerPayload.Read(mark)), emptyList(), mark, resends)
+
     /** Sends a DELIVERY_ACK (ack [ids], maybe a [read] mark) or a READ (no ids) and tracks it until its hop ack. */
-    private suspend fun send(peer: PeerId, payload: ByteArray, ids: List<MessageId>, read: MessageId?, resends: Int) {
+    private suspend fun send(peer: PeerId, payload: ByteArray, ids: List<MessageId>, read: MessageId?, resends: Int): SessionSendResult {
         if (read != null) {
             // Before the send, which can wait for the session owner: the read timer or an ack meanwhile finds it on the way.
             readsInFlight[peer] = read
@@ -657,6 +791,11 @@ class Inbox(
             throw e
         }
         if (result is SessionSendResult.Sent) {
+            unsent[peer]?.let { // there is a way again: the rest goes at the next check
+                it.ids.keys.removeAll(ids.toSet())
+                it.pause = 1
+                it.wait = 0
+            }
             mutableCounters.update {
                 it.copy(
                     acksSent = it.acksSent + if (ids.isEmpty()) 0 else 1,
@@ -708,8 +847,9 @@ class Inbox(
                 }
             }
         } else {
-            // Backpressure, NoRoute, NoSession: no retry before M3. The sender's ack timeout brings the message
-            // again and its duplicate is acked again; a new session or a gone link with acks on it also resends.
+            // NoSession: the next session sends everything owed. The others go again with [unsent]: the sender may have
+            // our ack already (an earlier copy), and then no copy of its message comes to ask for another one.
+            if (result != SessionSendResult.NoSession) keepUnsent(peer, ids, read != null, resends)
             mutableCounters.update {
                 when (result) {
                     SessionSendResult.Backpressure -> it.copy(acksNotSentBackpressure = it.acksNotSentBackpressure + 1)
@@ -729,6 +869,7 @@ class Inbox(
         }
         // The rows stay in pending_ack until the hop ack (onHopAck); peerReachable and linksChanged send them
         // again meanwhile.
+        return result
     }
 
     private fun sendOwedAgain(peer: PeerId, skipped: Boolean) {
@@ -756,6 +897,12 @@ class Inbox(
 
         /** Early reaction sets held at once; the oldest goes when another comes. */
         const val MAX_EARLY_REACTIONS = 64
+
+        /** Ack ids kept in memory per peer for the next route: 8 full acks. The rest stays in the database until then. */
+        const val MAX_UNSENT_IDS = 256
+
+        /** The longest pause between two tries with no way out, in checks of [GONE_LINK_CHECK_MS]: a minute. */
+        private const val MAX_UNSENT_PAUSE = 12
 
         private const val TAG = "Inbox"
         private const val ACK_FLUSH_MS = 200L

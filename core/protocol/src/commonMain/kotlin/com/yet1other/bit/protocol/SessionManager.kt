@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -77,8 +78,8 @@ class SessionManager(
     private val ownCapabilities: PeerCapabilities = PeerCapabilities.SUPPORTED,
     /** The user wrote to this peer: strangers never take its place. Any thread. */
     private val known: (PeerId) -> Boolean = { false },
-    /** Only who is reachable is read here. */
-    directory: PeerDirectory = LinkPeerDirectory(mesh.neighborLinks, scope),
+    /** Only who is reachable is read here. Null: the Ready links alone, for tests with neighbors only. */
+    directory: PeerDirectory? = null,
     /** Answers to handshake requests, on the link the request came in on. */
     private val linkSender: LinkSender = LinkSender { to, type, payload, padded, via -> mesh.sendDirected(to, type, payload, padded, via) },
     /**
@@ -165,7 +166,7 @@ class SessionManager(
         }
         scope.launch {
             // A Ready link counts even while the directory does not show it yet.
-            combine(mesh.neighborLinks, directory.reachability) { links, all ->
+            combine(mesh.neighborLinks, directory?.reachability ?: flowOf(emptyMap())) { links, all ->
                 Command.Reach(
                     links,
                     links.keys + all.filterValues { it.isReachable }.keys,
@@ -400,7 +401,7 @@ class SessionManager(
 
     /**
      * An authenticated packet of the peer (one that opened in its session, or the handshake that made it) came within
-     * [UNREPORTED_MS]: until the mesh has its directory (M3 step 3.4) the peer counts as reachable over relays, also
+     * [UNREPORTED_MS]: the peer counts as reachable over relays until then, also
      * when the directory says out of range. A claimed sender alone never counts.
      */
     private fun heardLately(session: PeerSession): Boolean =
