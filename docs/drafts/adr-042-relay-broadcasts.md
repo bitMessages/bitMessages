@@ -1,7 +1,8 @@
 # ADR-042: Relay of broadcasts: longer wait, two witnesses, limits, the peer directory
 
 Status: **Accepted** by Ruslan · 2026-12-17: the wait of 150-600 ms and the two-witness rule (point 2). **Amends ADR-020** (option B: the
-20-80 ms wait and "skip when heard on 2 links"). Details ADR-033 §7. No frame changes. M3 steps 3.3 and 3.4.
+20-80 ms wait and "skip when heard on 2 links"). Details ADR-033 §7. No frame changes. M3 steps 3.3 and 3.4,
+in code on `m3/relay` with the peer directory wired into the app (2026-12-24).
 
 **Everything here is simulated, not device-verified.** In short:
 - Cost: 52-60 % of a plain flood's writes, by air; one room reached 60.9 % on the slowest air, just over ADR-020's limit of 60 %.
@@ -47,7 +48,8 @@ Which air is real is an **estimate**: 30-150 / 30. No device run measured the on
 4. **TTL.** With 6 neighbors or more the initial TTL goes out as at most 5. Never raised.
 5. **Limits** (tune), apart from those of directed packets: 10 new broadcasts/s (burst 60) per neighbor, 2/s (burst 16) per
    sender, the latter for all neighbors together because the signature proves the sender. Over the limit we still take the
-   packet ourselves. Frames go in the relay queue, behind all our own traffic, and take at most 32 of its 64 places per link. No hop ack, no resend.
+   packet ourselves. Frames go in the relay queue, behind our own small frames
+   and before the fragments of large packets (`adr-draft-parts-over-relays.md`), and take at most 32 of its 64 places per link. No hop ack, no resend.
 6. **ANNOUNCE_REQUEST.** A relay answers for another phone with the last announce it accepted, if that was less than 180 s ago, within the
    same 2 s per link. The answer says 1 hop only while that phone is our neighbor.
 7. **Directory.** Nearby with a Ready link, at once. Otherwise the shortest path heard in the last 45 s, shown after it held 10 s.
@@ -82,4 +84,4 @@ It cannot make us send more than a plain flood: each packet goes at most once to
 ## Text for the architecture documents
 - 04 §4.1, table, "no link, no announce for 3 announce intervals": "3 intervals of the slowest profile (180 s), or no link at all for 10 s".
 - 05 §5.5, LEAVE, GROUP_MESSAGE: "not relayed until their signature is checked". §5.7, seen-set: "broadcasts: 30 min, and longer while the timestamp can still pass".
-- 08 §8.5, relay row: relayed broadcasts take at most 32 of the 64 frames of the relay queue; past it the new frame is refused (`broadcastQueueDrops`).
+- 08 §8.5, relay row: relayed broadcasts take at most 32 of the 64 frames of the relay queue; past it the new frame is refused (`broadcastQueueDrops`). Relayed fragments of large packets have 64 places of their own.

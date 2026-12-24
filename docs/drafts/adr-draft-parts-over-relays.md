@@ -1,6 +1,6 @@
 # Draft: voice notes and photos in parts over relays: cost and queue rules
 
-Status: **draft, WIP** · 2026-12-24 · branch `m3/relay`. **Simulated only, no phones.** For work order 3, D1 (photo of up to 128 KB).
+Status: **draft** · 2026-12-24 · branch `m3/relay`. **Simulated only, no phones.** For work order 3, D1 (photo of up to 128 KB).
 
 ## Measured in the simulation
 `RelayedPartsSimTest`, whole runtime, a voice note of 16 full parts (131 072 B) as the stand-in for a photo. 5 kB/s each way on each link
@@ -26,17 +26,23 @@ texts at p50 13 s, max 16.6 s, others' max 3.9 s; three hops 42 s, own max 19 s,
 
 With a text every 2 s from both phones on that shared air, two hops did **not** finish in 900 s. Open.
 
-**16 phones**, 48 links, 12 parts (96 KB) to a phone that is no neighbor: 26.5 s, about 6 650 relayed frames, for 108 fragments. A directed packet
+**16 phones**, 48 links, 12 parts (96 KB) to a phone that is no neighbor: 26.5 s, about 6 600 relayed frames, for 108 fragments. A directed packet
 floods (ADR-020 B), so about 60 link writes per fragment. Two other phones' texts: p50 0.5 s, max 0.6 s.
 
 ## Queue rules in the branch
 - Large = 6 fragments or more (the longest text has 5). Large packets wait behind small frames on every link.
 - Our own are queued whole or refused, at most 5 per link. They take turns with relayed fragments; after 4 small relayed frames one fragment goes.
 - A relay takes a large packet only if the link has room for all of it.
+- A relayed fragment goes again when 5 s passed since the last fragment of its packet was written, not since its own. Each round of sends
+  counts apart.
+- Our large packets leave 4 of the burst for packets to far peers free, and take no share when no link queued them.
+- With 3 % of the writes lost (one write per frame), 96 KB over one relay arrive whole and once, with the texts, reactions, reads and deletes.
+- With losses at 182 B per write a frame of 6 writes is lost far more often. In such a run (3 %) 2 of 12 parts came in 10 minutes. Open.
 - No frame, wire number or schema change.
 
 ## Tried, no gain
-At most 3 parts of a peer in the delivery window (core:messaging): the same times on the shared air at a text every 10 s. Not proposed.
+At most 3 parts of a peer in the delivery window (core:messaging): the same times on the shared air at a text every 10 s. With a text every 2 s
+the sender's texts waited half as long (p50 51 s instead of 105 s), but the note did not finish either. Not proposed.
 
 ## To decide
 A photo in a room of 16 costs every phone air for a stranger. Either a limit on hops or size for photos, or a route for directed packets (ADR-020).
