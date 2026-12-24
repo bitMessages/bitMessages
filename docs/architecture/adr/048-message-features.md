@@ -1,6 +1,6 @@
 # ADR-048: Message features after the chat extensions: a second capability field, and editing a sent text
 
-Status: **Proposed** 2026-12-24 (lead), for Ruslan's word. Extends [ADR-035](035-chat-extensions.md) (events in the Outbox,
+Status: **Accepted** 2026-12-24 (Ruslan), not implemented. Extends [ADR-035](035-chat-extensions.md) (events in the Outbox,
 capabilities) and [ADR-044](044-chat-kind.md) (what a chat offers). Order 3, C1.
 
 ## Context
