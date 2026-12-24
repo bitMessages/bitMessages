@@ -107,6 +107,7 @@
 - 2026-12-24: An iOS UI test never emits into a flow with runBlocking on the main thread: the collector needs that thread and the test hangs. Use tryEmit on a flow with extraBufferCapacity = 1.
 - 2026-12-24: ChatStore.State.place moves on with a deleted message, and while its message is in no window (`lost`) Placed is ignored and the chat goes to FirstUnread again: a list that has nowhere to go stands at the end, and must not mark that as read. A LaunchedEffect that reports in `finally` checks isActive first: a new key or leaving the screen cancels it too.
 - 2026-12-24: What the chat list showed (`shown` in ChatStore) is worth nothing after the window's `move` changed. A sheet about one message follows ChatHistoryRepository.message, never the window; a menu drawn at a row follows the window.
+- 2026-12-24: glassSurface has no blur of its own; a control where the HazeBand is weak (the search field) passes its HazeState and gets one, with 84 % of surface-container-high over it. GlassContrastTest holds the hint at 4.5:1 over any colour, in every palette: lower the alpha only with it. Gloss and rim go under the content. White lines are lost on a light surface: the light theme's rim is `outline`.
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.

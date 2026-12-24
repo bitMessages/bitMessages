@@ -349,6 +349,7 @@ internal fun FloatingTabBar(
             }
             FadingSearchField(
                 search = search,
+                hazeState = hazeState,
                 fold = fold,
                 dim = { if (motion.reduceMotion) backProgress * ReducedBackDim else 0f },
                 modifier = Modifier.onFocusChanged { if (it.hasFocus) state.show() },
@@ -359,7 +360,13 @@ internal fun FloatingTabBar(
 
 /** The search field, which fades in and out as the tabs change between those that have a search and the others. */
 @Composable
-private fun FadingSearchField(search: BarSearch?, fold: () -> Float, dim: () -> Float, modifier: Modifier = Modifier) {
+private fun FadingSearchField(
+    search: BarSearch?,
+    hazeState: HazeState,
+    fold: () -> Float,
+    dim: () -> Float,
+    modifier: Modifier = Modifier,
+) {
     val motion = rememberAppMotion()
     val presence by animateFloatAsState(if (search != null) 1f else 0f, motion.fastEffects())
     var last by remember { mutableStateOf(search) }
@@ -370,6 +377,7 @@ private fun FadingSearchField(search: BarSearch?, fold: () -> Float, dim: () -> 
         enabled = search != null,
         fold = fold,
         fieldAlpha = { presence * (1f - dim()) },
+        hazeState = hazeState,
         modifier = modifier,
     )
 }
