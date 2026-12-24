@@ -22,6 +22,12 @@ CREATE TABLE private_message (
     read_at INTEGER,
     -- 1 for a message of the peer that was not on the screen yet. The only place that says so: the badge counts it; schema 13.
     unread INTEGER NOT NULL DEFAULT 0,
+    -- The text was replaced (ADR-048); schema 15. edited_at is this phone's time and null when nobody can have seen an earlier
+    -- text. edit_version is set by every change of the text; the highest wins. edit_event names the Outbox entry of an own edit the
+    -- peer has not acked.
+    edited_at INTEGER,
+    edit_version INTEGER,
+    edit_event BLOB,
     CHECK ((sender IS NULL AND status <> 'RECEIVED') OR (sender IS NOT NULL AND status = 'RECEIVED')),
     CHECK (sender IS NULL OR length(sender) = 8),
     CHECK (hops IS NULL OR sender IS NOT NULL),
@@ -32,6 +38,11 @@ CREATE INDEX private_message_chat_sort ON private_message(chat_id, sort_key);
 
 -- Only the unread ones, so it is small however long the chat is.
 CREATE INDEX private_message_unread ON private_message(chat_id, sort_key, sender_seq) WHERE unread = 1;
+
+-- Few messages are edited, and fewer edits wait: both are small. The first tells a search that a text changed (contentOf), the
+-- second finds the message of an acked edit.
+CREATE INDEX private_message_edit_version ON private_message(chat_id, edit_version) WHERE edit_version IS NOT NULL;
+CREATE INDEX private_message_edit_event ON private_message(edit_event) WHERE edit_event IS NOT NULL;
 
 insertOutgoing:
 INSERT INTO private_message(message_id, chat_id, sender, sender_seq, sent_at, received_at, sort_key, body, status, delivered_at, hops, reply_to, read_at)

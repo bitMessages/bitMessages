@@ -10,7 +10,9 @@ CREATE TABLE saved_message (
     body TEXT NOT NULL,
     -- The Saved row a note replies to. No reference, as in private_message: the quoted row may be gone.
     reply_to BLOB,
-    forwarded_from TEXT
+    forwarded_from TEXT,
+    -- When the text was last replaced (ADR-048); schema 15.
+    edited_at INTEGER
 );
 
 CREATE INDEX saved_message_chat_sort ON saved_message(chat_id, sort_key);

@@ -50,7 +50,8 @@ class NativeMigrationTest {
         "unread INTEGER NOT NULL DEFAULT 0, last_activity INTEGER NOT NULL DEFAULT 1, read_up_to BLOB, user_wrote INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0, " +
         "archived INTEGER NOT NULL DEFAULT 0, muted INTEGER NOT NULL DEFAULT 0); " +
         "CREATE TABLE deleted_message(message_id BLOB NOT NULL, sender BLOB NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY (message_id, sender)); " +
-        "CREATE TABLE setting(key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL); "
+        "CREATE TABLE setting(key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL); " +
+        "CREATE TABLE outbox(message_id BLOB NOT NULL UNIQUE, kind TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0); "
 
     private fun schemaSeven(rows: String) = oldFile(
         version = 7,
