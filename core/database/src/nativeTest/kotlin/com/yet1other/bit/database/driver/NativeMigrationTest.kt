@@ -58,6 +58,14 @@ class NativeMigrationTest {
         "CREATE TABLE saved_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id) ON DELETE CASCADE, " +
             "sent_at INTEGER NOT NULL, sort_key INTEGER NOT NULL, body TEXT NOT NULL, reply_to BLOB, forwarded_from TEXT); "
 
+    /** From 10 on. */
+    private val media =
+        "CREATE TABLE media_message(message_id BLOB NOT NULL PRIMARY KEY REFERENCES private_message(message_id) ON DELETE CASCADE, " +
+            "mime TEXT NOT NULL, size INTEGER NOT NULL, parts INTEGER NOT NULL, sha256 BLOB NOT NULL, codec INTEGER, duration_ms INTEGER, " +
+            "waveform BLOB, state TEXT NOT NULL, CHECK (state IN ('RECEIVING', 'COMPLETE', 'BROKEN'))); " +
+            "CREATE TABLE media_part(message_id BLOB NOT NULL REFERENCES media_message(message_id) ON DELETE CASCADE, part_index INTEGER NOT NULL, " +
+            "part_id BLOB NOT NULL, data BLOB NOT NULL, PRIMARY KEY (message_id, part_index)); "
+
     private fun schemaSeven(rows: String) = oldFile(
         version = 7,
         common +
@@ -177,10 +185,12 @@ class NativeMigrationTest {
                 "ALTER TABLE chat ADD COLUMN touched INTEGER NOT NULL DEFAULT 0; " +
                 "CREATE TABLE private_message(message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chat(chat_id), " +
                 "sender BLOB, sender_seq INTEGER NOT NULL DEFAULT 1, sort_key INTEGER NOT NULL DEFAULT 1, body TEXT NOT NULL); " +
-                savedMessage +
+                savedMessage + media +
                 "INSERT INTO peer(peer_id) VALUES (X'01'); " +
                 "INSERT INTO chat(chat_id, kind, peer_id, touched) VALUES (1, 'PRIVATE', X'01', 1), (2, 'SAVED', NULL, 0); " +
                 "INSERT INTO private_message(message_id, chat_id, body) VALUES (X'B1', 1, 'theirs'); " +
+                "INSERT INTO media_message VALUES (X'B1', 'audio/opus', 3, 1, zeroblob(32), 2, 40, X'01', 'COMPLETE'); " +
+                "INSERT INTO media_part VALUES (X'B1', 0, X'B9', X'020102'); " +
                 "INSERT INTO saved_message VALUES (X'C1', 2, 40, 40, 'a note', NULL, NULL), (X'C2', 2, 41, 41, 'an answer', X'C1', 'Alex'); " +
                 "INSERT INTO setting(key, value) VALUES ('saved_erase_on_wipe', 'off');",
         )
@@ -195,6 +205,9 @@ class NativeMigrationTest {
             ),
         )
         assertEquals(listOf<String?>("theirs"), driver.rows("SELECT body FROM private_message"))
+        assertEquals(listOf<String?>("40|020102"), driver.rows("SELECT duration_ms || '|' || hex(data) FROM media_message JOIN media_part USING (message_id)"))
+        driver.execute(null, "INSERT INTO media_photo(message_id, width, height, blurhash) VALUES (X'B1', 1, 1, 'LEHV6n')", 0)
+        driver.execute(null, "INSERT INTO saved_photo(message_id, width, height, blurhash, data) VALUES (X'C1', 1, 1, 'LEHV6n', X'FF')", 0)
         driver.execute(null, "INSERT INTO chat_draft(chat_id, body, written_at) VALUES (1, 'unsent', 1)", 0)
         assertEquals(listOf<String?>("1"), driver.rows("SELECT CAST(count(*) AS TEXT) FROM chat_draft"))
         assertEquals(listOf<String?>("off"), driver.rows("SELECT value FROM setting WHERE key = 'saved_erase_on_wipe'"))

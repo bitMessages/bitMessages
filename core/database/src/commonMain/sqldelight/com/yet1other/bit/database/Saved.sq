@@ -31,6 +31,23 @@ CREATE TABLE saved_voice (
     CHECK (length(data) BETWEEN 1 AND 95232)
 );
 
+-- A photo in Saved (ADR-049 §7, schema 16): its saved_message row has the caption as its body. data is the whole JPEG. As with voice, an
+-- emergency wipe always erases these rows and the copy of Saved texts leaves them out.
+CREATE TABLE saved_photo (
+    message_id BLOB NOT NULL PRIMARY KEY REFERENCES saved_message(message_id) ON DELETE CASCADE,
+    width INTEGER NOT NULL,
+    height INTEGER NOT NULL,
+    blurhash TEXT NOT NULL,
+    album_id INTEGER,
+    album_index INTEGER,
+    album_count INTEGER,
+    data BLOB NOT NULL,
+    CHECK (width BETWEEN 1 AND 4096 AND height BETWEEN 1 AND 4096),
+    CHECK ((album_count IS NULL) = (album_id IS NULL) AND (album_count IS NULL) = (album_index IS NULL)),
+    CHECK (album_count IS NULL OR (album_count BETWEEN 1 AND 10 AND album_index >= 0 AND album_index < album_count)),
+    CHECK (length(data) BETWEEN 1 AND 131072)
+);
+
 insertSavedChat:
 INSERT INTO chat(kind, peer_id, unread, last_activity)
 SELECT 'SAVED', NULL, 0, ? WHERE NOT EXISTS (SELECT 1 FROM chat WHERE kind = 'SAVED');
