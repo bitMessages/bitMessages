@@ -10,7 +10,10 @@ import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import app.cash.sqldelight.Query
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
@@ -253,6 +256,31 @@ class ChatExtensionsSimTest {
         p.b.markRead(p.b.chatWith(p.a))
         advanceTimeBy(5_000)
         assertEquals(1L, p.b.runtime.diagnostics().inbox.readsSent, "one READ; reading again with nothing new sends none")
+    }
+
+    /** "Read the last message and go back": the screen's scope ends as the write commits. */
+    @Test
+    fun aReaderWhoLeavesAsTheMarkIsStoredStillSendsTheRead() = runTest(timeout = 5.minutes) {
+        for (whole in listOf(true, false)) {
+            val p = linkedPair(seed = 105)
+            val id = p.a.send(p.a.chatWith(p.b), "one")
+            awaitUntil("delivered") { p.a.sentStatus() == mapOf("one" to "DELIVERED") }
+            advanceTimeBy(5_000)
+            awaitUntil("a session on both", maxMs = 10_000) { p.a.runtime.nearby.value.isNotEmpty() && p.b.runtime.nearby.value.isNotEmpty() }
+            val chat = p.b.chatWith(p.a)
+            var reader: Job? = null
+            val leave = Query.Listener { reader?.cancel() }
+            p.b.disk.addListener("chat", listener = leave)
+
+            reader = backgroundScope.launch { if (whole) p.b.runtime.markChatRead(chat) else p.b.runtime.markReadUpTo(chat, id) }
+            reader.join()
+            p.b.disk.removeListener("chat", listener = leave)
+
+            assertTrue(reader.isCancelled)
+            awaitUntil("read at A", maxMs = 5_000) { p.a.sentStatus() == mapOf("one" to "READ") }
+            p.a.kill()
+            p.b.kill()
+        }
     }
 
     /** B reads while A may have no session: a READ sealed for A's old session is lost and must go again in the new one. */
