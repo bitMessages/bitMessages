@@ -64,8 +64,14 @@ Older notes on schemas 6 to 8 are in `app.md`.
   A rule that removes rows of `deleted_message` earlier breaks this. The sweep of unused peers leaves them.
 - 2026-12-23: No scope of the app has an exception handler, so an exception that leaves a `launch` ends the app, and one that leaves a collector or a worker ends
   it for good. Jobs of the core call the database through `core/database/failure` (`databaseCall`, `databaseCallUntilDone`, `readAgain`, `UntilStored`), which
-  logs the operation and the code only. DAO and repository functions a caller waits for still throw: that is how the caller learns that nothing was stored.
-  For a new write ask: does somebody send it again? If yes, do not ack it. If no (an ack, a read mark, a proven peer), put it in an `UntilStored`.
+  logs the operation and the code only. Keep only the DAO call inside, so that a mistake elsewhere stays visible.
+  For a new write ask: does somebody send it again? If yes, do not ack it. If no (an ack, a read mark, a proven peer), put it in an `UntilStored`, with the
+  time of the event. Two writes that wait in different `UntilStored` land in any order: the SQL must give the same result either way (`keepLaterRead`).
+- 2026-12-24: A repository function a caller waits for has its body in `stored { }` (`core/data/storage`): what `isDatabaseRefusal()` calls a refusal leaves as
+  `NotStoredException`, anything else as it is. It is one transaction, or nothing of it may be stored when it throws (so `markChatRead` also clears the unread count).
+  A flow for screens ends in `.shown("...")`, which reads again after a refusal and never throws one. A repository function reads such a flow with `now()`,
+  not `first()`: `first()` would wait for the database. `NotStoredTest` lists every function and flow; add a new one there.
+- 2026-12-24: `SavedMessagesRepository.eraseOnWipe` emits true when its read is refused, then reads again (ADR-052, rule 1: a choice that cannot be read is erase).
 - 2026-12-23: `AndroidDatabaseDriverFactory` wraps SQLDelight's driver in `AndroidTransactions`: 2.4.1 keeps a dead transaction on its thread when COMMIT, ROLLBACK
   or BEGIN throws, and every later one on that thread is then no transaction. The JDBC driver of the host tests has the same fault, the native one has not.
   Check it again before the wrapper is removed after an update of SQLDelight.
@@ -88,4 +94,4 @@ Older notes on schemas 6 to 8 are in `app.md`.
   (now `SavedVoiceMigrationTest`). Hand-made old files (`MessageDaoTest`, `NativeMigrationTest`) need every table a later migration alters.
 - 2026-12-22: SavedToKeep takes its upper bound from `AppDatabase.Schema.version`, so a new schema is accepted by itself. Check that its SQL still fits.
 - 2026-12-23: On SQLITE_FULL SQLite rolls the transaction back by itself, and the driver's own ROLLBACK then fails. On iOS that second error is the one thrown, so
-  the log says SQLITE_ERROR for a full disk inside a transaction. `PRAGMA max_page_count` gives a test the real SQLITE_FULL; run it on the connection that writes.
+  the log says SQLITE_ERROR for a full disk inside a transaction; `isDatabaseRefusal` knows it by "no transaction is active". `PRAGMA max_page_count` gives a test the real SQLITE_FULL; run it on the connection that writes.
