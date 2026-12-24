@@ -39,17 +39,26 @@ internal class TestHistory(
     val queries = mutableListOf<String>()
     val cleared = mutableListOf<ChatId>()
 
+    /** Deleted between the look for its place and the read of the window: in no window, and [entries] have it still. */
+    var goneInRead: MessageKey? = null
+
     /** Run before the call does something: to hold it or to fail it. */
     var onMark: suspend () -> Unit = {}
     var onClear: suspend () -> Unit = {}
     var onMove: suspend () -> Unit = {}
 
-    override fun history(chat: ChatId, start: HistoryPlace): ChatHistory = object : ChatHistory {
+    /** The last one an open chat asked for. */
+    var opened: ChatHistory? = null
+        private set
+
+    override fun history(chat: ChatId, start: HistoryPlace): ChatHistory = window(chat, start).also { opened = it }
+
+    private fun window(chat: ChatId, start: HistoryPlace): ChatHistory = object : ChatHistory {
         private val view = MutableStateFlow<View?>(null)
         private var latest = emptyList<ChatEntry>()
         private var opened: HistoryWindow.Unread? = null
 
-        override val window: Flow<HistoryWindow> = combine(entries(chat), view) { list, now ->
+        override val window: Flow<HistoryWindow> = combine(entries(chat), view, unread) { list, now, _ ->
             latest = list
             if (now != null) return@combine cut(list, now)
             opened = list.firstOrNull { it.key in unread.value }?.let { HistoryWindow.Unread(it.key, unread.value.size) }
@@ -61,13 +70,14 @@ internal class TestHistory(
             val from = now.first?.let { indexOf(it) }?.coerceAtLeast(0) ?: 0
             val to = now.last?.let { indexOf(it) }?.takeIf { it >= 0 } ?: list.lastIndex
             return HistoryWindow(
-                entries = list.subList(from, to + 1),
+                entries = list.subList(from, to + 1).filter { it.key != goneInRead },
                 at = now.at,
                 move = now.move,
                 hasOlder = from > 0,
                 hasNewer = to < list.lastIndex,
                 newer = list.drop(to + 1).count { it.key in unread.value },
                 unread = opened,
+                unreadNow = unread.value.size,
             )
         }
 

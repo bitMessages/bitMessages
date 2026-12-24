@@ -36,7 +36,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -63,9 +62,7 @@ class ChatPlaceTest {
     private var kind: ChatKind = ChatKind.Private("3F2A")
 
     private val repository = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = history.unread.map {
-            listOf(ChatSummary(ChatId(1), "3F2A", nearby = true, lastMessage = null, lastActivity = START, unread = it.size))
-        }
+        override fun chats(): Flow<List<ChatSummary>> = error("an open chat does not follow every other one")
         override fun chat(id: ChatId): Flow<ChatHeader?> = flowOf(ChatHeader(id, kind, nearby = true))
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
@@ -203,6 +200,67 @@ class ChatPlaceTest {
         assertNull(store.state.place, "nor does one that comes later")
     }
 
+    private fun delete(vararg numbers: Int) {
+        val keys = numbers.map(::key).toSet()
+        messages.value = messages.value.filter { it.key !in keys }
+        history.unread.value -= keys
+    }
+
+    @Test
+    fun theFirstUnreadDeletedBeforeTheListIsThereTakesThePlaceAlong() {
+        val store = open(count = 100, unread = 40)
+
+        delete(60, 61)
+
+        assertEquals(ChatComponent.ListPlace(0, "new"), store.model().place)
+        val items = store.model().items
+        assertEquals("m62", items[items.indexOfFirst { it is Item.NewMessages } + 1].id)
+        assertEquals(emptyList(), history.marks)
+        store.show(59, 68)
+        assertEquals(listOf(key(68)), history.marks)
+    }
+
+    @Test
+    fun anOriginalDeletedOnTheWayToItLeadsToTheMessageAfterIt() {
+        val store = open(count = 100)
+        store.show(90, 99)
+        store.quote(reply = 95, original = 10)
+
+        delete(10)
+
+        assertEquals("m11", store.model().place?.item)
+    }
+
+    @Test
+    fun withNothingLeftAfterThePlaceTheChatOpensAtTheEnd() {
+        val store = open(count = 20, unread = 1)
+
+        delete(19)
+
+        assertNull(store.model().place!!.item)
+        store.show(10, 18)
+        assertNull(store.state.place)
+    }
+
+    /** The window never had it, so nothing says what came after it: the chat looks for the first unread message again. */
+    @Test
+    fun aPlaceThatNoWindowEverHadIsLookedForAgainAndNothingIsReadMeanwhile() {
+        val answer = CompletableDeferred<Unit>()
+        history.goneInRead = key(60)
+        history.onMove = { answer.await() }
+        val store = open(count = 100, unread = 40)
+
+        store.show(90, 99)
+        assertEquals(emptyList(), history.marks, "the list has nowhere to go yet, so it stands at the end")
+
+        delete(60)
+        answer.complete(Unit)
+        assertEquals(HistoryPlace.FirstUnread, history.moves.last())
+        assertEquals("m61", store.model().place?.item)
+        store.show(60, 69)
+        assertEquals(listOf(key(69)), history.marks)
+    }
+
     @Test
     fun rowsShownBeforeTheListIsInItsPlaceAreNotRead() {
         val store = open(count = 100, unread = 40)
@@ -330,6 +388,40 @@ class ChatPlaceTest {
         store.show(90, 98)
 
         assertEquals(emptyList(), store.state.returns)
+    }
+
+    /** The list has just arrived and has not told what it shows: what it showed before the jump says nothing. */
+    @Test
+    fun aMessageThatComesRightAfterAJumpLeavesTheWayBack() {
+        val store = open(count = 100)
+        store.show(90, 99)
+        store.quote(reply = 95, original = 75)
+        store.accept(ChatStore.Intent.Placed(store.state.place!!.move))
+
+        messages.value += message(100)
+        history.unread.value += key(100)
+
+        assertEquals(listOf(key(95)), store.state.returns)
+        store.show(70, 80)
+        assertEquals(listOf(key(95)), store.state.returns)
+        assertEquals(1, store.model().unreadBelow)
+    }
+
+    /** The list did not move, so it does not tell its rows again: they still count. */
+    @Test
+    fun aMoveThatFailsForgetsNoRows() {
+        val store = open(count = 100, unread = 40)
+        store.show(58, 67)
+        store.accept(ChatStore.Intent.GoDown)
+        store.show(67, 77)
+        store.show(40, 50)
+        history.onMove = { throw NotStoredException(IllegalStateException()) }
+        store.accept(ChatStore.Intent.GoDown)
+        history.onMove = {}
+
+        store.accept(ChatStore.Intent.GoDown)
+
+        assertEquals("m78", store.model().place?.item, "still above the unread ones")
     }
 
     @Test

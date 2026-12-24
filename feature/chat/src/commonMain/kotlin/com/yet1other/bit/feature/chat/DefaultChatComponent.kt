@@ -202,18 +202,16 @@ internal class DefaultChatComponent(
 
     /**
      * The author and link menus are drawn at their message: without it nothing is on screen, and Back would close nothing
-     * visible. The sheet with a message's text does not outlive the message either.
+     * visible. A message out of the window has no row either.
      */
     private fun closeWithoutMessage(state: ChatStore.State) {
         if (!state.loaded) return
-        fun gone(key: String) = state.messages.none { it.key.value == key }
-        (sheetSlot.value.child?.configuration as? SheetConfig.SelectText)?.let { if (gone(it.key)) sheetNavigation.dismiss() }
         val at = when (val open = menuSlot.value.child?.configuration) {
             is MenuConfig.Author -> open.key
             is MenuConfig.Link -> open.key
             else -> return
         }
-        if (gone(at)) menuNavigation.dismiss()
+        if (state.messages.none { it.key.value == at }) menuNavigation.dismiss()
     }
 
     /** The field's cursor or selection, as the UI last told it; null is the end of the text (a restored draft). */
@@ -268,7 +266,7 @@ internal class DefaultChatComponent(
         when (config) {
             is SheetConfig.Info ->
                 Sheet.Info(messageInfo(context, chat, MessageKey(config.key), onDismissed = sheetNavigation::dismiss))
-            is SheetConfig.SelectText -> Sheet.SelectText(selectText(context, config.text, sheetNavigation::dismiss))
+            is SheetConfig.SelectText -> Sheet.SelectText(selectText(context, chat, MessageKey(config.key), config.text, sheetNavigation::dismiss))
             is SheetConfig.EmojiPicker -> {
                 val key = MessageKey(config.key)
                 val mine = store.state.message(key)?.reactions?.mine.orEmpty().toSet()

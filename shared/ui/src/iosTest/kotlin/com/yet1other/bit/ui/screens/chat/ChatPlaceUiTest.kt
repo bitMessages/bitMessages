@@ -211,4 +211,24 @@ class ChatPlaceUiTest {
         message(80).assertIsDisplayed()
         assertEquals(listOf(0, 1), placed)
     }
+
+    /** The message it was on its way to is deleted, and the place moves to the next one: the list is not there yet. */
+    @Test
+    fun aPlaceThatChangesOnTheWayIsToldOnlyOnceTheListIsThere() = runComposeUiTest {
+        val chat = Chat(model(items(0..99)))
+        setContent { AppTheme(darkTheme = false, reduceMotion = false) { ChatContent(chat) } }
+        waitForIdle()
+        mainClock.autoAdvance = false
+
+        chat.models.update { it.copy(place = ListPlace(1, "m80")) }
+        repeat(3) { mainClock.advanceTimeByFrame() }
+        chat.models.update { it.copy(items = it.items.filter { item -> item.id != "m80" }, place = ListPlace(1, "m81")) }
+        repeat(3) { mainClock.advanceTimeByFrame() }
+        assertEquals(listOf(0), placed, "still on the way")
+
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(listOf(0, 1), placed)
+        message(81).assertIsDisplayed()
+    }
 }
