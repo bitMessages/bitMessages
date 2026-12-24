@@ -56,7 +56,7 @@ internal class ChatStoreFactory(
 
         private var visible = false
 
-        /** What the list shows; null while it is on its way to another place. */
+        /** What the list shows; null from a move of the window until the list tells it there. */
         private var shown: ChatStore.Intent.Shown? = null
 
         /** The newest message of the peer that was on the screen while the chat was [visible]. */
@@ -116,6 +116,8 @@ internal class ChatStoreFactory(
                     }
                     scope.launch {
                         history.window.collect {
+                            // The rows of the place it leaves say nothing about the new one.
+                            if (it.move != state().move) shown = null
                             dispatch(ChatStore.Msg.WindowLoaded(it))
                             if (it.entries.isNotEmpty()) greeted = false
                             if (state().lost) scope.launch { goTo(HistoryPlace.FirstUnread) }
@@ -299,7 +301,6 @@ internal class ChatStoreFactory(
                 val above = newestOfPeerShown()?.let { seenAt != null && it.at < seenAt } == true
                 val toUnread = state().unread > 0 && (!wentToUnread || above)
                 wentToUnread = toUnread
-                shown = null
                 goTo(if (toUnread) HistoryPlace.FirstUnread else HistoryPlace.Newest)
             }
         }

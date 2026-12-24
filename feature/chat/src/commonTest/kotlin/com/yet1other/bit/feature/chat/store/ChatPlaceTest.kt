@@ -393,6 +393,40 @@ class ChatPlaceTest {
         assertEquals(emptyList(), store.state.returns)
     }
 
+    /** The list has just arrived and has not told what it shows: what it showed before the jump says nothing. */
+    @Test
+    fun aMessageThatComesRightAfterAJumpLeavesTheWayBack() {
+        val store = open(count = 100)
+        store.show(90, 99)
+        store.quote(reply = 95, original = 75)
+        store.accept(ChatStore.Intent.Placed(store.state.place!!.move))
+
+        messages.value += message(100)
+        history.unread.value += key(100)
+
+        assertEquals(listOf(key(95)), store.state.returns)
+        store.show(70, 80)
+        assertEquals(listOf(key(95)), store.state.returns)
+        assertEquals(1, store.model().unreadBelow)
+    }
+
+    /** The list did not move, so it does not tell its rows again: they still count. */
+    @Test
+    fun aMoveThatFailsForgetsNoRows() {
+        val store = open(count = 100, unread = 40)
+        store.show(58, 67)
+        store.accept(ChatStore.Intent.GoDown)
+        store.show(67, 77)
+        store.show(40, 50)
+        history.onMove = { throw NotStoredException(IllegalStateException()) }
+        store.accept(ChatStore.Intent.GoDown)
+        history.onMove = {}
+
+        store.accept(ChatStore.Intent.GoDown)
+
+        assertEquals("m78", store.model().place?.item, "still above the unread ones")
+    }
+
     @Test
     fun aReplyDeletedMeanwhileIsNoPlaceToGoBackTo() {
         val store = open(count = 100)
