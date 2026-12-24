@@ -14,6 +14,7 @@ import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.peer.Peer as DomainPeer
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.chat.NEW_MESSAGES_ID
 import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.ChatComponent.Author
 import com.yet1other.bit.feature.chat.ChatComponent.Body
@@ -35,7 +36,6 @@ import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.feature.chat.store.ChatStore
 import com.yet1other.bit.feature.chat.store.Greeting
 import com.yet1other.bit.feature.chat.store.failed
-import com.yet1other.bit.feature.chat.store.searchMatches
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -50,7 +50,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
     val nearby = header?.nearby == true
     // The search match while searching, else the original of the last tapped quote.
     val voices = VoiceView(playback, played)
-    val lines = itemsOf(entries, selection, search?.current ?: original, can?.showsAuthors == true, header?.peer?.name, voices, zone, now)
+    val lines = itemsOf(this, search?.current ?: original, header?.peer?.name, voices, zone, now)
     return Model(
         kind = header?.kind,
         peer = Peer(
@@ -72,7 +72,10 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
         hasMenu = can?.hasMenu != false,
         canSelect = can?.canSelect == true,
         canReply = can?.canReply == true,
-        items = if (lines.isEmpty()) lines else listOfNotNull(firstLineOf(header?.kind)) + lines,
+        items = if (lines.isEmpty()) lines else listOfNotNull(firstLineOf(header?.kind).takeIf { !hasOlder }) + lines,
+        place = place?.let { ChatComponent.ListPlace(it.move, item = it.at?.let { at -> if (at == line?.before) NEW_MESSAGES_ID else at.value }) },
+        hasNewer = hasNewer,
+        unreadBelow = unread,
         composer = Composer(
             text = text,
             canSend = canSend,
@@ -89,8 +92,8 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
             blocked = false,
             nobodyNear = nobodyNear,
         ),
-        selection = can?.let { selectionOf(messages, selection, it) },
-        search = search?.let { searchOf(messages, it) },
+        selection = can?.let { selectionOf(selected, it) },
+        search = search?.let(::searchOf),
     )
 }
 
@@ -105,7 +108,7 @@ internal fun firstLineOf(kind: ChatKind?): Item.System? = when (kind) {
 }
 
 private fun ChatStore.State.replyQuote(): Quote? =
-    replyTo?.let { key -> messages.firstOrNull { it.key == key } }?.let {
+    replyTo?.let(::message)?.let {
         Quote(it.key, mine = it.mine && it.forwardedFrom == null, it.quotedBody(), from = it.forwardedFrom, author = it.author?.name ?: header?.peer?.name.takeUnless { _ -> it.mine }, avatar = it.author?.avatar)
     }
 
@@ -146,8 +149,8 @@ internal fun voiceClock(ms: Long): String {
 }
 
 /** "1 of 3" counts from the newest match, as Telegram does; up goes to older matches. */
-private fun searchOf(messages: List<ChatMessage>, search: ChatStore.Search): ChatComponent.Search {
-    val matches = searchMatches(messages, search.query)
+private fun searchOf(search: ChatStore.Search): ChatComponent.Search {
+    val matches = search.matches
     val index = matches.indexOf(search.current)
     return ChatComponent.Search(
         query = search.query,
@@ -155,25 +158,26 @@ private fun searchOf(messages: List<ChatMessage>, search: ChatStore.Search): Cha
         position = if (index < 0) 0 else matches.size - index,
         canGoOlder = index > 0,
         canGoNewer = index >= 0 && index < matches.lastIndex,
+        finding = search.finding,
     )
 }
 
 private fun itemsOf(
-    entries: List<ChatEntry>,
-    selection: Set<MessageKey>,
+    state: ChatStore.State,
     match: MessageKey?,
-    showsMissingQuotes: Boolean,
     /** The one who writes to you in a private chat; null elsewhere, and while nothing is known of them. */
     peer: PeerName?,
     voices: VoiceView,
     zone: TimeZone,
     now: Instant,
 ): List<Item> {
+    val entries: List<ChatEntry> = state.entries
+    val showsMissingQuotes = state.can?.showsAuthors == true
     val today = now.toLocalDateTime(zone).date
     val items = ArrayList<Item>(entries.size + 4)
     // A quote carries only the text, which is empty for a voice note and for content this build cannot open: what it is
-    // comes from the original, which is in the list whenever the quote has a text.
-    val withoutText = entries.mapNotNull { entry -> (entry as? ChatMessage)?.takeIf { it.voice != null || it.needsUpdate } }.associateBy { it.key }
+    // comes from the original, in the window or kept beside it.
+    val withoutText = (state.messages + state.kept).filter { it.voice != null || it.needsUpdate }.associateBy { it.key }
     var day: LocalDate? = null
     for ((index, entry) in entries.withIndex()) {
         val at = entry.at.toLocalDateTime(zone)
@@ -181,6 +185,7 @@ private fun itemsOf(
             day = at.date
             items += Item.Day(dayLabelOf(at.date, today))
         }
+        if (entry.key == state.line?.before) items += Item.NewMessages(state.line.count)
         val message = when (entry) {
             is ChatMessage -> entry
             is ChatNote.Joined -> {
@@ -222,9 +227,10 @@ private fun itemsOf(
             reactions = message.reactions.let { reactionsOf(it.peer, it.mine, it.pending) },
             forwardedFrom = message.forwardedFrom,
             author = message.author?.toAuthor(),
-            selected = message.key in selection,
+            selected = message.key in state.selection,
             // The current search match or a quote's original: outlined, and the list scrolls to it.
             highlighted = message.key == match,
+            highlight = if (message.key == match) state.originalShown else 0,
         )
     }
     return joinRuns(items)
@@ -235,9 +241,8 @@ private fun DomainPeer.toAuthor(): Author =
 
 private fun ChatMessage.isQueued(): Boolean = mine && status == DeliveryStatus.Queued
 
-private fun selectionOf(messages: List<ChatMessage>, selection: Set<MessageKey>, can: ChatCapabilities): Selection? {
-    if (selection.isEmpty()) return null
-    val selected = messages.filter { it.key in selection }
+private fun selectionOf(selected: List<ChatMessage>, can: ChatCapabilities): Selection? {
+    if (selected.isEmpty()) return null
     // A voice note has no text to copy, and Forward sends texts only.
     val texts = selected.filter { it.voice == null && !it.needsUpdate }
     return Selection(

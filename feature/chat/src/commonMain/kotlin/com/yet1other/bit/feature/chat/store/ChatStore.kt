@@ -7,6 +7,7 @@ import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.HistoryWindow
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.peer.PeerId
@@ -29,7 +30,7 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** Opens the search in this chat with an empty query; ends selection mode. */
         data object OpenSearch : Intent
 
-        /** The newest message that holds [query] becomes the current match. */
+        /** Once the user pauses, the newest message that holds [query] becomes the current match and the list goes to it. */
         data class ChangeQuery(val query: String) : Intent
 
         /** The match before the current one (up in the list). */
@@ -45,8 +46,17 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
         data object CancelReply : Intent
 
-        /** A tap on a quote: its original is highlighted, if this chat has it. */
-        data class ShowOriginal(val key: MessageKey) : Intent
+        /** A tap on the quote in [reply]: the list goes to [original] and highlights it; [Label.MessageGone] when there is none. */
+        data class ShowOriginal(val reply: MessageKey, val original: MessageKey) : Intent
+
+        /** The list has gone to [State.place], the one of [move]. */
+        data class Placed(val move: Int) : Intent
+
+        /** The [oldest] and the [newest] entry on the screen, each time one of them changes. */
+        data class Shown(val oldest: MessageKey, val newest: MessageKey) : Intent
+
+        /** The button down: back to the quote the user came from, else to the first unread message below, else to the end. */
+        data object GoDown : Intent
 
         /**
          * Removes [emoji] from your reactions on [key], or adds it after the others. When you already have as many as
@@ -59,7 +69,7 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data class Delete(val keys: List<MessageKey>, val forEveryone: Boolean) : Intent
 
         /**
-         * The chat is on screen (resumed) or not. While it is, the peer's messages are marked read as they come;
+         * The chat is on screen (resumed) or not. While it is, the peer's messages are marked read as they are [Shown];
          * when it goes, your typing stops.
          */
         data class Visible(val visible: Boolean) : Intent
@@ -98,14 +108,29 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
     data class State(
         val header: ChatHeader? = null,
-        /** The lines of the chat, oldest first: messages, and in the Live area the notes between them. */
+        /** The part of the chat the list has, oldest first: messages, and in the Live area the notes between them. */
         val entries: List<ChatEntry> = emptyList(),
         /** [entries] are the chat's, not the empty start. */
         val loaded: Boolean = false,
+        /** The chat goes on before, and after, [entries]. */
+        val hasOlder: Boolean = false,
+        val hasNewer: Boolean = false,
+        /** The last move of the window; null before the first. */
+        val move: Int? = null,
+        /** Where the list has to go; null once it is there ([Intent.Placed]). Nothing counts as seen until then. */
+        val place: Place? = null,
+        /** "N new messages"; null when nothing was unread as the chat opened. */
+        val line: Line? = null,
+        /** The unread messages of the chat. What is on the screen is read, so while it shows these are below. */
+        val unread: Int = 0,
+        /** The replies whose quotes were tapped, the last one at the end: the button down goes back to them first. */
+        val returns: List<MessageKey> = emptyList(),
+        /** Messages out of the window that are still needed ([missing]). */
+        val kept: List<ChatMessage> = emptyList(),
         val text: String = "",
         /** A send waits for its commit; the draft stays until then (architecture §8.3). */
         val committing: Boolean = false,
-        /** Selection mode while not empty. Only keys of [messages]. */
+        /** Selection mode while not empty. A selected message can be out of the window ([selected]). */
         val selection: Set<MessageKey> = emptySet(),
         /** Searching in this chat; null when the search is closed. */
         val search: Search? = null,
@@ -113,12 +138,21 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         val replyTo: MessageKey? = null,
         /** The original of the last tapped quote. */
         val original: MessageKey? = null,
+        /** Counts the taps on quotes, so that a second one highlights the same original again. */
+        val originalShown: Int = 0,
         /** The voice note that plays or is paused; null when none. */
         val playback: Playback? = null,
         /** The voice notes of this chat played since the app started: no unplayed dot. */
         val played: Set<MessageKey> = emptySet(),
     ) {
         val messages: List<ChatMessage> by lazy(LazyThreadSafetyMode.NONE) { entries.filterIsInstance<ChatMessage>() }
+
+        /** The selected messages in display order. */
+        val selected: List<ChatMessage>
+            get() = if (selection.isEmpty()) emptyList() else (messages + kept).filter { it.key in selection }.sortedBy { it.at }
+
+        /** The message [key], in the window or kept. */
+        fun message(key: MessageKey): ChatMessage? = messages.firstOrNull { it.key == key } ?: kept.firstOrNull { it.key == key }
 
         /** Null until the header is loaded: nothing that depends on the kind is done before. */
         val can: ChatCapabilities? get() = header?.kind?.capabilities
@@ -136,8 +170,22 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
     /** [positionMs] into the note [key]; [playing] false while paused. */
     data class Playback(val key: MessageKey, val positionMs: Long, val playing: Boolean)
 
-    /** [current]: the match the list shows; null when nothing matches [query]. */
-    data class Search(val query: String = "", val current: MessageKey? = null)
+    /** [at]: the entry the list goes to, null for the end of the chat. */
+    data class Place(val move: Int, val at: MessageKey?)
+
+    /** The line stands before the message [before]. [count]: how many were unread when the chat opened. */
+    data class Line(val before: MessageKey, val count: Int)
+
+    /**
+     * [matches]: every message of the chat that holds [query], oldest first. [current]: the one the list shows; null when there is
+     * none. [finding]: [matches] are not those of [query] yet.
+     */
+    data class Search(
+        val query: String = "",
+        val matches: List<MessageKey> = emptyList(),
+        val current: MessageKey? = null,
+        val finding: Boolean = false,
+    )
 
     /** One-off events for the component; not kept in [State], so they never come back after a restore. */
     sealed interface Label {
@@ -176,6 +224,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** The recorded note did not encode or was not stored; the draft is gone. */
         data object VoiceSendRefused : Label
 
+        /** The original of a tapped quote does not exist any more. */
+        data object MessageGone : Label
+
         /** Nothing of the note can be played yet: its first part has not arrived. */
         data object VoiceNotHereYet : Label
 
@@ -189,14 +240,20 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
     sealed interface Msg {
         data class HeaderLoaded(val header: ChatHeader?) : Msg
-        data class EntriesLoaded(val entries: List<ChatEntry>) : Msg
+        data class WindowLoaded(val window: HistoryWindow) : Msg
+
+        /** Of the messages [asked] for out of the window, [found] are still there. */
+        data class KeptLoaded(val asked: Set<MessageKey>, val found: List<ChatMessage>) : Msg
+        data class UnreadChanged(val count: Int) : Msg
+        data class Placed(val move: Int) : Msg
+        data class ReturnsChanged(val keys: List<MessageKey>) : Msg
         data class TextChanged(val text: String) : Msg
         data class Committing(val on: Boolean) : Msg
         data class SelectionToggled(val key: MessageKey) : Msg
         data object SelectionCleared : Msg
         data class SearchChanged(val search: Search?) : Msg
         data class ReplyChanged(val key: MessageKey?) : Msg
-        data class OriginalShown(val key: MessageKey) : Msg
+        data class OriginalShown(val key: MessageKey?) : Msg
         data class PlaybackChanged(val playback: Playback?) : Msg
         data class Played(val keys: Set<MessageKey>) : Msg
     }

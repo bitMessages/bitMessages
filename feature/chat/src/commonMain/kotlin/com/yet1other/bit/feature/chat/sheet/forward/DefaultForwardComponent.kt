@@ -8,6 +8,7 @@ import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.MessageKey
@@ -28,14 +29,16 @@ import kotlinx.coroutines.launch
 /**
  * Forward of texts (handoff task 5): Saved messages first, then the private chats of `ChatRepository.chats()`
  * (Nearby, or out of range and waiting in the Outbox). Saved messages stays first whatever the search, as its name
- * is the UI's. Several messages go in list order; one deleted while the sheet is open is skipped. Send works once:
+ * is the UI's. Several messages go in list order; they are read when the sheet opens, and again to be sent, so
+ * one deleted while the sheet is open is skipped. Send works once:
  * [ForwardSender] owns the sending, so a double tap or a closed sheet changes nothing.
  */
 internal class DefaultForwardComponent(
     componentContext: ComponentContext,
     private val source: ChatId,
-    private val keys: List<MessageKey>,
+    keys: List<MessageKey>,
     chats: ChatRepository,
+    private val histories: ChatHistoryRepository,
     saved: SavedMessagesRepository,
     private val sender: ForwardSender,
     private val onOutput: (Output) -> Unit,
@@ -45,6 +48,7 @@ internal class DefaultForwardComponent(
         val query: String = "",
         val chats: List<ChatSummary> = emptyList(),
         val saved: SavedSummary? = null,
+        /** Those to forward that this phone still has, in the chat's list order. */
         val messages: List<ChatMessage> = emptyList(),
         /** The source chat's peer code: the author label of the peer's messages in Saved messages. */
         val sourceCode: String? = null,
@@ -67,7 +71,12 @@ internal class DefaultForwardComponent(
             }
         }
         scope.launch { chats.chat(source).collect { header -> update { copy(sourceCode = (header?.kind as? ChatKind.Private)?.peerCode?.ifEmpty { null }) } } }
-        scope.launch { chats.messages(source).collect { list -> update { copy(messages = list) } } }
+        scope.launch {
+            storing(onNotStored = { Log.w(TAG, "nothing to forward: the messages could not be read") }) {
+                val read = histories.messages(source, wanted)
+                update { copy(messages = read) }
+            }
+        }
     }
 
     private inline fun update(change: State.() -> State) {
@@ -85,19 +94,18 @@ internal class DefaultForwardComponent(
     override fun onSendClicked() {
         val now = state
         if (now.sent || now.checked.isEmpty()) return
-        val items = now.selected().map { SavedItem(it.text, from = if (it.mine) it.forwardedFrom else now.sourceCode) }
-        if (items.isEmpty()) return
+        if (now.messages.isEmpty()) return
         update { copy(sent = true) }
         // In the list's order: Saved messages, then the chats as Chats lists them.
         val order = now.targets().map { it.chat }
         val targets = now.checked.sortedBy { order.indexOf(it).let { i -> if (i < 0) Int.MAX_VALUE else i } }
-        onOutput(Output.Sent(sender.send(targets, now.saved?.id, items)))
+        onOutput(Output.Sent(sender.send(targets, now.saved?.id) { read(now.sourceCode) }))
     }
 
     override fun onDismissed() = onOutput(Output.Dismissed)
 
-    /** The messages to forward that this phone still has, in the chat's list order whatever the order of [keys]. */
-    private fun State.selected(): List<ChatMessage> = messages.filter { it.key in wanted }
+    private suspend fun read(sourceCode: String?): List<SavedItem> =
+        histories.messages(source, wanted).map { SavedItem(it.text, from = if (it.mine) it.forwardedFrom else sourceCode) }
 
     private fun State.targets(): List<Target> {
         val needle = query.trim()
@@ -132,14 +140,13 @@ internal class DefaultForwardComponent(
             code.contains(if (needle.length > 1) needle.removePrefix("#") else needle, ignoreCase = true)
 
     private fun State.toModel(): ForwardComponent.Model {
-        val selected = selected()
         return ForwardComponent.Model(
-            body = ChatComponent.Body.Text(selected.firstOrNull()?.text.orEmpty()),
+            body = ChatComponent.Body.Text(messages.firstOrNull()?.text.orEmpty()),
             query = query,
             targets = targets(),
             checked = checked.size,
-            canSend = !sent && checked.isNotEmpty() && selected.isNotEmpty(),
-            count = selected.size,
+            canSend = !sent && checked.isNotEmpty() && messages.isNotEmpty(),
+            count = messages.size,
         )
     }
 
@@ -151,6 +158,7 @@ internal class DefaultForwardComponent(
 @Inject
 internal class DefaultForwardComponentFactory(
     private val chats: ChatRepository,
+    private val histories: ChatHistoryRepository,
     private val saved: SavedMessagesRepository,
     private val sender: ForwardSender,
 ) : ForwardComponent.Factory {
@@ -159,5 +167,5 @@ internal class DefaultForwardComponentFactory(
         chat: ChatId,
         keys: List<MessageKey>,
         onOutput: (Output) -> Unit,
-    ): ForwardComponent = DefaultForwardComponent(componentContext, chat, keys, chats, saved, sender, onOutput)
+    ): ForwardComponent = DefaultForwardComponent(componentContext, chat, keys, chats, histories, saved, sender, onOutput)
 }

@@ -141,6 +141,8 @@ class PreviewChatComponent(
     private var highlighted: MessageKey? = if (state == State.QuoteJump) BATTERY else null
     private var searchQuery: String? = if (state == State.Search) "the" else null
     private var searchCurrent: MessageKey? = searchQuery?.let { searchMatches(it).lastOrNull() }
+    private var place: ChatComponent.ListPlace? = null
+    private var moves = 0
     private var blocked: Boolean = state == State.Blocked
     private var muted: Boolean = state == State.Muted
     private val voice: Voice = if (state == State.Voice) Voice.Available else Voice.NotAvailable
@@ -200,6 +202,23 @@ class PreviewChatComponent(
     }
 
     override fun onBackClicked() = onOutput(Output.Back)
+
+    override fun onListPlaced(move: Int) {
+        if (place?.move != move) return
+        place = null
+        render()
+    }
+
+    override fun onRowsShown(oldest: String, newest: String) = Unit
+
+    override fun onDownClicked() {
+        goTo(null)
+        render()
+    }
+
+    private fun goTo(key: MessageKey?) {
+        place = ChatComponent.ListPlace(++moves, key?.value)
+    }
 
     override fun onTitleClicked() {
         if (can.hasProfile) onOutput(Output.OpenProfile(CHAT))
@@ -264,6 +283,7 @@ class PreviewChatComponent(
 
     override fun onQuoteClicked(key: MessageKey) {
         highlighted = messageOf(key)?.quote ?: return
+        goTo(highlighted)
         render()
     }
 
@@ -327,6 +347,7 @@ class PreviewChatComponent(
         if (!current.value.composer.canSend) return
         val sent = ownMessage(text.trim(), reply)
         entries = entries + sent
+        goTo(null)
         text = ""
         reply = null
         render()
@@ -384,6 +405,7 @@ class PreviewChatComponent(
         if (searchQuery == null) return
         searchQuery = query
         searchCurrent = searchMatches(query).lastOrNull()
+        searchCurrent?.let(::goTo)
         render()
     }
 
@@ -402,6 +424,7 @@ class PreviewChatComponent(
         val index = matches.indexOf(searchCurrent)
         if (index < 0) return
         searchCurrent = matches.getOrNull(index + step) ?: return
+        goTo(searchCurrent)
         render()
     }
 
@@ -643,6 +666,7 @@ class PreviewChatComponent(
             canSelect = can.canSelect,
             canReply = !blocked && can.canReply,
             items = itemsOf(messages),
+            place = place,
             composer = Composer(
                 text = text,
                 canSend = !blocked && MessageText.normalize(text, can.maxTextBytes) != null,
@@ -698,6 +722,7 @@ class PreviewChatComponent(
                     reactions = reactionsOf(entry.peerRx, entry.mineRx, entry.pendingRx),
                     selected = entry.key in selection,
                     highlighted = entry.key == highlighted || entry.key == searchCurrent,
+                    highlight = if (entry.key == highlighted || entry.key == searchCurrent) moves else 0,
                     sendAgain = entry.sendAgain,
                     canReply = entry.note != Note.NotSent,
                     forwardedFrom = entry.forwardedFrom,
