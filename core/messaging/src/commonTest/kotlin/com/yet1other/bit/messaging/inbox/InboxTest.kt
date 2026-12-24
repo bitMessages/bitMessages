@@ -592,6 +592,45 @@ class InboxTest {
         assertEquals(listOf(newer), f.session.sentReads.drop(before), "one READ, the newest mark only")
     }
 
+    /** The user scrolls through 20 new messages, ten a second. */
+    @Test
+    fun marksOfAScrollGoAsOneReadASecondAndTheLastOneAlwaysGoes() = runTest {
+        val f = received()
+        f.inbox.onHopAck(listOf(1), epoch = 1)
+        f.session.capabilities.value = mapOf(peer to PeerCapabilities.SUPPORTED)
+        val scrolled = (2L..21L).map { MessageId(1, it) }
+        scrolled.forEachIndexed { i, id ->
+            val inner = InnerPayload.encode(InnerPayload.PrivateMessage(id, senderSeq = 2L + i, sentAtMs = 1_800_000_000_001L + i, text = "$i"))
+            f.session.inbound.emit(InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = inner))
+        }
+        advanceTimeBy(300)
+        runCurrent()
+        val chat = f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)
+
+        for (id in scrolled) {
+            assertNotNull(f.daos.messages.markReadUpTo(chat, id.toBytes(), tellPeer = true))
+            f.inbox.readMarked(peer)
+            advanceTimeBy(100)
+        }
+        assertEquals(2, f.session.sentReads.size, "at 0.4 s and at 1.4 s")
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(3, f.session.sentReads.size)
+        assertEquals(scrolled.last(), f.session.sentReads.last())
+        assertEquals(f.session.sentReads.distinct(), f.session.sentReads)
+
+        // After a rest the next one goes as soon as any.
+        val next = MessageId(1, 99)
+        val inner = InnerPayload.encode(InnerPayload.PrivateMessage(next, senderSeq = 30, sentAtMs = 1_800_000_000_900L, text = "next"))
+        f.session.inbound.emit(InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = inner))
+        advanceTimeBy(300)
+        f.daos.messages.markReadUpTo(chat, next.toBytes(), tellPeer = true)
+        f.inbox.readMarked(peer)
+        advanceTimeBy(500)
+        runCurrent()
+        assertEquals(next, f.session.sentReads.last())
+    }
+
     /** Virtual time at which the wall clock reads [message]'s `received_at` + [minutes]. */
     private suspend fun Fixture.receivedPlus(minutes: Long): Long =
         assertNotNull(daos.messages.receivedAt(peer.toBytes(), message.toBytes())) - 1_800_000_000_000L + minutes * 60_000L

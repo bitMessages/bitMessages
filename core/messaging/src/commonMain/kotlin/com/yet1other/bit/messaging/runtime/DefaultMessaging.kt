@@ -647,6 +647,11 @@ class DefaultMessaging(
         stack?.inbox?.readMarked(PeerId.of(peer))
     }
 
+    override suspend fun markReadUpTo(chatId: Long, upTo: MessageId) {
+        val peer = messages.markReadUpTo(chatId, upTo.toBytes(), tellPeer = true) ?: return
+        stack?.inbox?.readMarked(PeerId.of(peer))
+    }
+
     override suspend fun chatWith(peer: PeerId): Long = chats.ensurePrivateChat(peer.toBytes(), wall.nowEpochMs())
 
     private fun fail(reason: String) {

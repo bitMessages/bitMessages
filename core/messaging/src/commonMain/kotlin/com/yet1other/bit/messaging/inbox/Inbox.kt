@@ -179,6 +179,9 @@ class Inbox(
     /** Peers whose owed acks and mark wait to be read again after a failure; true: their given-up READ too. */
     private val owedLater = HashMap<PeerId, Boolean>()
 
+    /** Peers with a READ on its way or in the pause after one; true when the mark moved again since. */
+    private val readsGoing = HashMap<PeerId, Boolean>()
+
     /** Peers' read marks with their time: a mark is sent once. A newer one covers the ones before it. */
     private val peerReads = UntilStored<PeerId, Pair<MessageId, Long>>(scope, "store a peer's read mark", ::countFailure) { peer, (mark, at) ->
         messages.applyPeerRead(peer.toBytes(), mark.toBytes(), at)
@@ -219,11 +222,22 @@ class Inbox(
         }
     }
 
-    /** This phone set a new read mark in its chat with [peer]: it goes soon, on an ack if one is going. */
+    /** This phone set a new read mark in its chat with [peer]: it goes soon, on an ack if one is going; at most one READ a second. */
     fun readMarked(peer: PeerId) {
         scope.launch {
+            if (peer in readsGoing) {
+                readsGoing[peer] = true
+                return@launch
+            }
+            readsGoing[peer] = false
             delay(READ_DELAY_MS)
-            owing(peer) { sendOwedRead(peer) }
+            // The user scrolls: many marks a second, and the newest one stands for all before it.
+            do {
+                readsGoing[peer] = false
+                owing(peer) { sendOwedRead(peer) }
+                delay(READ_PAUSE_MS)
+            } while (readsGoing[peer] == true)
+            readsGoing.remove(peer)
         }
     }
 
@@ -764,6 +778,9 @@ class Inbox(
          * it arrives (the chat is open) sends one DELIVERY_ACK with the mark, not an ack and a READ.
          */
         private const val READ_DELAY_MS = 400L
+
+        /** Between two READs to one peer. */
+        private const val READ_PAUSE_MS = 1_000L
 
         /** A typing peer that sent nothing more for this long has stopped (the sender renews every 10 s). */
         private const val TYPING_TIMEOUT_MS = 15_000L

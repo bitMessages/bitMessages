@@ -50,6 +50,12 @@ interface Messaging {
      */
     suspend fun markChatRead(chatId: Long)
 
+    /**
+     * The peer's messages up to [upTo] were on the screen: as [markChatRead], for a part of the chat. At most one receipt a second goes
+     * to a peer, and the last mark always does.
+     */
+    suspend fun markReadUpTo(chatId: Long, upTo: MessageId) = Unit
+
     /** Peers typing to this phone now, among [nearby] (typing is told only over a direct link). */
     val typing: StateFlow<Set<PeerId>>
 
