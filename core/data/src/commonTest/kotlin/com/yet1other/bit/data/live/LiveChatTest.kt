@@ -1,5 +1,10 @@
 package com.yet1other.bit.data.live
 
+import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
+import com.yet1other.bit.data.chat.history.messagesOf
+import com.yet1other.bit.data.chat.history.entriesOf
+import com.yet1other.bit.domain.chat.HistoryPlace
+import kotlinx.coroutines.flow.map
 import app.cash.sqldelight.db.QueryResult
 import app.cash.turbine.test
 import com.yet1other.bit.data.FailingDriver
@@ -94,6 +99,7 @@ class LiveChatTest {
         val daos: DatabaseDaos,
         val area: DefaultLiveAreaRepository,
         val chats: DefaultChatRepository,
+        val history: DefaultChatHistoryRepository,
         val live: ChatId,
         val driver: FailingDriver,
         val self: ByteArray,
@@ -114,8 +120,11 @@ class LiveChatTest {
             scope.runCurrent()
         }
 
-        suspend fun lines(): List<ChatEntry> = chats.entries(live).first()
-        suspend fun messages(): List<ChatMessage> = chats.messages(live).first()
+        suspend fun lines(): List<ChatEntry> = history.entriesOf(live)
+        suspend fun messages(): List<ChatMessage> = history.messagesOf(live)
+
+        /** As a screen collects them. */
+        fun shownMessages() = history.history(live, HistoryPlace.Newest).window.map { it.entries.filterIsInstance<ChatMessage>() }
     }
 
     private fun live(inArea: Int = 1, block: suspend Fixture.() -> Unit) = runTest(timeout = 20.seconds) {
@@ -137,9 +146,10 @@ class LiveChatTest {
             val self = (vault.createIdentity() as KeyVaultResult.Present).value.peerId
             val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
             val chats = DefaultChatRepository(daos.chats, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, vault, dispatchers, wall)
+            val history = DefaultChatHistoryRepository(daos.history, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, dispatchers)
             area.start()
             runCurrent()
-            val fixture = Fixture(this, source, daos, area, chats, area.chat(), driver, self, keysReadable, saved.chat())
+            val fixture = Fixture(this, source, daos, area, chats, history, area.chat(), driver, self, keysReadable, saved.chat())
             if (inArea > 0) fixture.receive(LiveEvent.AreaChanged(inArea))
             fixture.block()
         } finally {
@@ -207,7 +217,7 @@ class LiveChatTest {
     @Test
     fun aPeerWithARowIsShownAsItIsNow() = live {
         receive(text(1, seed = 0x100501))
-        chats.messages(live).test {
+        shownMessages().test {
             assertEquals("Alex", awaitItem().single().author?.nickname)
             daos.chats.ensurePrivateChat(alex.copyOf(8), nowMs = 7)
             val met = awaitItem().single().author!!
@@ -300,7 +310,7 @@ class LiveChatTest {
     fun aTextNeverFlashesAsNotSentWhileItGoesOut() = live {
         source.takes = 1_000
         val shown = mutableListOf<List<Boolean>>()
-        val list = scope.launch { chats.messages(live).collect { all -> shown += all.map { it.notSent } } }
+        val list = scope.launch { shownMessages().collect { all -> shown += all.map { it.notSent } } }
         scope.runCurrent()
 
         chats.sendText(live, "hi")
@@ -527,7 +537,7 @@ class LiveChatTest {
         receive(text(1))
         chats.setTyping(live, typing = true)
         chats.setTyping(live, typing = false)
-        chats.markRead(live)
+        history.markRead(live, key(1))
     }
 
     @Test
@@ -595,7 +605,7 @@ class LiveChatTest {
         assertEquals(listOf(chat), chats.chats().first().map { it.id })
 
         daos.messages.deleteOnThisPhone(listOf(id(9)), now)
-        assertEquals(emptyList(), chats.messages(chat).first())
+        assertEquals(emptyList(), history.messagesOf(chat))
         assertEquals(listOf(chat), chats.chats().first().map { it.id }, "it does not vanish with its only message")
     }
 
@@ -690,7 +700,7 @@ class LiveChatTest {
         receive(text(1))
 
         assertIs<ChatKind.Private>(chats.chat(private).first()?.kind)
-        assertEquals(listOf("secret"), chats.entries(private).first().map { (it as ChatMessage).text })
+        assertEquals(listOf("secret"), history.entriesOf(private).map { (it as ChatMessage).text })
         assertNull(chats.messageDetails(live, key(9)), "a key of another chat")
         assertNull(chats.messageDetails(private, key(1)))
     }

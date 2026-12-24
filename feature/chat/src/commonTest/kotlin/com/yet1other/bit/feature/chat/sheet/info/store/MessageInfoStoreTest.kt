@@ -52,10 +52,8 @@ class MessageInfoStoreTest {
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
         override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
-        override fun messages(id: ChatId): Flow<List<ChatMessage>> = messages
         override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult = SendResult.Committed
         override suspend fun setReactions(chat: ChatId, key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>) = SetReactionsResult.Committed
-        override suspend fun markRead(chat: com.yet1other.bit.domain.chat.ChatId) = Unit
         override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) = Unit
         override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit

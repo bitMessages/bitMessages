@@ -250,10 +250,10 @@ class ChatExtensionsSimTest {
         // A duplicate link closed at the start can leave one phone without its session for up to 5 s (see the next test).
         awaitUntil("a session on both", maxMs = 10_000) { p.a.runtime.nearby.value.isNotEmpty() && p.b.runtime.nearby.value.isNotEmpty() }
 
-        p.b.markRead(p.b.chatWith(p.a))
+        p.b.look(p.b.chatWith(p.a))
         awaitUntil("both read at A") { p.a.sentStatus() == mapOf("one" to "READ", "two" to "READ") }
         awaitUntil("the mark is no longer owed") { p.b.owedRead(p.a) == null }
-        p.b.markRead(p.b.chatWith(p.a))
+        p.b.look(p.b.chatWith(p.a))
         advanceTimeBy(5_000)
         assertEquals(1L, p.b.runtime.diagnostics().inbox.readsSent, "one READ; reading again with nothing new sends none")
     }
@@ -261,26 +261,22 @@ class ChatExtensionsSimTest {
     /** "Read the last message and go back": the screen's scope ends as the write commits. */
     @Test
     fun aReaderWhoLeavesAsTheMarkIsStoredStillSendsTheRead() = runTest(timeout = 5.minutes) {
-        for (whole in listOf(true, false)) {
-            val p = linkedPair(seed = 105)
-            val id = p.a.send(p.a.chatWith(p.b), "one")
-            awaitUntil("delivered") { p.a.sentStatus() == mapOf("one" to "DELIVERED") }
-            advanceTimeBy(5_000)
-            awaitUntil("a session on both", maxMs = 10_000) { p.a.runtime.nearby.value.isNotEmpty() && p.b.runtime.nearby.value.isNotEmpty() }
-            val chat = p.b.chatWith(p.a)
-            var reader: Job? = null
-            val leave = Query.Listener { reader?.cancel() }
-            p.b.disk.addListener("chat", listener = leave)
+        val p = linkedPair(seed = 105)
+        val id = p.a.send(p.a.chatWith(p.b), "one")
+        awaitUntil("delivered") { p.a.sentStatus() == mapOf("one" to "DELIVERED") }
+        advanceTimeBy(5_000)
+        awaitUntil("a session on both", maxMs = 10_000) { p.a.runtime.nearby.value.isNotEmpty() && p.b.runtime.nearby.value.isNotEmpty() }
+        val chat = p.b.chatWith(p.a)
+        var reader: Job? = null
+        val leave = Query.Listener { reader?.cancel() }
+        p.b.disk.addListener("chat", listener = leave)
 
-            reader = backgroundScope.launch { if (whole) p.b.runtime.markChatRead(chat) else p.b.runtime.markReadUpTo(chat, id) }
-            reader.join()
-            p.b.disk.removeListener("chat", listener = leave)
+        reader = backgroundScope.launch { p.b.runtime.markReadUpTo(chat, id) }
+        reader.join()
+        p.b.disk.removeListener("chat", listener = leave)
 
-            assertTrue(reader.isCancelled)
-            awaitUntil("read at A", maxMs = 5_000) { p.a.sentStatus() == mapOf("one" to "READ") }
-            p.a.kill()
-            p.b.kill()
-        }
+        assertTrue(reader.isCancelled)
+        awaitUntil("read at A", maxMs = 5_000) { p.a.sentStatus() == mapOf("one" to "READ") }
     }
 
     /** B reads while A may have no session: a READ sealed for A's old session is lost and must go again in the new one. */
@@ -293,11 +289,11 @@ class ChatExtensionsSimTest {
             awaitUntil("delivered") { p.a.sentStatus() == mapOf("one" to "DELIVERED", "two" to "DELIVERED") }
             advanceTimeBy(waitMs)
 
-            p.b.markRead(p.b.chatWith(p.a))
+            p.b.look(p.b.chatWith(p.a))
             awaitUntil("read at A after $waitMs ms", maxMs = 15_000) { p.a.sentStatus() == mapOf("one" to "READ", "two" to "READ") }
             awaitUntil("no longer owed", maxMs = 5_000) { p.b.owedRead(p.a) == null }
             val sent = p.b.runtime.diagnostics().inbox.readsSent
-            p.b.markRead(p.b.chatWith(p.a))
+            p.b.look(p.b.chatWith(p.a))
             advanceTimeBy(5_000)
             assertEquals(sent, p.b.runtime.diagnostics().inbox.readsSent, "reading again with nothing new sends none")
             p.a.kill()
@@ -312,7 +308,7 @@ class ChatExtensionsSimTest {
         p.a.send(p.a.chatWith(p.b), "are you there?")
         // The chat is open at B: it is read as soon as it is shown, inside the ack's 200 ms batch window.
         awaitUntil("shown at B", stepMs = 20) { p.b.chatRows(atB).isNotEmpty() }
-        p.b.markRead(atB)
+        p.b.look(atB)
 
         awaitUntil("read at A") { p.a.sentStatus()["are you there?"] == "READ" }
         advanceTimeBy(5_000)
@@ -329,7 +325,7 @@ class ChatExtensionsSimTest {
         a.send(a.chatWith(b), "hi")
         awaitUntil("delivered") { a.sentStatus()["hi"] == "DELIVERED" }
 
-        b.markRead(b.chatWith(a))
+        b.look(b.chatWith(a))
         advanceTimeBy(30_000)
         assertEquals(0L, b.runtime.diagnostics().inbox.readsSent)
         assertEquals("DELIVERED", a.sentStatus()["hi"])

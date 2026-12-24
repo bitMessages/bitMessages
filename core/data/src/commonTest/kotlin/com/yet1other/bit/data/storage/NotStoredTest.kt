@@ -1,5 +1,8 @@
 package com.yet1other.bit.data.storage
 
+import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
+import com.yet1other.bit.data.chat.history.messagesOf
+import com.yet1other.bit.domain.chat.HistoryPlace
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toBytes
 import com.yet1other.bit.common.state.RandomBytes
@@ -101,7 +104,7 @@ class NotStoredTest {
         override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?): SendVoiceResult = SendVoiceResult.Invalid.also { write() }
         override suspend fun setReactions(target: MessageId, emoji: List<String>): SetReactionsResult = SetReactionsResult.Unchanged.also { write() }
         override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean): DeleteMessagesResult = DeleteMessagesResult.NotOwn.also { write() }
-        override suspend fun markChatRead(chatId: Long) = write()
+        override suspend fun markReadUpTo(chatId: Long, upTo: MessageId) = write()
         override suspend fun setTyping(chatId: Long, typing: Boolean) = write()
         override suspend fun chatWith(peer: com.yet1other.bit.transport.PeerId) = 0L
         override suspend fun sendAgain(chatId: Long, id: MessageId): SendAgainResult = SendAgainResult.Queued.also { write() }
@@ -126,6 +129,7 @@ class NotStoredTest {
             daos.live, Air, LiveRetention(daos.live, daos.settings), PeerRetention(daos.peers, messaging, daos.settings), wall, random, dispatchers,
         )
         val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, settings, saved, live, vault, dispatchers, wall)
+        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, settings, saved, live, dispatchers)
         val drafts = DefaultChatDraftRepository(daos.drafts, dispatchers)
         val outbox = DefaultOutboxRepository(daos.messages, messaging, messaging, dispatchers)
         val peers = DefaultPeerRepository(daos.peers, dispatchers)
@@ -164,7 +168,7 @@ class NotStoredTest {
         val untouched = ChatId(daos.chats.ensurePrivateChat(PeerId(8).value.toBytes(), 1)) // opening writes the first time only
         val notes = saved.chat()
         chats.sendText(notes, "a", null)
-        val note = chats.messages(notes).first().single().key
+        val note = history.messagesOf(notes).single().key
         val area = live.chat()
         assertNotNull(identity.prepare()) // the keys are in the vault, not in the database
         return mapOf(
@@ -174,7 +178,8 @@ class NotStoredTest {
             "sendVoice" to { chats.sendVoice(chat, voice, null) },
             "setReactions" to { chats.setReactions(chat, key, listOf("👍")) },
             "deleteMessages" to { chats.deleteMessages(chat, listOf(key), forEveryone = false) },
-            "markRead" to { chats.markRead(chat) },
+            "markRead" to { history.markRead(chat, key) },
+            "clear" to { history.clear(chat) },
             "setTyping" to { chats.setTyping(chat, true) },
             "setPinned" to { chats.setPinned(setOf(chat), true) },
             "setMuted" to { chats.setMuted(setOf(chat), true) },
@@ -230,13 +235,14 @@ class NotStoredTest {
         val chat = app.withAMessage()
         val calls = mapOf<String, suspend () -> Any?>(
             "messageDetails" to { app.chats.messageDetails(chat, key) },
-            "markRead" to { app.chats.markRead(chat) },
+            "markRead" to { app.history.markRead(chat, key) },
             "setTyping" to { app.chats.setTyping(chat, true) },
         )
         disk.fails = { "SELECT value FROM setting" in it }
         assertEquals(calls.mapValues { "NotStoredException" }, calls.outcomes())
         disk.fails = { it.trimStart().startsWith("SELECT") }
         val more = calls + mapOf(
+            "messages" to { app.history.messages(chat, setOf(key)) },
             "voiceContent" to { app.chats.voiceContent(chat, key) },
             "sendAgain" to { app.chats.sendAgain(chat, key) },
             "draft" to { app.drafts.draft(chat) },
@@ -297,10 +303,11 @@ class NotStoredTest {
         val flows: Map<String, Flow<Any?>> = mapOf(
             "chats" to app.chats.chats(),
             "chat" to app.chats.chat(chat),
-            "messages" to app.chats.messages(chat),
-            "entries" to app.chats.entries(chat),
-            "notes" to app.chats.messages(notes),
-            "Live entries" to app.chats.entries(area),
+            "messages" to app.history.history(chat, HistoryPlace.Newest).window,
+            "message" to app.history.message(chat, key),
+            "search" to app.history.search(chat, "a"),
+            "notes" to app.history.history(notes, HistoryPlace.Newest).window,
+            "Live entries" to app.history.history(area, HistoryPlace.Newest).window,
             "drafts" to app.drafts.drafts,
             "saved" to app.saved.summary,
             "outbox" to app.outbox.items,
@@ -337,7 +344,7 @@ class NotStoredTest {
         disk.works()
         advanceTimeBy(5_000)
         assertTrue(seen.getValue("messages") > before.getValue("messages"))
-        assertEquals(listOf("a", "b"), (app.chats.messages(chat).first()).map(ChatMessage::text))
+        assertEquals(listOf("a", "b"), app.history.messagesOf(chat).map(ChatMessage::text))
         assertEquals(emptyList(), thrown)
         runCurrent()
     }

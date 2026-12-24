@@ -24,17 +24,11 @@ interface ChatRepository {
      */
     suspend fun markOpened(chat: ChatId) = Unit
 
-    /** Messages of one chat in display order (architecture §6.3). */
-    fun messages(id: ChatId): Flow<List<ChatMessage>>
-
-    /** [messages] with the notes between them (the Live area). [messages] goes when nothing reads it any more. */
-    fun entries(id: ChatId): Flow<List<ChatEntry>> = messages(id)
-
     /** The stored times and hop count of one message of a private chat; null when it is not there (or [chat] is of another kind). */
     suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails?
 
     /**
-     * Returns once the message is committed (it is in [messages] then); delivery goes on in the background.
+     * Returns once the message is committed (it is in the chat's history then); delivery goes on in the background.
      * [replyTo] quotes a message of the same chat. In Saved messages the text is a note: stored, never sent.
      * In the Live area it goes to everybody near at once, never through the Outbox. When nobody takes it, it is stored as
      * [ChatMessage.notSent] ([SendResult.OutOfArea]).
@@ -85,12 +79,6 @@ interface ChatRepository {
      * deleted then.
      */
     suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult
-
-    /**
-     * The chat is on screen with its newest messages: its unread count goes to 0, and with read receipts on the peer
-     * gets a receipt for them. Cheap to repeat.
-     */
-    suspend fun markRead(chat: ChatId)
 
     /** Your composer in [chat] has text, or was cleared. Cheap to call on every change; the peer sees "typing". */
     suspend fun setTyping(chat: ChatId, typing: Boolean)

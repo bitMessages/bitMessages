@@ -643,12 +643,8 @@ class DefaultMessaging(
         running.session.send(peer, InnerPayload.encode(InnerPayload.Typing(typing)))
     }
 
-    override suspend fun markChatRead(chatId: Long) {
-        // Stored even before the runtime runs: an owed mark goes at the peer's next session.
-        tellRead { messages.markChatRead(chatId) }
-    }
-
     override suspend fun markReadUpTo(chatId: Long, upTo: MessageId) {
+        // Stored even before the runtime runs: an owed mark goes at the peer's next session.
         tellRead { messages.markReadUpTo(chatId, upTo.toBytes(), tellPeer = true) }
     }
 

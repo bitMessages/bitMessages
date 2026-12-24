@@ -168,14 +168,31 @@ class ChatHistoryTest {
         assertEquals(key(9), screen.now.at)
         assertEquals(HistoryWindow.Unread(key(9), 12), screen.now.unread)
         assertEquals(8, screen.now.newer)
+        assertEquals(12, screen.now.unreadNow)
 
         settings.readReceipts.value = false
         repository.markRead(chat, key(12))
         assertEquals(8, screen.now.newer, "none after the window was read")
+        assertEquals(8, screen.now.unreadNow)
         repository.markRead(chat, key(20))
         assertEquals(0, screen.now.newer)
+        assertEquals(0, screen.now.unreadNow)
         assertTrue(screen.now.hasNewer, "there is more, all of it read")
         assertEquals(HistoryWindow.Unread(key(9), 12), screen.now.unread)
+    }
+
+    /** Only the count tells of them: nothing in the window or after it changed. */
+    @Test
+    fun aLateMessageAboveTheWindowAndReadingItAreEmitted() = chat(1..20) {
+        daos.messages.markReadUpTo(chat.value, id(20), tellPeer = false)
+        mine(30)
+        val screen = open(history())
+        assertEquals(0, screen.now.unreadNow)
+
+        theirs(31, at = 2)
+        assertEquals(listOf(0, 1), screen.now.let { screen.windows.map(HistoryWindow::unreadNow) })
+        daos.messages.markReadUpTo(chat.value, id(31), tellPeer = false)
+        assertEquals(listOf(0, 1, 0), screen.now.let { screen.windows.map(HistoryWindow::unreadNow) })
     }
 
     @Test
@@ -380,6 +397,7 @@ class ChatHistoryTest {
     fun aChangeInTheWindowShowsAndOneOutsideEmitsNothing() = chat(1..20) {
         mine(21, "mine")
         mine(22, "mine too")
+        daos.messages.markReadUpTo(chat.value, id(20), tellPeer = false)
         val screen = open(history())
         assertEquals(DeliveryStatus.Sending, (screen.now.entries.last() as ChatMessage).status)
 
@@ -423,6 +441,7 @@ class ChatHistoryTest {
             assertEquals(from > 0, window.hasOlder, "step $step")
             assertEquals(from + shown.size < order.size, window.hasNewer, "step $step")
             assertEquals(order.size - from - shown.size, window.newer, "step $step: all are unread")
+            assertEquals(order.size, window.unreadNow, "step $step")
         }
     }
 
@@ -432,6 +451,7 @@ class ChatHistoryTest {
         val list = MutableStateFlow((1..20).map { ChatMessage(key(it), "$it", mine = true, status = null, at = Instant.fromEpochMilliseconds(it / 2L)) })
         val screen = open(history(HistoryPlace.FirstUnread) { ListRows(list) })
         assertEquals(numbers(18..20), screen.shown, "nothing in them is unread")
+        assertEquals(0, screen.now.unreadNow)
 
         assertEquals(GoTo.Shown, screen.history.goTo(HistoryPlace.Message(key(9))))
         assertEquals(numbers(6..12), screen.shown)
@@ -462,6 +482,20 @@ class ChatHistoryTest {
         test.backgroundScope.launch { repository.search(chat, "  ").collect { none += it } }
         test.runCurrent()
         assertEquals(listOf(emptyList()), none)
+    }
+
+    /** The new message takes the rowid of the deleted one, and their number stays. */
+    @Test
+    fun searchSeesAMessageThatCameRightAfterTheNewestWasDeleted() = chat(1..5) {
+        val seen = mutableListOf<List<MessageKey>>()
+        test.backgroundScope.launch { repository.search(chat, "x").collect { seen += it } }
+        test.runCurrent()
+
+        delete(5)
+        theirs(6, body = "x")
+        test.runCurrent()
+
+        assertEquals(listOf(emptyList(), listOf(key(6))), seen)
     }
 
     @Test
@@ -519,6 +553,19 @@ class ChatHistoryTest {
         repository.markRead(chat, key(4))
         repository.markRead(chat, MessageKey("not a key"))
         assertEquals(listOf(key(4).value), told.marks.map { it.toBytes().toHex() })
+    }
+
+    @Test
+    fun aReadMessageShowsDeliveredWhileReceiptsAreOff() = chat {
+        mine(1)
+        daos.messages.markDelivered(id(1), 50)
+        daos.messages.applyPeerRead(peer, id(1), 60)
+        val screen = open(history())
+        fun status() = (screen.now.entries.single() as ChatMessage).status
+        assertEquals(DeliveryStatus.Read, status())
+
+        settings.readReceipts.value = false
+        assertEquals(DeliveryStatus.Delivered, status())
     }
 
     @Test

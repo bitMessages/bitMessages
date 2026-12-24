@@ -8,8 +8,6 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
 import com.yet1other.bit.database.ChatById
 import com.yet1other.bit.database.MessageDetails
-import com.yet1other.bit.database.MessagesOfChat
-import com.yet1other.bit.database.ReactionsOfChat
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
@@ -48,17 +46,9 @@ class ChatRepositoryPrivacyTest {
     private val settings = FakeSettings()
     private val messaging = RecordingMessaging(peer)
 
-    private val myReadMessage = MessagesOfChat(
-        message_id = ByteArray(16) { 1 }, mine = true, body = "hi", status = MessageStatus.READ, sort_key = 1,
-        sent_at = 1, delivered_at = 2, reply_to = null, reply_body = null, reply_mine = false,
-        media_mime = null, media_parts = null, media_state = null, media_duration_ms = null, media_waveform = null, media_codec = null, media_arrived = 0,
-    )
-
     private val repository = DefaultChatRepository(
-        chats = stub<ChatDao>("chat" to flowOf(ChatById(chat_id = 7, peer_id = peer.toBytes(), muted = 0, user_wrote = 0, nickname = null, avatar_seed = null, last_seen = 1)), "clearUnread" to Unit),
+        chats = stub<ChatDao>("chat" to flowOf(ChatById(chat_id = 7, peer_id = peer.toBytes(), muted = 0, user_wrote = 0, nickname = null, avatar_seed = null, last_seen = 1))),
         messages = stub<MessageDao>(
-            "messages" to flowOf(listOf(myReadMessage)),
-            "reactions" to flowOf(emptyList<ReactionsOfChat>()),
             "details" to MessageDetails(sent_at = 1, received_at = null, delivered_at = 2, read_at = 3, hops = null),
         ),
         messaging = messaging,
@@ -74,27 +64,6 @@ class ChatRepositoryPrivacyTest {
         dispatchers = AppDispatchers(),
         wall = WallClock { 0 },
     )
-
-    @Test
-    fun withReadReceiptsOnTheChatIsMarkedReadAndAReadMessageShowsRead() = runTest {
-        repository.markRead(ChatId(7))
-
-        assertEquals(listOf(7L), messaging.markedRead)
-        assertEquals(emptyList(), calls.filter { it.first == "clearUnread" }, "the mark clears the badge in its own write")
-        assertEquals(DeliveryStatus.Read, repository.messages(ChatId(7)).first().single().status)
-    }
-
-    @Test
-    fun withReadReceiptsOffNoReceiptGoesAndAReadMessageShowsDelivered() = runTest {
-        settings.readReceipts.value = false
-
-        repository.markRead(ChatId(7))
-
-        assertEquals(emptyList(), messaging.markedRead)
-        assertEquals(listOf("clearUnread" to listOf<Any?>(7L)), calls.filter { it.first == "clearUnread" }, "the badge clears all the same")
-        assertEquals(DeliveryStatus.Delivered, repository.messages(ChatId(7)).first().single().status)
-        assertEquals(DeliveryStatus.Delivered, MessageStatus.READ.toDeliveryStatus(showRead = false))
-    }
 
     @Test
     fun aMessageTheOutboxGaveUpOnIsFailedNotQueued() {
@@ -169,7 +138,6 @@ class ChatRepositoryPrivacyTest {
     }
 
     private class RecordingMessaging(peer: PeerId) : Messaging {
-        val markedRead = mutableListOf<Long>()
         val typingCalls = mutableListOf<Pair<Long, Boolean>>()
         override val nearby = MutableStateFlow(setOf(peer))
         override val typing = MutableStateFlow(emptySet<PeerId>())
@@ -177,9 +145,7 @@ class ChatRepositoryPrivacyTest {
         override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?) = SendVoiceResult.NoSuchChat
         override suspend fun setReactions(target: MessageId, emoji: List<String>) = SetReactionsResult.NoSuchMessage
         override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
-        override suspend fun markChatRead(chatId: Long) {
-            markedRead += chatId
-        }
+        override suspend fun markReadUpTo(chatId: Long, upTo: MessageId) = error("markReadUpTo")
         override suspend fun setTyping(chatId: Long, typing: Boolean) {
             typingCalls += chatId to typing
         }

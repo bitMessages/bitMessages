@@ -85,13 +85,11 @@ class ForwardComponentTest {
         override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(
             if (id == live) ChatHeader(id, ChatKind.Live, nearby = false, inArea = 3) else ChatHeader(id, ChatKind.Private("3F2A"), nearby = true),
         )
-        override fun messages(id: ChatId): Flow<List<ChatMessage>> = messages
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
             sent += chat to text
             return if (chat == gone) SendResult.NoSuchChat else SendResult.Committed
         }
         override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
-        override suspend fun markRead(chat: ChatId) = Unit
         override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
         override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit

@@ -10,6 +10,7 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.message.MessagePlace
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.messaging.MessageId
@@ -149,11 +150,11 @@ internal class StackPhone(
     /** The chat with [other] is on the screen. */
     suspend fun look(other: StackPhone) {
         val chat = chatWith(other)
-        daos.chats.clearUnread(chat)
-        runtime.markChatRead(chat)
+        val shown = daos.history.between(chat, MessagePlace.FIRST, MessagePlace.LAST)
+        shown.lastOrNull { it.mine != true }?.let { runtime.markReadUpTo(chat, MessageId.of(it.message_id)) }
     }
 
-    suspend fun reactions(other: StackPhone): List<String> = database.reactionQueries.reactionsOfChat(chatWith(other)).awaitAsList()
+    suspend fun reactions(other: StackPhone): List<String> = daos.history.reactions(chatWith(other), MessagePlace.FIRST, MessagePlace.LAST)
         .map { (if (it.mine) "me" else "peer") + ":" + it.emoji + if (it.pending) "?" else "" }
 
     suspend fun mediaState(id: MessageId): String? = daos.messages.media(id.toBytes())?.state

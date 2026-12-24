@@ -1,5 +1,7 @@
 package com.yet1other.bit
 
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.HistoryPlace
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
@@ -62,7 +64,7 @@ class ChatOutOfSightTest {
 
     private val lifecycle = LifecycleRegistry()
     private lateinit var me: AppGraph
-    private lateinit var peer: AppGraph
+    private lateinit var peer: TestAppGraph
     private lateinit var tabs: TabComponent
     private var chat = ChatId(0)
 
@@ -173,7 +175,7 @@ class ChatOutOfSightTest {
     }
 
     /** An app after onboarding, with its mesh running. */
-    private suspend fun phone(name: String): AppGraph {
+    private suspend fun phone(name: String): TestAppGraph {
         val radio = withContext(airThread) { air.radio(name) }
         val graph = createGraphFactory<TestAppGraph.Factory>().create(OnAirThread(radio))
         graph.identityRepository.state.first { it == IdentityState.NeedsOnboarding }
@@ -186,7 +188,8 @@ class ChatOutOfSightTest {
         assertEquals<SendResult>(SendResult.Committed, peer.chatRepository.sendText(peer.awaitRow { true }.id, text))
 
     private suspend fun statusAtThePeer(text: String): DeliveryStatus? =
-        peer.chatRepository.messages(peer.awaitRow { true }.id).first().first { it.text == text }.status
+        peer.chatHistory.history(peer.awaitRow { true }.id, HistoryPlace.Newest).window.first().entries
+            .filterIsInstance<ChatMessage>().first { it.text == text }.status
 
     /** Read marks that left for the peer, alone or on a delivery ack. */
     private fun receiptsSent(): Long = inbox(me).let { it.readsSent + it.readMarksOnAcks }

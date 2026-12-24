@@ -45,7 +45,7 @@ class LossyRelaySimTest {
         advanceTimeBy(2_000)
 
         lose = true
-        b.markRead(b.chatWith(a))
+        b.look(b.chatWith(a))
         awaitUntil("R took the READ and lost it", maxMs = 5_000) { lost > 0 }
         advanceTimeBy(25_000) // R's own resends are lost too
         runCurrent()
@@ -138,7 +138,7 @@ class LossyRelaySimTest {
         val before = b.runtime.diagnostics().inbox
 
         lose = true
-        b.markRead(b.chatWith(a))
+        b.look(b.chatWith(a))
         awaitUntil("B gave its READ up after two resends", maxMs = 150_000) {
             b.runtime.diagnostics().inbox.acksGivenUp > before.acksGivenUp
         }
@@ -151,7 +151,7 @@ class LossyRelaySimTest {
 
         a.send(a.chatWith(b), "two")
         awaitUntil("B has the second", maxMs = 60_000) { b.received() == listOf("one", "two") }
-        b.markRead(b.chatWith(a))
+        b.look(b.chatWith(a))
         awaitUntil("both READ on A", maxMs = 60_000) { a.sentStatus() == mapOf("one" to "READ", "two" to "READ") }
     }
 }

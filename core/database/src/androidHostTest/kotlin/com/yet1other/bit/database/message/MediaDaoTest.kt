@@ -7,7 +7,6 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.DefaultChatDao
 import com.yet1other.bit.database.foreignKeysOn
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -84,7 +83,7 @@ class MediaDaoTest {
         assertContentEquals(byteArrayOf(0x14, 1), messages.eventToSend(id(0x41))?.payload)
         assertEquals(MediaState.COMPLETE, messages.media(id(1))?.state)
         assertContentEquals(content, messages.mediaContent(id(1)))
-        assertEquals(listOf(""), messages.messages(chat).first().map { it.body })
+        assertEquals(listOf(""), database.messagesOf(chat).map { it.body })
     }
 
     @Test
@@ -115,7 +114,7 @@ class MediaDaoTest {
             encodePart = { byteArrayOf(0x14) },
         )
 
-    private suspend fun DefaultMessageDao.statusIn(chat: Long) = messages(chat).first().single().status
+    private suspend fun DefaultMessageDao.statusIn(chat: Long) = database.messagesOf(chat).single().status
 
     @Test
     fun aNoteIsDeliveredOnlyOnceItsMessageAndEveryPartAreAcked() = runTest {
@@ -184,7 +183,7 @@ class MediaDaoTest {
     }
 
     private suspend fun DefaultMessageDao.statusOf(chat: Long, message: ByteArray) =
-        messages(chat).first().single { it.message_id.contentEquals(message) }.status
+        database.messagesOf(chat).single { it.message_id.contentEquals(message) }.status
 
     /** A text sent after the voice note of [outgoingVoice]: id(2), acked when [acked]. */
     private suspend fun DefaultMessageDao.textAfterTheNote(chat: Long, acked: Boolean = true) {
@@ -299,7 +298,7 @@ class MediaDaoTest {
         val closed = messages.expireOwn(nowMs = 1_000)
 
         assertEquals(listOf(id(9), id(0x41)).asLists(), closed.asLists())
-        assertEquals(listOf(MessageStatus.FAILED, MessageStatus.FAILED), messages.messages(chat).first().map { it.status })
+        assertEquals(listOf(MessageStatus.FAILED, MessageStatus.FAILED), database.messagesOf(chat).map { it.status })
         assertEquals(listOf<String?>("EXPIRED 1"), driver.rows("SELECT state || ' ' || (payload IS NULL) FROM outbox WHERE message_id = X'${"41".repeat(16)}'"))
         assertEquals(emptyList(), messages.expireOwn(nowMs = 5_000), "once")
     }
@@ -364,7 +363,7 @@ class MediaDaoTest {
 
         assertEquals(emptyList(), (result as DeleteResult.Committed).cancelled)
         assertEquals(listOf(id(0x40)).asLists(), messages.openOutbox().map { it.message_id }.asLists())
-        assertEquals(listOf("hi"), messages.messages(chat).first().map { it.body })
+        assertEquals(listOf("hi"), database.messagesOf(chat).map { it.body })
     }
 
     @Test
@@ -377,7 +376,7 @@ class MediaDaoTest {
 
         messages.markDelivered(id(0x40), atMs = 30)
 
-        assertEquals(MessageStatus.DELIVERED, messages.messages(chat).first().single { it.body == "hi" }.status)
+        assertEquals(MessageStatus.DELIVERED, database.messagesOf(chat).single { it.body == "hi" }.status)
     }
 
     @Test
@@ -443,7 +442,7 @@ class MediaDaoTest {
         messages.incomingVoice(chat)
         messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0)
 
-        val row = messages.messages(chat).first().single()
+        val row = database.messagesOf(chat).single()
         assertEquals("audio/opus", row.media_mime)
         assertEquals(2L, row.media_parts)
         assertEquals(MediaState.RECEIVING, row.media_state)
@@ -519,7 +518,7 @@ class MediaDaoTest {
         messages.incomingVoice(chat)
         messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
         messages.expirePeerMedia(receivedUpToMs = 11)
-        chats.clearUnread(chat)
+        database.readAll(chat, tellPeer = false)
         assertFalse(messages.messageAgain(chats.ensurePrivateChat(other, 1), 100, sender = other))
         assertEquals(MediaState.BROKEN, messages.media(id(1))?.state, "somebody else's message with its id")
 
@@ -557,7 +556,7 @@ class MediaDaoTest {
         assertFalse(messages.messageAgain(chat, 100))
         assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0))
         assertNull(messages.media(id(1)))
-        assertEquals(emptyList(), messages.messages(chat).first())
+        assertEquals(emptyList(), database.messagesOf(chat))
     }
 
     /** Somebody else may owe an ack by the same id; only this sender's go. */

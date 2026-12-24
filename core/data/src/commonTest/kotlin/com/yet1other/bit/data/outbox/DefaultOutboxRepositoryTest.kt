@@ -46,7 +46,7 @@ class DefaultOutboxRepositoryTest {
         override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?) = error("sendVoice")
         override suspend fun setReactions(target: MessageId, emoji: List<String>) = error("setReactions")
         override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean) = error("deleteMessages")
-        override suspend fun markChatRead(chatId: Long) = error("markChatRead")
+        override suspend fun markReadUpTo(chatId: Long, upTo: MessageId) = error("markReadUpTo")
         override suspend fun setTyping(chatId: Long, typing: Boolean) = error("setTyping")
         override suspend fun chatWith(peer: PeerId) = error("chatWith")
     }

@@ -34,6 +34,9 @@ import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.lastOfPeer
+import com.yet1other.bit.messaging.messagesOf
+import com.yet1other.bit.messaging.reactionsOf
 import com.yet1other.bit.messaging.SendTextResult
 import com.yet1other.bit.messaging.SendVoiceResult
 import com.yet1other.bit.messaging.VoiceNote
@@ -285,8 +288,7 @@ class SimNode(
 
     /** What the app does when the chat is on screen. */
     suspend fun look(chat: Long) {
-        daos.chats.clearUnread(chat)
-        runtime.markChatRead(chat)
+        daos.lastOfPeer(chat)?.let { runtime.markReadUpTo(chat, MessageId.of(it)) }
     }
 
     suspend fun unread(chat: Long): Long = daos.chats.chatSummaries().first().single { it.chat_id == chat }.unread
@@ -328,16 +330,14 @@ class SimNode(
         check(result is DeleteMessagesResult.Committed) { "$name: $result" }
     }
 
-    /** The reactions in [chat] as "who:emoji" ("me" for this phone), with a trailing "?" while unacked. */
-    suspend fun markRead(chat: Long) = runtime.markChatRead(chat)
-
     suspend fun typing(chat: Long, typing: Boolean) = runtime.setTyping(chat, typing)
 
-    suspend fun reactions(chat: Long): List<String> = database.reactionQueries.reactionsOfChat(chat).awaitAsList()
+    /** The reactions in [chat] as "who:emoji" ("me" for this phone), with a trailing "?" while unacked. */
+    suspend fun reactions(chat: Long): List<String> = daos.reactionsOf(chat)
         .map { (if (it.mine) "me" else "peer") + ":" + it.emoji + if (it.pending) "?" else "" }
 
     /** The messages of [chat] as the chat screen reads them. */
-    suspend fun chatRows(chat: Long) = database.messageQueries.messagesOfChat(chat).awaitAsList()
+    suspend fun chatRows(chat: Long) = daos.messagesOf(chat)
 
     /** Bodies of the messages this phone received, in display order. */
     suspend fun received(): List<String> =
@@ -351,6 +351,8 @@ class SimNode(
     /** Own messages by body → status. */
     suspend fun sentStatus(): Map<String, String> =
         database.messageQueries.allMessages().awaitAsList().filter { it.status != "RECEIVED" }.associate { it.body to it.status }
+
+    suspend fun sentAt(chat: Long, id: MessageId): Long? = daos.messages.details(chat, id.toBytes())?.sent_at
 
     suspend fun deliveredAt(chat: Long, id: MessageId): Long? = daos.messages.details(chat, id.toBytes())?.delivered_at
 
