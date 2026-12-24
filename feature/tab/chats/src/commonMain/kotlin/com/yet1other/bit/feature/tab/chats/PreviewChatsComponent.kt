@@ -311,6 +311,7 @@ class PreviewChatsComponent(
                 message("Did you get the map photo?", mine = true,
                     status = if (state == State.Error) Status.Failed else Status.Queued))
             val nino = row(NINO, "Nino", "N", 3, near, Time.ThisWeek(DayOfWeek.MONDAY), message("Thanks, got it"))
+                .copy(draft = "Can you bring the second map to the gate?")
             val campB = row(CAMP_B, "Camp B", "CB", 6, near, Time.Today("14:28"),
                 message("Water point moved to the east side", sender = "Ana"), kind = ChatKind.Group, unread = 5)
             val hikeCrew = row(HIKE_CREW, "Hike crew", "HC", 1, near, Time.Today("12:40"),

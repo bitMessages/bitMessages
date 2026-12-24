@@ -1,5 +1,6 @@
 package com.yet1other.bit.feature.tab.chats.mapper
 
+import com.yet1other.bit.domain.chat.ChatDraft
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
@@ -33,15 +34,17 @@ internal fun ChatsStore.State.toModel(zone: TimeZone, now: Instant): ChatsCompon
     val listed = chats.filter { it.listedFor(query) && it.matches(query) }.sortedByDescending { it.lastActivity }
     val (pinned, others) = listed.partition { it.pinned && !it.archived }
     val savedNote = saved?.takeIf { it.matches(query) }
+    // A search finds a chat by its message, so its rows show the message.
+    val shown = if (query.isBlank()) drafts else emptyMap()
     // Saved messages is always pinned: it stands among the pinned chats by its own last activity.
-    val top = pinned.map { it.lastActivity to it.toRow(zone, now, typing = it.id in typing) } +
-        listOfNotNull(savedNote?.let { it.lastActivity to it.toRow(zone, now) })
+    val top = pinned.map { it.lastActivity to it.toRow(zone, now, typing = it.id in typing, draft = shown[it.id]) } +
+        listOfNotNull(savedNote?.let { it.lastActivity to it.toRow(zone, now, draft = shown[it.id]) })
     val archivedCount = chats.count { it.archived }.takeIf { it > 0 && query.isBlank() }
     return ChatsComponent.Model(
         query = query,
         network = ChatsComponent.NetworkChip(bluetooth = permission.toBluetooth(), inArea = inArea()),
         liveArea = liveInArea?.let(ChatsComponent::LiveArea),
-        rows = top.sortedByDescending { (at, _) -> at }.map { (_, row) -> row } + others.map { it.toRow(zone, now, typing = it.id in typing) },
+        rows = top.sortedByDescending { (at, _) -> at }.map { (_, row) -> row } + others.map { it.toRow(zone, now, typing = it.id in typing, draft = shown[it.id]) },
         archived = archivedCount,
         archivedUnread = if (archivedCount == null) 0 else chats.filter { it.archived }.sumOf { it.unread },
         empty = when {
@@ -104,7 +107,7 @@ private fun SavedSummary.matches(query: String): Boolean {
     return needle.isEmpty() || lastText?.contains(needle, ignoreCase = true) == true
 }
 
-private fun SavedSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Row(
+private fun SavedSummary.toRow(zone: TimeZone, now: Instant, draft: ChatDraft?) = ChatsComponent.Row(
     id = id,
     name = "",
     initials = "",
@@ -116,9 +119,10 @@ private fun SavedSummary.toRow(zone: TimeZone, now: Instant) = ChatsComponent.Ro
     unread = 0,
     preview = lastText?.let { ChatsComponent.Preview.Message(text = it, mine = true, sender = null, status = null, voice = lastVoice?.let(::voiceLength)) },
     time = lastActivity.toTime(zone, now),
+    draft = draft?.line(),
 )
 
-internal fun ChatSummary.toRow(zone: TimeZone, now: Instant, typing: Boolean) = ChatsComponent.Row(
+internal fun ChatSummary.toRow(zone: TimeZone, now: Instant, typing: Boolean, draft: ChatDraft?) = ChatsComponent.Row(
     id = id,
     name = peerName.nickname ?: peerName.code,
     initials = peerName.initial,
@@ -142,7 +146,13 @@ internal fun ChatSummary.toRow(zone: TimeZone, now: Instant, typing: Boolean) = 
     peer = peerName,
     avatar = peer?.avatar,
     typing = typing,
+    draft = draft?.takeIf { unread == 0 }?.line(),
 )
+
+/** The row has one line for it. Null for a draft that is a reply without a text yet. */
+private fun ChatDraft.line(): String? = text.trim().replace(LineBreaks, " ").ifEmpty { null }
+
+private val LineBreaks = Regex("\\s*\\n\\s*")
 
 private val ChatSummary.peerName: PeerName get() = peer?.name ?: PeerName(nickname = null, code = peerCode)
 

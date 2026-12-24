@@ -6,6 +6,7 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.common.Log
+import com.yet1other.bit.domain.chat.ChatDraftRepository
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
@@ -26,6 +27,7 @@ internal class ChatsStoreFactory(
     private val bluetooth: BluetoothAccess,
     private val live: LiveAreaRepository,
     private val saved: SavedMessagesRepository,
+    private val drafts: ChatDraftRepository,
 ) {
     fun create(): ChatsStore =
         object : ChatsStore, Store<ChatsStore.Intent, ChatsStore.State, ChatsStore.Label> by storeFactory.create(
@@ -37,6 +39,7 @@ internal class ChatsStoreFactory(
                 ChatsStore.Action.ObserveLiveArea,
                 ChatsStore.Action.ObserveSaved,
                 ChatsStore.Action.ObserveTyping,
+                ChatsStore.Action.ObserveDrafts,
             ),
             executorFactory = ::ExecutorImpl,
             reducer = ReducerImpl,
@@ -58,6 +61,9 @@ internal class ChatsStoreFactory(
 
                 ChatsStore.Action.ObserveTyping ->
                     scope.launch { chats.typingIn(nearby).collect { dispatch(ChatsStore.Msg.TypingChanged(it)) } }
+
+                ChatsStore.Action.ObserveDrafts ->
+                    scope.launch { drafts.drafts.collect { dispatch(ChatsStore.Msg.DraftsChanged(it)) } }
 
                 ChatsStore.Action.ObservePermission ->
                     scope.launch { bluetooth.permission.collect { dispatch(ChatsStore.Msg.PermissionChanged(it)) } }
@@ -142,6 +148,7 @@ internal class ChatsStoreFactory(
                 is ChatsStore.Msg.LiveAreaChanged -> copy(liveInArea = msg.inArea)
                 is ChatsStore.Msg.SavedLoaded -> copy(saved = msg.saved)
                 is ChatsStore.Msg.TypingChanged -> copy(typing = msg.typing)
+                is ChatsStore.Msg.DraftsChanged -> copy(drafts = msg.drafts)
                 is ChatsStore.Msg.SelectionChanged -> copy(selection = msg.selection)
             }
 

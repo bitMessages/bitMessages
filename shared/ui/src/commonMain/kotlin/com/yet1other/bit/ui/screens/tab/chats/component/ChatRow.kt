@@ -41,7 +41,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.domain.chat.ChatKind
@@ -50,6 +54,7 @@ import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chat_empty
 import com.yet1other.bit.resources.chat_typing
+import com.yet1other.bit.resources.home_preview_draft
 import com.yet1other.bit.resources.home_preview_reaction
 import com.yet1other.bit.resources.home_preview_sender
 import com.yet1other.bit.resources.home_preview_voice
@@ -121,7 +126,7 @@ internal class SwipeAction(
  * delivered. 14:20. 2 unread"); [customActions] carry Pin, Archive, Mute and Delete. [swipeRight] and [swipeLeft]
  * are the swipes the Model allows; the row follows the finger, runs the action past the threshold and springs back
  * (jumps back with reduce motion). [checked] is the selection-mode check; [highlighted] marks the chat open in the
- * other pane.
+ * other pane, and its row shows the last message, not the draft.
  */
 @Composable
 internal fun ChatRow(
@@ -142,7 +147,8 @@ internal fun ChatRow(
     val background = if (checked || highlighted) colors.secondaryContainer else colors.surface
     val body: @Composable () -> Unit = {
         ChatRowBody(
-            row = row,
+            // What stands in the open composer is not a draft yet.
+            row = if (highlighted) row.copy(draft = null) else row,
             background = background,
             onClick = onClick,
             onClickLabel = onClickLabel,
@@ -361,13 +367,17 @@ internal fun PreviewLine(row: ChatsComponent.Row, showUnread: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val preview = row.preview
-        val status = (preview as? ChatsComponent.Preview.Message)?.takeIf { it.mine && !row.typing }?.status
+        val status = (preview as? ChatsComponent.Preview.Message)?.takeIf { it.mine && !row.typing && row.draft == null }?.status
         if (status != null) {
             val failed = status == ChatsComponent.Status.Failed
             RowIcon(status.icon, tint = if (failed) colors.error else colors.onSurfaceVariant)
         }
         Text(
-            text = if (row.typing) stringResource(Res.string.chat_typing) else previewText(preview),
+            text = when {
+                row.typing -> AnnotatedString(stringResource(Res.string.chat_typing))
+                row.draft != null -> draftText(row.draft.orEmpty(), colors.error)
+                else -> AnnotatedString(previewText(preview))
+            },
             style = if (unread) type.bodyMediumEmphasized else type.bodyMedium,
             color = when {
                 row.typing -> colors.primary
@@ -456,6 +466,16 @@ private fun previewText(preview: ChatsComponent.Preview?): String = when (previe
         stringResource(Res.string.home_preview_reaction, preview.reactor, preview.emoji, preview.quote)
 }
 
+/** "Draft: text", the word in [wordColor]. The text is isolated, so one in the other direction does not move the word. */
+@Composable
+private fun draftText(draft: String, wordColor: Color): AnnotatedString {
+    val word = stringResource(Res.string.home_preview_draft)
+    return buildAnnotatedString {
+        withStyle(SpanStyle(color = wordColor)) { append(word) }
+        append(" \u2068$draft\u2069")
+    }
+}
+
 /** "14:32", "Mon" or "Mar 3". */
 @Composable
 internal fun ChatsComponent.Time.text(): String = when (this) {
@@ -493,6 +513,7 @@ private fun chatRowLabel(row: ChatsComponent.Row, showUnread: Boolean): String {
     val preview = row.preview
     val message = when {
         row.typing -> stringResource(Res.string.chat_typing)
+        row.draft != null -> draftText(row.draft.orEmpty(), Color.Unspecified).text
         preview is ChatsComponent.Preview.Message && preview.mine -> {
             val text = stringResource(Res.string.you_prefix, previewText(preview))
             val status = preview.status?.label()

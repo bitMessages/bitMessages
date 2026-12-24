@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.tab.chats.store
 
 import com.arkivanov.mvikotlin.core.store.Store
+import com.yet1other.bit.domain.chat.ChatDraft
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.device.BluetoothPermission
@@ -42,6 +43,8 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Chats
         val selection: Set<ChatId> = emptySet(),
         /** Chats whose peer is typing now. */
         val typing: Set<ChatId> = emptySet(),
+        /** What was not sent, of every kind of chat. */
+        val drafts: Map<ChatId, ChatDraft> = emptyMap(),
     )
 
     sealed interface Label {
@@ -57,6 +60,7 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Chats
         data object ObserveLiveArea : Action
         data object ObserveSaved : Action
         data object ObserveTyping : Action
+        data object ObserveDrafts : Action
     }
 
     sealed interface Msg {
@@ -66,6 +70,7 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Chats
         data class LiveAreaChanged(val inArea: Int) : Msg
         data class SavedLoaded(val saved: SavedSummary) : Msg
         data class TypingChanged(val typing: Set<ChatId>) : Msg
+        data class DraftsChanged(val drafts: Map<ChatId, ChatDraft>) : Msg
         data class SelectionChanged(val selection: Set<ChatId>) : Msg
     }
 }

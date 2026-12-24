@@ -140,11 +140,13 @@ class ChatsComponentTest {
         component = component()
     }
 
+    private val drafts = TestDrafts()
+
     private fun component(): ChatsComponent =
         ChatsComponentFactory(
-            ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, saved),
+            ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, saved, drafts),
             networkSheet,
-            DefaultArchiveComponentFactory(ArchiveStoreFactory(DefaultStoreFactory(), repository)),
+            DefaultArchiveComponentFactory(ArchiveStoreFactory(DefaultStoreFactory(), repository, drafts)),
             wipe,
             saved,
         )(DefaultComponentContext(lifecycle, backHandler = back)) { outputs += it }
