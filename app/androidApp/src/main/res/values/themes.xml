@@ -1,0 +1,23 @@
+<resources>
+    <!-- Compose draws everything: the window needs only the colour under the first frame. -->
+    <style name="Theme.BitMessage" parent="Theme.BitMessage.Base">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+
+    <style name="Theme.BitMessage.Base" parent="@android:style/Theme.Material.Light.NoActionBar" />
+
+    <!-- The activity starts with this one; installSplashScreen() puts Theme.BitMessage in its place. -->
+    <style name="Theme.BitMessage.Starting" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/splash_icon_background</item>
+        <item name="postSplashScreenTheme">@style/Theme.BitMessage</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/splash_light</item>
+        <item name="android:windowLightNavigationBar">@bool/splash_light</item>
+    </style>
+
+    <!-- Dark icons in the system bars. -->
+    <bool name="splash_light">true</bool>
+</resources>
