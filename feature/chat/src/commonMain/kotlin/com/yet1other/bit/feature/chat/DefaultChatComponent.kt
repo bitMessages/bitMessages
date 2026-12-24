@@ -563,7 +563,7 @@ internal class DefaultChatComponent(
             /** A voice message's length; null for a text. The menu shows the note's bubble, not its empty text. */
             val voiceMs: Long? = null,
             val voiceLevels: List<Float> = emptyList(),
-            /** Content this build cannot open: the menu shows "Update BitMessage", with no Copy or Forward. */
+            /** Content this build cannot open: the menu shows "Update bitMessages", with no Copy or Forward. */
             val needsUpdate: Boolean = false,
         ) : MenuConfig
 

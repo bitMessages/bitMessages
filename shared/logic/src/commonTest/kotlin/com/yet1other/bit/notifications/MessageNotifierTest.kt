@@ -44,7 +44,7 @@ class MessageNotifierTest {
             presenter = presenter,
             newMessage = { label.await() },
             voiceMessage = { length -> "Voice message, $length" },
-            needsUpdate = { "Update BitMessage to open this" },
+            needsUpdate = { "Update bitMessages to open this" },
             scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()),
         ).start()
     }
@@ -280,7 +280,7 @@ class MessageNotifierTest {
         chats(chat(unread = 1, text = "", needsUpdate = true))
         inputs.update { it.copy(locked = true) }
 
-        assertEquals(listOf("Update BitMessage to open this", null), presenter.log.map { it.text })
+        assertEquals(listOf("Update bitMessages to open this", null), presenter.log.map { it.text })
     }
 
     @Test

@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">BitMessage</string>
+    <string name="app_name">bitMessages</string>
     <string name="home_empty_title">No chats yet</string>
-    <string name="home_empty_body">When a phone with BitMessage is nearby, its chat appears here.</string>
+    <string name="home_empty_body">When a phone with bitMessages is nearby, its chat appears here.</string>
     <string name="peer_name">Peer %1$s</string>
     <string name="you_prefix">You: %1$s</string>
     <string name="reach_nearby">Nearby</string>
