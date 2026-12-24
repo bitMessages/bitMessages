@@ -13,7 +13,9 @@ import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -81,9 +83,9 @@ import org.jetbrains.compose.resources.stringResource
  * On one pane an open chat, profile or subpage (and the Archived page) takes the whole screen, so the navigation
  * hides while it is shown. The bar also hides on downward scroll and while the keyboard is up.
  *
- * Search (N3 v3) is a state of Chats and People, opened from the bar: its button widens into the field there and
- * the tab's own list switches to its search state. Outbox and Settings keep the slot empty, so the bar keeps its
- * width. On the rail the tabs show the search in their own top row instead ([LocalSearchInTopRow]).
+ * Search is a state of Chats and People, opened from the field over the bar: the tab's own list switches to its search
+ * state. Outbox and Settings have no field. On the rail the tabs show the search in their own top row instead
+ * ([LocalSearchInTopRow]).
  */
 @Composable
 fun MainTabContent(component: TabComponent, modifier: Modifier = Modifier) {
@@ -105,6 +107,8 @@ fun MainTabContent(component: TabComponent, modifier: Modifier = Modifier) {
         if (detailsOnly) navigation.hide() else navigation.show()
     }
     val barSearch by component.barSearch.subscribeAsState()
+    val searchModel = barSearch.search?.model?.subscribeAsState()
+    val fieldOverTabs by remember(searchModel) { derivedStateOf { searchModel?.value?.active == false } }
     val barState = rememberFloatingTabBarState()
     LaunchedEffect(selected) { barState.show() }
 
@@ -117,12 +121,13 @@ fun MainTabContent(component: TabComponent, modifier: Modifier = Modifier) {
     val motion = rememberAppMotion()
 
     val barShown = type == AppNavigationType.FloatingBar && !detailsOnly
+    val room = if (barShown) FloatingTabBarDefaults.room(withField = fieldOverTabs) else 0.dp
     val barRoom by animateDpAsState(
-        if (barShown && barState.visible) FloatingTabBarDefaults.Room else 0.dp,
+        if (barState.visible) room else 0.dp,
         motion.defaultSpatial(),
     )
     val barInsets = FloatingBarInsets(
-        room = if (barShown) FloatingTabBarDefaults.Room else 0.dp,
+        room = room,
         // The spring goes a little below zero, and a padding may not.
         current = barRoom.coerceAtLeast(0.dp),
     )
@@ -187,13 +192,13 @@ fun MainTabContent(component: TabComponent, modifier: Modifier = Modifier) {
     }
 }
 
-/** The shown tab's search for the bar: [BarSearch.Hidden] on Outbox and Settings, which have none. */
+/** The shown tab's search for the bar: none on Outbox and Settings. */
 @Composable
-private fun rememberBarSearch(search: SearchComponent?): BarSearch {
-    if (search == null) return BarSearch.Hidden
+private fun rememberBarSearch(search: SearchComponent?): BarSearch? {
+    if (search == null) return null
     val model by search.model.subscribeAsState()
     val backProgress by search.rememberBackProgress()
-    return BarSearch.Available(
+    return BarSearch(
         open = model.active,
         query = model.query,
         placeholder = searchPlaceholder(search.origin),

@@ -61,7 +61,7 @@ internal class ArchiveStoreFactory(
     private object ReducerImpl : Reducer<ArchiveStore.State, ArchiveStore.Msg> {
         override fun ArchiveStore.State.reduce(msg: ArchiveStore.Msg): ArchiveStore.State =
             when (msg) {
-                is ArchiveStore.Msg.ChatsLoaded -> copy(chats = msg.chats)
+                is ArchiveStore.Msg.ChatsLoaded -> copy(chats = msg.chats, loaded = true)
             }
     }
 }

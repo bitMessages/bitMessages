@@ -56,6 +56,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -148,6 +149,7 @@ class OutboxComponentTest {
 
         assertEquals(Recipient.Person(PeerName("Levan", "0D44")), cards[0].recipient)
         assertEquals("L" to 5, cards[0].initials to cards[0].colorIndex)
+        assertEquals(Avatar.Shape(0, 0), cards[0].avatar)
         assertEquals(Preview.Text("Did you get it?"), cards[0].preview)
         assertEquals(Recipient.Person(PeerName(null, "91C0")), cards[1].recipient)
         assertEquals("9", cards[1].initials)
@@ -172,6 +174,31 @@ class OutboxComponentTest {
         assertEquals(TimeLeft.NotDeliveredAfter(72), failed.timeLeft)
         assertFalse(waiting.failed)
         assertEquals(1 to 1, component.model.value.waiting to component.model.value.failed)
+    }
+
+    @Test
+    fun aFailedMessageCanBeSentAgainFor30Days() {
+        stored.value = listOf(
+            item("29", LEVAN, status = DeliveryStatus.Failed, age = 29.days),
+            item("31", LEVAN, status = DeliveryStatus.Failed, age = 31.days),
+        )
+
+        assertEquals(listOf(TimeLeft.NotDeliveredAfter(72), TimeLeft.TooOldToSendAgain), cards.map { it.timeLeft })
+        assertEquals(listOf(true, false), cards.map { it.canRetry })
+        component.onCancelClicked(MessageKey("31"))
+        assertEquals(listOf("31"), deleted.single().second, "Delete stays")
+    }
+
+    @Test
+    fun aMessageThatGotTooOldMeanwhileSaysSoAndStays() {
+        stored.value = listOf(item("a", LEVAN, status = DeliveryStatus.Failed, age = 30.days))
+        againResult = SendAgainResult.TooOld
+        val before = component.model.value
+
+        component.onRetryClicked(MessageKey("a"))
+
+        assertEquals(listOf(Notice.TooOldToSendAgain), notices)
+        assertEquals(before, component.model.value)
     }
 
     @Test

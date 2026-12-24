@@ -15,7 +15,6 @@
     <string name="people_no_results">Никого не найдено по запросу «%1$s».</string>
 
     <string name="people_seen">Последний раз: %1$s</string>
-    <string name="people_verified">проверенный контакт</string>
     <string name="people_favorite">в избранном</string>
     <string name="people_open_profile">Открыть профиль</string>
 

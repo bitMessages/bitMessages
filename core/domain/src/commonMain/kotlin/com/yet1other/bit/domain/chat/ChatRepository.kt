@@ -18,6 +18,12 @@ interface ChatRepository {
      */
     suspend fun privateChat(peer: PeerId): ChatId? = null
 
+    /**
+     * The user opened [chat]. A private chat that they never opened, wrote in, got a message in, pinned, archived or muted goes
+     * 30 days after its peer was last seen, together with the peer (ADR-055 §7.6). Nothing is told to the peer.
+     */
+    suspend fun markOpened(chat: ChatId) = Unit
+
     /** Messages of one chat in display order (architecture §6.3). */
     fun messages(id: ChatId): Flow<List<ChatMessage>>
 
@@ -37,8 +43,9 @@ interface ChatRepository {
 
     /**
      * Sends a recorded voice note to a private chat (draft ADR-040 amendment 1); returns once it is committed, like
-     * [sendText]. [SendResult.NotAllowed] in a chat that takes no voice notes (Saved messages, the Live area),
-     * [SendResult.Invalid] when [voice] is empty or too long.
+     * [sendText]. In Saved messages it is a note kept on this phone, whole and at once (ADR-052 amendment 1).
+     * [SendResult.NotAllowed] in a chat that takes no voice notes (the Live area), [SendResult.Invalid] when [voice] is
+     * empty, not whole frames or too long.
      */
     suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey? = null): SendResult = SendResult.NotAllowed
 

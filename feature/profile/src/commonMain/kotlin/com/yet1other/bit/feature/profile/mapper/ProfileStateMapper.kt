@@ -1,6 +1,8 @@
 package com.yet1other.bit.feature.profile.mapper
 
 import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.profile.ProfileComponent.ActionButton
 import com.yet1other.bit.feature.profile.ProfileComponent.ProfileAction
@@ -8,30 +10,37 @@ import com.yet1other.bit.feature.profile.ProfileComponent.Reach
 import com.yet1other.bit.feature.profile.ProfileComponent.Trust
 import com.yet1other.bit.feature.profile.store.ProfileStore
 
-/**
- * M2 knows the peer code and whether the peer is nearby. Nobody can be a favorite, verified or blocked yet, so the
- * trust level is Unknown, and Message is the only action (enabled once the chat has loaded).
- */
+/** Message is the only action (enabled once the chat has loaded): nobody can be made a favorite, verified or blocked here yet. */
 internal fun ProfileStore.State.toModel(): ProfileComponent.Model {
-    val code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty()
+    val peer = header?.peer
+    val name = peer?.name ?: PeerName(nickname = null, code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty())
     return ProfileComponent.Model(
         peer = ProfileComponent.Peer(
-            nickname = null,
-            code = code,
-            initial = code.take(1).uppercase().ifEmpty { "?" },
-            colorIndex = identityColorOf(code),
-            verified = false,
+            name = name,
+            initial = name.initial,
+            colorIndex = identityColorOf(name.code),
+            verified = peer?.verified == true,
             status = null,
-            blocked = false,
+            blocked = peer?.blocked == true,
+            avatar = peer?.avatar,
         ),
         reach = if (header?.nearby == true) Reach.Nearby else Reach.OutOfRange(lastSeen = null),
         fingerprint = null,
-        trust = Trust.Unknown,
+        trust = peer.trust(),
         actions = listOf(ActionButton(ProfileAction.Message, enabled = header != null, on = false)),
         fastTransfer = null,
         block = null,
         hasMenu = false,
     )
+}
+
+/** Whether they have you as a favorite is not known here. */
+private fun Peer?.trust(): Trust = when {
+    this == null -> Trust.Unknown
+    blocked -> Trust.Blocked
+    verified -> Trust.Verified(mutualFavorite = false)
+    favorite -> Trust.Favorite
+    else -> Trust.Unknown
 }
 
 /**

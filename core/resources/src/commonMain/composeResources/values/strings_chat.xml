@@ -78,6 +78,7 @@
     <string name="chat_note_waits_file">This file goes when %1$s is nearby.</string>
     <string name="chat_note_waits_message">This message goes when %1$s is nearby.</string>
     <string name="chat_note_failed">Not delivered. The Outbox time limit ended.</string>
+    <string name="chat_note_too_old">Not delivered. Too old to send again.</string>
     <string name="chat_note_paused">Paused: %1$s is out of range. Resumes when %1$s is back.</string>
     <string name="chat_quote_missing">The original message is not here</string>
     <string name="chat_send_again">Send again</string>
@@ -160,6 +161,9 @@
     <string name="chat_composer_label">Message to %1$s</string>
     <!-- A snackbar; the text is still in the field. -->
     <string name="chat_send_failed">Message not sent. Your text is still here.</string>
+    <!-- The waving hand in an empty chat; read by screen readers. -->
+    <string name="chat_greeting">Send a wave</string>
+    <string name="chat_greeting_failed">Not sent. Tap to try again.</string>
     <string name="chat_send_message">Send message</string>
     <string name="chat_send_too_long">Send message. Too long to send</string>
     <string name="chat_counter_left">%1$d left</string>
@@ -194,8 +198,9 @@
 
     <!-- Voice recorder -->
     <string name="chat_rec_hold">Hold to record…</string>
+    <!-- After a tap on the mic: a tap records nothing. -->
+    <string name="chat_rec_hold_hint">Hold to record</string>
     <string name="chat_rec_cancel">Cancel</string>
-    <string name="chat_rec_release_cancel">Release to cancel</string>
     <string name="chat_rec_lock">Slide up to record hands free</string>
     <string name="chat_rec_recording">Recording, %1$s</string>
     <string name="chat_rec_locked">Recording hands free</string>

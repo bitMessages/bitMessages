@@ -50,8 +50,10 @@ import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.AppModalBottomSheet
 import com.yet1other.bit.ui.common.AvatarSize
-import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.PeerAvatar
+import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.focusRing
+import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.screens.chat.sheet.SheetQuote
 import com.yet1other.bit.ui.screens.chat.sheet.sheetButtonShapes
 import com.yet1other.bit.ui.common.peerNameText
@@ -116,7 +118,9 @@ private fun ReactionsBody(component: ReactionsComponent) {
 private fun ReactionRow(row: ReactionsComponent.Row, onRemove: (String) -> Unit) {
     val you = stringResource(Res.string.chatsheet_reactions_you)
     val name = if (row.mine) you else row.name?.let { peerNameText(it) } ?: you
-    val groupLabel = pluralStringResource(Res.plurals.chatsheet_reactions_row, row.emoji.size, name, row.emoji.size)
+    val peer = row.name.takeUnless { row.mine }
+    val spoken = peer?.let { peerNameSpoken(it) } ?: you
+    val groupLabel = pluralStringResource(Res.plurals.chatsheet_reactions_row, row.emoji.size, spoken, row.emoji.size)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -126,13 +130,11 @@ private fun ReactionRow(row: ReactionsComponent.Row, onRemove: (String) -> Unit)
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        IdentityAvatar(initial = row.initial, colorIndex = row.colorIndex, size = AvatarSize.Medium)
+        PeerAvatar(row.avatar, row.initial, row.colorIndex, AvatarSize.Medium)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = name,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(top = 8.dp).clearAndSetSemantics { },
-            )
+            Box(Modifier.padding(top = 8.dp).clearAndSetSemantics { }) {
+                if (peer != null) PeerNameLine(peer, MaterialTheme.typography.bodyLarge) else Text(you, style = MaterialTheme.typography.bodyLarge)
+            }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),

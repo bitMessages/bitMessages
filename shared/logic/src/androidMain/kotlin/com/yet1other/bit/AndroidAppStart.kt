@@ -38,6 +38,9 @@ fun startAndroidApp(
             database = wipe.database.current(androidDatabaseDriverFactory(context)),
             secrets = wipe.secrets,
             wipe = wipe.service,
-        ).also { wipe.keep.attach(it.savedRestore) }
+        ).also {
+            wipe.keep.attach(it.savedRestore)
+            wipe.audio.attach(it.audioShutdown)
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.yet1other.bit.audio.voice
 
+import com.yet1other.bit.audio.DraftWrites
 import com.yet1other.bit.audio.wav.Pcm
 import com.yet1other.bit.audio.wav.Wav
 import com.yet1other.bit.domain.audio.EncodedVoice
@@ -7,6 +8,7 @@ import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.SpeechFormat
 import com.yet1other.bit.domain.audio.VoiceNoteFiles
 import com.yet1other.bit.domain.audio.VoiceFormat
+import com.yet1other.bit.common.Log
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,6 +20,7 @@ import kotlinx.io.readByteArray
 import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.roundToInt
+import kotlin.time.TimeSource
 
 /**
  * Turns a WAV draft into the content of a voice note and back (draft ADR-040 amendment 1). Decoding takes any prefix of
@@ -25,6 +28,7 @@ import kotlin.math.roundToInt
  */
 class VoiceNotes(
     private val codec: SpeechCodec,
+    private val writes: DraftWrites = DraftWrites(),
     private val files: FileSystem = SystemFileSystem,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : VoiceNoteFiles {
@@ -54,18 +58,30 @@ class VoiceNotes(
      * Writes the samples of [content], or of its first whole frames, as a WAV file at [target]. False on any failure,
      * and when [content] holds more frames than a note of [durationMs] (the length its message claims, at most
      * [VoiceFormat.MAX_MS]) has, or decodes to more samples than it lasts, each with a margin of [FRAME_MARGIN] frames:
-     * 128 KB of 2 B frames from a peer would otherwise be about 22 minutes of sound in memory.
+     * 128 KB of 2 B frames from a peer would otherwise be about 22 minutes of sound in memory. The checks look at the
+     * whole of [content] also when only its first [firstMs] are written. The debug log gets how long the decode and the
+     * write took, and nothing else.
      */
-    override suspend fun decode(content: ByteArray, target: String, durationMs: Long): Boolean =
+    override suspend fun decode(content: ByteArray, target: String, durationMs: Long, firstMs: Long?): Boolean =
         withContext(dispatcher) {
             val lasts = durationMs.coerceIn(0, VoiceFormat.MAX_MS)
             val most = framesIn(lasts) + FRAME_MARGIN
-            val frames = frames(content, maxFrames = most) ?: return@withContext false
+            val all = frames(content, maxFrames = most) ?: return@withContext false
+            val frames = firstMs?.let { all.take(framesIn(it.coerceAtLeast(SpeechFormat.FRAME_MS.toLong()))) } ?: all
+            val decodeStart = TimeSource.Monotonic.markNow()
             val samples = codec.decode(frames) ?: return@withContext false
+            val decodeTook = decodeStart.elapsedNow()
             if (samples.size > most * SpeechFormat.FRAME_SAMPLES) return@withContext false
-            runCatching {
-                files.sink(Path(target)).buffered().use { it.write(Wav.of(samples, SpeechFormat.SAMPLE_RATE)) }
-            }.isSuccess
+            val writeStart = TimeSource.Monotonic.markNow()
+            val wav = Wav.of(samples, SpeechFormat.SAMPLE_RATE)
+            // Refused when the emergency wipe started while the codec ran.
+            val written = writes.write { files.sink(Path(target)).buffered().use { it.write(wav) } }
+            Log.d(
+                TAG,
+                "voice decode: ${frames.size} of ${all.size} frames, codec ${decodeTook.inWholeMilliseconds} ms, " +
+                    "file ${writeStart.elapsedNow().inWholeMilliseconds} ms",
+            )
+            written
         }
 
     private fun Pcm.cutTo(ms: Long): Pcm {
@@ -79,6 +95,7 @@ class VoiceNotes(
         /** The bars of the bubble, as the MEDIA_MESSAGE carries them (1..64, each 0..255). */
         const val MAX_BARS = 64
         private const val MAX_FRAME_BYTES = 255
+        private const val TAG = "Voice"
 
         /**
          * Frames a note may have past its duration. Apple's Opus encoder gives one packet more than the 20 ms frames it

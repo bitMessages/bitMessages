@@ -68,14 +68,14 @@ data class InboxCounters(
     val earlyReactionsDropped: Long = 0,
     /** Entries of peers' reaction sets this build does not know as emoji: left out, the rest applied and acked. */
     val unknownReactionsSkipped: Long = 0,
-    /** Parts of peers' voice notes stored, copies left out, and parts that came before their message (not acked). */
+    /** Parts of peers' voice notes stored, copies and unfit ones left out, and parts that came before their message (not acked). */
     val partsStored: Long = 0,
     val partsIgnored: Long = 0,
     val partsBeforeTheirMessage: Long = 0,
     /** Voice notes made whole by their last part, and those whose parts did not match their size and SHA-256 (dropped). */
     val mediaCompleted: Long = 0,
     val mediaBroken: Long = 0,
-    /** Parts that came after their note's 72 h wait: acked, not stored (the note is broken then). */
+    /** Parts of a broken note, mostly after its 72 h wait: not stored, not acked. */
     val partsLate: Long = 0,
 )
 
@@ -134,8 +134,14 @@ class Inbox(
      */
     private val acksInFlight = HashMap<Long, AckInFlight>()
 
-    /** The read mark on the way to each peer (in some entry of [acksInFlight]): not sent again meanwhile. */
+    /** The read mark on the way to each peer, from before its [send] (then in some entry of [acksInFlight]): not sent again meanwhile. */
     private val readsInFlight = HashMap<PeerId, MessageId>()
+
+    /**
+     * Peers whose mark was to go while it was in [readsInFlight]. If that send then fails, the mark goes once more: what asked
+     * for it (a path, a session) does not ask again.
+     */
+    private val readsSkipped = HashSet<PeerId>()
 
     /**
      * READs given up after their resends (ADR-030 amendment 2, item 8): at most one per peer, the newest. They stay owed
@@ -252,12 +258,19 @@ class Inbox(
         scope.launch {
             forget(acksInFlight.filterValues { it.peer == peer && it.epoch != epoch })
             sendOwed(peer)
-            // A given-up READ goes once in each new session, with no resend: its give-up comes 30 s later.
-            givenUpRead(peer)?.takeIf { readsInFlight[peer] != it && session.capabilities.value[peer]?.has(PeerCapabilities.READ) == true }?.let { mark ->
-                send(peer, InnerPayload.encode(InnerPayload.Read(mark)), emptyList(), mark, UNCONFIRMED_RESENDS)
-            }
+            sendGivenUpRead(peer)
         }
     }
+
+    /** A given-up READ goes once in each new session, with no resend: its give-up comes 30 s later. */
+    private suspend fun sendGivenUpRead(peer: PeerId) {
+        val mark = givenUpRead(peer)?.takeIf { session.capabilities.value[peer]?.has(PeerCapabilities.READ) == true } ?: return
+        if (onTheWay(peer, mark)) return
+        send(peer, InnerPayload.encode(InnerPayload.Read(mark)), emptyList(), mark, UNCONFIRMED_RESENDS)
+    }
+
+    private fun onTheWay(peer: PeerId, mark: MessageId): Boolean =
+        (readsInFlight[peer] == mark).also { if (it) readsSkipped += peer }
 
     private fun forget(lost: Map<Long, AckInFlight>) {
         lost.keys.forEach(acksInFlight::remove)
@@ -315,7 +328,7 @@ class Inbox(
         if (session.capabilities.value[peer]?.has(PeerCapabilities.READ) != true) return null
         val mark = owedMark(peer) ?: return null
         if (givenUpReads[peer] == mark) return null // given up: only at a new session
-        return mark.takeIf { readsInFlight[peer] != it }
+        return mark.takeIf { !onTheWay(peer, it) }
     }
 
     private suspend fun sendOwedRead(peer: PeerId, resends: Int = 0): Boolean {
@@ -390,7 +403,7 @@ class Inbox(
         }
     }
 
-    /** A voice note (draft ADR-040 amendment 1): stored as its message, its parts come as events of their own. */
+    /** A voice note (draft ADR-040 amendment 1): stored as its message, its parts come as events of their own. Again: it waits anew. */
     private suspend fun storeMedia(payload: InboundPayload, message: InnerPayload.MediaMessage) {
         val now = wall.nowEpochMs()
         val sender = payload.from.toBytes()
@@ -426,8 +439,8 @@ class Inbox(
     }
 
     /**
-     * A part of a voice note: stored and acked in one transaction. One whose message is not here yet is not acked,
-     * so the sender's Outbox sends it again.
+     * A part of a voice note: stored and acked in one transaction. One that is not stored is not acked ([PartResult]), so the
+     * sender's Outbox sends it again and never shows a note as Delivered that is not whole here.
      */
     private suspend fun part(payload: InboundPayload, part: InnerPayload.MediaPart) {
         val now = wall.nowEpochMs()
@@ -448,13 +461,13 @@ class Inbox(
                 PartResult.Stored -> it.copy(partsStored = it.partsStored + 1)
                 PartResult.Complete -> it.copy(partsStored = it.partsStored + 1, mediaCompleted = it.mediaCompleted + 1)
                 PartResult.Broken -> it.copy(partsStored = it.partsStored + 1, mediaBroken = it.mediaBroken + 1)
-                PartResult.Ignored -> it.copy(partsIgnored = it.partsIgnored + 1)
+                PartResult.Ignored, PartResult.Refused -> it.copy(partsIgnored = it.partsIgnored + 1)
                 PartResult.Late -> it.copy(partsLate = it.partsLate + 1)
                 PartResult.NoMessage -> it.copy(partsBeforeTheirMessage = it.partsBeforeTheirMessage + 1)
             }
         }
         if (result == PartResult.Broken) Log.w(TAG, "a voice note did not match its hash: dropped")
-        if (result != PartResult.NoMessage) owed.send(payload.from to part.partId)
+        if (result.acked) owed.send(payload.from to part.partId)
     }
 
     /**
@@ -548,7 +561,17 @@ class Inbox(
 
     /** Sends a DELIVERY_ACK (ack [ids], maybe a [read] mark) or a READ (no ids) and tracks it until its hop ack. */
     private suspend fun send(peer: PeerId, payload: ByteArray, ids: List<MessageId>, read: MessageId?, resends: Int) {
-        val result = session.send(peer, payload)
+        if (read != null) {
+            // Before the send, which can wait for the session owner: the read timer or an ack meanwhile finds it on the way.
+            readsInFlight[peer] = read
+            readsSkipped -= peer
+        }
+        val result = try {
+            session.send(peer, payload)
+        } catch (e: Throwable) { // also a cancellation
+            takeBack(peer, read)
+            throw e
+        }
         if (result is SessionSendResult.Sent) {
             mutableCounters.update {
                 it.copy(
@@ -562,17 +585,16 @@ class Inbox(
                 // send again. The mesh picks only from the Ready set, and a gone link id never comes back, so
                 // this ends.
                 mutableCounters.update { it.copy(acksResentOnLinkDrop = it.acksResentOnLinkDrop + 1) }
-                scope.launch { sendOwed(peer) }
+                sendOwedAgain(peer, skipped = takeBack(peer, read))
             } else if ((session.establishedPeer(peer)?.epoch ?: result.epoch) != result.epoch) {
                 // A new session came while we waited: [sessionEstablished] may have run before this entry exists.
-                scope.launch { sendOwed(peer) }
+                sendOwedAgain(peer, skipped = takeBack(peer, read))
             } else {
                 // No suspension between the check and the record: if the link goes after this, the Ready set
                 // changes after it. `links` is conflated, though: a set equal to the one the collector saw last
                 // (the link came and went) emits nothing. So the entry is checked again after
                 // [GONE_LINK_CHECK_MS] in any case; that also bounds acksInFlight.
                 result.packetIds.forEach { acksInFlight[it] = AckInFlight(peer, ids, read, result.link, result.epoch, resends) }
-                if (read != null) readsInFlight[peer] = read
                 scope.launch {
                     delay(GONE_LINK_CHECK_MS)
                     if (result.packetIds.any { it in acksInFlight }) resendFromGoneLinks()
@@ -610,9 +632,32 @@ class Inbox(
                     is SessionSendResult.Sent -> it
                 }
             }
+            if (takeBack(peer, read)) {
+                scope.launch {
+                    sendOwedRead(peer)
+                    sendGivenUpRead(peer)
+                }
+            }
         }
         // The rows stay in pending_ack until the hop ack (onHopAck); peerReachable and linksChanged send them
         // again meanwhile.
+    }
+
+    private fun sendOwedAgain(peer: PeerId, skipped: Boolean) {
+        scope.launch {
+            sendOwed(peer)
+            if (skipped) sendGivenUpRead(peer)
+        }
+    }
+
+    /**
+     * The send of [read] did not put it on the way: it is owed again. Not a newer mark that went meanwhile. True when
+     * something asked for the mark during the send ([readsSkipped]).
+     */
+    private fun takeBack(peer: PeerId, read: MessageId?): Boolean {
+        if (read == null || readsInFlight[peer] != read) return false
+        readsInFlight.remove(peer)
+        return readsSkipped.remove(peer)
     }
 
     companion object {

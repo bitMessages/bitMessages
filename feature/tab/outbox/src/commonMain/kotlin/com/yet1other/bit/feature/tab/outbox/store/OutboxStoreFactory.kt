@@ -74,27 +74,28 @@ internal class OutboxStoreFactory(
                 is OutboxStore.Intent.Cancel -> change(intent.key, OutboxStore.Label.NotCancelled) { item ->
                     when (chats.deleteMessages(item.chat, listOf(item.key), forEveryone = true)) {
                         // None deleted: it is gone already, as asked.
-                        is DeleteMessagesResult.Committed -> true
-                        DeleteMessagesResult.NotOwn -> false
+                        is DeleteMessagesResult.Committed -> null
+                        DeleteMessagesResult.NotOwn -> OutboxStore.Label.NotCancelled
                     }
                 }
                 is OutboxStore.Intent.SendAgain -> change(intent.key, OutboxStore.Label.NotSentAgain) { item ->
                     when (outbox.sendAgain(item.chat, item.key)) {
                         // Not there: delivered or deleted meanwhile, and the card goes with it.
-                        SendAgainResult.Queued, SendAgainResult.NotInOutbox -> true
+                        SendAgainResult.Queued, SendAgainResult.NotInOutbox -> null
+                        SendAgainResult.TooOld -> OutboxStore.Label.TooOldToSendAgain
                     }
                 }
                 OutboxStore.Intent.CheckTime -> dispatch(OutboxStore.Msg.TimeChanged(now()))
             }
         }
 
-        /** The card follows the repository; [failed] is told when [action] did not do it. */
-        private fun change(key: MessageKey, failed: OutboxStore.Label, action: suspend (OutboxItem) -> Boolean) {
+        /** The card follows the repository. [action] returns what to tell when it did not do it; [failed] is told when it throws. */
+        private fun change(key: MessageKey, failed: OutboxStore.Label, action: suspend (OutboxItem) -> OutboxStore.Label?) {
             val item = state().items.firstOrNull { it.key == key } ?: return
             if (!busy.add(key)) return
             scope.launch {
                 try {
-                    if (!action(item)) publish(failed)
+                    action(item)?.let(::publish)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

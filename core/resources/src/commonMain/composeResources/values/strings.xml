@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">BitMessage</string>
-    <string name="home_title">Chats</string>
     <string name="home_empty_title">No chats yet</string>
     <string name="home_empty_body">When a phone with BitMessage is nearby, its chat appears here.</string>
     <string name="peer_name">Peer %1$s</string>
@@ -53,7 +52,6 @@
     <string name="ob_refused_android">The app cannot work without Nearby devices. Allow it for this app in Settings.</string>
     <string name="ob_refused_ios">The app cannot work without Bluetooth. Allow Bluetooth for this app in Settings.</string>
     <string name="ob_identity_title">Create your identity</string>
-    <string name="ob_identity_color">Your color comes from your identity key.</string>
     <string name="ob_nickname">Nickname</string>
     <string name="ob_nickname_help">People nearby see this name. It does not need to be unique.</string>
     <string name="ob_nickname_error">Enter a nickname</string>
@@ -84,12 +82,9 @@
     <string name="ob_location_title">Turn on location</string>
     <string name="ob_location_body">On Android 11 and earlier, Bluetooth finds no phones while location is off. The app does not use your location.</string>
     <string name="action_open_location">Open location settings</string>
-    <string name="chat_empty_body">Messages with %1$s are end-to-end encrypted.</string>
-    <string name="chat_empty_nearby">%1$s is nearby now.</string>
+    <string name="chat_empty_hint">Only the two of you can read this chat.</string>
     <string name="transport_ble">Bluetooth mesh</string>
     <string name="tab_people">People</string>
     <string name="tab_outbox">Outbox</string>
-    <string name="people_empty">People you meet nearby appear here.</string>
-    <string name="outbox_empty">Messages waiting for a peer in range appear here.</string>
     <string name="chats_no_selection">Choose a chat</string>
 </resources>

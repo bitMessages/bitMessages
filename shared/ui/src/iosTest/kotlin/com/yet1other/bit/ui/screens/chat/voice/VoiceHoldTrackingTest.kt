@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -27,6 +28,7 @@ import kotlin.test.assertEquals
 class VoiceHoldTrackingTest {
 
     private val recorder = CountingRecorder()
+    private val haptics = CountingHaptics()
 
     @Test
     fun liftingTheFingerReleasesOnce() = runHold { _ ->
@@ -35,6 +37,49 @@ class VoiceHoldTrackingTest {
         waitForIdle()
 
         assertEquals(listOf("released"), recorder.calls)
+    }
+
+    @Test
+    fun slidingLeftCancelsOnceBeforeTheLift() = runHold { _ ->
+        onNodeWithTag(MIC).performTouchInput { down(center) }
+        onNodeWithTag(MIC).performTouchInput { moveBy(Offset(-119.dp.toPx(), 0f)) }
+        waitForIdle()
+        assertEquals(emptyList(), recorder.calls)
+
+        onNodeWithTag(MIC).performTouchInput { moveBy(Offset(-2.dp.toPx(), 0f)) }
+        waitForIdle()
+        assertEquals(listOf("cancelled"), recorder.calls)
+
+        onNodeWithTag(MIC).performTouchInput { moveBy(Offset(121.dp.toPx(), 0f)) }
+        onNodeWithTag(MIC).performTouchInput { moveBy(Offset(-130.dp.toPx(), -100.dp.toPx())) }
+        onNodeWithTag(MIC).performTouchInput { up() }
+        waitForIdle()
+        assertEquals(listOf("cancelled"), recorder.calls)
+        assertEquals(1, haptics.ticks)
+    }
+
+    @Test
+    fun aMovePastBothLinesCancels() = runHold { _ ->
+        onNodeWithTag(MIC).performTouchInput { down(center) }
+        onNodeWithTag(MIC).performTouchInput { moveBy(Offset(-130.dp.toPx(), -100.dp.toPx())) }
+        onNodeWithTag(MIC).performTouchInput { up() }
+        waitForIdle()
+
+        assertEquals(listOf("cancelled"), recorder.calls)
+    }
+
+    /** Right to left the start is on the right. */
+    @Test
+    fun rightToLeftTheFingerSlidesRightToCancel() = runHold(rtl = true) { _ ->
+        onNodeWithTag(MIC).performTouchInput { down(center) }
+        onNodeWithTag(MIC).performTouchInput { moveBy(Offset(-130.dp.toPx(), 0f)) }
+        waitForIdle()
+        assertEquals(emptyList(), recorder.calls)
+
+        onNodeWithTag(MIC).performTouchInput { moveBy(Offset(260.dp.toPx(), 0f)) }
+        waitForIdle()
+        assertEquals(listOf("cancelled"), recorder.calls)
+        onNodeWithTag(MIC).performTouchInput { up() }
     }
 
     @Test
@@ -63,6 +108,7 @@ class VoiceHoldTrackingTest {
 
     private fun runHold(
         consumeUps: Boolean = false,
+        rtl: Boolean = false,
         block: androidx.compose.ui.test.ComposeUiTest.(hide: () -> Unit) -> Unit,
     ) = runComposeUiTest {
         var shown by mutableStateOf(true)
@@ -70,7 +116,7 @@ class VoiceHoldTrackingTest {
             if (shown) {
                 val state = rememberVoiceHoldState()
                 val cancelling = if (consumeUps) Modifier.consumeUpsFirst() else Modifier
-                Box(Modifier.size(300.dp).then(cancelling).voiceHoldTracking(state, NoHaptics, rtl = false) { recorder }) {
+                Box(Modifier.size(300.dp).then(cancelling).voiceHoldTracking(state, haptics, rtl) { recorder }) {
                     Box(Modifier.size(64.dp).testTag(MIC).voiceHoldStart(state) {})
                 }
             }
@@ -87,8 +133,11 @@ class VoiceHoldTrackingTest {
         }
     }
 
-    private object NoHaptics : HapticFeedback {
-        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+    private class CountingHaptics : HapticFeedback {
+        var ticks = 0
+        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+            ticks++
+        }
     }
 
     private class CountingRecorder : VoiceRecorderComponent {
@@ -105,7 +154,6 @@ class VoiceHoldTrackingTest {
         )
         override fun onReleased() { calls += "released" }
         override fun onHoldCancelled() { calls += "cancelled" }
-        override fun onCancelArmed(armed: Boolean) { calls += "armed $armed" }
         override fun onLocked() { calls += "locked" }
         override fun onStopClicked() = Unit
         override fun onDeleteClicked() = Unit

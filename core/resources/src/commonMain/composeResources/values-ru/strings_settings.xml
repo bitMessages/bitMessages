@@ -5,7 +5,6 @@
     <string name="settings_fingerprint_closed_label">Отпечаток начинается с %1$s. Показать весь</string>
     <string name="settings_fingerprint_open_label">Отпечаток: %1$s. Скрыть</string>
     <string name="settings_edit_label">Изменить имя</string>
-    <string name="settings_photo_change_label">Сменить фото профиля</string>
 
     <!-- Rows -->
     <string name="settings_privacy">Конфиденциальность и безопасность</string>

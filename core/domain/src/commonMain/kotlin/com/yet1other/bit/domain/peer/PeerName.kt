@@ -9,4 +9,8 @@ data class PeerName(
     val nickname: String?,
     /** The first 2 bytes of the [PeerId] in hex ("3F2A"). It tells peers apart; it proves nothing. */
     val code: String,
-)
+) {
+    /** What an avatar of the kind Letter shows for them. */
+    val initial: String
+        get() = avatarInitial(nickname ?: code)
+}

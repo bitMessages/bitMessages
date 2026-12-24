@@ -9,6 +9,7 @@ import com.yet1other.bit.data.settings.FakeSettingsRepository
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.identity.OwnProfile
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.IdentityState
@@ -22,9 +23,12 @@ import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.IdentityKeys
 import com.yet1other.bit.vault.KeyVaultResult
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -75,7 +79,7 @@ class DefaultIdentityRepositoryTest {
     @Test
     fun theDefaultOfTheKeyUntilYouChooseAndTheChoiceSurvivesARestart() = runTest {
         val repository = repository()
-        assertTrue(repository.finish("Kim"))
+        assertTrue(repository.finish("Kim", avatar = null))
         val keys = assertIs<KeyVaultResult.Present<IdentityKeys>>(vault.identity()).value
         val default = AvatarSeed(DefaultAvatar.seed(keys.peerId.readLongAt(0))).avatarOrNull(null)
         assertEquals(default, repository.await("onboarded") { true }.avatar)
@@ -92,7 +96,7 @@ class DefaultIdentityRepositoryTest {
     @Test
     fun aLetterNeedsANameOthersCanSee() = runTest {
         vault.createIdentity()
-        daos.identities.create("#3F2A", nowMs = 1)
+        daos.identities.create("#3F2A", avatarSeed = null, nowMs = 1)
         daos.identities.setAvatarSeed(0x200012)
         assertIs<Avatar.Shape>(repository().await("the stored name") { true }.avatar)
 
@@ -105,14 +109,14 @@ class DefaultIdentityRepositoryTest {
         val repository = repository()
         assertFalse(repository.setAvatar(Avatar.Shape(1, 1)))
 
-        repository.finish("Kim")
+        repository.finish("Kim", avatar = null)
         assertEquals(null, daos.identities.own().first()?.avatarSeed, "the early choice left nothing")
     }
 
     @Test
     fun anAvatarOutsideTheTablesIsNotStored() = runTest {
         val repository = repository()
-        repository.finish("Kim")
+        repository.finish("Kim", avatar = null)
         assertFailsWith<IllegalArgumentException> { repository.setAvatar(Avatar.Shape(Avatar.SHAPES, 0)) }
         assertEquals(null, daos.identities.own().first()?.avatarSeed)
     }
@@ -121,7 +125,7 @@ class DefaultIdentityRepositoryTest {
     @Test
     fun aStoredNicknameThatIsNoLongerAllowedStaysUntilItsOwnerChangesIt() = runTest {
         vault.createIdentity()
-        daos.identities.create("C#", nowMs = 1)
+        daos.identities.create("C#", avatarSeed = null, nowMs = 1)
         val repository = repository()
         assertEquals("C#", repository.await("the stored name") { true }.nickname)
 
@@ -134,8 +138,47 @@ class DefaultIdentityRepositoryTest {
     @Test
     fun onboardingRefusesANumberSign() = runTest {
         val repository = repository()
-        assertFalse(repository.finish("Kim #3F2A"))
+        assertFalse(repository.finish("Kim #3F2A", avatar = null))
         assertFalse(daos.identities.exists())
-        assertTrue(repository.finish("Kim"))
+        assertTrue(repository.finish("Kim", avatar = null))
+    }
+
+    /** What onboarding shows before there is an identity is what everybody sees after it. */
+    @Test
+    fun theDefaultBeforeOnboardingEndsIsTheAvatarAfterIt() = runTest {
+        val repository = repository()
+        val before = checkNotNull(repository.prepare()).defaultAvatar
+        assertEquals(null, daos.identities.own().first())
+
+        assertTrue(repository.finish("Kim", avatar = null))
+
+        val me = repository.await("onboarded") { true }
+        assertEquals(before, me.avatar)
+        assertEquals(before, me.keys.defaultAvatar)
+        assertEquals(null, daos.identities.own().first()?.avatarSeed, "the default is not stored")
+        assertTrue(repository.setAvatar(if (before == Avatar.Shape(1, 1)) Avatar.Shape(2, 2) else Avatar.Shape(1, 1)))
+        assertEquals(before, repository.await("the choice") { it.avatar != before }.keys.defaultAvatar)
+    }
+
+    /** The announce goes with the first profile it reads: a nickname alone would show others the default first. */
+    @Test
+    fun theChosenAvatarIsThereWithTheFirstNickname() = runTest {
+        val repository = repository()
+        repository.prepare()
+        val profiles = async(start = CoroutineStart.UNDISPATCHED) { daos.identities.own().filterNotNull().first() }
+        val states = async(start = CoroutineStart.UNDISPATCHED) { repository.state.filterIsInstance<IdentityState.Ready>().first() }
+
+        assertTrue(repository.finish("Kim", Avatar.Emoji(index = 5, color = 1)))
+
+        assertEquals(OwnProfile("Kim", 0x100501), profiles.await())
+        assertEquals(Avatar.Emoji(5, 1), states.await().identity.avatar)
+    }
+
+    @Test
+    fun aRefusedNicknameOrAvatarWritesNothing() = runTest {
+        val repository = repository()
+        assertFalse(repository.finish("Kim #1", Avatar.Shape(1, 1)))
+        assertFailsWith<IllegalArgumentException> { repository.finish("Kim", Avatar.Shape(Avatar.SHAPES, 0)) }
+        assertEquals(null, daos.identities.own().first())
     }
 }

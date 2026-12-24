@@ -159,7 +159,7 @@ class ChatOutOfSightTest {
         val graph = createGraphFactory<TestAppGraph.Factory>().create(OnAirThread(radio))
         graph.identityRepository.state.first { it == IdentityState.NeedsOnboarding }
         graph.identityRepository.prepare()
-        check(graph.identityRepository.finish(name))
+        check(graph.identityRepository.finish(name, avatar = null))
         return graph
     }
 

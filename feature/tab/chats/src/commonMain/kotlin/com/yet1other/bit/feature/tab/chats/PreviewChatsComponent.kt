@@ -7,6 +7,8 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Empty
@@ -16,8 +18,6 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent.Page
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Preview
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Reach
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Row
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Section
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.SectionKind
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Sheet
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Snackbar
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Status
@@ -28,11 +28,15 @@ import com.yet1other.bit.feature.tab.chats.sheet.network.PreviewNetworkSheetComp
 import kotlinx.datetime.DayOfWeek
 
 /**
- * For Compose previews and UI tests: every Home state of the design. Interactive: search filters the rows, the
- * Recent section opens and closes, long press selects, the chip opens the network sheet, Archived opens the page.
+ * For Compose previews and UI tests: every Home state of the design. Interactive: search filters the rows, long
+ * press selects, the chip opens the network sheet, Archived opens the page.
  * The swipe offsets of [State.Swipe] are UI state; the Model only says which swipes exist ([Model.actions]).
+ * [network] takes the place of what the state says about the radio.
  */
-class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
+class PreviewChatsComponent(
+    state: State = State.Normal,
+    network: ChatsComponent.NetworkChip? = null,
+) : ChatsComponent {
     /** For tests: a `BackDispatcher`, which can play a gesture. */
     override val backHandler: BackDispatcher = BackDispatcher()
 
@@ -56,32 +60,33 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
 
         /** The Archived page over the list. */
         Archived,
+
+        /** The countdown to the wipe, 4 seconds left. */
+        WipeCountdown,
     }
 
-    /** Every row of every section, collapsed or not; search and the section toggle work on these. */
-    private var all: List<Section> = sections(state)
-    private var collapsed: Set<SectionKind> = all.filterNot { it.expanded }.map { it.kind }.toSet()
+    /** Every row, found or not: a search works on these. */
+    private var all: List<Row> = rows(state)
 
     /** What Undo brings back. */
-    private var beforeDelete: List<Section>? = if (state == State.Deleted) sections(State.Normal) else null
+    private var beforeDelete: List<Row>? = if (state == State.Deleted) rows(State.Normal) else null
     private val initialEmpty: Empty? = if (state == State.Empty) Empty.NoChats else null
 
     private val mutableModel = MutableValue(
         Model(
             query = "",
-            network = when (state) {
+            network = network ?: when (state) {
                 State.Empty -> ChatsComponent.NetworkChip(Bluetooth.On, inArea = 3)
                 State.NoPeers -> ChatsComponent.NetworkChip(Bluetooth.On, inArea = 0)
                 State.Error -> ChatsComponent.NetworkChip(Bluetooth.Off, inArea = null)
                 else -> ChatsComponent.NetworkChip(Bluetooth.On, inArea = 12)
             },
             liveArea = when (state) {
-                State.Normal, State.Network, State.Swipe, State.Select, State.Deleted, State.Reaction ->
-                    ChatsComponent.LiveArea(inArea = 12)
                 State.Empty -> ChatsComponent.LiveArea(inArea = 3)
-                State.NoPeers, State.Error, State.MutedArchive, State.Archived -> null
+                State.NoPeers, State.Error -> ChatsComponent.LiveArea(inArea = 0)
+                else -> ChatsComponent.LiveArea(inArea = 12)
             },
-            sections = shown(""),
+            rows = shown(""),
             archived = if (state == State.MutedArchive || state == State.Archived) 2 else null,
             archivedUnread = if (state == State.MutedArchive) 3 else 0,
             empty = initialEmpty,
@@ -90,7 +95,7 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
             fab = FabAction.entries,
             snackbar = when (state) {
                 State.Deleted -> Snackbar.Deleted(count = 2)
-                State.NoPeers -> Snackbar.LeftArea(groupsMoved = 2)
+                State.NoPeers -> Snackbar.LeftArea(groups = 2)
                 else -> null
             },
         ),
@@ -106,6 +111,34 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
         if (state == State.Archived) archivePage() else ChildSlot<Any, Page>(),
     )
     override val pageSlot: Value<ChildSlot<*, Page>> = mutablePageSlot
+
+    /** For tests: they play the countdown, as `WipeService` does in the app. */
+    val countdown = MutableValue<ChatsComponent.WipeCountdown>(
+        if (state == State.WipeCountdown) {
+            ChatsComponent.WipeCountdown.Running(secondsLeft = 4, seconds = 5, keepsSaved = false)
+        } else {
+            ChatsComponent.WipeCountdown.Hidden
+        },
+    )
+    override val wipeCountdown: Value<ChatsComponent.WipeCountdown> = countdown
+
+    override fun onTitleLongPressed() {
+        countdown.value = ChatsComponent.WipeCountdown.Running(secondsLeft = 5, seconds = 5, keepsSaved = false)
+    }
+
+    override fun onWipeCancelled() {
+        if (countdown.value !is ChatsComponent.WipeCountdown.Running) return
+        countdown.value = ChatsComponent.WipeCountdown.Stopped(leftScreen = false)
+    }
+
+    override fun onWindowFocusLost() {
+        if (countdown.value !is ChatsComponent.WipeCountdown.Running) return
+        countdown.value = ChatsComponent.WipeCountdown.Stopped(leftScreen = true)
+    }
+
+    override fun onWipeNoticeDismissed() {
+        countdown.value = ChatsComponent.WipeCountdown.Hidden
+    }
 
     override fun onSearchChanged(query: String) = refresh(query)
 
@@ -128,11 +161,6 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
     }
 
     override fun onSelectionCancelled() = update { copy(selection = null) }
-
-    override fun onSectionClicked(kind: SectionKind) {
-        collapsed = if (kind in collapsed) collapsed - kind else collapsed + kind
-        refresh()
-    }
 
     override fun onNetworkClicked() {
         mutableSheetSlot.value = networkSheet()
@@ -168,7 +196,7 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
         when (action) {
             ChatAction.Delete, ChatAction.Archive -> {
                 if (action == ChatAction.Delete) beforeDelete = all
-                all = all.map { section -> section.copy(rows = section.rows.filterNot { it.id in ids }) }
+                all = all.filterNot { it.id in ids }
                 update {
                     copy(
                         archived = if (action == ChatAction.Archive) (archived ?: 0) + ids.size else archived,
@@ -183,28 +211,21 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
     }
 
     private fun refresh(query: String = mutableModel.value.query) {
-        val sections = shown(query)
+        val rows = shown(query)
         update {
             copy(
                 query = query,
-                sections = sections,
-                empty = if (query.isNotBlank() && sections.isEmpty()) Empty.NoResults else initialEmpty,
+                rows = rows,
+                empty = if (query.isNotBlank() && rows.isEmpty()) Empty.NoResults else initialEmpty,
             )
         }
     }
 
-    /** Empty sections are left out; a search opens every section and counts only what it found. */
-    private fun shown(query: String): List<Section> {
+    /** The pinned rows stay at the top; [all] is newest first. */
+    private fun shown(query: String): List<Row> {
         val needle = query.trim()
-        return all.mapNotNull { section ->
-            val rows = if (needle.isEmpty()) section.rows else section.rows.filter { it.matches(needle) }
-            when {
-                rows.isEmpty() -> null
-                needle.isEmpty() && section.kind in collapsed ->
-                    section.copy(rows = emptyList(), count = rows.size, expanded = false)
-                else -> section.copy(rows = rows, count = rows.size, expanded = true)
-            }
-        }
+        return all.filter { needle.isEmpty() || it.matches(needle) }
+            .sortedByDescending { it.pinned }
     }
 
     private fun update(transform: Model.() -> Model) {
@@ -230,13 +251,20 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
         val HIKE_CREW = ChatId(6)
         val MARKET_SQUARE = ChatId(7)
         val SAVED = ChatId(8)
+        val CODES = mapOf(MARIAM to "C7E1", SAM to "7C41", LEVAN to "0D44", NINO to "62A4")
+        val AVATARS = mapOf(
+            MARIAM to Avatar.Shape(index = 17, color = 0),
+            SAM to Avatar.Emoji(index = 5, color = 13),
+            LEVAN to Avatar.Letter(color = 11),
+            NINO to Avatar.Shape(index = 43, color = 22),
+        )
 
         fun Row.matches(needle: String): Boolean =
             name.contains(needle, ignoreCase = true) ||
                 (preview as? Preview.Message)?.text?.contains(needle, ignoreCase = true) == true
 
-        fun List<Section>.mapRows(ids: Set<ChatId>, transform: (Row) -> Row): List<Section> =
-            map { section -> section.copy(rows = section.rows.map { if (it.id in ids) transform(it) else it }) }
+        fun List<Row>.mapRows(ids: Set<ChatId>, transform: (Row) -> Row): List<Row> =
+            map { if (it.id in ids) transform(it) else it }
 
         fun message(text: String, mine: Boolean = false, sender: String? = null, status: Status? = null) =
             Preview.Message(text, mine, sender, status)
@@ -249,17 +277,15 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
             reach: Reach,
             time: Time,
             preview: Preview,
-            kind: ChatKind = ChatKind.Private(peerCode = name),
+            kind: ChatKind = ChatKind.Private(CODES[id].orEmpty()),
             pinned: Boolean = false,
             muted: Boolean = false,
             unread: Int = 0,
-        ) = Row(id, name, initials, colorIndex, kind, reach, pinned, muted, unread, preview, time)
+        ) = Row(id, name, initials, colorIndex, kind, reach, pinned, muted, unread, preview, time,
+            peer = CODES[id]?.let { PeerName(name, it) }, avatar = AVATARS[id])
 
-        /** All rows, even when collapsed: [shown] empties a collapsed section. */
-        fun section(kind: SectionKind, rows: List<Row>, collapsible: Boolean = false, expanded: Boolean = true) =
-            Section(kind, rows, rows.size, collapsible, expanded)
-
-        fun sections(state: State): List<Section> {
+        /** In the order of the list: Saved messages and the pinned chat, then the others newest first. */
+        fun rows(state: State): List<Row> {
             val off = state == State.NoPeers || state == State.Error
             val near = if (off) Reach.OutOfRange else Reach.Nearby
             val pinned = row(
@@ -278,63 +304,33 @@ class PreviewChatsComponent(state: State = State.Normal) : ChatsComponent {
                 row(SAM, "Sam K.", "S", 5, if (off) Reach.OutOfRange else Reach.ViaHops(2), Time.Today("14:20"),
                     message("Battery at 40%. I stay near the tent."), unread = 2)
             }
-            val direct = listOf(
-                sam,
-                row(LEVAN, "Levan", "L", 2, Reach.OutOfRange, Time.Today("13:05"),
-                    message("Did you get the map photo?", mine = true,
-                        status = if (state == State.Error) Status.Failed else Status.Queued)),
-                row(NINO, "Nino", "N", 3, near, Time.ThisWeek(DayOfWeek.MONDAY), message("Thanks, got it")),
-            )
+            val levan = row(LEVAN, "Levan", "L", 2, Reach.OutOfRange, Time.Today("13:05"),
+                message("Did you get the map photo?", mine = true,
+                    status = if (state == State.Error) Status.Failed else Status.Queued))
+            val nino = row(NINO, "Nino", "N", 3, near, Time.ThisWeek(DayOfWeek.MONDAY), message("Thanks, got it"))
             val campB = row(CAMP_B, "Camp B", "CB", 6, near, Time.Today("14:28"),
                 message("Water point moved to the east side", sender = "Ana"), kind = ChatKind.Group, unread = 5)
-            val groups = listOf(
-                campB,
-                row(HIKE_CREW, "Hike crew", "HC", 1, near, Time.Today("12:40"),
-                    message("We start at 07:00", mine = true, status = Status.Delivered), kind = ChatKind.Group),
-            )
-            val saved = section(
-                SectionKind.OnThisPhone,
-                listOf(
-                    Row(SAVED, "", "", null, ChatKind.Saved, Reach.OnThisPhone, false, false, 0,
-                        message("Gate code for the north camp", mine = true), Time.Today("09:12")),
-                ),
-            )
-            val recent = listOf(
-                row(MARKET_SQUARE, "Market square", "MS", 7, Reach.OutOfRange, Time.ThisWeek(DayOfWeek.SATURDAY),
-                    message("Closing in 10 minutes", sender = "Giorgi"), kind = ChatKind.Group),
-            )
+            val hikeCrew = row(HIKE_CREW, "Hike crew", "HC", 1, near, Time.Today("12:40"),
+                message("We start at 07:00", mine = true, status = Status.Delivered), kind = ChatKind.Group)
+            val marketSquare = row(MARKET_SQUARE, "Market square", "MS", 7, Reach.OutOfRange,
+                Time.ThisWeek(DayOfWeek.SATURDAY), message("Closing in 10 minutes", sender = "Giorgi"), kind = ChatKind.Group)
+            val saved = Row(SAVED, "", "", null, ChatKind.Saved, Reach.OnThisPhone, true, false, 0,
+                message("Gate code for the north camp", mine = true), Time.Today("09:12"))
+            val normal = listOf(pinned, saved, sam, campB, levan, hikeCrew, nino, marketSquare)
             return when (state) {
                 State.Empty -> listOf(saved)
                 State.Archived -> emptyList()
-                State.NoPeers, State.Error -> listOf(
-                    saved,
-                    section(SectionKind.Pinned, listOf(pinned)),
-                    section(SectionKind.Private, direct),
-                    section(SectionKind.Recent, groups + recent, collapsible = true, expanded = true),
-                )
                 State.MutedArchive -> listOf(
-                    section(SectionKind.LocalGroups, listOf(
-                        campB,
-                        row(HIKE_CREW, "Hike crew", "HC", 1, Reach.Nearby, Time.Today("14:26"),
-                            message("Bring headlamps, we start before sunrise", sender = "Dato"),
-                            kind = ChatKind.Group, muted = true, unread = 3),
-                    )),
-                    section(SectionKind.Recent, recent, collapsible = true, expanded = false),
+                    campB,
+                    row(HIKE_CREW, "Hike crew", "HC", 1, Reach.Nearby, Time.Today("14:26"),
+                        message("Bring headlamps, we start before sunrise", sender = "Dato"),
+                        kind = ChatKind.Group, muted = true, unread = 3),
+                    marketSquare,
                 )
-                State.Deleted -> listOf(
-                    saved,
-                    section(SectionKind.Pinned, listOf(pinned)),
-                    section(SectionKind.Private, direct.filterNot { it.id == SAM }),
-                    section(SectionKind.LocalGroups, groups.filterNot { it.id == CAMP_B }),
-                    section(SectionKind.Recent, recent, collapsible = true, expanded = false),
-                )
-                else -> listOf(
-                    saved,
-                    section(SectionKind.Pinned, listOf(pinned)),
-                    section(SectionKind.Private, direct),
-                    section(SectionKind.LocalGroups, groups),
-                    section(SectionKind.Recent, recent, collapsible = true, expanded = false),
-                )
+                State.Deleted -> normal.filterNot { it.id == SAM || it.id == CAMP_B }
+                // Sam's reaction (14:31) is newer than Camp B's message; in the other states Sam wrote at 14:20.
+                State.Reaction -> normal
+                else -> listOf(pinned, saved, campB, sam, levan, hikeCrew, nino, marketSquare)
             }
         }
     }

@@ -6,7 +6,9 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
+import com.yet1other.bit.common.Log
 import com.yet1other.bit.domain.audio.AudioPlayer
+import kotlin.time.TimeSource
 
 /**
  * MediaPlayer for one file. Losing audio focus (a call, another app) pauses it where it is. Focus is given back when the
@@ -35,11 +37,15 @@ internal class AndroidAudioPlayer(context: Context) : AudioPlayer {
         if (!hold.take()) return false
         val created = MediaPlayer()
         try {
+            val prepareStart = TimeSource.Monotonic.markNow()
             created.setAudioAttributes(attributes)
             created.setDataSource(path)
             created.prepare()
+            val prepared = prepareStart.elapsedNow()
+            val start = TimeSource.Monotonic.markNow()
             created.seekTo(fromMs.coerceIn(0, Int.MAX_VALUE.toLong()).toInt())
             created.start()
+            Log.d(TAG, "voice play: prepare ${prepared.inWholeMilliseconds} ms, start ${start.elapsedNow().inWholeMilliseconds} ms")
         } catch (_: Exception) {
             created.release()
             hold.giveBack()
@@ -62,6 +68,10 @@ internal class AndroidAudioPlayer(context: Context) : AudioPlayer {
     override fun isPlaying(): Boolean = runCatching { player?.isPlaying == true }.getOrDefault(false)
 
     override fun positionMs(): Long = runCatching { player?.currentPosition?.toLong() ?: 0L }.getOrDefault(0L)
+
+    private companion object {
+        const val TAG = "Voice"
+    }
 
     override fun durationMs(path: String): Long? {
         val retriever = MediaMetadataRetriever()

@@ -66,6 +66,7 @@ only capabilities tell them apart.
 | `canHide`: "Hide on this phone" instead of Delete | no | no | yes, with ADR-046 |
 | `canSendAgain`: a message that was not sent stays in the list | with M4 | no | yes, with ADR-046 |
 | `sendsVoice`: the mic (added with voice notes, 2026-12-23) | yes | yes, with ADR-052 amendment 1 | no |
+| `hasGreeting`: the wave in an empty chat, one tap sends it (2026-12-23) | yes | no | no |
 | `canReply` | yes | yes | yes |
 | `hasProfile`, `canDeleteForEveryone`, `hasDeliveryInfo`, `canPin`, `canMute`, `canArchive`, `canDelete` | as before | as before | no |
 

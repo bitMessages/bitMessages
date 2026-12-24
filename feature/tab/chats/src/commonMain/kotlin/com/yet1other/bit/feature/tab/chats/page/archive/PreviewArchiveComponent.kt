@@ -4,6 +4,8 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import kotlinx.datetime.DayOfWeek
 
@@ -24,7 +26,7 @@ class PreviewArchiveComponent(
         state.value =
             when (action) {
                 ArchiveComponent.Action.Unarchive, ArchiveComponent.Action.Delete ->
-                    model.copy(rows = model.rows.filterNot { it.id == id })
+                    model.rows.filterNot { it.id == id }.let { rows -> model.copy(rows = rows, empty = rows.isEmpty()) }
                 ArchiveComponent.Action.Mute ->
                     model.copy(rows = model.rows.map { if (it.id == id) it.copy(muted = !it.muted) else it })
             }
@@ -42,11 +44,12 @@ class PreviewArchiveComponent(
                 time = ChatsComponent.Time.ThisWeek(DayOfWeek.SATURDAY),
             ),
             ChatsComponent.Row(
-                id = ChatId(8), name = "Dato", initials = "D", colorIndex = 6, kind = ChatKind.Private(peerCode = "Dato"),
+                id = ChatId(8), name = "Dato", initials = "D", colorIndex = 6, kind = ChatKind.Private(peerCode = "56B0"),
                 reach = ChatsComponent.Reach.OutOfRange, pinned = false, muted = true, unread = 1,
                 preview = ChatsComponent.Preview.Message("Ok, see you next week", mine = false, sender = null,
                     status = null),
                 time = ChatsComponent.Time.ThisWeek(DayOfWeek.THURSDAY),
+                peer = PeerName("Dato", "56B0"), avatar = Avatar.Shape(index = 70, color = 8),
             ),
         )
     }

@@ -1,5 +1,6 @@
 package com.yet1other.bit.messaging
 
+import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.StateFlow
 
@@ -10,6 +11,9 @@ interface Messaging {
      * directory of M3 adds peers further away).
      */
     val nearby: StateFlow<Set<PeerId>>
+
+    /** The peers with a direct link or a session now, also one over relays. */
+    val connected: Set<PeerId> get() = nearby.value
 
     /**
      * Commits the message and its Outbox entry in one transaction (ADR-009); the UI shows it only after this
@@ -60,6 +64,15 @@ interface Messaging {
 
     /** The private chat with [peer] (created when missing). */
     suspend fun chatWith(peer: PeerId): Long
+}
+
+/** The Outbox: what the user does with a message that waits or failed. */
+interface OutboxControl {
+    /**
+     * A failed own message waits again, as the same message with a new time limit; one that waits goes now, without its backoff.
+     * Committed when this returns. The rules are those of `OutboxRepository.sendAgain`.
+     */
+    suspend fun sendAgain(chatId: Long, id: MessageId): SendAgainResult
 }
 
 sealed interface SendTextResult {

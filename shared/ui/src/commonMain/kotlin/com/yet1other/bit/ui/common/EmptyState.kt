@@ -34,8 +34,8 @@ internal object EmptyStateDefaults {
     /** Container size of the shaped icon. */
     val IconContainerSize = 72.dp
 
-    /** The design's empty-state padding (48 dp sides, 96 dp bottom slack above bars and FABs). */
-    val ContentPadding = PaddingValues(start = 48.dp, end = 48.dp, bottom = 96.dp)
+    /** Even above and below: what centres an empty state must not be moved by it. */
+    val ContentPadding = PaddingValues(horizontal = 48.dp, vertical = 16.dp)
 
     /** The usual action: an outlined small button with an optional leading icon. */
     @Composable
@@ -54,8 +54,7 @@ internal object EmptyStateDefaults {
 /**
  * An empty screen or list: [icon] in an expressive [iconShape] (secondary container), [title]
  * (title-medium, a heading for screen readers), [body] (body-medium, on-surface-variant) and an optional
- * [action] (see [EmptyStateDefaults.ActionButton]). Centre it in the free space; [contentPadding] defaults to
- * the design's.
+ * [action] (see [EmptyStateDefaults.ActionButton]). In a list it stands in an [EmptyPage].
  */
 @Composable
 internal fun EmptyState(

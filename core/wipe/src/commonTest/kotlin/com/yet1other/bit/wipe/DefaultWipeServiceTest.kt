@@ -172,7 +172,175 @@ class DefaultWipeServiceTest {
         assertEquals(WipeState.Failed(WipeStep.Marker), service.state.value)
         assertEquals(listOf("marker.write"), calls)
     }
+
+    /** Up to the last moment before zero: the fifth second is all but over. */
+    private fun TestScope.almostFinishCountdown() {
+        advanceTimeBy(COUNTDOWN_MILLIS)
+    }
+
+    private fun TestScope.finishCountdown() {
+        advanceTimeBy(COUNTDOWN_MILLIS + 1)
+        runCurrent()
+    }
+
+    @Test
+    fun a_countdown_shows_each_second_and_erases_once_at_zero() = runTest {
+        val service = service()
+
+        service.countdownStarted()
+        for (left in 5 downTo 1) {
+            assertEquals(WipeState.CountingDown(left), service.state.value)
+            assertTrue(calls.isEmpty())
+            advanceTimeBy(1_000L)
+            if (left > 1) runCurrent()
+        }
+        assertTrue(calls.isEmpty(), "the fifth second is not over")
+        runCurrent()
+
+        assertEquals(
+            listOf(
+                "marker.write", "stopRuntime", "eraseKeys", "eraseDatabase", "eraseFiles", "clearSystemTraces",
+                "marker.delete", "afterWipe",
+            ),
+            calls,
+        )
+        assertEquals(WipeState.Idle, service.state.value)
+
+        finishCountdown()
+        assertEquals(1, wiped, "zero erases once")
+    }
+
+    @Test
+    fun a_cancelled_countdown_erases_nothing_and_does_not_go_on() = runTest {
+        val service = service()
+
+        service.countdownStarted()
+        advanceTimeBy(2_500L)
+        service.countdownCancelled()
+        assertEquals(WipeState.Idle, service.state.value)
+
+        finishCountdown()
+        assertTrue(calls.isEmpty())
+        assertEquals(WipeState.Idle, service.state.value)
+    }
+
+    /** The last tick is due and queued, and the cancel comes first: the queued tick must not erase. */
+    @Test
+    fun a_cancel_at_the_last_tick_erases_nothing() = runTest {
+        val service = service()
+
+        service.countdownStarted()
+        almostFinishCountdown()
+        assertEquals(WipeState.CountingDown(1), service.state.value)
+        service.countdownCancelled()
+
+        finishCountdown()
+        assertTrue(calls.isEmpty())
+        assertEquals(WipeState.Idle, service.state.value)
+    }
+
+    @Test
+    fun a_second_long_press_does_not_start_the_countdown_over() = runTest {
+        val service = service()
+
+        service.countdownStarted()
+        advanceTimeBy(3_001L)
+        assertEquals(WipeState.CountingDown(2), service.state.value)
+        service.countdownStarted()
+        assertEquals(WipeState.CountingDown(2), service.state.value)
+
+        advanceTimeBy(2_000L)
+        runCurrent()
+        assertEquals(1, wiped)
+        finishCountdown()
+        assertEquals(1, wiped, "the second press left no countdown behind")
+    }
+
+    @Test
+    fun a_new_countdown_after_a_cancel_has_all_its_seconds() = runTest {
+        val service = service()
+
+        service.countdownStarted()
+        advanceTimeBy(4_500L)
+        service.countdownCancelled()
+        service.countdownStarted()
+
+        assertEquals(WipeState.CountingDown(WipeService.COUNTDOWN_SECONDS), service.state.value)
+        almostFinishCountdown()
+        assertTrue(calls.isEmpty())
+        runCurrent()
+        assertEquals(1, wiped)
+    }
+
+    @Test
+    fun the_hold_is_ignored_while_the_countdown_runs_and_its_release_stops_nothing() = runTest {
+        val service = service()
+
+        service.countdownStarted()
+        service.holdStarted()
+        service.holdReleased()
+        assertEquals(WipeState.CountingDown(5), service.state.value)
+
+        finishHold()
+        assertTrue(calls.isEmpty(), "the hold must not run beside the countdown")
+        service.countdownCancelled()
+        finishCountdown()
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun the_countdown_is_ignored_while_the_hold_runs_and_its_cancel_stops_nothing() = runTest {
+        val service = service()
+
+        service.holdStarted()
+        service.countdownStarted()
+        service.countdownCancelled()
+        assertEquals(WipeState.Holding(0f), service.state.value)
+
+        service.holdReleased()
+        finishCountdown()
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun a_cancel_once_the_erase_has_started_does_not_stop_it() = runTest {
+        steps.suspendOn = "eraseKeys"
+        val service = service()
+
+        service.countdownStarted()
+        finishCountdown()
+        assertEquals(WipeState.Erasing(WipeStep.Keys), service.state.value)
+
+        service.countdownCancelled()
+        service.countdownStarted()
+        assertEquals(WipeState.Erasing(WipeStep.Keys), service.state.value)
+
+        steps.resume()
+        runCurrent()
+        assertEquals(1, wiped)
+    }
+
+    @Test
+    fun a_countdown_whose_wipe_fails_leaves_the_failed_state_and_only_a_hold_tries_again() = runTest {
+        steps.failing = "eraseDatabase"
+        val service = service()
+
+        service.countdownStarted()
+        finishCountdown()
+        assertEquals(WipeState.Failed(WipeStep.Database), service.state.value)
+        assertTrue(marker.present)
+
+        service.countdownStarted()
+        assertEquals(WipeState.Failed(WipeStep.Database), service.state.value)
+
+        steps.failing = null
+        service.holdStarted()
+        finishHold()
+        assertEquals(1, wiped)
+    }
 }
+
+private const val COUNTDOWN_MILLIS = WipeService.COUNTDOWN_SECONDS * 1_000L
 
 private class FakeMarker(private val calls: MutableList<String>) : WipeMarker {
     var present = false

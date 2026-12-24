@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
+import com.yet1other.bit.ui.common.PeerAvatar
 import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +39,6 @@ import com.yet1other.bit.ui.common.FloatingBarDefaults
 import com.yet1other.bit.ui.common.FloatingTitlePill
 import com.yet1other.bit.ui.common.FloatingTitlePillDefaults
 import com.yet1other.bit.ui.common.FloatingTopBar
-import com.yet1other.bit.ui.common.IdentityAvatar
 import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.common.peerNameText
@@ -131,7 +131,7 @@ internal fun ChatTopBar(
                 onClick = onTitleClick,
                 onClickLabel = stringResource(Res.string.chat_open_profile),
                 contentDescription = label,
-                avatar = { IdentityAvatar(peer.initial, peer.colorIndex, AvatarSize.Small) },
+                avatar = { PeerAvatar(peer.avatar, peer.initial, peer.colorIndex, AvatarSize.Small) },
                 titleIcons = if (peer.verified || peer.favorite || peer.muted) {
                     {
                         if (peer.verified) FloatingTitlePillDefaults.TitleIcon(painterResource(Res.drawable.ic_verified_filled))

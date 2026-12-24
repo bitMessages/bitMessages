@@ -20,6 +20,7 @@ import com.yet1other.bit.domain.chat.ChatCapabilities
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent.Dialog
@@ -62,7 +63,8 @@ import kotlin.time.Instant
 /**
  * The chat as M2 can do it: text, the composer, selection with Copy, Forward and Delete, search in the chat, and the
  * overlays that have a Default (the message menu, the chat menu, message info, the emoji picker, who reacted, the delete
- * and clear history dialogs, Forward of texts), and voice messages in private chats: the recorder in [recorderSlot], sending and playing.
+ * and clear history dialogs, Forward of texts), and voice messages where the chat takes them: the
+ * recorder in [recorderSlot], sending and playing.
  * Intents for what the Model does not offer do nothing.
  */
 internal class DefaultChatComponent(
@@ -140,8 +142,10 @@ internal class DefaultChatComponent(
                 ChatStore.Label.ReactionRefused -> Notice.ReactionFailed
                 ChatStore.Label.DeleteRefused -> Notice.DeleteFailed
                 ChatStore.Label.SendRefused -> Notice.SendFailed
+                ChatStore.Label.GreetingRefused -> Notice.GreetingFailed
                 ChatStore.Label.StillNobodyNear -> Notice.StillNobodyNear
                 ChatStore.Label.NotQueuedAgain -> Notice.SendAgainFailed
+                ChatStore.Label.TooOldToSendAgain -> Notice.TooOldToSendAgain
                 ChatStore.Label.NoPrivateChat -> Notice.NoPrivateChat
                 ChatStore.Label.VoiceSendRefused -> Notice.VoiceSendFailed
                 ChatStore.Label.VoiceNotHereYet -> Notice.VoiceNotHereYet
@@ -162,7 +166,7 @@ internal class DefaultChatComponent(
         serializer = null,
         key = "RecorderSlot",
         handleBackButton = true,
-        childFactory = { _, context -> recorder(context, chat, ::onRecorderOutput) },
+        childFactory = { config, context -> recorder(context, chat, config.handsFree, ::onRecorderOutput) },
     )
 
     /** Back closes the search before it leaves the chat. */
@@ -225,7 +229,7 @@ internal class DefaultChatComponent(
                 val bubble = MessageMenuComponent.Bubble(body, config.time, config.mine)
                 Menu.Message(
                     messageMenu(
-                        context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live), config.notSent, config.failed,
+                        context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live), config.notSent, config.canRetry,
                     ) { onMessageMenuOutput(key, it) },
                 )
             }
@@ -420,7 +424,7 @@ internal class DefaultChatComponent(
                 saved = kind == ChatKind.Saved,
                 live = kind == ChatKind.Live,
                 notSent = message.notSent,
-                failed = message.failed,
+                canRetry = message.failed && canSendAgain(message.at, now()),
                 voiceMs = message.voice?.duration?.inWholeMilliseconds,
                 voiceLevels = message.voice?.waveform?.map { it / 255f }.orEmpty(),
                 needsUpdate = message.needsUpdate,
@@ -471,14 +475,20 @@ internal class DefaultChatComponent(
 
     override fun onSendClicked() = store.accept(ChatStore.Intent.Send)
 
+    override fun onGreetingClicked() = store.accept(ChatStore.Intent.Greet)
+
     override fun onAttachClicked() = Unit
 
+    override fun onMicPressed() = openRecorder(handsFree = false)
+
+    override fun onMicClicked() = openRecorder(handsFree = true)
+
     /** Only where the chat sends voice: a playing note stops, and the recorder takes the composer row. */
-    override fun onMicPressed() {
+    private fun openRecorder(handsFree: Boolean) {
         if (selecting() || !can { it.sendsVoice } || recorderSlot.value.child != null) return
         store.accept(ChatStore.Intent.StopVoice)
         panelNavigation.dismiss()
-        recorderNavigation.activate(RecorderConfig)
+        recorderNavigation.activate(RecorderConfig(handsFree))
     }
 
     private fun onRecorderOutput(output: VoiceRecorderComponent.Output) {
@@ -487,6 +497,7 @@ internal class DefaultChatComponent(
             // From here the store owns the file and deletes it once the note is stored or refused.
             is VoiceRecorderComponent.Output.Sent -> store.accept(ChatStore.Intent.SendVoice(output.file))
             VoiceRecorderComponent.Output.Cancelled -> Unit
+            VoiceRecorderComponent.Output.TooShort -> ownNotices.tryEmit(Notice.HoldToRecord)
             is VoiceRecorderComponent.Output.Unavailable -> ownNotices.tryEmit(Notice.VoiceUnavailable(output.reason))
         }
     }
@@ -546,8 +557,8 @@ internal class DefaultChatComponent(
             val live: Boolean = false,
             /** Nobody took it when the menu opened: Send again, and no Reply. */
             val notSent: Boolean = false,
-            /** Failed when the menu opened: Send again. */
-            val failed: Boolean = false,
+            /** Failed when the menu opened, and not too old to send again: Send again. */
+            val canRetry: Boolean = false,
             /** A voice message's length; null for a text. The menu shows the note's bubble, not its empty text. */
             val voiceMs: Long? = null,
             val voiceLevels: List<Float> = emptyList(),
@@ -564,7 +575,7 @@ internal class DefaultChatComponent(
         data class Author(val key: String, val peer: PeerId, val nickname: String?) : MenuConfig
     }
 
-    private data object RecorderConfig
+    private data class RecorderConfig(val handsFree: Boolean)
 
     @Serializable
     private sealed interface PanelConfig {

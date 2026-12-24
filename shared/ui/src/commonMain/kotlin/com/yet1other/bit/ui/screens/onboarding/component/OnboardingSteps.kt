@@ -5,17 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,7 +31,6 @@ import com.yet1other.bit.feature.onboarding.OnboardingComponent
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.fingerprint
-import com.yet1other.bit.resources.ic_add
 import com.yet1other.bit.resources.ic_bluetooth
 import com.yet1other.bit.resources.ic_info
 import com.yet1other.bit.resources.ic_notifications
@@ -46,7 +42,6 @@ import com.yet1other.bit.resources.ob_how_hops
 import com.yet1other.bit.resources.ob_how_ios
 import com.yet1other.bit.resources.ob_how_outbox
 import com.yet1other.bit.resources.ob_how_title
-import com.yet1other.bit.resources.ob_identity_color
 import com.yet1other.bit.resources.ob_identity_title
 import com.yet1other.bit.resources.ob_nickname
 import com.yet1other.bit.resources.ob_nickname_help
@@ -62,17 +57,15 @@ import com.yet1other.bit.resources.ob_perm_title
 import com.yet1other.bit.resources.ob_qr_body
 import com.yet1other.bit.resources.ob_qr_label
 import com.yet1other.bit.resources.ob_qr_title
-import com.yet1other.bit.resources.onboarding_add_photo
-import com.yet1other.bit.resources.onboarding_avatar_label
+import com.yet1other.bit.resources.onboarding_avatar_note
 import com.yet1other.bit.resources.onboarding_fingerprint_label
 import com.yet1other.bit.resources.onboarding_perm_note_android
 import com.yet1other.bit.resources.settings_notifications
-import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.FingerprintBlock
-import com.yet1other.bit.ui.common.IdentityAvatar
 import com.yet1other.bit.ui.common.QrTile
 import com.yet1other.bit.ui.common.isApplePlatform
 import com.yet1other.bit.ui.common.nicknameErrorText
+import com.yet1other.bit.ui.screens.avatar.AvatarButton
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -198,51 +191,11 @@ private fun PermissionItem(icon: DrawableResource, name: String, need: String, w
     }
 }
 
-/**
- * Create your identity: the 72 dp avatar in the identity colour with "Your color comes from your identity key." and
- * Add photo (only when the Model allows it), the nickname field, and the "no recovery" card.
- */
+/** Create your identity: the avatar, the nickname field, and the "no recovery" card. */
 @Composable
 internal fun IdentityStep(model: OnboardingComponent.Model, component: OnboardingComponent) {
-    val avatarLabel = stringResource(Res.string.onboarding_avatar_label)
     OnboardingTitle(Res.string.ob_identity_title)
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        // Outer to the avatar's own clearAndSetSemantics, so the label stays; the colour line below says the same.
-        IdentityAvatar(
-            initial = model.initial,
-            colorIndex = model.colorIndex,
-            size = AvatarSize.ExtraLarge,
-            modifier = Modifier.semantics { contentDescription = avatarLabel },
-        )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.Start,
-        ) {
-            Text(
-                text = stringResource(Res.string.ob_identity_color),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.clearAndSetSemantics { },
-            )
-            if (model.canAddPhoto) {
-                OutlinedButton(
-                    onClick = component::onAddPhotoClicked,
-                    shapes = onboardingButtonShapes(ButtonDefaults.MinHeight),
-                    enabled = !model.busy,
-                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight, hasStartIcon = true),
-                ) {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_add),
-                        contentDescription = null,
-                        modifier = Modifier.size(ButtonDefaults.SmallIconSize),
-                    )
-                    Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(ButtonDefaults.MinHeight)))
-                    Text(stringResource(Res.string.onboarding_add_photo))
-                }
-            }
-        }
-    }
+    AvatarRow(model, component::onAvatarClicked)
     TextField(
         value = model.nickname,
         onValueChange = component::onNicknameChanged,
@@ -270,6 +223,27 @@ internal fun IdentityStep(model: OnboardingComponent.Model, component: Onboardin
                 modifier = Modifier.weight(1f),
             )
         }
+    }
+}
+
+/** The avatar made from the key until the person picks one. As in Settings, a tap on it opens the picker. */
+@Composable
+private fun AvatarRow(model: OnboardingComponent.Model, onAvatarClick: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        AvatarButton(
+            avatar = model.avatar,
+            initial = model.initial,
+            ringColor = MaterialTheme.colorScheme.surface,
+            onClick = onAvatarClick,
+            enabled = !model.busy,
+        )
+        Text(
+            text = stringResource(Res.string.onboarding_avatar_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // The button says the same to a screen reader.
+            modifier = Modifier.weight(1f).clearAndSetSemantics { },
+        )
     }
 }
 

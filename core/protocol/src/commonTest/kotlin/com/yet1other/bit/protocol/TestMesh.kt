@@ -46,6 +46,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -258,6 +260,8 @@ internal fun TestScope.sessionPair(
     directory: (FakeMesh) -> PeerDirectory = { it.directory },
     /** The random bytes of each manager; exact times unless a test spreads them. */
     random: (FakeMesh) -> RandomBytes = { NO_JITTER },
+    /** Where A runs, instead of the test's dispatcher. */
+    contextA: CoroutineContext = EmptyCoroutineContext,
     before: (FakeMesh, FakeMesh) -> Unit = { _, _ -> },
 ): SessionPair {
     val clock = MonotonicClock { testScheduler.currentTime }
@@ -269,7 +273,7 @@ internal fun TestScope.sessionPair(
     mb.other = ma
     for (mesh in listOf(ma, mb)) mesh.onNonceReuse = { launch { fail("a key and nonce sealed twice") } }
     before(ma, mb)
-    val sa = SessionManager(a, ma, backgroundScope, clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA, directory = directory(ma), linkSender = LinkSender(ma::sendVia), random = random(ma))
+    val sa = SessionManager(a, ma, CoroutineScope(backgroundScope.coroutineContext + contextA), clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA, directory = directory(ma), linkSender = LinkSender(ma::sendVia), random = random(ma))
     var runB: Job? = null
     val newB = {
         runB?.cancel()

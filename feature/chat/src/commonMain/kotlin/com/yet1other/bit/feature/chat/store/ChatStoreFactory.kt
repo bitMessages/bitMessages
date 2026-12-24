@@ -28,6 +28,7 @@ internal class ChatStoreFactory(
     private val sender: ChatSender,
     private val voices: ChatVoices,
     private val clearer: ChatClearer,
+    private val opener: ChatOpener,
     private val outbox: OutboxRepository,
 ) {
     fun create(chat: ChatId): ChatStore =
@@ -43,6 +44,15 @@ internal class ChatStoreFactory(
         CoroutineExecutor<ChatStore.Intent, ChatStore.Action, ChatStore.State, ChatStore.Msg, ChatStore.Label>() {
 
         private var visible = false
+
+        /** A wave went and the list does not show it yet: a second tap must not send another. */
+        private var greeted = false
+
+        /**
+         * Here and not at the callers: every way into a chat makes this store (a row, search, a profile, a link, a
+         * notification, a restored screen). What the user sends waits for it, the composer does not.
+         */
+        private val opening = opener.open(chat)
 
         /**
          * Composer changes for messaging, one call at a time and only the newest waiting: a coroutine per keystroke
@@ -72,6 +82,7 @@ internal class ChatStoreFactory(
                     scope.launch {
                         chats.entries(chat).collect {
                             dispatch(ChatStore.Msg.EntriesLoaded(it))
+                            if (it.isNotEmpty()) greeted = false
                             followVoices()
                             markRead()
                         }
@@ -84,6 +95,7 @@ internal class ChatStoreFactory(
             when (intent) {
                 is ChatStore.Intent.ChangeText -> changeText(intent.text)
                 ChatStore.Intent.Send -> send()
+                ChatStore.Intent.Greet -> greet()
                 is ChatStore.Intent.ToggleSelection ->
                     if (state().messages.any { it.key == intent.key }) dispatch(ChatStore.Msg.SelectionToggled(intent.key))
                 ChatStore.Intent.ClearSelection -> dispatch(ChatStore.Msg.SelectionCleared)
@@ -126,7 +138,7 @@ internal class ChatStoreFactory(
         }
 
         override fun dispose() {
-            voicePlayer.stop()
+            voicePlayer.close()
             super.dispose()
         }
 
@@ -147,7 +159,7 @@ internal class ChatStoreFactory(
                 return
             }
             val replyTo = state().replyTo
-            val sending = voices.send(chat, draft, replyTo)
+            val sending = voices.send(chat, draft, replyTo, after = opening)
             scope.launch {
                 val result = sending.await()
                 if (result == SendResult.Committed && state().replyTo == replyTo) dispatch(ChatStore.Msg.ReplyChanged(null))
@@ -235,23 +247,33 @@ internal class ChatStoreFactory(
         private fun send() {
             val state = state()
             if (!state.canSend) return
-            follow(sender.send(chat, state.text, state.replyTo))
+            follow(sender.send(chat, state.text, state.replyTo, after = opening))
+        }
+
+        /** [ChatSender] holds one send per chat, so a tap while a text goes does nothing either. */
+        private fun greet() {
+            val state = state()
+            if (!state.canGreet || state.committing || greeted) return
+            follow(sender.send(chat, Greeting, replyTo = null, after = opening, greeting = true))
         }
 
         /** The composer waits for [sending], also for one that was started before this chat was closed and opened again. */
         private fun follow(sending: ChatSender.Sending) {
             dispatch(ChatStore.Msg.Committing(true))
+            if (sending.greeting) greeted = true
             scope.launch {
                 val result = sending.result.await()
                 // The composer clears only after the commit, and only if nobody typed meanwhile.
-                if (result.isStored) {
+                if (result.isStored && !sending.greeting) {
                     if (state().text == sending.text) dispatch(ChatStore.Msg.TextChanged(""))
                     if (state().replyTo == sending.replyTo) dispatch(ChatStore.Msg.ReplyChanged(null))
                 }
+                if (!result.isStored) greeted = false
                 dispatch(ChatStore.Msg.Committing(false))
                 when (result) {
                     SendResult.Committed, SendResult.OutOfArea -> Unit
-                    SendResult.Invalid, SendResult.NoSuchChat, SendResult.NotAllowed, null -> publish(ChatStore.Label.SendRefused)
+                    SendResult.Invalid, SendResult.NoSuchChat, SendResult.NotAllowed, null ->
+                        publish(if (sending.greeting) ChatStore.Label.GreetingRefused else ChatStore.Label.SendRefused)
                 }
             }
         }
@@ -272,9 +294,11 @@ internal class ChatStoreFactory(
             if (!sendingAgain.add(key)) return
             scope.launch {
                 try {
+                    opening.join()
                     when (outbox.sendAgain(chat, key)) {
                         // Not there: delivered meanwhile or deleted, and the list shows it.
                         SendAgainResult.Queued, SendAgainResult.NotInOutbox -> Unit
+                        SendAgainResult.TooOld -> publish(ChatStore.Label.TooOldToSendAgain)
                     }
                 } catch (e: CancellationException) {
                     throw e

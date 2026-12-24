@@ -76,7 +76,7 @@ class RootComponentTest {
     private val identity = object : IdentityRepository {
         override val state = identityState
         override suspend fun prepare(): IdentityKeysView? = null
-        override suspend fun finish(nickname: String) = true
+        override suspend fun finish(nickname: String, avatar: Avatar?) = true
         override suspend fun rename(nickname: String) = true
         override suspend fun setAvatar(avatar: Avatar) = true
     }
@@ -126,6 +126,8 @@ class RootComponentTest {
         override val state = wipeState
         override fun holdStarted() = Unit
         override fun holdReleased() = Unit
+        override fun countdownStarted() = Unit
+        override fun countdownCancelled() = Unit
     }
 
     /** Chats 1 and 2 exist. A test may hold the answer back with [chatRead]. */
@@ -157,7 +159,7 @@ class RootComponentTest {
     private val lifecycle = LifecycleRegistry().apply { resume() }
 
     private val ready =
-        IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr"), Avatar.Shape(0, 0)))
+        IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
 
     private fun link(chat: Long) = AppLink.Chat(ChatId(chat))
 
@@ -196,7 +198,7 @@ class RootComponentTest {
     @Test
     fun emergencyWipeFromSettingsOpensC11OverTheTabsAndCloseDismissesIt() {
         val root = root()
-        identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr"), Avatar.Shape(0, 0)))
+        identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
         assertNull(root.wipeSlot.value.child)
 
         tabOutput!!(TabComponent.Output.EmergencyWipe)
@@ -224,6 +226,34 @@ class RootComponentTest {
         assertNotNull(root().wipeSlot.value.child)
     }
 
+    /** ADR-039, amendment of 2026-12-22: the countdown of the title runs without C11, its wipe does not. */
+    @Test
+    fun aCountdownOpensC11AtZeroAndNotBefore() {
+        identityState.value = ready
+        val root = root()
+
+        wipeState.value = WipeState.CountingDown(1)
+        assertNull(root.wipeSlot.value.child)
+
+        wipeState.value = WipeState.Erasing(WipeStep.Marker)
+        assertNotNull(root.wipeSlot.value.child)
+
+        wipeOutput!!(WipeComponent.Output.Wiped)
+        wipeState.value = WipeState.Idle
+        assertNull(root.wipeSlot.value.child)
+    }
+
+    @Test
+    fun aWipeOfTheCountdownThatFailsAtOnceStillShowsC11() {
+        identityState.value = ready
+        val root = root()
+
+        wipeState.value = WipeState.CountingDown(1)
+        wipeState.value = WipeState.Failed(WipeStep.Marker)
+
+        assertNotNull(root.wipeSlot.value.child)
+    }
+
     @Test
     fun onboardingUntilTheIdentityIsReadyThenTheTabs() {
         val root = root()
@@ -232,7 +262,7 @@ class RootComponentTest {
         identityState.value = IdentityState.NeedsOnboarding
         assertIs<RootComponent.Child.Onboarding>(root.stack.value.active.instance)
 
-        identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr"), Avatar.Shape(0, 0)))
+        identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
         assertIs<RootComponent.Child.Tab>(root.stack.value.active.instance)
         assertEquals(1, root.stack.value.items.size, "no way back into onboarding")
     }
@@ -246,11 +276,11 @@ class RootComponentTest {
 
     @Test
     fun aReadyIdentityKeepsTheTabs() {
-        identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr"), Avatar.Shape(0, 0)))
+        identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
         val root = root()
         assertIs<RootComponent.Child.Tab>(root.stack.value.active.instance)
 
-        identityState.value = IdentityState.Ready(MyIdentity("Sam", IdentityKeysView("3F2A", 4, "qr"), Avatar.Shape(0, 0)))
+        identityState.value = IdentityState.Ready(MyIdentity("Sam", IdentityKeysView("3F2A", 4, "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
         assertIs<RootComponent.Child.Tab>(root.stack.value.active.instance)
         assertEquals(1, tabsCreated, "a rename does not rebuild the tabs")
     }

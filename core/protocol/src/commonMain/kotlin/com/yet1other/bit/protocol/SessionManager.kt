@@ -34,12 +34,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 
 /**
  * One Noise XX session per peer (architecture §4.2, ADR-004, ADR-029), owned by one actor: every command —
- * a packet, a neighbor change, a timer, a send — runs on the coroutine that drains [commands], so the
+ * a packet, a neighbor change, a timer, a send — runs on one coroutine, so the
  * handshake objects and ciphers are never shared. Sessions live in memory only.
  *
  * A session ends when the peer directory says the peer is out of range, not with its last link: links and routes may
@@ -47,6 +49,21 @@ import kotlinx.coroutines.launch
  * [FALLBACK_MS]. Over hops only, a session starts when there is something to send (ADR-030 amendment 2). Messages 2 and 3 prove the sender's
  * `PeerId` (signing key + bind signature, ADR-029). The initiator repeats message 3 until a transport packet of
  * the responder opens with the new keys (ADR-030). A packet that does not open changes nothing.
+ *
+ * What the owner reads and writes, and what happens when it is full. Nobody waits for room: the owner itself never
+ * suspends but to read, so it cannot wait for a queue that only it empties.
+ *
+ * | Queue | Bound | Full |
+ * |---|---|---|
+ * | [fired]: timers | one per timer | never: a lost one would leave a handshake waiting for good |
+ * | [reach]: links and reachability | the newest | an older one is replaced: it is state |
+ * | [doubts] | one per peer, [MAX_DOUBTS] | dropped, counted; delivery doubts again |
+ * | [commands]: packets | [COMMAND_QUEUE] | dropped, counted; no hop ack, so the sender sends again |
+ * | [commands]: sends | the same | the caller gets Backpressure, counted |
+ * | [receivedFlow] | [RECEIVED_BUFFER] | refused, counted; no hop ack, so the sender seals it again |
+ * | [unannounced]: new sessions | the newest per peer, [MAX_UNANNOUNCED] | the oldest is dropped, counted |
+ *
+ * The owner takes the first three before the next command, so a flood of packets does not hold them back.
  */
 class SessionManager(
     private val identity: IdentityKeys,
@@ -73,7 +90,18 @@ class SessionManager(
 ) : SessionLayer {
 
     private val self = PeerId.of(identity.peerId)
-    private val commands = Channel<Command>(COMMAND_QUEUE)
+    /** A send that is not handled any more (stopped) still gets its answer. */
+    private val commands = Channel<Command>(COMMAND_QUEUE, onUndeliveredElement = { (it as? Command.Send)?.reply?.complete(SessionSendResult.NoSession) })
+
+    /** Bounded without a capacity: a timer has one job, only the owner starts it, and the owner empties this first. */
+    private val fired = Channel<Command>(Channel.UNLIMITED)
+    private val reach = Channel<Command>(Channel.CONFLATED)
+    private val doubts = MutableStateFlow<Set<PeerId>>(emptySet())
+    private val doubted = Channel<Unit>(Channel.CONFLATED)
+
+    /** Sessions not told yet, oldest first. Like [timers] only used in [scope], which runs one coroutine at a time. */
+    private val unannounced = LinkedHashMap<PeerId, EstablishedPeer>()
+    private val announce = Channel<Unit>(Channel.CONFLATED)
 
     /** Oldest first. Bounded: peers with a link, peers the user wrote to, and [MAX_STRANGERS] others. */
     /** Entries now, for tests. */
@@ -92,8 +120,8 @@ class SessionManager(
 
     /** For relayed packets, by the link they came in on. */
     private val linkLimits = HashMap<Pair<LinkId, HandshakeRoute>, RateLimit>()
-    private val timers = Timers<SessionTimer>(scope, clock) { commands.trySend(Command.TimerFired(it)) }
-    private val receivedFlow = MutableSharedFlow<InboundPayload>(extraBufferCapacity = 256)
+    private val timers = Timers<SessionTimer>(scope, clock) { fired.trySend(Command.TimerFired(it)) }
+    private val receivedFlow = MutableSharedFlow<InboundPayload>(extraBufferCapacity = RECEIVED_BUFFER)
     private val peersFlow = MutableSharedFlow<EstablishedPeer>(extraBufferCapacity = 64)
     private val establishedFlow = MutableStateFlow<Set<PeerId>>(emptySet())
     private val provenFlow = MutableStateFlow<Map<PeerId, EstablishedPeer>>(emptyMap())
@@ -108,11 +136,30 @@ class SessionManager(
     override val capabilities: StateFlow<Map<PeerId, PeerCapabilities>> = capabilitiesFlow.asStateFlow()
 
     init {
-        scope.launch { for (command in commands) handle(command) }
+        scope.launch {
+            try {
+                while (true) {
+                    // The first one that has something: in this order.
+                    select {
+                        fired.onReceive(::handle)
+                        reach.onReceive(::handle)
+                        doubted.onReceive { doubts.getAndUpdate { emptySet() }.forEach { handle(Command.Doubt(it)) } }
+                        commands.onReceive(::handle)
+                    }
+                }
+            } finally {
+                commands.cancel()
+            }
+        }
+        scope.launch {
+            for (signal in announce) {
+                while (unannounced.isNotEmpty()) unannounced.remove(unannounced.keys.first())?.let { peersFlow.emit(it) }
+            }
+        }
         scope.launch {
             mesh.received.collect { packet ->
                 if (packet.type == PacketType.NoiseHandshake || packet.type == PacketType.NoiseTransport) {
-                    commands.send(Command.Packet(packet))
+                    if (!commands.trySend(Command.Packet(packet)).isSuccess) dropped("packet") { copy(packetsDropped = packetsDropped + 1) }
                 }
             }
         }
@@ -124,19 +171,36 @@ class SessionManager(
                     links.keys + all.filterValues { it.isReachable }.keys,
                     all.filterValues { it is Reachability.OutOfRange }.keys - links.keys,
                 )
-            }.collect { commands.send(it) }
+            }.collect { reach.trySend(it) }
         }
     }
 
     override suspend fun send(to: PeerId, inner: ByteArray): SessionSendResult {
         val reply = CompletableDeferred<SessionSendResult>()
-        if (!commands.trySend(Command.Send(to, inner, reply)).isSuccess) return SessionSendResult.Backpressure
+        if (!commands.trySend(Command.Send(to, inner, reply)).isSuccess) {
+            dropped("send") { copy(sendsRefused = sendsRefused + 1) }
+            return SessionSendResult.Backpressure
+        }
         return reply.await()
     }
 
     override fun doubt(peer: PeerId) {
-        commands.trySend(Command.Doubt(peer))
+        var room = true
+        doubts.update { all ->
+            room = peer in all || all.size < MAX_DOUBTS
+            if (room) all + peer else all
+        }
+        if (!room) dropped("doubt") { copy(doubtsDropped = doubtsDropped + 1) }
+        doubted.trySend(Unit)
     }
+
+    /** Any thread. A log line for the first of [what] and every [LOG_EVERY]th: a flood must not become a flood of lines. */
+    private fun dropped(what: String, count: SessionCounters.() -> SessionCounters) {
+        val before = countersFlow.getAndUpdate { it.count() }
+        if (before.dropped % LOG_EVERY == 0L) Log.w(TAG, "queue full: $what dropped")
+    }
+
+    private val SessionCounters.dropped get() = packetsDropped + sendsRefused + payloadsRefused + doubtsDropped + peersDropped
 
     private class PeerSession(val peer: PeerId, val generation: Int) {
         /** The Ready link to the peer; null = over hops only, or not reported yet. */
@@ -657,7 +721,14 @@ class SessionManager(
         capabilitiesFlow.update { all ->
             (if (all.size < MAX_CAPABILITIES) all else all.filterKeys(sessions::containsKey)) + (peer.peer to peer.capabilities)
         }
-        peersFlow.tryEmit(peer)
+        // The newest session of a peer is the one that counts, and the last one made comes last.
+        unannounced.remove(peer.peer)
+        if (unannounced.size >= MAX_UNANNOUNCED) {
+            unannounced.remove(unannounced.keys.first())
+            dropped("session") { copy(peersDropped = peersDropped + 1) }
+        }
+        unannounced[peer.peer] = peer
+        announce.trySend(Unit)
         publishEstablished()
     }
 
@@ -723,10 +794,13 @@ class SessionManager(
         val (epoch, plaintext) = open(session, packet.payload) ?: return
         session.heardAtMs = clock.nowMs()
         val inner = TransportPadding.unpad(plaintext) ?: return countBad()
+        // An empty one is a session confirmation (ADR-030). One without a place in the buffer is lost here: no hop ack
+        // may say that we have it.
+        if (inner.isNotEmpty() && !receivedFlow.tryEmit(InboundPayload(packet.sender, packet.hops, packet.ingress, inner))) {
+            return dropped("payload") { copy(payloadsRefused = payloadsRefused + 1) }
+        }
         // ADR-028: the hop ack goes only now that the packet opened, with the epoch of the session that opened it.
         mesh.ackOpened(packet, epoch)
-        if (inner.isEmpty()) return // a session confirmation (ADR-030)
-        receivedFlow.tryEmit(InboundPayload(packet.sender, packet.hops, packet.ingress, inner))
     }
 
     /** (epoch of the session that opened it, plaintext), or null. */
@@ -799,6 +873,10 @@ class SessionManager(
         private const val STAGE_2 = 2
         private const val STAGE_3 = 3
         private const val COMMAND_QUEUE = 1_024
+        private const val RECEIVED_BUFFER = 256
+        internal const val MAX_DOUBTS = 1_024
+        private const val MAX_UNANNOUNCED = 1_024
+        private const val LOG_EVERY = 100L
 
         /** §4.2 */
         const val HANDSHAKE_TIMEOUT_MS = 20_000L

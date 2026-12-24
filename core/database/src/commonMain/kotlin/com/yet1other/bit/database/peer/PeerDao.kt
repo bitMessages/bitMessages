@@ -1,11 +1,13 @@
 package com.yet1other.bit.database.peer
 
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.PeersByIds
+import com.yet1other.bit.database.People
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -45,6 +47,9 @@ interface PeerDao {
     /** The rows there are of [peerIds] (distinct, any number), in no order. Emits as [peer] does. */
     fun peers(peerIds: Collection<ByteArray>): Flow<List<PeersByIds>>
 
+    /** The peers this phone had a session with, each with its private chat, in no order. Emits as [peer] does. */
+    fun people(): Flow<List<People>>
+
     /** The peers that have a row. Emits as [peer] does. */
     fun ids(): Flow<List<ByteArray>>
 
@@ -59,6 +64,12 @@ interface PeerDao {
      * equal. `last_seen` never goes back. It never makes a row.
      */
     suspend fun setSeen(announced: AnnouncedPeer, seenAtMs: Long): AnnounceWrite
+
+    /**
+     * Deletes the peers last seen before [seenBeforeMs] whose private chat nobody touched, with that chat, except those that
+     * [stays] keeps. All in one transaction, so none of them can change in between. Returns how many went.
+     */
+    suspend fun deleteUntouched(seenBeforeMs: Long, stays: (PeersByIds) -> Boolean): Int
 }
 
 @Inject
@@ -76,6 +87,8 @@ internal class DefaultPeerDao(
         }
         return parts.singleOrNull() ?: combine(parts) { rows -> rows.flatMap { it } }
     }
+
+    override fun people(): Flow<List<People>> = database.peerQueries.people().asFlow().mapToList(dispatchers.io)
 
     override fun ids(): Flow<List<ByteArray>> = database.peerQueries.peerIds().asFlow().mapToList(dispatchers.io)
 
@@ -98,6 +111,19 @@ internal class DefaultPeerDao(
             peer_id = announced.peerId,
             fingerprint = announced.fingerprint,
         )
+    }
+
+    override suspend fun deleteUntouched(seenBeforeMs: Long, stays: (PeersByIds) -> Boolean): Int = withContext(dispatchers.io) {
+        database.transactionWithResult {
+            val gone = database.peerQueries.untouchedPeers(seenBeforeMs).awaitAsList()
+                .chunked(MAX_BOUND_IDS).flatMap { database.peerQueries.peersByIds(it).awaitAsList() }
+                .filterNot(stays)
+            for (peer in gone) {
+                database.peerQueries.deleteChatOfPeer(peer.peer_id)
+                database.peerQueries.deletePeer(peer.peer_id)
+            }
+            gone.size
+        }
     }
 
     /** One transaction, so the reason of a refusal is the one of that moment. */

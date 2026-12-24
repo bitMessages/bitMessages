@@ -17,13 +17,15 @@ internal class AppWipeSteps(
     private val database: DatabaseSwitch,
     private val keep: SavedKeep,
     private val platform: PlatformWipe,
+    private val audio: AudioSwitch,
 ) : WipeSteps {
 
     /**
      * ADR-052, wipe rules 2 to 4. Whatever an earlier wipe kept goes first, and the step fails if it does not. Then
      * Saved messages are copied, if the user chose to keep them, from the database file itself: the same for a hold and
      * for a resume at launch, which has no graph. Without `app.db` this step had finished before an interruption, and
-     * the copy it made is left as it is.
+     * the copy it made is left as it is. A voice note that plays or records stops here too ([AudioSwitch]), on every
+     * way into the erase.
      */
     override suspend fun stopRuntime() {
         radio.fence()
@@ -31,6 +33,9 @@ internal class AppWipeSteps(
         if (databaseLeft) keep.clear()
         // Before the files go: the graph that is wiped can no longer start a statement or open a connection.
         database.seal()
+        // ADR-052 amendment 1, rule 8: the note that plays and the one being recorded end here, before any file goes.
+        // After the radio fence and the seal, so a recording that the stop ends can neither be sent nor stored.
+        audio.stop()
         if (databaseLeft) {
             keep.copy {
                 database.awaitIdle()

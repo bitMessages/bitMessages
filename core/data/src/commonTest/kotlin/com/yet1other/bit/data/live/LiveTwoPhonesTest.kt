@@ -1,6 +1,7 @@
 package com.yet1other.bit.data.live
 
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.data.peer.PeerRetention
 import com.yet1other.bit.data.peer.toDomain
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.live.LiveAreaRepository
@@ -82,7 +83,7 @@ class LiveTwoPhonesTest {
         val wall = WallClock { 1_800_000_000_000L + testScheduler.currentTime }
         val vault = DefaultKeyVault(MemorySecretStore())
         val keys = assertIs<KeyVaultResult.Present<IdentityKeys>>(vault.createIdentity()).value
-        daos.identities.create(nickname, 0)
+        daos.identities.create(nickname, avatarSeed = null, nowMs = 0)
         val radio = air.radio(name)
         val messaging = DefaultMessaging(
             vault, daos.identities, daos.chats, daos.peers, daos.messages, daos.settings,
@@ -105,12 +106,12 @@ class LiveTwoPhonesTest {
             ownerDispatcher = { dispatcher },
         )
         val repository = DefaultLiveAreaRepository(
-            daos.live, MeshLiveSource(messaging.live), LiveRetention(daos.live, daos.settings), wall, random, dispatchers,
+            daos.live, MeshLiveSource(messaging.live), LiveRetention(daos.live, daos.settings), PeerRetention(daos.peers, messaging, daos.settings), wall, random, dispatchers,
         )
         repository.start()
         messaging.start()
         val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
-        val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, repository, vault, wall)
+        val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, repository, vault, dispatchers, wall)
         return Phone(repository, keys.fingerprint, chats, daos)
     }
 

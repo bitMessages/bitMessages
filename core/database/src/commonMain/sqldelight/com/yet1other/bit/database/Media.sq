@@ -1,7 +1,7 @@
 -- Content that comes in parts (draft ADR-040 amendment 1): a voice note now, a picture later. One row per private
--- message that has it; the message's body is empty. Schema 10 (provisional number, see 9.sqm).
+-- message that has it; the message's body is empty. Schema 10 (9.sqm).
 -- state: RECEIVING (parts missing), COMPLETE (every part in, sizes and SHA-256 match), BROKEN (they did not, or parts
--- were still missing 72 h after the message came: parts gone, final).
+-- were still missing 72 h after the message came: parts gone, until the sender sends the note again).
 -- codec, duration_ms and waveform are set for audio only, all three or none.
 CREATE TABLE media_message (
     message_id BLOB NOT NULL PRIMARY KEY REFERENCES private_message(message_id) ON DELETE CASCADE,
@@ -54,6 +54,9 @@ SELECT count(*) FROM media_part WHERE message_id = ?;
 partsOf:
 SELECT part_index, data FROM media_part WHERE message_id = ? ORDER BY part_index;
 
+partData:
+SELECT part_index, data FROM media_part WHERE message_id = ? AND part_id = ?;
+
 -- This phone's part events of its own message, to close their Outbox entries when the message is deleted. None for
 -- a peer's message: its part ids are the peer's and may equal an id of this phone's Outbox.
 partEventsOf:
@@ -86,11 +89,17 @@ WHERE state IN ('PENDING', 'IN_FLIGHT') AND (message_id = :id OR message_id IN (
 
 -- Peers' notes still missing parts that came at or before :upTo: their wait is over.
 staleReceiving:
-SELECT mm.message_id FROM media_message mm JOIN private_message m ON m.message_id = mm.message_id
+SELECT mm.message_id, m.sender FROM media_message mm JOIN private_message m ON m.message_id = mm.message_id
 WHERE mm.state = 'RECEIVING' AND m.sender IS NOT NULL AND m.received_at <= :upTo;
 
 setState:
 UPDATE media_message SET state = ? WHERE message_id = ?;
+
+-- Before deleteParts: what is still owed for the parts of a peer's note would tell the sender that they are here.
+deletePartAcks:
+DELETE FROM pending_ack
+WHERE message_id IN (SELECT part_id FROM media_part WHERE message_id = :id)
+  AND to_peer = (SELECT sender FROM private_message WHERE message_id = :id) AND kind = 'DELIVERY';
 
 deleteParts:
 DELETE FROM media_part WHERE message_id = ?;

@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
@@ -55,6 +56,7 @@ import com.yet1other.bit.resources.chat_body_needs_update
 import com.yet1other.bit.resources.home_row_group
 import com.yet1other.bit.resources.home_row_hops
 import com.yet1other.bit.resources.home_row_muted
+import com.yet1other.bit.resources.home_row_pinned
 import com.yet1other.bit.resources.home_row_unread
 import com.yet1other.bit.resources.home_status_failed
 import com.yet1other.bit.resources.ic_check
@@ -63,6 +65,7 @@ import com.yet1other.bit.resources.ic_error
 import com.yet1other.bit.resources.ic_group
 import com.yet1other.bit.resources.ic_notifications_off
 import com.yet1other.bit.resources.ic_outbox
+import com.yet1other.bit.resources.ic_push_pin
 import com.yet1other.bit.resources.ic_radar
 import com.yet1other.bit.resources.saved_only_here
 import com.yet1other.bit.resources.saved_title
@@ -76,9 +79,11 @@ import com.yet1other.bit.resources.status_sent
 import com.yet1other.bit.resources.you_prefix
 import com.yet1other.bit.ui.common.AvatarBadge
 import com.yet1other.bit.ui.common.AvatarSize
-import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.PeerAvatar
+import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.SavedAvatar
 import com.yet1other.bit.ui.common.isLargeText
+import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.tab.main.dateText
 import com.yet1other.bit.ui.screens.tab.main.weekdayText
@@ -107,9 +112,9 @@ internal class SwipeAction(
 
 /**
  * A chat row of Home and of the Archived page (design C2): the 40 dp avatar with the radar badge while the chat is
- * reachable, the name with the group and muted icons and the time, then the own message status, the preview and
- * the unread badge. 72 dp min; at large text sizes the time wraps under a long name and the preview takes two
- * lines.
+ * reachable, the name with the group and muted icons, the pin of a pinned chat before the time, then the own message
+ * status, the preview and the unread badge. 72 dp min; at large text sizes the time wraps under a long name and the
+ * preview takes two lines.
  *
  * The row is one stop for screen readers: its label is the whole row ("Sam K., muted. Nearby. You: text,
  * delivered. 14:20. 2 unread"); [customActions] carry Pin, Archive, Mute and Delete. [swipeRight] and [swipeLeft]
@@ -260,7 +265,8 @@ private fun ChatRowBody(
             SavedAvatar(size = AvatarSize.Medium)
         } else {
             val radar = painterResource(Res.drawable.ic_radar)
-            IdentityAvatar(
+            PeerAvatar(
+                avatar = row.avatar,
                 initial = row.initials,
                 colorIndex = row.colorIndex,
                 size = AvatarSize.Medium,
@@ -282,26 +288,35 @@ private fun ChatRowBody(
     }
 }
 
+/** Internal for its test: the row reads as one label, so its texts are not in the semantics. */
 @Composable
-private fun NameLine(row: ChatsComponent.Row) {
+internal fun NameLine(row: ChatsComponent.Row) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val unread = row.unread > 0
     val name: @Composable (Modifier) -> Unit = { modifier ->
-        Text(
-            text = row.displayName(),
-            style = if (unread) type.titleMediumEmphasized else type.titleMedium,
-            color = colors.onSurface,
-            maxLines = if (isLargeText) 2 else 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = modifier,
-        )
+        val style = if (unread) type.titleMediumEmphasized else type.titleMedium
+        val maxLines = if (isLargeText) 2 else 1
+        val peer = row.peer
+        if (peer != null) {
+            PeerNameLine(peer, style, modifier, color = colors.onSurface, maxLines = maxLines, codeAlone = true)
+        } else {
+            Text(
+                text = row.title(),
+                style = style,
+                color = colors.onSurface,
+                maxLines = maxLines,
+                overflow = TextOverflow.Ellipsis,
+                modifier = modifier,
+            )
+        }
     }
     val icons: @Composable () -> Unit = {
         if (row.kind == ChatKind.Group) RowIcon(Res.drawable.ic_group)
         if (row.muted) RowIcon(Res.drawable.ic_notifications_off)
     }
     val time: @Composable () -> Unit = {
+        if (row.pinned) RowIcon(Res.drawable.ic_push_pin, size = AppTokens.Size.iconSmall)
         Text(
             text = row.time.text(),
             style = if (unread) type.labelMediumEmphasized else type.labelMedium,
@@ -325,7 +340,11 @@ private fun NameLine(row: ChatsComponent.Row) {
                 name(Modifier.weight(1f, fill = false))
                 icons()
             }
-            Box(Modifier.padding(start = AppTokens.Spacing.space100)) { time() }
+            Row(
+                modifier = Modifier.padding(start = AppTokens.Spacing.space100),
+                horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space50),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { time() }
         }
     }
 }
@@ -380,12 +399,16 @@ internal fun UnreadBadge(count: Int, muted: Boolean) {
 }
 
 @Composable
-private fun RowIcon(icon: DrawableResource, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+private fun RowIcon(
+    icon: DrawableResource,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    size: Dp = AppTokens.Size.iconMedium,
+) {
     Icon(
         painter = painterResource(icon),
         contentDescription = null,
         tint = tint,
-        modifier = Modifier.size(AppTokens.Size.iconMedium),
+        modifier = Modifier.size(size),
     )
 }
 
@@ -449,15 +472,16 @@ private fun ChatsComponent.Reach.isOnMesh(): Boolean =
 
 /** Saved messages has no peer name: the row shows the localized "Saved messages". */
 @Composable
-internal fun ChatsComponent.Row.displayName(): String =
+private fun ChatsComponent.Row.title(): String =
     if (kind == ChatKind.Saved) stringResource(Res.string.saved_title) else name
 
-/** "Sam K., group, muted. Nearby. You: text, delivered. 14:20. 2 unread". */
+/** "Sam K., fingerprint starts 7C41, pinned, muted. Nearby. You: text, delivered. 14:20. 2 unread". */
 @Composable
 private fun chatRowLabel(row: ChatsComponent.Row, showUnread: Boolean): String {
     val name = buildList {
-        add(row.displayName())
+        add(row.peer?.takeIf { it.nickname != null }?.let { peerNameSpoken(it) } ?: row.title())
         if (row.kind == ChatKind.Group) add(stringResource(Res.string.home_row_group))
+        if (row.pinned) add(stringResource(Res.string.home_row_pinned))
         if (row.muted) add(stringResource(Res.string.home_row_muted))
     }.joinToString(", ")
     val preview = row.preview

@@ -69,6 +69,7 @@ class PeerRowSimTest {
         awaitUntil("the change", maxMs = 5_000) { listOf(b, c).all { it.row(a.self)?.let { r -> r.nickname to r.avatar_seed } == ("Alex" to 0x100501L) } }
         assertEquals("C", b.name(c.self))
         assertEquals(listOf(2, 2, 2), all.map { it.rowCount() }, "no row of its own")
+        assertEquals(setOf(b.self, c.self), a.runtime.connected, "whom the sweep of old strangers leaves alone")
         assertEquals(0, b.runtime.diagnostics().let { it.peerAnnouncesDropped + it.peerWritesFailed })
     }
 

@@ -424,6 +424,7 @@ private fun noteText(note: Note, body: Body, peerName: String): String = when (n
         peerName,
     )
     Note.Failed -> stringResource(Res.string.chat_note_failed)
+    Note.TooOldToSendAgain -> stringResource(Res.string.chat_note_too_old)
     Note.NotSent -> stringResource(Res.string.live_not_sent)
     Note.Paused -> stringResource(Res.string.chat_note_paused, peerName)
 }
@@ -431,13 +432,14 @@ private fun noteText(note: Note, body: Body, peerName: String): String = when (n
 /** The small line under a bubble; Failed in the error colour. Part of the bubble's label, so hidden here. */
 @Composable
 private fun NoteLine(note: Note, body: Body, peerName: String) {
-    val color = if (note is Note.Failed || note is Note.NotSent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    val error = note is Note.Failed || note is Note.TooOldToSendAgain || note is Note.NotSent
+    val color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = Modifier.padding(horizontal = 4.dp).clearAndSetSemantics { },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (note is Note.Failed || note is Note.NotSent) {
+        if (error) {
             Icon(painterResource(Res.drawable.ic_error), contentDescription = null, tint = color, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
         }
         Text(noteText(note, body, peerName), style = MaterialTheme.typography.labelMedium, color = color)
@@ -515,7 +517,7 @@ private fun AuthorLine(author: Author, onClick: () -> Unit) {
 internal fun Quote.who(peerName: String): String =
     from ?: if (mine) stringResource(Res.string.chat_you) else author?.let { peerNameSpoken(it) } ?: peerName
 
-/** [Quote.who] as drawn: where several people write, the name with its code. */
+/** [Quote.who] as drawn: a person is the name with its code. */
 @Composable
 internal fun QuoteWho(quote: Quote, peerName: String, color: Color) {
     val style = MaterialTheme.typography.titleSmall

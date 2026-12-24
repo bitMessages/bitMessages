@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
 import kotlinx.coroutines.flow.Flow
 
@@ -49,7 +50,12 @@ interface OutboxComponent {
         val progress: Float?,
         val timeLeft: TimeLeft,
         val failed: Boolean,
-    )
+        /** Null when it is not known: [initials] on [colorIndex]. */
+        val avatar: Avatar? = null,
+    ) {
+        /** Retry now or Send again; without it a failed card has only Delete. */
+        val canRetry: Boolean get() = timeLeft != TimeLeft.TooOldToSendAgain
+    }
 
     sealed interface Recipient {
         data class Person(val name: PeerName) : Recipient
@@ -113,6 +119,9 @@ interface OutboxComponent {
         /** "Not delivered after 72 h". */
         data class NotDeliveredAfter(val hours: Int) : TimeLeft
 
+        /** "Too old to send again": failed, and past the limit for Send again. */
+        data object TooOldToSendAgain : TimeLeft
+
         /** "Delivered to 3 of 7. The Outbox time limit ended". */
         data class PartlyDelivered(val delivered: Int, val members: Int) : TimeLeft
     }
@@ -123,6 +132,9 @@ interface OutboxComponent {
 
         /** Retry now or Send again did not work. */
         NotSentAgain,
+
+        /** The message got too old for Send again while it was on screen; it stays failed. */
+        TooOldToSendAgain,
     }
 
     fun interface Factory {
