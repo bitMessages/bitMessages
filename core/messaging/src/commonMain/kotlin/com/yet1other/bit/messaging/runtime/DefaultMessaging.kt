@@ -662,11 +662,7 @@ class DefaultMessaging(
         return SendVoiceResult.Committed(id)
     }
 
-    override suspend fun sendPhotos(chatId: Long, photos: List<Photo>, caption: String, replyTo: MessageId?): SendPhotosResult = sending(SendPhotosResult.Blocked) {
-        sendPhotosLocked(chatId, photos, caption, replyTo)
-    }
-
-    private suspend fun sendPhotosLocked(chatId: Long, photos: List<Photo>, caption: String, replyTo: MessageId?): SendPhotosResult {
+    override suspend fun sendPhotos(chatId: Long, photos: List<Photo>, caption: String, replyTo: MessageId?): SendPhotosResult {
         val text = PhotoContent.caption(caption) ?: return SendPhotosResult.Invalid
         // What the wire refuses is refused before it is stored: a stored one could never go.
         if (!PhotoContent.isAlbum(photos)) return SendPhotosResult.Invalid
@@ -698,16 +694,19 @@ class DefaultMessaging(
                 parts,
             )
         }
-        // Not cancelled between the rows and delivery: the preview closes with the send. One event for all, an album is up to 170 entries.
-        withContext(NonCancellable) {
-            messages.insertOutgoingPhotos(rows) { message, part -> encodePart(MessageId.of(message.messageId), part) }
-            known.sentTo(peer)
-            val messageIds = rows.map { MessageId.of(it.message.messageId) }
-            val parts = rows.flatMap { row -> row.parts.map { MessageId.of(it.partId) } }
-            deliveryNow()?.offerUntilTaken(DeliveryEvent.SendNow(messageIds + parts, peer, parts.toSet()))
-            typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
+        // Split and hashed before the turn. Not cancelled between the rows and delivery: the preview closes with the send. One event for all, an
+        // album is up to 170 entries.
+        return withContext(NonCancellable) {
+            sending(SendPhotosResult.Blocked) {
+                messages.insertOutgoingPhotos(rows) { message, part -> encodePart(MessageId.of(message.messageId), part) }
+                known.sentTo(peer)
+                val messageIds = rows.map { MessageId.of(it.message.messageId) }
+                val parts = rows.flatMap { row -> row.parts.map { MessageId.of(it.partId) } }
+                deliveryNow()?.offerUntilTaken(DeliveryEvent.SendNow(messageIds + parts, peer, parts.toSet()))
+                typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
+                SendPhotosResult.Committed(messageIds)
+            }
         }
-        return SendPhotosResult.Committed(rows.map { MessageId.of(it.message.messageId) })
     }
 
     override suspend fun sendFile(chatId: Long, path: String, name: String, caption: String, replyTo: MessageId?): SendFileResult {
