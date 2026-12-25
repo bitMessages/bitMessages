@@ -26,6 +26,18 @@ class FileNameTest {
     }
 
     @Test
+    fun aCleanNameStaysAsItIs() = listOf(
+        "a".repeat(254) + " " + "b".repeat(20),
+        "a".repeat(250) + " " + "b".repeat(20) + ".pdf",
+        "\u0436".repeat(127) + " \u0436\u0436",
+        ".".repeat(300) + "a",
+        " a . pdf ",
+    ).forEach { raw ->
+        val once = FileName.clean(raw)
+        assertEquals(once, once?.let(FileName::clean), raw)
+    }
+
+    @Test
     fun whatInstallsOrRunsIsNotOpened() {
         assertFalse(FileName.canBeOpened("Game.APK"))
         assertFalse(FileName.canBeOpened("a.pdf.exe"))

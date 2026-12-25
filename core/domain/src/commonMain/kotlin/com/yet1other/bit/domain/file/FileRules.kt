@@ -28,7 +28,9 @@ object FileName {
         while (stem.isNotEmpty() && stem.utf8() + ending.utf8() > FileLimits.MAX_NAME_BYTES) {
             stem = stem.dropLast(if (stem.last().isLowSurrogate()) 2 else 1)
         }
-        return (stem + ending).takeIf { stem.isNotEmpty() }
+        // The cut may end at a space: a clean name stays as it is when it is cleaned again.
+        stem = stem.trimEnd()
+        return (stem + ending).takeIf { cut -> stem.isNotEmpty() && cut.any { it != '.' } }
     }
 
     /** It may be opened from the chat; otherwise it is only saved, because opening it could install or run something. */
