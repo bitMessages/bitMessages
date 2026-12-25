@@ -493,7 +493,7 @@ class ChatStateMapperTest {
 
     @Test
     fun aFileIsItsNameSizeAndCaptionAndCopyTakesOnlyTheCaption() {
-        val state = state(messages = listOf(message("a").copy(text = "", file = map), message("b").copy(text = "Water point", file = map)))
+        val state = state(messages = listOf(message("a", status = DeliveryStatus.Delivered).copy(text = "", file = map), message("b").copy(text = "Water point", file = map)))
         val (bare, captioned) = state.toModel(TimeZone.UTC, NOW).items.filterIsInstance<Item.Message>().map { it.body }
 
         assertEquals(Body.File("trail-map.pdf", 840_000, photo = false, transport = null, transfer = null, state = FileState.Offered), bare)
@@ -532,6 +532,18 @@ class ChatStateMapperTest {
         }
         assertEquals(FileState.WaitingNearby, body(map.copy(state = FileState.NoSpace), mine = true).state)
         assertEquals(FileState.NoSpace, body(map.copy(state = FileState.NoSpace), mine = false).state)
+    }
+
+    @Test
+    fun anOwnOfferWaitsForThePeerOnlyWhenItIsThere() {
+        fun offered(status: DeliveryStatus, mine: Boolean = true) =
+            assertIs<Body.File>(rows(message("a", mine = mine, status = status).copy(file = map)).single().body)
+        val there = setOf(DeliveryStatus.Delivered, DeliveryStatus.Read)
+        for (status in DeliveryStatus.entries) {
+            assertEquals(if (status in there) FileState.Offered else FileState.WaitingNearby, offered(status).state, "$status")
+            assertNull(offered(status).transfer, "nothing moves that Cancel could stop")
+            assertEquals(FileState.Offered, offered(status, mine = false).state)
+        }
     }
 
     @Test

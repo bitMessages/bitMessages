@@ -158,8 +158,11 @@ internal fun fileBody(name: String, size: Long?, caption: String) = Body.File(na
 /** A file of the list: how far it is and what a tap does. */
 internal fun fileBody(message: ChatMessage, file: MessageFile): Body.File {
     // Only a file on its way to this phone lacks room here; at the peer it is one more reason to wait for that phone.
-    val state = if (message.mine && file.state == FileState.NoSpace) FileState.WaitingNearby else file.state
-    val underWay = state == FileState.Transferring || state == FileState.WaitingNearby || state == FileState.NoSpace
+    // And an offer that is not there yet waits for that phone, not for its user.
+    val offerThere = message.status == DeliveryStatus.Delivered || message.status == DeliveryStatus.Read
+    val waitsForPhone = file.state == FileState.NoSpace || file.state == FileState.Offered && !offerThere
+    val state = if (message.mine && waitsForPhone) FileState.WaitingNearby else file.state
+    val underWay = file.state == FileState.Transferring || file.state == FileState.WaitingNearby || file.state == FileState.NoSpace
     return fileBody(file.name, file.size, message.text).copy(
         state = state,
         tap = when {
