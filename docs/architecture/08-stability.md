@@ -77,7 +77,7 @@ Not persisted on purpose: Noise sessions (no nonce reuse after a crash), dedup s
 | L2CAP | paced at 30 kB/s (tune; worked in #330); Android `write()` returning is not delivery | wait |
 
 The router never waits on a link. It calls `LinkManager.send` (non-suspending) for each target link; a full
-link only affects itself. Multiplexer: strict priority for Control, then Mesh : Bulk = 4 : 1 by bytes.
+link only affects itself. Multiplexer: strict priority for Control, then Mesh, then Bulk; after 4 KiB of relayed traffic one Bulk frame may go (ADR-049 amendment §4).
 
 ## 8.6 Battery
 

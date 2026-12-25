@@ -230,17 +230,13 @@ interface MeshRuntime {
 
 ## 2.6 Media (`:core:media`)
 
+The interfaces are in `core:domain/photo`; `:core:media` has the platform encoders and our own check of the JPEG segments (ADR-049 §2).
+
 ```kotlin
-interface MediaPipeline {
-    /** Decode, resize to the BLE budget, re-encode (drops all metadata), then check with Kim. */
-    suspend fun prepare(input: MediaSource, target: MediaTarget): MediaResult   // target: BleCompressed(maxBytes) | Original
-}
-data class PreparedMedia(val file: FileRef, val bytes: Long, val mime: String, val width: Int,
-                         val height: Int, val blurhash: String, val sha256: ByteArray)
-sealed interface MediaResult { data class Ok(val media: PreparedMedia) : MediaResult
-                               data class MetadataLeft(val tags: List<String>) : MediaResult   // never sent
-                               data class Failed(val reason: MediaError) : MediaResult }
-object Blurhash { fun encode(pixels: IntArray, w: Int, h: Int, cx: Int = 4, cy: Int = 3): String }  // ~28 B
+interface PhotoEncoder { suspend fun encode(path: String): PhotoResult }   // upright, sRGB, nothing but the picture
+sealed interface PhotoResult { data class Done(val photo: Photo) : PhotoResult
+                               data object Unreadable : PhotoResult }      // nothing may be sent
+class Photo(val jpeg: ByteArray, val width: Int, val height: Int, val blurhash: String)  // at most 128 KiB, 1 280 px
 ```
 
 ## 2.7 Storage and wipe (`:core:database`, `:core:wipe`)
@@ -273,6 +269,7 @@ interface ChatRepository {
     suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey? = null): SendResult
     suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult  // Live: a message nobody took (ADR-046 §7)
     suspend fun editText(chat: ChatId, key: MessageKey, text: String): EditResult  // ADR-048
+    suspend fun sendPhotos(chat: ChatId, photos: List<Photo>, caption: String = "", replyTo: MessageKey? = null): SendResult  // one album, ADR-049
     suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult
     suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult
     suspend fun setTyping(chat: ChatId, typing: Boolean)

@@ -41,7 +41,7 @@ data class PeerCapabilities(val features: Int) {
         /** The text of a sent message changes, EDIT (ADR-048). Bit 0 of moreFeatures. */
         const val EDIT = 0x100
 
-        /** Photos, MEDIA_MESSAGE with the photo fields (ADR-049). Bit 7 of moreFeatures. Not in [SUPPORTED] until the app shows them. */
+        /** Photos, MEDIA_MESSAGE with the photo fields (ADR-049). Bit 7 of moreFeatures. */
         const val PHOTO = 0x8000
 
         /** Files, FILE_OFFER and its events (ADR-049 §3). Bit 8 of moreFeatures. Not in [SUPPORTED] until the bytes and the screens are there. */
@@ -51,7 +51,7 @@ data class PeerCapabilities(val features: Int) {
         val NONE = PeerCapabilities(0)
 
         /** What this build sends: only the features it can handle end to end. */
-        val SUPPORTED = PeerCapabilities(REACTIONS or DELETE or TYPING or READ or VOICE or EDIT)
+        val SUPPORTED = PeerCapabilities(REACTIONS or DELETE or TYPING or READ or VOICE or EDIT or PHOTO)
 
         private const val CHAT_FEATURES = 0x01
         private const val MORE_FEATURES = 0x02

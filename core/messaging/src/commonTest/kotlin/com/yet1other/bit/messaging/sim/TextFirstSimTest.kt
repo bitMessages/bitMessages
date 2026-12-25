@@ -20,7 +20,7 @@ import kotlin.time.Duration.Companion.minutes
 /** ADR-049: messages and events go before the parts of an album or a voice note, so a text never waits for one. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TextFirstSimTest {
-    private val takesPhotos = PeerCapabilities(PeerCapabilities.SUPPORTED.features or PeerCapabilities.PHOTO)
+    private val takesPhotos = PeerCapabilities.SUPPORTED
 
     private suspend fun TestScope.nodes(seed: Long, relayed: Boolean): Triple<SimAir, SimNode, SimNode> {
         val air = SimAir(backgroundScope, seed) { testScheduler.currentTime }

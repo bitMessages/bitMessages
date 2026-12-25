@@ -33,8 +33,11 @@ import kotlin.time.Duration.Companion.minutes
 /** Photos over the simulated mesh (ADR-049 §2): an album arrives whole, waits for a peer that does not take photos, and what is no clean JPEG is broken. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PhotoSimTest {
-    /** Nobody announces photos before the app shows them. */
-    private val takesPhotos = PeerCapabilities(PeerCapabilities.SUPPORTED.features or PeerCapabilities.PHOTO)
+    /** What this build announces by itself. */
+    private val takesPhotos = PeerCapabilities.SUPPORTED
+
+    /** A build from before photos. */
+    private val noPhotos = PeerCapabilities(PeerCapabilities.SUPPORTED.features and PeerCapabilities.PHOTO.inv())
 
     private suspend fun TestScope.linked(seed: Long, b: PeerCapabilities = takesPhotos, wrapB: (MeshRouter) -> MeshRouter = { it }): Pair<SimNode, SimNode> {
         val air = SimAir(backgroundScope, seed) { testScheduler.currentTime }
@@ -43,6 +46,19 @@ class PhotoSimTest {
         nodes.toList().forEach { it.start() }
         awaitUntil("a session both ways", maxMs = 60_000) { nodes.toList().all { it.runtime.nearby.value.isNotEmpty() } }
         return nodes
+    }
+
+    /** Neither phone is told what to announce: this fails when the build stops announcing photos. */
+    @Test
+    fun aPhotoArrivesBetweenTwoPhonesOfThisBuild() = runTest(timeout = 10.minutes) {
+        val air = SimAir(backgroundScope, 159) { testScheduler.currentTime }
+        val (a, b) = listOf("A", "B").mapIndexed { n, name -> SimNode(name, air, this, 159L * 31 + n).also { it.start() } }
+        awaitUntil("a session both ways", maxMs = 60_000) { listOf(a, b).all { it.runtime.nearby.value.isNotEmpty() } }
+        val sent = photo(20_000)
+        val id = a.sendPhotos(a.chatWith(b), listOf(sent), "the sea").single()
+        awaitUntil("whole at B") { b.mediaState(id) == "COMPLETE" }
+        assertContentEquals(sent.jpeg, b.mediaContent(id))
+        awaitUntil("Delivered") { a.status(id) == "DELIVERED" }
     }
 
     private fun photo(size: Int, width: Int = 24, height: Int = 16) = Photo(jpegOf(size), width, height, "LEHV6nWB2yk8")
@@ -69,7 +85,7 @@ class PhotoSimTest {
 
     @Test
     fun aPeerThatDoesNotTakePhotosIsSentNeitherTheMessageNorAPart() = runTest(timeout = 10.minutes) {
-        val (a, b) = linked(142, b = PeerCapabilities.SUPPORTED)
+        val (a, b) = linked(142, b = noPhotos)
 
         val id = a.sendPhotos(a.chatWith(b), listOf(photo(9_000)), "later").single()
         a.send(a.chatWith(b), "a text goes")
@@ -198,7 +214,7 @@ class PhotoSimTest {
     /** B has never had the photo when its caption changes. */
     @Test
     fun aCaptionChangedWhileThePhotoWaitsGoesWithItAndIsNotEdited() = runTest(timeout = 10.minutes) {
-        val (a, b) = linked(150, b = PeerCapabilities.SUPPORTED)
+        val (a, b) = linked(150, b = noPhotos)
         val chat = a.chatWith(b)
         val id = a.sendPhotos(chat, listOf(photo(9_000)), "first").single()
         advanceTimeBy(60_000)
@@ -216,7 +232,7 @@ class PhotoSimTest {
     fun aPhotoGoesOverARelayThatDoesNotTakePhotosItself() = runTest(timeout = 10.minutes) {
         val air = SimAir(backgroundScope, 146) { testScheduler.currentTime }
         val a = SimNode("A", air, this, 146 * 31 + 1, capabilities = takesPhotos).also { it.start() }
-        val r = SimNode("R", air, this, 146 * 31 + 3).also { it.start() }
+        val r = SimNode("R", air, this, 146 * 31 + 3, capabilities = noPhotos).also { it.start() }
         val b = SimNode("B", air, this, 146 * 31 + 2, capabilities = takesPhotos).also { it.start() }
         awaitUntil("A and B have a session", maxMs = 60_000) { b.self in a.runtime.nearby.value && a.self in b.runtime.nearby.value }
         air.setInRange("A", "B", false)
