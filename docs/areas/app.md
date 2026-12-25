@@ -130,6 +130,9 @@
 - 2026-12-25 (review): A readable copy for another app ends with `share/CopyTimer` (10 minutes, app process), not with the screen that made it. Copies are not tied to their message: a deleted one is still in the cache for those minutes.
 - 2026-12-25 (review): The photos of an album arrive in any order. The row goes by the first that came (its key must not change); everything that shows or sends an album takes `inOrder()`.
 - 2026-12-25 (review): What a full screen of iOS calls back goes through `SystemScreen`, which holds the delegate. The camera and its question about access never ran on a real iPhone; the simulator takes no photo.
+- 2026-12-25 (ADR-049, files): The wipe deletes the files in `AppWipeSteps.eraseDatabase`, before the database, through the graph's own FileStore (`FileSwitch`); without a graph over a store of its own. A failure there still deletes the database, which has the keys, and leaves the wipe unfinished.
+- 2026-12-25 (files): A new kind of content needs its words in: ChatStateMapper (`quotedBody` too), ChatWindow.missing, `forwardable`, MenuConfig.Message, ChatsStateMapper and its filter, SearchStateMapper, OutboxStateMapper, MessageNotifier. Each showed an empty text without them.
+- 2026-12-25 (files): Forward is not offered for a file: the repository sends no file on. Asked for again, it needs a call in core:domain.
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.
