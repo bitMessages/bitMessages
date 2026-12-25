@@ -324,10 +324,11 @@ class SavedMessagesRepositoryTest {
         assertEquals(PhotoAlbum(shown.album!!.id, 1, 2), second.photo?.album)
         assertEquals(jpeg.toList(), chats.photoContent(id, second.key)?.toList())
         assertNull(chats.photoContent(id, text), "a text has none")
-        assertEquals("", saved.summary.first().lastText)
+        assertEquals("" to true, saved.summary.first().let { it.lastText to it.lastPhoto })
         assertEquals(emptyList(), database.outboxQueries.openEntries().executeAsList())
 
         chats.sendText(id, "look", replyTo = first.key)
+        assertEquals("look" to false, saved.summary.first().let { it.lastText to it.lastPhoto }, "the newest is a text again")
         assertEquals("the sea" to true, history.messagesOf(id).last().replyTo?.let { it.text to it.photo })
         chats.deleteMessages(id, listOf(second.key), forEveryone = false)
         assertNull(chats.photoContent(id, second.key))

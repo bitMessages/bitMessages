@@ -76,6 +76,7 @@ internal class DefaultSavedMessagesRepository(
                     lastText = row.last_body,
                     lastActivity = Instant.fromEpochMilliseconds(row.last_at ?: row.last_activity),
                     lastVoice = row.last_voice_ms?.milliseconds,
+                    lastPhoto = row.last_photo,
                 )
             }
             .shown("read the Saved messages row")
