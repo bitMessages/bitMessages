@@ -191,6 +191,12 @@ interface ChatComponent {
 
     fun onReplyCancelled()
 
+    /** The cross of the strip over an edit ([Composer.editing]), as Back does: nothing changes, and the draft is in the field again. */
+    fun onEditCancelled()
+
+    /** The strip itself: the list goes to the message that is edited. */
+    fun onEditedMessageClicked()
+
     /** Unblock in place of the composer ([Composer.blocked]). */
     fun onUnblockClicked()
 
@@ -563,7 +569,15 @@ interface ChatComponent {
         val blocked: Boolean,
         /** Nobody is in the Live area: said above the field, which stays on. */
         val nobodyNear: Boolean = false,
+        /**
+         * One of your messages is edited: [text] is its text, a check mark stands for Send, and there is no mic and no [reply]. The
+         * draft waits behind it. Null: the composer is for a new message.
+         */
+        val editing: Editing? = null,
     )
+
+    /** The strip "Edit message" above the field: the message [key] as it still is in the chat. */
+    data class Editing(val key: MessageKey, val before: String)
 
     /**
      * Characters you can still type: bytes left ÷ bytes of the last character (Latin 1, Cyrillic 2, emoji 4).
@@ -585,13 +599,13 @@ interface ChatComponent {
 
     data class Selection(
         val count: Int,
-        /** The selection bar's actions; Default: Copy, Forward (texts only) and Delete. */
+        /** The selection bar's actions; Default: Copy, Edit (exactly one, that can be edited), Forward (texts only) and Delete. */
         val actions: List<SelectionAction>,
         /** The selected texts in list order, one per line: what Copy puts on the clipboard. */
         val copyText: String,
     )
 
-    enum class SelectionAction { Copy, Forward, Delete }
+    enum class SelectionAction { Copy, Edit, Forward, Delete }
 
     sealed interface Menu {
         class Message(val component: MessageMenuComponent) : Menu
@@ -673,7 +687,10 @@ interface ChatComponent {
         /** The recorded voice message could not be sent, or in Saved messages not stored; the recording is gone. */
         data object VoiceSendFailed : Notice
 
-        /** The original of a tapped quote does not exist any more. */
+        /** The message is too old by now to be edited. What was typed is still in the field. */
+        data object TooOldToEdit : Notice
+
+        /** The original of a tapped quote, or the message that was edited, does not exist any more. */
         data object MessageGone : Notice
 
         /** Nothing of this voice message has arrived yet. */

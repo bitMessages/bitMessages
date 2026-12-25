@@ -17,13 +17,14 @@ class MessageMenuCapabilitiesTest {
     private val everything = ChatKind.Private("3F2A").capabilities
     private val outputs = mutableListOf<MessageMenuComponent.Output>()
 
-    private fun menu(can: ChatCapabilities, notSent: Boolean = false) = DefaultMessageMenuComponent(
+    private fun menu(can: ChatCapabilities, notSent: Boolean = false, canEdit: Boolean = true) = DefaultMessageMenuComponent(
         DefaultComponentContext(LifecycleRegistry()),
         MessageMenuComponent.Bubble(ChatComponent.Body.Text("hi"), "14:03", mine = true),
         mine = emptySet(),
         can = can,
         notSent = notSent,
         canRetry = false,
+        canEdit = canEdit,
         onOutput = outputs::add,
     )
 
@@ -39,6 +40,8 @@ class MessageMenuCapabilitiesTest {
 
         val noInfo = menu(everything.copy(hasDeliveryInfo = false)).model.value
         assertEquals(all - MessageAction.Info, noInfo.actions.sorted())
+
+        assertEquals(all - MessageAction.Edit, menu(everything, canEdit = false).model.value.actions.sorted())
     }
 
     @Test

@@ -1,0 +1,30 @@
+package com.yet1other.bit.feature.chat.store
+
+import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.chat.EditResult
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.storage.storing
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+
+/** Stores a changed text (ADR-048) for the app process: closing the chat right after the check mark must not stop it. */
+@SingleIn(AppScope::class)
+@Inject
+internal class ChatEditor(private val chats: ChatRepository, dispatchers: AppDispatchers) {
+    /** Lazy: the graph is built where there may be no main thread yet (host tests of the launch). */
+    private val scope by lazy { CoroutineScope(SupervisorJob() + dispatchers.main.immediate) }
+
+    /** Null when the phone could not store it. */
+    fun edit(chat: ChatId, key: MessageKey, text: String): Deferred<EditResult?> = scope.async {
+        var result: EditResult? = null
+        storing(onNotStored = {}) { result = chats.editText(chat, key, text) }
+        result
+    }
+}

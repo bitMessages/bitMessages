@@ -10,6 +10,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -71,6 +73,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
 import com.yet1other.bit.feature.chat.ChatComponent.Quote
@@ -84,6 +87,7 @@ import com.yet1other.bit.ui.common.FloatingComposerField
 import com.yet1other.bit.ui.common.FloatingComposerSurface
 import com.yet1other.bit.ui.common.rememberAppMotion
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -95,6 +99,9 @@ import org.jetbrains.compose.resources.stringResource
  * (VoiceRecorder.kt) starts there and takes every touch; [onMicClick] is the mic's click for screen readers and
  * keyboards (hands free). With a hardware keyboard, Ctrl+Enter (Cmd+Enter on an iPhone) sends when Send
  * could; a plain Enter stays a new line, as on the phone.
+ *
+ * With [Composer.editing] the field has the text of a message: a strip above it names the message, a check mark takes
+ * Send's place, and the keyboard opens once with the cursor at the end.
  *
  * [words] name whom the text is for. With nobody in the Live area a line above the text says so ([Composer.nobodyNear]);
  * the field stays on. A chat that takes no voice ([Voice.None]) shows Send at all times.
@@ -114,6 +121,8 @@ internal fun ChatComposer(
     onAttachClick: () -> Unit,
     onMicClick: () -> Unit,
     onReplyCancel: () -> Unit,
+    onEditCancel: () -> Unit,
+    onEditedClick: () -> Unit,
     modifier: Modifier = Modifier,
     micModifier: Modifier = Modifier,
     emojiOpen: Boolean = false,
@@ -125,7 +134,9 @@ internal fun ChatComposer(
     val reply = composer.reply
     val counter = composer.counter
     // The field owns its cursor; a text that came from elsewhere (the emoji section, Send) moves it along.
-    var typed by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+    // The text of an edit is another one: the cursor starts at its end, and at the draft's when that is back.
+    val editing = composer.editing
+    var typed by rememberSaveable(editing?.key?.value, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(composer.text, TextRange(composer.text.length)))
     }
     val field = if (typed.text == composer.text) {
@@ -138,14 +149,28 @@ internal fun ChatComposer(
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
+    // Once per edit, not again after a rotation or with the emoji section open.
+    var openedFor by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(editing?.key) {
+        if (openedFor == editing?.key?.value) return@LaunchedEffect
+        openedFor = editing?.key?.value
+        if (editing != null) {
+            focusRequester.requestFocus()
+            keyboard?.show()
+        }
+    }
     FloatingComposerBar(
         modifier = modifier,
         windowInsets = windowInsets,
         actions = {
             SendOrMic(
-                showSend = composer.text.isNotEmpty() || composer.voice == Voice.None,
+                button = when {
+                    editing != null -> ComposerButton.Save
+                    composer.text.isNotEmpty() || composer.voice == Voice.None -> ComposerButton.Send
+                    else -> ComposerButton.Mic
+                },
                 canSend = composer.canSend,
-                label = if (counter?.over == true) stringResource(Res.string.chat_send_too_long) else words.send,
+                label = if (counter?.over == true && editing == null) stringResource(Res.string.chat_send_too_long) else words.send,
                 voice = composer.voice,
                 onSendClick = onSendClick,
                 onMicClick = onMicClick,
@@ -200,11 +225,12 @@ internal fun ChatComposer(
                 } else {
                     null
                 },
-                top = if (reply != null || composer.nobodyNear) {
+                top = if (reply != null || editing != null || composer.nobodyNear) {
                     {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (composer.nobodyNear) ComposerNote(stringResource(Res.string.live_nobody_near))
                             if (reply != null) ReplyPreview(reply, peerName, onReplyCancel)
+                            if (editing != null) EditStrip(editing.before, onEditedClick, onEditCancel)
                         }
                     }
                 } else {
@@ -245,13 +271,15 @@ private fun EmojiToggle(open: Boolean, onClick: () -> Unit) {
 internal fun KeyEvent.isSendShortcut(): Boolean =
     type == KeyEventType.KeyDown && (key == Key.Enter || key == Key.NumPadEnter) && (isCtrlPressed || isMetaPressed)
 
+private enum class ComposerButton { Send, Save, Mic }
+
 /**
- * Send (filled) while there is text, the mic (tonal) otherwise. The mic leaves with fast effects to 60 %, Send
+ * Send (filled) while there is text, a check mark for an edit, the mic (tonal) otherwise. The mic leaves with fast effects to 60 %, Send
  * comes in on the expressive fast spring from 60 %; under reduce motion they swap at once.
  */
 @Composable
 private fun SendOrMic(
-    showSend: Boolean,
+    button: ComposerButton,
     canSend: Boolean,
     label: String,
     voice: Voice,
@@ -261,7 +289,7 @@ private fun SendOrMic(
 ) {
     val motion = rememberAppMotion()
     AnimatedContent(
-        targetState = showSend,
+        targetState = button,
         transitionSpec = {
             if (motion.reduceMotion) {
                 EnterTransition.None togetherWith ExitTransition.None
@@ -271,10 +299,10 @@ private fun SendOrMic(
             }
         },
         label = "sendOrMic",
-    ) { send ->
-        if (send) {
+    ) { shown ->
+        if (shown != ComposerButton.Mic) {
             CircleIconButton(
-                painter = painterResource(Res.drawable.ic_send),
+                painter = painterResource(if (shown == ComposerButton.Save) Res.drawable.ic_check else Res.drawable.ic_send),
                 contentDescription = label,
                 onClick = onSendClick,
                 enabled = canSend,
@@ -346,10 +374,44 @@ private fun ComposerNote(text: String) {
 /** "Replying to Sam": reply icon and who in primary, one line of the original, and Cancel reply (xs). */
 @Composable
 private fun ReplyPreview(reply: Quote, peerName: String, onCancel: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val who = reply.who(peerName)
     val text = bodySummary(reply.body)
-    val label = stringResource(Res.string.chat_replying_to, who, text)
+    ComposerStrip(
+        icon = Res.drawable.ic_reply,
+        text = text,
+        label = stringResource(Res.string.chat_replying_to, reply.who(peerName), text),
+        cancelLabel = stringResource(Res.string.chat_cancel_reply),
+        onCancel = onCancel,
+    ) { color -> QuoteWho(reply, peerName, color) }
+}
+
+/** "Edit message" with one line of the text as it still is in the chat. A tap shows that message. */
+@Composable
+private fun EditStrip(before: String, onClick: () -> Unit, onCancel: () -> Unit) {
+    val text = bodySummary(Body.Text(before))
+    ComposerStrip(
+        icon = Res.drawable.ic_edit,
+        text = text,
+        label = stringResource(Res.string.chat_edit_strip, text),
+        cancelLabel = stringResource(Res.string.chat_edit_cancel),
+        onCancel = onCancel,
+        onClick = onClick,
+        clickLabel = stringResource(Res.string.chat_edit_show),
+    ) { color -> Text(stringResource(Res.string.chat_edit_title), style = MaterialTheme.typography.titleSmall, color = color, maxLines = 1) }
+}
+
+/** What the text in the field belongs to: an icon, a [title] over one line of [text], and a cross. */
+@Composable
+private fun ComposerStrip(
+    icon: DrawableResource,
+    text: String,
+    label: String,
+    cancelLabel: String,
+    onCancel: () -> Unit,
+    onClick: (() -> Unit)? = null,
+    clickLabel: String? = null,
+    title: @Composable (Color) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -361,18 +423,27 @@ private fun ReplyPreview(reply: Quote, peerName: String, onCancel: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            modifier = Modifier.weight(1f).clearAndSetSemantics { contentDescription = label },
+            modifier = Modifier
+                .weight(1f)
+                .clearAndSetSemantics {
+                    contentDescription = label
+                    if (onClick != null) {
+                        role = Role.Button
+                        onClick(label = clickLabel) { onClick(); true }
+                    }
+                }
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                painterResource(Res.drawable.ic_reply),
+                painterResource(icon),
                 contentDescription = null,
                 tint = colors.primary,
                 modifier = Modifier.size(AppTokens.Size.iconMedium),
             )
             Column(Modifier.weight(1f)) {
-                QuoteWho(reply, peerName, colors.primary)
+                title(colors.primary)
                 Text(
                     text,
                     style = MaterialTheme.typography.bodySmall,
@@ -385,7 +456,7 @@ private fun ReplyPreview(reply: Quote, peerName: String, onCancel: () -> Unit) {
         IconButton(onClick = onCancel, modifier = Modifier.size(32.dp)) {
             Icon(
                 painterResource(Res.drawable.ic_close),
-                contentDescription = stringResource(Res.string.chat_cancel_reply),
+                contentDescription = cancelLabel,
                 modifier = Modifier.size(AppTokens.Size.iconMedium),
             )
         }

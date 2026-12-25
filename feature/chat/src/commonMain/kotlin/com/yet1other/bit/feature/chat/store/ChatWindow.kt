@@ -30,11 +30,12 @@ internal fun ChatStore.State.withKept(asked: Set<MessageKey>, found: List<ChatMe
         selection = selection - gone,
         // A reply to a message that is gone (deleted) is no reply.
         replyTo = replyTo?.takeIf { it !in gone },
+        editing = editing?.takeIf { it.key !in gone },
     )
 }
 
 /**
- * The messages out of the window that the chat still needs: selected, replied to, playing, and the original of a quote without a
+ * The messages out of the window that the chat still needs: selected, replied to, edited, playing, and the original of a quote without a
  * text (what it is, a voice note or something newer, is known from the original only).
  */
 internal val ChatStore.State.missing: Set<MessageKey>
@@ -42,6 +43,7 @@ internal val ChatStore.State.missing: Set<MessageKey>
         val here = messages.mapTo(HashSet()) { it.key }
         val needed = LinkedHashSet(selection)
         replyTo?.let(needed::add)
+        editing?.let { needed += it.key }
         playback?.let { needed += it.key }
         messages.forEach { message -> message.replyTo?.takeIf { it.text?.isEmpty() == true }?.let { needed += it.key } }
         return needed.filterTo(LinkedHashSet()) { it !in here }

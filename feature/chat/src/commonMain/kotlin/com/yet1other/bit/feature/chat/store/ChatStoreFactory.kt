@@ -13,6 +13,7 @@ import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatPlace
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
+import com.yet1other.bit.domain.chat.EditResult
 import com.yet1other.bit.domain.chat.GoTo
 import com.yet1other.bit.domain.chat.HistoryPlace
 import com.yet1other.bit.domain.chat.HistoryWindow
@@ -37,6 +38,7 @@ internal class ChatStoreFactory(
     private val sender: ChatSender,
     private val voices: ChatVoices,
     private val clearer: ChatClearer,
+    private val editor: ChatEditor,
     private val opener: ChatOpener,
     private val outbox: OutboxRepository,
     private val places: ChatPlaces,
@@ -212,13 +214,17 @@ internal class ChatStoreFactory(
                 is ChatStore.Intent.ChangeQuery -> changeQuery(intent.query)
                 ChatStore.Intent.SearchOlder -> stepSearch(-1)
                 ChatStore.Intent.SearchNewer -> stepSearch(+1)
-                ChatStore.Intent.CloseSearch -> {
-                    searchJob?.cancel()
-                    dispatch(ChatStore.Msg.SearchChanged(null))
-                }
+                ChatStore.Intent.CloseSearch -> closeSearch()
                 is ChatStore.Intent.StartReply ->
-                    if (state().messages.any { it.key == intent.key && !it.notSent }) changeReply(intent.key)
+                    if (state().messages.any { it.key == intent.key && !it.notSent }) {
+                        // The composer has room for one of them, and the reply is what was asked for last.
+                        dispatch(ChatStore.Msg.EditChanged(null))
+                        changeReply(intent.key)
+                    }
                 ChatStore.Intent.CancelReply -> changeReply(null)
+                is ChatStore.Intent.StartEdit -> startEdit(intent.key)
+                ChatStore.Intent.CancelEdit -> dispatch(ChatStore.Msg.EditChanged(null))
+                ChatStore.Intent.ShowEdited -> showEdited()
                 is ChatStore.Intent.ShowOriginal -> showOriginal(intent.reply, intent.original)
                 is ChatStore.Intent.Placed -> dispatch(ChatStore.Msg.Placed(intent.move))
                 is ChatStore.Intent.Shown -> if (state().place == null) {
@@ -290,7 +296,10 @@ internal class ChatStoreFactory(
             if (missing.isEmpty()) return
             keptJob = scope.launch {
                 silently("messages out of the window") {
+                    val edited = state().editing
                     dispatch(ChatStore.Msg.KeptLoaded(missing, histories.messages(chat, missing)))
+                    // Deleted elsewhere than here: what was typed goes with it, so say why.
+                    if (edited != null && state().editing == null) publish(ChatStore.Label.MessageGone)
                     followVoices()
                 }
             }
@@ -390,6 +399,7 @@ internal class ChatStoreFactory(
             if (state().entries.isEmpty()) return
             dispatch(ChatStore.Msg.SelectionCleared)
             if (state().replyTo != null) changeReply(null)
+            dispatch(ChatStore.Msg.EditChanged(null))
             val clearing = clearer.clear(chat)
             scope.launch { if (!clearing.await()) publish(ChatStore.Label.NotSaved) }
         }
@@ -406,6 +416,7 @@ internal class ChatStoreFactory(
             if (keys.isEmpty()) return
             dispatch(ChatStore.Msg.SelectionCleared)
             if (state().replyTo in keys) changeReply(null)
+            if (state().editing?.key in keys) dispatch(ChatStore.Msg.EditChanged(null))
             scope.launch {
                 saving {
                     when (chats.deleteMessages(chat, keys, forEveryone)) {
@@ -464,7 +475,71 @@ internal class ChatStoreFactory(
             keepDraft()
         }
 
+        private fun closeSearch() {
+            searchJob?.cancel()
+            dispatch(ChatStore.Msg.SearchChanged(null))
+        }
+
+        private fun startEdit(key: MessageKey) {
+            if (state().can?.canEdit != true) return
+            dispatch(ChatStore.Msg.SelectionCleared)
+            // Tapped once more: what was typed stays.
+            if (state().editing?.key == key) return
+            val message = state().message(key) ?: return
+            if (state().search != null) closeSearch()
+            // The draft is not written any more.
+            typingChanges.trySend(false)
+            dispatch(ChatStore.Msg.EditChanged(ChatStore.Editing(key, message.text)))
+        }
+
+        private fun showEdited() {
+            val key = state().editing?.key ?: return
+            scope.launch {
+                when (goTo(HistoryPlace.Message(key))) {
+                    GoTo.Shown -> {
+                        wentToUnread = false
+                        dispatch(ChatStore.Msg.OriginalShown(key))
+                    }
+                    GoTo.Gone -> endEdit(key, ChatStore.Label.MessageGone)
+                    GoTo.Overtaken, null -> Unit
+                }
+            }
+        }
+
+        private fun endEdit(key: MessageKey, label: ChatStore.Label? = null) {
+            if (state().editing?.key != key) return
+            dispatch(ChatStore.Msg.EditChanged(null))
+            label?.let(::publish)
+        }
+
+        /** The mode ends when the text is stored. When it is not, what was typed stays there to be copied or tried again. */
+        private fun saveEdit() {
+            val state = state()
+            val edit = state.editing ?: return
+            if (!state.canSaveEdit) return
+            val text = state.normalized(edit.text) ?: return
+            if (text == state.message(edit.key)?.text?.let(state::normalized)) return endEdit(edit.key)
+            dispatch(ChatStore.Msg.EditChanged(edit.copy(saving = true)))
+            val storing = editor.edit(chat, edit.key, text)
+            scope.launch {
+                val result = storing.await()
+                val now = state().editing
+                // Cancelled meanwhile, or another message is edited now.
+                if (now?.key != edit.key || !now.saving) return@launch
+                // Typed on meanwhile: that is not stored yet.
+                if (result == EditResult.Done && now.text == edit.text) return@launch endEdit(edit.key)
+                if (result == EditResult.Gone) return@launch endEdit(edit.key, ChatStore.Label.MessageGone)
+                dispatch(ChatStore.Msg.EditChanged(now.copy(saving = false)))
+                when (result) {
+                    EditResult.NotAllowed -> publish(ChatStore.Label.EditRefused)
+                    EditResult.Invalid, null -> publish(ChatStore.Label.NotSaved)
+                    EditResult.Done, EditResult.Gone -> Unit
+                }
+            }
+        }
+
         private fun changeText(text: String) {
+            state().editing?.let { return dispatch(ChatStore.Msg.EditChanged(it.copy(text = text))) }
             dispatch(ChatStore.Msg.TextChanged(text))
             keepDraft()
             // Every change: messaging sends a start at most every 10 s, and a stop only after a start.
@@ -512,6 +587,7 @@ internal class ChatStoreFactory(
 
         private fun send() {
             val state = state()
+            if (state.editing != null) return saveEdit()
             if (!state.canSend) return
             follow(sender.send(chat, state.text, state.replyTo, after = opening))
         }
@@ -610,6 +686,7 @@ internal class ChatStoreFactory(
                 ChatStore.Msg.SelectionCleared -> copy(selection = emptySet())
                 is ChatStore.Msg.SearchChanged -> copy(search = msg.search)
                 is ChatStore.Msg.ReplyChanged -> copy(replyTo = msg.key)
+                is ChatStore.Msg.EditChanged -> copy(editing = msg.editing)
                 is ChatStore.Msg.OriginalShown -> copy(original = msg.key, originalShown = originalShown + 1)
                 is ChatStore.Msg.PlaybackChanged -> copy(playback = msg.playback)
                 is ChatStore.Msg.Played -> copy(played = played + msg.keys)

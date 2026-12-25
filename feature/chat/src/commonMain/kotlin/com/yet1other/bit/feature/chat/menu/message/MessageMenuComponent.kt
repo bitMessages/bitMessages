@@ -35,7 +35,7 @@ interface MessageMenuComponent {
         val reactions: List<QuickChoice>,
         /** The "+" at the end of the row. Only with a row. */
         val moreReactions: Boolean,
-        /** In design order: Send again, Reply, Copy, Select text, Forward, Info, Delete on this phone (error colour), Select. */
+        /** In design order: Send again, Reply, Copy, Select text, Forward, Edit, Info, Delete on this phone (error colour), Select. */
         val actions: List<MessageAction>,
     )
 
@@ -60,6 +60,9 @@ interface MessageMenuComponent {
 
         /** forward (M4). */
         Forward,
+
+        /** edit: your own text while it can be changed. */
+        Edit,
 
         /** info: the message info sheet. */
         Info,
@@ -89,12 +92,14 @@ interface MessageMenuComponent {
             bubble: Bubble,
             /** Your reactions on the message (the pressed quick choices). */
             mine: Set<String>,
-            /** Decides everything but Copy and Send again. */
+            /** Decides everything but Copy, Edit and Send again. */
             can: ChatCapabilities,
             /** Nobody took the message: Send again, and no Reply. */
             notSent: Boolean,
             /** Its Outbox time limit ended, and it is not too old to send again: Send again. */
             canRetry: Boolean,
+            /** It can still be edited ([com.yet1other.bit.domain.chat.ChatMessage.canBeEdited]): Edit. */
+            canEdit: Boolean,
             onOutput: (Output) -> Unit,
         ): MessageMenuComponent
     }

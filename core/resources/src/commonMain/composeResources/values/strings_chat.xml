@@ -186,8 +186,16 @@
     <string name="chat_blocked_body">%1$s cannot send you messages or get your photo.</string>
     <string name="chat_unblock">Unblock</string>
     <string name="chat_scroll_latest">Scroll down</string>
+    <string name="chat_edit">Edit</string>
     <!-- In a bubble before the time, in small letters. -->
     <string name="chat_edited">edited</string>
+    <string name="chat_edit_title">Edit message</string>
+    <string name="chat_edit_strip">Edit message: %1$s</string>
+    <string name="chat_edit_show">Show the message</string>
+    <string name="chat_edit_cancel">Cancel editing</string>
+    <string name="chat_edit_save">Save the change</string>
+    <string name="chat_edit_too_long">Too long. Shorten it to save.</string>
+    <string name="chat_edit_too_old">This message can no longer be edited.</string>
     <string name="chat_message_gone">This message does not exist any more</string>
 
     <!-- Message menu (long press) -->

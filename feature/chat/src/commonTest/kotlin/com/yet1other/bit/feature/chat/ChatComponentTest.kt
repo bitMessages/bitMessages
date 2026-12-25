@@ -24,6 +24,7 @@ import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.HistoryPlace
+import com.yet1other.bit.domain.chat.EditResult
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageVoice
@@ -66,6 +67,7 @@ import com.yet1other.bit.feature.chat.sheet.reactions.store.ReactionsStoreFactor
 import com.yet1other.bit.feature.chat.sheet.text.DefaultSelectTextComponentFactory
 import com.yet1other.bit.feature.chat.sheet.text.SelectTextComponent
 import com.yet1other.bit.feature.chat.store.ChatDrafts
+import com.yet1other.bit.feature.chat.store.ChatEditor
 import com.yet1other.bit.feature.chat.store.ChatClearer
 import com.yet1other.bit.feature.chat.store.ChatOpener
 import com.yet1other.bit.feature.chat.store.ChatSender
@@ -145,6 +147,10 @@ class ChatComponentTest {
             privateHeader.value = privateHeader.value.copy(muted = on)
         }
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+        override suspend fun editText(chat: ChatId, key: MessageKey, text: String): EditResult {
+            edited += key to text
+            return editResult
+        }
         override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult {
             askedIn += chat
             deleted += keys to forEveryone
@@ -240,6 +246,7 @@ class ChatComponentTest {
     /** Your message "b" of the private chat; a test sets it before [chat]. */
     private var statusOfB = DeliveryStatus.Sent
     private var ageOfB = Duration.ZERO
+    private var clock = Instant.parse("2026-11-27T15:00:00Z")
     private var outboxFails = false
     private var queuedAgainResult = SendAgainResult.Queued
     private val queuedAgain = mutableListOf<Pair<ChatId, MessageKey>>()
@@ -269,6 +276,8 @@ class ChatComponentTest {
     private var mineOnB = listOf("👍")
     private val reacted = mutableListOf<Pair<MessageKey, List<String>>>()
     private val deleted = mutableListOf<Pair<List<MessageKey>, Boolean>>()
+    private val edited = mutableListOf<Pair<MessageKey, String>>()
+    private var editResult = EditResult.Done
     private var refuseDelete = false
 
     private var reactionResult: SetReactionsResult = SetReactionsResult.Committed
@@ -305,10 +314,10 @@ class ChatComponentTest {
         drafts: ChatDrafts = testChatDrafts(),
     ): ChatComponent {
         val storeFactory = DefaultStoreFactory()
-        val wallClock = WallClock { Instant.parse("2026-11-27T15:00:00Z").toEpochMilliseconds() }
+        val wallClock = WallClock { clock.toEpochMilliseconds() }
         lifecycle.resume()
         return DefaultChatComponentFactory(
-            storeFactory = ChatStoreFactory(storeFactory, repository, history, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(history, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, testChatPlaces()),
+            storeFactory = ChatStoreFactory(storeFactory, repository, history, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(history, AppDispatchers()), ChatEditor(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, testChatPlaces()),
             wallClock = wallClock,
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),
@@ -468,6 +477,7 @@ class ChatComponentTest {
                 MessageMenuComponent.MessageAction.Copy,
                 MessageMenuComponent.MessageAction.SelectText,
                 MessageMenuComponent.MessageAction.Forward,
+                MessageMenuComponent.MessageAction.Edit,
                 MessageMenuComponent.MessageAction.Info,
                 MessageMenuComponent.MessageAction.Select,
                 MessageMenuComponent.MessageAction.Delete,
@@ -1300,6 +1310,7 @@ class ChatComponentTest {
                 MessageMenuComponent.MessageAction.Copy,
                 MessageMenuComponent.MessageAction.SelectText,
                 MessageMenuComponent.MessageAction.Forward,
+                MessageMenuComponent.MessageAction.Edit,
                 MessageMenuComponent.MessageAction.Select,
                 MessageMenuComponent.MessageAction.Delete,
             ),
@@ -1805,5 +1816,105 @@ class ChatComponentTest {
         assertEquals("hello", composer.text)
         assertTrue(composer.nobodyNear)
         assertTrue(composer.canSend)
+    }
+
+    private fun ChatComponent.edit(key: String) {
+        onMessageClicked(MessageKey(key))
+        messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Edit)
+    }
+
+    private fun ChatComponent.offersEdit(key: String): Boolean {
+        onMessageClicked(MessageKey(key))
+        val offered = MessageMenuComponent.MessageAction.Edit in messageMenu().model.value.actions
+        messageMenu().onDismissed()
+        return offered
+    }
+
+    @Test
+    fun theMenuOffersEditForYourOwnTextOf48Hours() {
+        val chat = chat()
+        assertTrue(chat.offersEdit("b"))
+        assertFalse(chat.offersEdit("a"), "the peer's")
+
+        ageOfB = 3.days
+        assertFalse(chat(DefaultComponentContext(lifecycle, backHandler = BackDispatcher())).offersEdit("b"))
+    }
+
+    @Test
+    fun savedMessagesOffersEditAlwaysButNotForACopyOrAVoiceNote() {
+        savedChat = true
+        voiceIn = true
+        clock += 100.days
+        val chat = chat()
+        assertTrue(chat.offersEdit("b"))
+        assertFalse(chat.offersEdit("a"))
+        assertFalse(chat.offersEdit("v"))
+    }
+
+    @Test
+    fun aMenuThatWasOpenPastTheTimeSaysSoAndEditsNothing() {
+        val chat = chat()
+        val notices = mutableListOf<ChatComponent.Notice>()
+        val collecting = chat.notices.onEach { notices += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
+        chat.onMessageClicked(MessageKey("b"))
+        clock += 3.days
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Edit)
+
+        assertNull(chat.model.value.composer.editing)
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.TooOldToEdit), notices)
+        collecting.cancel()
+    }
+
+    /** Whatever is over the edit closes first; then the edit, with the draft back; then the chat. */
+    @Test
+    fun backLeavesTheEditAfterWhatIsOverItAndBeforeTheChat() {
+        val chat = chat()
+        chat.onTextChanged("draft")
+        chat.edit("b")
+        chat.onEmojiPanelClicked()
+        chat.onMessageClicked(MessageKey("a"))
+
+        assertTrue(back.back())
+        assertNull(chat.menuSlot.value.child)
+        assertTrue(back.back())
+        assertNull(chat.panelSlot.value.child)
+        assertEquals(MessageKey("b"), chat.model.value.composer.editing?.key)
+        assertTrue(back.back())
+        assertNull(chat.model.value.composer.editing)
+        assertEquals("draft", chat.model.value.composer.text)
+        assertFalse(back.back())
+    }
+
+    @Test
+    fun theEmojiPanelTypesIntoTheEditAndTheCursorIsNotTheDrafts() {
+        val chat = chat()
+        chat.onTextChanged("draft")
+        chat.onCursorChanged(0, 0)
+        chat.edit("b")
+        chat.onEmojiPanelClicked()
+        chat.emojiPanel().onEmojiClicked("🔥")
+        assertEquals("On my way🔥", chat.model.value.composer.text)
+
+        chat.onSendClicked()
+        assertEquals(listOf(MessageKey("b") to "On my way🔥"), edited)
+        assertEquals("draft", chat.model.value.composer.text)
+    }
+
+    @Test
+    fun theSelectionBarEditsItsOneMessageAndNoRecorderOpensOverIt() {
+        val chat = chat()
+        chat.onMessageLongPressed(MessageKey("b"))
+        chat.onSelectionActionClicked(ChatComponent.SelectionAction.Edit)
+
+        assertNull(chat.model.value.selection)
+        assertEquals("On my way", chat.model.value.composer.text)
+        chat.onMicPressed()
+        chat.onMicClicked()
+        assertNull(chat.recorderSlot.value.child)
+
+        chat.onEditedMessageClicked()
+        assertEquals("b", chat.model.value.place?.item)
+        chat.onEditCancelled()
+        assertNull(chat.model.value.composer.editing)
     }
 }

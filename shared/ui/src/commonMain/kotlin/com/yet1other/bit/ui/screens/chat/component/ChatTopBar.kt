@@ -200,6 +200,7 @@ internal fun SelectionBar(
             selection.actions.forEach { action ->
                 val (icon, text) = when (action) {
                     SelectionAction.Copy -> Res.drawable.ic_content_copy to Res.string.chat_copy
+                    SelectionAction.Edit -> Res.drawable.ic_edit to Res.string.chat_edit
                     SelectionAction.Forward -> Res.drawable.ic_forward to Res.string.chat_forward
                     SelectionAction.Delete -> Res.drawable.ic_delete to Res.string.chat_delete_on_phone
                 }

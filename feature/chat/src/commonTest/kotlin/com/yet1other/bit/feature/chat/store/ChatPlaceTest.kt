@@ -122,7 +122,7 @@ class ChatPlaceTest {
         val drafts = testChatDrafts(stored)
         val store = ChatStoreFactory(
             DefaultStoreFactory(), repository, history, drafts, ChatSender(repository, drafts, AppDispatchers()),
-            testChatVoices(repository, TestAudioPlayer()), ChatClearer(history, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, places,
+            testChatVoices(repository, TestAudioPlayer()), ChatClearer(history, AppDispatchers()), ChatEditor(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, places,
         ).create(ChatId(1))
         opened = store
         store.labels.onEach { labels += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
