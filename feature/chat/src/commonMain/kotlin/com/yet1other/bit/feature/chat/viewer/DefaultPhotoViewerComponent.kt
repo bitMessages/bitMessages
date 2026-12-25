@@ -37,7 +37,7 @@ internal class DefaultPhotoViewerComponent(
     componentContext: ComponentContext,
     storeFactory: PhotoViewerStoreFactory,
     private val chats: ChatRepository,
-    private val export: PhotoExport,
+    private val shared: SharedPhotos,
     private val forward: ForwardComponent.Factory,
     wallClock: WallClock,
     private val chat: ChatId,
@@ -106,7 +106,7 @@ internal class DefaultPhotoViewerComponent(
 
     override fun onShareClicked() = store.accept(PhotoViewerStore.Intent.Share)
 
-    override fun onShareEnded(path: String) = export.delete(path)
+    override fun onShareEnded(path: String) = shared.delete(path)
 
     override fun onForwardClicked() {
         if (canForward) sheetNavigation.activate(store.state.current)
@@ -119,7 +119,7 @@ internal class DefaultPhotoViewerComponent(
 internal class DefaultPhotoViewerComponentFactory(
     private val storeFactory: PhotoViewerStoreFactory,
     private val chats: ChatRepository,
-    private val export: PhotoExport,
+    private val shared: SharedPhotos,
     private val forward: ForwardComponent.Factory,
     private val wallClock: WallClock,
 ) : PhotoViewerComponent.Factory {
@@ -133,6 +133,6 @@ internal class DefaultPhotoViewerComponentFactory(
         canForward: Boolean,
         onClosed: () -> Unit,
     ): PhotoViewerComponent = DefaultPhotoViewerComponent(
-        componentContext, storeFactory, chats, export, forward, wallClock, chat, first, known, uncovered, peer, canForward, onClosed,
+        componentContext, storeFactory, chats, shared, forward, wallClock, chat, first, known, uncovered, peer, canForward, onClosed,
     )
 }

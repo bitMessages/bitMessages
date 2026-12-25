@@ -7,6 +7,7 @@ import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.feature.chat.photos.PhotoCopies
+import com.yet1other.bit.feature.chat.share.CopyTimer
 import com.yet1other.bit.feature.chat.viewer.PhotoExport
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.transport.radio.BleRadio
@@ -25,8 +26,9 @@ internal interface AndroidAppGraph : AppGraph {
      */
     val voiceDrafts: VoiceDrafts
 
-    /** Cleaned with [voiceDrafts]: a copy still there was left in the middle of the encoding. */
+    /** Cleaned with [voiceDrafts]: a copy still there was left in the middle of the encoding. A photo of the camera gets [copyTimer]. */
     val photoCopies: PhotoCopies
+    val copyTimer: CopyTimer
     val photoExport: PhotoExport
 
     @Provides
@@ -66,5 +68,6 @@ internal fun createAndroidAppGraph(
         .also {
             it.voiceDrafts.clean()
             it.photoCopies.clean()
+            it.copyTimer.start(it.photoCopies::cleanTaken)
             it.photoExport.clean()
         }

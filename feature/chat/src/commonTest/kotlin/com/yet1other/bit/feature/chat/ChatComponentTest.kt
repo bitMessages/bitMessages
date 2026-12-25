@@ -138,6 +138,7 @@ class ChatComponentTest {
         }
         override suspend fun sendPhotos(chat: ChatId, photos: List<Photo>, caption: String, replyTo: MessageKey?): SendResult {
             photosSent += replyTo
+            photosGate?.await()
             return SendResult.Committed
         }
         override suspend fun photoContent(chat: ChatId, key: MessageKey): ByteArray? {
@@ -311,6 +312,7 @@ class ChatComponentTest {
     private val textsSent = mutableListOf<String>()
 
     /** What each album replies to. */
+    private var photosGate: CompletableDeferred<Unit>? = null
     private val photosSent = mutableListOf<MessageKey?>()
     private var editResult = EditResult.Done
     private var refuseDelete = false
@@ -2005,6 +2007,14 @@ class ChatComponentTest {
     }
 
     @Test
+    fun anAlbumStandsInTheOrderItWasChosenAlsoWhenItsPhotosCameInAnother() {
+        photos = album(mine = false).let { (first, second, third) -> listOf(second, third, first) }
+        val chat = chat()
+
+        assertEquals(listOf("p0", "p1", "p2"), chat.photos().photos.map { it.key.value })
+    }
+
+    @Test
     fun aPhotoThatCannotBeReadIsNull() = runTest {
         photos = album()
         outboxFails = true
@@ -2044,6 +2054,16 @@ class ChatComponentTest {
         chat.onMessageClicked(MessageKey("p0"))
         chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Forward)
         assertEquals(3, assertIs<ChatComponent.Sheet.Forward>(chat.sheetSlot.value.child?.instance).component.model.value.count)
+    }
+
+    @Test
+    fun infoOfAnAlbumIsAboutThePhotoWhoseStatusTheBubbleShows() {
+        photos = album().mapIndexed { i, it -> it.copy(status = listOf(DeliveryStatus.Delivered, DeliveryStatus.Read, DeliveryStatus.Failed)[i]) }
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("p0"))
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Info)
+
+        assertEquals(MessageStatus.Failed, assertIs<ChatComponent.Sheet.Info>(chat.sheetSlot.value.child?.instance).component.model.value.status)
     }
 
     @Test
@@ -2201,6 +2221,22 @@ class ChatComponentTest {
     }
 
     @Test
+    fun theReplyIsUsedUpAlsoWhenBackIsPressedWhileThePhotosAreSent() {
+        photosGate = CompletableDeferred()
+        val chat = chat()
+        chat.onMessageSwiped(MessageKey("a"))
+        chat.onPhotosPicked(listOf(PickedPhoto { true }))
+        chat.photosPage().onSendClicked()
+        back.back()
+        chat.photosPage().onCloseClicked()
+        chat.photosPage()
+
+        photosGate!!.complete(Unit)
+        assertNull(chat.pageSlot.value.child)
+        assertNull(chat.model.value.composer.reply)
+    }
+
+    @Test
     fun aCancelledPickerOpensNothingAndBackClosesThePageBeforeAnythingUnderIt() {
         val chat = chat()
         chat.onPhotosPicked(emptyList())
@@ -2215,12 +2251,76 @@ class ChatComponentTest {
         assertEquals(emptyList(), photosSent)
     }
 
+    /** A photo that counts how often it was read and discarded. */
+    private class CountedPhoto : PickedPhoto {
+        var read = 0
+        var discarded = 0
+        override suspend fun copyTo(path: String): Boolean {
+            read++
+            return true
+        }
+        override fun discard() {
+            discarded++
+        }
+    }
+
+    @Test
+    fun photosThatComeBeforeTheHeaderWaitForIt() {
+        val header = MutableStateFlow<ChatHeader?>(null).also { headerLate = it }
+        val chat = chat()
+        val (replaced, photo) = CountedPhoto() to CountedPhoto()
+        chat.onPhotosPicked(listOf(replaced))
+        chat.onPhotosPicked(listOf(photo))
+        assertNull(chat.pageSlot.value.child)
+        assertEquals(listOf(0, 1, 0), listOf(replaced.read, replaced.discarded, photo.discarded))
+
+        header.value = privateHeader.value
+        chat.photosPage()
+        assertEquals(1, photo.read)
+        back.back()
+        header.value = privateHeader.value.copy(nearby = false)
+        assertNull(chat.pageSlot.value.child, "only once")
+    }
+
+    @Test
+    fun photosAreDiscardedWhenTheChatTurnsOutToTakeNoneOrIsLeftBefore() {
+        val header = MutableStateFlow<ChatHeader?>(null).also { headerLate = it }
+        val (refused, left) = CountedPhoto() to CountedPhoto()
+        val chat = chat()
+        chat.onPhotosPicked(listOf(refused))
+        header.value = privateHeader.value.copy(kind = ChatKind.Live)
+        assertNull(chat.pageSlot.value.child)
+        assertEquals(0 to 1, refused.read to refused.discarded)
+
+        header.value = null
+        val other = LifecycleRegistry()
+        chat(DefaultComponentContext(other, backHandler = back)).onPhotosPicked(listOf(left))
+        other.resume()
+        other.destroy()
+        assertEquals(0 to 1, left.read to left.discarded)
+    }
+
+    @Test
+    fun anOpenPageKeepsItsPhotosAndTheNewOnesAreDiscarded() {
+        val chat = chat()
+        chat.onPhotosPicked(listOf(CountedPhoto()))
+        val page = chat.photosPage()
+        page.onCaptionChanged("Camp")
+        val second = CountedPhoto()
+        chat.onPhotosPicked(listOf(second))
+
+        assertEquals("Camp", chat.photosPage().model.value.caption)
+        assertEquals(0 to 1, second.read to second.discarded)
+    }
+
     @Test
     fun nothingIsAttachedToAnEdit() {
         val chat = chat()
         chat.edit("b")
         assertFalse(chat.model.value.composer.canAttach)
-        chat.onPhotosPicked(listOf(PickedPhoto { true }))
+        val photo = CountedPhoto()
+        chat.onPhotosPicked(listOf(photo))
+        assertEquals(0 to 1, photo.read to photo.discarded)
         chat.onAttachClicked(Item.entries)
         assertNull(chat.pageSlot.value.child)
         assertNull(chat.panelSlot.value.child)

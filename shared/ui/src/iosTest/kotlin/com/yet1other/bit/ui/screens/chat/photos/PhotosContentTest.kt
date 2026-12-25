@@ -66,6 +66,15 @@ class PhotosContentTest {
     }
 
     @Test
+    fun itSaysThatItSendsAndCannotBeClosed() = runComposeUiTest {
+        show(PreviewPhotosComponent(listOf(Photo("0", PhotoStatus.Ready, 960, 1280)), sending = true))
+
+        onNodeWithText(string(Res.string.status_sending)).assertIsDisplayed()
+        onNodeWithContentDescription(string(Res.string.common_close)).assertIsNotEnabled()
+        send().assertIsNotEnabled()
+    }
+
+    @Test
     fun thePageIsOverTheChatAndCloses() = runComposeUiTest {
         val chat = PreviewChatComponent()
         setContent { AppTheme(darkTheme = false, reduceMotion = true) { ChatContent(chat) } }

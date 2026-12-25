@@ -117,7 +117,7 @@
 - 2026-12-25: The back callback of the edit mode is registered before the slots, so a sheet or the emoji panel closes first. On Android the first back also closes the keyboard.
 - 2026-12-25: A fourth action leaves the selection pill about 60 dp at 360 dp: look at Russian at 320 and 360 dp before adding one to a bar.
 - 2026-12-25 (ADR-049): PhotoViewer reads the chat through a ChatHistory of its own. A swipe to the first or last photo it knows loads one step more, so a long stretch without photos ends the swipe; a query for the photos of a chat (asked for) would end that.
-- 2026-12-25 (ADR-049): FileProvider (`<applicationId>.files`) serves `cache/shared-photos` (to read) and `cache/picked-photos/camera` (the camera app writes). Both are emptied at the start and by the wipe. A new path needs both too.
+- 2026-12-25 (ADR-049): FileProvider (`<applicationId>.files`) serves `cache/shared-photos` (to read) and `cache/picked-photos/camera` (the camera app writes). The wipe empties both, the start too but for a recent photo of the camera: the system may have ended the app under the camera, and gives it the result after. A new path needs both too.
 - 2026-12-25: Android's camera app needs no permission only while the manifest does not declare CAMERA. When pairing by QR code adds it, `rememberPhotoCamera` has to ask first, or the launch throws SecurityException and the chat says "The camera is not available".
 - 2026-12-25: A sheet over a screen that is always dark must be inside its AppTheme: the sheet's window picks the colour of the system's icons from the theme.
 - 2026-12-25: `Composer.editing.caption` is set for a photo: empty is allowed, and the limit is PhotoLimits.MAX_CAPTION_BYTES (`ChatStore.State.maxEditBytes`).
@@ -125,6 +125,11 @@
 - 2026-12-25: The attach section closes by itself when an edit starts, before the keyboard comes; ChatContent calls `BelowComposerState.awaitKeyboard` for it, or the composer would drop and rise.
 - 2026-12-25: The iOS simulator opens the camera but takes no picture; the emulator does both.
 - 2026-12-25: `PrivacyInfo.xcprivacy` lists only what the release binary uses. Check after a new library: build Release for `iphoneos` with `CODE_SIGNING_ALLOWED=NO`, then `nm -u BitMessage | grep -E "stat|FreeSize|NSUserDefaults|mach_absolute_time|NSFile"` and `strings -a` for `systemUptime` and `activeInputModes`. UserDefaults was not there. A document picker that reads dates or sizes of files outside the app also needs 3B52.1.
+- 2026-12-25 (review of the photos): Any app can be behind a `content:` URI or the clipboard, with any RuntimeException. Every read of one catches it.
+- 2026-12-25 (review): A `PickedPhoto` that is not taken gets `discard()`, on every way out: the camera's file is the full original with its place. Photos that come before the chat's header wait for it (`DefaultChatComponent.early`).
+- 2026-12-25 (review): A readable copy for another app ends with `share/CopyTimer` (10 minutes, app process), not with the screen that made it. Copies are not tied to their message: a deleted one is still in the cache for those minutes.
+- 2026-12-25 (review): The photos of an album arrive in any order. The row goes by the first that came (its key must not change); everything that shows or sends an album takes `inOrder()`.
+- 2026-12-25 (review): What a full screen of iOS calls back goes through `SystemScreen`, which holds the delegate. The camera and its question about access never ran on a real iPhone; the simulator takes no photo.
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.

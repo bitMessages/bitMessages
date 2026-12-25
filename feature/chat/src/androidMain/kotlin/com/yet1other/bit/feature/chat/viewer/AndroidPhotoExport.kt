@@ -26,14 +26,16 @@ internal class AndroidPhotoExport(
         }
         val uri = try {
             resolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
-        } catch (_: IllegalStateException) {
-            // No shared storage right now.
+        } catch (_: RuntimeException) {
+            // No shared storage right now, or the phone's own media store refuses.
             null
         } ?: return@withContext SaveResult.Failed
         val written = try {
             resolver.openOutputStream(uri)?.use { it.write(jpeg) } != null &&
                 resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null) == 1
         } catch (_: IOException) {
+            false
+        } catch (_: RuntimeException) {
             false
         }
         if (written) return@withContext SaveResult.Saved

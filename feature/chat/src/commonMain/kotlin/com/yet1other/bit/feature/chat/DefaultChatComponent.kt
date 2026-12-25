@@ -66,6 +66,7 @@ import com.yet1other.bit.feature.chat.store.editable
 import com.yet1other.bit.feature.chat.store.reacted
 import com.yet1other.bit.feature.chat.store.failed
 import com.yet1other.bit.feature.chat.store.forwardable
+import com.yet1other.bit.feature.chat.store.leastFar
 import com.yet1other.bit.feature.chat.viewer.PhotoViewerComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import dev.zacsweers.metro.Inject
@@ -264,6 +265,23 @@ internal class DefaultChatComponent(
         handleBackButton = true,
         childFactory = ::page,
     )
+
+    /** Came before the header, so before it is known what this chat takes: the app may have been ended while the camera was open. */
+    private var early = emptyList<PickedPhoto>()
+
+    init {
+        // After the page's slot, which it opens.
+        val watch = store.asValue().subscribe { state ->
+            if (state.header == null || early.isEmpty()) return@subscribe
+            val photos = early
+            early = emptyList()
+            onPhotosPicked(photos)
+        }
+        lifecycle.doOnDestroy {
+            watch.cancel()
+            early.forEach(PickedPhoto::discard)
+        }
+    }
 
     private fun page(config: PageConfig, context: ComponentContext): Page =
         when (config) {
@@ -469,7 +487,8 @@ internal class DefaultChatComponent(
         if (output !is MessageMenuComponent.Output.ActionClicked) return
         when (output.action) {
             MessageMenuComponent.MessageAction.Info ->
-                if (can { it.hasDeliveryInfo }) sheetNavigation.activate(SheetConfig.Info(key.value))
+                // Of an album, the photo whose status the bubble shows.
+                if (can { it.hasDeliveryInfo }) sheetNavigation.activate(SheetConfig.Info((store.state.album(key).leastFar()?.key ?: key).value))
             MessageMenuComponent.MessageAction.SelectText -> store.state.album(key).captioned()?.let {
                 sheetNavigation.activate(SheetConfig.SelectText(it.key.value, it.text))
             }
@@ -636,9 +655,19 @@ internal class DefaultChatComponent(
         ownNotices.tryEmit(Notice.CameraUnavailable)
     }
 
-    /** Asked again here: the picker may have been open for long. */
+    /** Asked again here: the picker may have been open for long. What is not taken is discarded. */
     override fun onPhotosPicked(photos: List<PickedPhoto>) {
-        if (photos.isEmpty() || !can { it.canAttach } || store.state.editing != null) return
+        if (photos.isEmpty()) return
+        if (store.state.header == null) {
+            early.forEach(PickedPhoto::discard)
+            early = photos
+            return
+        }
+        // An open page keeps its photos and its caption.
+        if (!can { it.canAttach } || store.state.editing != null || pageSlot.value.child?.instance is Page.Photos) {
+            photos.forEach(PickedPhoto::discard)
+            return
+        }
         panelNavigation.dismiss()
         pageNavigation.activate(PageConfig.Photos(photos, store.state.replyTo))
     }

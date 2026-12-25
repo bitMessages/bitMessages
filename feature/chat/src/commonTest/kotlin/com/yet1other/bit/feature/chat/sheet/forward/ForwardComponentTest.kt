@@ -331,6 +331,16 @@ class ForwardComponentTest {
     }
 
     @Test
+    fun anAlbumGoesInTheOrderItWasChosen() {
+        messages.value = listOf(photo("q", album = PhotoAlbum("x", 1, 2)), photo("p", "Camp", album = PhotoAlbum("x", 0, 2)))
+        val forward = forward(listOf("q", "p"))
+        forward.onTargetClicked(nino)
+        forward.onSendClicked()
+
+        assertEquals(listOf(nino to "[p, q] Camp"), sent)
+    }
+
+    @Test
     fun aPhotoThatCannotBeReadOrIsTooLargeIsNotCountedAsForwarded() {
         messages.value = listOf(photo("p", "Water point"), photo("q"), photo("r", side = 4000))
         unreadable = setOf(MessageKey("p"))
