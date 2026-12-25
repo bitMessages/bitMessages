@@ -329,12 +329,13 @@ class PreviewChatComponent(
     /** The preview does not play; the circle does nothing. */
     override fun onVoiceClicked(key: MessageKey) = Unit
 
-    override fun onTextChanged(text: String) {
+    override fun onTextChanged(text: String, edited: MessageKey?) {
+        if (edited != editing) return
         this.text = text
         render()
     }
 
-    override fun onCursorChanged(start: Int, end: Int) = Unit
+    override fun onCursorChanged(start: Int, end: Int, edited: MessageKey?) = Unit
 
     override fun onEmojiPanelClicked() {
         if (panels.value.child != null) {

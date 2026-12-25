@@ -57,7 +57,7 @@ class ChatEmptyTest {
     @Test
     fun aTapOnTheWaveSendsItAndLeavesTheDraft() = runSkikoComposeUiTest(size = PHONE) {
         val chat = show(State.Empty)
-        chat.onTextChanged("half a sent")
+        chat.onTextChanged("half a sent", edited = null)
         waitForIdle()
 
         onNodeWithContentDescription(wave)

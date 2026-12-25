@@ -1,5 +1,6 @@
 package com.yet1other.bit.ui.screens.chat.component
 
+import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.resources.saved_composer_hint
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -116,7 +117,7 @@ internal fun ChatComposer(
     composer: Composer,
     words: ComposerWords,
     peerName: String,
-    onTextChange: (String) -> Unit,
+    onTextChange: (text: String, edited: MessageKey?) -> Unit,
     onSendClick: () -> Unit,
     onAttachClick: () -> Unit,
     onMicClick: () -> Unit,
@@ -128,7 +129,7 @@ internal fun ChatComposer(
     emojiOpen: Boolean = false,
     onEmojiClick: () -> Unit = {},
     onFocused: () -> Unit = {},
-    onCursorChange: (start: Int, end: Int) -> Unit = { _, _ -> },
+    onCursorChange: (start: Int, end: Int, edited: MessageKey?) -> Unit = { _, _, _ -> },
     windowInsets: WindowInsets = FloatingBarDefaults.bottomWindowInsets,
 ) {
     val reply = composer.reply
@@ -145,7 +146,7 @@ internal fun ChatComposer(
         TextFieldValue(composer.text, TextRange(cursorAfter(typed.text, typed.selection.max, composer.text)))
     }
     SideEffect { if (typed != field) typed = field }
-    LaunchedEffect(field.text, field.selection) { onCursorChange(field.selection.min, field.selection.max) }
+    LaunchedEffect(editing?.key, field.text, field.selection) { onCursorChange(field.selection.min, field.selection.max, editing?.key) }
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -183,8 +184,8 @@ internal fun ChatComposer(
                 onValueChange = { next ->
                     val changed = next.text != typed.text
                     typed = next
-                    if (changed) onTextChange(next.text)
-                    onCursorChange(next.selection.min, next.selection.max)
+                    if (changed) onTextChange(next.text, editing?.key)
+                    onCursorChange(next.selection.min, next.selection.max, editing?.key)
                 },
                 placeholder = words.hint,
                 accessibilityLabel = words.label,

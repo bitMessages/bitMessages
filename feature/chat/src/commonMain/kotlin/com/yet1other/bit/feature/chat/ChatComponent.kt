@@ -153,14 +153,17 @@ interface ChatComponent {
     /** The play circle of a voice message: plays it, or pauses it while it plays ([Body.Voice.playing]). */
     fun onVoiceClicked(key: MessageKey)
 
-    /** The whole text after typing. The cursor counts as at its end until [onCursorChanged] says otherwise. */
-    fun onTextChanged(text: String)
+    /**
+     * The whole text after typing. The cursor counts as at its end until [onCursorChanged] says otherwise. [edited] is the message
+     * whose text it is ([Composer.editing] of the field that was typed in), null for the draft; ignored when that is not the present one.
+     */
+    fun onTextChanged(text: String, edited: MessageKey?)
 
     /**
      * Where the field's cursor is (UTF-16 offsets; [start] is less than [end] for a selection). The emoji section types
-     * and deletes there.
+     * and deletes there. [edited] as in [onTextChanged].
      */
-    fun onCursorChanged(start: Int, end: Int)
+    fun onCursorChanged(start: Int, end: Int, edited: MessageKey?)
 
     /** The emoji button in the composer: opens the emoji section ([panelSlot]), or closes it for the keyboard. */
     fun onEmojiPanelClicked()

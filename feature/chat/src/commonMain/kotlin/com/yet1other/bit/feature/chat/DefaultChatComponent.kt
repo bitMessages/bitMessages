@@ -55,6 +55,8 @@ import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import dev.zacsweers.metro.Inject
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardResult
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.mapNotNull
@@ -192,6 +194,9 @@ internal class DefaultChatComponent(
     /** The message whose text the field has; null for the draft. */
     private var edited: MessageKey? = null
 
+    /** Runs for [SEND_PAUSE_MS] after an edit ends, and Send does nothing meanwhile. */
+    private var sendPause: Job? = null
+
     /** Back closes the search before it leaves the chat. */
     private val searchBack = BackCallback(isEnabled = false) { store.accept(ChatStore.Intent.CloseSearch) }
 
@@ -209,8 +214,11 @@ internal class DefaultChatComponent(
             closeWithoutMessage(it)
             if (it.editing?.key != edited) {
                 // Another text is in the field now, and the cursor was in the one before.
+                val ended = it.editing == null
                 edited = it.editing?.key
                 cursor = null
+                sendPause?.cancel()
+                sendPause = if (ended) scope.launch { delay(SEND_PAUSE_MS) } else null
             }
         }
         lifecycle.doOnDestroy(watch::cancel)
@@ -348,12 +356,13 @@ internal class DefaultChatComponent(
 
     /** The text goes through the store like typing, so the draft, the byte counter and typing follow it. */
     private fun onEmojiPanelOutput(output: EmojiPanelComponent.Output) {
-        val before = EmojiText.Edit(store.state.run { editing?.text ?: text }, cursor)
+        val editing = store.state.editing
+        val before = EmojiText.Edit(editing?.text ?: store.state.text, cursor)
         val after = when (output) {
             is EmojiPanelComponent.Output.Picked -> before.insert(output.emoji)
             EmojiPanelComponent.Output.Backspace -> before.deleteBackwards()
         }
-        if (after.text != before.text) store.accept(ChatStore.Intent.ChangeText(after.text))
+        if (after.text != before.text) store.accept(ChatStore.Intent.ChangeText(after.text, editing?.key))
         cursor = after.cursor
     }
 
@@ -418,6 +427,8 @@ internal class DefaultChatComponent(
 
     /** Asked again here: the menu and the selection may have been open for long. */
     private fun edit(key: MessageKey) {
+        // The recorder has the composer's place, and its note would end up over the edit.
+        if (recorderSlot.value.child != null) return
         val kind = kind() ?: return
         val message = store.state.message(key) ?: return
         if (message.canBeEdited(kind, now())) store.accept(ChatStore.Intent.StartEdit(key)) else ownNotices.tryEmit(Notice.TooOldToEdit)
@@ -494,7 +505,7 @@ internal class DefaultChatComponent(
                 voiceMs = message.voice?.duration?.inWholeMilliseconds,
                 voiceLevels = message.voice?.waveform?.map { it / 255f }.orEmpty(),
                 needsUpdate = message.needsUpdate,
-                canEdit = message.canBeEdited(kind, now()),
+                canEdit = recorderSlot.value.child == null && message.canBeEdited(kind, now()),
             ),
         )
     }
@@ -529,13 +540,13 @@ internal class DefaultChatComponent(
         if (!selecting()) store.accept(ChatStore.Intent.SendAgain(key))
     }
 
-    override fun onTextChanged(text: String) {
-        cursor = null
-        store.accept(ChatStore.Intent.ChangeText(text))
+    override fun onTextChanged(text: String, edited: MessageKey?) {
+        if (edited == store.state.editing?.key) cursor = null
+        store.accept(ChatStore.Intent.ChangeText(text, edited))
     }
 
-    override fun onCursorChanged(start: Int, end: Int) {
-        cursor = start..end
+    override fun onCursorChanged(start: Int, end: Int, edited: MessageKey?) {
+        if (edited == store.state.editing?.key) cursor = start..end
     }
 
     override fun onEmojiPanelClicked() {
@@ -544,7 +555,10 @@ internal class DefaultChatComponent(
 
     override fun onComposerFocused() = panelNavigation.dismiss()
 
-    override fun onSendClicked() = store.accept(ChatStore.Intent.Send)
+    override fun onSendClicked() {
+        // Send comes where the check mark was: a second tap on that would send a draft that may not be finished.
+        if (sendPause?.isActive != true) store.accept(ChatStore.Intent.Send)
+    }
 
     override fun onGreetingClicked() = store.accept(ChatStore.Intent.Greet)
 
@@ -694,6 +708,9 @@ internal class DefaultChatComponent(
         data class Forward(val keys: List<String>) : SheetConfig
     }
 }
+
+/** Two taps in a row are over by then, and somebody who means to send does not wait for it. */
+private const val SEND_PAUSE_MS = 500L
 
 @Inject
 internal class DefaultChatComponentFactory(
