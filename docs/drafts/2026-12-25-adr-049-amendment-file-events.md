@@ -33,6 +33,7 @@ Each goes through the Outbox like a reaction: it must arrive, once, also after a
   takes the place of one that is not acked yet, as with reactions.
 - An event about another `offer` than the stored one is acked and changes nothing.
 - An accept of an offer that is over is answered with FILE_CANCEL reason 1, so nobody waits for a file that cannot come.
+- An event about a file whose message is gone here is acked and changes nothing: the FILE_CANCEL of the delete is on its way.
 - After FILE_CANCEL of the sender the file cannot be asked for again; after the receiver's own cancel or decline it can, while the offer stands.
 - All five go only to a peer with moreFeatures bit 8. The bit is not announced before the transfer and the screens are there.
 

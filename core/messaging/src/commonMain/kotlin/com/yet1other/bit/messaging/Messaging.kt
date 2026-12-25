@@ -5,6 +5,7 @@ import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.transport.PeerId
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** What `:core:data` uses: send a text, see who is nearby. */
@@ -39,6 +40,24 @@ interface Messaging {
      */
     suspend fun sendPhotos(chatId: Long, photos: List<Photo>, caption: String = "", replyTo: MessageId? = null): SendPhotosResult =
         SendPhotosResult.Invalid
+
+    /**
+     * Offers the file at [path] (ADR-049 §3): keeps an encrypted copy of it and commits the message and its Outbox entry in one transaction. The bytes go
+     * only when the peer asks for them. Only a peer whose handshake announced files is sent the offer; for any other it waits.
+     */
+    suspend fun sendFile(chatId: Long, path: String, name: String, caption: String = "", replyTo: MessageId? = null): SendFileResult = SendFileResult.Invalid
+
+    /** Asks for the peer's file [id]; nothing when it is asked for or here already, or its offer is over. With no room the peer is asked once there is. */
+    suspend fun acceptFile(chatId: Long, id: MessageId) = Unit
+
+    /** Stops the file [id] on both phones, yours or the peer's; what came of it is deleted. */
+    suspend fun cancelFile(chatId: Long, id: MessageId) = Unit
+
+    /** The path of a readable copy of the whole file [id] in the app's cache ([com.yet1other.bit.media.file.FileStore.copy]); null when there is none. */
+    suspend fun openableFile(chatId: Long, id: MessageId): String? = null
+
+    /** The files whose bytes come or go now. */
+    val movingFiles: StateFlow<Set<MessageId>> get() = MutableStateFlow(emptySet())
 
     /**
      * Replaces this phone's reactions on [target] with [emoji] (empty removes them) and queues the whole set for the
@@ -120,6 +139,14 @@ sealed interface SendPhotosResult {
 
     /** None or too many, a caption that is too long, or a photo that is not a clean JPEG of its size. */
     data object Invalid : SendPhotosResult
+}
+
+sealed interface SendFileResult {
+    data class Committed(val id: MessageId) : SendFileResult
+    data object NoSuchChat : SendFileResult
+
+    /** An empty, too big or unreadable file, no name, a caption that is too long, or no room for the copy. */
+    data object Invalid : SendFileResult
 }
 
 sealed interface SetReactionsResult {

@@ -132,7 +132,16 @@ class SimNode(
     /** The files of this phone, encrypted; they outlive a [kill]. */
     internal val files = SimDisk()
 
-    /** This phone has free space for photos. */
+    internal val fileStore = DefaultFileStore(files, bytes, wall, dispatcher)
+
+    /** The chunks of files in this run: a test moves them. */
+    internal lateinit var transfer: FakeTransfer
+        private set
+
+    /** The row of a file here; null when there is none. */
+    internal suspend fun file(id: MessageId) = daos.files.file(id.toBytes())
+
+    /** This phone has free space for photos and files. */
     var hasRoom = true
 
     private val vault = DefaultKeyVault(store)
@@ -189,7 +198,8 @@ class SimNode(
             ownerDispatcher = { dispatcher },
             directories = directory,
             hasRoom = { hasRoom },
-            fileStore = DefaultFileStore(files, bytes, wall, dispatcher),
+            fileStore = fileStore,
+            transfers = { progress -> FakeTransfer(progress).also { transfer = it } },
         )
         live.clear()
         val events = runtime.live.events
