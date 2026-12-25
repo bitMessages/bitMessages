@@ -49,6 +49,9 @@ interface FileProgress {
 
     /** The link broke and there is one again, or the app was started again: the peer is asked for the rest. */
     suspend fun askForTheRest(job: FileJob)
+
+    /** This phone cannot read its own file any more: the peer must not go on asking. */
+    suspend fun cannotRead(job: FileJob)
 }
 
 /** Before the runtime runs: every file waits. */

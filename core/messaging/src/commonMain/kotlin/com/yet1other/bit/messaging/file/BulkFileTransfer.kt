@@ -48,7 +48,7 @@ internal class BulkFileTransfer(
     /** Bound: [TransferReducer.MAX_WAITING_CHUNKS] and one opening for each file. */
     private val disk = Channel<TransferEffect>(Channel.UNLIMITED)
 
-    /** Bound: one per 16 KiB of a file, and the asks, which come at a growing distance or after a chunk that came. */
+    /** Bound: one per 16 KiB of a file, one when it cannot be read, and the asks, which come at a growing distance or after a chunk that came. */
     private val rows = Channel<TransferEffect>(Channel.UNLIMITED)
 
     private val mutableMoving = MutableStateFlow<Set<MessageId>>(emptySet())
@@ -99,7 +99,7 @@ internal class BulkFileTransfer(
             // False: the link has ended, and its end is on the way here.
             is TransferEffect.Grant -> links.grantBulk(effect.link, effect.bytes)
             is TransferEffect.Open, is TransferEffect.Write, is TransferEffect.Close -> disk.trySend(effect)
-            is TransferEffect.Store, is TransferEffect.Ask, is TransferEffect.Check -> rows.trySend(effect)
+            is TransferEffect.Store, is TransferEffect.Ask, is TransferEffect.Check, is TransferEffect.GiveUp -> rows.trySend(effect)
         }
     }
 
@@ -126,7 +126,12 @@ internal class BulkFileTransfer(
         try {
             while (next < job.chunks) {
                 val index = next
-                val chunk = chunk(job, index) ?: break
+                val chunk = chunk(job, index)
+                if (chunk == null) {
+                    // Before Filled, so that the next file of the peer goes with it.
+                    submit(TransferEvent.Unreadable(job))
+                    break
+                }
                 val gone = { owner.offer(TransferEvent.Gone(fill.link, job.id, fill.run, index, clock.nowMs())); Unit }
                 if (links.sendBulk(fill.link, sealer.frame(job.key, index, chunk), gone) != BulkSendResult.Queued) break
                 next++
@@ -184,6 +189,7 @@ internal class BulkFileTransfer(
                 is TransferEffect.Store -> progress.arrived(work.job, work.nextChunk)
                 is TransferEffect.Ask -> progress.askForTheRest(work.job)
                 is TransferEffect.Check -> progress.allArrived(work.job)
+                is TransferEffect.GiveUp -> progress.cannotRead(work.job)
                 else -> Unit
             }
         }

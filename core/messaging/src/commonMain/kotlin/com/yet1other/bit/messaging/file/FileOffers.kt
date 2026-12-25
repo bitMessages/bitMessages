@@ -168,6 +168,15 @@ internal class FileOffers(
         changing { rows.ask(job.id.toBytes(), events()) }
     }
 
+    override suspend fun cannotRead(job: FileJob) {
+        changing {
+            // Of this very offer: the row may be gone, or say something else by now.
+            val file = rows.file(job.id.toBytes())?.takeIf { it.offer == job.offer && it.state == FileRowState.WANTED } ?: return@changing null
+            Log.w(TAG, "a file to send cannot be read: its offer ends")
+            rows.cancel(file.chat_id, file.message_id, events())
+        }
+    }
+
     /** From time to time and at the start: the offers that are over, and the files that waited for room. */
     suspend fun check(nowMs: Long) = outboxLock.withLock {
         val over = rows.end(nowMs)

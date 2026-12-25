@@ -111,6 +111,9 @@ internal sealed interface TransferEvent {
     /** Some of [id] is on the queue of [link] now, all before [next]. */
     data class Filled(val link: LinkId, val id: MessageId, val run: Int, val next: Long) : TransferEvent
 
+    /** A part of this phone's file [job] is not on the disk, or not as it was. */
+    data class Unreadable(val job: FileJob) : TransferEvent
+
     /** The chunk [index] went to the radio: there is room for one more. */
     data class Gone(val link: LinkId, val id: MessageId, val run: Int, val index: Long, val nowMs: Long) : TransferEvent
 
@@ -144,6 +147,9 @@ internal sealed interface TransferEffect {
     /** The accept takes the next chunk from the row, so [Store] goes before it. */
     data class Ask(val job: FileJob) : TransferEffect
     data class Check(val job: FileJob) : TransferEffect
+
+    /** The file of this phone is no more to be had. */
+    data class GiveUp(val job: FileJob) : TransferEffect
 }
 
 /**
@@ -159,6 +165,7 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
             is TransferEvent.Stop -> stop(event)
             is TransferEvent.Links -> links(event.links, event.nowMs)
             is TransferEvent.Filled -> filled(event)
+            is TransferEvent.Unreadable -> unreadable(event.job)
             is TransferEvent.Gone -> gone(event)
             is TransferEvent.Came -> came(event)
             is TransferEvent.Refused -> refused(event)
@@ -193,6 +200,12 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
             val peer = state.links.entries.firstOrNull { it.value == event.link }?.key ?: return
             // The end of a file leaves room for the next one.
             if (again || file == null || event.next == file.job.chunks) fill(event.link, peer)
+        }
+
+        fun unreadable(job: FileJob) {
+            val file = state.sending.firstOrNull { it.job.same(job) } ?: return
+            state = state.copy(sending = state.sending - file)
+            effects += TransferEffect.GiveUp(job)
         }
 
         fun gone(event: TransferEvent.Gone) {

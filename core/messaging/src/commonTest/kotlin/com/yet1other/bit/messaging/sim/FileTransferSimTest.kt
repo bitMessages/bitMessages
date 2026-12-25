@@ -374,6 +374,25 @@ class FileTransferSimTest {
         assertEquals(3, failures)
     }
 
+    /** The disk of A lost a part of it: B must not ask for it for 72 h, nor a second file wait behind it. */
+    @Test
+    fun aFileItsSenderCannotReadAnyMoreEndsForBoth() = runTest(timeout = 10.minutes) {
+        val p = linked(224)
+        val id = p.a.sendFile(p.chatA, megabyte)
+        awaitUntil("the offer") { p.b.state(id) == "OFFERED" }
+        val path = p.a.files.contents.keys.single { it.startsWith("/files/") }
+        val bytes = p.a.files.contents.getValue(path)
+        bytes[bytes.size / 2] = (bytes[bytes.size / 2] + 1).toByte()
+        val second = p.a.sendFile(p.chatA, megabyte.copyOf(50_000), "b.pdf")
+        awaitUntil("the second offer") { p.b.state(second) == "OFFERED" }
+        for (file in listOf(id, second)) p.b.runtime.acceptFile(p.chatB, file)
+
+        awaitUntil("the end of it at both", maxMs = 2 * 60_000) { p.a.state(id) == "CANCELLED" && p.b.state(id) == "CANCELLED" }
+        assertEquals(1L to 1L, p.a.file(id)?.withdrawn to p.b.file(id)?.withdrawn, "it cannot be asked for again")
+        wholeAtB(p, second, megabyte.copyOf(50_000), maxMs = 60_000)
+        awaitUntil("what came is gone") { p.b.files.contents.keys.count { it.startsWith("/files/") } == 1 }
+    }
+
     /** What is no chunk of a file on its way here changes nothing and does not eat up the credit. */
     @Test
     fun framesOfNoWantedFileAreDropped() = runTest(timeout = 10.minutes) {
