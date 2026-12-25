@@ -10,13 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/yet1other/bit/releases">
-    <img src="https://img.shields.io/badge/Google_Play-Coming_Soon-3DDC84?style=for-the-badge&logo=googleplay&logoColor=white" alt="Google Play">
-  </a>
-  <a href="https://github.com/yet1other/bit/releases">
-    <img src="https://img.shields.io/badge/App_Store-Coming_Soon-000000?style=for-the-badge&logo=apple&logoColor=white" alt="App Store">
-  </a>
-  <a href="https://github.com/yet1other/bit/releases">
+  <img src="https://img.shields.io/badge/Google_Play-Coming_Soon-3DDC84?style=for-the-badge&logo=googleplay&logoColor=white" alt="Google Play">
+  <img src="https://img.shields.io/badge/App_Store-Coming_Soon-000000?style=for-the-badge&logo=apple&logoColor=white" alt="App Store">
+  <a href="https://github.com/bitMessages/bitMessages/releases">
     <img src="https://img.shields.io/badge/Download_APK-GitHub_Releases-24292e?style=for-the-badge&logo=github&logoColor=white" alt="Download APK">
   </a>
 </p>
@@ -112,6 +108,8 @@ Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. The most useful bug report incl
 ## 📄 License
 
 Licensed under [GPLv3](LICENSE) with an additional permission exception for official app store distribution ([LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)).
+
+How the app treats your data: [Privacy policy](PRIVACY.md). Questions and bugs: [Support](SUPPORT.md).
 
 ---
 
