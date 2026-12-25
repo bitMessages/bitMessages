@@ -97,9 +97,10 @@ internal class FileOffers(
         ),
     )
 
-    /** Null when [id] is no own file. Under [outboxLock], which the caller holds: it asks the other kinds of message next. */
+    /** An offer that still waits goes now, as it is; one that is over is made anew. Null when [id] is no own file. Under [outboxLock], which the caller holds: it asks the other kinds of message next. */
     suspend fun sendAgainLocked(chatId: Long, id: MessageId, status: (ByteArray) -> String): SendAgainResult? {
         val file = rows.file(id.toBytes())?.takeIf { it.sender == null && it.chat_id == chatId } ?: return null
+        rows.waitingOffer(chatId, id.toBytes())?.let { return sendNow(it, file) }
         val now = wall.nowEpochMs()
         if (!canSendAgain(Instant.fromEpochMilliseconds(file.sent_at), Instant.fromEpochMilliseconds(now))) return SendAgainResult.TooOld
         val change = rows.offerAgain(chatId, id.toBytes(), status) { row ->
@@ -110,9 +111,12 @@ internal class FileOffers(
             NewOffer(offer, encodeOffer(id, row.sender_seq, row.sent_at, offer, row.body, row.reply_to?.let(MessageId::of)))
         } ?: return SendAgainResult.NotInOutbox
         follow(change)
-        val peer = PeerId.of(change.file.peer_id ?: return SendAgainResult.NotInOutbox)
-        val offer = MessageId.of(change.file.offer_event ?: return SendAgainResult.NotInOutbox)
-        toDelivery(listOf(DeliveryEvent.SendNow(listOf(offer), peer, parts = emptySet())))
+        return sendNow(change.file.offer_event ?: return SendAgainResult.NotInOutbox, change.file)
+    }
+
+    private suspend fun sendNow(offer: ByteArray, file: FileOf): SendAgainResult {
+        val peer = PeerId.of(file.peer_id ?: return SendAgainResult.NotInOutbox)
+        toDelivery(listOf(DeliveryEvent.SendNow(listOf(MessageId.of(offer)), peer)))
         return SendAgainResult.Queued
     }
 

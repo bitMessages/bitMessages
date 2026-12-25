@@ -40,7 +40,9 @@ internal class FileRows(database: AppDatabase) {
     /** Ends the entry of this phone's last event if the peer has not acked it; returns it then. */
     suspend fun close(file: FileOf): ByteArray? = file.event_id?.takeIf { closeEntry(it) }
 
-    suspend fun closeEntry(id: ByteArray): Boolean = (outbox.stateOf(id).awaitAsOneOrNull() in OPEN).also { if (it) outbox.markDone(id) }
+    suspend fun isOpen(id: ByteArray): Boolean = outbox.stateOf(id).awaitAsOneOrNull() in OPEN
+
+    suspend fun closeEntry(id: ByteArray): Boolean = isOpen(id).also { if (it) outbox.markDone(id) }
 
     /** Before the row goes from this phone only: the peer must not wait for what cannot come, or go on sending. Null when nobody waits. */
     suspend fun endWithItsRow(messageId: ByteArray, source: FileEventSource): QueuedFileEvent? {

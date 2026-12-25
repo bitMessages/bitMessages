@@ -92,6 +92,9 @@ interface FileDao {
     /** This phone's file, whole at [stored], with the message and the Outbox entry of its offer. */
     suspend fun offer(message: NewOutgoing, file: NewFile, stored: StoredAt, encode: (senderSeq: Long) -> ByteArray)
 
+    /** The Outbox entry of the present offer of the own file [messageId], while the peer has not acked it and its time is not over. */
+    suspend fun waitingOffer(chatId: Long, messageId: ByteArray): ByteArray?
+
     /**
      * The own file [messageId] of [chatId] once more, as [again] makes it of the row: only when its offer is over or was never delivered. Null when
      * there is no such file, the offer still stands or [again] gives none.
@@ -189,6 +192,10 @@ internal class DefaultFileDao(
         expires_at = file.expiresAtMs,
         message_id = messageId,
     )
+
+    override suspend fun waitingOffer(chatId: Long, messageId: ByteArray): ByteArray? = transaction {
+        rows.of(messageId)?.takeIf { it.chat_id == chatId }?.offer_event?.takeIf { rows.isOpen(it) }
+    }
 
     override suspend fun offerAgain(
         chatId: Long,
