@@ -18,6 +18,7 @@ import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.chat.viewer.PhotoExport
 import com.yet1other.bit.feature.chat.viewer.SaveResult
+import com.yet1other.bit.feature.chat.viewer.SharedPhotos
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
@@ -27,6 +28,7 @@ internal class PhotoViewerStoreFactory(
     private val histories: ChatHistoryRepository,
     private val chats: ChatRepository,
     private val export: PhotoExport,
+    private val shared: SharedPhotos,
 ) {
     fun create(chat: ChatId, first: MessageKey, known: List<ChatMessage>, uncovered: Set<MessageKey>): PhotoViewerStore =
         object : PhotoViewerStore,
@@ -98,7 +100,7 @@ internal class PhotoViewerStoreFactory(
                     }
                 }
                 PhotoViewerStore.Intent.Share -> withPhoto(onFailed = PhotoViewerStore.Label.ShareFailed) { jpeg ->
-                    export.copy(jpeg)?.let { PhotoViewerStore.Label.Share(it) }
+                    shared.copy(jpeg)?.let { PhotoViewerStore.Label.Share(it) }
                 }
             }
         }

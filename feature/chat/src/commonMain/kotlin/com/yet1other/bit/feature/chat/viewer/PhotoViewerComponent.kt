@@ -35,7 +35,7 @@ interface PhotoViewerComponent {
     /** [Event.Share] follows. */
     fun onShareClicked()
 
-    /** The system is done with the file of [Event.Share]. Not every system says so. */
+    /** The system is done with the file of [Event.Share]. Not every system says so, and a file nobody speaks of goes in 10 minutes. */
     fun onShareEnded(path: String)
 
     fun onForwardClicked()

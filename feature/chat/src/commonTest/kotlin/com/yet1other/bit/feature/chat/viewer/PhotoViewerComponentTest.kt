@@ -22,7 +22,9 @@ import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.chat.TestHistory
+import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
+import com.yet1other.bit.feature.chat.share.CopyTimer
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardResult
 import com.yet1other.bit.feature.chat.sheet.forward.PreviewForwardComponent
 import com.yet1other.bit.feature.chat.viewer.PhotoViewerComponent.Event
@@ -35,6 +37,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -59,6 +63,8 @@ class PhotoViewerComponentTest {
     private val deleted = mutableListOf<String>()
     private var saving: suspend () -> SaveResult = { SaveResult.Saved }
     private var copyFails = false
+    private var writing: CompletableDeferred<Unit>? = null
+    private val time = TestCoroutineScheduler()
     private var unreadable = false
     private var forwardOutput: ((ForwardComponent.Output) -> Unit)? = null
     private val forwardKeys = mutableListOf<MessageKey>()
@@ -91,6 +97,7 @@ class PhotoViewerComponentTest {
         }
         override suspend fun copy(jpeg: ByteArray): String? {
             exported += jpeg.single()
+            writing?.await()
             return "copy".takeUnless { copyFails }
         }
         override fun delete(path: String) {
@@ -125,7 +132,12 @@ class PhotoViewerComponentTest {
         val clock = object : WallClock {
             override fun nowEpochMs(): Long = at.toEpochMilliseconds()
         }
-        val component = DefaultPhotoViewerComponentFactory(PhotoViewerStoreFactory(DefaultStoreFactory(), history, chats, export), chats, export, forward, clock)(
+        val shared = SharedPhotos(
+            export,
+            CopyTimer(AppDispatchers(default = StandardTestDispatcher(time)), WallClock { time.currentTime }),
+            AppDispatchers(default = Dispatchers.Unconfined),
+        )
+        val component = DefaultPhotoViewerComponentFactory(PhotoViewerStoreFactory(DefaultStoreFactory(), history, chats, export, shared), chats, shared, forward, clock)(
             DefaultComponentContext(lifecycle, backHandler = back), ChatId(1), MessageKey(first), known,
             uncovered.mapTo(HashSet(), ::MessageKey), PeerName("Sam", "3F2A"), canForward,
         ) { closed++ }
@@ -226,6 +238,30 @@ class PhotoViewerComponentTest {
         viewer.onShareClicked()
         viewer.onSaveClicked()
         assertEquals(listOf<Event>(Event.Share("copy"), Event.ShareFailed, Event.ShareFailed, Event.SaveFailed), events)
+    }
+
+    @Test
+    fun aFileNobodySpeaksOfGoesInTenMinutes() {
+        entries.value = listOf(photo("a"))
+        viewer("a").onShareClicked()
+
+        time.advanceTimeBy(CopyTimer.LIFE_MS - 1)
+        assertEquals(emptyList(), deleted)
+        time.advanceTimeBy(2)
+        assertEquals(listOf("copy"), deleted)
+    }
+
+    @Test
+    fun aViewerThatClosesWhileTheFileIsWrittenLeavesNone() {
+        entries.value = listOf(photo("a"))
+        writing = CompletableDeferred()
+        viewer("a").onShareClicked()
+        lifecycle.destroy()
+        writing!!.complete(Unit)
+        assertEquals(emptyList(), events)
+
+        time.advanceTimeBy(CopyTimer.LIFE_MS + 1)
+        assertEquals(listOf("copy"), deleted)
     }
 
     @Test
