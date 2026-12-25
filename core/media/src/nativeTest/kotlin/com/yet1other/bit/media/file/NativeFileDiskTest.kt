@@ -1,6 +1,7 @@
 package com.yet1other.bit.media.file
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import platform.Foundation.NSFileManager
 import platform.Foundation.NSNumber
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
@@ -17,7 +18,19 @@ class NativeFileDiskTest : FileDiskTest() {
     @Test
     fun theFolderIsInNoBackup() {
         disk.makeFolder(disk.files)
-        val values = NSURL.fileURLWithPath(disk.files).resourceValuesForKeys(listOf(NSURLIsExcludedFromBackupKey), error = null)
-        assertEquals(true, (values?.get(NSURLIsExcludedFromBackupKey) as? NSNumber)?.boolValue)
+        assertEquals(true, excluded())
     }
+
+    /** The app may have ended between the two steps, or something took the mark away. */
+    @Test
+    fun aFolderThatIsThereIsTakenOutOfTheBackupToo() {
+        NSFileManager.defaultManager.createDirectoryAtPath(disk.files, withIntermediateDirectories = true, attributes = null, error = null)
+        assertEquals(false, excluded())
+        disk.makeFolder(disk.files)
+        assertEquals(true, excluded())
+    }
+
+    private fun excluded(): Boolean? = NSURL.fileURLWithPath(disk.files)
+        .resourceValuesForKeys(listOf(NSURLIsExcludedFromBackupKey), error = null)
+        .let { (it?.get(NSURLIsExcludedFromBackupKey) as? NSNumber)?.boolValue }
 }

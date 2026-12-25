@@ -35,8 +35,8 @@ class NativeFileDisk internal constructor(private val support: String, caches: S
     override val copies: String = "$caches/open-files"
 
     override fun makeFolder(folder: String) {
-        if (manager.fileExistsAtPath(folder)) return
         check(manager.createDirectoryAtPath(folder, withIntermediateDirectories = true, attributes = null, error = null)) { "folder not made" }
+        // Each time: the app may have ended after the line above, and a folder without the mark is in the backup for good.
         val excluded = NSURL.fileURLWithPath(folder, isDirectory = true)
             .setResourceValue(NSNumber(bool = true), forKey = NSURLIsExcludedFromBackupKey, error = null)
         check(excluded) { "folder not taken out of the backup" }
