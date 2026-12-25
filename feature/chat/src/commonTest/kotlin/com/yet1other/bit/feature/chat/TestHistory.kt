@@ -46,6 +46,7 @@ internal class TestHistory(
     var onMark: suspend () -> Unit = {}
     var onClear: suspend () -> Unit = {}
     var onMove: suspend () -> Unit = {}
+    var onMessages: suspend () -> Unit = {}
 
     /** The last one an open chat asked for. */
     var opened: ChatHistory? = null
@@ -113,8 +114,10 @@ internal class TestHistory(
     override fun message(chat: ChatId, key: MessageKey): Flow<ChatMessage?> =
         entries(chat).map { list -> list.firstOrNull { it.key == key } as? ChatMessage }
 
-    override suspend fun messages(chat: ChatId, keys: Set<MessageKey>): List<ChatMessage> =
-        entries(chat).first().filterIsInstance<ChatMessage>().filter { it.key in keys }
+    override suspend fun messages(chat: ChatId, keys: Set<MessageKey>): List<ChatMessage> {
+        onMessages()
+        return entries(chat).first().filterIsInstance<ChatMessage>().filter { it.key in keys }
+    }
 
     override fun search(chat: ChatId, query: String): Flow<List<MessageKey>> {
         queries += query

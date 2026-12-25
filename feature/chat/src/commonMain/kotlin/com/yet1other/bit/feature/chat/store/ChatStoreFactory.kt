@@ -296,10 +296,12 @@ internal class ChatStoreFactory(
             if (missing.isEmpty()) return
             keptJob = scope.launch {
                 silently("messages out of the window") {
-                    val edited = state().editing
-                    dispatch(ChatStore.Msg.KeptLoaded(missing, histories.messages(chat, missing)))
+                    val found = histories.messages(chat, missing)
+                    // The one edited now, not when the read began: the edit may have been left or saved meanwhile.
+                    val editedIsGone = state().editing?.key.let { key -> key in missing && found.none { it.key == key } }
+                    dispatch(ChatStore.Msg.KeptLoaded(missing, found))
                     // Deleted elsewhere than here: what was typed goes with it, so say why.
-                    if (edited != null && state().editing == null) publish(ChatStore.Label.MessageGone)
+                    if (editedIsGone) publish(ChatStore.Label.MessageGone)
                     followVoices()
                 }
             }

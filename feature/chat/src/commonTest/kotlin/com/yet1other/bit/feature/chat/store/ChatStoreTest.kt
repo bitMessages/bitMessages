@@ -1829,4 +1829,20 @@ class ChatStoreTest {
         assertFalse(offered("old"))
         assertFalse(offered("peer"))
     }
+
+    /** The message left the window and the phone looks for it; meanwhile the user leaves the edit. */
+    @Test
+    fun leavingTheEditWhileItsMessageIsLookedForSaysNothing() {
+        val labels = labelsOf(store)
+        val gate = CompletableDeferred<Unit>()
+        editA()
+        history.onMessages = { gate.await() }
+        messages.value = messages.value.drop(1)
+        store.accept(ChatStore.Intent.CancelEdit)
+
+        gate.complete(Unit)
+
+        assertDraftIsBack()
+        assertEquals(emptyList(), labels)
+    }
 }
