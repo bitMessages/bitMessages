@@ -2,6 +2,8 @@ package com.yet1other.bit.feature.chat.photos
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackCallback
+import com.arkivanov.essenty.lifecycle.doOnDestroy
 import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
@@ -29,7 +31,12 @@ internal class DefaultPhotosComponent(
 
     override val model: Value<PhotosComponent.Model> = store.asValue().map { it.toModel() }
 
+    /** Leaving in the middle of a Send would not stop it, and the chat could not tell that its reply is used up. */
+    private val sendingBack = BackCallback(isEnabled = false) {}
+
     init {
+        backHandler.register(sendingBack)
+        lifecycle.doOnDestroy(store.asValue().subscribe { sendingBack.isEnabled = it.sending }::cancel)
         coroutineScope().launch {
             store.labels.collect { label ->
                 when (label) {
@@ -46,7 +53,9 @@ internal class DefaultPhotosComponent(
 
     override fun onSendClicked() = store.accept(PhotosStore.Intent.Send)
 
-    override fun onCloseClicked() = onOutput(Output.Closed)
+    override fun onCloseClicked() {
+        if (!store.state.sending) onOutput(Output.Closed)
+    }
 
     override fun photo(key: String): ByteArray? =
         (store.state.photos.firstOrNull { it.key == key }?.result as? PhotosStore.Result.Ready)?.photo?.jpeg

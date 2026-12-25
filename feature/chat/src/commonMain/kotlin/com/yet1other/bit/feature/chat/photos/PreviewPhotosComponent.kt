@@ -15,12 +15,13 @@ class PreviewPhotosComponent(
     caption: String = "",
     leftOut: Boolean = false,
     notSent: Boolean = false,
+    sending: Boolean = false,
     private val read: (key: String) -> ByteArray? = { null },
     private val onOutput: (Output) -> Unit = {},
 ) : PhotosComponent {
 
     private val current = MutableValue(
-        Model(photos, caption, counterOf(caption, PhotoLimits.MAX_CAPTION_BYTES), canSend = false, sending = false, notSent, leftOut).withSend(),
+        Model(photos, caption, counterOf(caption, PhotoLimits.MAX_CAPTION_BYTES), canSend = false, sending, notSent, leftOut).withSend(),
     )
     override val model: Value<Model> = current
 
@@ -35,11 +36,13 @@ class PreviewPhotosComponent(
 
     override fun onSendClicked() = onOutput(Output.Sent)
 
-    override fun onCloseClicked() = onOutput(Output.Closed)
+    override fun onCloseClicked() {
+        if (!model.value.sending) onOutput(Output.Closed)
+    }
 
     override fun photo(key: String): ByteArray? = read(key)
 
     private fun Model.withSend(): Model = copy(
-        canSend = photos.any { it.status == PhotoStatus.Ready } && photos.none { it.status == PhotoStatus.Preparing } && counter?.over != true,
+        canSend = !sending && photos.any { it.status == PhotoStatus.Ready } && photos.none { it.status == PhotoStatus.Preparing } && counter?.over != true,
     )
 }

@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.chat.photos
 
 import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
@@ -63,6 +64,7 @@ class PhotosComponentTest {
         }
     }
     private val lifecycle = LifecycleRegistry()
+    private val back = BackDispatcher()
     private val outputs = mutableListOf<Output>()
     private val copies = TestPhotoCopies()
     private val encoded = mutableListOf<String>()
@@ -95,7 +97,7 @@ class PhotosComponentTest {
             encoding?.await()
             encoded += path
             encode(path)
-        }.invoke(DefaultComponentContext(lifecycle), ChatId(1), picked.toList(), MessageKey("r"), outputs::add)
+        }.invoke(DefaultComponentContext(lifecycle, backHandler = back), ChatId(1), picked.toList(), MessageKey("r"), outputs::add)
 
     private fun PhotosComponent.statuses() = model.value.photos.map { it.status }
 
@@ -240,6 +242,25 @@ class PhotosComponentTest {
         result = SendResult.Committed
         page.onSendClicked()
         assertEquals(listOf<Output>(Output.Sent), outputs)
+    }
+
+    @Test
+    fun whileItSendsThePageStaysOpen() {
+        gate = CompletableDeferred()
+        val page = page(good)
+        assertFalse(back.isEnabled)
+        page.onSendClicked()
+
+        page.onCloseClicked()
+        assertTrue(back.back(), "Back goes no further")
+        assertEquals(emptyList(), outputs)
+
+        full = true
+        gate!!.complete(Unit)
+        assertTrue(page.model.value.notSent)
+        assertFalse(back.isEnabled)
+        page.onCloseClicked()
+        assertEquals(listOf<Output>(Output.Closed), outputs)
     }
 
     @Test

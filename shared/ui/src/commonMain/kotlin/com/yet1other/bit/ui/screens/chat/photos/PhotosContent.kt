@@ -80,6 +80,7 @@ internal fun PhotosContent(component: PhotosComponent, modifier: Modifier = Modi
                         painter = painterResource(Res.drawable.ic_close),
                         contentDescription = stringResource(Res.string.common_close),
                         onClick = component::onCloseClicked,
+                        enabled = !model.sending,
                     )
                 },
                 title = {
@@ -113,6 +114,7 @@ internal fun PhotosContent(component: PhotosComponent, modifier: Modifier = Modi
             if (model.leftOut) {
                 PageNote(pluralStringResource(Res.plurals.photos_left_out, PhotoLimits.MAX_ALBUM, PhotoLimits.MAX_ALBUM), error = false)
             }
+            if (model.sending) PageNote(stringResource(Res.string.status_sending), error = false)
             if (model.notSent) PageNote(stringResource(Res.string.photos_not_sent), error = true)
             FloatingComposerBar(
                 actions = {

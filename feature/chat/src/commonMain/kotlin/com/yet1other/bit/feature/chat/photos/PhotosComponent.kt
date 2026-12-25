@@ -21,7 +21,7 @@ interface PhotosComponent {
     /** Only when [Model.canSend]. */
     fun onSendClicked()
 
-    /** Back or the arrow: nothing is sent. */
+    /** Back or the arrow: nothing is sent. Neither does anything while [Model.sending]. */
     fun onCloseClicked()
 
     /** The JPEG of the photo [key] as it is sent; null unless it is [PhotoStatus.Ready]. */
