@@ -50,6 +50,7 @@ import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.common_clear_search
 import com.yet1other.bit.resources.ic_close
 import com.yet1other.bit.resources.ic_search
+import dev.chrisbanes.haze.HazeState
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -89,7 +90,8 @@ internal object BarSearchDefaults {
 /**
  * The field: over the tabs and as wide as the bar's room ([fold] 0), or in the tabs' row beside the Close circle
  * ([fold] 1). Its end edge stays. [fieldAlpha] dims it under reduce motion, where the back gesture is opacity only.
- * [enabled] is off while it fades out on a tab that has no search.
+ * [enabled] is off while it fades out on a tab that has no search. It blurs the page of [hazeState] by itself: the bar's
+ * band ends at its height.
  */
 @Composable
 internal fun BarSearchField(
@@ -97,6 +99,7 @@ internal fun BarSearchField(
     enabled: Boolean,
     fold: () -> Float,
     fieldAlpha: () -> Float,
+    hazeState: HazeState,
     modifier: Modifier = Modifier,
 ) {
     val interactions = remember { MutableInteractionSource() }
@@ -121,7 +124,7 @@ internal fun BarSearchField(
             }
             .graphicsLayer { alpha = fieldAlpha() }
             .focusRing(focused && !search.open, CircleShape, MaterialTheme.colorScheme.primary)
-            .glassSurface(CircleShape),
+            .glassSurface(CircleShape, hazeState),
     ) {
         if (search.open) {
             CompactSearchField(

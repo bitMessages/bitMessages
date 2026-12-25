@@ -68,6 +68,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
@@ -349,6 +350,7 @@ internal fun FloatingTabBar(
             }
             FadingSearchField(
                 search = search,
+                hazeState = hazeState,
                 fold = fold,
                 dim = { if (motion.reduceMotion) backProgress * ReducedBackDim else 0f },
                 modifier = Modifier.onFocusChanged { if (it.hasFocus) state.show() },
@@ -359,7 +361,13 @@ internal fun FloatingTabBar(
 
 /** The search field, which fades in and out as the tabs change between those that have a search and the others. */
 @Composable
-private fun FadingSearchField(search: BarSearch?, fold: () -> Float, dim: () -> Float, modifier: Modifier = Modifier) {
+private fun FadingSearchField(
+    search: BarSearch?,
+    hazeState: HazeState,
+    fold: () -> Float,
+    dim: () -> Float,
+    modifier: Modifier = Modifier,
+) {
     val motion = rememberAppMotion()
     val presence by animateFloatAsState(if (search != null) 1f else 0f, motion.fastEffects())
     var last by remember { mutableStateOf(search) }
@@ -370,6 +378,7 @@ private fun FadingSearchField(search: BarSearch?, fold: () -> Float, dim: () -> 
         enabled = search != null,
         fold = fold,
         fieldAlpha = { presence * (1f - dim()) },
+        hazeState = hazeState,
         modifier = modifier,
     )
 }
@@ -525,6 +534,7 @@ private fun TabBarRow(
         GlassPill(
             pill = pill,
             fold = fold,
+            folded = folded,
             pressed = pressedIndex >= 0 && pressedIndex == selectedIndex,
             hazeState = hazeState,
             apple = platformApple,
@@ -643,11 +653,15 @@ private class PillState {
  * and "Slide"). Android tints it secondary-container 62 %, iOS on-surface 9 %; as a lens it is clearer (30 %, iOS
  * 4 %), 1.16 x 1.24 bigger, with a brighter rim, a second gloss and a deeper shadow. Its own blur is 16 dp with
  * saturation 1.8; with no blur (or Reduce Transparency, [solid]) it is a solid pill.
+ *
+ * Folded it is the Close circle beside the open search field, and with [fold] it takes on the field's surface and rim
+ * ([glassSurface]): it stands over the list, where the thin tint of a tab lets names and avatars through.
  */
 @Composable
 private fun GlassPill(
     pill: PillState,
     fold: () -> Float,
+    folded: Boolean,
     pressed: Boolean,
     hazeState: HazeState,
     apple: Boolean,
@@ -661,9 +675,11 @@ private fun GlassPill(
     val solidColor = if (apple) colors.surfaceContainerHighest else colors.secondaryContainer
     // Not at the top of the file: graphics objects need a running Compose, which a plain test of this file lacks.
     val saturation = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.8f) }) }
-    val style = remember(colors.surface, solidColor) {
+    // At once and not with the fold: a blur of another radius per frame is dear, and the tint covers the step.
+    val blur = if (folded) OwnGlassBlur else PillBlur
+    val style = remember(colors.surface, solidColor, blur) {
         HazeBlurStyle {
-            blurRadius(PillBlur)
+            blurRadius(blur)
             noiseFactor(0f)
             backgroundColor(colors.surface)
             colorEffects(listOf(HazeColorEffect.colorFilter(saturation)))
@@ -671,6 +687,8 @@ private fun GlassPill(
         }
     }
     val stateLayer = colors.onSurface.copy(alpha = AppTokens.Opacity.pressed)
+    val foldedTint = if (solid) colors.surfaceContainerHigh else ownGlassTint(colors)
+    val foldedRim = glassRim(colors, dark)
     val highlight = if (dark) 0.20f else 0.50f
     val shadowRest = if (dark) 0.55f else 0.20f
     val pillTop = (FloatingTabBarDefaults.SlotHeight - FloatingTabBarDefaults.PillHeight) / 2
@@ -711,13 +729,15 @@ private fun GlassPill(
             .drawWithContent {
                 drawContent()
                 val t = pill.lens.value
+                val f = fold().coerceIn(0f, 1f)
                 val radius = CornerRadius(size.height / 2f)
-                if (!solid) drawRect(base.copy(alpha = lerp(restAlpha, lensAlpha, t)))
+                if (!solid) drawRect(base.copy(alpha = lerp(restAlpha, lensAlpha, t) * (1f - f)))
+                if (f > 0f) drawRect(foldedTint, alpha = f)
                 if (pressed) drawRect(stateLayer)
                 // Radial gloss from the top left, and a second one at the bottom right as a lens.
                 drawRect(
                     Brush.radialGradient(
-                        listOf(Color.White.copy(alpha = 0.42f * highlight / 0.5f), Color.Transparent),
+                        listOf(Color.White.copy(alpha = 0.42f * highlight / 0.5f * (1f - f)), Color.Transparent),
                         center = Offset(size.width * 0.2f, 0f),
                         radius = size.width * 0.6f,
                     ),
@@ -735,7 +755,8 @@ private fun GlassPill(
                 val line = 1.dp.toPx()
                 drawRoundRect(
                     brush = Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = highlight),
+                        // Light from above; in the light theme it would wipe the circle's rim out.
+                        0f to Color.White.copy(alpha = if (dark) highlight else highlight * (1f - f)),
                         0.35f to Color.Transparent,
                     ),
                     topLeft = Offset(line / 2f, line / 2f),
@@ -743,10 +764,10 @@ private fun GlassPill(
                     cornerRadius = radius,
                     style = Stroke(line),
                 )
-                // Rim: 0.5 dp white 30 %, 1 dp white 62 % as a lens.
-                val rim = lerp(0.5.dp.toPx(), 1.dp.toPx(), t)
+                // Rim: 0.5 dp white 30 %, 1 dp white 62 % as a lens, the search field's as its circle.
+                val rim = lerp(0.5.dp.toPx(), 1.dp.toPx(), maxOf(t, f))
                 drawRoundRect(
-                    color = Color.White.copy(alpha = lerp(0.30f, 0.62f, t)),
+                    color = lerp(Color.White.copy(alpha = lerp(0.30f, 0.62f, t)), foldedRim, f),
                     topLeft = Offset(rim / 2f, rim / 2f),
                     size = androidx.compose.ui.geometry.Size(size.width - rim, size.height - rim),
                     cornerRadius = radius,
