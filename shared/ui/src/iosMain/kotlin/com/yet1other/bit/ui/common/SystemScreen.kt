@@ -21,6 +21,15 @@ internal object SystemScreen {
         screen.presentViewController(make(), animated = true, completion = null)
     }
 
+    /**
+     * Takes away whatever the system shows over the app, also what did not come from here (the share sheet), at once: the emergency wipe must
+     * not open under somebody's file. No delegate is called for it.
+     */
+    fun close(screen: UIViewController? = appScreen()) {
+        delegate = null
+        if (screen?.presentedViewController != null) screen.dismissViewControllerAnimated(false, completion = null)
+    }
+
     /** [delegate] was called for the last time. */
     fun ended(delegate: NSObject) {
         if (this.delegate === delegate) this.delegate = null

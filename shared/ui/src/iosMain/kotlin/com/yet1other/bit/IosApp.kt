@@ -19,6 +19,7 @@ import com.yet1other.bit.permissions.nativeNotificationAccess
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chat_body_needs_update
 import com.yet1other.bit.resources.home_preview_voice
+import com.yet1other.bit.ui.common.SystemScreen
 import com.yet1other.bit.ui.common.fileMessage
 import com.yet1other.bit.ui.common.photoMessage
 import com.yet1other.bit.resources.notification_new_message
@@ -96,8 +97,11 @@ class IosApp {
     /** A tap on a notification: the link of its `userInfo` opens the chat (ADR-057). */
     fun openLink(url: String) = gate.whenOpen { it.openLink(url) }
 
-    /** The Home Screen quick action "Emergency wipe" (cold launch or while running): C11. */
-    fun openWipe() = gate.whenOpen(AppRoot::openWipe)
+    /** The Home Screen quick action "Emergency wipe" (cold launch or while running): C11, in front of whatever the system shows over the app. */
+    fun openWipe() {
+        SystemScreen.close()
+        gate.whenOpen(AppRoot::openWipe)
+    }
 
     /** `application(_:shouldSaveSecureApplicationState:)`; nothing to save while the app waits for the unlock. */
     fun saveState(coder: NSCoder) {
