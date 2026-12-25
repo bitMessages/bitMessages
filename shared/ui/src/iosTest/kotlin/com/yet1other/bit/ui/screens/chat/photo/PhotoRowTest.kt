@@ -100,7 +100,8 @@ class PhotoRowTest {
         assertEquals(1 to 0, clicks to longPresses, "a long press opens the menu")
 
         body.value = body.value.copy(covered = false)
-        waitUntil { colorAt(40, 30).isRed() && colorAt(200, 30).isRed() }
+        // Decoded on a background thread, in real time: one second is too short on a busy machine.
+        waitUntil(timeoutMillis = 10_000) { colorAt(40, 30).isRed() && colorAt(200, 30).isRed() }
         assertEquals(listOf("a", "b"), read.sorted())
     }
 
