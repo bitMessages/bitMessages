@@ -479,14 +479,19 @@ class DefaultMessaging(
         }
     }
 
+    /**
+     * Asked for only after the rows are written: [build] sets [stack] before it reads the Outbox, so either this is not null or
+     * that read finds the rows. A stack read before the write can miss both, and the message would wait for the next start.
+     */
+    private fun deliveryNow(): DeliveryEngine? = stack?.delivery
+
     override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendTextResult {
         val body = MessageText.normalize(text) ?: return SendTextResult.Invalid
         val peerBytes = chats.peerOf(chatId) ?: return SendTextResult.NoSuchChat
         val peer = PeerId.of(peerBytes)
         val id = MessageId.of(random.next(MessageId.SIZE))
         val now = wall.nowEpochMs()
-        val running = stack
-        val path = running != null && peer in reachable.value
+        val path = peer in reachable.value
         messages.insertOutgoing(
             NewOutgoing(
                 messageId = id.toBytes(),
@@ -500,7 +505,7 @@ class DefaultMessaging(
             ),
         )
         known.sentTo(peer)
-        running?.delivery?.offer(DeliveryEvent.Enqueued(id, peer))
+        deliveryNow()?.offer(DeliveryEvent.Enqueued(id, peer))
         // The message ends the indicator at the peer, so no stop is sent for it, and the next keystroke starts anew.
         typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
         return SendTextResult.Committed(id)
@@ -516,8 +521,7 @@ class DefaultMessaging(
         val parts = chunks.mapIndexed { index, data -> NewPart(index, random.next(MessageId.SIZE), data) }
         val sha256 = Sha256.hash(note.frames)
         val now = wall.nowEpochMs()
-        val running = stack
-        val path = running != null && peer in reachable.value
+        val path = peer in reachable.value
         messages.insertOutgoingMedia(
             NewOutgoing(
                 messageId = id.toBytes(),
@@ -547,7 +551,7 @@ class DefaultMessaging(
             encodePart = { encodePart(id, it) },
         )
         known.sentTo(peer)
-        running?.delivery?.let { delivery ->
+        deliveryNow()?.let { delivery ->
             delivery.offer(DeliveryEvent.Enqueued(id, peer))
             parts.forEach { delivery.offer(DeliveryEvent.Enqueued(MessageId.of(it.partId), peer, part = true)) }
         }
@@ -563,8 +567,7 @@ class DefaultMessaging(
         val peer = PeerId.of(peerBytes)
         val album = PhotoContent.albumId(photos.size, random)
         val now = wall.nowEpochMs()
-        val running = stack
-        val path = running != null && peer in reachable.value
+        val path = peer in reachable.value
         val rows = photos.mapIndexed { index, photo ->
             val parts = PhotoContent.split(photo.jpeg).mapIndexed { part, data -> NewPart(part, random.next(MessageId.SIZE), data) }
             NewOwnPhoto(
@@ -594,7 +597,7 @@ class DefaultMessaging(
             known.sentTo(peer)
             val messageIds = rows.map { MessageId.of(it.message.messageId) }
             val parts = rows.flatMap { row -> row.parts.map { MessageId.of(it.partId) } }
-            running?.delivery?.offerUntilTaken(DeliveryEvent.SendNow(messageIds + parts, peer, parts.toSet()))
+            deliveryNow()?.offerUntilTaken(DeliveryEvent.SendNow(messageIds + parts, peer, parts.toSet()))
             typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
         }
         return SendPhotosResult.Committed(rows.map { MessageId.of(it.message.messageId) })
@@ -604,14 +607,13 @@ class DefaultMessaging(
         InnerPayload.encode(InnerPayload.MediaPart(MessageId.of(part.partId), message, part.index, part.data))
 
     override suspend fun sendAgain(chatId: Long, id: MessageId): SendAgainResult = outboxLock.withLock {
-        val running = stack
         val now = Instant.fromEpochMilliseconds(wall.nowEpochMs())
         val again = messages.sendAgain(
             chatId,
             id.toBytes(),
             expiresAtMs = (now + OutboxTimeLimit).toEpochMilliseconds(),
             allowed = { sentAtMs -> canSendAgain(Instant.fromEpochMilliseconds(sentAtMs), now) },
-            status = { if (running != null && PeerId.of(it) in reachable.value) MessageStatus.SENDING else MessageStatus.QUEUED },
+            status = { if (PeerId.of(it) in reachable.value) MessageStatus.SENDING else MessageStatus.QUEUED },
             // As sendVoice made them.
             encodeMessage = { message, media ->
                 val voice = media.codec?.let { codec ->
@@ -629,7 +631,7 @@ class DefaultMessaging(
         when (again) {
             is SentAgain.Waits -> {
                 val entries = again.entries.map(MessageId::of)
-                running?.delivery?.offer(DeliveryEvent.SendNow(entries, PeerId.of(again.recipient), parts = entries.toSet() - id))
+                deliveryNow()?.offer(DeliveryEvent.SendNow(entries, PeerId.of(again.recipient), parts = entries.toSet() - id))
                 SendAgainResult.Queued
             }
             SentAgain.NotInOutbox -> SendAgainResult.NotInOutbox
@@ -648,7 +650,7 @@ class DefaultMessaging(
         ) { version -> InnerPayload.encode(InnerPayload.Reactions(eventId, target, version, emoji)) }
         return when (result) {
             is OwnReactionsResult.Committed -> {
-                val delivery = stack?.delivery
+                val delivery = deliveryNow()
                 result.replaced?.let { delivery?.offer(DeliveryEvent.Cancelled(listOf(MessageId.of(it)))) }
                 delivery?.offer(DeliveryEvent.Enqueued(eventId, PeerId.of(result.recipient)))
                 SetReactionsResult.Committed(eventId)
@@ -675,7 +677,7 @@ class DefaultMessaging(
                 ) { version, new -> InnerPayload.encode(InnerPayload.Edit(eventId, id, version, new)) }
                 when (result) {
                     is OwnEditResult.Committed -> {
-                        val delivery = stack?.delivery
+                        val delivery = deliveryNow()
                         result.replaced?.let { delivery?.offerUntilTaken(DeliveryEvent.Cancelled(listOf(MessageId.of(it)))) }
                         result.event?.let { delivery?.offerUntilTaken(DeliveryEvent.Enqueued(MessageId.of(it.eventId), PeerId.of(it.recipient))) }
                         EditTextResult.Done
@@ -701,7 +703,7 @@ class DefaultMessaging(
         }
         when (result) {
             is DeleteResult.Committed -> {
-                val delivery = stack?.delivery
+                val delivery = deliveryNow()
                 if (result.cancelled.isNotEmpty()) delivery?.offer(DeliveryEvent.Cancelled(result.cancelled.map(MessageId::of)))
                 result.recipient?.let { to -> result.events.forEach { delivery?.offer(DeliveryEvent.Enqueued(MessageId.of(it), PeerId.of(to))) } }
                 DeleteMessagesResult.Committed(result.deleted)
