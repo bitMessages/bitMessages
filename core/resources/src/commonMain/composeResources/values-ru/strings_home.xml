@@ -80,6 +80,9 @@
     <string name="home_preview_voice">Голосовое сообщение, %1$s</string>
     <string name="home_preview_photo">Фото · %1$s</string>
     <string name="home_preview_photo_label">Фото, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Файл, %1$s</string>
+    <string name="home_preview_file_label_caption">Файл, %1$s, %2$s</string>
     <string name="home_preview_reaction">%1$s: %2$s на «%3$s»</string>
     <string name="home_status_failed">Не отправлено</string>
 

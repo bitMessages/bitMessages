@@ -36,6 +36,7 @@ private fun OutboxItem.toCard(recipient: Peer?, now: Instant): OutboxComponent.I
             is OutboxContent.Text -> Preview.Text(content.text)
             is OutboxContent.Voice -> Preview.Voice(voiceLength(content.duration))
             is OutboxContent.Photo -> Preview.Photo(content.caption)
+            is OutboxContent.File -> Preview.File(content.name, content.caption)
         },
         reason = reason(),
         progress = null,

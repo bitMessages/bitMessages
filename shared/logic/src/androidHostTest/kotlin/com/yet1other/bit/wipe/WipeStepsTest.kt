@@ -26,8 +26,10 @@ import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.feature.chat.di.AndroidChatBindings
+import com.yet1other.bit.media.di.AndroidFileBindings
 import com.yet1other.bit.media.di.AndroidMediaBindings
 import com.yet1other.bit.media.di.MediaBindings
+import com.yet1other.bit.media.file.FileDisk
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.device.NotificationAccess
@@ -53,6 +55,7 @@ import dev.zacsweers.metro.AppScope
 import com.yet1other.bit.audio.di.AndroidAudioBindings
 import com.yet1other.bit.di.HostAudio
 import com.yet1other.bit.di.HostPhotos
+import com.yet1other.bit.di.MemoryFileDisk
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraphFactory
@@ -113,6 +116,7 @@ class WipeStepsTest {
     private val secrets = MapSecretStore()
     private val databases = DatabaseSwitch()
     private val marker = MemoryMarker()
+    private val fileDisk = MemoryFileDisk()
 
     /** Trouble while a wipe reads the old database, and while it deletes: what a test makes of them. */
     private var onRead: () -> Unit = {}
@@ -657,10 +661,11 @@ class WipeStepsTest {
             },
         ),
         secrets,
+        fileDisk,
     )
 }
 
-@DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class, AndroidChatBindings::class, AndroidMediaBindings::class, MediaBindings::class])
+@DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class, AndroidChatBindings::class, AndroidMediaBindings::class, AndroidFileBindings::class, MediaBindings::class])
 internal interface WipeTestGraph : AppGraph, HostAudio, HostPhotos {
     val savedMessages: SavedMessagesRepository
     val chatHistory: ChatHistoryRepository
@@ -699,7 +704,7 @@ internal interface WipeTestGraph : AppGraph, HostAudio, HostPhotos {
 
     @DependencyGraph.Factory
     fun interface Factory {
-        fun create(@Provides database: DatabaseDriverFactory, @Provides secrets: SecretStore): WipeTestGraph
+        fun create(@Provides database: DatabaseDriverFactory, @Provides secrets: SecretStore, @Provides files: FileDisk): WipeTestGraph
     }
 }
 

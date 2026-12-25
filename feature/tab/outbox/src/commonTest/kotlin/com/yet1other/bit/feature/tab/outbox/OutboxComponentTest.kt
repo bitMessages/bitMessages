@@ -173,6 +173,13 @@ class OutboxComponentTest {
     }
 
     @Test
+    fun aFileIsItsNameWithItsCaption() {
+        stored.value = listOf(item("a", LEVAN).copy(content = OutboxContent.File("trail-map.pdf", "Water point")))
+
+        assertEquals(Preview.File("trail-map.pdf", "Water point"), cards.single().preview)
+    }
+
+    @Test
     fun aFailedMessageIsACardOfItsOwnKindAndIsCounted() {
         stored.value = listOf(item("a", LEVAN, status = DeliveryStatus.Failed, age = 80.hours), item("b", LEVAN))
 

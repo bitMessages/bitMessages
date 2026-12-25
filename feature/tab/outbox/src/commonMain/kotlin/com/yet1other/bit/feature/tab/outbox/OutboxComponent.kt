@@ -70,6 +70,9 @@ interface OutboxComponent {
 
         /** "Photo", or "Photo · Water point" with a [caption]. */
         data class Photo(val caption: String) : Preview
+
+        /** "trail-map.pdf", or "trail-map.pdf · Water point" with a [caption]. */
+        data class File(val name: String, val caption: String) : Preview
     }
 
     /** Why it waits, or why it failed. [since] is the formatted clock ("13:05"). */
