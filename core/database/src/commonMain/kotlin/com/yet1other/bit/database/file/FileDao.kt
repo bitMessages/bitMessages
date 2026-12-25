@@ -107,7 +107,10 @@ interface FileDao {
      */
     suspend fun offered(message: NewIncoming, file: NewFile, events: FileEventSource, sortKey: (previousMax: Long?) -> Long): PeerOffer
 
-    /** The user asks for the peer's file. With no [room] the peer is not asked yet: [ask] does it later. Null when it cannot be asked for (any more). */
+    /**
+     * The user asks for the peer's file. With no [room] the peer is not asked yet: [ask] does it later. Null when it cannot be asked for (any more).
+     * That goes by the row alone, as what the screen offers does: [end] says when the time is over.
+     */
     suspend fun accept(chatId: Long, messageId: ByteArray, stored: StoredAt, room: Boolean, events: FileEventSource): FileChange?
 
     /** Asks the peer for the rest of a file on its way. Null when it is not on its way to this phone. */
@@ -128,7 +131,7 @@ interface FileDao {
      */
     suspend fun came(messageId: ByteArray, offer: Long, storedName: String, matches: Boolean, events: FileEventSource): FileChange?
 
-    /** The offers whose time is over at [nowMs], of both sides: nobody can ask for them, and what came of them goes. */
+    /** The offers whose time is over at [nowMs], of both sides: nobody can ask for them, and what came of them goes. A broken file stays [FileRowState.BROKEN]. */
     suspend fun end(nowMs: Long): List<FileChange>
 }
 
@@ -242,7 +245,7 @@ internal class DefaultFileDao(
 
     override suspend fun accept(chatId: Long, messageId: ByteArray, stored: StoredAt, room: Boolean, events: FileEventSource): FileChange? = transaction {
         val file = rows.of(messageId)?.takeIf { it.chat_id == chatId && it.sender != null && it.withdrawn == 0L } ?: return@transaction null
-        if (file.state != FileRowState.OFFERED && file.state !in ASK_AGAIN || file.expires_at <= events.nowMs) return@transaction null
+        if (file.state != FileRowState.OFFERED && file.state !in ASK_AGAIN) return@transaction null
         set(file, FileRowState.WANTED, withdrawn = false, stored)
         if (room) return@transaction changed(messageId, rows.say(file.from(0), FileSays.ACCEPT, events))
         // What this phone said before is acked or over; until it asks, this row names no event.
@@ -338,7 +341,8 @@ internal class DefaultFileDao(
     override suspend fun end(nowMs: Long): List<FileChange> = transaction {
         files.endedOffers(nowMs).awaitAsList().mapNotNull { rows.of(it) }.map { file ->
             val closed = listOfNotNull(rows.close(file))
-            set(file, FileRowState.EXPIRED, withdrawn = true, stored = file.stored().takeIf { file.sender == null })
+            val state = if (file.state == FileRowState.BROKEN) FileRowState.BROKEN else FileRowState.EXPIRED
+            set(file, state, withdrawn = true, stored = file.stored().takeIf { file.sender == null })
             changed(file.message_id, closed = closed)
         }
     }

@@ -255,6 +255,7 @@
   Send again of the sender the same name and another offer. What a transfer reports must carry both (`FileJob`), or a late chunk counts for the new try.
 - 2026-12-25 (files): An accept in state WANTED without `event_id` means "the user said yes, but there is no room": the peer is not asked before the check of
   every `VoiceParts.EXPIRY_CHECK_MS` finds some. An offer counts as over by its state, not by the clock: the check uses `VoiceClock`, which ignores a clock set ahead.
+  `FileDao.accept` and `MessageFile.canAskAgain` follow the same row (`withdrawn`); a broken file that ended stays BROKEN with `withdrawn = 1`.
 - 2026-12-25: Two simulated phones whose wall clocks are 72 h apart do not talk. A sim of the 72 h moves both, and lets the offer arrive late to get two ends.
 - 2026-12-25 (files): the cipher of Java keeps one instance per thread and refuses the key and nonce of the call before. A chunk that goes twice in a row
   (a full queue, an accept that goes back) must go through `ChunkSealer`, which keeps the last frame and

@@ -242,6 +242,39 @@ class FileDaoTest {
         assertEquals("WANTED 0 7 mine", state(own))
     }
 
+    private suspend fun broken() {
+        assertNotNull(files.accept(chat, theirs, at("s1"), room = true, source()))
+        assertNotNull(files.came(theirs, 5, "s1", matches = false, source()))
+    }
+
+    @Test
+    fun aBrokenFileIsAskedForAgainOnlyWhileItsOfferStands() = test {
+        broken()
+        files.end(nowMs = 999)
+        assertEquals("BROKEN 0 0 null", state(theirs))
+        assertNotNull(files.accept(chat, theirs, at("s2"), room = true, source()))
+        assertNotNull(files.came(theirs, 5, "s2", matches = false, source()))
+
+        assertTrue(files.end(nowMs = 1_000).any { it.file.message_id.contentEquals(theirs) })
+        assertEquals("BROKEN 1 0 null", state(theirs), "still broken, not expired")
+        assertNull(files.accept(chat, theirs, at("s3"), room = true, source()), "with a clock that says it stands")
+        assertEquals("BROKEN 1 0 null", state(theirs))
+        assertEquals(emptyList(), files.end(nowMs = 1_001), "once")
+
+        offered(file(version = 6, expiresAtMs = 3_000))
+        assertNotNull(files.accept(chat, theirs, at("s4"), room = true, source()), "a new offer")
+    }
+
+    /** The screen offers what the row says, so a clock set ahead must not make the button do nothing. */
+    @Test
+    fun askingGoesByTheRowAndNotByTheClock() = test {
+        broken()
+        assertNotNull(files.accept(chat, theirs, at("s2"), room = true, source(nowMs = 5_000)))
+        assertEquals("WANTED 0 0 s2", state(theirs))
+        files.end(nowMs = 5_000)
+        assertEquals("EXPIRED 1 0 null", state(theirs))
+    }
+
     /** Of an own file: what its ack names is the offer, and the status is the message's. */
     @Test
     fun onlyTheAckOfThePresentOfferIsOne() = test {

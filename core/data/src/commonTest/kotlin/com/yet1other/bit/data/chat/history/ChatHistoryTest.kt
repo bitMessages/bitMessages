@@ -17,6 +17,9 @@ import com.yet1other.bit.data.live.NoLiveChat
 import com.yet1other.bit.data.live.NoMessaging
 import com.yet1other.bit.data.saved.SavedChat
 import com.yet1other.bit.data.settings.FakeSettingsRepository
+import com.yet1other.bit.database.file.FileDao
+import com.yet1other.bit.database.file.FileEventSource
+import com.yet1other.bit.database.file.StoredAt
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DatabaseGate
@@ -555,6 +558,27 @@ class ChatHistoryTest {
         free = 0
         test.advanceTimeBy(10_001)
         assertEquals(PhotoState.Complete, state(), "a whole one needs no room")
+    }
+
+    /** Row by row: the button is there exactly when [FileDao.accept] takes the file, except for a first ask. */
+    @Test
+    fun aFileCanBeAskedForAgainExactlyWhenTheDatabaseTakesIt() = chat {
+        val files = AppDatabase(disk).fileQueries
+        theirs(1)
+        mine(2, "a text")
+        for (n in 1..2) files.insertFile(id(n), "a.pdf", 10, ByteArray(32), ByteArray(32), 4, offer = 1, offer_event = id(8 + n), expires_at = 9, stored_name = null, stored_key = null)
+        val screen = open(history())
+        fun file(n: Int) = checkNotNull((screen.now.entries[n - 1] as ChatMessage).file)
+        val events = FileEventSource(nowMs = 20, expiresAtMs = 30, newId = { id(0x77) }) { _, _, _, _ -> ByteArray(1) }
+
+        for (state in listOf("OFFERED", "WANTED", "CANCELLED", "EXPIRED", "BROKEN", "COMPLETE")) for (withdrawn in 0L..1L) for (n in 1..2) {
+            val name = "$state, withdrawn $withdrawn, ${if (n == 1) "the peer's" else "own"}"
+            files.setFileState(state, withdrawn, next_chunk = 0, stored_name = "f$n", stored_key = ByteArray(32), message_id = id(n))
+            val shown = file(n).canAskAgain
+            assertEquals(n == 1 && withdrawn == 0L && state in setOf("CANCELLED", "BROKEN"), shown, name)
+            val taken = daos.files.accept(chat.value, id(n), StoredAt("s", ByteArray(32)), room = false, events) != null
+            assertEquals(taken && state != "OFFERED", shown, name)
+        }
     }
 
     @Test
