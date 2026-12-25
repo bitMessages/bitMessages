@@ -662,10 +662,12 @@ class DefaultMessaging(
     }
 
     override suspend fun editText(chatId: Long, id: MessageId, text: String): EditTextResult {
-        val body = MessageText.normalize(text) ?: return EditTextResult.Invalid
+        val body = MessageText.normalize(text)
+        val caption = PhotoContent.caption(text)
+        if (body == null && caption == null) return EditTextResult.Invalid
         val eventId = MessageId.of(random.next(MessageId.SIZE))
         val now = wall.nowEpochMs()
-        val edit = OwnEdit(chatId, id.toBytes(), body, eventId.toBytes(), now, expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds)
+        val edit = OwnEdit(chatId, id.toBytes(), body, eventId.toBytes(), now, now + OutboxTimeLimit.inWholeMilliseconds, caption)
         // Not cancelled between the row and delivery: the composer closes with the edit.
         return withContext(NonCancellable) {
             outboxLock.withLock {
@@ -673,7 +675,7 @@ class DefaultMessaging(
                     edit,
                     allowed = { sentAtMs -> now - sentAtMs <= ChatMessage.EDIT_TIME.inWholeMilliseconds },
                     nextVersion = { last -> maxOf(now, (last ?: 0) + 1) },
-                ) { version -> InnerPayload.encode(InnerPayload.Edit(eventId, id, version, body)) }
+                ) { version, new -> InnerPayload.encode(InnerPayload.Edit(eventId, id, version, new)) }
                 when (result) {
                     is OwnEditResult.Committed -> {
                         val delivery = stack?.delivery
@@ -682,6 +684,7 @@ class DefaultMessaging(
                         EditTextResult.Done
                     }
                     OwnEditResult.Unchanged -> EditTextResult.Done
+                    OwnEditResult.Invalid -> EditTextResult.Invalid
                     OwnEditResult.NotAllowed -> EditTextResult.NotAllowed
                     OwnEditResult.NoSuchMessage -> EditTextResult.NoSuchMessage
                 }

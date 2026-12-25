@@ -177,7 +177,7 @@ class ChatRepositoryRoutingTest {
         f.daos.messages.markDelivered(id(1), atMs = 15)
         val event = id(0x60)
 
-        f.daos.messages.editOwn(OwnEdit(f.chatA.value, id(1), "new", event, 20, 999), { true }, { 20 }) { byteArrayOf(1) }
+        f.daos.messages.editOwn(OwnEdit(f.chatA.value, id(1), "new", event, 20, 999), { true }, { 20 }) { _, _ -> byteArrayOf(1) }
         runCurrent()
 
         assertEquals(listOf<String?>("mine", "new"), rows.distinct())

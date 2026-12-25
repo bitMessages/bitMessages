@@ -202,27 +202,32 @@ class OwnDelete(
     val newEventId: () -> ByteArray,
 )
 
-/** The new text of this phone's own message (ADR-048). [eventId]: of the EDIT event, if one is needed. */
+/**
+ * The new text of this phone's own message (ADR-048): [text] if it is a text, [caption] if it is a photo ("" takes it away). Null: what the
+ * user wrote is not valid as that. [eventId]: of the EDIT event, if one is needed.
+ */
 class OwnEdit(
     val chatId: Long,
     val target: ByteArray,
-    val text: String,
+    val text: String?,
     val eventId: ByteArray,
     val nowMs: Long,
     val expiresAtMs: Long,
+    val caption: String? = null,
 )
 
 /** What a peer's read mark did: how many messages became READ, and the edit that waited for the marked one, which goes now. */
 class PeerReadResult(val read: Long, val edit: EventEntry?)
 
-/** A peer's EDIT, as received. */
+/** A peer's EDIT, as received: [text] for a text, [caption] for a photo, null when it is not valid as that. */
 class PeerEdit(
     val eventId: ByteArray,
     val target: ByteArray,
     val sender: ByteArray,
     val version: Long,
-    val text: String,
+    val text: String?,
     val receivedAtMs: Long,
+    val caption: String? = null,
 )
 
 /** An Outbox entry of an event for delivery to send. */
@@ -241,6 +246,9 @@ sealed interface OwnEditResult {
 
     /** Not this phone's own, a voice note, or too old. */
     data object NotAllowed : OwnEditResult
+
+    /** Not a text, or not a caption, that this message can have. */
+    data object Invalid : OwnEditResult
 
     data object NoSuchMessage : OwnEditResult
 }
@@ -415,18 +423,18 @@ interface MessageDao {
 
     /**
      * Replaces the text of an own message, atomically with its EDIT event for the chat's peer (ADR-048 §3). No event when the
-     * message was never tried. [allowed] decides by the time it was sent. [nextVersion] and [encode] as in [setOwnReactions].
+     * message was never tried. [allowed] decides by the time it was sent. [nextVersion] as in [setOwnReactions]; [encode] also gets the text.
      */
     suspend fun editOwn(
         edit: OwnEdit,
         allowed: (sentAtMs: Long) -> Boolean,
         nextVersion: (lastVersion: Long?) -> Long,
-        encode: (version: Long) -> ByteArray,
+        encode: (version: Long, text: String) -> ByteArray,
     ): OwnEditResult
 
     /**
      * A peer's EDIT, atomically with the ack it is owed: always, so that the peer stops sending it. The text changes only when the
-     * target is a text that peer wrote in its private chat and the version is above the stored one; true then.
+     * target is a text or a photo that peer wrote in its private chat, the text is valid for it and the version is above the stored one; true then.
      */
     suspend fun applyPeerEdit(edit: PeerEdit): Boolean
 
@@ -867,23 +875,24 @@ internal class DefaultMessageDao(
         edit: OwnEdit,
         allowed: (sentAtMs: Long) -> Boolean,
         nextVersion: (lastVersion: Long?) -> Long,
-        encode: (version: Long) -> ByteArray,
+        encode: (version: Long, text: String) -> ByteArray,
     ): OwnEditResult = withContext(dispatchers.io) {
         database.transactionWithResult {
             val row = messages.messageToEdit(edit.target, edit.chatId).awaitAsOneOrNull() ?: return@transactionWithResult OwnEditResult.NoSuchMessage
             val recipient = row.peer_id
-            if (!row.mine || row.has_media || recipient == null || !allowed(row.sent_at)) return@transactionWithResult OwnEditResult.NotAllowed
-            if (row.body == edit.text) return@transactionWithResult OwnEditResult.Unchanged
+            if (!row.mine || (row.has_media && !row.is_photo) || recipient == null || !allowed(row.sent_at)) return@transactionWithResult OwnEditResult.NotAllowed
+            val text = (if (row.is_photo) edit.caption else edit.text) ?: return@transactionWithResult OwnEditResult.Invalid
+            if (row.body == text) return@transactionWithResult OwnEditResult.Unchanged
             val version = nextVersion(row.edit_version)
             // Also when it failed without a try. DONE: acked, whatever was counted.
             if (row.attempts == 0L && row.outbox_state != "DONE") {
-                messages.replaceUnsentText(edit.text, version, edit.target)
+                messages.replaceUnsentText(text, version, edit.target)
                 return@transactionWithResult OwnEditResult.Committed(replaced = null, event = null)
             }
             row.edit_event?.let { outbox.markDone(it) }
             val delivered = row.status == MessageStatus.DELIVERED || row.status == MessageStatus.READ
-            outbox.insertEdit(edit.eventId, recipient, if (delivered) "PENDING" else WAITING, edit.expiresAtMs, encode(version))
-            messages.replaceOwnText(edit.text, version, edit.nowMs, edit.eventId, edit.target)
+            outbox.insertEdit(edit.eventId, recipient, if (delivered) "PENDING" else WAITING, edit.expiresAtMs, encode(version, text))
+            messages.replaceOwnText(text, version, edit.nowMs, edit.eventId, edit.target)
             OwnEditResult.Committed(row.edit_event, EventEntry(edit.eventId, recipient).takeIf { delivered })
         }
     }
@@ -893,7 +902,8 @@ internal class DefaultMessageDao(
             outbox.insertPendingAck(edit.eventId, edit.sender, edit.receivedAtMs)
             val stored = messages.textOfPeer(edit.target, edit.sender).awaitAsOneOrNull() ?: return@transactionWithResult false
             stored.edit_version?.let { if (it >= edit.version) return@transactionWithResult false }
-            messages.replacePeerText(edit.text, edit.version, edit.receivedAtMs, edit.target, edit.sender)
+            val text = (if (stored.is_photo) edit.caption else edit.text) ?: return@transactionWithResult false
+            messages.replacePeerText(text, edit.version, edit.receivedAtMs, edit.target, edit.sender)
             true
         }
     }

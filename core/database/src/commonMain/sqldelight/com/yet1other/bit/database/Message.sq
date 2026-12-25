@@ -112,10 +112,11 @@ SELECT m.status, m.sender_seq, m.sent_at, m.reply_to, c.peer_id
 FROM private_message m JOIN chat c ON c.chat_id = m.chat_id
 WHERE m.message_id = ? AND m.chat_id = ? AND m.sender IS NULL AND c.peer_id IS NOT NULL;
 
--- A message whose text is to be replaced, with its own Outbox entry (ADR-048).
+-- A message whose text, or a photo whose caption, is to be replaced, with its own Outbox entry (ADR-048).
 messageToEdit:
 SELECT m.sender IS NULL AS mine, m.body, m.sent_at, m.status, m.edit_version, m.edit_event, c.peer_id, o.state AS outbox_state, o.attempts,
-    EXISTS (SELECT 1 FROM media_message mm WHERE mm.message_id = m.message_id) AS has_media
+    EXISTS (SELECT 1 FROM media_message mm WHERE mm.message_id = m.message_id) AS has_media,
+    EXISTS (SELECT 1 FROM media_photo p WHERE p.message_id = m.message_id) AS is_photo
 FROM private_message m JOIN chat c ON c.chat_id = m.chat_id LEFT JOIN outbox o ON o.message_id = m.message_id
 WHERE m.message_id = ? AND m.chat_id = ?;
 
@@ -127,11 +128,12 @@ replaceOwnText:
 UPDATE private_message SET body = :body, edit_version = :version, edited_at = :at, edit_event = :event
 WHERE message_id = :message_id AND sender IS NULL;
 
--- A text of this peer in its own chat, to be replaced by the peer's edit. The place, the time and unread stay.
+-- A text or a photo of this peer in its own chat, whose text or caption is to be replaced by the peer's edit. The place, the time and unread stay.
 textOfPeer:
-SELECT m.edit_version FROM private_message m JOIN chat c ON c.chat_id = m.chat_id
+SELECT m.edit_version, p.message_id IS NOT NULL AS is_photo
+FROM private_message m JOIN chat c ON c.chat_id = m.chat_id LEFT JOIN media_photo p ON p.message_id = m.message_id
 WHERE m.message_id = :message_id AND m.sender = :peer AND c.peer_id = :peer
-  AND NOT EXISTS (SELECT 1 FROM media_message mm WHERE mm.message_id = m.message_id);
+  AND (p.message_id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM media_message mm WHERE mm.message_id = m.message_id));
 
 replacePeerText:
 UPDATE private_message SET body = :body, edit_version = :version, edited_at = :at WHERE message_id = :message_id AND sender = :peer;

@@ -197,10 +197,11 @@ class InnerPayloadTest {
     }
 
     @Test
-    fun anEditHas1To4096BytesOfTextAndFieldsOfTheirExactSize() {
+    fun anEditHasUpTo4096BytesOfTextAndFieldsOfTheirExactSize() {
         val longest = InnerPayload.Edit(id, id, 1, "é".repeat(2_048))
         assertEquals(longest, (InnerPayload.decode(InnerPayload.encode(longest)) as Decoded.Ok).value)
-        assertFailsWith<IllegalArgumentException> { InnerPayload.Edit(id, id, 1, "") }
+        val none = InnerPayload.Edit(id, id, 1, "")
+        assertEquals(none, (InnerPayload.decode(InnerPayload.encode(none)) as Decoded.Ok).value, "a photo without a caption")
         assertFailsWith<IllegalArgumentException> { InnerPayload.Edit(id, id, 1, "é".repeat(2_048) + "a") }
 
         fun edit(event: Int = 16, target: Int = 16, version: Int = 8, text: ByteArray? = byteArrayOf(0x41)): Decoded<InnerPayload> {
@@ -215,7 +216,6 @@ class InnerPayloadTest {
         }
         for (size in listOf(0, 7, 9)) assertIs<Decoded.Malformed>(edit(version = size), "version of $size B")
         assertIs<Decoded.Malformed>(edit(text = null), "no text")
-        assertIs<Decoded.Malformed>(edit(text = ByteArray(0)), "empty text")
         assertIs<Decoded.Malformed>(edit(text = ByteArray(4_097) { 0x41 }), "too long")
         assertIs<Decoded.Malformed>(edit(text = byteArrayOf(0xC3.toByte())), "not UTF-8")
         val ok = InnerPayload.encode(InnerPayload.Edit(id, id, 1, "a"))

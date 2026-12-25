@@ -48,7 +48,7 @@ interface Messaging {
     suspend fun setReactions(target: MessageId, emoji: List<String>): SetReactionsResult
 
     /**
-     * Replaces the text of this phone's own message [id] in the private chat [chatId], up to [ChatMessage.EDIT_TIME] after it was
+     * Replaces the text of this phone's own message [id], or the caption of its photo (blank takes it away), in the private chat [chatId], up to [ChatMessage.EDIT_TIME] after it was
      * sent (ADR-048). Committed when this returns. The peer is sent an EDIT unless the message certainly never went out: once the
      * message is Delivered, and only when its handshake announced edits. A newer edit supersedes one not yet acked.
      */
@@ -135,10 +135,10 @@ enum class EditTextResult {
     /** Also for the text the message already has: then nothing is written or sent. */
     Done,
 
-    /** Empty or over [com.yet1other.bit.domain.chat.MessageText.MAX_BYTES]. */
+    /** Empty or over [com.yet1other.bit.domain.chat.MessageText.MAX_BYTES]; for a photo only over [PhotoLimits.MAX_CAPTION_BYTES]. */
     Invalid,
 
-    /** Not this phone's own text, or too old. */
+    /** Not this phone's own text or photo, or too old. */
     NotAllowed,
     NoSuchMessage,
 }

@@ -11,6 +11,7 @@ import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.ReceivedPacket
 import com.yet1other.bit.mesh.wire.PacketType
+import com.yet1other.bit.messaging.EditTextResult
 import com.yet1other.bit.messaging.SendPhotosResult
 import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.protocol.PeerCapabilities
@@ -125,6 +126,42 @@ class PhotoSimTest {
         advanceTimeBy(5 * 60_000L)
         assertEquals(0, a.runtime.diagnostics().openDeliveries)
         assertEquals(emptyList(), b.texts(b.chatWith(a)), "no late part brings one back")
+    }
+
+    @Test
+    fun aCaptionIsChangedAndTakenAwayOnBothPhones() = runTest(timeout = 10.minutes) {
+        val (a, b) = linked(149)
+        val chat = a.chatWith(b)
+        suspend fun both() = a.texts(chat) to b.texts(b.chatWith(a))
+        val id = a.sendPhotos(chat, listOf(photo(9_000)), "first").single()
+        val text = a.send(chat, "a text")
+        awaitUntil("Delivered") { a.status(id) == "DELIVERED" && a.status(text) == "DELIVERED" }
+
+        a.edit(chat, id, " second ")
+        awaitUntil("changed") { both() == listOf("second*", "a text").let { it to it } }
+        assertEquals(EditTextResult.Invalid, a.runtime.editText(chat, id, "a".repeat(1_025)))
+        a.edit(chat, id, " ")
+        awaitUntil("taken away") { both() == listOf("*", "a text").let { it to it } }
+
+        assertEquals(EditTextResult.Invalid, a.runtime.editText(chat, text, " "))
+        assertEquals("COMPLETE", b.mediaState(id), "the picture stays")
+    }
+
+    /** B has never had the photo when its caption changes. */
+    @Test
+    fun aCaptionChangedWhileThePhotoWaitsGoesWithItAndIsNotEdited() = runTest(timeout = 10.minutes) {
+        val (a, b) = linked(150, b = PeerCapabilities.SUPPORTED)
+        val chat = a.chatWith(b)
+        val id = a.sendPhotos(chat, listOf(photo(9_000)), "first").single()
+        advanceTimeBy(60_000)
+
+        a.edit(chat, id, "second")
+        b.kill()
+        b.capabilities = takesPhotos
+        b.start()
+
+        awaitUntil("the photo") { b.mediaState(id) == "COMPLETE" }
+        assertEquals(listOf("second") to listOf("second"), a.texts(chat) to b.texts(b.chatWith(a)))
     }
 
     @Test

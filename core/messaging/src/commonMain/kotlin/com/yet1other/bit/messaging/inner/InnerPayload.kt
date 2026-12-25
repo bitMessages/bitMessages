@@ -40,7 +40,7 @@ import kotlinx.io.readByteArray
  * count(1).
  *
  * Editing (ADR-048 §2), sent only to a peer with [PeerCapabilities.EDIT]: EDIT 0x81 eventId(16), 0x82 target(16), 0x83
- * version(8), 0x84 text (UTF-8, 1..4 096 B).
+ * version(8), 0x84 text (UTF-8, 0..4 096 B; for a photo the caption, where empty means none, ADR-049 §2).
  */
 sealed interface InnerPayload {
     data class PrivateMessage(
@@ -93,12 +93,13 @@ sealed interface InnerPayload {
     }
 
     /**
-     * The new [text] of [target], a text the sender wrote in this chat. The receiver keeps the one with the highest [version]
+     * The new [text] of [target], a text the sender wrote in this chat, or the new caption of its photo. An empty one is
+     * valid only for a photo, one over [PhotoLimits.MAX_CAPTION_BYTES] only for a text: what the target is, the database of the receiver knows. The receiver keeps the one with the highest [version]
      * and acks the others too. The edit time it shows is its own.
      */
     data class Edit(val eventId: MessageId, val target: MessageId, val version: Long, val text: String) : InnerPayload {
         init {
-            require(text.encodeToByteArray().size in 1..MAX_TEXT_BYTES) { "text of 1..$MAX_TEXT_BYTES B" }
+            require(text.encodeToByteArray().size <= MAX_TEXT_BYTES) { "text of at most $MAX_TEXT_BYTES B" }
         }
     }
 
@@ -434,7 +435,6 @@ sealed interface InnerPayload {
                 EDIT -> {
                     val fields = readAll(editLimits)
                     val text = fields[T_TEXT] ?: malformed("no text")
-                    if (text.isEmpty()) malformed("empty text")
                     Edit(
                         MessageId.of(fields.exact(T_EVENT, 16)),
                         MessageId.of(fields.exact(T_TARGET, 16)),

@@ -23,6 +23,7 @@ import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.delivery.DeliveryLimits
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.messaging.photo.PhotoContent
 import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.protocol.InboundPayload
@@ -785,7 +786,10 @@ class Inbox(
      */
     private suspend fun edit(payload: InboundPayload, edit: InnerPayload.Edit) {
         val applied = messages.applyPeerEdit(
-            PeerEdit(edit.eventId.toBytes(), edit.target.toBytes(), payload.from.toBytes(), edit.version, edit.text, wall.nowEpochMs()),
+            PeerEdit(
+                edit.eventId.toBytes(), edit.target.toBytes(), payload.from.toBytes(), edit.version, edit.text.ifEmpty { null }, wall.nowEpochMs(),
+                caption = edit.text.takeIf { it.encodeToByteArray().size <= PhotoLimits.MAX_CAPTION_BYTES },
+            ),
         )
         mutableCounters.update { if (applied) it.copy(editsApplied = it.editsApplied + 1) else it.copy(editsIgnored = it.editsIgnored + 1) }
         owe(payload.from, edit.eventId)

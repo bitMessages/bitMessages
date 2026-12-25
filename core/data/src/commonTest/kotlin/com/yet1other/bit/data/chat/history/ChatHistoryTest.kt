@@ -492,7 +492,7 @@ class ChatHistoryTest {
         suspend fun theirs(event: Int, version: Long, text: String) =
             assertTrue(daos.messages.applyPeerEdit(PeerEdit(id(event), id(3), peer, version, text, receivedAtMs = 9)))
         suspend fun mine(event: Int, version: Long, text: String) =
-            daos.messages.editOwn(OwnEdit(chat.value, id(6), text, id(event), 9, 9_999), { true }, { version }) { ByteArray(1) }
+            daos.messages.editOwn(OwnEdit(chat.value, id(6), text, id(event), 9, 9_999), { true }, { version }) { _, _ -> ByteArray(1) }
 
         theirs(50, version = 7, "at the bakery")
         test.runCurrent()
