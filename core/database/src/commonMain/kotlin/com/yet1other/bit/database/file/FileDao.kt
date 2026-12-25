@@ -7,6 +7,7 @@ import app.cash.sqldelight.coroutines.mapToList
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.FileOf
+import com.yet1other.bit.database.MAX_BOUND_IDS
 import com.yet1other.bit.database.message.MessageRows
 import com.yet1other.bit.database.message.NewIncoming
 import com.yet1other.bit.database.message.NewOutgoing
@@ -143,10 +144,7 @@ internal class DefaultFileDao(
 
     override fun left(): Flow<List<String>> = files.filesLeft().asFlow().mapToList(dispatchers.io).distinctUntilChanged()
 
-    override suspend fun forgetLeft(names: List<String>) = withContext(dispatchers.io) {
-        files.forgetLeft(names)
-        Unit
-    }
+    override suspend fun forgetLeft(names: List<String>) = transaction { names.chunked(MAX_BOUND_IDS).forEach { files.forgetLeft(it) } }
 
     override suspend fun storedNames(): Set<String> = withContext(dispatchers.io) { files.storedNames().awaitAsList().toSet() }
 

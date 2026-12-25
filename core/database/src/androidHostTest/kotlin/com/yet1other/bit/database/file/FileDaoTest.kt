@@ -2,6 +2,8 @@ package com.yet1other.bit.database.file
 
 import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.SqlPreparedStatement
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
@@ -20,6 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** What may change a file, and what must not: another peer, an old event, an event of another offer. */
 class FileDaoTest {
@@ -177,6 +180,23 @@ class FileDaoTest {
         assertEquals("COMPLETE 0 0 s2", state(theirs))
         assertIs<PeerOffer.Again>(offered(file(version = 8, sha = 3)))
         assertEquals("OFFERED 0 0 null", state(theirs), "another content")
+    }
+
+    /** Android 10 and 11 bind 999 values at most. */
+    @Test
+    fun manyFilesAreForgottenInPortions() = test {
+        val names = List(2_100) { "s$it" }
+        for (name in names) driver.execute(null, "INSERT INTO file_left(stored_name) VALUES ('$name')", 0)
+        val bound = mutableListOf<Int>()
+        val counting = object : SqlDriver by driver {
+            override fun execute(identifier: Int?, sql: String, parameters: Int, binders: (SqlPreparedStatement.() -> Unit)?): QueryResult<Long> {
+                bound += parameters
+                return driver.execute(identifier, sql, parameters, binders)
+            }
+        }
+        DatabaseDaos.create(AppDatabase(counting), AppDispatchers(io = Dispatchers.Unconfined)).files.forgetLeft(names)
+        assertEquals(emptyList(), left())
+        assertTrue(bound.max() <= 999, "$bound")
     }
 
     @Test
