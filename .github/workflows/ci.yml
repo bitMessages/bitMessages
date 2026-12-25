@@ -79,10 +79,21 @@ jobs:
           xcodebuild -project app/iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug
           -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
           CODE_SIGNING_ALLOWED=NO build
+      # A test process that dies says only its signal; the stack is in the system's report.
+      - name: Crash reports
+        if: failure()
+        run: |
+          sleep 15
+          mkdir -p crash-reports
+          find ~/Library/Logs/DiagnosticReports -name '*.ips' -size -4M -exec cp {} crash-reports/ \; || true
+          ls -la crash-reports
+          xcrun simctl list runtimes
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: ios-test-reports
-          path: '**/build/reports/tests/'
+          path: |
+            **/build/reports/tests/
+            crash-reports/
           if-no-files-found: ignore
           retention-days: 7
