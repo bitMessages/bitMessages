@@ -374,6 +374,7 @@ class SavedMessagesRepositoryTest {
         val id = saved.chat()
 
         assertEquals(SendResult.Committed, chats.sendFile(id, "/tmp/900", "../a.pdf", " read this "))
+        assertEquals("read this" to "a.pdf", saved.summary.first().let { it.lastText to it.lastFile })
 
         val message = history.messagesOf(id).single()
         assertEquals(MessageFile("a.pdf", 900, FileState.Complete, 900) to "read this", message.file to message.text)

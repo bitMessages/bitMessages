@@ -77,12 +77,13 @@ UPDATE chat SET last_activity = max(last_activity, ?) WHERE kind = 'SAVED';
 -- The Chats row: the chat and its newest row.
 savedSummary:
 SELECT c.chat_id, c.last_activity, m.body AS last_body, m.sort_key AS last_at, v.duration_ms AS last_voice_ms,
-       EXISTS (SELECT 1 FROM saved_photo p WHERE p.message_id = m.message_id) AS last_photo
+       EXISTS (SELECT 1 FROM saved_photo p WHERE p.message_id = m.message_id) AS last_photo, f.name AS last_file
 FROM chat c
 LEFT JOIN saved_message m ON m.message_id = (
     SELECT message_id FROM saved_message WHERE chat_id = c.chat_id ORDER BY sort_key DESC, message_id DESC LIMIT 1
 )
 LEFT JOIN saved_voice v ON v.message_id = m.message_id
+LEFT JOIN saved_file f ON f.message_id = m.message_id
 WHERE c.kind = 'SAVED';
 
 -- Oldest first; a burst in one millisecond keeps its order (insertSaved takes a sort key past the newest).

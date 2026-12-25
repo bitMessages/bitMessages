@@ -23,6 +23,9 @@ import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.OutboxControl
+import com.yet1other.bit.database.file.FileEventSource
+import com.yet1other.bit.database.file.NewFile
+import com.yet1other.bit.database.file.StoredAt
 import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
@@ -126,6 +129,34 @@ class DefaultOutboxRepositoryTest {
             val failed = awaitItem()
             assertEquals(List(2) { DeliveryStatus.Failed }, failed.map { it.status })
             assertEquals(OutboxContent.Photo(""), failed.last().content)
+        }
+    }
+
+    @Test
+    fun aFileIsThereWithItsNameUntilItsOfferArrivedOrWasTakenBack() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
+        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver), dispatchers)
+        val chat = daos.chats.ensurePrivateChat(peer.toBytes(), 1)
+        for ((n, caption) in listOf("read this", "", "").withIndex()) {
+            daos.files.offer(
+                NewOutgoing(id(1 + n), chat, peer.toBytes(), caption, 10L + n, 1_000, MessageStatus.QUEUED),
+                NewFile("$n.pdf", 10, ByteArray(32), ByteArray(32), 1_024, version = 1, expiresAtMs = 1_000),
+                StoredAt("s$n", ByteArray(32)),
+            ) { byteArrayOf(1) }
+        }
+        val events = FileEventSource(1, 1_000, { id(9) }) { _, _, _, _ -> byteArrayOf(1) }
+        DefaultOutboxRepository(daos.messages, messaging, control, dispatchers).items.test {
+            val waiting = awaitItem()
+            assertEquals(listOf(OutboxContent.File("0.pdf", "read this"), OutboxContent.File("1.pdf", ""), OutboxContent.File("2.pdf", "")), waiting.map { it.content })
+            assertEquals(at(1_000), waiting.first().expiresAt)
+
+            daos.messages.markDelivered(id(1), 30)
+            assertEquals(2, awaitItem().size)
+            daos.files.cancel(chat, id(2), events)
+            assertEquals(listOf("File(***)" to DeliveryStatus.Queued), awaitItem().map { it.content.toString() to it.status })
+            daos.messages.expireOwn(1_000)
+            assertEquals(DeliveryStatus.Failed, awaitItem().single().status)
         }
     }
 

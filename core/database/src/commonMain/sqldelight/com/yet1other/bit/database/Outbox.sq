@@ -96,15 +96,17 @@ SELECT message_id, state, kind FROM outbox
 WHERE message_id = :id OR message_id IN (SELECT part_id FROM media_part WHERE message_id = :id) ORDER BY outbox_id;
 
 -- The Outbox tab: own messages waiting or failed. By the open and expired entries, not by a scan of all messages. A voice note's
--- or a photo's own entry may be acked while its parts wait, so all of them are looked at. expires_at: of what is not acked.
+-- or a photo's own entry may be acked while its parts wait, so all of them are looked at. expires_at: of what is not acked. A file is
+-- its offer; one the user took back before it went has no entry left.
 outboxItems:
-SELECT m.message_id, m.chat_id, c.peer_id, m.body, m.status, m.sent_at, mm.duration_ms,
+SELECT m.message_id, m.chat_id, c.peer_id, m.body, m.status, m.sent_at, mm.duration_ms, f.name AS file_name,
     EXISTS (SELECT 1 FROM media_photo ph WHERE ph.message_id = m.message_id) AS is_photo,
     (SELECT max(o.expires_at) FROM outbox o WHERE o.state <> 'DONE'
         AND (o.message_id = m.message_id OR o.message_id IN (SELECT part_id FROM media_part WHERE message_id = m.message_id))) AS expires_at
 FROM private_message m JOIN chat c ON c.chat_id = m.chat_id LEFT JOIN media_message mm ON mm.message_id = m.message_id
+    LEFT JOIN file_message f ON f.message_id = m.message_id
 WHERE m.message_id IN (
-        SELECT message_id FROM outbox WHERE kind = 'PRIVATE_TEXT' AND state IN ('PENDING', 'IN_FLIGHT', 'EXPIRED')
+        SELECT message_id FROM outbox WHERE kind IN ('PRIVATE_TEXT', 'FILE_OFFER') AND state IN ('PENDING', 'IN_FLIGHT', 'EXPIRED')
         UNION ALL SELECT message_id FROM media_message
     ) AND m.sender IS NULL AND m.status IN ('QUEUED', 'SENDING', 'SENT', 'FAILED')
 ORDER BY m.sent_at, m.sender_seq;
