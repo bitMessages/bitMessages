@@ -44,14 +44,14 @@ data class PeerCapabilities(val features: Int) {
         /** Photos, MEDIA_MESSAGE with the photo fields (ADR-049). Bit 7 of moreFeatures. */
         const val PHOTO = 0x8000
 
-        /** Files, FILE_OFFER and its events (ADR-049 §3). Bit 8 of moreFeatures. Not in [SUPPORTED] until the bytes and the screens are there. */
+        /** Files, FILE_OFFER and its events (ADR-049 §3). Bit 8 of moreFeatures. */
         const val FILE = 0x10000
 
         /** An M2 peer, or one whose CAPABILITIES do not parse. */
         val NONE = PeerCapabilities(0)
 
         /** What this build sends: only the features it can handle end to end. */
-        val SUPPORTED = PeerCapabilities(REACTIONS or DELETE or TYPING or READ or VOICE or EDIT or PHOTO)
+        val SUPPORTED = PeerCapabilities(REACTIONS or DELETE or TYPING or READ or VOICE or EDIT or PHOTO or FILE)
 
         private const val CHAT_FEATURES = 0x01
         private const val MORE_FEATURES = 0x02

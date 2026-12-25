@@ -12,6 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /** FILE_OFFER and its four events (ADR-049 §3). */
 class FilePayloadTest {
@@ -132,6 +133,7 @@ class FilePayloadTest {
     @Test
     fun allGoOnlyToAPeerWithFiles() {
         for (code in listOf(0x20, 0x21, 0x22, 0x24, 0x25)) assertEquals(PeerCapabilities.FILE, InnerPayload.featureOf(byteArrayOf(code.toByte())))
+        assertTrue(PeerCapabilities.SUPPORTED.has(PeerCapabilities.FILE), "this build takes files")
     }
 
     @Test
