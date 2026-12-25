@@ -151,3 +151,17 @@ Each goes through the Outbox like a reaction: it must arrive, once, also after a
 "Encrypted in blocks with a random key of its own": the nonce of a block is 4 random bytes and the block index, not the index alone, and the random
 bytes stand before the block. A block that was torn by a crash is written once more, with the same key and index and maybe other bytes: with the
 index alone that would use a nonce twice, and the cipher of Java refuses to.
+
+### 4. The bytes of a file on a link (§3)
+- **Frame.** FILE_CHUNK is a frame of its own on the Bulk channel, without the header of a mesh packet: it never leaves its link, so it needs no
+  TTL, dedup or relay rule. 0x40(1), fileId(8), index(4), then the sealed chunk. fileId is the first 8 bytes of SHA-256(fileKey), so it names one offer.
+  Chunks of this app are 1 024 B: a frame is 1 053 B, and a link frame holds 2 048 B.
+- **Credit.** LINK_CREDIT carries the **total** of Bulk bytes granted since the link came up (the bytes of the frames, without the header of the link
+  frame), so a lost one is healed by the next. A new link starts at 0: nobody streams to a phone that did not ask. A total that is not higher than
+  the last one changes nothing. The transport counts on both sides; `:core:messaging` grants, 16 KiB when it asks for a file and then as much
+  as it has written to the disk. A sender never has more than 16 KiB under way, whatever it was granted (ADR-022). Frames beyond
+  the grant are dropped and counted; the link stays.
+- **Going on is up to the receiver.** After a new link, a restart of either phone, a gap, or 10 s without a chunk it sends FILE_ACCEPT with the next
+  chunk it needs. The sender starts only on an accept. A chunk sent twice has the same key, index and content. One file at a time per link and direction.
+- **Order.** Bulk is last in the writer, behind every message and every part of a photo or voice note, in place of the 4 : 1 of
+  [ADR-021](021-multiplexer.md). After 4 KiB of other phones' relayed traffic one chunk may go, so a busy relay does not stop a file. The Bulk queue holds 4 frames.

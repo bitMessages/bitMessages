@@ -30,7 +30,7 @@ Control frames (channel 0):
 |---|---|---|
 | 0x01 | LINK_HELLO | protoMin, protoMax, peerIdHint(8), linkNonce(16), l2capPsm(2, 0 = none), maxFrame(2) |
 | 0x02 | LINK_KEEPALIVE | — (sent once when the link becomes Ready, then when idle 20 s; ADR-031) |
-| 0x03 | LINK_CREDIT | bulkBytes(4) |
+| 0x03 | LINK_CREDIT | bulkBytes(4): the total granted since the link came up, from 0 (ADR-049 amendment §4) |
 | 0x04 | LINK_CLOSE | reason(1) |
 | 0x05 | LINK_ACK | epoch(4) count(1, 1..32) packetId(8) × count: hop ack of mesh packets received on this link; epoch = the session that opened them, 0 = relay custody (ADR-028) |
 | 0x06 | ANNOUNCE_REQUEST | peerId(8): send the announce of this peer; answered at most once per 2 s per link ([ADR-033](adr/033-announce-rules.md)) |
@@ -77,7 +77,7 @@ are critical: unknown → reject the payload. Duplicate types → reject. This i
 | 0x20 | GROUP_MESSAGE | broadcast, TTL 7 | yes (sender) | groupTag(8) epoch(4) senderIndex(1) counter(4) ciphertext (padded 256/512) |
 | 0x21 | GROUP_ACK | directed to sender | yes | groupTag(8) epoch(4) messageId-ciphertext |
 | 0x30 | FRAGMENT | as the original | inherits | fragmentId(8) index(2) count(2) origType(1) bytes |
-| 0x40 | FILE_CHUNK | direct link only (`hops == 0`); relays drop it (ADR-023) | no | fileId(8) index(4) AEAD(fileKey, nonce=index) |
+| 0x40 | FILE_CHUNK | no mesh packet: a frame of its own on the Bulk channel, one link only (ADR-049 amendment §4) | no | 0x40(1) fileId(8) index(4) AEAD(fileKey, nonce=index) |
 
 **Reserved for M3 (2026-12-11).** Packet types 0x01 ANNOUNCE, 0x02 LEAVE and 0x03 LIVE_MESSAGE are taken, with
 the TLV numbers in their rows: ANNOUNCE 0x01 nickname, 0x82 noiseStaticKey, 0x83 signingKey, 0x04 announceSeq, 0x05 avatarSeed (ADR-055);
