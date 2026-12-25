@@ -254,6 +254,10 @@ internal class ChatStoreFactory(
                     if (visible) markSeen() else leave()
                 }
                 is ChatStore.Intent.SendVoice -> sendVoice(intent.draft)
+                is ChatStore.Intent.PhotosSent -> {
+                    if (state().replyTo == intent.replyTo) changeReply(null)
+                    scope.launch { goToEnd() }
+                }
                 is ChatStore.Intent.ToggleVoice ->
                     if (state().messages.any { it.key == intent.key && it.voice != null }) voicePlayer.toggle(intent.key)
                 ChatStore.Intent.StopVoice -> voicePlayer.stop()

@@ -114,6 +114,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
          */
         data class SendVoice(val draft: String) : Intent
 
+        /** Photos were stored as a reply to [replyTo]: the reply is used up, and the list goes to them. */
+        data class PhotosSent(val replyTo: MessageKey?) : Intent
+
         /**
          * Plays the voice note [key], pauses it while it plays, or plays on from where it was paused. A note still
          * arriving plays the parts that are here and goes on with those that come meanwhile.

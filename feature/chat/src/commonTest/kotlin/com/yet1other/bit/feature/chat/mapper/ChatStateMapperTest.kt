@@ -143,7 +143,7 @@ class ChatStateMapperTest {
         assertNull(away.transport)
         assertTrue(away.composer.toOutbox)
         assertEquals(Voice.Available, away.composer.voice, "a private chat records; the note waits in the Outbox")
-        assertFalse(away.composer.canAttach)
+        assertTrue(away.composer.canAttach)
     }
 
     @Test

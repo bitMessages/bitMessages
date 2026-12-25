@@ -58,6 +58,10 @@ import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.DefaultMessageMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.panel.emoji.DefaultEmojiPanelComponentFactory
+import com.yet1other.bit.domain.photo.Photo
+import com.yet1other.bit.feature.chat.photos.PhotosComponent
+import com.yet1other.bit.feature.chat.photos.PickedPhoto
+import com.yet1other.bit.feature.chat.photos.testPhotos
 import com.yet1other.bit.feature.chat.sheet.emoji.DefaultEmojiPickerComponentFactory
 import com.yet1other.bit.feature.chat.sheet.emoji.store.EmojiPickerStoreFactory
 import com.yet1other.bit.feature.chat.sheet.forward.DefaultForwardComponentFactory
@@ -126,6 +130,10 @@ class ChatComponentTest {
         override suspend fun privateChat(peer: PeerId): ChatId? {
             askedPrivate += peer
             return privateChat
+        }
+        override suspend fun sendPhotos(chat: ChatId, photos: List<Photo>, caption: String, replyTo: MessageKey?): SendResult {
+            photosSent += replyTo
+            return SendResult.Committed
         }
         override suspend fun photoContent(chat: ChatId, key: MessageKey): ByteArray? {
             photosRead += key
@@ -295,6 +303,9 @@ class ChatComponentTest {
     private val deleted = mutableListOf<Pair<List<MessageKey>, Boolean>>()
     private val edited = mutableListOf<Pair<MessageKey, String>>()
     private val textsSent = mutableListOf<String>()
+
+    /** What each album replies to. */
+    private val photosSent = mutableListOf<MessageKey?>()
     private var editResult = EditResult.Done
     private var refuseDelete = false
 
@@ -355,6 +366,7 @@ class ChatComponentTest {
                 recorderOutput = onOutput
                 PreviewVoiceRecorderComponent(onOutput = onOutput)
             },
+            photos = testPhotos(repository),
         )(context, ChatId(1)) { outputs += it }
     }
 
@@ -1427,7 +1439,8 @@ class ChatComponentTest {
         chat.onMessageLongPressed(key)
         chat.onReactionClicked(key, "👍")
         chat.onMoreReactionsClicked(key)
-        chat.onAttachClicked()
+        chat.onPhotosPicked(listOf(PickedPhoto { true }))
+        assertNull(chat.pageSlot.value.child, "no photos in the Live area")
         chat.onMicPressed()
         chat.onMicClicked()
         assertNull(chat.recorderSlot.value.child, "no voice notes in the Live area")
@@ -2087,6 +2100,48 @@ class ChatComponentTest {
         chat.onSendClicked()
         assertEquals(listOf("see y"), textsSent)
         assertEquals(1, edited.size)
+    }
+
+    private fun ChatComponent.photosPage(): PhotosComponent = assertIs<ChatComponent.Page.Photos>(pageSlot.value.child?.instance).component
+
+    @Test
+    fun pickedPhotosOpenAPageThatSendsThemAsTheReply() {
+        val chat = chat()
+        assertTrue(chat.model.value.composer.canAttach)
+        chat.type("draft")
+        chat.onMessageSwiped(MessageKey("a"))
+        chat.onPhotosPicked(listOf(PickedPhoto { true }))
+        chat.photosPage().onSendClicked()
+
+        assertEquals(listOf<MessageKey?>(MessageKey("a")), photosSent)
+        assertNull(chat.pageSlot.value.child)
+        assertNull(chat.model.value.composer.reply)
+        assertEquals("draft", chat.model.value.composer.text)
+        assertEquals(HistoryPlace.Newest, history.moves.last())
+    }
+
+    @Test
+    fun aCancelledPickerOpensNothingAndBackClosesThePageBeforeAnythingUnderIt() {
+        val chat = chat()
+        chat.onPhotosPicked(emptyList())
+        assertNull(chat.pageSlot.value.child)
+
+        chat.openSearch()
+        chat.onPhotosPicked(listOf(PickedPhoto { true }))
+        chat.photosPage()
+        assertTrue(back.back())
+        assertNull(chat.pageSlot.value.child)
+        assertNotNull(chat.model.value.search)
+        assertEquals(emptyList(), photosSent)
+    }
+
+    @Test
+    fun nothingIsAttachedToAnEdit() {
+        val chat = chat()
+        chat.edit("b")
+        assertFalse(chat.model.value.composer.canAttach)
+        chat.onPhotosPicked(listOf(PickedPhoto { true }))
+        assertNull(chat.pageSlot.value.child)
     }
 }
 

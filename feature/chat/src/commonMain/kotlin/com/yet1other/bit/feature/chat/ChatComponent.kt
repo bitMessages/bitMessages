@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.chat
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
@@ -16,6 +17,8 @@ import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
+import com.yet1other.bit.feature.chat.photos.PhotosComponent
+import com.yet1other.bit.feature.chat.photos.PickedPhoto
 import com.yet1other.bit.feature.chat.sheet.attach.AttachComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
@@ -60,7 +63,7 @@ internal const val NEW_MESSAGES_ID: String = "new"
  * [recorderSlot] (the recorder replaces the composer row while the mic is held or locked) and [panelSlot] (the emoji
  * section takes the keyboard's place under the composer).
  */
-interface ChatComponent {
+interface ChatComponent : BackHandlerOwner {
     val model: Value<Model>
 
     val menuSlot: Value<ChildSlot<*, Menu>>
@@ -73,6 +76,9 @@ interface ChatComponent {
 
     /** What shows under the composer in place of the keyboard: the emoji section, or nothing. Back closes it. */
     val panelSlot: Value<ChildSlot<*, Panel>>
+
+    /** A full page over the chat. Back closes it before anything else. */
+    val pageSlot: Value<ChildSlot<*, Page>>
 
     /**
      * One-off notices the chat shows once as a short message (a snackbar), such as why a reaction was refused. Not
@@ -182,8 +188,8 @@ interface ChatComponent {
     /** The wave of an empty chat ([Model.greeting]): sends it as a message. The draft and the reply stay. */
     fun onGreetingClicked()
 
-    /** Only when [Composer.canAttach]. */
-    fun onAttachClicked()
+    /** The system's picker closed with [photos], in the order they were picked; none when it was cancelled. Only when [Composer.canAttach]. */
+    fun onPhotosPicked(photos: List<PickedPhoto>)
 
     /**
      * The mic is pressed. With [Voice.Available] the recorder opens in [recorderSlot]; with [Voice.NotAvailable]
@@ -642,6 +648,11 @@ interface ChatComponent {
 
         /** Not in the milestones: Preview only. */
         class Forward(val component: ForwardComponent) : Sheet
+    }
+
+    sealed interface Page {
+        /** The picked photos with a caption, before they are sent. */
+        data class Photos(val component: PhotosComponent) : Page
     }
 
     sealed interface Panel {

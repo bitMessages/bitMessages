@@ -31,6 +31,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Dialog
 import com.yet1other.bit.feature.chat.ChatComponent.Menu
 import com.yet1other.bit.feature.chat.ChatComponent.Notice
 import com.yet1other.bit.feature.chat.ChatComponent.Output
+import com.yet1other.bit.feature.chat.ChatComponent.Page
 import com.yet1other.bit.feature.chat.ChatComponent.Panel
 import com.yet1other.bit.feature.chat.ChatComponent.SelectionAction
 import com.yet1other.bit.feature.chat.ChatComponent.Sheet
@@ -46,6 +47,8 @@ import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
+import com.yet1other.bit.feature.chat.photos.PhotosComponent
+import com.yet1other.bit.feature.chat.photos.PickedPhoto
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
@@ -100,6 +103,7 @@ internal class DefaultChatComponent(
     private val clearHistory: ClearHistoryComponent.Factory,
     private val forward: ForwardComponent.Factory,
     private val recorder: VoiceRecorderComponent.Factory,
+    private val photos: PhotosComponent.Factory,
     private val chat: ChatId,
     private val onOutput: (Output) -> Unit,
 ) : ChatComponent, ComponentContext by componentContext {
@@ -111,6 +115,7 @@ internal class DefaultChatComponent(
     private val dialogNavigation = SlotNavigation<DialogConfig>()
     private val panelNavigation = SlotNavigation<PanelConfig>()
     private val recorderNavigation = SlotNavigation<RecorderConfig>()
+    private val pageNavigation = SlotNavigation<PageConfig>()
 
     override val model: Value<ChatComponent.Model> = store.asValue().map { it.toModel(zone, now()) }
 
@@ -238,6 +243,31 @@ internal class DefaultChatComponent(
             onResume = { store.accept(ChatStore.Intent.Visible(true)) },
             onPause = { store.accept(ChatStore.Intent.Visible(false)) },
         )
+    }
+
+    /**
+     * Created last: Back goes to the newest one first, and a page covers everything. Never saved: the system gives what was picked
+     * for this run of the app only, and no picture goes to saved state.
+     */
+    override val pageSlot: Value<ChildSlot<*, Page>> = childSlot(
+        source = pageNavigation,
+        serializer = null,
+        key = "PageSlot",
+        handleBackButton = true,
+        childFactory = ::page,
+    )
+
+    private fun page(config: PageConfig, context: ComponentContext): Page =
+        when (config) {
+            is PageConfig.Photos -> Page.Photos(photos(context, chat, config.picked, config.replyTo) { onPhotosOutput(config, it) })
+        }
+
+    private fun onPhotosOutput(config: PageConfig.Photos, output: PhotosComponent.Output) {
+        pageNavigation.dismiss()
+        when (output) {
+            PhotosComponent.Output.Closed -> Unit
+            PhotosComponent.Output.Sent -> store.accept(ChatStore.Intent.PhotosSent(config.replyTo))
+        }
     }
 
     /**
@@ -575,7 +605,12 @@ internal class DefaultChatComponent(
 
     override fun onGreetingClicked() = store.accept(ChatStore.Intent.Greet)
 
-    override fun onAttachClicked() = Unit
+    /** Asked again here: the picker may have been open for long. */
+    override fun onPhotosPicked(photos: List<PickedPhoto>) {
+        if (photos.isEmpty() || !can { it.canAttach } || store.state.editing != null) return
+        panelNavigation.dismiss()
+        pageNavigation.activate(PageConfig.Photos(photos, store.state.replyTo))
+    }
 
     override fun onMicPressed() = openRecorder(handsFree = false)
 
@@ -699,6 +734,10 @@ internal class DefaultChatComponent(
         data class Link(val key: String, val text: String, val url: String) : MenuConfig
     }
 
+    private sealed interface PageConfig {
+        class Photos(val picked: List<PickedPhoto>, val replyTo: MessageKey?) : PageConfig
+    }
+
     private data class RecorderConfig(val handsFree: Boolean)
 
     @Serializable
@@ -758,11 +797,12 @@ internal class DefaultChatComponentFactory(
     private val clearHistory: ClearHistoryComponent.Factory,
     private val forward: ForwardComponent.Factory,
     private val recorder: VoiceRecorderComponent.Factory,
+    private val photos: PhotosComponent.Factory,
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
             componentContext, storeFactory, chats, wallClock, messageMenu, chatMenu, authorMenu, linkMenu, messageInfo, selectText, emojiPicker, emojiPanel, reactions,
-            deleteMessages, clearHistory, forward, recorder,
+            deleteMessages, clearHistory, forward, recorder, photos,
             chat,
             onOutput,
         )

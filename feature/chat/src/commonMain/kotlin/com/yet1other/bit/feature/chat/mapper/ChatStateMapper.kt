@@ -86,7 +86,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
             reply = replyQuote(),
             // What has a delivery waits in the Outbox for its peer.
             toOutbox = can?.hasDeliveryInfo == true && !nearby,
-            canAttach = false,
+            canAttach = can?.canAttach == true,
             voice = when {
                 can?.sendsVoice == true -> Voice.Available
                 can?.canAttach == false -> Voice.None

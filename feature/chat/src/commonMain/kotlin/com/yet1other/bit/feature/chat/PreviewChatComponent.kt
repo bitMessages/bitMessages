@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.chat
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
@@ -22,6 +23,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Model
 import com.yet1other.bit.feature.chat.ChatComponent.Note
 import com.yet1other.bit.feature.chat.ChatComponent.Notice
 import com.yet1other.bit.feature.chat.ChatComponent.Output
+import com.yet1other.bit.feature.chat.ChatComponent.Page
 import com.yet1other.bit.feature.chat.ChatComponent.Panel
 import com.yet1other.bit.feature.chat.ChatComponent.Peer
 import com.yet1other.bit.feature.chat.ChatComponent.Quote
@@ -52,6 +54,8 @@ import com.yet1other.bit.feature.chat.menu.message.PreviewMessageMenuComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
 import com.yet1other.bit.feature.chat.panel.emoji.PreviewEmojiPanelComponent
+import com.yet1other.bit.feature.chat.photos.PickedPhoto
+import com.yet1other.bit.feature.chat.photos.PreviewPhotosComponent
 import com.yet1other.bit.feature.chat.sheet.attach.AttachComponent
 import com.yet1other.bit.feature.chat.sheet.attach.PreviewAttachComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
@@ -174,6 +178,11 @@ class PreviewChatComponent(
 
     private val panels = MutableValue<ChildSlot<Any, Panel>>(ChildSlot())
     override val panelSlot: Value<ChildSlot<*, Panel>> = panels
+
+    private val pages = MutableValue<ChildSlot<Any, Page>>(ChildSlot())
+    override val pageSlot: Value<ChildSlot<*, Page>> = pages
+
+    override val backHandler: BackDispatcher = BackDispatcher()
 
     private val noticeEvents = MutableSharedFlow<Notice>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val notices: Flow<Notice> = noticeEvents
@@ -410,7 +419,10 @@ class PreviewChatComponent(
         )
     }
 
-    override fun onAttachClicked() = openAttach(PreviewAttachComponent.Mode.Full)
+    override fun onPhotosPicked(photos: List<PickedPhoto>) {
+        if (photos.isEmpty()) return
+        pages.value = previewSlot(Page.Photos(PreviewPhotosComponent(onOutput = { pages.value = ChildSlot() })))
+    }
 
     override fun onMicPressed() {
         if (voice == Voice.Available && !blocked) openRecorder(VoiceRecorderComponent.Phase.Holding)
