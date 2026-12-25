@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
@@ -60,6 +61,7 @@ class SavedDaoTest {
         assertEquals(listOf("first", "second", "third"), rows.map { it.body })
         assertEquals(listOf("3F2A", null, null), rows.map { it.forwarded_from })
         assertEquals("third", saved.summary().first()?.last_body)
+        assertContentEquals(id(5), saved.summary().first()?.last_id, "of the note shown")
     }
 
     @Test
