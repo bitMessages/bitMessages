@@ -87,7 +87,8 @@ SELECT chat_id FROM chat WHERE peer_id = ?;
 
 -- With its peer, as chatSummaries.
 chatById:
-SELECT c.chat_id, c.peer_id, c.muted, c.user_wrote, p.nickname, p.avatar_seed, p.last_seen
+SELECT c.chat_id, c.peer_id, c.muted, c.user_wrote, p.nickname, p.avatar_seed, p.last_seen,
+       EXISTS (SELECT 1 FROM blocked_peer b WHERE b.peer_id = c.peer_id) AS blocked
 FROM chat c LEFT JOIN peer p ON p.peer_id = c.peer_id WHERE c.chat_id = ? AND c.kind = 'PRIVATE';
 
 -- At least 1: a message may carry the time 0 of a wrong clock, and 0 means that nothing happened yet (insertOpenedChat).
@@ -152,7 +153,8 @@ SELECT c.chat_id, c.peer_id, c.last_activity, c.pinned, c.archived, c.muted,
        lm.mime AS last_media_mime, lm.codec AS last_media_codec, lm.duration_ms AS last_voice_ms,
        EXISTS (SELECT 1 FROM media_photo lp WHERE lp.message_id = m.message_id) AS last_photo,
        lf.name AS last_file,
-       c.user_wrote, p.nickname, p.avatar_seed, p.last_seen
+       c.user_wrote, p.nickname, p.avatar_seed, p.last_seen,
+       EXISTS (SELECT 1 FROM blocked_peer b WHERE b.peer_id = c.peer_id) AS blocked
 FROM chat c
 LEFT JOIN peer p ON p.peer_id = c.peer_id
 LEFT JOIN private_message m ON m.message_id = (

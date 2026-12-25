@@ -53,7 +53,7 @@ class ChatPeerTest {
     private val maria = PeerId(0x0102_0304_0506_0708)
 
     private class Fixture(val test: TestScope, val daos: DatabaseDaos, val chats: DefaultChatRepository, val messaging: NoMessaging, dispatchers: AppDispatchers) {
-        val peers = DefaultPeerRepository(daos.peers, dispatchers)
+        val peers = DefaultPeerRepository(daos.peers, daos.blocks, dispatchers)
 
         suspend fun chat(peer: PeerId, at: Long) = ChatId(daos.chats.ensurePrivateChat(peer.bytes(), at))
 
@@ -80,6 +80,24 @@ class ChatPeerTest {
         )
         val repository = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, live, NoVault, dispatchers, wall)
         Fixture(this, daos, repository, messaging, dispatchers).block()
+    }
+
+    @Test
+    fun theRowAndTheHeaderSayThatThePeerIsBlocked() = chats {
+        val chat = chat(alex, at = 7)
+        chat(maria, at = 6)
+        val rows = seen(chats.chats())
+        val headers = seen(chats.chat(chat))
+        suspend fun check(expected: Boolean) {
+            test.runCurrent()
+            assertEquals(mapOf(alex to expected, maria to false), rows.last().mapNotNull { it.peer }.associate { it.id to it.blocked })
+            assertEquals(expected, headers.last()?.peer?.blocked)
+        }
+        check(false)
+        daos.blocks.block(alex.bytes(), nowMs = 8)
+        check(true)
+        daos.blocks.unblock(alex.bytes())
+        check(false)
     }
 
     @Test

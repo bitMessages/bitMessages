@@ -1,6 +1,8 @@
 package com.yet1other.bit.database.di
 
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.block.BlockDao
+import com.yet1other.bit.database.block.DefaultBlockDao
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.chat.ChatDraftDao
 import com.yet1other.bit.database.chat.DefaultChatDao
@@ -63,6 +65,9 @@ abstract class DatabaseBindings {
     @Binds
     internal abstract val DefaultFileDao.bindFileDao: FileDao
 
+    @Binds
+    internal abstract val DefaultBlockDao.bindBlockDao: BlockDao
+
     companion object {
         /**
          * One database per process; the driver opens the file on first query. While iOS keeps the file closed there is no
@@ -91,6 +96,7 @@ class DatabaseDaos(
     val history: HistoryDao,
     val drafts: ChatDraftDao,
     val files: FileDao,
+    val blocks: BlockDao,
 ) {
     companion object {
         fun create(database: AppDatabase, dispatchers: com.yet1other.bit.common.AppDispatchers) = DatabaseDaos(
@@ -104,6 +110,7 @@ class DatabaseDaos(
             history = DefaultHistoryDao(database, dispatchers),
             drafts = DefaultChatDraftDao(database, dispatchers),
             files = DefaultFileDao(database, dispatchers),
+            blocks = DefaultBlockDao(database, dispatchers),
         )
     }
 }

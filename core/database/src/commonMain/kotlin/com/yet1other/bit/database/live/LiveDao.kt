@@ -10,6 +10,7 @@ import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.LiveDetails
 import com.yet1other.bit.database.LiveEntries
 import com.yet1other.bit.database.NotSent
+import com.yet1other.bit.database.block.isBlocked
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -65,12 +66,12 @@ interface LiveDao {
     /** The message with this id; null for a system line and for an id of another chat. */
     suspend fun details(messageId: ByteArray): LiveDetails?
 
-    /** Oldest first; emits again after every change, also one of any peer or chat. */
+    /** Oldest first, without what a blocked peer wrote or did; emits again after every change, also one of any peer or chat. */
     fun entries(): Flow<List<LiveEntries>>
 
     /**
      * Makes the LIVE chat if needed, then the row, and marks the id seen at [seenAtMs]. False for an id seen before
-     * (even if its row was deleted since): nothing is written.
+     * (even if its row was deleted since) and for one of a blocked peer: nothing is written.
      */
     suspend fun insert(entry: NewLiveEntry, seenAtMs: Long): Boolean
 
@@ -120,6 +121,7 @@ internal class DefaultLiveDao(
 
     override suspend fun insert(entry: NewLiveEntry, seenAtMs: Long): Boolean = withContext(dispatchers.io) {
         database.transactionWithResult {
+            if (entry.sender?.let { database.isBlocked(it.copyOf(PEER_ID_SIZE)) } == true) return@transactionWithResult false
             if (live.countSeen(entry.messageId).awaitAsOne() > 0) return@transactionWithResult false
             if (database.messageQueries.countById(entry.messageId).awaitAsOne() > 0) return@transactionWithResult false
             live.insertSeen(entry.messageId, seenAtMs)
@@ -173,5 +175,10 @@ internal class DefaultLiveDao(
     override suspend fun clearHistory() = withContext(dispatchers.io) {
         live.clearHistory()
         Unit
+    }
+
+    private companion object {
+        /** A peer id is the start of the fingerprint. */
+        const val PEER_ID_SIZE = 8
     }
 }

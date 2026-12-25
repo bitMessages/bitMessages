@@ -212,6 +212,7 @@ internal class DefaultChatRepository(
             is SendTextResult.Committed -> SendResult.Committed
             SendTextResult.Invalid -> SendResult.Invalid
             SendTextResult.NoSuchChat -> SendResult.NoSuchChat
+            SendTextResult.Blocked -> SendResult.NotAllowed
         }
     }
 
@@ -224,6 +225,7 @@ internal class DefaultChatRepository(
             is SendVoiceResult.Committed -> SendResult.Committed
             SendVoiceResult.Invalid -> SendResult.Invalid
             SendVoiceResult.NoSuchChat -> SendResult.NoSuchChat
+            SendVoiceResult.Blocked -> SendResult.NotAllowed
         }
     }
 
@@ -243,6 +245,7 @@ internal class DefaultChatRepository(
             is SendPhotosResult.Committed -> SendResult.Committed
             SendPhotosResult.Invalid -> SendResult.Invalid
             SendPhotosResult.NoSuchChat -> SendResult.NoSuchChat
+            SendPhotosResult.Blocked -> SendResult.NotAllowed
         }
     }
 
@@ -263,6 +266,7 @@ internal class DefaultChatRepository(
             is SendFileResult.Committed -> SendResult.Committed
             SendFileResult.Invalid -> SendResult.Invalid
             SendFileResult.NoSuchChat -> SendResult.NoSuchChat
+            SendFileResult.Blocked -> SendResult.NotAllowed
         }
     }
 
@@ -318,7 +322,7 @@ internal fun ChatSummaries.toDomain(nearby: Set<PeerId>, showRead: Boolean = tru
         archived = archived == 1L,
         muted = muted == 1L,
         unread = unread.toInt(),
-        peer = peer?.let { peerOf(it.toDomain(), nickname, avatar_seed, last_seen, known = user_wrote == 1L) },
+        peer = peer?.let { peerOf(it.toDomain(), nickname, avatar_seed, last_seen, known = user_wrote == 1L, blocked = blocked) },
     )
 }
 
@@ -331,7 +335,7 @@ internal fun ChatById.toDomain(nearby: Set<PeerId>, typing: Set<PeerId> = emptyS
         nearby = peer != null && peer in nearby,
         typing = peer != null && peer in typing,
         muted = muted == 1L,
-        peer = peer?.let { peerOf(it.toDomain(), nickname, avatar_seed, last_seen, known = user_wrote == 1L) },
+        peer = peer?.let { peerOf(it.toDomain(), nickname, avatar_seed, last_seen, known = user_wrote == 1L, blocked = blocked) },
     )
 }
 

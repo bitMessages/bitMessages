@@ -263,6 +263,11 @@
 - 2026-12-25 (files): right after the first session two phones may close a duplicate link. An accept from before is asked again on the link that stays,
   and up to 10 chunks go twice: a test that counts chunks waits 5 s first.
 - 2026-12-25 (files): `Impairment.loss` is for each write, and a chunk is 6 of them at 182 B: 0.004 loses about 1 chunk in 40, 0.014 about 1 in 12.
+- 2026-12-25 (ADR-060): `Blocks` never lacks a peer that `blocked_peer` has: a block is in memory before the row, an unblock after it. Memory is for the fast
+  answer (inbox, nearby, sends), the transaction decides. Everything that goes to a peer must use the session of `SessionPastBlocks`, not the raw one.
+- 2026-12-25 (ADR-060): Sends write their rows and tell delivery under `outboxLock`, or a block could cancel an entry before delivery hears that it exists. A new
+  kind of send goes through `sending`. A start waits for a send that holds the lock.
+- 2026-12-25 (ADR-060): For a blocked sender the entry goes between SENT and QUEUED for 72 h, as with a peer that is away. A test must not expect SENT all the time.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps

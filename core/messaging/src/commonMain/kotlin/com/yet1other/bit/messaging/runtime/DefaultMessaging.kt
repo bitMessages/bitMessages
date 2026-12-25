@@ -5,6 +5,8 @@ import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.crypto.Sha256
+import com.yet1other.bit.database.block.BlockDao
+import com.yet1other.bit.database.block.PeerBlocked
 import com.yet1other.bit.database.failure.UntilStored
 import com.yet1other.bit.database.failure.databaseCall
 import com.yet1other.bit.database.failure.databaseCallUntilDone
@@ -54,6 +56,7 @@ import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.OutboxControl
+import com.yet1other.bit.messaging.PeerBlocks
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.EditTextResult
@@ -61,6 +64,8 @@ import com.yet1other.bit.messaging.SendTextResult
 import com.yet1other.bit.messaging.SendVoiceResult
 import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.messaging.SetReactionsResult
+import com.yet1other.bit.messaging.block.Blocks
+import com.yet1other.bit.messaging.block.SessionPastBlocks
 import com.yet1other.bit.messaging.delivery.DeliveryEngine
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.delivery.RestoredEntry
@@ -86,6 +91,7 @@ import com.yet1other.bit.protocol.IdentityPacketVerifier
 import com.yet1other.bit.protocol.PinningAnnounceGate
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionCounters
+import com.yet1other.bit.protocol.EstablishedPeer
 import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.protocol.SessionLayerFactory
 import com.yet1other.bit.transport.LinkId
@@ -177,6 +183,7 @@ class DefaultMessaging(
     private val peers: PeerDao,
     private val messages: MessageDao,
     private val files: FileDao,
+    blockRows: BlockDao,
     private val settings: SettingDao,
     private val linkManagers: LinkManagerFactory,
     private val routers: MeshRouterFactory,
@@ -193,7 +200,7 @@ class DefaultMessaging(
     private val fileStore: FileStore,
     /** What moves the chunks of files in each run; null = [BulkFileTransfer]. A test can give its own. */
     private val transfers: ((FileProgress) -> FileTransfer)? = null,
-) : Messaging, OutboxControl, MeshRuntime, DeliveryProgress {
+) : Messaging, OutboxControl, PeerBlocks, MeshRuntime, DeliveryProgress {
 
     private class Stack(
         val self: PeerId,
@@ -204,6 +211,8 @@ class DefaultMessaging(
         val inbox: Inbox,
         val announces: AnnounceSchedule,
         val peers: PeerWriter,
+        /** The row and the chat of a peer: a session is told once, and without them nobody can write to the peer. */
+        val proven: UntilStored<PeerId, Pair<ProvenPeer, Long>>,
     )
 
     private val mutableMode = MutableStateFlow(RuntimeMode.Stopped)
@@ -213,6 +222,7 @@ class DefaultMessaging(
     private val reachable = MutableStateFlow<Set<PeerId>>(emptySet())
     private val timeline = Timeline(clock)
     private val known = KnownPeers(chats)
+    private val blocks = Blocks(blockRows)
     private val liveFeed = LiveFeed()
 
     /** One stream for the process: collect it before [start]. */
@@ -235,8 +245,8 @@ class DefaultMessaging(
     private val typingLock = Mutex()
 
     /**
-     * Around a transaction that closes or opens Outbox entries of messages already stored, and its event to delivery: the time limit,
-     * Send again, a delete and an edit. Else delivery could hear of them in the other order and drop an entry that waits again.
+     * Around a transaction that makes, closes or opens Outbox entries, and its event to delivery: a send, the time limit, Send again, a
+     * delete, an edit and a block. Else delivery could hear of them in the other order and drop an entry that waits again, or keep one that is closed.
      */
     private val outboxLock = Mutex()
 
@@ -306,6 +316,7 @@ class DefaultMessaging(
         Log.i(TAG, "starting")
         scope.launch {
             val keys = databaseCallUntilDone("open the identity") { openIdentity() } ?: return@launch
+            databaseCallUntilDone("read the blocked peers") { blocks.load() }
             build(keys)
             mutableMode.value = RuntimeMode.Foreground
         }
@@ -351,10 +362,11 @@ class DefaultMessaging(
         val directoryScope = CoroutineScope(scope.coroutineContext + ownerDispatcher())
         val directory = directories?.invoke(mesh, directoryScope)
             ?: MeshPeerDirectory(mesh, directoryScope, clock, wall, known = known::contains)
-        val session = sessions.create(
+        val sealed = sessions.create(
             keys, mesh, CoroutineScope(scope.coroutineContext + ownerDispatcher()), directory, known::contains,
         )
-        gate.attach(session)
+        gate.attach(sealed)
+        val session = SessionPastBlocks(sealed, blocks)
         val deliveryScope = CoroutineScope(scope.coroutineContext + ownerDispatcher())
         val delivery = DeliveryEngine(deliveryScope, session, messages, clock, wall, outboxLock) { timeline.record(Timeline.Phase.Resend) }
         val voiceClock = VoiceClock(wall, clock)
@@ -368,6 +380,7 @@ class DefaultMessaging(
             voiceNow = voiceClock::nowMs,
             applyRead = delivery::peerRead,
             hasRoom = { hasRoom(0) },
+            isBlocked = blocks::contains,
             files = offers,
             toDelivery = delivery::offer,
         )
@@ -375,7 +388,8 @@ class DefaultMessaging(
         // one that is also in the snapshot is skipped by the reducer.
         val announces = AnnounceSchedule(keys, mesh, links.links, identities.own(), AnnounceSequence(settings, wall))
         val writer = PeerWriter(CoroutineScope(scope.coroutineContext + ownerDispatcher()), peers, clock, wall)
-        stack = Stack(self, links, mesh, session, delivery, inbox, announces, writer)
+        val proven = UntilStored<PeerId, Pair<ProvenPeer, Long>>(scope, "store a proven peer") { _, (peer, seenAt) -> chats.recordPeer(peer, seenAt) }
+        stack = Stack(self, links, mesh, session, delivery, inbox, announces, writer, proven)
         // Failed: the next start does it.
         databaseCall("purge the deleted ids") { messages.purgeDeleted(beforeMs = wall.nowEpochMs() - DELETED_KEPT_MS) }
         // Before the Outbox is read, so a message that expired while the app was closed is not sent again.
@@ -392,15 +406,13 @@ class DefaultMessaging(
         }
         scope.launch { delivery.state.collect { mutableDelivering.value = it.delivering } }
 
-        // The row and the chat of a peer: a session is told once, and without them nobody can write to the peer.
-        val proven = UntilStored<PeerId, Pair<ProvenPeer, Long>>(scope, "store a proven peer") { _, (peer, seenAt) -> chats.recordPeer(peer, seenAt) }
         scope.launch {
             session.peers.collect { peer ->
                 delivery.offer(DeliveryEvent.SessionEstablished(peer.peer, peer.epoch))
                 // A new session may replace one in place (the peer never left the reachable set): the acks it is
                 // owed may have been lost with the old one, so they go out again now.
                 inbox.sessionEstablished(peer.peer, peer.epoch)
-                proven.put(peer.peer, ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey) to wall.nowEpochMs())
+                proven.put(peer)
             }
         }
         scope.launch {
@@ -430,8 +442,10 @@ class DefaultMessaging(
                 delivery.offer(DeliveryEvent.Reachable(now, relays))
             }
         }
-        // A session alone does not prove that the peer is near: it can be made over relays.
-        scope.launch { combine(session.established, mesh.neighbors) { all, near -> all intersect near }.collect { mutableNearby.value = it } }
+        // A session alone does not prove that the peer is near: it can be made over relays. Somebody blocked is not counted.
+        scope.launch {
+            combine(session.established, mesh.neighbors, blocks.peers) { all, near, blocked -> (all intersect near) - blocked }.collect { mutableNearby.value = it }
+        }
         scope.launch { combine(inbox.typing, mutableNearby) { typing, near -> typing intersect near }.collect { mutableTyping.value = it } }
         scope.launch {
             mesh.hopAcks.collect {
@@ -484,14 +498,15 @@ class DefaultMessaging(
         val transfer = BulkFileTransfer(CoroutineScope(scope.coroutineContext + ownerDispatcher()), links, offers, fileStore, hasRoom, clock)
         chunks = transfer
         transfer.start(
-            combine(mesh.neighborLinks, session.established, session.capabilities) { near, established, capabilities ->
-                near.filterKeys { it in established && capabilities[it]?.has(PeerCapabilities.FILE) == true }
+            combine(mesh.neighborLinks, session.established, session.capabilities, blocks.peers) { near, established, capabilities, blocked ->
+                near.filterKeys { it in established && it !in blocked && capabilities[it]?.has(PeerCapabilities.FILE) == true }
             },
         )
         return transfer
     }
 
-    private suspend fun restoreOutbox(delivery: DeliveryEngine) {
+    /** Under [outboxLock]: a block between the read and the event would close entries that delivery then takes as open. */
+    private suspend fun restoreOutbox(delivery: DeliveryEngine) = outboxLock.withLock {
         val open = messages.openOutbox().map { row ->
             RestoredEntry(
                 MessageId.of(row.message_id),
@@ -530,7 +545,46 @@ class DefaultMessaging(
      */
     private fun deliveryNow(): DeliveryEngine? = stack?.delivery
 
-    override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendTextResult {
+    override suspend fun block(peer: PeerId): Boolean {
+        val own = self ?: (vault.identity() as? KeyVaultResult.Present)?.let { PeerId.of(it.value.peerId) } ?: return false
+        if (peer == own) return false
+        // A message whose ack came while the database refused is delivered, not cancelled.
+        stack?.delivery?.writeKept()
+        return withContext(NonCancellable) {
+            outboxLock.withLock {
+                val ends = databaseCall("block a peer") { blocks.block(peer, wall.nowEpochMs()) }.getOrElse { return@withContext false }
+                if (ends.entries.isNotEmpty()) deliveryNow()?.offerUntilTaken(DeliveryEvent.Cancelled(ends.entries.map(MessageId::of)))
+                offers.deletedLocked(ends.files.map(MessageId::of))
+            }
+            typingLock.withLock { typingSent.remove(peer) }
+            true
+        }
+    }
+
+    override suspend fun unblock(peer: PeerId): Boolean = withContext(NonCancellable) {
+        if (outboxLock.withLock { databaseCall("unblock a peer") { blocks.unblock(peer) }.isFailure }) return@withContext false
+        // A session that began during the block made no chat, and it is not told again.
+        stack?.let { on -> if (peer in on.session.established.value) on.session.establishedPeer(peer)?.let { on.proven.put(it) } }
+        true
+    }
+
+    private suspend fun UntilStored<PeerId, Pair<ProvenPeer, Long>>.put(peer: EstablishedPeer) =
+        put(peer.peer, ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey) to wall.nowEpochMs())
+
+    /** The rows and the event of a [send], in its turn with a block: that finds either no row, or one that delivery knows. [blocked]: the peer is. */
+    private suspend fun <T> sending(blocked: T, send: suspend () -> T): T = outboxLock.withLock {
+        try {
+            send()
+        } catch (_: PeerBlocked) {
+            blocked
+        }
+    }
+
+    override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendTextResult = sending(SendTextResult.Blocked) {
+        sendTextLocked(chatId, text, replyTo)
+    }
+
+    private suspend fun sendTextLocked(chatId: Long, text: String, replyTo: MessageId?): SendTextResult {
         val body = MessageText.normalize(text) ?: return SendTextResult.Invalid
         val peerBytes = chats.peerOf(chatId) ?: return SendTextResult.NoSuchChat
         val peer = PeerId.of(peerBytes)
@@ -556,7 +610,11 @@ class DefaultMessaging(
         return SendTextResult.Committed(id)
     }
 
-    override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?): SendVoiceResult {
+    override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?): SendVoiceResult = sending(SendVoiceResult.Blocked) {
+        sendVoiceLocked(chatId, note, replyTo)
+    }
+
+    private suspend fun sendVoiceLocked(chatId: Long, note: VoiceNote, replyTo: MessageId?): SendVoiceResult {
         val chunks = VoiceParts.split(note.frames) ?: return SendVoiceResult.Invalid
         val voice = runCatching { InnerPayload.Voice(VoiceCodec.OpusFrames.id, note.durationMs, note.waveform) }
             .getOrNull() ?: return SendVoiceResult.Invalid
@@ -636,27 +694,36 @@ class DefaultMessaging(
                 parts,
             )
         }
-        // Not cancelled between the rows and delivery: the preview closes with the send. One event for all, an album is up to 170 entries.
-        withContext(NonCancellable) {
-            messages.insertOutgoingPhotos(rows) { message, part -> encodePart(MessageId.of(message.messageId), part) }
-            known.sentTo(peer)
-            val messageIds = rows.map { MessageId.of(it.message.messageId) }
-            val parts = rows.flatMap { row -> row.parts.map { MessageId.of(it.partId) } }
-            deliveryNow()?.offerUntilTaken(DeliveryEvent.SendNow(messageIds + parts, peer, parts.toSet()))
-            typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
+        // Split and hashed before the turn. Not cancelled between the rows and delivery: the preview closes with the send. One event for all, an
+        // album is up to 170 entries.
+        return withContext(NonCancellable) {
+            sending(SendPhotosResult.Blocked) {
+                messages.insertOutgoingPhotos(rows) { message, part -> encodePart(MessageId.of(message.messageId), part) }
+                known.sentTo(peer)
+                val messageIds = rows.map { MessageId.of(it.message.messageId) }
+                val parts = rows.flatMap { row -> row.parts.map { MessageId.of(it.partId) } }
+                deliveryNow()?.offerUntilTaken(DeliveryEvent.SendNow(messageIds + parts, peer, parts.toSet()))
+                typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
+                SendPhotosResult.Committed(messageIds)
+            }
         }
-        return SendPhotosResult.Committed(rows.map { MessageId.of(it.message.messageId) })
     }
 
     override suspend fun sendFile(chatId: Long, path: String, name: String, caption: String, replyTo: MessageId?): SendFileResult {
         val peer = chats.peerOf(chatId)?.let(PeerId::of) ?: return SendFileResult.NoSuchChat
         val status = if (peer in reachable.value) MessageStatus.SENDING else MessageStatus.QUEUED
-        return offers.send(chatId, peer, path, name, caption, replyTo, status).also {
-            if (it is SendFileResult.Committed) {
-                known.sentTo(peer)
-                typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
-            }
+        // Not copied for nothing; the transaction decides.
+        if (peer in blocks) return SendFileResult.Blocked
+        val sent = try {
+            offers.send(chatId, peer, path, name, caption, replyTo, status)
+        } catch (_: PeerBlocked) {
+            SendFileResult.Blocked
         }
+        if (sent is SendFileResult.Committed) {
+            known.sentTo(peer)
+            typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
+        }
+        return sent
     }
 
     override suspend fun acceptFile(chatId: Long, id: MessageId) {
@@ -707,7 +774,11 @@ class DefaultMessaging(
         }
     }
 
-    override suspend fun setReactions(target: MessageId, emoji: List<String>): SetReactionsResult {
+    override suspend fun setReactions(target: MessageId, emoji: List<String>): SetReactionsResult = sending(SetReactionsResult.Invalid) {
+        setReactionsLocked(target, emoji)
+    }
+
+    private suspend fun setReactionsLocked(target: MessageId, emoji: List<String>): SetReactionsResult {
         val valid = runCatching { InnerPayload.Reactions(target, target, 0, emoji) }.isSuccess
         if (!valid) return SetReactionsResult.Invalid
         val eventId = MessageId.of(random.next(MessageId.SIZE))
@@ -737,7 +808,7 @@ class DefaultMessaging(
         val edit = OwnEdit(chatId, id.toBytes(), body, eventId.toBytes(), now, now + OutboxTimeLimit.inWholeMilliseconds, caption)
         // Not cancelled between the row and delivery: the composer closes with the edit.
         return withContext(NonCancellable) {
-            outboxLock.withLock {
+            sending(EditTextResult.NotAllowed) {
                 val result = messages.editOwn(
                     edit,
                     allowed = { sentAtMs -> now - sentAtMs <= ChatMessage.EDIT_TIME.inWholeMilliseconds },

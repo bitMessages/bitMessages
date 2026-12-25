@@ -36,7 +36,7 @@ class PeerRetentionTest {
 
     @Test
     fun aVerifiedPeerAContactAndABlockedOneStayForGood() {
-        val stranger = peerOf(PeerId(1).toDomain(), "Alex", null, lastSeen = 0, known = false)
+        val stranger = peerOf(PeerId(1).toDomain(), "Alex", null, lastSeen = 0, known = false, blocked = false)
         assertFalse(stranger.staysForGood())
         assertTrue(stranger.copy(verified = true).staysForGood())
         assertTrue(stranger.copy(favorite = true).staysForGood())
@@ -57,6 +57,21 @@ class PeerRetentionTest {
         assertEquals(1, sweep.sweep(40 * day) { it.copy(favorite = it.id.value != 2L).staysForGood() })
 
         assertEquals(listOf(1L, 3L), daos.left())
+    }
+
+    @Test
+    fun aBlockedPeerStaysAndGoesAfterTheUnblock() = runTest {
+        val daos = daos()
+        for (n in 1L..2L) daos.chats.ensurePrivateChat(n.toBytes(), nowMs = 0)
+        daos.blocks.block(1L.toBytes(), nowMs = 0)
+        daos.sweptBefore(40 * day)
+        val sweep = PeerRetention(daos.peers, messaging, daos.settings)
+        assertEquals(1, sweep.sweep(40 * day))
+        assertEquals(listOf(1L), daos.left())
+
+        daos.blocks.unblock(1L.toBytes())
+        assertEquals(1, sweep.sweep(40 * day + day / 4))
+        assertEquals(emptyList(), daos.left())
     }
 
     @Test

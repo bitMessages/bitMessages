@@ -277,6 +277,25 @@ class ChatRepositoryRoutingTest {
         assertEquals(SendResult.NoSuchChat, f.repository.sendFile(f.chatA, "/tmp/a", "a.pdf"))
     }
 
+    /** ADR-060: the user blocks the peer of the chat. */
+    @Test
+    fun aSendToSomebodyBlockedIsNotAllowed() = runTest {
+        val f = fixture()
+        messaging.textSent = SendTextResult.Blocked
+        messaging.voiceSent = SendVoiceResult.Blocked
+        messaging.photosSent = SendPhotosResult.Blocked
+        messaging.fileSent = SendFileResult.Blocked
+        assertEquals(
+            List(4) { SendResult.NotAllowed },
+            listOf(
+                f.repository.sendText(f.chatA, "hi"),
+                f.repository.sendVoice(f.chatA, EncodedVoice(byteArrayOf(2, 0x11, 0x22), durationMs = 20, waveform = listOf(0))),
+                f.repository.sendPhotos(f.chatA, listOf(Photo(byteArrayOf(1), 2, 3, "LEHV6n"))),
+                f.repository.sendFile(f.chatA, "/tmp/a", "a.pdf"),
+            ),
+        )
+    }
+
     @Test
     fun aPhotoIsReadOnlyWholeAndOnlyThroughItsChat() = runTest {
         val f = fixture()
@@ -411,11 +430,13 @@ class ChatRepositoryRoutingTest {
         var deleted: Deleted = Deleted.Committed(0)
         override val nearby = MutableStateFlow(emptySet<PeerId>())
         override val typing = MutableStateFlow(emptySet<PeerId>())
-        override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?) = SendTextResult.NoSuchChat
+        override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?) = textSent
+        var textSent: SendTextResult = SendTextResult.NoSuchChat
+        var voiceSent: SendVoiceResult = SendVoiceResult.Committed(MessageId(0, 2))
         val voices = mutableListOf<Triple<Long, VoiceNote, MessageId?>>()
         override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?): SendVoiceResult {
             voices += Triple(chatId, note, replyTo)
-            return SendVoiceResult.Committed(MessageId(0, 2))
+            return voiceSent
         }
         val photos = mutableListOf<Triple<List<Photo>, String, MessageId?>>()
         var photosSent: SendPhotosResult = SendPhotosResult.Committed(emptyList())

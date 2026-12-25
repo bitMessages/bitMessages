@@ -11,6 +11,8 @@ import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.ChatById
 import com.yet1other.bit.database.ChatQueries
 import com.yet1other.bit.database.ChatSummaries
+import com.yet1other.bit.database.block.PeerBlocked
+import com.yet1other.bit.database.block.isBlocked
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -20,11 +22,17 @@ import kotlinx.coroutines.withContext
 class ProvenPeer(val peerId: ByteArray, val fingerprint: ByteArray, val noiseKey: ByteArray, val signingKey: ByteArray)
 
 interface ChatDao {
-    /** Records the peer as seen and makes sure its private chat exists (one transaction). Returns the chat id. */
+    /**
+     * Records the peer as seen and makes sure its private chat exists (one transaction). Returns the chat id. Throws
+     * [com.yet1other.bit.database.block.PeerBlocked] when there is no chat and the peer is blocked: none is made for it (ADR-060).
+     */
     suspend fun ensurePrivateChat(peerId: ByteArray, nowMs: Long): Long
 
-    /** A peer whose keys a handshake proved (ADR-029): the peer row with its keys and its private chat, in one transaction. */
-    suspend fun recordPeer(peer: ProvenPeer, nowMs: Long): Long
+    /**
+     * A peer whose keys a handshake proved (ADR-029): the peer row with its keys and its private chat, in one transaction.
+     * Of a blocked peer only the row: no chat is made or brought up (ADR-060), and null when there is none.
+     */
+    suspend fun recordPeer(peer: ProvenPeer, nowMs: Long): Long?
 
     /**
      * The private chat with [peerId], made with its peer row when there is none (one transaction), because the user asked for
@@ -69,6 +77,7 @@ internal class DefaultChatDao(
 
     override suspend fun ensurePrivateChat(peerId: ByteArray, nowMs: Long): Long = withContext(dispatchers.io) {
         database.transactionWithResult {
+            if (database.isBlocked(peerId)) return@transactionWithResult database.chatQueries.chatIdForPeer(peerId).awaitAsOneOrNull() ?: throw PeerBlocked()
             database.chatQueries.insertPeer(peerId, nowMs, nowMs)
             database.chatQueries.touchPeer(nowMs, peerId)
             database.chatQueries.insertPrivateChat(peerId, nowMs)
@@ -76,14 +85,16 @@ internal class DefaultChatDao(
         }
     }
 
-    override suspend fun recordPeer(peer: ProvenPeer, nowMs: Long): Long = withContext(dispatchers.io) {
+    override suspend fun recordPeer(peer: ProvenPeer, nowMs: Long): Long? = withContext(dispatchers.io) {
         database.transactionWithResult {
             database.chatQueries.insertPeer(peer.peerId, nowMs, nowMs)
             database.chatQueries.touchPeer(nowMs, peer.peerId)
             database.chatQueries.setPeerKeys(peer.fingerprint, peer.noiseKey, peer.signingKey, peer.peerId)
-            database.chatQueries.insertPrivateChat(peer.peerId, nowMs)
-            database.chatQueries.showOpenedChat(now = nowMs, peer_id = peer.peerId)
-            database.chatQueries.chatIdForPeer(peer.peerId).awaitAsOne()
+            if (!database.isBlocked(peer.peerId)) {
+                database.chatQueries.insertPrivateChat(peer.peerId, nowMs)
+                database.chatQueries.showOpenedChat(now = nowMs, peer_id = peer.peerId)
+            }
+            database.chatQueries.chatIdForPeer(peer.peerId).awaitAsOneOrNull()
         }
     }
 
