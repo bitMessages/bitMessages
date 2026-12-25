@@ -7,6 +7,9 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.block.PeerBlocked
+import com.yet1other.bit.database.block.isBlocked
+import com.yet1other.bit.database.block.refuseBlocked
 import com.yet1other.bit.database.file.FileEventSource
 import com.yet1other.bit.database.file.FileRows
 import com.yet1other.bit.database.MediaOf
@@ -98,7 +101,7 @@ sealed interface SentAgain {
     /** It waits. [entries]: what is left to send, the message first, then its parts in order. */
     class Waits(val recipient: ByteArray, val entries: List<ByteArray>) : SentAgain
 
-    /** No own message of that chat that is waiting or failed. Nothing changed. */
+    /** No own message of that chat that is waiting or failed, or its peer is blocked. Nothing changed. */
     data object NotInOutbox : SentAgain
 
     /** Failed, and too old to go again. Nothing changed. */
@@ -282,7 +285,7 @@ sealed interface DeleteResult {
         val removed: List<ByteArray> = emptyList(),
     ) : DeleteResult
 
-    /** Delete for everyone named a message that is not this phone's own, or messages of more than one chat. */
+    /** Delete for everyone named a message that is not this phone's own, messages of more than one chat, or some for a blocked peer. */
     data object NotOwn : DeleteResult
 }
 
@@ -297,6 +300,9 @@ class PeerDelete(
 /**
  * Messages, the Outbox and owed acks. Every write that the crash table of architecture §8.3 names is one
  * transaction here: message + Outbox entry, message + pending ack, Outbox state + message status.
+ *
+ * What stores or queues something for or of a blocked peer throws [PeerBlocked] and changes nothing: the inserts, and what [applyPeerPart],
+ * [applyPeerEdit], [applyPeerReactions], [applyPeerDelete], [setOwnReactions] and [editOwn] do.
  */
 interface MessageDao {
     /**
@@ -502,7 +508,7 @@ interface MessageDao {
 
     /**
      * The messages of [chatId] up to and with [messageId], in display order, were on the screen, one transaction: none of them is
-     * unread. With [tellPeer] the read mark moves on, to a message before every one still unread, and is owed to the peer until a
+     * unread. With [tellPeer] the read mark moves on (never owed to a blocked peer), to a message before every one still unread, and is owed to the peer until a
      * packet carrying it is hop-acked. Returns the peer when a new mark is owed. A [messageId] that is gone or this phone's own changes nothing.
      */
     suspend fun markReadUpTo(chatId: Long, messageId: ByteArray, tellPeer: Boolean): ByteArray?
@@ -616,6 +622,7 @@ internal class DefaultMessageDao(
         hasRoom: () -> Boolean,
     ): PartResult = withContext(dispatchers.io) {
         database.transactionWithResult {
+            database.refuseBlocked(part.sender)
             storePart(part, sha256, isPhoto, staleUpToMs, hasRoom).also {
                 if (it.acked) outbox.insertPendingAck(part.partId, part.sender, part.receivedAtMs)
             }
@@ -712,6 +719,7 @@ internal class DefaultMessageDao(
         database.transactionWithResult {
             val message = messages.ownMessage(messageId, chatId).awaitAsOneOrNull() ?: return@transactionWithResult SentAgain.NotInOutbox
             val recipient = message.peer_id ?: return@transactionWithResult SentAgain.NotInOutbox
+            if (database.isBlocked(recipient)) return@transactionWithResult SentAgain.NotInOutbox
             if (message.status == MessageStatus.DELIVERED || message.status == MessageStatus.READ) return@transactionWithResult SentAgain.NotInOutbox
             val failed = message.status == MessageStatus.FAILED
             if (failed && !allowed(message.sent_at)) return@transactionWithResult SentAgain.TooOld
@@ -851,6 +859,7 @@ internal class DefaultMessageDao(
             val row = messages.messageToEdit(edit.target, edit.chatId).awaitAsOneOrNull() ?: return@transactionWithResult OwnEditResult.NoSuchMessage
             val recipient = row.peer_id
             if (!row.mine || (row.has_media && !row.is_photo) || recipient == null || !allowed(row.sent_at)) return@transactionWithResult OwnEditResult.NotAllowed
+            database.refuseBlocked(recipient)
             val text = (if (row.is_photo) edit.caption else edit.text) ?: return@transactionWithResult OwnEditResult.Invalid
             if (row.body == text) return@transactionWithResult OwnEditResult.Unchanged
             val version = nextVersion(row.edit_version)
@@ -869,6 +878,7 @@ internal class DefaultMessageDao(
 
     override suspend fun applyPeerEdit(edit: PeerEdit): Boolean = withContext(dispatchers.io) {
         database.transactionWithResult {
+            database.refuseBlocked(edit.sender)
             outbox.insertPendingAck(edit.eventId, edit.sender, edit.receivedAtMs)
             val stored = messages.textOfPeer(edit.target, edit.sender).awaitAsOneOrNull() ?: return@transactionWithResult false
             stored.edit_version?.let { if (it >= edit.version) return@transactionWithResult false }
@@ -901,6 +911,7 @@ internal class DefaultMessageDao(
             database.transactionWithResult {
                 val recipient = reactions.peerOfMessage(set.target).awaitAsOneOrNull()?.peer_id
                     ?: return@transactionWithResult OwnReactionsResult.NoSuchMessage
+                database.refuseBlocked(recipient)
                 val last = reactions.setOf(set.target, OWN).awaitAsOneOrNull()
                 if (last != null && current(set.target, OWN) == set.emoji) {
                     return@transactionWithResult OwnReactionsResult.Unchanged
@@ -918,6 +929,7 @@ internal class DefaultMessageDao(
     override suspend fun applyPeerReactions(set: PeerReactions, oweAck: Boolean): PeerReactionsResult =
         withContext(dispatchers.io) {
             database.transactionWithResult {
+                database.refuseBlocked(set.reactor)
                 if (oweAck) outbox.insertPendingAck(set.eventId, set.reactor, set.receivedAtMs)
                 if (set.reactor.isEmpty()) return@transactionWithResult PeerReactionsResult.Ignored
                 if (reactions.countInPrivateChat(set.target, set.reactor).awaitAsOne() == 0L) {
@@ -941,6 +953,8 @@ internal class DefaultMessageDao(
                     return@transactionWithResult DeleteResult.NotOwn
                 }
                 val recipient = rows.firstOrNull()?.peer_id
+                // The peer cannot be told, so it would keep them.
+                if (recipient != null && database.isBlocked(recipient)) return@transactionWithResult DeleteResult.NotOwn
                 // Every one gets a DELETE, even one this phone never wrote to a link: a send already under way when the
                 // user deleted can still reach the peer, and the peer's tombstone makes a DELETE for a message it never
                 // got harmless and keeps that late copy out.
@@ -967,6 +981,7 @@ internal class DefaultMessageDao(
 
     override suspend fun applyPeerDelete(delete: PeerDelete): DeleteResult.Committed = withContext(dispatchers.io) {
         database.transactionWithResult {
+            database.refuseBlocked(delete.sender)
             outbox.insertPendingAck(delete.eventId, delete.sender, delete.receivedAtMs)
             val removing = mutableListOf<MessageForDelete>()
             for (target in delete.targets) {
@@ -1010,7 +1025,11 @@ internal class DefaultMessageDao(
         val before = chats.readMarkSeq(chatId).awaitAsOneOrNull()
         if (before != null && mark.sender_seq <= before) return null
         if (chats.setReadMark(mark = mark.message_id, chat_id = chatId) == 0L) return null
-        return chats.peerOfChat(chatId).awaitAsOneOrNull()?.peer_id
+        val peer = chats.peerOfChat(chatId).awaitAsOneOrNull()?.peer_id ?: return null
+        if (!database.isBlocked(peer)) return peer
+        // It moves on, so that the messages read now are not told after an unblock either.
+        database.blockedQueries.dropReadMarkTo(peer)
+        return null
     }
 
     override suspend fun owedReadMark(peer: ByteArray): ByteArray? = withContext(dispatchers.io) {
@@ -1032,6 +1051,7 @@ internal class DefaultMessageDao(
     override suspend fun applyPeerRead(peer: ByteArray, mark: ByteArray, atMs: Long): PeerReadResult = withContext(dispatchers.io) {
         database.transactionWithResult {
             val own = messages.ownMessageForRead(mark, peer).awaitAsOneOrNull() ?: return@transactionWithResult PeerReadResult(0, null)
+            if (database.isBlocked(peer)) return@transactionWithResult PeerReadResult(0, null)
             val read = messages.markReadUpTo(at = atMs, chat_id = own.chat_id, mark = mark, seq = own.sender_seq)
             messages.keepReadMark(at = atMs, chat_id = own.chat_id, mark = mark, seq = own.sender_seq)
             // The marked one only: an earlier one was DELIVERED before, and that released its edit.

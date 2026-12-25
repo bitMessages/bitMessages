@@ -1,0 +1,9 @@
+-- Schema 17 -> 18: whom this phone blocks (ADR-060).
+CREATE TABLE blocked_peer (
+    peer_id BLOB NOT NULL PRIMARY KEY,
+    fingerprint BLOB,
+    nickname TEXT,
+    since INTEGER NOT NULL,
+    CHECK (length(peer_id) = 8),
+    CHECK (fingerprint IS NULL OR length(fingerprint) = 16)
+);

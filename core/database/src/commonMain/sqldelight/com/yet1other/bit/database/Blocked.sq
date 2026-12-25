@@ -1,0 +1,55 @@
+-- Whom this phone blocks (ADR-060, schema 18). A table of its own: an author of the Live area may have no peer row. The peer_id decides alone.
+-- fingerprint: the 16 bytes that are shown and that a Live row has; NULL when neither knew it. nickname: as received, when the block was made, for
+-- the list of the blocked once there is no peer row.
+-- Whoever stores or queues something of or for a peer asks isBlocked in the same transaction (PeerBlocked).
+CREATE TABLE blocked_peer (
+    peer_id BLOB NOT NULL PRIMARY KEY,
+    fingerprint BLOB,
+    nickname TEXT,
+    since INTEGER NOT NULL,
+    CHECK (length(peer_id) = 8),
+    CHECK (fingerprint IS NULL OR length(fingerprint) = 16)
+);
+
+isBlocked:
+SELECT EXISTS (SELECT 1 FROM blocked_peer WHERE peer_id = ?);
+
+blockedIds:
+SELECT peer_id FROM blocked_peer;
+
+-- Not OR IGNORE, which would also hide a CHECK that failed: ask isBlocked first.
+insertBlocked:
+INSERT INTO blocked_peer(peer_id, fingerprint, nickname, since) VALUES (
+    :peer_id,
+    coalesce((SELECT substr(fingerprint, 1, 16) FROM peer WHERE peer_id = :peer_id), (SELECT sender FROM live_message WHERE substr(sender, 1, 8) = :peer_id LIMIT 1)),
+    coalesce(
+        (SELECT nickname FROM peer WHERE peer_id = :peer_id),
+        (SELECT sender_name FROM live_message WHERE substr(sender, 1, 8) = :peer_id AND sender_name IS NOT NULL ORDER BY sort_key DESC LIMIT 1)
+    ),
+    :since
+);
+
+deleteBlocked:
+DELETE FROM blocked_peer WHERE peer_id = ?;
+
+blockedPeers:
+SELECT b.peer_id, b.since, coalesce(p.nickname, b.nickname) AS nickname, p.avatar_seed, p.last_seen,
+       EXISTS (SELECT 1 FROM chat c WHERE c.peer_id = b.peer_id AND c.kind = 'PRIVATE' AND c.user_wrote = 1) AS user_wrote
+FROM blocked_peer b LEFT JOIN peer p ON p.peer_id = b.peer_id
+ORDER BY b.since DESC, b.rowid DESC;
+
+-- What a block ends.
+
+openEntriesTo:
+SELECT message_id, kind FROM outbox WHERE recipient = ? AND state IN ('PENDING', 'IN_FLIGHT') ORDER BY outbox_id;
+
+-- Own files the peer may still ask for, and the peer's that were asked for. An offer nobody asked for stays: it waits for the user.
+filesUnderWay:
+SELECT f.message_id FROM file_message f JOIN private_message m ON m.message_id = f.message_id JOIN chat c ON c.chat_id = m.chat_id
+WHERE c.peer_id = ? AND ((m.sender IS NULL AND f.withdrawn = 0 AND f.state IN ('OFFERED', 'WANTED', 'CANCELLED')) OR (m.sender IS NOT NULL AND f.state = 'WANTED'));
+
+deleteAcksTo:
+DELETE FROM pending_ack WHERE to_peer = ?;
+
+dropReadMarkTo:
+UPDATE chat SET read_owed = 0 WHERE peer_id = ? AND read_owed = 1;

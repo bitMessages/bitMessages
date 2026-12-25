@@ -8,6 +8,9 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.FileOf
 import com.yet1other.bit.database.MAX_BOUND_IDS
+import com.yet1other.bit.database.block.PeerBlocked
+import com.yet1other.bit.database.block.isBlocked
+import com.yet1other.bit.database.block.refuseBlocked
 import com.yet1other.bit.database.message.MessageRows
 import com.yet1other.bit.database.message.NewIncoming
 import com.yet1other.bit.database.message.NewOutgoing
@@ -73,7 +76,8 @@ sealed interface PeerOffer {
     data object Known : PeerOffer
 }
 
-/** The files of the chats: their rows (File.sq). The content is on disk, and a row names it. Every change is one transaction with what it queues. */
+/** The files of the chats: their rows (File.sq). The content is on disk, and a row names it. Every change is one transaction with what it queues.
+ * [offer], [offered] and [apply] throw [PeerBlocked] for a blocked peer and change nothing; the others tell it nothing. */
 interface FileDao {
     /** The stored files that no row names any more, to be deleted from the disk; emits again after every change. */
     fun left(): Flow<List<String>>
@@ -207,7 +211,7 @@ internal class DefaultFileDao(
         again: (FileOf) -> NewOffer?,
     ): FileChange? = transaction {
         val file = rows.of(messageId)?.takeIf { it.chat_id == chatId && it.sender == null } ?: return@transaction null
-        val peer = file.peer_id ?: return@transaction null
+        val peer = file.peer_id?.takeUnless { database.isBlocked(it) } ?: return@transaction null
         val before = file.offer_event ?: return@transaction null
         if (file.state !in OVER && outbox.stateOf(before).awaitAsOneOrNull() != "EXPIRED") return@transaction null
         val new = again(file) ?: return@transaction null
@@ -245,6 +249,7 @@ internal class DefaultFileDao(
 
     override suspend fun accept(chatId: Long, messageId: ByteArray, stored: StoredAt, room: Boolean, events: FileEventSource): FileChange? = transaction {
         val file = rows.of(messageId)?.takeIf { it.chat_id == chatId && it.sender != null && it.withdrawn == 0L } ?: return@transaction null
+        if (file.peer_id?.let { database.isBlocked(it) } == true) return@transaction null
         if (file.state != FileRowState.OFFERED && file.state !in ASK_AGAIN) return@transaction null
         set(file, FileRowState.WANTED, withdrawn = false, stored)
         if (room) return@transaction changed(messageId, rows.say(file.from(0), FileSays.ACCEPT, events))
@@ -256,6 +261,7 @@ internal class DefaultFileDao(
 
     override suspend fun ask(messageId: ByteArray, events: FileEventSource): FileChange? = transaction {
         val file = rows.of(messageId)?.takeIf { it.sender != null && it.state == FileRowState.WANTED } ?: return@transaction null
+        if (file.peer_id?.let { database.isBlocked(it) } == true) return@transaction null
         changed(messageId, rows.say(file, FileSays.ACCEPT, events))
     }
 
@@ -279,6 +285,7 @@ internal class DefaultFileDao(
     }
 
     override suspend fun apply(event: PeerFileEvent, events: FileEventSource): FileChange? = transaction {
+        database.refuseBlocked(event.sender)
         outbox.insertPendingAck(event.eventId, event.sender, events.nowMs)
         val file = rows.of(event.messageId) ?: return@transaction null
         val own = file.sender == null
