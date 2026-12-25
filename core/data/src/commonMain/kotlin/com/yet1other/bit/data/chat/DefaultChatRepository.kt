@@ -53,6 +53,7 @@ import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.EditTextResult
+import com.yet1other.bit.messaging.SendFileResult
 import com.yet1other.bit.messaging.SendPhotosResult
 import com.yet1other.bit.messaging.SendTextResult
 import com.yet1other.bit.messaging.SendVoiceResult
@@ -254,6 +255,35 @@ internal class DefaultChatRepository(
         messages.mediaContent(id)
     }
 
+    /** In Saved messages the file is kept on this phone; the Live area takes none (ADR-049 §6). */
+    override suspend fun sendFile(chat: ChatId, path: String, name: String, caption: String, replyTo: MessageKey?): SendResult = stored {
+        if (saved.isSaved(chat)) return@stored saved.file(path, name, caption, replyTo)
+        if (live.isLive(chat)) return@stored SendResult.NotAllowed
+        when (messaging.sendFile(chat.value, path, name, caption, replyTo?.toMessageId())) {
+            is SendFileResult.Committed -> SendResult.Committed
+            SendFileResult.Invalid -> SendResult.Invalid
+            SendFileResult.NoSuchChat -> SendResult.NoSuchChat
+        }
+    }
+
+    override suspend fun acceptFile(chat: ChatId, key: MessageKey) = stored {
+        if (isPrivate(chat)) key.toMessageId()?.let { messaging.acceptFile(chat.value, it) }
+        Unit
+    }
+
+    override suspend fun cancelFile(chat: ChatId, key: MessageKey) = stored {
+        if (isPrivate(chat)) key.toMessageId()?.let { messaging.cancelFile(chat.value, it) }
+        Unit
+    }
+
+    override suspend fun openableFile(chat: ChatId, key: MessageKey): String? = stored {
+        if (saved.isSaved(chat)) return@stored saved.openableFile(key)
+        if (live.isLive(chat)) return@stored null
+        messaging.openableFile(chat.value, key.toMessageId() ?: return@stored null)
+    }
+
+    private suspend fun isPrivate(chat: ChatId) = !saved.isSaved(chat) && !live.isLive(chat)
+
     /** Only the Live area keeps such messages: a private one waits in the Outbox, a note is never sent. */
     override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult = stored {
         if (live.isLive(chat)) live.sendAgain(key) else SendResult.NotAllowed
@@ -304,8 +334,8 @@ internal fun ChatById.toDomain(nearby: Set<PeerId>, typing: Set<PeerId> = emptyS
     )
 }
 
-/** [hasRoom] is asked only about a photo that is not whole. */
-internal fun MessagesBetween.toDomain(showRead: Boolean, hasRoom: () -> Boolean): ChatMessage {
+/** [hasRoom], for so many more bytes, is asked only about a photo or a file that is not whole. [moving]: the files whose bytes come or go now. */
+internal fun MessagesBetween.toDomain(showRead: Boolean, moving: Set<MessageId>, hasRoom: (Long) -> Boolean): ChatMessage {
     val isMine = mine == true
     return ChatMessage(
         key = MessageKey(message_id.toHex()),
@@ -320,36 +350,41 @@ internal fun MessagesBetween.toDomain(showRead: Boolean, hasRoom: () -> Boolean)
         needsUpdate = media_mime != null && voice() == null && photo_width == null,
         edited = edited_at != null,
         photo = photo(isMine, hasRoom),
-        file = file(),
+        file = file(isMine, moving, hasRoom),
     )
 }
 
-private fun MessagesBetween.file(): MessageFile? {
+private fun MessagesBetween.file(mine: Boolean, moving: Set<MessageId>, hasRoom: (Long) -> Boolean): MessageFile? {
     val size = file_size ?: return null
+    val here = minOf(size, (file_next ?: 0) * (file_chunk ?: 0))
     val state = when (file_state) {
         FileRowState.OFFERED -> FileState.Offered
         FileRowState.COMPLETE -> FileState.Complete
         FileRowState.CANCELLED -> FileState.Cancelled
         FileRowState.EXPIRED -> FileState.Expired
         FileRowState.BROKEN -> FileState.Broken
-        else -> FileState.WaitingNearby
+        else -> when {
+            MessageId.of(message_id) in moving -> FileState.Transferring
+            !mine && !hasRoom(size - here) -> FileState.NoSpace
+            else -> FileState.WaitingNearby
+        }
     }
     return MessageFile(
         name = file_name ?: return null,
         size = size,
         state = state,
-        bytesHere = if (state == FileState.Complete) size else minOf(size, (file_next ?: 0) * (file_chunk ?: 0)),
+        bytesHere = if (state == FileState.Complete) size else here,
     )
 }
 
-private fun MessagesBetween.photo(mine: Boolean, hasRoom: () -> Boolean): MessagePhoto? = MessagePhoto(
+private fun MessagesBetween.photo(mine: Boolean, hasRoom: (Long) -> Boolean): MessagePhoto? = MessagePhoto(
     width = photo_width?.toInt() ?: return null,
     height = photo_height?.toInt() ?: return null,
     blurhash = photo_blurhash ?: return null,
     state = when (media_state) {
         MediaState.COMPLETE -> PhotoState.Complete
         MediaState.BROKEN -> PhotoState.Broken
-        else -> if (hasRoom()) PhotoState.Receiving else PhotoState.NoSpace
+        else -> if (hasRoom(0)) PhotoState.Receiving else PhotoState.NoSpace
     },
     partsHere = media_arrived.toInt(),
     parts = media_parts?.toInt() ?: return null,

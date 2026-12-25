@@ -133,7 +133,7 @@ class DatabaseFaultTest {
     @Test
     fun savedMessagesShowOnAFullDiskOnceTheirChatIsThere() = runTest {
         val daos = daos()
-        val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, WallClock { now }, random)
+        val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, WallClock { now }, random, NoFiles)
         assertTrue(saved.save(listOf(SavedItem("note", null))))
         disk.full()
         var shown: SavedSummary? = null
@@ -146,7 +146,7 @@ class DatabaseFaultTest {
     @Test
     fun savedMessagesComeOnceTheirChatCanBeMade() = runTest {
         val daos = daos()
-        val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, WallClock { now }, random)
+        val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, WallClock { now }, random, NoFiles)
         val thrown = mutableListOf<Throwable>()
         var shown: SavedSummary? = null
         disk.full()

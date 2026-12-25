@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.chat.history
 
+import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.data.space
 import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.PhotoAlbum
@@ -31,6 +32,7 @@ import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHistory
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.DeleteMessagesResult as DomainDeleted
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.GoTo
@@ -75,6 +77,8 @@ class ChatHistoryTest {
         override suspend fun voiceContent(key: MessageKey) = error("not asked")
         override suspend fun photos(photos: List<Photo>, caption: String, replyTo: MessageKey?) = error("not asked")
         override suspend fun photoContent(key: MessageKey) = error("not asked")
+        override suspend fun file(path: String, name: String, caption: String, replyTo: MessageKey?): SendResult = error("not asked")
+        override suspend fun openableFile(key: MessageKey): String? = error("not asked")
         override suspend fun edit(key: MessageKey, text: String) = error("not asked")
         override suspend fun setReactions(key: MessageKey, emoji: List<String>) = error("not asked")
         override suspend fun delete(keys: List<MessageKey>) = error("not asked")
@@ -82,6 +86,7 @@ class ChatHistoryTest {
 
     /** Reads and deletes reach the rows; what goes to the peer is noted. */
     private class Told(private val daos: DatabaseDaos) : Messaging by NoMessaging() {
+        override val movingFiles = MutableStateFlow(emptySet<MessageId>())
         val marks = mutableListOf<MessageId>()
         override suspend fun markReadUpTo(chatId: Long, upTo: MessageId) {
             marks += upTo
@@ -101,7 +106,7 @@ class ChatHistoryTest {
         val space = space(dispatchers.io) { free }
         val repository = DefaultChatHistoryRepository(daos.history, daos.messages, told, settings, NoSaved, NoLiveChat, space, dispatchers)
         var chat = ChatId(0)
-        val rows get() = PrivateRows(chat, daos.history, settings, space)
+        val rows get() = PrivateRows(chat, daos.history, settings, space, told.movingFiles)
 
         fun id(n: Int) = ByteArray(16).also { it[14] = (n shr 8).toByte(); it[15] = n.toByte() }
 
@@ -575,6 +580,18 @@ class ChatHistoryTest {
             files.setFileState(state, withdrawn = 0, next_chunk = 2, stored_name = "s1", stored_key = ByteArray(32), message_id = id(1))
             assertEquals(shown, message(0).file?.let { it.state to it.bytesHere }, state)
         }
+        files.setFileState("WANTED", withdrawn = 0, next_chunk = 1, stored_name = "s1", stored_key = ByteArray(32), message_id = id(1))
+        assertEquals(FileState.WaitingNearby to 4L, message(0).file?.let { it.state to it.bytesHere })
+        told.movingFiles.value = setOf(MessageId.of(id(1)))
+        assertEquals(FileState.Transferring, message(0).file?.state)
+        told.movingFiles.value = emptySet()
+        free = FileLimits.MIN_FREE_BYTES + 5 // 6 bytes are missing, and the check is of a low disk too
+        settings.readReceipts.value = false
+        assertEquals(FileState.NoSpace, message(0).file?.state)
+        free += 1
+        settings.readReceipts.value = true
+        assertEquals(FileState.WaitingNearby, message(0).file?.state)
+
         delete(2, 3)
         assertEquals("a.pdf", daos.chats.chatSummaries().first().single().last_file)
     }

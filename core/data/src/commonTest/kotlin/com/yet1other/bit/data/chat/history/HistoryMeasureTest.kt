@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.chat.history
 
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.yet1other.bit.data.space
 import com.yet1other.bit.database.message.MessagePlace
 import com.yet1other.bit.common.AppDispatchers
@@ -37,7 +38,7 @@ class HistoryMeasureTest {
                 daos.messages.insertOutgoing(NewOutgoing(id(n), chat, peer, "message $n of a long chat", n.toLong(), 9_999, MessageStatus.SENDING))
             }
             suspend fun window(start: HistoryPlace) =
-                WindowedChatHistory(start, dispatchers) { PrivateRows(ChatId(chat), daos.history, FakeSettingsRepository(), space()) }.window.first()
+                WindowedChatHistory(start, dispatchers) { PrivateRows(ChatId(chat), daos.history, FakeSettingsRepository(), space(), MutableStateFlow(emptySet())) }.window.first()
 
             val all = median { assertEquals(MESSAGES, daos.history.between(chat, MessagePlace.FIRST, MessagePlace.LAST).size) }
             val newest = median { assertEquals(60, window(HistoryPlace.Newest).entries.size) }

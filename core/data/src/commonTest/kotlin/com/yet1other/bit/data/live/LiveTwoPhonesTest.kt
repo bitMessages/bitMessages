@@ -127,7 +127,7 @@ class LiveTwoPhonesTest {
         val repository = live()
         repository.start()
         messaging.start()
-        val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
+        val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random, NoFiles)
         val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, repository, vault, dispatchers, wall)
         val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, FakeSettingsRepository(), saved, repository, space(), dispatchers)
         return Phone(repository, keys.fingerprint, chats, history, daos, disk, ::live)
