@@ -55,6 +55,8 @@ import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import dev.zacsweers.metro.Inject
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardResult
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.mapNotNull
@@ -192,6 +194,9 @@ internal class DefaultChatComponent(
     /** The message whose text the field has; null for the draft. */
     private var edited: MessageKey? = null
 
+    /** Runs for [SEND_PAUSE_MS] after an edit ends, and Send does nothing meanwhile. */
+    private var sendPause: Job? = null
+
     /** Back closes the search before it leaves the chat. */
     private val searchBack = BackCallback(isEnabled = false) { store.accept(ChatStore.Intent.CloseSearch) }
 
@@ -209,8 +214,11 @@ internal class DefaultChatComponent(
             closeWithoutMessage(it)
             if (it.editing?.key != edited) {
                 // Another text is in the field now, and the cursor was in the one before.
+                val ended = it.editing == null
                 edited = it.editing?.key
                 cursor = null
+                sendPause?.cancel()
+                sendPause = if (ended) scope.launch { delay(SEND_PAUSE_MS) } else null
             }
         }
         lifecycle.doOnDestroy(watch::cancel)
@@ -547,7 +555,10 @@ internal class DefaultChatComponent(
 
     override fun onComposerFocused() = panelNavigation.dismiss()
 
-    override fun onSendClicked() = store.accept(ChatStore.Intent.Send)
+    override fun onSendClicked() {
+        // Send comes where the check mark was: a second tap on that would send a draft that may not be finished.
+        if (sendPause?.isActive != true) store.accept(ChatStore.Intent.Send)
+    }
 
     override fun onGreetingClicked() = store.accept(ChatStore.Intent.Greet)
 
@@ -697,6 +708,9 @@ internal class DefaultChatComponent(
         data class Forward(val keys: List<String>) : SheetConfig
     }
 }
+
+/** Two taps in a row are over by then, and somebody who means to send does not wait for it. */
+private const val SEND_PAUSE_MS = 500L
 
 @Inject
 internal class DefaultChatComponentFactory(

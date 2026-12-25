@@ -127,7 +127,10 @@ class ChatComponentTest {
             voicesSent += voice to replyTo
             return voiceResult
         }
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult = sendResult
+        override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult {
+            textsSent += text
+            return sendResult
+        }
         override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult {
             sentAgain += key
             againGate?.await()
@@ -277,6 +280,7 @@ class ChatComponentTest {
     private val reacted = mutableListOf<Pair<MessageKey, List<String>>>()
     private val deleted = mutableListOf<Pair<List<MessageKey>, Boolean>>()
     private val edited = mutableListOf<Pair<MessageKey, String>>()
+    private val textsSent = mutableListOf<String>()
     private var editResult = EditResult.Done
     private var refuseDelete = false
 
@@ -1957,6 +1961,27 @@ class ChatComponentTest {
         assertEquals(MessageKey("b"), chat.model.value.composer.editing?.key)
         assertTrue(back.back())
         assertNull(chat.model.value.composer.editing)
+    }
+
+    /** Send takes the place of the check mark, and the draft may not be finished. */
+    @Test
+    fun aSecondTapOnTheCheckMarkDoesNotSendTheDraft() {
+        val chat = chat()
+        chat.type("see y")
+        chat.edit("b")
+        chat.type("On my way!")
+        chat.onSendClicked()
+        assertNull(chat.model.value.composer.editing)
+
+        main.scheduler.advanceTimeBy(499)
+        chat.onSendClicked()
+        assertEquals(emptyList(), textsSent)
+        assertEquals("see y", chat.model.value.composer.text)
+
+        main.scheduler.advanceTimeBy(2)
+        chat.onSendClicked()
+        assertEquals(listOf("see y"), textsSent)
+        assertEquals(1, edited.size)
     }
 }
 
