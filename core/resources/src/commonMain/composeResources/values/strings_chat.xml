@@ -132,6 +132,21 @@
     <string name="chat_photos_show">Show photos</string>
     <string name="chat_photos_received">%1$d received</string>
     <string name="chat_photo_hidden">Hidden: you have never written to this person</string>
+    <string name="photos_caption">Add a caption</string>
+    <string name="photos_caption_too_long">Too long. Shorten the caption.</string>
+    <string name="photos_send">Send photos</string>
+    <string name="photos_not_sent">Not sent. Try again.</string>
+    <!-- 1: how many photos an album takes. More were picked. -->
+    <plurals name="photos_left_out">
+        <item quantity="one">Only the first %1$d photo is here.</item>
+        <item quantity="other">Only the first %1$d photos are here.</item>
+    </plurals>
+    <string name="photos_unreadable">Cannot be sent</string>
+    <!-- 1: number of the photo, 2: how many there are. -->
+    <string name="photos_tile">Photo %1$d of %2$d</string>
+    <string name="photos_tile_preparing">Photo %1$d of %2$d, preparing</string>
+    <string name="photos_tile_unreadable">Photo %1$d of %2$d, cannot be sent</string>
+    <string name="photos_remove">Remove photo %1$d</string>
     <string name="chat_album_more">+%1$d</string>
     <string name="chat_voice_label">Voice message, %1$s</string>
     <string name="chat_voice_unplayed">Not played</string>
@@ -145,7 +160,7 @@
     <string name="chat_voice_position">%1$s / %2$s</string>
 
     <!-- Composer -->
-    <string name="chat_attach">Attach photo or file</string>
+    <string name="chat_attach">Attach photos</string>
     <string name="chat_emoji_open">Emoji</string>
     <string name="chat_emoji_keyboard">Show keyboard</string>
     <string name="chat_emoji_panel">Emoji</string>

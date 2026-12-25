@@ -32,6 +32,8 @@ kotlin {
             // which crashed the app on an edge swipe that dismissed a DropdownMenu (V1B6/crash-a, b/515890298).
             // Drop this line when Compose brings 1.2.0 or later itself.
             implementation(libs.androidx.navigationevent)
+            // The system photo picker.
+            implementation(libs.androidx.activity.compose)
         }
         iosMain.dependencies {
             // IosApp creates the platform radio (Blue Falcon) and hands it to AppRoot.

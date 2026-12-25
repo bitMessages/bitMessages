@@ -238,7 +238,7 @@ internal fun ChatComposer(
                     null
                 },
                 bottom = if (counter != null) {
-                    { ByteCounter(counter, words) }
+                    { ByteCounter(counter, words.tooLong, words.limitHint) }
                 } else {
                     null
                 },
@@ -477,12 +477,12 @@ private fun ComposerStrip(
  * it in two parts." (Limits). Read politely as it changes.
  */
 @Composable
-private fun ByteCounter(counter: Counter, words: ComposerWords) {
+internal fun ByteCounter(counter: Counter, tooLong: String, hint: String? = null) {
     val colors = MaterialTheme.colorScheme
     val spoken = if (counter.over) {
         spokenLine(
             pluralStringResource(Res.plurals.chat_counter_over_label, -counter.left, -counter.left),
-            words.tooLong,
+            tooLong,
         )
     } else {
         pluralStringResource(Res.plurals.chat_counter_left_label, counter.left, counter.left)
@@ -500,14 +500,14 @@ private fun ByteCounter(counter: Counter, words: ComposerWords) {
     ) {
         if (counter.over) {
             Text(
-                words.tooLong,
+                tooLong,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.error,
                 modifier = Modifier.weight(1f),
             )
         } else {
             Text(
-                words.limitHint.orEmpty(),
+                hint.orEmpty(),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
