@@ -80,3 +80,25 @@ We pass "the engine discovers on connect" into our radio on Android: after `Conn
 engine's own discovery and calls `discoverServices` only if none arrives. On iOS (the Apple engine does not
 discover by itself) it calls `discoverServices` as before. We also look characteristics up again by UUID from
 `peripheral.services` before each subscribe and write.
+
+---
+
+<!-- Second draft for https://github.com/Reedyuk/blue-falcon/issues. Not posted. -->
+
+# [android] Unfiltered platform scan is downgraded to opportunistic after 30 minutes
+
+`AndroidEngine.scan(filters, config)` always passes an empty `ScanFilter` to `BluetoothLeScanner.startScan` and
+filters in software (the comment cites #222: some devices put their UUID only in service data). Android treats
+that as an unfiltered scan and, after 30 minutes, moves it to opportunistic mode:
+
+```
+BtScan.ScanManager: regularScanTimeout(Client(<app>, ScannerId(2), mode[LOW_LATENCY, used=LOW_LATENCY])):
+    Moving unfiltered scan to opportunistic scan
+```
+
+From then on the app gets results only while another app scans. In our app (Pixel 6a, Android 17, Blue Falcon
+3.8.0) a peer that reconnected after 30 minutes of scanning was not seen for over 400 s.
+
+**Proposed fix:** an option to pass the service UUIDs as native `ScanFilter`s (setServiceUuid, and
+setServiceData for the #222 case), or a `ScanConfig` flag for it, so a filtered scan is not subject to the
+timeout. **Our workaround:** stop and start the scan every 25 minutes.
