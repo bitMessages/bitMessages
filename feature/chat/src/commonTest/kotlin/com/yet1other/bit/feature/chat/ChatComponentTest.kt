@@ -1917,4 +1917,19 @@ class ChatComponentTest {
         chat.onEditCancelled()
         assertNull(chat.model.value.composer.editing)
     }
+
+    @Test
+    fun noEditStartsUnderTheRecorder() {
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("b"))
+        chat.onMicClicked()
+        assertNotNull(chat.recorderSlot.value.child)
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Edit)
+        assertNull(chat.model.value.composer.editing)
+        assertFalse(chat.offersEdit("b"))
+
+        chat.onMessageLongPressed(MessageKey("b"))
+        chat.onSelectionActionClicked(ChatComponent.SelectionAction.Edit)
+        assertNull(chat.model.value.composer.editing)
+    }
 }

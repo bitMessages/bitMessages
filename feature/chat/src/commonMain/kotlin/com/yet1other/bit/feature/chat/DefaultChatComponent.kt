@@ -418,6 +418,8 @@ internal class DefaultChatComponent(
 
     /** Asked again here: the menu and the selection may have been open for long. */
     private fun edit(key: MessageKey) {
+        // The recorder has the composer's place, and its note would end up over the edit.
+        if (recorderSlot.value.child != null) return
         val kind = kind() ?: return
         val message = store.state.message(key) ?: return
         if (message.canBeEdited(kind, now())) store.accept(ChatStore.Intent.StartEdit(key)) else ownNotices.tryEmit(Notice.TooOldToEdit)
@@ -494,7 +496,7 @@ internal class DefaultChatComponent(
                 voiceMs = message.voice?.duration?.inWholeMilliseconds,
                 voiceLevels = message.voice?.waveform?.map { it / 255f }.orEmpty(),
                 needsUpdate = message.needsUpdate,
-                canEdit = message.canBeEdited(kind, now()),
+                canEdit = recorderSlot.value.child == null && message.canBeEdited(kind, now()),
             ),
         )
     }
