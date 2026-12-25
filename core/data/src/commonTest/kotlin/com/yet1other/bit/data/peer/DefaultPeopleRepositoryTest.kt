@@ -95,6 +95,9 @@ class DefaultPeopleRepositoryTest {
 
             daos.messages.insertOutgoing(NewOutgoing(ByteArray(16), chat.value, key(1).copyOf(8), "hi", 10, 999, MessageStatus.QUEUED))
             assertEquals(true, awaitItem().single().peer.known, "the user wrote to them")
+
+            daos.blocks.block(key(1).copyOf(8), nowMs = 11)
+            assertEquals(true, awaitItem().single().peer.blocked)
         }
     }
 }

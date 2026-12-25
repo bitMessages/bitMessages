@@ -20,6 +20,7 @@ import com.yet1other.bit.data.live.LiveRecording
 import com.yet1other.bit.data.live.LiveRetention
 import com.yet1other.bit.data.live.LiveSource
 import com.yet1other.bit.data.outbox.DefaultOutboxRepository
+import com.yet1other.bit.data.peer.DefaultBlockRepository
 import com.yet1other.bit.data.peer.DefaultPeerRepository
 import com.yet1other.bit.data.peer.DefaultPeopleRepository
 import com.yet1other.bit.data.peer.PeerRetention
@@ -57,6 +58,7 @@ import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.OutboxControl
+import com.yet1other.bit.messaging.PeerBlocks
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.messaging.SendFileResult
 import com.yet1other.bit.messaging.SendTextResult
@@ -118,6 +120,11 @@ class NotStoredTest {
         override suspend fun sendAgain(chatId: Long, id: MessageId): SendAgainResult = SendAgainResult.Queued.also { write() }
     }
 
+    private object NoBlocks : PeerBlocks {
+        override suspend fun block(peer: com.yet1other.bit.transport.PeerId) = false
+        override suspend fun unblock(peer: com.yet1other.bit.transport.PeerId) = false
+    }
+
     private object Air : LiveSource {
         override val events = MutableSharedFlow<LiveEvent>()
         override suspend fun broadcast(message: LiveOutgoing) = true
@@ -140,8 +147,9 @@ class NotStoredTest {
         val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, settings, saved, live, space(), dispatchers)
         val drafts = DefaultChatDraftRepository(daos.drafts, dispatchers)
         val outbox = DefaultOutboxRepository(daos.messages, messaging, messaging, dispatchers)
-        val peers = DefaultPeerRepository(daos.peers, dispatchers)
+        val peers = DefaultPeerRepository(daos.peers, daos.blocks, dispatchers)
         val people = DefaultPeopleRepository(daos.peers, messaging, dispatchers)
+        val blocks = DefaultBlockRepository(daos.blocks, NoBlocks, dispatchers)
         val identity = DefaultIdentityRepository(
             vault, daos.identities,
             object : MeshRuntime {
@@ -328,6 +336,7 @@ class NotStoredTest {
             "peer" to app.peers.peer(alex),
             "peers" to app.peers.peers(setOf(alex)),
             "people" to app.people.people,
+            "blocked" to app.blocks.blocked,
             "theme" to app.settings.theme,
             "readReceipts" to app.settings.readReceipts,
             "typingIndicator" to app.settings.typingIndicator,
