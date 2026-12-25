@@ -1,1 +1,1 @@
-A Kotlin Multiplatform app.
+Encrypted chat and voice messages over Bluetooth. No internet, no phone number.

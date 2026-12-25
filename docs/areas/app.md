@@ -116,6 +116,7 @@
 - 2026-12-25 (ADR-048, order 3 C1): While a message is edited, `ChatStore.State.editing` holds the typed text and `text`/`reply` stay the draft, so the edit reaches neither ChatDrafts nor the typing signal. ChatEditor (app scope) saves; leaving the chat drops an unsaved edit. The field's `rememberSaveable` has the edited key as its input, or the cursor of the draft would stand in the edited text.
 - 2026-12-25: The back callback of the edit mode is registered before the slots, so a sheet or the emoji panel closes first. On Android the first back also closes the keyboard.
 - 2026-12-25: A fourth action leaves the selection pill about 60 dp at 360 dp: look at Russian at 320 and 360 dp before adding one to a bar.
+- 2026-12-25: `PrivacyInfo.xcprivacy` lists only what the release binary uses. Check after a new library: build Release for `iphoneos` with `CODE_SIGNING_ALLOWED=NO`, then `nm -u BitMessage | grep -E "stat|FreeSize|NSUserDefaults|mach_absolute_time|NSFile"` and `strings -a` for `systemUptime` and `activeInputModes`. UserDefaults was not there. A document picker that reads dates or sizes of files outside the app also needs 3B52.1.
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.

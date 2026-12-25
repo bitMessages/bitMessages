@@ -168,3 +168,74 @@ Android and iOS. No local run.
 (Android and Apple) and the wipe (Android and Apple) use it, and both wipe tests refer to it. `core:domain` is linked into
 the iOS release, which does not link `core:audio`, so the wipe keeps the name there too. CI is green on Android and
 iOS. Findings 6-8 remain required before the combined device run.
+
+## Findings 7 and 8: `fix/wipe-leftovers` (2026-12-22, `7cf34ae8..72e3bf08`, 2 commits)
+
+**Verdict: merge.** Finding 7 is fixed. Of finding 8 the repeated intent is fixed; the other half is still open (below).
+
+### Finding
+1. **Minor, open since finding 8, not made worse. `AndroidManifest.xml` (`MainActivity`, `exported="true"`), `MainActivity.kt:49`.**
+   Another app can still send `com.yet1other.bit.action.EMERGENCY_WIPE` and put C11 over the user's screen, as often as it
+   likes: `onNewIntent` always answers. It cannot wipe, the hold is still needed. The branch does not say that this half
+   stays. Either accept it in ADR-039 or fix it. Test: an intent with this action from another app opens nothing.
+
+### Marker, by reading unless noted
+- No path passes the step without a marker. A folder that cannot be made, a write or a file sync that fails still throws,
+  and nothing is erased then. Only the folder's sync is best effort, and it is logged by type or errno, without the path.
+- No wipe that worked before fails now. `F_FULLFSYNC` refused falls back to `fsync`, which was the only call before. The new
+  Android check throws only where `FileOutputStream` would have thrown one line later. Folder not readable: tests on both
+  sides, run. `FileChannel.open` and `toPath` need API 26, minSdk is 29.
+- Durable before anything is erased: `WipeEraser` runs Marker to its end first, and the folder is synced inside it. If the
+  folder's sync fails, a power loss can still lose the marker, as before; the KDoc says so.
+- After the delete the folder is synced before `afterWipe`, so before a new identity can exist. The same best effort applies.
+- Descriptors: closed on every path (`use`, `finally`, and `close` when the open worked). `errno` is read before `close`.
+- `F_FULLFSYNC` on a folder: works on this Mac's APFS (a small script). Not tried on an iPhone.
+
+### `isNewLaunchRequest`, by reading; its three unit tests ran
+| Way in | Result |
+|---|---|
+| Shortcut, cold start or running app | A static shortcut starts with CLEAR_TASK: a new activity without saved state. Opens C11 |
+| Shortcut after a process death | The same, the old task is cleared |
+| Intent without CLEAR_TASK to a task whose process died | `onCreate` with saved state ignores the old intent, `onNewIntent` answers the new one |
+| Rotation, return after a process death | Ignored; a C11 that was open comes from the saved state |
+| Recents, task finished before | Ignored (LAUNCHED_FROM_HISTORY) |
+| After a finished wipe | `restart()` starts with an intent without the action. No C11 |
+| Resumed wipe at a start by the shortcut | Finished: C1 with C11 over it, as before. Failed: only C11, the intent is not read, as before |
+| Debug links | Cold start through `onCreate`, running app through `onNewIntent`. Not repeated after a rotation any more |
+
+### Checks run (scratch copy of 72e3bf08)
+`:core:wipe` 12 host and 11 iOS simulator tests, `:sharedLogic` 83 host tests, 0 failures. `:androidApp:assembleDebug` and
+`:sharedUI:compileKotlinIosSimulatorArm64` pass. Ownership: `core:wipe`, `shared`, `app` and `docs/areas/app.md`, all of the
+app-engineer. Two commits, one change each.
+
+### Not checked
+A phone: the shortcut, Recents and process death on Android, a folder sync on Android itself (its tests run on a desktop
+JVM), a real power loss. No test fails when the folder's sync is taken out; that cannot be seen without a power loss.
+
+## Hold button and other apps' windows: `fix/wipe-obscured` (2026-12-23, `dca4705f..e8ac2254`)
+Verdict: **merge**. Four minor findings, all about words or a rare state.
+
+### Asked about, by reading
+- **`false` comes in every way C11 can go.** `HideOtherWindows` sits in `WipeContent` itself, so both places that show C11 have it, and
+  `DisposableEffect` ends with Close, Back, a new root after the wipe, a changed root after a failed resume, and a recreated activity
+  (the old window gets `false`, the new one `true`). `LaunchContent` and `RootContent` swap without an animation, so no two C11 overlap on one window.
+  When the process ends, the window ends with it. Four tests cover these ways with a recorder in place of the window.
+- **No Android version crashes on the call.** Below 12 (API 31) it is not made; minSdk is 29. From 31 it needs `HIDE_OVERLAY_WINDOWS`, which is
+  in the manifest of the app, is granted at install, and is held by a test. A context without an activity makes no call.
+- The touch guard: read against Compose 1.13.0 and the input code of Android. The refused touch is consumed before the hold sees it.
+  Removing "consumed" from the hold, or the reset of the line, each fails a test.
+
+### Findings
+1. **Minor. `039-wipe-interim.md`: "The wipe gesture on the title uses the same guard."** No such use is in the code: `refuseCoveredTouches` is
+   called in `WipeContent.kt` only. Write it when the gesture exists.
+2. **Minor. The KDoc of `refuseCoveredTouches` promises "what `filterTouchesWhenObscured` is for a View".** From Android 14 that flag also hides
+   the view from services that are not accessibility tools; ours does not. A hostile service with accessibility rights can hold the button.
+   Compose has `isSensitiveData` for this. Needs a decision, not a fix here.
+3. **Minor. The line can show at the wrong time.** The refusal does not look at whether the button is enabled: a covered touch during the erase
+   shows "Close it to erase", and the line stays on the Failed screen until the next good hold.
+4. **Minor. Android 10 and 11, a window that comes in the middle of a hold** does not end the hold: the system marks a touch when the
+   finger goes down and keeps that. ADR-039 says "may"; `aWindowThatComesOverTheButtonReleasesTheHold` shows a case the system does not make.
+
+### Checks and what is not checked
+At `9e437066`: `:sharedUI` 53 host and 68 iOS simulator tests, 0 failures. The two commits after it were read, **not run**, because the Mac was
+overloaded. No phone: the real call on Android 12 and later, a real overlay, TalkBack.

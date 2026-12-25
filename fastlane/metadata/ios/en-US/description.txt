@@ -1,1 +1,36 @@
-BitMessage keeps notes on Android and iOS.
+bitMessages is an offline messenger. It sends messages and voice notes from phone to phone over Bluetooth, with no internet, no account and no phone number.
+
+Use it where there is no signal or no Wi-Fi: on a hike, at a festival, on a plane, in a basement, or when the network is down. Both people need bitMessages with Bluetooth on, and they need to be near each other.
+
+PRIVATE CHATS ONLY YOU TWO CAN READ
+A private chat is end-to-end encrypted with the Noise protocol, so it opens only on the two phones in it. Reply, react, edit, forward, pin, and delete a message for both of you. You see when a message is delivered and read, and you can turn read receipts off.
+
+VOICE MESSAGES, NO SIGNAL NEEDED
+Hold the mic, say it, let go. A voice note travels over Bluetooth like any other message.
+
+CHAT WITH EVERYONE NEARBY
+Live area is one open room for the phones around you. It is public and not encrypted: anyone in range can read it. To talk in private, open a private chat with that person.
+
+MESSAGES THAT WAIT
+If the other phone is out of range, your message waits on your phone and goes out when you meet again. You choose how long it waits: 24, 48 or 72 hours.
+
+PHONES PASS IT ON
+Phones with bitMessages form a Bluetooth mesh. A phone between you and your friend can pass your message on. It cannot read a private one.
+
+NOTHING TO SIGN UP FOR
+Open the app, pick a name and an avatar, and start writing. There is no server that keeps your chats. They are stored on the phones in the chat.
+
+ERASE YOUR CHATS IN SECONDS
+Long-press the bitMessages title to erase your chats, keys and contacts from this phone. You get a few seconds to cancel. Saved messages go too. In Settings you can choose to keep your text notes there.
+
+ALSO IN THE APP
+• Saved messages: notes and voice notes for yourself, kept on your phone
+• Light and dark themes, colors and chat backgrounds
+• English and Russian
+
+GOOD TO KNOW
+• Bluetooth range depends on the phones and on walls, people and other things between them.
+• Keep the app open to receive messages. iPhone stops it some time after you leave it, and messages for you wait on the sender's phone.
+• Phones nearby can see your nickname and that you use bitMessages.
+
+bitMessages is open source under the GNU GPL version 3.
