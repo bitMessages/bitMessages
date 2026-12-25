@@ -742,7 +742,7 @@ class PreviewChatComponent(
                 voice = if (kind == ChatKind.Live || editing != null) Voice.None else voice,
                 blocked = blocked,
                 nobodyNear = inArea == 0,
-                editing = editing?.let { key -> ChatComponent.Editing(key, (messageOf(key)?.body as? Body.Text)?.text.orEmpty()) },
+                editing = editing?.let { key -> ChatComponent.Editing(key, messageOf(key)?.body ?: Body.Text("")) },
             ),
             selection = if (selected.isEmpty()) {
                 null

@@ -1620,13 +1620,13 @@ class ChatStoreTest {
     fun anEditTakesTheComposerAndGivesTheDraftBack() {
         editA()
 
-        assertEquals(ChatComponent.Editing(a, "lunch?"), composer().editing)
+        assertEquals(ChatComponent.Editing(a, ChatComponent.Body.Text("lunch?")), composer().editing)
         assertEquals("lunch?", composer().text)
         assertNull(composer().reply)
         assertEquals(ChatComponent.Voice.None, composer().voice)
 
         store.type("lunch at one?")
-        assertEquals("lunch?", composer().editing?.before, "the strip has what the chat still says")
+        assertEquals(ChatComponent.Body.Text("lunch?"), composer().editing?.before, "the strip has what the chat still says")
         store.accept(ChatStore.Intent.CancelEdit)
 
         assertDraftIsBack()
@@ -1767,7 +1767,7 @@ class ChatStoreTest {
         editGate!!.complete(Unit)
 
         assertEquals("lunch at one? Yes", composer().text)
-        assertEquals("lunch at one?", composer().editing?.before)
+        assertEquals(ChatComponent.Body.Text("lunch at one?"), composer().editing?.before)
         assertTrue(composer().canSend)
     }
 

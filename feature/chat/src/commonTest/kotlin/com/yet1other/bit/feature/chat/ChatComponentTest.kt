@@ -43,6 +43,7 @@ import com.yet1other.bit.domain.outbox.OutboxRepository
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
@@ -2015,7 +2016,7 @@ class ChatComponentTest {
         val selection = assertNotNull(chat.model.value.selection)
         assertEquals(3, selection.count)
         assertEquals("Camp", selection.copyText)
-        assertFalse(ChatComponent.SelectionAction.Edit in selection.actions, "the composer cannot edit a caption yet")
+        assertTrue(ChatComponent.SelectionAction.Edit in selection.actions, "an album has one caption")
         assertTrue(ChatComponent.SelectionAction.Forward in selection.actions)
 
         chat.onPhotoClicked(MessageKey("p2"))
@@ -2047,12 +2048,50 @@ class ChatComponentTest {
         chat.onMessageClicked(MessageKey("p0"))
         assertEquals(ChatComponent.Body.Photos(emptyList(), "Camp"), chat.messageMenu().model.value.bubble.body)
         assertTrue(MessageMenuComponent.MessageAction.Copy in chat.messageMenu().model.value.actions)
-        assertFalse(MessageMenuComponent.MessageAction.Edit in chat.messageMenu().model.value.actions)
+        assertTrue(MessageMenuComponent.MessageAction.Edit in chat.messageMenu().model.value.actions)
 
         photos = album().drop(1)
         val other = chat(DefaultComponentContext(LifecycleRegistry(), backHandler = back))
         other.onMessageClicked(MessageKey("p1"))
         assertFalse(MessageMenuComponent.MessageAction.Copy in other.messageMenu().model.value.actions)
+    }
+
+    @Test
+    fun theCaptionOfAnAlbumIsEditedOnThePhotoThatHasItAndMayBeEmpty() {
+        photos = album()
+        val chat = chat()
+        chat.edit("p0")
+        assertEquals("Camp", chat.model.value.composer.text)
+        assertEquals(ChatComponent.Editing(MessageKey("p0"), ChatComponent.Body.Photos(emptyList(), "Camp"), caption = true), chat.model.value.composer.editing)
+
+        chat.type("  ")
+        assertTrue(chat.model.value.composer.canSend)
+        chat.onSendClicked()
+        assertEquals(MessageKey("p0") to "", edited.single())
+        assertNull(chat.model.value.composer.editing)
+    }
+
+    @Test
+    fun aCaptionHasItsOwnLimitAndAPhotoWithoutOneCanGetIt() {
+        photos = album().drop(1)
+        val chat = chat()
+        chat.edit("p1")
+        assertTrue(chat.model.value.composer.canSend, "nothing changed: it only ends the edit")
+
+        chat.type("a".repeat(PhotoLimits.MAX_CAPTION_BYTES + 1))
+        assertFalse(chat.model.value.composer.canSend)
+        assertTrue(assertNotNull(chat.model.value.composer.counter).over)
+        chat.type("a".repeat(PhotoLimits.MAX_CAPTION_BYTES))
+        chat.onSendClicked()
+        assertEquals(MessageKey("p1") to PhotoLimits.MAX_CAPTION_BYTES, edited.single().let { it.first to it.second.length })
+    }
+
+    @Test
+    fun aTextCannotBeEditedToNothing() {
+        val chat = chat()
+        chat.edit("b")
+        chat.type(" ")
+        assertFalse(chat.model.value.composer.canSend)
     }
 
     @Test

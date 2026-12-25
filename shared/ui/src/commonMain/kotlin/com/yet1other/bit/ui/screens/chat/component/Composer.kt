@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
+import com.yet1other.bit.feature.chat.ChatComponent.Editing
 import com.yet1other.bit.feature.chat.ChatComponent.Quote
 import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.resources.*
@@ -231,7 +232,7 @@ internal fun ChatComposer(
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (composer.nobodyNear) ComposerNote(stringResource(Res.string.live_nobody_near))
                             if (reply != null) ReplyPreview(reply, peerName, onReplyCancel)
-                            if (editing != null) EditStrip(editing.before, onEditedClick, onEditCancel)
+                            if (editing != null) EditStrip(editing, onEditedClick, onEditCancel)
                         }
                     }
                 } else {
@@ -385,21 +386,21 @@ private fun ReplyPreview(reply: Quote, peerName: String, onCancel: () -> Unit) {
     ) { color -> QuoteWho(reply, peerName, color) }
 }
 
-/** "Edit message" with one line of the text as it still is in the chat. A tap shows that message. */
+/** "Edit message" or "Edit caption" with one line of the message as it still is in the chat. A tap shows that message. */
 @Composable
-private fun EditStrip(before: String, onClick: () -> Unit, onCancel: () -> Unit) {
-    val text = bodySummary(Body.Text(before))
+private fun EditStrip(editing: Editing, onClick: () -> Unit, onCancel: () -> Unit) {
+    val text = bodySummary(editing.before)
     ComposerStrip(
         icon = Res.drawable.ic_edit,
         text = text,
-        label = stringResource(Res.string.chat_edit_strip, text),
+        label = stringResource(if (editing.caption) Res.string.chat_edit_caption_strip else Res.string.chat_edit_strip, text),
         cancelLabel = stringResource(Res.string.chat_edit_cancel),
         onCancel = onCancel,
         onClick = onClick,
         clickLabel = stringResource(Res.string.chat_edit_show),
     ) { color ->
         Text(
-            stringResource(Res.string.chat_edit_title),
+            stringResource(if (editing.caption) Res.string.chat_edit_caption_title else Res.string.chat_edit_title),
             style = MaterialTheme.typography.titleSmall,
             color = color,
             maxLines = 1,

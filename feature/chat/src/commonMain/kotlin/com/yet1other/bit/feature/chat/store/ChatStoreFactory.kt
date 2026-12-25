@@ -497,7 +497,7 @@ internal class ChatStoreFactory(
             if (state().search != null) closeSearch()
             // The draft is not written any more.
             typingChanges.trySend(false)
-            dispatch(ChatStore.Msg.EditChanged(ChatStore.Editing(key, message.text)))
+            dispatch(ChatStore.Msg.EditChanged(ChatStore.Editing(key, message.text, caption = message.photo != null)))
         }
 
         private fun showEdited() {
@@ -528,8 +528,8 @@ internal class ChatStoreFactory(
             val state = state()
             val edit = state.editing ?: return
             if (!state.canSaveEdit) return
-            val text = state.normalized(edit.text) ?: return
-            if (text == state.message(edit.key)?.text?.let(state::normalized)) return endEdit(edit.key)
+            val text = state.normalizedEdit(edit) ?: return
+            if (text == state.message(edit.key)?.text?.let { state.normalizedEdit(edit, it) }) return endEdit(edit.key)
             dispatch(ChatStore.Msg.EditChanged(edit.copy(saving = true)))
             val save = ++lastSave
             val storing = editor.edit(chat, edit.key, text)

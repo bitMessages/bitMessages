@@ -32,10 +32,10 @@ internal fun ChatStore.State.album(key: MessageKey): List<ChatMessage> =
 /** The one of an album that has the caption, else the first: an edit is for it. */
 internal fun List<ChatMessage>.captioned(): ChatMessage? = firstOrNull { it.text.isNotEmpty() } ?: firstOrNull()
 
-/** What an edit of the messages [keys] is for. Null for several, and for photos: the composer cannot edit a caption yet. */
+/** What an edit of the messages [keys] is for: one message, or an album by its caption. Null for several. */
 internal fun ChatStore.State.editable(keys: Set<MessageKey>): ChatMessage? {
     val album = album(keys.firstOrNull() ?: return null)
-    return album.captioned()?.takeIf { it.photo == null && album.mapTo(HashSet()) { message -> message.key }.containsAll(keys) }
+    return album.captioned()?.takeIf { album.mapTo(HashSet()) { message -> message.key }.containsAll(keys) }
 }
 
 /**

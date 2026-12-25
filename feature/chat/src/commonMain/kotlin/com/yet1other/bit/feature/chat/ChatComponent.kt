@@ -595,8 +595,8 @@ interface ChatComponent : BackHandlerOwner {
         val editing: Editing? = null,
     )
 
-    /** The strip "Edit message" above the field: the message [key] as it still is in the chat. */
-    data class Editing(val key: MessageKey, val before: String)
+    /** The strip "Edit message" above the field: the message [key] as it still is in the chat. [caption]: of a photo, and it may be empty. */
+    data class Editing(val key: MessageKey, val before: Body, val caption: Boolean = false)
 
     /**
      * Characters you can still type: bytes left ÷ bytes of the last character (Latin 1, Cyrillic 2, emoji 4).
@@ -618,7 +618,7 @@ interface ChatComponent : BackHandlerOwner {
 
     data class Selection(
         val count: Int,
-        /** The selection bar's actions; Default: Copy, Edit (exactly one, that can be edited), Forward (texts, and photos that are here) and Delete. */
+        /** The selection bar's actions; Default: Copy, Edit (exactly one, or one album, that can be edited), Forward (texts, and photos that are here) and Delete. */
         val actions: List<SelectionAction>,
         /** The selected texts in list order, one per line: what Copy puts on the clipboard. */
         val copyText: String,

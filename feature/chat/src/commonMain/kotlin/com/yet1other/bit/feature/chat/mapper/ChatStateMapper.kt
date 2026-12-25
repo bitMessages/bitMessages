@@ -113,13 +113,13 @@ private fun ChatStore.State.editComposer(): Composer? = editing?.let { edit ->
     Composer(
         text = edit.text,
         canSend = canSaveEdit,
-        counter = can?.let { counterOf(edit.text, it.maxTextBytes) },
+        counter = maxEditBytes?.let { counterOf(edit.text, it) },
         reply = null,
         toOutbox = false,
         canAttach = false,
         voice = Voice.None,
         blocked = false,
-        editing = ChatComponent.Editing(edit.key, before = message(edit.key)?.text.orEmpty()),
+        editing = ChatComponent.Editing(edit.key, before = message(edit.key)?.quotedBody() ?: Body.Text(""), caption = edit.caption),
     )
 }
 

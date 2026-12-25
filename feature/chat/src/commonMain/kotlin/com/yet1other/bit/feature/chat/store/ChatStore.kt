@@ -12,6 +12,7 @@ import com.yet1other.bit.domain.chat.HistoryWindow
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.photo.PhotoLimits
 
 internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> {
 
@@ -203,17 +204,28 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
         /** The edited text can be stored; also when it is the old one, which only ends the edit. */
         val canSaveEdit: Boolean
-            get() = editing.let { it != null && !it.saving && normalized(it.text) != null }
+            get() = editing.let { it != null && !it.saving && normalizedEdit(it) != null }
+
+        /** The limit of what is edited, in bytes of UTF-8. */
+        val maxEditBytes: Int?
+            get() = if (editing?.caption == true) PhotoLimits.MAX_CAPTION_BYTES else can?.maxTextBytes
 
         /** [text] as it is stored; null when it is empty, too long, or before the kind is known. */
         fun normalized(text: String): String? = can?.let { MessageText.normalize(text, it.maxTextBytes) }
+
+        /** [text] of [edit] as it is stored; null when it is too long, or empty and no caption: a photo needs none. */
+        fun normalizedEdit(edit: Editing, text: String = edit.text): String? = when {
+            !edit.caption -> normalized(text)
+            text.isBlank() -> ""
+            else -> MessageText.normalize(text, PhotoLimits.MAX_CAPTION_BYTES)
+        }
 
         /** The chat has no line yet, and its kind greets. */
         val canGreet: Boolean get() = can?.hasGreeting == true && loaded && entries.isEmpty()
     }
 
-    /** [text]: what stands in the composer for the message [key]. [saving]: it is being stored. In no draft and in no log. */
-    data class Editing(val key: MessageKey, val text: String, val saving: Boolean = false) {
+    /** [text]: what stands in the composer for the message [key], the [caption] of a photo or a text. [saving]: it is being stored. In no draft and in no log. */
+    data class Editing(val key: MessageKey, val text: String, val caption: Boolean = false, val saving: Boolean = false) {
         override fun toString(): String = "Editing(***)"
     }
 
