@@ -7,6 +7,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.InputStream
+import java.io.OutputStream
 import java.nio.file.Files
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.AfterTest
@@ -15,6 +16,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
@@ -65,19 +67,85 @@ class UriFileTest {
         assertFailsWith<CancellationException> { runBlocking { UriFile({ "a" }) { throw CancellationException() }.copyTo(target) } }
     }
 
-    @Test
-    fun aFileIsSavedWholeOrTheNewDocumentIsDeleted() = runBlocking {
-        File(target).writeText("map")
-        var deleted = 0
-        val out = ByteArrayOutputStream()
-        assertTrue(UriPlace({ out }) { deleted++ }.save { target })
-        assertEquals("map", out.toString())
-        assertEquals(0, deleted)
+    /** A document with [content]; null once it is deleted. Opening it truncates it. */
+    private inner class Document(var content: String?) {
+        fun place(open: (ByteArrayOutputStream) -> OutputStream? = { it }, empty: () -> Boolean = { content == "" }) = UriPlace(
+            open = {
+                val written = object : ByteArrayOutputStream() {
+                    override fun close() {
+                        content = toString()
+                    }
+                }
+                open(written)?.also { content = "" }
+            },
+            empty = empty,
+            delete = { content = null },
+        )
+    }
 
-        assertFalse(UriPlace({ out }) { deleted++ }.save { null })
-        assertFalse(UriPlace({ out }) { deleted++ }.save { File(folder, "gone").path })
-        assertFalse(UriPlace({ null }) { deleted++ }.save { target })
-        for (failure in failures) assertFalse(UriPlace({ throw failure }) { deleted++; throw failure }.save { target })
-        assertEquals(3 + failures.size, deleted)
+    private val whole: suspend () -> String? = { target.also { File(it).writeText("map") } }
+
+    @Test
+    fun aFileIsSavedWholeAlsoOverOneThatWasThere() = runBlocking {
+        for (before in listOf("", "the user's own file")) {
+            val document = Document(before)
+            assertTrue(document.place().save(whole))
+            assertEquals("map", document.content)
+        }
+    }
+
+    @Test
+    fun withoutACopyTheNewDocumentGoesAndAFileThatWasThereStays() = runBlocking {
+        for (copy in listOf<suspend () -> String?>({ null }, { File(folder, "gone").path })) {
+            val (new, own) = Document("") to Document("own")
+            assertFalse(new.place().save(copy))
+            assertNull(new.content)
+            assertFalse(own.place().save(copy))
+            assertEquals("own", own.content)
+        }
+    }
+
+    @Test
+    fun aDocumentThatDoesNotOpenIsDeletedOnlyWhenItIsEmpty() = runBlocking {
+        for (open in listOf<(OutputStream) -> OutputStream?>({ null }) + failures.map { failure -> { _: OutputStream -> throw failure } }) {
+            val (new, own) = Document("") to Document("own")
+            assertFalse(new.place(open).save(whole))
+            assertNull(new.content)
+            assertFalse(own.place(open).save(whole))
+            assertEquals("own", own.content)
+        }
+    }
+
+    @Test
+    fun aDocumentOfAnUnknownSizeStays() = runBlocking {
+        for (failure in failures) {
+            val document = Document("")
+            assertFalse(document.place(empty = { throw failure }).save { null })
+            assertEquals("", document.content)
+        }
+    }
+
+    @Test
+    fun aDocumentWrittenInPartGoes() = runBlocking {
+        for (failure in failures) {
+            val document = Document("own")
+            val place = document.place(open = { written ->
+                object : OutputStream() {
+                    override fun write(byte: Int) = throw failure
+                    override fun write(bytes: ByteArray, from: Int, size: Int) {
+                        written.write(bytes, from, 1)
+                        throw failure
+                    }
+                    override fun close() = written.close()
+                }
+            })
+            assertFalse(place.save(whole))
+            assertNull(document.content, "$failure")
+        }
+    }
+
+    @Test
+    fun aDeleteThatFailsIsNoCrash() = runBlocking {
+        for (failure in failures) assertFalse(UriPlace(open = { null }, empty = { true }, delete = { throw failure }).save(whole))
     }
 }
