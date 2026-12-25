@@ -34,8 +34,8 @@ object FileName {
     }
 
     /**
-     * It may be opened from the chat; otherwise it is only saved, because opening it could install or run something. Dots and spaces at
-     * the end hide nothing: some systems drop them from "game.apk. ".
+     * It may be opened from the chat; otherwise it is only saved or shared, because opening it could install or run something, or
+     * add a certificate. Dots and spaces at the end hide nothing: some systems drop them from "game.apk. ".
      */
     fun canBeOpened(name: String): Boolean =
         name.trimEnd { it == '.' || it.isWhitespace() }.substringAfterLast('.', "").trim().lowercase() !in RUNS
@@ -48,6 +48,7 @@ object FileName {
 
     private val RUNS = setOf(
         "apk", "apks", "apkm", "xapk", "aab", "dex", "jar", "ipa", "exe", "msi", "bat", "cmd", "com", "scr", "ps1", "vbs", "js", "sh", "command",
-        "app", "pkg", "dmg", "deb", "rpm", "mobileconfig", "mobileprovision", "html", "htm", "shtml", "xhtml", "xht", "mht", "mhtml", "webarchive", "svg",
+        "app", "pkg", "dmg", "deb", "rpm", "mobileconfig", "mobileprovision", "html", "htm", "shtml", "xhtml", "xht", "mht", "mhtml", "webarchive", "svg", "svgz",
+        "xml", "crt", "cer", "p12", "pfx",
     )
 }

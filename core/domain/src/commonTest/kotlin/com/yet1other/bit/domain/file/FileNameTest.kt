@@ -44,6 +44,7 @@ class FileNameTest {
         assertFalse(FileName.canBeOpened("game.apk. ."))
         assertFalse(FileName.canBeOpened("game. apk"))
         assertFalse(FileName.canBeOpened("page.webarchive"))
+        assertFalse(FileName.canBeOpened("root.crt"))
         assertTrue(FileName.canBeOpened("map.pdf"))
         assertTrue(FileName.canBeOpened("README"))
     }
