@@ -290,6 +290,9 @@ enum class PhotoState {
     /** Parts are still missing. */
     Receiving,
 
+    /** This phone has too little free space for the parts that are missing; they wait at the sender. */
+    NoSpace,
+
     /** Every part is here and the photo matches its hash. */
     Complete,
 
