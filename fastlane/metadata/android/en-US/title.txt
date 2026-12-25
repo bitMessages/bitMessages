@@ -1,1 +1,1 @@
-BitMessage
+bitMessages: Offline Messenger

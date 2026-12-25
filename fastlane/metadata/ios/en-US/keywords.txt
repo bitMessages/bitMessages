@@ -1,1 +1,1 @@
-notes,kotlin,multiplatform
+mesh,nearby,encrypted,private,text,voice,local,p2p,wifi,hiking,camping,festival,flight,blackout
