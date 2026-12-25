@@ -6,7 +6,7 @@
 -- Null for a peer's file: its id is the peer's and may equal one of this phone's Outbox.
 -- state: OFFERED (nobody asked), WANTED (asked for, not whole), COMPLETE (whole at the receiver, and checked there), CANCELLED (either side stopped it),
 -- EXPIRED (the offer ended), BROKEN (what came did not match sha256).
--- withdrawn: the sender ended the offer, so it cannot be asked for again.
+-- withdrawn: the sender ended the offer or its time is over, so it cannot be asked for again.
 -- next_chunk: the first one the receiver does not have, as far as this side knows.
 -- event_version, event_id: of the last ACCEPT, DECLINE, COMPLETE or CANCEL of this phone; peer_version: of the last one of the peer. Of one offer.
 CREATE TABLE file_message (
@@ -89,10 +89,10 @@ WHERE message_id = :message_id AND state = 'WANTED' AND offer = :offer AND store
 setPeerVersion:
 UPDATE file_message SET peer_version = :version WHERE message_id = :message_id;
 
--- Offers whose time is over. One whole or broken stays as it is.
+-- Offers whose time is over. A whole file stays as it is; a broken one cannot be asked for any more.
 endedOffers:
 SELECT f.message_id FROM file_message f
-WHERE f.expires_at <= :now AND f.withdrawn = 0 AND f.state IN ('OFFERED', 'WANTED', 'CANCELLED');
+WHERE f.expires_at <= :now AND f.withdrawn = 0 AND f.state IN ('OFFERED', 'WANTED', 'CANCELLED', 'BROKEN');
 
 -- Asked for and not whole, of both sides.
 filesOnTheirWay:
