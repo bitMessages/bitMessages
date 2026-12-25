@@ -222,21 +222,22 @@ private fun BubbleHeader(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Time and status on an inverse-surface pill over a photo. */
+/** Time and status on a dark pill over a photo ([OverPhotoColors]). */
 @Composable
 internal fun TimePill(time: String, status: MessageStatus?, modifier: Modifier = Modifier, edited: Boolean = false) {
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        color = OverPhotoColors.container,
+        contentColor = OverPhotoColors.content,
     ) {
         BubbleTimeRow(
             time = time,
             status = status,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
             iconSize = AppTokens.Size.iconSmall,
-            readTint = MaterialTheme.colorScheme.inversePrimary,
+            readTint = OverPhotoColors.read(MaterialTheme.colorScheme),
+            failedTint = OverPhotoColors.failed(MaterialTheme.colorScheme),
             edited = edited,
         )
     }
@@ -250,6 +251,7 @@ internal fun BubbleTimeRow(
     modifier: Modifier = Modifier,
     iconSize: Dp = AppTokens.Size.iconMedium,
     readTint: Color = MaterialTheme.colorScheme.primary,
+    failedTint: Color = MaterialTheme.colorScheme.error,
     edited: Boolean = false,
 ) {
     Row(
@@ -259,7 +261,7 @@ internal fun BubbleTimeRow(
     ) {
         if (edited) Text(stringResource(Res.string.chat_edited), style = MaterialTheme.typography.labelSmall, maxLines = 1)
         Text(time, style = MaterialTheme.typography.labelSmall, maxLines = 1)
-        if (status != null) MessageStatusIcon(status, size = iconSize, readTint = readTint)
+        if (status != null) MessageStatusIcon(status, size = iconSize, readTint = readTint, failedTint = failedTint)
     }
 }
 
@@ -274,14 +276,14 @@ internal fun MessageStatusIcon(
     modifier: Modifier = Modifier,
     size: Dp = AppTokens.Size.iconMedium,
     readTint: Color = MaterialTheme.colorScheme.primary,
+    failedTint: Color = MaterialTheme.colorScheme.error,
 ) {
     val motion = rememberAppMotion()
-    val colors = MaterialTheme.colorScheme
     val base = LocalContentColor.current
     Crossfade(targetState = status, modifier = modifier.size(size), animationSpec = motion.stateChange(), label = "status") { shown ->
         val tint = when (shown) {
             MessageStatus.Read -> readTint
-            MessageStatus.Failed -> colors.error
+            MessageStatus.Failed -> failedTint
             else -> base
         }
         Icon(painterResource(statusIcon(shown)), contentDescription = null, modifier = Modifier.size(size), tint = tint)

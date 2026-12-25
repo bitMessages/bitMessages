@@ -40,6 +40,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Photo
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.chat.component.BubbleDefaults
+import com.yet1other.bit.ui.screens.chat.component.OverPhotoColors
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -155,11 +156,11 @@ private fun PhotoTile(photo: Photo, covered: Boolean, marks: Boolean, width: Dp,
             arrival is Arrival.NotReceived || picture is Picture.Missing -> BrokenMark()
         }
         if (more != null) {
-            Box(Modifier.fillMaxSize().background(colors.scrim.copy(alpha = AppTokens.Opacity.scrim)), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(OverPhotoColors.container), contentAlignment = Alignment.Center) {
                 Text(
                     stringResource(Res.string.chat_album_more, more),
                     style = MaterialTheme.typography.headlineSmall,
-                    color = colors.inverseOnSurface,
+                    color = OverPhotoColors.content,
                 )
             }
         }
