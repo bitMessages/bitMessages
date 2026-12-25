@@ -1,6 +1,6 @@
 # ADR-049: Photos and files: small ones in parts like a voice note, large ones as a file over a direct link
 
-Status: **Accepted** 2026-12-24 (Ruslan), not implemented. Order 3, D1. Amends [ADR-014](014-media-pipeline.md) (size, check of the
+Status: **Accepted** 2026-12-24 (Ruslan), photos implemented below the screens, files not yet. Order 3, D1. Amends [ADR-014](014-media-pipeline.md) (size, check of the
 metadata, automatic receiving) and [ADR-023](023-ble-file-limit-per-hop.md) (a small photo may be relayed). Uses
 [ADR-040](040-voice-note-format.md) amendment 1 (MEDIA_MESSAGE, MEDIA_PART) and [ADR-048](048-message-features.md) (capability bits).
 
@@ -107,3 +107,77 @@ album, viewer. 4. Files: storage with keys, transfer, then the screens. The spee
 - With no person nearby a file waits; a photo may travel over other phones.
 - Permissions: the system photo pickers need none; the camera needs one text on iOS.
 - Open until measured: whether 1 MB can become 5 MB.
+
+## Amendment (2026-12-25): the fields of the file payloads
+Fills in §3 (what the four events carry) and changes one sentence of §4. The limits, the order and "content only over a direct link" stay.
+
+### 1. An offer has a version
+Send again makes a new key and may find the peer in any state. So FILE_OFFER also carries `version`(8): the time of the offer, higher than that of
+the one before. The peer keeps the highest one. A new one starts the file anew (what came of the old one is deleted), except a file that is
+whole already and has the same size and SHA-256: the peer answers FILE_COMPLETE at once.
+A file that is whole at the receiver never changes: an offer with other content is acked and ignored, and the name stays the one it came with.
+
+Each offer also has a new `eventId`(16), and DELIVERY_ACK names that, not the message: a late ack of the first offer must not end the second. For the
+same reason a read mark does not stand for the ack of the present offer: the message becomes Read when that ack comes.
+
+| 0x20 FILE_OFFER | |
+|---|---|
+| 0x81 messageId(16), 0x82 senderSeq(4), 0x83 sentAt(8) | as in PRIVATE_MESSAGE |
+| 0x84 name | 1..255 B UTF-8. The receiver cleans it as the sender does (path, control characters, marks that turn text); nothing left = malformed |
+| 0x85 size(8) | 1..1 048 576; more is malformed. A higher limit needs a capability of its own |
+| 0x86 sha256(32), 0x87 fileKey(32) | |
+| 0x88 chunkSize(2) | 256..1 024 and a power of two, so that a stored block ends at a chunk and a chunk fits its frame; more needs a capability of its own |
+| 0x89 version(8) | above 0 |
+| 0x8A eventId(16) | critical, new for each offer |
+| 0x0D caption, 0x05 replyTo(16), 0x06 readUpTo(16) | optional, as for a photo |
+
+### 2. Accept, decline, complete and cancel are events
+Each goes through the Outbox like a reaction: it must arrive, once, also after a restart, and over relays. So each has
+0x81 eventId(16) (acked by DELIVERY_ACK), 0x82 messageId(16), 0x83 version(8), 0x84 offer(8) (the version of the offer it is about), and:
+
+| Code | More | From |
+|---|---|---|
+| 0x21 FILE_ACCEPT | 0x85 nextChunk(4) | receiver |
+| 0x22 FILE_DECLINE | | receiver |
+| 0x24 FILE_COMPLETE | | receiver |
+| 0x25 FILE_CANCEL | 0x85 reason(1): 0 the user, 1 the offer is over (72 h, or its message was deleted); any other value counts as 0 | either |
+
+- Each phone numbers its own events of a file with `version`; the other one applies only a higher one, so a late copy changes nothing. A newer event
+  takes the place of one that is not acked yet, as with reactions.
+- An event about another `offer` than the stored one is acked and changes nothing.
+- An accept of an offer that is over is answered with FILE_CANCEL reason 1, so nobody waits for a file that cannot come.
+- An event about a file whose message is gone here is acked and changes nothing: the FILE_CANCEL of the delete is on its way.
+- After FILE_CANCEL of the sender the file cannot be asked for again; after the receiver's own cancel or decline it can, while the offer stands.
+- All five go only to a peer with moreFeatures bit 8. The bit is not announced before the transfer and the screens are there.
+
+72 hours: each phone counts them on its own clock, the receiver from the time the offer came.
+
+### 3. Stored blocks (§4)
+A block is 8 KiB, half of the credit window: only 15 chunks with their frames fit 16 KiB, so a block of 16 KiB would never fill up and never bring new credit.
+
+"Encrypted in blocks with a random key of its own": the nonce of a block is 4 random bytes and the block index, not the index alone, and the random
+bytes stand before the block. A block that was torn by a crash is written once more, with the same key and index and maybe other bytes: with the
+index alone that would use a nonce twice, and the cipher of Java refuses to.
+
+### 4. The bytes of a file on a link (§3)
+- **Frame.** FILE_CHUNK is a frame of its own on the Bulk channel, without the header of a mesh packet: it never leaves its link, so it needs no
+  TTL, dedup or relay rule. 0x40(1), fileId(8), index(4), then the sealed chunk. fileId is the first 8 bytes of SHA-256(fileKey), so it names one offer.
+  Chunks of this app are 1 024 B: a frame is 1 053 B, and a link frame holds 2 048 B.
+- **Credit.** LINK_CREDIT carries the **total** of Bulk bytes granted since the link came up (the bytes of the frames, without the header of the link
+  frame), so a lost one is healed by the next. A new link starts at 0: nobody streams to a phone that did not ask. A total that is not higher than
+  the last one changes nothing. The transport counts on both sides; `:core:messaging` grants, 16 KiB when it asks for a file and then as much
+  as it has written to the disk. A sender never has more than 16 KiB under way, whatever it was granted (ADR-022). Frames beyond
+  the grant are dropped and counted; the link stays.
+- **Going on is up to the receiver.** After a new link, a restart of either phone, a gap, or 10 s without a chunk it sends FILE_ACCEPT with the next
+  chunk it needs. The sender starts only on an accept. A chunk sent twice has the same key, index and content. One file at a time per link and direction.
+- **Order.** Bulk is last in the writer, behind every message and every part of a photo or voice note, in place of the 4 : 1 of
+  [ADR-021](021-multiplexer.md). After 4 KiB of other phones' relayed traffic one chunk may go, so a busy relay does not stop a file. The Bulk queue holds 4 frames.
+- **Seal.** The nonce of a chunk is 12 bytes: the index, big-endian, with zeros in front. There is no associated data.
+- **Silence.** After 10 s without a chunk, then 20 s, 40 s and up to every 5 minutes, the receiver asks again and grants one more window, each
+  time: it cannot tell bytes that were lost from bytes that did not go yet, and with a cap a link that loses frames would stand still for good. At most
+  64 chunks of a file wait for the disk; more are dropped and asked for again. A file that stands still for 10 s lets the next one to the same peer go.
+- **A sender that cannot read its file** ends the offer with FILE_CANCEL, and its next file goes on. Send again offers it anew.
+- **A restart of the receiver** loses less than one stored block (8 KiB) and what was under way.
+
+Measured on simulated links with 182 B a write: 1 MB takes 49 s on the usual link and 6 min 11 s on the slowest (3 KB/s). A text written while a file
+runs waits at most 80 ms and 480 ms. The big phone test measures both over real Bluetooth.
