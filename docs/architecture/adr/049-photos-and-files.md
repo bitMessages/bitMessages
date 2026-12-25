@@ -115,6 +115,9 @@ Fills in §3 (what the four events carry) and changes one sentence of §4. The l
 Send again makes a new key and may find the peer in any state. So FILE_OFFER also carries `version`(8): the time of the offer, higher than that of
 the one before. The peer keeps the highest one. A new one starts the file anew (what came of the old one is deleted), except a file that is
 whole already and has the same size and SHA-256: the peer answers FILE_COMPLETE at once.
+A file that is whole at the receiver never changes: an offer with other content is acked and ignored, and the name stays the one it came with.
+
+Each offer also has an `eventId`(16) of its own, and DELIVERY_ACK names that, not the message: a late ack of the first offer must not end the second.
 
 | 0x20 FILE_OFFER | |
 |---|---|
