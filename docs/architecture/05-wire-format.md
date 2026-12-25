@@ -115,7 +115,8 @@ Inner payloads (first byte of the Noise plaintext; all TLV):
 | 0x13 | MEDIA_MESSAGE | messageId(16), senderSeq(4), sentAt(8), mime, size(4), parts(1), sha256(32); audio: codec(1), durationMs(4), waveform; a photo: width and height, blurhash, caption (≤ 1 024 B), album id, index and count; replyTo, readUpTo ([ADR-040](adr/040-voice-note-format.md) amendment 1, [ADR-049](adr/049-photos-and-files.md) §2) |
 | 0x14 | MEDIA_PART | partId(16), messageId(16), index(1), data (1..8 192 B) |
 | 0x15 | EDIT | eventId(16), target(16), version(8), text (1..4 096 B; for a photo the caption, may be empty) ([ADR-048](adr/048-message-features.md)); 0x16 PIN and 0x17 LISTENED reserved |
-| 0x20-0x25 | FILE_OFFER, FILE_ACCEPT, FILE_DECLINE, FILE_RESUME, FILE_COMPLETE, FILE_CANCEL | fileId, size, sha256, blurhash, fileKey, chunkSize, bitmap; FILE_OFFER of media kind `audio` also codec(1): 1 = AAC-LC in MPEG-4, others reserved ([ADR-040](adr/040-voice-note-format.md)) |
+| 0x20 | FILE_OFFER | messageId(16), senderSeq(4), sentAt(8), name (≤ 255 B), size(8), sha256(32), fileKey(32), chunkSize(2), version(8), caption, replyTo, readUpTo ([ADR-049](adr/049-photos-and-files.md) §3 and amendment; not announced yet, bit 8 of moreFeatures) |
+| 0x21, 0x22, 0x24, 0x25 | FILE_ACCEPT, FILE_DECLINE, FILE_COMPLETE, FILE_CANCEL | eventId(16), messageId(16), version(8), offer(8); accept: nextChunk(4); cancel: reason(1). 0x23 is free |
 | 0x30-0x33 | GROUP_INVITE, GROUP_KEY_UPDATE, SYNC_INVENTORY, SYNC_DATA | signed roster, epoch key, ids, ciphertexts |
 
 ## 5.6 Fragmentation
