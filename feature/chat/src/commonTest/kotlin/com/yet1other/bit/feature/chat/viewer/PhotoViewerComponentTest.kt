@@ -16,6 +16,7 @@ import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessagePhoto
+import com.yet1other.bit.domain.chat.PhotoAlbum
 import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
@@ -159,6 +160,14 @@ class PhotoViewerComponentTest {
         assertEquals(listOf("a", "u", "m"), viewer.keys())
         assertEquals("a", viewer.model.value.current.value)
         assertEquals(PeerName("Sam", "3F2A") to null, viewer.model.value.photos.first().sender to viewer.model.value.photos.last().sender)
+    }
+
+    @Test
+    fun theViewerGoesThroughAnAlbumInTheOrderOfItsGrid() {
+        fun ofAlbum(key: String, index: Int) = photo(key).let { it.copy(photo = it.photo!!.copy(album = PhotoAlbum("x", index, count = 2))) }
+        entries.value = listOf(photo("a"), ofAlbum("2", 1), ofAlbum("1", 0), photo("b"))
+
+        assertEquals(listOf("a", "1", "2", "b"), viewer("1").keys())
     }
 
     @Test

@@ -8,7 +8,7 @@ import com.yet1other.bit.domain.photo.PhotoLimits
 
 /**
  * The entries as the list shows them: one in a row, or the photos of an album together (ADR-049 §2). A peer that puts more photos into
- * an album than it can hold gets another row for them.
+ * an album than it can hold gets another row for them. A row goes by the photo that came first; see [inOrder].
  */
 internal fun List<ChatEntry>.inRows(): List<List<ChatEntry>> {
     val rows = ArrayList<MutableList<ChatEntry>>(size)
@@ -19,15 +19,18 @@ internal fun List<ChatEntry>.inRows(): List<List<ChatEntry>> {
     return rows
 }
 
+/** The messages of one row in the order they were chosen, which is not always the one they arrived in: wherever an album is shown or sent on. */
+internal fun List<ChatMessage>.inOrder(): List<ChatMessage> = if (size == 1) this else sortedBy { it.photo?.album?.index ?: 0 }
+
 private fun sameAlbum(one: ChatEntry, next: ChatEntry): Boolean {
     if (one !is ChatMessage || next !is ChatMessage) return false
     val album = one.photo?.album?.id ?: return false
     return next.photo?.album?.id == album && next.mine == one.mine && next.author?.id == one.author?.id && next.forwardedFrom == one.forwardedFrom
 }
 
-/** The message [key] with the rest of its album: whatever is done to one photo in the list is done to all of them. Empty when it is gone. */
+/** The message [key] with the rest of its album, in [inOrder]: whatever is done to one photo in the list is done to all of them. Empty when it is gone. */
 internal fun ChatStore.State.album(key: MessageKey): List<ChatMessage> =
-    rows.firstOrNull { row -> row.any { it.key == key } }?.filterIsInstance<ChatMessage>() ?: listOfNotNull(message(key))
+    rows.firstOrNull { row -> row.any { it.key == key } }?.filterIsInstance<ChatMessage>()?.inOrder() ?: listOfNotNull(message(key))
 
 /** The one of an album that has the caption, else the first: an edit is for it. */
 internal fun List<ChatMessage>.captioned(): ChatMessage? = firstOrNull { it.text.isNotEmpty() } ?: firstOrNull()

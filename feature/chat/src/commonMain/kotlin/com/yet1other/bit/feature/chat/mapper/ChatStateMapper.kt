@@ -37,6 +37,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.feature.chat.store.ChatStore
 import com.yet1other.bit.feature.chat.store.Greeting
 import com.yet1other.bit.feature.chat.store.covered
+import com.yet1other.bit.feature.chat.store.inOrder
 import com.yet1other.bit.feature.chat.store.editable
 import com.yet1other.bit.feature.chat.store.failed
 import com.yet1other.bit.feature.chat.store.forwardable
@@ -145,9 +146,9 @@ private fun ChatMessage.quotedBody(): Body = when {
     else -> voice?.let { voiceBody(it, mine, played = true, playback = null) } ?: Body.Text(text)
 }
 
-/** The photos of [album] in the order they were chosen, with its caption. */
+/** The photos of [album] with its caption. */
 private fun ChatStore.State.photosBody(album: List<ChatMessage>) = Body.Photos(
-    photos = album.sortedBy { it.photo?.album?.index ?: 0 }.mapNotNull { message ->
+    photos = album.mapNotNull { message ->
         message.photo?.let {
             ChatComponent.Photo(
                 message.key, it.width, it.height, it.blurhash,
@@ -248,7 +249,7 @@ private fun itemsOf(
             }
         }
         // One message, or an album: one row with one of everything.
-        val album = row.filterIsInstance<ChatMessage>()
+        val album = row.filterIsInstance<ChatMessage>().inOrder()
         val next = rows.getOrNull(index + 1)?.first() as? ChatMessage
         val failed = album.filter { it.failed }
         val canRetry = failed.any { canSendAgain(it.at, now) }

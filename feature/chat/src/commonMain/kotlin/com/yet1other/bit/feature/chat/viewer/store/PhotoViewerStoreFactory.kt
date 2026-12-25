@@ -5,6 +5,7 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHistory
 import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatId
@@ -16,6 +17,8 @@ import com.yet1other.bit.domain.chat.HistoryWindow
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.storage.storing
+import com.yet1other.bit.feature.chat.store.inOrder
+import com.yet1other.bit.feature.chat.store.inRows
 import com.yet1other.bit.feature.chat.viewer.PhotoExport
 import com.yet1other.bit.feature.chat.viewer.SaveResult
 import com.yet1other.bit.feature.chat.viewer.SharedPhotos
@@ -34,7 +37,7 @@ internal class PhotoViewerStoreFactory(
         object : PhotoViewerStore,
             Store<PhotoViewerStore.Intent, PhotoViewerStore.State, PhotoViewerStore.Label> by storeFactory.create(
                 name = "PhotoViewerStore",
-                initialState = PhotoViewerStore.State(known.filter { it.canBeViewed(uncovered) }, first),
+                initialState = PhotoViewerStore.State(known.viewed(uncovered), first),
                 bootstrapper = SimpleBootstrapper(PhotoViewerStore.Action.Watch),
                 executorFactory = { ExecutorImpl(chat, first, uncovered) },
                 reducer = ReducerImpl,
@@ -57,7 +60,7 @@ internal class PhotoViewerStoreFactory(
 
         private suspend fun onWindow(next: HistoryWindow) {
             val current = state().current
-            val photos = next.entries.filterIsInstance<ChatMessage>().filter { it.canBeViewed(uncovered) }
+            val photos = next.entries.viewed(uncovered)
             val here = photos.any { it.key == current }
             // Out of the window, which holds only so much: it comes back around the photo.
             if (!here && next.entries.none { it.key == current } && history.goTo(HistoryPlace.Message(current)) != GoTo.Gone) return
@@ -127,6 +130,10 @@ internal class PhotoViewerStoreFactory(
             }
     }
 }
+
+/** The photos to swipe through, those of an album in the order of its grid. */
+private fun List<ChatEntry>.viewed(uncovered: Set<MessageKey>): List<ChatMessage> =
+    inRows().flatMap { it.filterIsInstance<ChatMessage>().inOrder() }.filter { it.canBeViewed(uncovered) }
 
 private fun ChatMessage.canBeViewed(uncovered: Set<MessageKey>): Boolean =
     photo?.let { it.state == PhotoState.Complete && (!it.covered || key in uncovered) } == true

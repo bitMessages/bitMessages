@@ -26,6 +26,7 @@ import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Target
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetKind
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetReach
 import com.yet1other.bit.feature.chat.store.captioned
+import com.yet1other.bit.feature.chat.store.inOrder
 import com.yet1other.bit.feature.chat.store.inRows
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
@@ -109,7 +110,7 @@ internal class DefaultForwardComponent(
     override fun onDismissed() = onOutput(Output.Dismissed)
 
     private suspend fun read(sourceCode: String?): List<ForwardItem> = histories.messages(source, wanted).inRows().map { row ->
-        val messages = row.filterIsInstance<ChatMessage>()
+        val messages = row.filterIsInstance<ChatMessage>().inOrder()
         val first = messages.first()
         if (first.photo != null) {
             ForwardItem.Photos(messages, messages.caption())

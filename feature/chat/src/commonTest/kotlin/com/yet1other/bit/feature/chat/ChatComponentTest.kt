@@ -2007,6 +2007,14 @@ class ChatComponentTest {
     }
 
     @Test
+    fun anAlbumStandsInTheOrderItWasChosenAlsoWhenItsPhotosCameInAnother() {
+        photos = album(mine = false).let { (first, second, third) -> listOf(second, third, first) }
+        val chat = chat()
+
+        assertEquals(listOf("p0", "p1", "p2"), chat.photos().photos.map { it.key.value })
+    }
+
+    @Test
     fun aPhotoThatCannotBeReadIsNull() = runTest {
         photos = album()
         outboxFails = true
