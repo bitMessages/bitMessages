@@ -30,6 +30,7 @@ SELECT m.message_id, m.sender IS NULL AS mine, m.body, m.edited_at, m.status, m.
        ph.width AS photo_width, ph.height AS photo_height, ph.blurhash AS photo_blurhash,
        ph.album_id AS photo_album, ph.album_index AS photo_index, ph.album_count AS photo_count,
        f.name AS file_name, f.size AS file_size, f.state AS file_state, f.next_chunk AS file_next, f.chunk_size AS file_chunk,
+       f.withdrawn AS file_withdrawn,
        qf.name AS reply_file,
        (SELECT c.user_wrote FROM chat c WHERE c.chat_id = :chat_id) AS user_wrote
 FROM private_message m LEFT JOIN private_message q ON q.message_id = m.reply_to AND q.chat_id = m.chat_id

@@ -374,6 +374,8 @@ private fun MessagesBetween.file(mine: Boolean, moving: Set<MessageId>, hasRoom:
         size = size,
         state = state,
         bytesHere = if (state == FileState.Complete) size else here,
+        // The rule of FileDao.accept.
+        canAskAgain = !mine && file_withdrawn == 0L && (state == FileState.Cancelled || state == FileState.Broken),
     )
 }
 
