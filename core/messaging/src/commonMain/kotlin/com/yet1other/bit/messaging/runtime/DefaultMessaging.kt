@@ -505,7 +505,8 @@ class DefaultMessaging(
         return transfer
     }
 
-    private suspend fun restoreOutbox(delivery: DeliveryEngine) {
+    /** Under [outboxLock]: a block between the read and the event would close entries that delivery then takes as open. */
+    private suspend fun restoreOutbox(delivery: DeliveryEngine) = outboxLock.withLock {
         val open = messages.openOutbox().map { row ->
             RestoredEntry(
                 MessageId.of(row.message_id),

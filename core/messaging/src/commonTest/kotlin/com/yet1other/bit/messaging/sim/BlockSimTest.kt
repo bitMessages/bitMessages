@@ -299,6 +299,33 @@ class BlockSimTest {
         assertEquals(listOf("just now"), p.b.received())
     }
 
+    /** The start reads the Outbox and a block comes before delivery has what was read. */
+    @Test
+    fun aBlockDuringTheStartLeavesNothingOpenInDelivery() = runTest(timeout = 10.minutes) {
+        var turn: CompletableDeferred<Unit>? = null
+        val p = linked(319) { real ->
+            object : MessageDao by real {
+                override suspend fun openOutbox() = real.openOutbox().also { turn?.await() }
+            }
+        }
+        p.a.kill()
+        advanceTimeBy(120_000)
+        p.b.send(p.chatB, "waits")
+        p.b.kill()
+        val held = CompletableDeferred<Unit>().also { turn = it }
+        p.b.start(mode = RuntimeMode.Starting)
+        val block = backgroundScope.launch { p.block() }
+        runCurrent()
+
+        turn = null
+        held.complete(Unit)
+        advanceTimeBy(5_000)
+
+        assertTrue(block.isCompleted)
+        assertEquals("FAILED", p.b.sentStatus()["waits"])
+        assertEquals(0, p.b.runtime.diagnostics().openDeliveries)
+    }
+
     @Test
     fun aBlockOutlivesTheProcessAndCountsForItsFirstPacket() = runTest(timeout = 10.minutes) {
         val p = linked(315)
