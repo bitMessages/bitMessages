@@ -8,6 +8,7 @@ import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.Timers
 import com.yet1other.bit.transport.Channel
 import com.yet1other.bit.transport.AnnounceRequest
+import com.yet1other.bit.transport.BulkSendResult
 import com.yet1other.bit.transport.HopAck
 import com.yet1other.bit.transport.InboundFrame
 import com.yet1other.bit.transport.LinkId
@@ -26,6 +27,7 @@ import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
 import com.yet1other.bit.transport.radio.WriteResult
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel as KChannel
 import kotlinx.coroutines.delay
@@ -36,6 +38,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.update
@@ -59,6 +62,8 @@ data class LinkLimits(
     val largeQueue: Int = 5,
     /** Other phones' fragments of large packets ([TrafficClass.RelayedParts]). */
     val relayedPartsQueue: Int = 128,
+    /** Bulk frames that wait for credit or for the air ([LinkManager.sendBulk]). */
+    val bulkQueue: Int = 4,
     val keepAliveAfterMs: Long = 20_000,
     /** A frame from the neighbor after this much real time without a write of ours gets a LINK_KEEPALIVE back. */
     val answerAfterMs: Long = 10_000,
@@ -70,9 +75,9 @@ data class LinkLimits(
 
 /**
  * The [LinkManager]: [LinkReducer] state in one [ActorStateOwner], effects interpreted here. Per link, one
- * writer coroutine (Control before Mesh, keepalive when idle) and, per radio ref, one reader that puts
- * segments back into frames. Control frames go to the reducer; Mesh frames go to [inbound] once the link
- * is Ready. [scope] must be single-threaded: the owner, its timers and its writer map share it.
+ * writer coroutine (Control before Mesh before Bulk, keepalive when idle) and, per radio ref, one reader that puts
+ * segments back into frames. Control frames go to the reducer; Mesh frames go to [inbound] and Bulk frames to [bulk]
+ * once the link is Ready. [scope] must be single-threaded: the owner, its timers and its writer map share it.
  */
 class DefaultLinkManager(
     self: PeerId,
@@ -95,6 +100,9 @@ class DefaultLinkManager(
     private val writers = MutableStateFlow<Map<LinkId, LinkWriter>>(emptyMap())
     private val readers = HashMap<RadioDeviceRef, LinkReader>() // used only on the serial [scope]
     private val inboundFlow = MutableSharedFlow<InboundFrame>(extraBufferCapacity = 256)
+
+    /** No bound of its own: only frames within the credit get here ([BulkCredit.accept]). */
+    private val bulkFrames = KChannel<InboundFrame>(KChannel.UNLIMITED)
     private val hopAckFlow = MutableSharedFlow<HopAck>(extraBufferCapacity = 256)
     private val announceRequestFlow = MutableSharedFlow<AnnounceRequest>(extraBufferCapacity = 64)
     private val linkUpRecorder = LinkUpRecorder(clock)
@@ -123,6 +131,11 @@ class DefaultLinkManager(
     override val links: StateFlow<Map<LinkId, LinkInfo>> =
         owner.state.map { it.readyLinks }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
     override val inbound: Flow<InboundFrame> = inboundFlow.asSharedFlow()
+    override val bulk: Flow<InboundFrame> = bulkFrames.receiveAsFlow()
+
+    @Volatile
+    override var bulkFramesOverCredit: Long = 0
+        private set
     override val hopAcks: Flow<HopAck> = hopAckFlow.asSharedFlow()
     override val announceRequests: Flow<AnnounceRequest> = announceRequestFlow.asSharedFlow()
     override val linkUps: Flow<LinkUpEvent> = linkUpRecorder.events
@@ -152,8 +165,10 @@ class DefaultLinkManager(
         forceStuckReopen = enabled
     }
 
-    override fun send(link: LinkId, channel: Channel, frame: ByteArray, cls: TrafficClass, onWritten: (() -> Unit)?): SendResult =
-        enqueue(link, channel, Outgoing(frame, onWritten), cls = cls)
+    override fun send(link: LinkId, channel: Channel, frame: ByteArray, cls: TrafficClass, onWritten: (() -> Unit)?): SendResult {
+        require(channel != Channel.Bulk) { "Bulk frames need credit: sendBulk" }
+        return enqueue(link, channel, Outgoing(frame, onWritten), cls = cls)
+    }
 
     override fun sendAwaitingHopAck(link: LinkId, frame: ByteArray, packetId: Long, onWritten: (() -> Unit)?): SendResult =
         enqueue(link, Channel.Mesh, Outgoing(frame, onWritten, packetId))
@@ -169,6 +184,17 @@ class DefaultLinkManager(
         return writer.enqueueWhole(
             frames.mapIndexed { i, frame -> Outgoing(frame, { onWritten(i) }, awaitedPacketId.takeIf { i == frames.lastIndex }) },
         )
+    }
+
+    override fun sendBulk(link: LinkId, frame: ByteArray, onWritten: (() -> Unit)?): BulkSendResult {
+        require(frame.isNotEmpty()) { "an empty Bulk frame" }
+        if (frame.size > Segments.MAX_FRAME) return BulkSendResult.TooLarge
+        return readyWriter(link)?.enqueueBulk(Outgoing(frame, onWritten)) ?: BulkSendResult.LinkGone
+    }
+
+    override fun grantBulk(link: LinkId, bytes: Int): Boolean {
+        require(bytes >= 0) { "a grant is never taken back" }
+        return readyWriter(link)?.grantBulk(bytes) ?: false
     }
 
     override fun sendHopAck(link: LinkId, packetIds: List<Long>, epoch: Int) {
@@ -286,6 +312,13 @@ class DefaultLinkManager(
      * Fragments of large packets go behind all of that, one at a time, so a text passes a photo on every link of its way.
      * Our large packets and relayed fragments take turns. After [SMALL_PER_FRAGMENT] small relayed frames a waiting
      * fragment goes, so other phones' texts cannot stop our photo.
+     *
+     * Bulk frames go last of all, within the [credit]. After [RELAYED_PER_BULK_BYTES] of other phones' frames and
+     * fragments one passes them, but none of ours, so a busy relay does not stop a file.
+     *
+     * Everything of a link's Bulk traffic is in its writer, also what was granted and received: each new link and each
+     * HELLO of ours has a fresh one, so both sides count from 0 again. A frame or credit of the time before is never
+     * counted here: the reader hands over only what came behind the neighbor's LINK_HELLO, or drops it.
      */
     private inner class LinkWriter(val id: LinkId, val ref: RadioDeviceRef, val maxSegment: Int) {
         private val control = KChannel<Outgoing>(limits.controlQueue)
@@ -294,6 +327,16 @@ class DefaultLinkManager(
         private val relayed = KChannel<Outgoing>(limits.relayQueue)
         private val large = KChannel<List<Outgoing>>(limits.largeQueue)
         private val relayedParts = KChannel<Outgoing>(limits.relayedPartsQueue)
+
+        /** In a flow and not a channel: the first one is looked at and stays while there is no credit for it. */
+        private val bulk = MutableStateFlow<List<Outgoing>>(emptyList())
+
+        /** Something about Bulk changed that may let the writer go on: a frame, the neighbor's credit, a grant of ours. */
+        private val bulkWake = KChannel<Unit>(KChannel.CONFLATED)
+        private val credit = BulkCredit()
+
+        /** Bytes of other phones' frames since the last Bulk frame. */
+        private var relayedSinceBulk = 0
 
         /** What is left of the large packet being written. */
         private val fragments = ArrayDeque<Outgoing>()
@@ -331,7 +374,7 @@ class DefaultLinkManager(
             val now = bootClock.nowMs()
             if (closing || now - lastWriteAt < limits.answerAfterMs) return
             lastWriteAt = now
-            enqueue(Channel.Control, ControlFrame.encode(ControlFrame.KeepAlive))
+            enqueue(Channel.Control, ControlFrame.encode(idleFrame()))
         }
 
         fun enqueue(channel: Channel, frame: Outgoing, cls: TrafficClass = TrafficClass.Directed): SendResult {
@@ -351,6 +394,32 @@ class DefaultLinkManager(
             large.trySend(frames).isSuccess -> SendResult.Queued
             else -> SendResult.QueueFull
         }
+
+        fun enqueueBulk(frame: Outgoing): BulkSendResult {
+            if (closing) return BulkSendResult.LinkGone
+            while (true) {
+                val queued = bulk.value
+                if (queued.size >= limits.bulkQueue) return BulkSendResult.QueueFull
+                if (bulk.compareAndSet(queued, queued + frame)) break
+            }
+            bulkWake.trySend(Unit)
+            return BulkSendResult.Queued
+        }
+
+        fun grantBulk(bytes: Int): Boolean {
+            if (closing) return false
+            credit.grant(bytes)
+            bulkWake.trySend(Unit)
+            return true
+        }
+
+        /** The neighbor's LINK_CREDIT. */
+        fun credited(totalBytes: Long) {
+            if (credit.credited(totalBytes)) bulkWake.trySend(Unit)
+        }
+
+        /** Whether a Bulk frame of [size] bytes from the neighbor is within what we granted. */
+        fun acceptsBulk(size: Int): Boolean = credit.accept(size)
 
         /**
          * The neighbor acknowledged [packetIds]. It read our frames in order, so nothing written before them can
@@ -417,40 +486,87 @@ class DefaultLinkManager(
             offer(LinkEvent.Drained(id))
         }
 
-        /** Control first, then our Mesh frames to the neighbor, then ours for others, then relayed ones and fragments (not drained on a close); a keepalive after [LinkLimits.keepAliveAfterMs] idle; null once closed and empty. */
+        /** The next frame to write; a keepalive after [LinkLimits.keepAliveAfterMs] idle; null once closed and empty. */
         private suspend fun nextFrame(): Pair<Channel, Outgoing>? {
+            // Fixed here: being woken for Bulk without writing anything must not put the keepalive off.
+            val idleAt = clock.nowMs() + limits.keepAliveAfterMs
+            while (true) {
+                queuedFrame()?.let { return it }
+                if (closing) return null
+                var woken = false
+                val next = withTimeoutOrNull(idleAt - clock.nowMs()) {
+                    select<Pair<Channel, Outgoing>?> {
+                        control.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Control to it } }
+                        mesh.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to it } }
+                        flooded.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to it } }
+                        relayed.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to relayedOut(it) } }
+                        large.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to firstOf(it) } }
+                        relayedParts.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to relayedOut(it) } }
+                        bulkWake.onReceive {
+                            woken = true
+                            null
+                        }
+                    }
+                }
+                if (next != null) return next
+                if (!woken) return if (closing) drainRest() else Channel.Control to Outgoing(ControlFrame.encode(idleFrame()))
+            }
+        }
+
+        /**
+         * The frame of a link with nothing to say, on its own timer or in answer to the neighbor ([heard]). After a grant it
+         * repeats the total: the last LINK_CREDIT may be lost on the air.
+         */
+        private fun idleFrame(): ControlFrame =
+            credit.granted.let { if (it > 0) ControlFrame.Credit(it) else ControlFrame.KeepAlive }
+
+        /**
+         * Control first, then our Mesh frames to the neighbor, then ours for others, then relayed ones and fragments, then
+         * Bulk (all behind our Mesh frames to the neighbor are not drained on a close). Null: nothing can go now.
+         */
+        @OptIn(ExperimentalCoroutinesApi::class) // Channel.isEmpty: only this coroutine receives
+        private fun queuedFrame(): Pair<Channel, Outgoing>? {
             control.tryReceive().getOrNull()?.let { return Channel.Control to it }
+            if (!closing) credit.unsentGrant()?.let { return Channel.Control to Outgoing(ControlFrame.encode(ControlFrame.Credit(it))) }
             mesh.tryReceive().getOrNull()?.let { return Channel.Mesh to it }
             if (closing) return null
             flooded.tryReceive().getOrNull()?.let { return Channel.Mesh to it }
+            if (relayedSinceBulk >= RELAYED_PER_BULK_BYTES && fragments.isEmpty() && large.isEmpty) {
+                nextBulk()?.let { return Channel.Bulk to it }
+            }
             if (smallSinceFragment >= SMALL_PER_FRAGMENT) nextFragment()?.let { return Channel.Mesh to it }
             relayed.tryReceive().getOrNull()?.let {
                 smallSinceFragment++
-                return Channel.Mesh to it
+                return Channel.Mesh to relayedOut(it)
             }
             nextFragment()?.let { return Channel.Mesh to it }
-            val waitMs = limits.keepAliveAfterMs
-            return withTimeoutOrNull(waitMs) {
-                select<Pair<Channel, Outgoing>?> {
-                    control.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Control to it } }
-                    mesh.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to it } }
-                    flooded.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to it } }
-                    relayed.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to it } }
-                    large.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to firstOf(it) } }
-                    relayedParts.onReceiveCatching { r -> r.getOrNull()?.let { Channel.Mesh to it } }
-                }
-            } ?: if (closing) drainRest() else Channel.Control to Outgoing(ControlFrame.encode(ControlFrame.KeepAlive))
+            return nextBulk()?.let { Channel.Bulk to it }
+        }
+
+        /** The first Bulk frame, if the credit has room for it. Only this coroutine takes frames out. */
+        private fun nextBulk(): Outgoing? {
+            val first = bulk.value.firstOrNull() ?: return null
+            if (!credit.take(first.bytes.size)) return null
+            bulk.update { it.drop(1) }
+            relayedSinceBulk = 0
+            return first
+        }
+
+        /** Counts a frame of another phone on its way out. */
+        private fun relayedOut(frame: Outgoing): Outgoing {
+            relayedSinceBulk = minOf(relayedSinceBulk + frame.bytes.size, RELAYED_PER_BULK_BYTES)
+            return frame
         }
 
         private fun nextFragment(): Outgoing? {
             smallSinceFragment = 0
             if (oursLast) relayedParts.tryReceive().getOrNull()?.let {
                 oursLast = false
-                return it
+                return relayedOut(it)
             }
             val ours = fragments.removeFirstOrNull() ?: large.tryReceive().getOrNull()?.let(::firstOf)
             oursLast = ours != null
-            return ours ?: relayedParts.tryReceive().getOrNull()
+            return ours ?: relayedParts.tryReceive().getOrNull()?.let(::relayedOut)
         }
 
         private fun firstOf(packet: List<Outgoing>): Outgoing {
@@ -474,8 +590,8 @@ class DefaultLinkManager(
     }
 
     /**
-     * One radio ref's inbound side. Mesh frames wait (briefly) for the link to be Ready. It relies on the ordering
-     * written in architecture §8.1, "Reader ordering": the radio emits `PeripheralReady` (or `CentralReady`) before
+     * One radio ref's inbound side. Mesh and Bulk frames and credits wait (briefly) for the link to be Ready. It relies
+     * on the ordering written in architecture §8.1, "Reader ordering": the radio emits `PeripheralReady` (or `CentralReady`) before
      * that connection's segments, and the link owner and the readers run on one serial dispatcher. A change to
      * either must revisit the wait below.
      */
@@ -502,6 +618,9 @@ class DefaultLinkManager(
 
         /** Debug only ([debugForceStuckReopen]): the link on which the neighbor's last mesh frame came. */
         private var meshOn: LinkId? = null
+
+        /** The link whose frames beyond the credit are in the log already. */
+        private var overCreditOn: LinkId? = null
         private val job = scope.launch { run() }
 
         fun offer(bytes: ByteArray) {
@@ -551,6 +670,9 @@ class DefaultLinkManager(
                                     Log.w(TAG, "announce request dropped: collector behind")
                                 }
                             }
+                            // No link state either, but it waits for Ready as a Mesh frame does: the neighbor may grant
+                            // right behind its LINK_HELLO and LINK_KEEPALIVE, and nothing sends that credit again soon.
+                            is ControlFrame.Credit -> linkOfFrame()?.let { writers.value[it]?.credited(control.totalBytes) }
                             is ControlFrame.Hello -> hello(control)
                             else -> {
                                 helloUsed()
@@ -560,34 +682,51 @@ class DefaultLinkManager(
                         is Decoded.Malformed -> Log.w(TAG, "malformed control frame: ${decoded.reason}")
                     }
                     Channel.Mesh, Channel.Bulk -> {
-                        helloUsed()
                         meshOn = state.value.linkFor(ref)?.id
-                        val ready = readyLink()
-                        // ADR-031, B1: a reopened link waits for this frame as proof. Report it before waiting, or
-                        // the wait would hold the very frame that makes the link Ready.
-                        if (ready == null || helloSeen) owner.offer(LinkEvent.PeerFrame(ref))
-                        // Wait for Ready only behind a LINK_HELLO this reader has passed on (the reducer has not taken
-                        // it yet). Without one, the frame belongs to a link the peer still counts as Ready and we do
-                        // not: drop it. Waiting would hold the peer's LINK_HELLO queued behind it until our hello
-                        // timeout ends the link (device run V2 D6: 15 links in 102 s, none Ready). The wait also ends
-                        // when the link is gone or Closing (that HELLO was refused: a duplicate, a bad version), so the
-                        // frames and the LINK_CLOSE behind it do not wait 5 s each (review R4, finding 3).
-                        // A dropped frame is not resent by the link layer; before R4 it was dropped too, after a 5 s
-                        // stall. Delivery packets come back on the sender's hop-ack timeout, Noise handshake messages
-                        // on the handshake retry, delivery receipts on the resend at link drop or the 30 s end-to-end
-                        // retry. Bulk has no sender before M7.
-                        val link = ready ?: if (!helloSeen) null else withTimeoutOrNull(LinkTimeouts.HELLO_MS) {
-                            state.first { s ->
-                                s.linkFor(ref).let { it == null || it.phase == LinkPhase.Closing || isReady(it) }
-                            }.linkFor(ref)?.takeIf(::isReady)?.id
-                        }
+                        val link = linkOfFrame()
                         if (link == null) {
-                            Log.d(TAG, "mesh frame before the link is Ready, dropped")
+                            Log.d(TAG, "${if (frame.channel == Channel.Bulk) "bulk" else "mesh"} frame before the link is Ready, dropped")
                             continue
                         }
-                        inboundFlow.emit(InboundFrame(link, frame.channel, frame.bytes))
+                        val received = InboundFrame(link, frame.channel, frame.bytes)
+                        if (frame.channel == Channel.Bulk) onBulk(received) else inboundFlow.emit(received)
                     }
                 }
+            }
+        }
+
+        /** Never suspends: a slow collector of Bulk frames must not hold up the messages behind them. */
+        private fun onBulk(frame: InboundFrame) {
+            if (writers.value[frame.link]?.acceptsBulk(frame.bytes.size) == true) {
+                bulkFrames.trySend(frame)
+            } else {
+                if (overCreditOn != frame.link) Log.w(TAG, "bulk frames beyond the credit on L${frame.link.value}, dropped")
+                overCreditOn = frame.link
+                bulkFramesOverCredit++
+            }
+        }
+
+        /** The Ready link the frame just read belongs to, or null: drop it (architecture §8.1, "Frames before Ready"). */
+        private suspend fun linkOfFrame(): LinkId? {
+            helloUsed()
+            val ready = readyLink()
+            // ADR-031, B1: a reopened link waits for this frame as proof. Report it before waiting, or
+            // the wait would hold the very frame that makes the link Ready.
+            if (ready == null || helloSeen) owner.offer(LinkEvent.PeerFrame(ref))
+            // Wait for Ready only behind a LINK_HELLO this reader has passed on (the reducer has not taken
+            // it yet). Without one, the frame belongs to a link the peer still counts as Ready and we do
+            // not: drop it. Waiting would hold the peer's LINK_HELLO queued behind it until our hello
+            // timeout ends the link (device run V2 D6: 15 links in 102 s, none Ready). The wait also ends
+            // when the link is gone or Closing (that HELLO was refused: a duplicate, a bad version), so the
+            // frames and the LINK_CLOSE behind it do not wait 5 s each (review R4, finding 3).
+            // A dropped frame is not resent by the link layer; before R4 it was dropped too, after a 5 s
+            // stall. Delivery packets come back on the sender's hop-ack timeout, Noise handshake messages
+            // on the handshake retry, delivery receipts on the resend at link drop or the 30 s end-to-end
+            // retry, chunks of a file by the receiver asking for the next one, a credit with the next credit.
+            return ready ?: if (!helloSeen) null else withTimeoutOrNull(LinkTimeouts.HELLO_MS) {
+                state.first { s ->
+                    s.linkFor(ref).let { it == null || it.phase == LinkPhase.Closing || isReady(it) }
+                }.linkFor(ref)?.takeIf(::isReady)?.id
             }
         }
 
@@ -638,6 +777,9 @@ class DefaultLinkManager(
 
         /** Four texts have about the bytes of one fragment. */
         const val SMALL_PER_FRAGMENT = 4
+
+        /** ADR-049, amendment 1, part 4: this much of other phones' traffic, then one Bulk frame. */
+        const val RELAYED_PER_BULK_BYTES = 4 * 1_024
 
         /** Twice what a burst of 50 messages/s has outstanding at the slowest simulated hop ack (2.4 s). */
         const val MAX_AWAITED = 256

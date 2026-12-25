@@ -8,6 +8,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -91,7 +92,21 @@ class LinkFramesTest {
             (ControlFrame.decode(byteArrayOf(4, 1)) as Decoded.Ok).value,
         )
         assertIs<Decoded.Malformed>(ControlFrame.decode(bytes.copyOf(20)))
-        assertIs<Decoded.Malformed>(ControlFrame.decode(byteArrayOf(3, 0, 0, 0, 1)), "LINK_CREDIT is M7")
+    }
+
+    @Test
+    fun linkCreditIsAnUnsignedTotalOfFourBytes() {
+        val bytes = ControlFrame.encode(ControlFrame.Credit(0x0102_0304))
+        assertEquals("03" + "01020304", bytes.toHex())
+        for (total in listOf(0L, 1L, 16_384L, 0x8000_0000L, 0xFFFF_FFFFL)) {
+            val frame = ControlFrame.Credit(total)
+            assertEquals(frame, (ControlFrame.decode(ControlFrame.encode(frame)) as Decoded.Ok).value)
+        }
+        assertIs<Decoded.Malformed>(ControlFrame.decode(byteArrayOf(3)), "no total")
+        assertIs<Decoded.Malformed>(ControlFrame.decode(bytes.copyOf(4)), "short")
+        assertIs<Decoded.Malformed>(ControlFrame.decode(bytes + byteArrayOf(0)), "trailing byte")
+        assertFailsWith<IllegalArgumentException> { ControlFrame.Credit(0x1_0000_0000L) }
+        assertFailsWith<IllegalArgumentException> { ControlFrame.Credit(-1) }
     }
 
     @Test
