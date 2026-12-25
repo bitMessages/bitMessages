@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.chat
 
+import com.yet1other.bit.data.space
 import com.yet1other.bit.database.message.NewPhoto
 import com.yet1other.bit.messaging.SendPhotosResult
 import com.yet1other.bit.domain.photo.Photo
@@ -80,7 +81,7 @@ class ChatRepositoryRoutingTest {
         val chatA = chatWith(1)
         val chatB = chatWith(2)
         val repository = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, NoVault, dispatchers) { 0 }
-        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, dispatchers)
+        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, space(), dispatchers)
         return Fixture(repository, chatA, chatB, daos, history)
     }
 

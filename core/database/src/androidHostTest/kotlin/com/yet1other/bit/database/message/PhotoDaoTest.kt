@@ -117,6 +117,35 @@ class PhotoDaoTest {
     }
 
     @Test
+    fun withoutRoomANewPartIsNeitherStoredNorAckedAndACopyIsAcked() = runTest {
+        val (chats, messages) = daos()
+        messages.incoming(chats.ensurePrivateChat(peer, 1))
+        suspend fun part(index: Int, vararg data: Byte, room: Boolean) =
+            messages.applyPeerPart(part(index, data), { ByteArray(32) }, { _, _, _ -> true }, staleUpToMs = 0) { room }
+
+        assertEquals(PartResult.Stored, part(0, 1, 2, room = true))
+        messages.deletePendingAcks(peer, messages.pendingAcks(peer))
+        assertEquals(PartResult.NoSpace, part(1, 3, room = false))
+        assertEquals(emptyList(), messages.pendingAcks(peer))
+        assertEquals(1, database.mediaQueries.partCount(id(1)).executeAsOne())
+
+        assertEquals(PartResult.Ignored, part(0, 1, 2, room = false))
+        assertEquals(listOf(0x40), messages.pendingAcks(peer).map { it[0].toInt() })
+        assertEquals(PartResult.Complete, part(1, 3, room = true))
+    }
+
+    /** ADR-049 §4 names photos and files: a voice note is small and arrives also then. */
+    @Test
+    fun aVoiceNoteIsNotAskedForRoom() = runTest {
+        val (chats, messages) = daos()
+        messages.insertIncomingMedia(
+            NewIncoming(id(1), chats.ensurePrivateChat(peer, 1), peer, senderSeq = 1, sentAtMs = 10, receivedAtMs = 11, body = "", hops = 0),
+            NewMedia("audio/opus", size = 1, parts = 1, sha256 = ByteArray(32), codec = 2, durationMs = 20, waveform = byteArrayOf(1)),
+        ) { 10 }
+        assertEquals(PartResult.Complete, messages.applyPeerPart(part(0, byteArrayOf(1)), { ByteArray(32) }, { _, _, _ -> false }, staleUpToMs = 0) { false })
+    }
+
+    @Test
     fun aPhotoThatFailsTheCheckIsBrokenAndItsLastPartNotAcked() = runTest {
         val (chats, messages) = daos()
         messages.incoming(chats.ensurePrivateChat(peer, 1))

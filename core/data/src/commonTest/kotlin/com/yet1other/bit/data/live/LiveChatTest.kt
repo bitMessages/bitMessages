@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.live
 
+import com.yet1other.bit.data.space
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
 import com.yet1other.bit.data.chat.history.messagesOf
 import com.yet1other.bit.data.chat.history.entriesOf
@@ -147,7 +148,7 @@ class LiveChatTest {
             val self = (vault.createIdentity() as KeyVaultResult.Present).value.peerId
             val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
             val chats = DefaultChatRepository(daos.chats, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, vault, dispatchers, wall)
-            val history = DefaultChatHistoryRepository(daos.history, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, dispatchers)
+            val history = DefaultChatHistoryRepository(daos.history, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, space(), dispatchers)
             area.start()
             runCurrent()
             val fixture = Fixture(this, source, daos, area, chats, history, area.chat(), driver, self, keysReadable, saved.chat())

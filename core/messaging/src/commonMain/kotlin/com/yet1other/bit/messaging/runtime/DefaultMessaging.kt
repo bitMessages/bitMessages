@@ -175,6 +175,8 @@ class DefaultMessaging(
     private val ownerDispatcher: () -> CoroutineDispatcher = { Dispatchers.Default.limitedParallelism(1) },
     /** Who can be reached; null = [MeshPeerDirectory]. A test can give its own. */
     private val directories: ((MeshRouter, CoroutineScope) -> PeerDirectory)? = null,
+    /** Room for one more part of a photo ([com.yet1other.bit.media.space.FreeSpace.isEnough]). */
+    private val hasRoom: () -> Boolean,
 ) : Messaging, OutboxControl, MeshRuntime, DeliveryProgress {
 
     private class Stack(
@@ -340,6 +342,7 @@ class DefaultMessaging(
             readyLinks = { links.links.value.keys },
             voiceNow = voiceClock::nowMs,
             applyRead = delivery::peerRead,
+            hasRoom = hasRoom,
             toDelivery = delivery::offer,
         )
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;

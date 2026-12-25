@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.chat.history
 
+import com.yet1other.bit.data.space
 import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.PhotoAlbum
 import com.yet1other.bit.domain.chat.MessagePhoto
@@ -94,9 +95,11 @@ class ChatHistoryTest {
         val told = Told(daos)
         val peer = ByteArray(8) { 7 }
         val settings = FakeSettingsRepository()
-        val repository = DefaultChatHistoryRepository(daos.history, daos.messages, told, settings, NoSaved, NoLiveChat, dispatchers)
+        var free = Long.MAX_VALUE
+        val space = space(dispatchers.io) { free }
+        val repository = DefaultChatHistoryRepository(daos.history, daos.messages, told, settings, NoSaved, NoLiveChat, space, dispatchers)
         var chat = ChatId(0)
-        val rows get() = PrivateRows(chat, daos.history, settings)
+        val rows get() = PrivateRows(chat, daos.history, settings, space)
 
         fun id(n: Int) = ByteArray(16).also { it[14] = (n shr 8).toByte(); it[15] = n.toByte() }
 
@@ -521,6 +524,30 @@ class ChatHistoryTest {
         assertEquals(listOf(false, false), photos().map { it.covered }, "I wrote to this peer")
         val quote = (screen.now.entries.last() as ChatMessage).replyTo
         assertEquals("the sea" to true, quote?.let { it.text to it.photo })
+    }
+
+    @Test
+    fun aPhotoWithoutRoomSaysSoUntilThereIsRoomAgain() = chat {
+        theirPhoto(1, "")
+        daos.messages.applyPeerPart(PeerPart(id(0x100), id(1), peer, 0, byteArrayOf(1), 5), { ByteArray(32) }, { _, _, _ -> true }, staleUpToMs = 0)
+        val screen = open(history())
+        val message = mutableListOf<PhotoState?>()
+        test.backgroundScope.launch { repository.message(chat, key(1)).collect { message += it?.photo?.state } }
+        fun state() = (screen.now.entries.single() as ChatMessage).photo?.state
+        assertEquals(PhotoState.Receiving, state())
+
+        free = 0
+        test.advanceTimeBy(10_001)
+        assertEquals(PhotoState.NoSpace, state())
+        free = Long.MAX_VALUE
+        test.advanceTimeBy(10_001)
+        assertEquals(PhotoState.Receiving, state())
+        assertEquals<List<PhotoState?>>(listOf(PhotoState.Receiving, PhotoState.NoSpace, PhotoState.Receiving), message)
+
+        daos.messages.applyPeerPart(PeerPart(id(0x101), id(1), peer, 1, byteArrayOf(2, 3), 5), { ByteArray(32) }, { _, _, _ -> true }, staleUpToMs = 0)
+        free = 0
+        test.advanceTimeBy(10_001)
+        assertEquals(PhotoState.Complete, state(), "a whole one needs no room")
     }
 
     @Test

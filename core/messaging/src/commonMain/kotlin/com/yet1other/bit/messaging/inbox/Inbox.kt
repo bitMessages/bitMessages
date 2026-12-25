@@ -88,6 +88,8 @@ data class InboxCounters(
     val mediaBroken: Long = 0,
     /** Parts of a broken note, mostly after its 72 h wait: not stored, not acked. */
     val partsLate: Long = 0,
+    /** Parts of photos that came while this phone had too little free space: not stored, not acked. */
+    val partsWithoutSpace: Long = 0,
     /** Payloads the database did not take: nothing of them is stored and they are not acked, so the sender sends them again. */
     val payloadsNotStored: Long = 0,
     /** Every database call that failed here, those payloads and tries again included. Nothing else counts as one. */
@@ -133,6 +135,8 @@ class Inbox(
     private val voiceNow: () -> Long = { wall.nowEpochMs() },
     /** Stores a peer's read mark with its time ([com.yet1other.bit.messaging.delivery.DeliveryEngine.peerRead]). May throw when the database refuses. */
     private val applyRead: suspend (PeerId, MessageId, Long) -> Unit,
+    /** This phone has room for one more part of a photo ([com.yet1other.bit.media.space.FreeSpace]). Texts and voice notes are not asked about. */
+    private val hasRoom: () -> Boolean = { true },
     /** To delivery: an ack received, or this phone's own entries a peer's delete made pointless. */
     private val toDelivery: (DeliveryEvent) -> Unit,
 ) {
@@ -717,6 +721,7 @@ class Inbox(
             Sha256::hash,
             PhotoContent::isPhoto,
             staleUpToMs = voiceNow() - VoiceParts.PERIOD_MS,
+            hasRoom = hasRoom,
         )
         mutableCounters.update {
             when (result) {
@@ -726,6 +731,7 @@ class Inbox(
                 PartResult.Ignored, PartResult.Refused -> it.copy(partsIgnored = it.partsIgnored + 1)
                 PartResult.Late -> it.copy(partsLate = it.partsLate + 1)
                 PartResult.NoMessage -> it.copy(partsBeforeTheirMessage = it.partsBeforeTheirMessage + 1)
+                PartResult.NoSpace -> it.copy(partsWithoutSpace = it.partsWithoutSpace + 1)
             }
         }
         if (result == PartResult.Broken) Log.w(TAG, "content in parts did not match its message or is no clean photo: dropped")
