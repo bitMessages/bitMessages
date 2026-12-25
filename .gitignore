@@ -27,9 +27,7 @@ node_modules/
 # fastlane
 fastlane/report.xml
 fastlane/Preview.html
-fastlane/screenshots/
 fastlane/test_output/
-fastlane/metadata/android/*/images/
 vendor/bundle/
 .bundle/
 
