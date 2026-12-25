@@ -1,5 +1,11 @@
 package com.yet1other.bit.data.saved
 
+import kotlin.test.assertNotNull
+import kotlin.io.encoding.Base64
+import com.yet1other.bit.domain.chat.PhotoState
+import com.yet1other.bit.domain.chat.PhotoAlbum
+import com.yet1other.bit.domain.chat.MessagePhoto
+import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
 import com.yet1other.bit.data.chat.history.messagesOf
 import com.yet1other.bit.data.live.NoVault
@@ -291,6 +297,69 @@ class SavedMessagesRepositoryTest {
         assertNull(chats.voiceContent(id, first))
         assertEquals(frames.toList(), chats.voiceContent(id, second)?.toList(), "the other note keeps its audio")
         assertEquals(listOf(2_000L), database.savedQueries.savedMessages().executeAsList().map { it.voice_duration_ms })
+    }
+
+    /** 24 x 16, written by libjpeg. */
+    private val jpeg = Base64.decode(
+        "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/" +
+        "wAALCAAQABgBAREA/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEI" +
+        "I0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ip" +
+        "qrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/9oACAEBAAA/AOUhsfar0Nh7Vdh072q1BY+1aMFh04q8loE425PpX//Z",
+    )
+    private fun photo(jpeg: ByteArray = this.jpeg, width: Int = 24) = Photo(jpeg, width, 16, "LEHV6nWB2yk8")
+
+    @Test
+    fun anAlbumIsKeptWholeAtOnceAndNeverSent() = runTest {
+        val id = saved.chat()
+        chats.sendText(id, "buy bread", replyTo = null)
+        val text = history.messagesOf(id).single().key
+
+        assertEquals(SendResult.Committed, chats.sendPhotos(id, listOf(photo(), photo()), " the sea ", replyTo = text))
+
+        val (first, second) = history.messagesOf(id).drop(1)
+        assertEquals(listOf("the sea", ""), listOf(first.text, second.text))
+        assertEquals(text to null, first.replyTo?.key to second.replyTo?.key)
+        val shown = assertNotNull(first.photo)
+        assertEquals(MessagePhoto(24, 16, "LEHV6nWB2yk8", PhotoState.Complete, 1, 1, PhotoAlbum(shown.album!!.id, 0, 2)), shown)
+        assertEquals(PhotoAlbum(shown.album!!.id, 1, 2), second.photo?.album)
+        assertEquals(jpeg.toList(), chats.photoContent(id, second.key)?.toList())
+        assertNull(chats.photoContent(id, text), "a text has none")
+        assertEquals("", saved.summary.first().lastText)
+        assertEquals(emptyList(), database.outboxQueries.openEntries().executeAsList())
+
+        chats.sendText(id, "look", replyTo = first.key)
+        assertEquals("the sea" to true, history.messagesOf(id).last().replyTo?.let { it.text to it.photo })
+        chats.deleteMessages(id, listOf(second.key), forEveryone = false)
+        assertNull(chats.photoContent(id, second.key))
+    }
+
+    @Test
+    fun aPhotoThatIsNotCleanIsRefusedAndNothingIsStored() = runTest {
+        val id = saved.chat()
+        val comment = jpeg.copyOf(2) + byteArrayOf(-1, 0xFE.toByte(), 0, 4, 65, 65) + jpeg.copyOfRange(2, jpeg.size)
+        val bad = mapOf(
+            "none" to emptyList(), "eleven" to List(11) { photo() }, "a comment" to listOf(photo(), photo(comment)), "another size" to listOf(photo(width = 25)),
+        )
+        for ((what, photos) in bad) assertEquals(SendResult.Invalid, chats.sendPhotos(id, photos), what)
+        assertEquals(SendResult.Invalid, chats.sendPhotos(id, listOf(photo()), "a".repeat(1_025)))
+        assertTrue(history.messagesOf(id).isEmpty())
+    }
+
+    @Test
+    fun aCaptionInSavedIsEditedAndTakenAwayButATextNeverEmptied() = runTest {
+        val id = saved.chat()
+        chats.sendPhotos(id, listOf(photo()), "first")
+        chats.sendText(id, "a text", replyTo = null)
+        val (picture, text) = history.messagesOf(id).map { it.key }
+
+        assertEquals(EditResult.Done, chats.editText(id, picture, " second "))
+        assertEquals(EditResult.Invalid, chats.editText(id, picture, "a".repeat(1_025)))
+        assertEquals("second" to true, history.messagesOf(id).first().let { it.text to it.edited })
+        assertEquals(EditResult.Done, chats.editText(id, picture, " "))
+        assertEquals(EditResult.Invalid, chats.editText(id, text, " "))
+        assertEquals(EditResult.Gone, chats.editText(id, MessageKey("7f".repeat(16)), " "))
+
+        assertEquals(listOf("", "a text"), history.messagesOf(id).map { it.text })
     }
 
     @Test

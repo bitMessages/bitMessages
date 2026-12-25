@@ -37,7 +37,6 @@ import com.yet1other.bit.domain.outbox.SendAgainLimit
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.photo.Photo
-import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.messaging.SendPhotosResult
 import com.yet1other.bit.messaging.photo.PhotoContent
 import com.yet1other.bit.mesh.MeshCounters
@@ -557,16 +556,11 @@ class DefaultMessaging(
 
     override suspend fun sendPhotos(chatId: Long, photos: List<Photo>, caption: String, replyTo: MessageId?): SendPhotosResult {
         val text = PhotoContent.caption(caption) ?: return SendPhotosResult.Invalid
-        if (photos.size !in 1..PhotoLimits.MAX_ALBUM) return SendPhotosResult.Invalid
         // What the wire refuses is refused before it is stored: a stored one could never go.
-        val good = photos.all { photo ->
-            PhotoContent.isPhoto(photo.jpeg, photo.width, photo.height) &&
-                runCatching { InnerPayload.Photo(photo.width, photo.height, photo.blurhash) }.isSuccess
-        }
-        if (!good) return SendPhotosResult.Invalid
+        if (!PhotoContent.isAlbum(photos)) return SendPhotosResult.Invalid
         val peerBytes = chats.peerOf(chatId) ?: return SendPhotosResult.NoSuchChat
         val peer = PeerId.of(peerBytes)
-        val album = if (photos.size == 1) null else random.next(Long.SIZE_BYTES).fold(0L) { id, byte -> (id shl 8) or (byte.toLong() and 0xFF) }
+        val album = PhotoContent.albumId(photos.size, random)
         val now = wall.nowEpochMs()
         val running = stack
         val path = running != null && peer in reachable.value

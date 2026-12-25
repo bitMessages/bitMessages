@@ -1,5 +1,8 @@
 package com.yet1other.bit.data.chat
 
+import com.yet1other.bit.database.message.NewPhoto
+import com.yet1other.bit.messaging.SendPhotosResult
+import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
 import com.yet1other.bit.data.chat.history.messagesOf
 import com.yet1other.bit.data.live.NoVault
@@ -229,6 +232,54 @@ class ChatRepositoryRoutingTest {
     }
 
     @Test
+    fun photosGoToMessagingOnlyFromAPrivateChat() = runTest {
+        val f = fixture()
+        val album = listOf(Photo(byteArrayOf(1), 2, 3, "LEHV6n"))
+
+        assertEquals(SendResult.Committed, f.repository.sendPhotos(SAVED, album, "note", replyTo = KEY_A))
+        assertEquals(emptyList(), messaging.photos, "a photo in Saved messages is never sent")
+        assertEquals(listOf<Triple<List<Photo>, String, MessageKey?>>(Triple(album, "note", KEY_A)), saved.photos)
+
+        assertEquals(SendResult.Committed, f.repository.sendPhotos(f.chatA, album, "hi", replyTo = KEY_A))
+        assertEquals(Triple(album, "hi", MessageId.of(id(1))), messaging.photos.single())
+        messaging.photosSent = SendPhotosResult.Invalid
+        assertEquals(SendResult.Invalid, f.repository.sendPhotos(f.chatA, album))
+        messaging.photosSent = SendPhotosResult.NoSuchChat
+        assertEquals(SendResult.NoSuchChat, f.repository.sendPhotos(f.chatA, album))
+    }
+
+    @Test
+    fun aPhotoIsReadOnlyWholeAndOnlyThroughItsChat() = runTest {
+        val f = fixture()
+        val peer = ByteArray(8) { 1 }
+        val photo = id(0x30)
+        val picture = id(0x33)
+        val key = MessageKey(photo.toHex())
+        f.daos.messages.insertIncomingMedia(
+            NewIncoming(photo, f.chatA.value, peer, senderSeq = 1, sentAtMs = 20, receivedAtMs = 21, body = "", hops = 0),
+            NewMedia("image/jpeg", size = 3, parts = 2, sha256 = ByteArray(32), photo = NewPhoto(2, 3, "LEHV6n")),
+        ) { 20 }
+        f.daos.messages.insertIncomingMedia(
+            NewIncoming(picture, f.chatA.value, peer, senderSeq = 2, sentAtMs = 20, receivedAtMs = 21, body = "", hops = 0),
+            NewMedia("image/jpeg", size = 1, parts = 1, sha256 = ByteArray(32)),
+        ) { 20 }
+        suspend fun part(n: Int, message: ByteArray, index: Int, vararg data: Byte) = f.daos.messages
+            .applyPeerPart(PeerPart(id(n), message, peer, index, data, receivedAtMs = 22), { ByteArray(32) }, { _, _, _ -> true }, staleUpToMs = 0)
+
+        part(0x31, photo, 0, 1, 2)
+        assertEquals(null, f.repository.photoContent(f.chatA, key), "a part is still missing")
+        part(0x32, photo, 1, 3)
+        part(0x34, picture, 0, 1)
+
+        assertEquals(listOf<Byte>(1, 2, 3), f.repository.photoContent(f.chatA, key)?.toList())
+        assertEquals(null, f.repository.photoContent(f.chatB, key), "not through another chat")
+        assertEquals(null, f.repository.photoContent(SAVED, key))
+        assertEquals(null, f.repository.photoContent(f.chatA, KEY_A), "a text")
+        assertEquals(null, f.repository.photoContent(f.chatA, MessageKey(picture.toHex())), "a picture without the photo fields was not checked")
+        assertEquals(true, f.repository.chats().first().single { it.id == f.chatA }.lastMessage?.needsUpdate)
+    }
+
+    @Test
     fun contentThisBuildCannotOpenAsksForAnUpdateAndIsNoVoiceNote() = runTest {
         val f = fixture()
         val peer = ByteArray(8) { 1 }
@@ -291,6 +342,13 @@ class ChatRepositoryRoutingTest {
         }
         override suspend fun voiceContent(key: MessageKey): ByteArray? = null
 
+        val photos = mutableListOf<Triple<List<Photo>, String, MessageKey?>>()
+        override suspend fun photos(photos: List<Photo>, caption: String, replyTo: MessageKey?): SendResult {
+            this.photos += Triple(photos, caption, replyTo)
+            return SendResult.Committed
+        }
+        override suspend fun photoContent(key: MessageKey): ByteArray? = null
+
         val reactions = mutableListOf<Pair<MessageKey, List<String>>>()
         override suspend fun setReactions(key: MessageKey, emoji: List<String>): SetReactionsResult {
             reactions += key to emoji
@@ -322,6 +380,12 @@ class ChatRepositoryRoutingTest {
         override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?): SendVoiceResult {
             voices += Triple(chatId, note, replyTo)
             return SendVoiceResult.Committed(MessageId(0, 2))
+        }
+        val photos = mutableListOf<Triple<List<Photo>, String, MessageId?>>()
+        var photosSent: SendPhotosResult = SendPhotosResult.Committed(emptyList())
+        override suspend fun sendPhotos(chatId: Long, photos: List<Photo>, caption: String, replyTo: MessageId?): SendPhotosResult {
+            this.photos += Triple(photos, caption, replyTo)
+            return photosSent
         }
         override suspend fun setReactions(target: MessageId, emoji: List<String>): Reacted {
             reactions += target to emoji
