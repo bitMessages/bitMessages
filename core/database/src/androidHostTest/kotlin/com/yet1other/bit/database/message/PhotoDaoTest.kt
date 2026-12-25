@@ -6,6 +6,7 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.DefaultChatDao
 import com.yet1other.bit.database.foreignKeysOn
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -56,6 +57,20 @@ class PhotoDaoTest {
         val part = assertNotNull(messages.eventToSend(id(0x43)))
         assertEquals(KIND_PHOTO_PART, part.kind)
         assertContentEquals(byteArrayOf(0x14, 2, 1), part.payload)
+    }
+
+    /** As a text does: up in the list, out of the archive, and the peer is no stranger any more. */
+    @Test
+    fun anAlbumIsAMessageOfItsChat() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        chats.setArchived(listOf(chat), on = true)
+        suspend fun row() = chats.chatSummaries().first().single().let { Triple(it.archived, it.user_wrote, it.last_activity) }
+        assertEquals(Triple(1L, 0L, 1L), row())
+
+        messages.insertOutgoingPhotos(listOf(photo(0, chat), photo(1, chat)), encodePart)
+
+        assertEquals(Triple(0L, 1L, 10L), row())
     }
 
     @Test

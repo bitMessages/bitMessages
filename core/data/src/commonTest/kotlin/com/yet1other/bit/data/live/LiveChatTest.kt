@@ -43,6 +43,7 @@ import com.yet1other.bit.domain.chat.EditResult
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.chat.forwardText
 import com.yet1other.bit.domain.peer.Avatar
@@ -546,6 +547,14 @@ class LiveChatTest {
     @Test
     fun aForwardIntoTheAreaIsRefused() = live {
         assertEquals(SendResult.NotAllowed, chats.forwardText(live, "a private message"))
+        assertEquals(emptyList(), source.sent)
+        assertEquals(emptyList(), lines())
+    }
+
+    /** ADR-049 §6: a picture to everybody near is not wanted, whatever a screen offers. */
+    @Test
+    fun aPhotoIsRefused() = live {
+        assertEquals(SendResult.NotAllowed, chats.sendPhotos(live, listOf(Photo(byteArrayOf(1), 2, 3, "LEHV6n")), "caption"))
         assertEquals(emptyList(), source.sent)
         assertEquals(emptyList(), lines())
     }
