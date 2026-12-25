@@ -138,3 +138,8 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-25 (free space): `FreeSpace` (core:media) decides whether photos and files are received. `applyPeerPart` asks it only for a NEW part of a photo: a copy
   must be acked also on a full phone. The NoSpace of a photo is no state in the database, it is worked out when the window is read. Android asks the
   data volume without a Context, because the test graphs of `sharedLogic` have none.
+- 2026-12-25 (schema 17, files): The content of a file is on disk, encrypted (`FileStore`, core:media), under a random name that its row knows. The disk follows the
+  rows: triggers put the name of a file whose row goes, or lets go of it, into `file_left`, and `FileCleaner` deletes it and then the name. Write the file before
+  its row and delete it after. SQLDelight does not tell a query of a table that a trigger wrote when a CASCADE fired the trigger, so `filesLeft` names the parent tables.
+- 2026-12-25 (files): The nonce of a stored block has 4 random bytes besides its index: a torn block is written again under the same key, and Java's
+  ChaCha20-Poly1305 refuses a nonce twice. `file_key` is for the chunks on the wire, `stored_key` for the disk; a new offer changes the first only.

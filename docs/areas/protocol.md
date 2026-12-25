@@ -237,6 +237,12 @@
 - 2026-12-25: A send reads `stack` AFTER its rows are written (`deliveryNow`). `build` sets the stack and then reads the Outbox, so one of the two always finds the
   rows; a stack read before the write can miss both, and the message waits for the next start.
 - 2026-12-25: Parts refused for lack of space come again under the backoff: at most 2 overdue ones per 30 s to a peer, about 0.5 KB/s, for up to 72 h.
+- 2026-12-25 (files, ADR-049): `FileOffers` decides nothing by itself: `FileDao` does, in one transaction with the event for the peer, and FileOffers tells delivery and
+  the `FileTransfer` under `outboxLock`. A try is known by its offer AND its stored name: an accept after a cancel has the same offer and another name, a
+  Send again of the sender the same name and another offer. What a transfer reports must carry both (`FileJob`), or a late chunk counts for the new try.
+- 2026-12-25 (files): An accept in state WANTED without `event_id` means "the user said yes, but there is no room": the peer is not asked before the check of
+  every `VoiceParts.EXPIRY_CHECK_MS` finds some. An offer counts as over by its state, not by the clock: the check uses `VoiceClock`, which ignores a clock set ahead.
+- 2026-12-25: Two simulated phones whose wall clocks are 72 h apart do not talk. A sim of the 72 h moves both, and lets the offer arrive late to get two ends.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps
