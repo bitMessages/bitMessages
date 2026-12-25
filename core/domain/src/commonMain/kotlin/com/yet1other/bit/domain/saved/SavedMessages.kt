@@ -30,8 +30,17 @@ interface SavedMessagesRepository {
     suspend fun setEraseOnWipe(erase: Boolean)
 }
 
-/** The Chats row of Saved messages. [lastVoice] is the length of the newest note when it is a voice note. */
-data class SavedSummary(val id: ChatId, val lastText: String?, val lastActivity: Instant, val lastVoice: Duration? = null)
+/**
+ * The Chats row of Saved messages. [lastVoice] is the length of the newest note when it is a voice note; [lastPhoto]: it is a photo, and
+ * [lastText] its caption, often empty.
+ */
+data class SavedSummary(
+    val id: ChatId,
+    val lastText: String?,
+    val lastActivity: Instant,
+    val lastVoice: Duration? = null,
+    val lastPhoto: Boolean = false,
+)
 
 /** One message to keep: its text and, for someone else's message, the author's label ("3F2A"). */
 data class SavedItem(val text: String, val from: String?)
