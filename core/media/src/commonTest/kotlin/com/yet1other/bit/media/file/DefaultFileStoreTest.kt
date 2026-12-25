@@ -118,7 +118,7 @@ class DefaultFileStoreTest {
     fun aFileThatComesInPiecesGoesOnWhereItWasAfterAStop() = runTest {
         val whole = bytes(3 * BLOCK + 10)
         val file = store().reserve(whole.size.toLong())
-        fun pieces(from: Int, count: Int) = List(count) { whole.copyOfRange(from + it * 4_096, minOf(from + (it + 1) * 4_096, whole.size)) }
+        fun pieces(from: Int, count: Int) = List(count) { whole.copyOfRange(from + it * BLOCK / 4, minOf(from + (it + 1) * BLOCK / 4, whole.size)) }
 
         val first = assertNotNull(store().write(file))
         assertEquals(0, first.kept)

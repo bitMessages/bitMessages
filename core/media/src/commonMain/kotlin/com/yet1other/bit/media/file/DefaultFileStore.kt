@@ -251,8 +251,12 @@ class DefaultFileStore(
     private fun sealedSize(size: Long): Long = size + blocksOf(size) * ADDED
 
     companion object {
-        /** A multiple of every chunk size on the wire, so what is kept of a file always ends at a chunk. */
-        const val BLOCK = 16 * 1024
+        /**
+         * A multiple of every chunk size that fits a frame of the link (up to 1 024 B), so what is kept of a file always ends at a chunk. Half of
+         * the 16 KiB that a sender may have under way: with a whole one the receiver would wait for the 16th chunk to have a block for the disk,
+         * and the sender, after 15 frames of 1 053 B, for the credit that comes with it.
+         */
+        const val BLOCK = 8 * 1024
         private const val SALT_BYTES = 4
         private const val ADDED = SALT_BYTES + ChaChaPoly.TAG_SIZE
         private const val SEALED = BLOCK + ADDED
