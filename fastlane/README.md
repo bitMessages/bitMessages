@@ -36,8 +36,11 @@ Every store change stays a draft until a human submits it for review.
 - Android: `metadata/android/<locale>/{title,short_description,full_description}.txt`,
   `changelogs/default.txt` (Play's "What's New"; the version code is the CI run number, so a per-code file
   would never match).
-- iOS: `metadata/ios/<locale>/{name,subtitle,description,keywords,release_notes,support_url,privacy_url}.txt`.
-  The release-notes lane fails when a locale has an empty `release_notes.txt`.
+- iOS: `metadata/ios/<locale>/{name,subtitle,description,promotional_text,keywords,release_notes}.txt`.
+  The release-notes lane fails when a locale has an empty `release_notes.txt`, or when `metadata/ios/` holds anything
+  but locale folders, so the category, the copyright line and the review notes are typed in App Store Connect.
+- `support_url.txt` and `privacy_url.txt` are missing on purpose: the pages do not exist yet. Add both to every iOS locale
+  when they do. App Store Connect asks for them before review.
 - iOS screenshots: `screenshots/<locale>/`, PNG or JPEG without transparency. `deliver` finds the device by the exact
   size in pixels (1320x2868 for the 6.9" iPhone; 1398x2034 and 2007x2853 for the outer and inner display of iPhone Duo),
   sorts by file name and takes at most 10 per device. Both displays of iPhone Duo count as one device.

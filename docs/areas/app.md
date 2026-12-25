@@ -124,6 +124,7 @@
 - 2026-12-25 (Ruslan): The attach button opens a section in the keyboard's place (`Panel.Attach` beside `Panel.Emoji`), not a menu. A new thing to attach is an entry of `AttachPanelComponent.Item`. Only what came back closes the section. With Photos alone the picker opens at once.
 - 2026-12-25: The attach section closes by itself when an edit starts, before the keyboard comes; ChatContent calls `BelowComposerState.awaitKeyboard` for it, or the composer would drop and rise.
 - 2026-12-25: The iOS simulator opens the camera but takes no picture; the emulator does both.
+- 2026-12-25: `PrivacyInfo.xcprivacy` lists only what the release binary uses. Check after a new library: build Release for `iphoneos` with `CODE_SIGNING_ALLOWED=NO`, then `nm -u BitMessage | grep -E "stat|FreeSize|NSUserDefaults|mach_absolute_time|NSFile"` and `strings -a` for `systemUptime` and `activeInputModes`. UserDefaults was not there. A document picker that reads dates or sizes of files outside the app also needs 3B52.1.
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.
