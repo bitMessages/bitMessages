@@ -117,7 +117,8 @@ the one before. The peer keeps the highest one. A new one starts the file anew (
 whole already and has the same size and SHA-256: the peer answers FILE_COMPLETE at once.
 A file that is whole at the receiver never changes: an offer with other content is acked and ignored, and the name stays the one it came with.
 
-Each offer also has an `eventId`(16) of its own, and DELIVERY_ACK names that, not the message: a late ack of the first offer must not end the second.
+Each offer also has a new `eventId`(16), and DELIVERY_ACK names that, not the message: a late ack of the first offer must not end the second. For the
+same reason a read mark does not stand for the ack of the present offer: the message becomes Read when that ack comes.
 
 | 0x20 FILE_OFFER | |
 |---|---|
@@ -127,6 +128,7 @@ Each offer also has an `eventId`(16) of its own, and DELIVERY_ACK names that, no
 | 0x86 sha256(32), 0x87 fileKey(32) | |
 | 0x88 chunkSize(2) | 256..1 024 and a power of two, so that a stored block ends at a chunk and a chunk fits its frame; more needs a capability of its own |
 | 0x89 version(8) | above 0 |
+| 0x8A eventId(16) | critical, new for each offer |
 | 0x0D caption, 0x05 replyTo(16), 0x06 readUpTo(16) | optional, as for a photo |
 
 ### 2. Accept, decline, complete and cancel are events
@@ -171,8 +173,10 @@ index alone that would use a nonce twice, and the cipher of Java refuses to.
 - **Order.** Bulk is last in the writer, behind every message and every part of a photo or voice note, in place of the 4 : 1 of
   [ADR-021](021-multiplexer.md). After 4 KiB of other phones' relayed traffic one chunk may go, so a busy relay does not stop a file. The Bulk queue holds 4 frames.
 - **Seal.** The nonce of a chunk is 12 bytes: the index, big-endian, with zeros in front. There is no associated data.
-- **Silence.** After 10 s without a chunk, then 20 s, 40 s and up to every 5 minutes, the receiver asks again and grants one more window, at most 80 KiB
-  open on a link. A file that stands still for 10 s lets the next one to the same peer go.
+- **Silence.** After 10 s without a chunk, then 20 s, 40 s and up to every 5 minutes, the receiver asks again and grants one more window, each
+  time: it cannot tell bytes that were lost from bytes that did not go yet, and with a cap a link that loses frames would stand still for good. At most
+  64 chunks of a file wait for the disk; more are dropped and asked for again. A file that stands still for 10 s lets the next one to the same peer go.
+- **A sender that cannot read its file** ends the offer with FILE_CANCEL, and its next file goes on. Send again offers it anew.
 - **A restart of the receiver** loses less than one stored block (8 KiB) and what was under way.
 
 Measured on simulated links with 182 B a write: 1 MB takes 49 s on the usual link and 6 min 11 s on the slowest (3 KB/s). A text written while a file
