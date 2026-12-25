@@ -30,11 +30,14 @@
     <!-- RECORD_AUDIO would make a microphone required; phones without one still get the app. -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
-    <!-- Architecture §6.5: nothing of the app goes into backups. -->
+    <!-- Architecture §6.5: nothing of the app goes into backups or to a new phone. API 29-30 read
+         allowBackup and fullBackupContent, API 31+ the extraction rules. -->
     <application
         android:name=".BitMessageApplication"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
+        android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
