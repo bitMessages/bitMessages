@@ -396,7 +396,15 @@ private fun EditStrip(before: String, onClick: () -> Unit, onCancel: () -> Unit)
         onCancel = onCancel,
         onClick = onClick,
         clickLabel = stringResource(Res.string.chat_edit_show),
-    ) { color -> Text(stringResource(Res.string.chat_edit_title), style = MaterialTheme.typography.titleSmall, color = color, maxLines = 1) }
+    ) { color ->
+        Text(
+            stringResource(Res.string.chat_edit_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 /** What the text in the field belongs to: an icon, a [title] over one line of [text], and a cross. */

@@ -7,6 +7,7 @@ import androidx.compose.ui.draw.clip
 import com.yet1other.bit.ui.common.PeerAvatar
 import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -26,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.feature.chat.ChatComponent.Peer
 import com.yet1other.bit.feature.chat.ChatComponent.Reach
@@ -176,8 +179,8 @@ private fun PlaceAvatar(icon: DrawableResource) {
 
 /**
  * Selection mode's bar in place of the top bar: Cancel selection, the static "2 selected" pill (a heading,
- * announced when it changes) and one tonal circle per action the Model offers (Copy, Forward, Delete on this
- * phone).
+ * announced when it changes; only the number where the words have no room) and one tonal circle per action the Model
+ * offers (Copy, Edit, Forward, Delete on this phone).
  */
 @Composable
 internal fun SelectionBar(
@@ -214,6 +217,16 @@ internal fun SelectionBar(
         title = {
             FloatingTitlePill(
                 title = title,
+                titleContent = { style ->
+                    val measurer = rememberTextMeasurer()
+                    BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+                        val room = constraints.maxWidth
+                        val fits = remember(title, style, room, measurer) {
+                            measurer.measure(title, style, softWrap = false, maxLines = 1).size.width <= room
+                        }
+                        Text(if (fits) title else selection.count.toString(), style = style, maxLines = 1, softWrap = false)
+                    }
+                },
                 modifier = Modifier.semantics {
                     heading()
                     liveRegion = LiveRegionMode.Polite
