@@ -51,8 +51,8 @@ class LockedStartTest {
         awaitUntil("delivered after the unlock", maxMs = 120_000) { a.sentStatus()["back"] == "DELIVERED" }
     }
 
-    /** The rows are written when the start has read the Outbox already, but the send began before there was a stack to tell. */
-    private fun writtenRightAfterTheOutboxWasRead(seed: Long, send: suspend SimNode.(chat: Long) -> Unit) = runTest(timeout = 5.minutes) {
+    /** The send began before there was a stack to tell, and its rows are written while the app starts. */
+    private fun writtenDuringTheStart(seed: Long, send: suspend SimNode.(chat: Long) -> Unit) = runTest(timeout = 5.minutes) {
         val takesPhotos = PeerCapabilities.SUPPORTED
         var write: CompletableDeferred<Unit>? = null
         val held = { dao: MessageDao ->
@@ -94,20 +94,20 @@ class LockedStartTest {
         a.keysRefused = false
         a.runtime.start()
         runCurrent()
-        assertEquals(RuntimeMode.Foreground, a.runtime.mode.value)
+        assertEquals(RuntimeMode.Starting, a.runtime.mode.value, "it waits for its turn after the send")
         write.complete(Unit)
 
         awaitUntil("delivered without another start", maxMs = 120_000) { a.chatRows(chat).let { rows -> rows.isNotEmpty() && rows.all { it.status == "DELIVERED" } } }
     }
 
     @Test
-    fun aTextWrittenWhileTheAppStartsGoes() = writtenRightAfterTheOutboxWasRead(155) { send(it, "early") }
+    fun aTextWrittenWhileTheAppStartsGoes() = writtenDuringTheStart(155) { send(it, "early") }
 
     @Test
-    fun aVoiceNoteWrittenWhileTheAppStartsGoes() = writtenRightAfterTheOutboxWasRead(156) { sendVoice(it, byteArrayOf(2, 1, 2), durationMs = 20) }
+    fun aVoiceNoteWrittenWhileTheAppStartsGoes() = writtenDuringTheStart(156) { sendVoice(it, byteArrayOf(2, 1, 2), durationMs = 20) }
 
     @Test
-    fun anAlbumWrittenWhileTheAppStartsGoes() = writtenRightAfterTheOutboxWasRead(157) { chat ->
+    fun anAlbumWrittenWhileTheAppStartsGoes() = writtenDuringTheStart(157) { chat ->
         sendPhotos(chat, List(2) { Photo(jpegOf(9_000), 24, 16, "LEHV6nWB2yk8") })
     }
 }

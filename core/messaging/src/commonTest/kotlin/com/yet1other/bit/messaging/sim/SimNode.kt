@@ -194,6 +194,7 @@ class SimNode(
             peers = peers,
             messages = messageRows,
             files = daos.files,
+            blockRows = daos.blocks,
             settings = daos.settings,
             linkManagers = LinkManagerFactory { self, s ->
                 wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, bytes)).also { links = it }
