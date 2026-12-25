@@ -152,6 +152,42 @@ class PhotosComponentTest {
         assertEquals(emptyList(), encoded)
     }
 
+    /** Says when it is discarded: a photo of the camera is a file of this app. */
+    private class Discarded(private val copies: TestPhotoCopies, private val whole: Boolean = true) : PickedPhoto {
+        var read = false
+        var discarded = false
+        override suspend fun copyTo(path: String): Boolean {
+            read = true
+            copies.files += path
+            return whole
+        }
+        override fun discard() {
+            discarded = true
+        }
+    }
+
+    @Test
+    fun whateverThePageDoesNotTakeIsDiscarded() {
+        val (whole, cut) = Discarded(copies) to Discarded(copies, whole = false)
+        page(whole, cut)
+        assertTrue(whole.discarded && cut.discarded, "nothing is left of what was read either")
+
+        val eleventh = Discarded(copies)
+        page(*Array(PhotoLimits.MAX_ALBUM) { good }, eleventh)
+        assertTrue(eleventh.discarded)
+
+        encoding = CompletableDeferred()
+        val (first, removed, never) = List(3) { Discarded(copies) }
+        val page = page(first, removed, never)
+        page.onRemoveClicked("1")
+        assertTrue(removed.discarded)
+        assertFalse(first.discarded || never.discarded)
+
+        lifecycle.destroy()
+        assertTrue(first.discarded && never.discarded)
+        assertFalse(removed.read || never.read)
+    }
+
     @Test
     fun aPhotoThatWasTakenOutIsNotSentAndTheLastOneClosesThePage() {
         val page = page(good, good)

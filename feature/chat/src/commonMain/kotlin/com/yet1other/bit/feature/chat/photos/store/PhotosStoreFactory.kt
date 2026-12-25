@@ -27,9 +27,10 @@ internal class PhotosStoreFactory(
     private val sender: PhotosSender,
     private val dispatchers: AppDispatchers,
 ) {
-    /** Not kept in the state: [picked] is good for one reading, at once. */
+    /** Not kept in the state: [picked] is good for one reading, at once. From here on this discards what it does not take. */
     fun create(chat: ChatId, picked: List<PickedPhoto>, replyTo: MessageKey?): PhotosStore {
         val taken = picked.take(PhotoLimits.MAX_ALBUM).withIndex().associate { (index, photo) -> "$index" to photo }
+        picked.drop(PhotoLimits.MAX_ALBUM).forEach(PickedPhoto::discard)
         return object : PhotosStore,
             Store<PhotosStore.Intent, PhotosStore.State, PhotosStore.Label> by storeFactory.create(
                 name = "PhotosStore",
@@ -42,16 +43,20 @@ internal class PhotosStoreFactory(
 
     private inner class ExecutorImpl(
         private val chat: ChatId,
-        private val picked: Map<String, PickedPhoto>,
+        picked: Map<String, PickedPhoto>,
         private val replyTo: MessageKey?,
     ) : CoroutineExecutor<PhotosStore.Intent, PhotosStore.Action, PhotosStore.State, PhotosStore.Msg, PhotosStore.Label>() {
+
+        /** Not begun yet. */
+        private val waiting = LinkedHashMap(picked)
 
         override fun executeAction(action: PhotosStore.Action) {
             when (action) {
                 // One after the other: a decoded camera picture takes tens of megabytes.
                 PhotosStore.Action.Prepare -> scope.launch {
-                    for ((key, photo) in picked) {
-                        if (state().photos.none { it.key == key }) continue
+                    while (true) {
+                        val key = waiting.keys.firstOrNull() ?: break
+                        val photo = waiting.remove(key) ?: break
                         dispatch(PhotosStore.Msg.Prepared(key, prepare(photo)))
                     }
                 }
@@ -69,12 +74,20 @@ internal class PhotosStoreFactory(
                 }
             } finally {
                 copies.delete(path)
+                photo.discard()
             }
+        }
+
+        override fun dispose() {
+            super.dispose()
+            waiting.values.forEach(PickedPhoto::discard)
+            waiting.clear()
         }
 
         override fun executeIntent(intent: PhotosStore.Intent) {
             when (intent) {
                 is PhotosStore.Intent.Remove -> if (!state().sending) {
+                    waiting.remove(intent.key)?.discard()
                     dispatch(PhotosStore.Msg.Removed(intent.key))
                     if (state().photos.isEmpty()) publish(PhotosStore.Label.Empty)
                 }

@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.chat.di
 
 import android.content.Context
 import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.feature.chat.photos.AndroidPhotoCopies
 import com.yet1other.bit.feature.chat.photos.PhotoCopies
 import com.yet1other.bit.feature.chat.viewer.AndroidPhotoExport
@@ -18,7 +19,8 @@ import java.io.File
 object AndroidChatBindings {
     @SingleIn(AppScope::class)
     @Provides
-    fun providePhotoCopies(context: Context): PhotoCopies = AndroidPhotoCopies(File(context.cacheDir, PhotoCopies.FOLDER))
+    fun providePhotoCopies(context: Context, wall: WallClock): PhotoCopies =
+        AndroidPhotoCopies(File(context.cacheDir, PhotoCopies.FOLDER), wall)
 
     @SingleIn(AppScope::class)
     @Provides
