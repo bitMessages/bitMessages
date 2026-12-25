@@ -6,6 +6,7 @@ import com.yet1other.bit.database.message.NewMedia
 import com.yet1other.bit.database.message.NewOutgoing
 import com.yet1other.bit.database.message.NewOwnPhoto
 import com.yet1other.bit.database.message.NewPart
+import com.yet1other.bit.database.message.OwnEdit
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.mesh.MeshRouter
@@ -145,6 +146,33 @@ class PhotoSimTest {
 
         assertEquals(EditTextResult.Invalid, a.runtime.editText(chat, text, " "))
         assertEquals("COMPLETE", b.mediaState(id), "the picture stays")
+    }
+
+    /** A has no limit of its own: its EDIT is valid on the wire, as a text may be this long. */
+    @Test
+    fun aReceivedCaptionOverTheLimitIsAckedAndNotShown() = runTest(timeout = 10.minutes) {
+        val air = SimAir(backgroundScope, 152) { testScheduler.currentTime }
+        val noLimit = { dao: MessageDao ->
+            object : MessageDao by dao {
+                override suspend fun editOwn(
+                    edit: OwnEdit,
+                    allowed: (sentAtMs: Long) -> Boolean,
+                    nextVersion: (lastVersion: Long?) -> Long,
+                    encode: (version: Long, text: String) -> ByteArray,
+                ) = dao.editOwn(edit.run { OwnEdit(chatId, target, text, eventId, nowMs, expiresAtMs, caption = text) }, allowed, nextVersion, encode)
+            }
+        }
+        val a = SimNode("A", air, this, 152 * 31 + 1, capabilities = takesPhotos, wrapMessages = noLimit).also { it.start() }
+        val b = SimNode("B", air, this, 152 * 31 + 2, capabilities = takesPhotos).also { it.start() }
+        awaitUntil("a session both ways", maxMs = 60_000) { listOf(a, b).all { it.runtime.nearby.value.isNotEmpty() } }
+        val id = a.sendPhotos(a.chatWith(b), listOf(photo(1_000)), "first").single()
+        awaitUntil("Delivered") { a.status(id) == "DELIVERED" }
+
+        assertEquals(EditTextResult.Done, a.runtime.editText(a.chatWith(b), id, "a".repeat(1_025)))
+        awaitUntil("the edit at B") { b.runtime.diagnostics().inbox.editsIgnored == 1L }
+        assertEquals(listOf("first"), b.texts(b.chatWith(a)))
+        assertEquals(EditTextResult.Done, a.runtime.editText(a.chatWith(b), id, "a".repeat(1_024)))
+        awaitUntil("one at the limit") { b.texts(b.chatWith(a)) == listOf("a".repeat(1_024) + "*") }
     }
 
     /** B has never had the photo when its caption changes. */
