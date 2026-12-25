@@ -122,6 +122,7 @@ class LinkReaderTest {
                         is ControlFrame.Close -> "close"
                         is ControlFrame.Ack -> "ack"
                         is ControlFrame.AnnounceRequest -> "announce request"
+                        is ControlFrame.Credit -> "credit ${(ControlFrame.decode(frame.bytes) as Decoded.Ok).value.let { (it as ControlFrame.Credit).totalBytes }}"
                     }
                 }
             }
