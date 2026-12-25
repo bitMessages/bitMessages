@@ -88,6 +88,7 @@ import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.PeerAvatar
 import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.SavedAvatar
+import com.yet1other.bit.ui.common.fileText
 import com.yet1other.bit.ui.common.isLargeText
 import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.common.photoText
@@ -460,6 +461,7 @@ private fun previewText(preview: ChatsComponent.Preview?): String = when (previe
         val text = when {
             preview.needsUpdate -> stringResource(Res.string.chat_body_needs_update)
             preview.photo -> photoText(preview.text)
+            preview.file != null -> fileText(preview.file!!, preview.text)
             else -> preview.voice?.let { stringResource(Res.string.home_preview_voice, it) } ?: preview.text
         }
         if (sender != null) stringResource(Res.string.home_preview_sender, sender, text) else text

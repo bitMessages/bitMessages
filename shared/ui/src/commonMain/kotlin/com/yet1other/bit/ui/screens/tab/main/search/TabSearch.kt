@@ -87,6 +87,7 @@ import com.yet1other.bit.ui.common.SearchButton
 import com.yet1other.bit.ui.common.SectionHeader
 import com.yet1other.bit.ui.common.markedText
 import com.yet1other.bit.ui.common.peerNameSpoken
+import com.yet1other.bit.ui.common.fileText
 import com.yet1other.bit.ui.common.photoText
 import com.yet1other.bit.ui.common.rememberAppMotion
 import org.jetbrains.compose.resources.painterResource
@@ -312,6 +313,10 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
                         hit.photo -> photoText(line).let { text ->
                             val before = text.length - line.length
                             markedText(text, hit.lineMatch?.let { it.first + before..it.last + before })
+                        }
+                        hit.file != null -> fileText(hit.file!!, line).let { text ->
+                            val before = text.length - line.length
+                            markedText(text, hit.fileMatch ?: hit.lineMatch?.let { it.first + before..it.last + before })
                         }
                         else -> hit.voice?.let { AnnotatedString(stringResource(Res.string.home_preview_voice, it)) }
                             ?: markedText(line, hit.lineMatch)

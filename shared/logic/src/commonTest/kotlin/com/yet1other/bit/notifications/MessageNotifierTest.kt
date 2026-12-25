@@ -52,6 +52,7 @@ class MessageNotifierTest {
             voiceMessage = { length -> "Voice message, $length" },
             needsUpdate = { "Update bitMessages to open this" },
             photoMessage = { caption -> "Photo:$caption" },
+            fileMessage = { name, caption -> "$name:$caption" },
             scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()),
         ).start()
     }
@@ -65,12 +66,13 @@ class MessageNotifierTest {
         voice: Duration? = null,
         needsUpdate: Boolean = false,
         photo: Boolean = false,
+        file: String? = null,
         peer: Peer? = null,
     ) = ChatSummary(
         id = id,
         peerCode = "3F2A",
         nearby = true,
-        lastMessage = LastMessage(text = text, mine = mine, status = null, at = AT, voice = voice, needsUpdate = needsUpdate, photo = photo),
+        lastMessage = LastMessage(text = text, mine = mine, status = null, at = AT, voice = voice, needsUpdate = needsUpdate, photo = photo, file = file),
         lastActivity = AT,
         muted = muted,
         unread = unread,
@@ -411,6 +413,17 @@ class MessageNotifierTest {
         inputs.update { it.copy(locked = true) }
 
         assertEquals(listOf("Photo:", "Photo:Water point", null), presenter.log.map { it.text })
+    }
+
+    @Test
+    fun aFileIsItsNameAndCaptionAndHiddenWhenLocked() = runTest {
+        start(chat())
+
+        chats(chat(unread = 1, text = "", file = "trail-map.pdf"))
+        chats(chat(unread = 2, text = "Water point", file = "trail-map.pdf"))
+        inputs.update { it.copy(locked = true) }
+
+        assertEquals(listOf("trail-map.pdf:", "trail-map.pdf:Water point", null), presenter.log.map { it.text })
     }
 
     @Test

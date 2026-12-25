@@ -26,7 +26,8 @@ import kotlin.time.Duration
  * the system hides the text itself. [newMessage] reads the label "New message" in the language of the phone,
  * [voiceMessage] the text of a voice note ("Voice message, 0:12", as the chat list shows it) for its length ("0:12"),
  * [needsUpdate] the text of content this build cannot open ("Update bitMessages to open this", as the chat list and the
- * chat show it), [photoMessage] the text of a photo ("Photo", or "Photo · Water point") for its caption.
+ * chat show it), [photoMessage] the text of a photo ("Photo", or "Photo · Water point") for its caption,
+ * [fileMessage] that of a file ("trail-map.pdf", or "trail-map.pdf · Water point") for its name and caption.
  */
 fun AppGraph.notifyAboutMessages(
     presenter: MessageNotificationPresenter,
@@ -35,6 +36,7 @@ fun AppGraph.notifyAboutMessages(
     voiceMessage: suspend (length: String) -> String,
     needsUpdate: suspend () -> String,
     photoMessage: suspend (caption: String) -> String,
+    fileMessage: suspend (name: String, caption: String) -> String,
     newMessage: suspend () -> String,
 ) {
     MessageNotifier(
@@ -52,6 +54,7 @@ fun AppGraph.notifyAboutMessages(
         voiceMessage = voiceMessage,
         needsUpdate = needsUpdate,
         photoMessage = photoMessage,
+        fileMessage = fileMessage,
         scope = MainScope(),
     ).start()
 }
@@ -96,6 +99,7 @@ internal class MessageNotifier(
     private val voiceMessage: suspend (length: String) -> String,
     private val needsUpdate: suspend () -> String,
     private val photoMessage: suspend (caption: String) -> String,
+    private val fileMessage: suspend (name: String, caption: String) -> String,
     private val scope: CoroutineScope,
 ) {
     data class Inputs(
@@ -132,7 +136,7 @@ internal class MessageNotifier(
     }
 
     /**
-     * The text of each chat whose newest message is not only its text: a voice note, a photo, or content this build cannot
+     * The text of each chat whose newest message is not only its text: a voice note, a photo, a file, or content this build cannot
      * open.
      */
     private suspend fun Inputs.mediaTexts(): Map<ChatId, String> =
@@ -140,9 +144,11 @@ internal class MessageNotifier(
             .mapNotNull { chat ->
                 val last = chat.lastMessage ?: return@mapNotNull null
                 val voice = last.voice
+                val file = last.file
                 when {
                     last.needsUpdate -> chat.id to needsUpdate()
                     last.photo -> chat.id to photoMessage(last.text)
+                    file != null -> chat.id to fileMessage(file, last.text)
                     voice != null -> chat.id to voiceMessage(voiceLength(voice))
                     else -> null
                 }
