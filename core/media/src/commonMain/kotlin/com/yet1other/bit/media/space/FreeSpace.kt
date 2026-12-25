@@ -1,6 +1,7 @@
 package com.yet1other.bit.media.space
 
 import com.yet1other.bit.common.Log
+import com.yet1other.bit.domain.file.FileLimits
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -9,13 +10,13 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 
 /**
- * The room left on this phone (ADR-049 §4): with less than [MIN_BYTES] no photo and no file is received. [bytes] is what this app may still
+ * The room left on this phone (ADR-049 §4): with less than [FileLimits.MIN_FREE_BYTES] no photo and no file is received. [bytes] is what this app may still
  * write; it blocks for a moment and may throw.
  */
 class FreeSpace(private val dispatcher: CoroutineDispatcher, private val bytes: () -> Long) {
 
-    /** Also when it cannot be told: a disk that is really full refuses the write itself. */
-    fun isEnough(): Boolean = runCatching { bytes() >= MIN_BYTES }.getOrElse {
+    /** Also with [more] bytes to come. True when it cannot be told: a disk that is really full refuses the write itself. */
+    fun isEnough(more: Long = 0): Boolean = runCatching { bytes() - more >= FileLimits.MIN_FREE_BYTES }.getOrElse {
         Log.w(TAG, "free space not known", it)
         true
     }
@@ -28,9 +29,8 @@ class FreeSpace(private val dispatcher: CoroutineDispatcher, private val bytes: 
         }
     }.distinctUntilChanged().flowOn(dispatcher)
 
-    companion object {
-        const val MIN_BYTES = 200L * 1024 * 1024
-        internal const val CHECK_MS = 10_000L
+    internal companion object {
+        const val CHECK_MS = 10_000L
         private const val TAG = "FreeSpace"
     }
 }

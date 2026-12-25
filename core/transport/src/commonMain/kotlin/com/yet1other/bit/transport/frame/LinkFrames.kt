@@ -124,7 +124,7 @@ class SegmentReassembler {
     }
 }
 
-/** Control frames on channel 0 (architecture §5.2). M1: hello, keepalive, close; M2: ack; M3: announce request. */
+/** Control frames on channel 0 (architecture §5.2). M1: hello, keepalive, close; M2: ack; M3: announce request; files: credit. */
 sealed interface ControlFrame {
     data class Hello(
         val protoMin: Int,
@@ -165,17 +165,31 @@ sealed interface ControlFrame {
      */
     data class AnnounceRequest(val peerId: PeerId) : ControlFrame
 
+    /**
+     * LINK_CREDIT (ADR-049): [totalBytes] of Bulk frames may be sent since this link came up, frames sent before
+     * included. A total, not a step, so a lost one is healed by the next. Unsigned 32 bits on the wire.
+     */
+    data class Credit(val totalBytes: Long) : ControlFrame {
+        init {
+            require(totalBytes in 0..MAX_CREDIT) { "credit is an unsigned 32-bit total" }
+        }
+    }
+
     companion object {
         const val NONCE_SIZE = 16
         internal const val HELLO_CODE = 0x01
         private const val HELLO = HELLO_CODE
         private const val KEEPALIVE = 0x02
+        private const val CREDIT = 0x03
         private const val CLOSE = 0x04
         private const val ACK = 0x05
         private const val ANNOUNCE_REQUEST = 0x06
 
         /** Packet ids per LINK_ACK frame. */
         const val MAX_ACK_IDS = 32
+
+        /** The highest total of a LINK_CREDIT. */
+        const val MAX_CREDIT = 0xFFFF_FFFFL
 
         fun encode(frame: ControlFrame): ByteArray = Buffer().apply {
             when (frame) {
@@ -203,10 +217,14 @@ sealed interface ControlFrame {
                     writeByte(ANNOUNCE_REQUEST.toByte())
                     writeLong(frame.peerId.value)
                 }
+                is Credit -> {
+                    writeByte(CREDIT.toByte())
+                    writeInt(frame.totalBytes.toInt())
+                }
             }
         }.readByteArray()
 
-        /** LINK_CREDIT (0x03, M7) and unknown codes are malformed. */
+        /** Unknown codes are malformed. */
         fun decode(bytes: ByteArray): Decoded<ControlFrame> = decodeTotal(bytes) {
             when (u8("control code")) {
                 HELLO -> Hello(
@@ -218,6 +236,7 @@ sealed interface ControlFrame {
                     maxFrame = u16("maxFrame"),
                 )
                 KEEPALIVE -> KeepAlive
+                CREDIT -> Credit(s32("bulkBytes").toLong() and MAX_CREDIT)
                 CLOSE -> Close(CloseReason.of(u8("reason")))
                 ACK -> {
                     val epoch = s32("epoch")

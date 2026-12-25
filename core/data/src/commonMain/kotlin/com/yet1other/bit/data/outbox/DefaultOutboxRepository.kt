@@ -46,6 +46,17 @@ internal class DefaultOutboxRepository(
     }
 }
 
+private fun OutboxItems.content(): OutboxContent {
+    val file = file_name
+    val duration = duration_ms
+    return when {
+        file != null -> OutboxContent.File(file, body)
+        is_photo -> OutboxContent.Photo(body)
+        duration != null -> OutboxContent.Voice(duration.milliseconds)
+        else -> OutboxContent.Text(body)
+    }
+}
+
 /** Null only for a row no private chat has: without a peer. */
 private fun OutboxItems.toDomain(nearby: Set<PeerId>): OutboxItem? {
     val peer = PeerId.of(peer_id ?: return null)
@@ -54,7 +65,7 @@ private fun OutboxItems.toDomain(nearby: Set<PeerId>): OutboxItem? {
         chat = ChatId(chat_id),
         peer = peer.toDomain(),
         nearby = peer in nearby,
-        content = if (is_photo) OutboxContent.Photo(body) else duration_ms?.let { OutboxContent.Voice(it.milliseconds) } ?: OutboxContent.Text(body),
+        content = content(),
         status = status.toDeliveryStatus(),
         sentAt = Instant.fromEpochMilliseconds(sent_at),
         expiresAt = Instant.fromEpochMilliseconds(expires_at ?: sent_at),

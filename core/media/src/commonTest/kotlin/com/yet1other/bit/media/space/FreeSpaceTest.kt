@@ -18,6 +18,7 @@ class FreeSpaceTest {
         var free = 200L * 1024 * 1024
         val space = FreeSpace(StandardTestDispatcher(testScheduler)) { free }
         assertTrue(space.isEnough())
+        assertFalse(space.isEnough(more = 1))
         free--
         assertFalse(space.isEnough())
     }

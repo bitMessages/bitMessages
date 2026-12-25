@@ -98,7 +98,7 @@ internal class StackPhone(
         job = run
         val scope = CoroutineScope(test.backgroundScope.coroutineContext + dispatcher + run)
         runtime = DefaultMessaging(
-            vault, daos.identities, daos.chats, daos.peers, daos.messages, daos.settings,
+            vault, daos.identities, daos.chats, daos.peers, daos.messages, daos.files, daos.settings,
             linkManagers = LinkManagerFactory { self, s -> DefaultLinkManager(self, wrapRadio(air.radio(name)), s, clock, bytes, budget = LinkBudget(central = central)) },
             routers = object : MeshRouterFactory {
                 override fun create(self: PeerId, links: LinkManager, scope: CoroutineScope) = fail("the runtime signs")
@@ -115,6 +115,7 @@ internal class StackPhone(
             ownerDispatcher = { dispatcher },
             directories = { mesh, owner -> MeshPeerDirectory(mesh, owner, clock, wall).also { directory = it } },
             hasRoom = { true },
+            fileStore = NoFiles,
         )
         scope.launch { runtime.live.events.collect { if (it is LiveStreamEvent.Message) live += it.text } }
         test.runCurrent()

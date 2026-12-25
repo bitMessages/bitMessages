@@ -6,6 +6,7 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.MAX_BOUND_IDS
 import com.yet1other.bit.database.PeersByIds
 import com.yet1other.bit.database.People
 import dev.zacsweers.metro.Inject
@@ -136,10 +137,5 @@ internal class DefaultPeerDao(
                 true -> AnnounceWrite.OldSequence
             }
         }
-    }
-
-    private companion object {
-        /** SQLite before 3.32 (Android 10 and 11) takes 999 bound values in one statement. */
-        const val MAX_BOUND_IDS = 999
     }
 }

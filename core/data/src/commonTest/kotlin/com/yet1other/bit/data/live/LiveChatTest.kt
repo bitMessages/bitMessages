@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.live
 
+import com.yet1other.bit.data.NoFiles
 import com.yet1other.bit.data.space
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
 import com.yet1other.bit.data.chat.history.messagesOf
@@ -147,7 +148,7 @@ class LiveChatTest {
                 override suspend fun identity() = if (keysReadable.value) stored.identity() else KeyVaultResult.Unavailable
             }
             val self = (vault.createIdentity() as KeyVaultResult.Present).value.peerId
-            val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
+            val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random, NoFiles)
             val chats = DefaultChatRepository(daos.chats, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, vault, dispatchers, wall)
             val history = DefaultChatHistoryRepository(daos.history, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, space(), dispatchers)
             area.start()

@@ -59,6 +59,8 @@ data class LastMessage(
     val needsUpdate: Boolean = false,
     /** A photo; [text] is its caption, often empty. */
     val photo: Boolean = false,
+    /** The name of a file; [text] is its caption, often empty. */
+    val file: String? = null,
 )
 
 /**
@@ -239,10 +241,12 @@ data class ChatMessage(
     val edited: Boolean = false,
     /** The photo this message is, with its caption in [text]; null for any other message. */
     val photo: MessagePhoto? = null,
+    /** The file this message is, with its caption in [text]; null for any other message. */
+    val file: MessageFile? = null,
 ) : ChatEntry {
     /** Edit is offered for it at [now]: your own text or the caption of your photo, in a private chat for [EDIT_TIME], in Saved messages always. */
     fun canBeEdited(kind: ChatKind, now: Instant): Boolean =
-        kind.capabilities.canEdit && mine && forwardedFrom == null && voice == null && !needsUpdate &&
+        kind.capabilities.canEdit && mine && forwardedFrom == null && voice == null && file == null && !needsUpdate &&
             (kind == ChatKind.Saved || now - at <= EDIT_TIME)
 
     companion object {
@@ -297,6 +301,39 @@ enum class PhotoState {
     Complete,
 
     /** It did not match, is no clean JPEG, or the parts never came: nothing to show. */
+    Broken,
+}
+
+/**
+ * A file in a message (ADR-049 §3). [name] is cleaned ([com.yet1other.bit.domain.file.FileName.clean]). [bytesHere] of [size] have
+ * reached the receiver: this phone, or for your own file the peer's as far as it told.
+ */
+data class MessageFile(val name: String, val size: Long, val state: FileState, val bytesHere: Long = 0)
+
+/** One set for both sides: what a bubble says and offers also depends on [ChatMessage.mine]. */
+enum class FileState {
+    /** Nobody asked for it yet. The peer's: [ChatRepository.acceptFile]. Yours: it waits for the peer's tap. */
+    Offered,
+
+    /** Asked for, and bytes come. */
+    Transferring,
+
+    /** Asked for, but the phones have no direct link now. It goes on by itself from where it was. */
+    WaitingNearby,
+
+    /** Asked for, but this phone, or the peer's, has less than [com.yet1other.bit.domain.file.FileLimits.MIN_FREE_BYTES] free. */
+    NoSpace,
+
+    /** Whole, and it matches its hash: [ChatRepository.openableFile]. In Saved messages at once. */
+    Complete,
+
+    /** You or the peer stopped it. The peer's file can be asked for again while its offer stands. */
+    Cancelled,
+
+    /** The offer ended after 72 hours, or its sender deleted it. */
+    Expired,
+
+    /** What came did not match its hash. */
     Broken,
 }
 
@@ -365,6 +402,8 @@ data class QuotedMessage(
     val author: Peer? = null,
     /** It is a photo; [text] is its caption. */
     val photo: Boolean = false,
+    /** It is a file with this name; [text] is its caption. */
+    val file: String? = null,
 )
 
 /** Text rules shared by the composer (enable Send) and the sender (reject). Architecture §5.8: 4 096 B UTF-8. */

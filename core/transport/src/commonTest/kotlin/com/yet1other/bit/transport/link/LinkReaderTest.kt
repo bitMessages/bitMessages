@@ -3,6 +3,7 @@ package com.yet1other.bit.transport.link
 import com.yet1other.bit.transport.SendResult
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.AnnounceRequest
+import com.yet1other.bit.transport.BulkSendResult
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.bytes.Decoded
@@ -114,7 +115,7 @@ class LinkReaderTest {
             val reassembler = SegmentReassembler()
             return radio.written[ref].orEmpty().mapNotNull { reassembler.add(it) }.map { frame ->
                 if (frame.channel != Channel.Control) {
-                    "mesh"
+                    frame.channel.name.lowercase()
                 } else {
                     when ((ControlFrame.decode(frame.bytes) as Decoded.Ok).value) {
                         is ControlFrame.Hello -> "hello"
@@ -122,6 +123,7 @@ class LinkReaderTest {
                         is ControlFrame.Close -> "close"
                         is ControlFrame.Ack -> "ack"
                         is ControlFrame.AnnounceRequest -> "announce request"
+                        is ControlFrame.Credit -> "credit ${(ControlFrame.decode(frame.bytes) as Decoded.Ok).value.let { (it as ControlFrame.Credit).totalBytes }}"
                     }
                 }
             }
@@ -450,6 +452,159 @@ class LinkReaderTest {
 
         assertEquals(LinkPhase.Ready, phone.phase(session), "the connection's next LINK_HELLO did not open a link")
         assertEquals(listOf("hello", "hello", "keepalive"), phone.sent(session))
+    }
+
+    // --- ADR-049: Bulk and its credit -------------------------------------------------------------------------
+
+    private fun bulk(size: Int, n: Int = 0) = Channel.Bulk to ByteArray(size) { n.toByte() }
+
+    private fun credit(total: Long) = Channel.Control to ControlFrame.encode(ControlFrame.Credit(total))
+
+    private fun TestScope.bulkOf(phone: Phone) = ArrayList<InboundFrame>().also { got ->
+        backgroundScope.launch { phone.links.bulk.collect { got += it } }
+        runCurrent()
+    }
+
+    @Test
+    fun bulkFramesBeyondTheGrantAreDroppedAndCountedAndTheLinkStays() = runTest {
+        val phone = Phone(this)
+        val got = bulkOf(phone)
+        phone.readyPeripheral()
+        phone.frames(1_200, session, bulk(10))
+        assertEquals(0, got.size, "nothing was granted")
+        assertTrue(phone.links.grantBulk(phone.link(session)!!, 100))
+
+        phone.frames(1_300, session, bulk(60, 1), bulk(60, 2), bulk(0), bulk(40, 3), bulk(1, 4), mesh())
+
+        assertEquals(listOf(1, 3), got.map { it.bytes[0].toInt() }, "to the last byte of the grant")
+        assertEquals(4, phone.links.bulkFramesOverCredit)
+        assertEquals(LinkPhase.Ready, phone.phase(session))
+        assertEquals(1, phone.inbound.size, "Bulk frames are not in inbound")
+    }
+
+    @Test
+    fun aReopenedLinkStartsBothCountersAtZero() = runTest {
+        val phone = Phone(this)
+        val got = bulkOf(phone)
+        phone.readyPeripheral()
+        val old = phone.link(session)!!
+        phone.links.grantBulk(old, 1_000)
+        phone.frames(1_200, session, credit(1_000), bulk(900))
+        repeat(2) { phone.links.sendBulk(old, ByteArray(400)) }
+        phone.on(1_300)
+        assertEquals(listOf("hello", "keepalive", "credit 1000", "bulk", "bulk"), phone.sent(session))
+        phone.radio.written.clear()
+
+        // The last frames of the old session, then the new one in one go: a frame that nobody granted on the new link.
+        phone.frames(2_000, session, bulk(50), hello(2), keepAlive(), bulk(50))
+        val new = phone.link(session)!!
+        assertNotEquals(old, new)
+        assertEquals(listOf(old, old), got.map { it.link })
+        assertEquals(1, phone.links.bulkFramesOverCredit, "the rest of the old grant is gone")
+        assertEquals(BulkSendResult.LinkGone, phone.links.sendBulk(old, ByteArray(10)))
+        assertEquals(false, phone.links.grantBulk(old, 10))
+
+        // The rest of the old credit is gone as well.
+        assertEquals(BulkSendResult.Queued, phone.links.sendBulk(new, ByteArray(100)))
+        phone.on(2_100)
+        assertEquals(listOf("hello", "keepalive"), phone.sent(session))
+        assertTrue(phone.links.grantBulk(new, 70))
+        phone.frames(2_200, session, credit(100), bulk(70))
+        assertEquals(listOf("hello", "keepalive", "credit 70", "bulk"), phone.sent(session), "the totals start anew")
+        assertEquals(new, got.last().link)
+    }
+
+    @Test
+    fun aCreditOfTheOldSessionIsNotCountedAndOneBehindTheNewHelloIs() = runTest {
+        val phone = Phone(this)
+        phone.on(1_000, RadioEvent.PeripheralReady(session, 100))
+        // The neighbor still counted an old link Ready. Its LINK_HELLO, LINK_KEEPALIVE and first credit come in one go.
+        phone.frames(1_100, session, credit(5_000), hello(1), keepAlive(), credit(300))
+        val link = phone.link(session)!!
+        repeat(4) { phone.links.sendBulk(link, ByteArray(100)) }
+        phone.on(1_200)
+        assertEquals(listOf("hello", "keepalive", "bulk", "bulk", "bulk"), phone.sent(session))
+    }
+
+    @Test
+    fun aCreditThatIsNotHigherThanTheLastOneChangesNothing() = runTest {
+        val phone = Phone(this)
+        phone.readyPeripheral()
+        val link = phone.link(session)!!
+        repeat(4) { phone.links.sendBulk(link, ByteArray(100)) }
+        phone.frames(1_200, session, credit(200), credit(200), credit(200))
+        assertEquals(2, phone.sent(session).count { it == "bulk" }, "a repeated one adds nothing")
+        phone.frames(1_300, session, credit(500), credit(100), credit(0))
+        phone.links.sendBulk(link, ByteArray(100))
+        phone.on(1_400)
+        assertEquals(5, phone.sent(session).count { it == "bulk" }, "a lower one takes nothing back")
+    }
+
+    @Test
+    fun aCreditProvesAReopenedLinkAndIsCountedOnIt() = runTest {
+        val phone = Phone(this)
+        phone.readyPeripheral()
+        phone.frames(2_000, session, hello(2), credit(100))
+        assertEquals(LinkPhase.Ready, phone.phase(session))
+        phone.links.sendBulk(phone.link(session)!!, ByteArray(100))
+        phone.on(2_100)
+        assertEquals("bulk", phone.sent(session).last())
+    }
+
+    @Test
+    fun aCreditCountsForTheSilenceWindow() = runTest {
+        val phone = Phone(this)
+        phone.readyPeripheral()
+        for (t in 21_000L..201_000L step 20_000L) phone.frames(t, session, credit(1))
+        assertEquals(LinkPhase.Ready, phone.phase(session))
+        phone.on(201_000 + 46_000)
+        assertEquals(null, phone.phase(session))
+    }
+
+    @Test
+    fun bulkFramesThatWaitForCreditDoNotPutTheKeepAliveOff() = runTest {
+        val phone = Phone(this)
+        phone.readyPeripheral()
+        val link = phone.link(session)!!
+        for (t in 6_000L..18_000L step 6_000L) {
+            phone.on(t)
+            phone.links.sendBulk(link, ByteArray(100))
+        }
+        phone.on(21_200)
+        assertEquals(listOf("hello", "keepalive", "keepalive"), phone.sent(session))
+    }
+
+    @Test
+    fun oneLinkWithoutCreditOrWithAStuckWriteDoesNotHoldUpTheOther() = runTest {
+        val phone = Phone(this)
+        val got = bulkOf(phone)
+        val other = RadioDeviceRef.Session("other")
+        val otherHello = ControlFrame.Hello(1, 1, PeerId(77), ByteArray(ControlFrame.NONCE_SIZE) { 9 }, 0, 2048)
+        phone.readyPeripheral()
+        phone.on(1_200, RadioEvent.PeripheralReady(other, 100))
+        phone.frames(1_300, other, Channel.Control to ControlFrame.encode(otherHello))
+        val a = phone.link(session)!!
+        val b = phone.link(other)!!
+
+        // Credit and grant of one link are nothing to the other.
+        phone.links.grantBulk(b, 200)
+        phone.frames(1_400, other, credit(200))
+        repeat(2) { phone.links.sendBulk(a, ByteArray(100)) }
+        repeat(2) { phone.links.sendBulk(b, ByteArray(100)) }
+        phone.frames(1_500, session, bulk(100))
+        phone.frames(1_600, other, bulk(100), bulk(100))
+        assertEquals(listOf("hello", "keepalive"), phone.sent(session))
+        assertEquals(listOf("hello", "keepalive", "credit 200", "bulk", "bulk"), phone.sent(other))
+        assertEquals(listOf(b, b), got.map { it.link })
+
+        // A write that does not end.
+        phone.radio.blocked.value = setOf(session)
+        phone.frames(1_700, session, credit(1_000))
+        phone.frames(1_800, other, credit(300))
+        assertEquals(BulkSendResult.Queued, phone.links.sendBulk(b, ByteArray(100)))
+        phone.on(1_900)
+        assertEquals(listOf("hello", "keepalive"), phone.sent(session))
+        assertEquals(3, phone.sent(other).count { it == "bulk" })
     }
 
     private companion object {

@@ -8,10 +8,13 @@ import com.yet1other.bit.common.bytes.toBytes
 import com.yet1other.bit.common.bytes.u8
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.ReactionEmoji
+import com.yet1other.bit.domain.file.FileLimits
+import com.yet1other.bit.domain.file.FileName
 import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.mesh.wire.Tlv.readAll
 import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.file.FileChunk
 import com.yet1other.bit.protocol.PeerCapabilities
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
@@ -41,6 +44,11 @@ import kotlinx.io.readByteArray
  *
  * Editing (ADR-048 §2), sent only to a peer with [PeerCapabilities.EDIT]: EDIT 0x81 eventId(16), 0x82 target(16), 0x83
  * version(8), 0x84 text (UTF-8, 0..4 096 B; for a photo the caption, where empty means none, ADR-049 §2).
+ *
+ * Files (ADR-049 §3, amendment 2), sent only to a peer with [PeerCapabilities.FILE]: FILE_OFFER 0x81
+ * messageId(16), 0x82 senderSeq(4), 0x83 sentAt(8), 0x84 name (UTF-8, 1..255 B), 0x85 size(8), 0x86 sha256(32), 0x87 fileKey(32), 0x88
+ * chunkSize(2), 0x89 version(8), 0x8A eventId(16, what the ack names), 0x05 replyTo(16, optional), 0x06 readUpTo(16, optional), 0x0D caption
+ * (optional). FILE_ACCEPT, FILE_DECLINE, FILE_COMPLETE, FILE_CANCEL 0x81 eventId(16), 0x82 messageId(16), 0x83 version(8), 0x84 offer(8); accept 0x85 nextChunk(4), cancel 0x85 reason(1).
  */
 sealed interface InnerPayload {
     data class PrivateMessage(
@@ -192,6 +200,68 @@ sealed interface InnerPayload {
         override fun toString(): String = "MediaPart($messageId #$index, ${data.size} B)"
     }
 
+    /**
+     * A file the sender has (ADR-049 §3); its bytes come only when the receiver asks. [fileKey] seals the chunks of this one offer, whose
+     * [version] is higher than that of an earlier offer of the same message. The ack names [eventId], new for each offer: one of an earlier offer
+     * says nothing about this one. [name] is always clean ([FileName.clean]).
+     */
+    class FileOffer(
+        val eventId: MessageId,
+        val messageId: MessageId,
+        val senderSeq: Long,
+        val sentAtMs: Long,
+        val name: String,
+        val size: Long,
+        val sha256: ByteArray,
+        val fileKey: ByteArray,
+        val chunkSize: Int,
+        val version: Long,
+        val caption: String? = null,
+        val replyTo: MessageId? = null,
+        val readUpTo: MessageId? = null,
+    ) : InnerPayload {
+        init {
+            require(FileName.clean(name) == name) { "a clean name" }
+            require(size in 1..FileLimits.MAX_BYTES) { "size 1..${FileLimits.MAX_BYTES}" }
+            require(sha256.size == SHA256_SIZE && fileKey.size == FILE_KEY_SIZE) { "sha256 and key of 32 B" }
+            require(isChunkSize(chunkSize)) { "chunk size" }
+            require(version > 0) { "version above 0" }
+            require(caption == null || caption.encodeToByteArray().size in 1..FileLimits.MAX_CAPTION_BYTES) { "caption" }
+        }
+
+        override fun equals(other: Any?): Boolean = other is FileOffer && eventId == other.eventId && messageId == other.messageId && senderSeq == other.senderSeq &&
+            sentAtMs == other.sentAtMs && name == other.name && size == other.size && sha256.contentEquals(other.sha256) &&
+            fileKey.contentEquals(other.fileKey) && chunkSize == other.chunkSize && version == other.version && caption == other.caption &&
+            replyTo == other.replyTo && readUpTo == other.readUpTo
+
+        override fun hashCode(): Int = messageId.hashCode() * 31 + version.hashCode()
+
+        /** The name, the caption and the key are never in a log. */
+        override fun toString(): String = "FileOffer($messageId, $size B)"
+    }
+
+    /**
+     * What the receiver, or for [FileAction.Cancel] either side, says about the file [messageId]. Of one [offer]; the highest [version] of
+     * each phone wins. An event as a reaction set is: acked by its [eventId].
+     */
+    data class FileEvent(val eventId: MessageId, val messageId: MessageId, val offer: Long, val version: Long, val action: FileAction) : InnerPayload
+
+    sealed interface FileAction {
+        /** The chunks from [nextChunk] on: 0 at first, later the first one that is not here. */
+        data class Accept(val nextChunk: Long) : FileAction {
+            init {
+                require(nextChunk in 0..Int.MAX_VALUE) { "chunk" }
+            }
+        }
+        data object Decline : FileAction
+
+        /** Whole, and it matches its hash. */
+        data object Complete : FileAction
+
+        /** [over]: the offer ended (72 h, or its message was deleted); otherwise the user stopped it. */
+        data class Cancel(val over: Boolean) : FileAction
+    }
+
     data class DeliveryAck(val messageIds: List<MessageId>, val readUpTo: MessageId? = null) : InnerPayload {
         init {
             require(messageIds.size in 1..MAX_ACK_IDS) { "1..32 ids per ack" }
@@ -208,6 +278,11 @@ sealed interface InnerPayload {
         const val MEDIA_MESSAGE = 0x13
         const val MEDIA_PART = 0x14
         const val EDIT = 0x15
+        const val FILE_OFFER = 0x20
+        const val FILE_ACCEPT = 0x21
+        const val FILE_DECLINE = 0x22
+        const val FILE_COMPLETE = 0x24
+        const val FILE_CANCEL = 0x25
         const val MAX_DELETE_IDS = 32
         /** One rule with the domain: [MessageReactions.MAX_PER_PERSON]. */
         const val MAX_REACTIONS = MessageReactions.MAX_PER_PERSON
@@ -229,7 +304,16 @@ sealed interface InnerPayload {
         /** The mime of a voice note in Opus frames (codec 2). */
         const val VOICE_MIME = "audio/opus"
         const val PHOTO_MIME = "image/jpeg"
+        const val FILE_KEY_SIZE = 32
+
+        /** So a whole number of chunks is one block of a stored file, and a chunk fits the two bytes. */
+        private const val MIN_CHUNK = 256
+
+        /** What a frame of the link holds: a file with bigger chunks could be asked for and would never come. More needs a capability of its own. */
+        private const val MAX_CHUNK = FileChunk.MAX_BYTES
         private val BLURHASH = 6..40
+
+        fun isChunkSize(size: Int): Boolean = size in MIN_CHUNK..MAX_CHUNK && size.countOneBits() == 1
 
         private const val T_ID = 0x81
         private const val T_SEQ = 0x82
@@ -259,6 +343,18 @@ sealed interface InnerPayload {
         private const val T_PART_OF = 0x82
         private const val T_INDEX = 0x83
         private const val T_DATA = 0x84
+        private const val T_NAME = 0x84
+        private const val T_FILE_SIZE = 0x85
+        private const val T_FILE_SHA256 = 0x86
+        private const val T_FILE_KEY = 0x87
+        private const val T_CHUNK_SIZE = 0x88
+        private const val T_OFFER_VERSION = 0x89
+        private const val T_OFFER_EVENT = 0x8A
+        private const val T_OFFER = 0x84
+        private const val T_NEXT_CHUNK = 0x85
+        private const val T_REASON = 0x85
+        private const val REASON_USER: Byte = 0
+        private const val REASON_OVER: Byte = 1
 
         private val messageLimits = mapOf(T_ID to 16, T_SEQ to 4, T_SENT_AT to 8, T_TEXT to MAX_TEXT_BYTES, T_REPLY_TO to 16, T_READ_UP_TO to 16)
         private val ackLimits = mapOf(T_IDS to 16 * MAX_ACK_IDS, T_READ_UP_TO to 16)
@@ -279,6 +375,15 @@ sealed interface InnerPayload {
         )
         private val partLimits = mapOf(T_PART_ID to 16, T_PART_OF to 16, T_INDEX to 1, T_DATA to MAX_PART_BYTES)
 
+        private val offerLimits = mapOf(
+            T_ID to 16, T_SEQ to 4, T_SENT_AT to 8, T_NAME to FileLimits.MAX_NAME_BYTES, T_FILE_SIZE to 8, T_FILE_SHA256 to SHA256_SIZE,
+            T_FILE_KEY to FILE_KEY_SIZE, T_CHUNK_SIZE to 2, T_OFFER_VERSION to 8, T_OFFER_EVENT to 16, T_REPLY_TO to 16, T_READ_UP_TO to 16,
+            T_CAPTION to FileLimits.MAX_CAPTION_BYTES,
+        )
+        private val fileEventLimits = mapOf(T_EVENT to 16, T_TARGET to 16, T_VERSION to 8, T_OFFER to 8)
+        private val fileAcceptLimits = fileEventLimits + (T_NEXT_CHUNK to 4)
+        private val fileCancelLimits = fileEventLimits + (T_REASON to 1)
+
         /**
          * The peer capability (handshake CAPABILITIES) an encoded payload needs before it may be sent, or null for one
          * every peer understands or this build does not send as an event. [photo]: it is of a photo; a part does not say so itself.
@@ -290,6 +395,7 @@ sealed interface InnerPayload {
             TYPING -> PeerCapabilities.TYPING
             MEDIA_MESSAGE, MEDIA_PART -> if (photo) PeerCapabilities.PHOTO else PeerCapabilities.VOICE
             EDIT -> PeerCapabilities.EDIT
+            FILE_OFFER, FILE_ACCEPT, FILE_DECLINE, FILE_COMPLETE, FILE_CANCEL -> PeerCapabilities.FILE
             else -> null
         }
 
@@ -373,11 +479,42 @@ sealed interface InnerPayload {
                 .put(T_INDEX, byteArrayOf(payload.index.toByte()))
                 .put(T_DATA, payload.data)
                 .toByteArray()
+            is FileOffer -> {
+                val tlv = Tlv.Writer()
+                    .put(T_ID, payload.messageId.toBytes())
+                    .put(T_SEQ, u32(payload.senderSeq.toInt()))
+                    .put(T_SENT_AT, payload.sentAtMs.toBytes())
+                    .put(T_NAME, payload.name.encodeToByteArray())
+                    .put(T_FILE_SIZE, payload.size.toBytes())
+                    .put(T_FILE_SHA256, payload.sha256)
+                    .put(T_FILE_KEY, payload.fileKey)
+                    .put(T_CHUNK_SIZE, byteArrayOf((payload.chunkSize ushr 8).toByte(), payload.chunkSize.toByte()))
+                    .put(T_OFFER_VERSION, payload.version.toBytes())
+                    .put(T_OFFER_EVENT, payload.eventId.toBytes())
+                payload.caption?.let { tlv.put(T_CAPTION, it.encodeToByteArray()) }
+                payload.replyTo?.let { tlv.put(T_REPLY_TO, it.toBytes()) }
+                payload.readUpTo?.let { tlv.put(T_READ_UP_TO, it.toBytes()) }
+                byteArrayOf(FILE_OFFER.toByte()) + tlv.toByteArray()
+            }
+            is FileEvent -> {
+                val tlv = Tlv.Writer()
+                    .put(T_EVENT, payload.eventId.toBytes())
+                    .put(T_TARGET, payload.messageId.toBytes())
+                    .put(T_VERSION, payload.version.toBytes())
+                    .put(T_OFFER, payload.offer.toBytes())
+                val code = when (val action = payload.action) {
+                    is FileAction.Accept -> FILE_ACCEPT.also { tlv.put(T_NEXT_CHUNK, u32(action.nextChunk.toInt())) }
+                    FileAction.Decline -> FILE_DECLINE
+                    FileAction.Complete -> FILE_COMPLETE
+                    is FileAction.Cancel -> FILE_CANCEL.also { tlv.put(T_REASON, byteArrayOf(if (action.over) REASON_OVER else REASON_USER)) }
+                }
+                byteArrayOf(code.toByte()) + tlv.toByteArray()
+            }
         }
 
         /** Unknown codes are [Decoded.Malformed]; the caller drops and counts them. */
         fun decode(bytes: ByteArray): Decoded<InnerPayload> = decodeTotal(bytes) {
-            when (u8("inner code")) {
+            when (val code = u8("inner code")) {
                 PRIVATE_MESSAGE -> {
                     val fields = readAll(messageLimits)
                     val id = fields.exact(T_ID, 16)
@@ -451,6 +588,22 @@ sealed interface InnerPayload {
                     if (data.isEmpty()) malformed("empty part")
                     MediaPart(MessageId.of(fields.exact(T_PART_ID, 16)), MessageId.of(fields.exact(T_PART_OF, 16)), index, data)
                 }
+                FILE_OFFER -> fileOffer(readAll(offerLimits))
+                FILE_ACCEPT, FILE_DECLINE, FILE_COMPLETE, FILE_CANCEL -> {
+                    val fields = readAll(if (code == FILE_ACCEPT) fileAcceptLimits else if (code == FILE_CANCEL) fileCancelLimits else fileEventLimits)
+                    FileEvent(
+                        eventId = MessageId.of(fields.exact(T_EVENT, 16)),
+                        messageId = MessageId.of(fields.exact(T_TARGET, 16)),
+                        offer = fields.exact(T_OFFER, 8).readLongAt(0),
+                        version = fields.exact(T_VERSION, 8).readLongAt(0),
+                        action = when (code) {
+                            FILE_ACCEPT -> FileAction.Accept(fields.exact(T_NEXT_CHUNK, 4).u32At().toLong())
+                            FILE_DECLINE -> FileAction.Decline
+                            FILE_COMPLETE -> FileAction.Complete
+                            else -> FileAction.Cancel(over = fields.exact(T_REASON, 1)[0] == REASON_OVER)
+                        },
+                    )
+                }
                 else -> malformed("inner code")
             }
         }
@@ -515,6 +668,31 @@ sealed interface InnerPayload {
                 Album(it.readLongAt(0), index, count)
             }
             return Photo(width, height, hash.decodeToString(), caption, album)
+        }
+
+        private fun fileOffer(fields: Map<Int, ByteArray>): FileOffer {
+            val size = fields.exact(T_FILE_SIZE, 8).readLongAt(0)
+            if (size !in 1..FileLimits.MAX_BYTES) malformed("file size")
+            val chunkSize = u16At(fields.exact(T_CHUNK_SIZE, 2), 0)
+            if (!isChunkSize(chunkSize)) malformed("chunk size")
+            val version = fields.exact(T_OFFER_VERSION, 8).readLongAt(0)
+            if (version <= 0) malformed("offer version")
+            return FileOffer(
+                eventId = MessageId.of(fields.exact(T_OFFER_EVENT, 16)),
+                messageId = MessageId.of(fields.exact(T_ID, 16)),
+                senderSeq = fields.exact(T_SEQ, 4).let { ((it[0].toLong() and 0xFF) shl 24) or ((it[1].toLong() and 0xFF) shl 16) or ((it[2].toLong() and 0xFF) shl 8) or (it[3].toLong() and 0xFF) },
+                sentAtMs = fields.exact(T_SENT_AT, 8).readLongAt(0),
+                // Whatever the sender did not clean is cleaned here: it is shown, and a copy gets this name.
+                name = FileName.clean(utf8(fields[T_NAME] ?: malformed("no name"))) ?: malformed("name"),
+                size = size,
+                sha256 = fields.exact(T_FILE_SHA256, SHA256_SIZE),
+                fileKey = fields.exact(T_FILE_KEY, FILE_KEY_SIZE),
+                chunkSize = chunkSize,
+                version = version,
+                caption = fields[T_CAPTION]?.let { if (it.isEmpty()) malformed("empty caption") else utf8(it) },
+                replyTo = fields[T_REPLY_TO]?.let { if (it.size != 16) malformed("replyTo size") else MessageId.of(it) },
+                readUpTo = fields[T_READ_UP_TO]?.let { if (it.size != 16) malformed("readUpTo size") else MessageId.of(it) },
+            )
         }
 
         private fun u16At(bytes: ByteArray, at: Int): Int = ((bytes[at].toInt() and 0xFF) shl 8) or (bytes[at + 1].toInt() and 0xFF)

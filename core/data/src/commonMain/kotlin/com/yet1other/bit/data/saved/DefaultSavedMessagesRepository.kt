@@ -25,6 +25,8 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.EditResult
+import com.yet1other.bit.domain.chat.FileState
+import com.yet1other.bit.domain.chat.MessageFile
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessagePhoto
 import com.yet1other.bit.domain.chat.MessageReactions
@@ -41,12 +43,19 @@ import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.messaging.photo.PhotoContent
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
+import com.yet1other.bit.database.saved.NewSavedFile
+import com.yet1other.bit.domain.file.FileLimits
+import com.yet1other.bit.domain.file.FileName
+import com.yet1other.bit.media.file.FileStore
+import com.yet1other.bit.media.file.StoredFile
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
@@ -61,6 +70,7 @@ internal class DefaultSavedMessagesRepository(
     private val settings: SettingDao,
     private val wall: WallClock,
     private val random: RandomBytes,
+    private val files: FileStore,
 ) : SavedMessagesRepository, SavedRestore, SavedChat {
 
     override suspend fun chat(): ChatId = stored { ChatId(saved.ensureChat(wall.nowEpochMs())) }
@@ -77,6 +87,7 @@ internal class DefaultSavedMessagesRepository(
                     lastActivity = Instant.fromEpochMilliseconds(row.last_at ?: row.last_activity),
                     lastVoice = row.last_voice_ms?.milliseconds,
                     lastPhoto = row.last_photo,
+                    lastFile = row.last_file,
                 )
             }
             .shown("read the Saved messages row")
@@ -174,6 +185,27 @@ internal class DefaultSavedMessagesRepository(
     override suspend fun delete(keys: List<MessageKey>): Int =
         saved.delete(keys.mapNotNull { it.toId() })
 
+    override suspend fun file(path: String, name: String, caption: String, replyTo: MessageKey?): SendResult {
+        val clean = FileName.clean(name) ?: return SendResult.Invalid
+        val text = caption.trim()
+        if (text.encodeToByteArray().size > FileLimits.MAX_CAPTION_BYTES) return SendResult.Invalid
+        val kept = files.keep(path, FileLimits.MAX_BYTES)?.file ?: return SendResult.Invalid
+        val row = NewSaved(newId(), text, wall.nowEpochMs(), from = null, replyTo = replyTo?.toId())
+        try {
+            saved.insertFile(NewSavedFile(row, clean, kept.size, kept.name, kept.key))
+        } catch (e: Exception) {
+            // Cancelled or refused by the disk: without a row nothing names the copy.
+            withContext(NonCancellable) { if (saved.file(row.messageId) == null) files.delete(listOf(kept.name)) }
+            throw e
+        }
+        return SendResult.Committed
+    }
+
+    override suspend fun openableFile(key: MessageKey): String? {
+        val file = saved.file(key.toId() ?: return null) ?: return null
+        return files.copy(StoredFile(file.stored_name, file.stored_key, file.size), file.name)
+    }
+
     private fun newId(): ByteArray = random.next(ID_SIZE)
 
     private fun MessageKey.toId(): ByteArray? = runCatching { value.hexToBytes() }.getOrNull()?.takeIf { it.size == ID_SIZE }
@@ -228,6 +260,12 @@ private fun SavedMessages.photo(): MessagePhoto? = MessagePhoto(
     album = photoAlbum(photo_album, photo_index, photo_count),
 )
 
+/** Whole from the start: nobody has to ask for it. */
+private fun SavedMessages.file(): MessageFile? {
+    val size = file_size ?: return null
+    return MessageFile(file_name ?: return null, size, FileState.Complete, bytesHere = size)
+}
+
 private fun SavedMessages.toDomain(): ChatMessage = ChatMessage(
     key = MessageKey(message_id.toHex()),
     text = body,
@@ -235,10 +273,11 @@ private fun SavedMessages.toDomain(): ChatMessage = ChatMessage(
     status = null,
     at = Instant.fromEpochMilliseconds(sort_key),
     replyTo = reply_to?.let { id ->
-        QuotedMessage(MessageKey(id.toHex()), reply_body, mine = (reply_from == null).takeIf { reply_body != null }, from = reply_from, photo = reply_photo)
+        QuotedMessage(MessageKey(id.toHex()), reply_body, mine = (reply_from == null).takeIf { reply_body != null }, from = reply_from, photo = reply_photo, file = reply_file)
     },
     forwardedFrom = forwarded_from,
     voice = voice(),
     photo = photo(),
+    file = file(),
     edited = edited_at != null,
 )

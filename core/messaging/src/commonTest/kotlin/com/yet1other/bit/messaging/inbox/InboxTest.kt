@@ -1,5 +1,11 @@
 package com.yet1other.bit.messaging.inbox
 
+import com.yet1other.bit.common.state.RandomBytes
+import com.yet1other.bit.media.file.DefaultFileStore
+import com.yet1other.bit.messaging.file.FileOffers
+import com.yet1other.bit.messaging.sim.SimDisk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
 import com.yet1other.bit.messaging.messagesOf
 import com.yet1other.bit.messaging.reactionsOf
 import com.yet1other.bit.messaging.readAll
@@ -142,6 +148,7 @@ class InboxTest {
             wall,
             readyLinks = { ready },
             applyRead = { from, mark, at -> daos.messages.applyPeerRead(from.toBytes(), mark.toBytes(), at) },
+            files = noFiles(daos, wall),
         ) { toDelivery(it) }
     }
 
@@ -441,6 +448,7 @@ class InboxTest {
         val again = Inbox(
             CoroutineScope(backgroundScope.coroutineContext + f.dispatcher), f.session, f.daos.chats, f.daos.messages,
             WallClock { 1_800_000_000_000L + testScheduler.currentTime }, readyLinks = { f.ready }, applyRead = { _, _, _ -> error("no mark comes") },
+            files = noFiles(f.daos, f.wall),
         ) {}
         again.peerReachable(peer)
         runCurrent()
@@ -702,6 +710,7 @@ class InboxTest {
                 WallClock { 1_800_000_000_000L + testScheduler.currentTime },
                 readyLinks = { f.ready },
                 applyRead = { _, _, _ -> error("no mark comes") },
+                files = noFiles(f.daos, f.wall),
             ) {}
             runCurrent()
             inbox.sessionEstablished(peer, epoch = 2)
@@ -1473,4 +1482,10 @@ class InboxTest {
         runCurrent()
         assertEquals(setOf(peer), f.inbox.typing.value)
     }
+}
+
+/** No file comes here: FileSimTest has them. */
+private fun noFiles(daos: DatabaseDaos, wall: WallClock): FileOffers {
+    val random = RandomBytes { error("no file") }
+    return FileOffers(daos.files, DefaultFileStore(SimDisk(), random, wall, Dispatchers.Unconfined), { true }, wall, random, Mutex()) { error("no file") }
 }

@@ -1,5 +1,11 @@
 package com.yet1other.bit.data.saved
 
+import com.yet1other.bit.data.NoFiles
+import com.yet1other.bit.domain.chat.FileState
+import com.yet1other.bit.domain.chat.MessageFile
+import com.yet1other.bit.media.file.FileStore
+import com.yet1other.bit.media.file.KeptFile
+import com.yet1other.bit.media.file.StoredFile
 import com.yet1other.bit.data.space
 import kotlin.test.assertNotNull
 import kotlin.io.encoding.Base64
@@ -66,11 +72,26 @@ class SavedMessagesRepositoryTest {
         }
     }
     private var next = 0
+
+    /** The names kept on the disk; a path names its content's size. */
+    private val onDisk = mutableSetOf<String>()
+    private val files = object : FileStore by NoFiles {
+        override suspend fun keep(path: String, maxBytes: Long): KeptFile? {
+            val size = path.substringAfterLast('/').toLong().takeIf { it in 1..maxBytes } ?: return null
+            val name = "s${onDisk.size}".also { onDisk += it }
+            return KeptFile(StoredFile(name, ByteArray(32) { 5 }, size), ByteArray(32))
+        }
+        override suspend fun copy(file: StoredFile, name: String) = "open/${file.name}/$name ${file.size}".takeIf { file.name in onDisk && file.key[0] == 5.toByte() }
+        override suspend fun delete(names: Collection<String>) {
+            onDisk -= names.toSet()
+        }
+    }
     private val saved = DefaultSavedMessagesRepository(
         saved = dao,
         settings = settingDao,
         wall = WallClock { 1_000 },
         random = RandomBytes { size -> ByteArray(size) { (++next).toByte() } },
+        files = files,
     )
 
     /** Any call to messaging, the other DAOs or the settings fails the test. */
@@ -345,6 +366,34 @@ class SavedMessagesRepositoryTest {
         )
         for ((what, photos) in bad) assertEquals(SendResult.Invalid, chats.sendPhotos(id, photos), what)
         assertEquals(SendResult.Invalid, chats.sendPhotos(id, listOf(photo()), "a".repeat(1_025)))
+        assertTrue(history.messagesOf(id).isEmpty())
+    }
+
+    @Test
+    fun aFileIsKeptWholeAtOnceAndNeverSent() = runTest {
+        val id = saved.chat()
+
+        assertEquals(SendResult.Committed, chats.sendFile(id, "/tmp/900", "../a.pdf", " read this "))
+        assertEquals("read this" to "a.pdf", saved.summary.first().let { it.lastText to it.lastFile })
+
+        val message = history.messagesOf(id).single()
+        assertEquals(MessageFile("a.pdf", 900, FileState.Complete, 900) to "read this", message.file to message.text)
+        assertEquals("open/s0/a.pdf 900", chats.openableFile(id, message.key))
+        assertEquals(EditResult.NotAllowed, chats.editText(id, message.key, "other"))
+        assertEquals(emptyList(), database.outboxQueries.openEntries().executeAsList())
+
+        chats.deleteMessages(id, listOf(message.key), forEveryone = false)
+        assertNull(chats.openableFile(id, message.key))
+    }
+
+    @Test
+    fun aFileThatCannotBeKeptIsRefused() = runTest {
+        val id = saved.chat()
+        assertEquals(SendResult.Invalid, chats.sendFile(id, "/tmp/0", "a.pdf"), "empty")
+        assertEquals(SendResult.Invalid, chats.sendFile(id, "/tmp/${1024 * 1024 + 1}", "a.pdf"), "too big")
+        assertEquals(SendResult.Invalid, chats.sendFile(id, "/tmp/9", ".."), "no name")
+        assertEquals(SendResult.Invalid, chats.sendFile(id, "/tmp/9", "a.pdf", "a".repeat(1_025)), "a long caption")
+        assertEquals(emptySet(), onDisk)
         assertTrue(history.messagesOf(id).isEmpty())
     }
 

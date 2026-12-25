@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.chat
 
+import com.yet1other.bit.data.NoFiles
 import com.yet1other.bit.data.live.NoVault
 import com.yet1other.bit.data.live.NoLiveChat
 import com.yet1other.bit.common.AppDispatchers
@@ -58,6 +59,7 @@ class ChatRepositoryPrivacyTest {
             settings = stub<SettingDao>(),
             wall = WallClock { 0 },
             random = RandomBytes { ByteArray(it) },
+            files = NoFiles,
         ),
         live = NoLiveChat,
         vault = NoVault,

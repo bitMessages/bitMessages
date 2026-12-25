@@ -151,6 +151,7 @@ SELECT c.chat_id, c.peer_id, c.last_activity, c.pinned, c.archived, c.muted,
        m.body AS last_body, m.sender IS NULL AS last_mine, m.status AS last_status, m.sort_key AS last_at,
        lm.mime AS last_media_mime, lm.codec AS last_media_codec, lm.duration_ms AS last_voice_ms,
        EXISTS (SELECT 1 FROM media_photo lp WHERE lp.message_id = m.message_id) AS last_photo,
+       lf.name AS last_file,
        c.user_wrote, p.nickname, p.avatar_seed, p.last_seen
 FROM chat c
 LEFT JOIN peer p ON p.peer_id = c.peer_id
@@ -158,6 +159,7 @@ LEFT JOIN private_message m ON m.message_id = (
     SELECT message_id FROM private_message WHERE chat_id = c.chat_id ORDER BY sort_key DESC, sender_seq DESC, message_id DESC LIMIT 1
 )
 LEFT JOIN media_message lm ON lm.message_id = m.message_id
+LEFT JOIN file_message lf ON lf.message_id = m.message_id
 WHERE c.kind = 'PRIVATE' AND c.last_activity > 0
 ORDER BY c.last_activity DESC, c.chat_id DESC;
 

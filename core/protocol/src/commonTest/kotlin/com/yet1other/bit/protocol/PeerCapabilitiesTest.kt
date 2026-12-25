@@ -50,6 +50,7 @@ class PeerCapabilitiesTest {
         assertFalse(all.has(PeerCapabilities.EDIT))
 
         assertContentEquals(byteArrayOf(0x01, 0x01, 0x0F, 0x02, 0x01, 0x80.toByte()), PeerCapabilities(0x0F or PeerCapabilities.PHOTO).encode(), "bit 7")
+        assertContentEquals(byteArrayOf(0x01, 0x01, 0x0F, 0x02, 0x02, 0x00, 0x01), PeerCapabilities(0x0F or PeerCapabilities.FILE).encode(), "bit 8 is in the second byte")
 
         val later = PeerCapabilities(0x0F or (0b11 shl 8) or (1 shl 23) or (1 shl 31))
         assertContentEquals(byteArrayOf(0x01, 0x01, 0x0F, 0x02, 0x03, 0x03, 0x80.toByte(), 0x80.toByte()), later.encode())
@@ -113,5 +114,12 @@ class PeerCapabilitiesTest {
         assertEquals(PeerCapabilities(PeerCapabilities.REACTIONS), seenByB.single().capabilities)
         assertEquals(mapOf(p.mb.self to PeerCapabilities.NONE), p.a.capabilities.value)
         assertEquals(mapOf(p.ma.self to PeerCapabilities(PeerCapabilities.REACTIONS)), p.b.capabilities.value)
+    }
+
+    @Test
+    fun aFileIsKnownFromItsBitAndNotAnnouncedYet() {
+        assertTrue(PeerCapabilities.decode(byteArrayOf(0x01, 0x01, 0x0F, 0x02, 0x02, 0x00, 0x01)).has(PeerCapabilities.FILE))
+        assertFalse(PeerCapabilities.decode(byteArrayOf(0x01, 0x01, 0x0F, 0x02, 0x01, 0x01)).has(PeerCapabilities.FILE), "bit 0 is edits")
+        assertFalse(PeerCapabilities.SUPPORTED.has(PeerCapabilities.FILE))
     }
 }

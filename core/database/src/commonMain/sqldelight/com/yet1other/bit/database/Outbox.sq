@@ -3,7 +3,8 @@
 -- voice note's entry still open at expires_at: closed unacked, the message is FAILED until it is sent again. Events do not expire),
 -- WAITING (an edit whose message is not DELIVERED yet: delivery does not know it, markDelivered makes it PENDING; ADR-048).
 -- kind: PRIVATE_TEXT, REACTION, DELETE, EDIT; MEDIA_MESSAGE and MEDIA_PART of a voice note, PHOTO_MESSAGE and PHOTO_PART of a photo: a part
--- does not say itself what it is of, and a peer may take one and not the other (ADR-049).
+-- does not say itself what it is of, and a peer may take one and not the other (ADR-049). FILE_OFFER of a file's message, by the offer's own id
+-- (file_message.offer_event), and FILE_EVENT.
 -- attempts of a text or a photo's message: 0 proves that it never went out. It leaves 0 in the transaction that reads it for a send
 -- (outgoingForSend, markTried) and never comes back to it.
 CREATE TABLE outbox (
@@ -55,7 +56,8 @@ SELECT recipient, kind, payload FROM outbox WHERE message_id = ? AND payload IS 
 -- status is null for an event entry (no message row). is_part: a part of a voice note or a photo, which goes after everything else.
 openEntries:
 SELECT o.message_id, o.recipient, o.state, o.attempts, m.status, o.kind IN ('MEDIA_PART', 'PHOTO_PART') AS is_part
-FROM outbox o LEFT JOIN private_message m ON m.message_id = o.message_id
+FROM outbox o LEFT JOIN file_message f ON f.offer_event = o.message_id
+    LEFT JOIN private_message m ON m.message_id = coalesce(f.message_id, o.message_id)
 WHERE o.state IN ('PENDING', 'IN_FLIGHT') ORDER BY o.outbox_id;
 
 -- Not on a closed entry: a write that was under way when the entry expired does not open it again.
@@ -76,8 +78,11 @@ UPDATE outbox SET state = 'DONE', payload = NULL WHERE message_id = ? AND state 
 markExpired:
 UPDATE outbox SET state = 'EXPIRED', payload = NULL WHERE message_id = ? AND state IN ('PENDING', 'IN_FLIGHT');
 
+-- The messages of texts and of files.
 expiredTexts:
-SELECT message_id FROM outbox WHERE kind = 'PRIVATE_TEXT' AND state IN ('PENDING', 'IN_FLIGHT') AND expires_at <= :now;
+SELECT message_id FROM outbox WHERE kind = 'PRIVATE_TEXT' AND state IN ('PENDING', 'IN_FLIGHT') AND expires_at <= :now
+UNION ALL
+SELECT f.message_id FROM outbox o JOIN file_message f ON f.offer_event = o.message_id WHERE o.state IN ('PENDING', 'IN_FLIGHT') AND o.expires_at <= :now;
 
 -- Send again. attempts stays: the peer may have the text of an earlier try. The payload of a part or of a voice note's message was dropped when it expired or was acked; null for what is built from its row.
 reopen:
@@ -85,21 +90,31 @@ UPDATE outbox SET state = 'PENDING', next_attempt_at = NULL, last_packet_id = NU
     expires_at = :expires_at, payload = :payload
 WHERE message_id = :message_id AND state IN ('EXPIRED', 'DONE');
 
+-- A file is offered once more, with another key and as another event.
+offer:
+UPDATE outbox SET message_id = :offer_event, state = 'PENDING', next_attempt_at = NULL, last_packet_id = NULL, last_error = NULL, expires_at = :expires_at, payload = :payload
+WHERE message_id = :before AND kind = 'FILE_OFFER';
+
 -- The entries of an own message and of its parts, the message first.
 entriesOf:
 SELECT message_id, state, kind FROM outbox
 WHERE message_id = :id OR message_id IN (SELECT part_id FROM media_part WHERE message_id = :id) ORDER BY outbox_id;
 
 -- The Outbox tab: own messages waiting or failed. By the open and expired entries, not by a scan of all messages. A voice note's
--- or a photo's own entry may be acked while its parts wait, so all of them are looked at. expires_at: of what is not acked.
+-- or a photo's own entry may be acked while its parts wait, so all of them are looked at. expires_at: of what is not acked. A file is
+-- its offer; one the user took back before it went has no entry left.
 outboxItems:
-SELECT m.message_id, m.chat_id, c.peer_id, m.body, m.status, m.sent_at, mm.duration_ms,
+SELECT m.message_id, m.chat_id, c.peer_id, m.body, m.status, m.sent_at, mm.duration_ms, f.name AS file_name,
     EXISTS (SELECT 1 FROM media_photo ph WHERE ph.message_id = m.message_id) AS is_photo,
     (SELECT max(o.expires_at) FROM outbox o WHERE o.state <> 'DONE'
-        AND (o.message_id = m.message_id OR o.message_id IN (SELECT part_id FROM media_part WHERE message_id = m.message_id))) AS expires_at
+        AND (o.message_id = m.message_id OR o.message_id = f.offer_event
+            OR o.message_id IN (SELECT part_id FROM media_part WHERE message_id = m.message_id))) AS expires_at
 FROM private_message m JOIN chat c ON c.chat_id = m.chat_id LEFT JOIN media_message mm ON mm.message_id = m.message_id
+    LEFT JOIN file_message f ON f.message_id = m.message_id
 WHERE m.message_id IN (
         SELECT message_id FROM outbox WHERE kind = 'PRIVATE_TEXT' AND state IN ('PENDING', 'IN_FLIGHT', 'EXPIRED')
+        UNION ALL SELECT of.message_id FROM outbox oo JOIN file_message of ON of.offer_event = oo.message_id
+            WHERE oo.state IN ('PENDING', 'IN_FLIGHT', 'EXPIRED')
         UNION ALL SELECT message_id FROM media_message
     ) AND m.sender IS NULL AND m.status IN ('QUEUED', 'SENDING', 'SENT', 'FAILED')
 ORDER BY m.sent_at, m.sender_seq;

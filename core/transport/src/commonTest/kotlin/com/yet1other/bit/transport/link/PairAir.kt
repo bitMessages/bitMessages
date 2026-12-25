@@ -154,6 +154,9 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
         /** A sleeping phone: the delay of each write, in turn, instead of [writeMs]. */
         var wakeDelays: List<Long>? = null
 
+        /** Segments of this side that the air loses, though the write reports them sent. */
+        var loses: (ByteArray) -> Boolean = { false }
+
         /** Segments this side wrote. */
         var writes = 0
             private set
@@ -172,7 +175,7 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
             val bytes = segment.copyOf()
             scope.launch {
                 delay(arrival - now())
-                if (!c.open || stalled) return@launch
+                if (!c.open || stalled || loses(bytes)) return@launch
                 if (isCentral) {
                     if (!c.peripheralReported) {
                         // Blue Falcon re-tracks a session that writes again (BlueFalconRadio.deliver).

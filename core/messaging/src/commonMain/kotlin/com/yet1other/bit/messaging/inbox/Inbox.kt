@@ -22,6 +22,7 @@ import com.yet1other.bit.database.message.PeerReactionsResult
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.delivery.DeliveryLimits
+import com.yet1other.bit.messaging.file.FileOffers
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.messaging.photo.PhotoContent
@@ -90,6 +91,9 @@ data class InboxCounters(
     val partsLate: Long = 0,
     /** Parts of photos that came while this phone had too little free space: not stored, not acked. */
     val partsWithoutSpace: Long = 0,
+    /** What peers said about files, and what of it changed nothing: an old one, another offer, a file that is gone or whole. */
+    val fileEventsApplied: Long = 0,
+    val fileEventsIgnored: Long = 0,
     /** Payloads the database did not take: nothing of them is stored and they are not acked, so the sender sends them again. */
     val payloadsNotStored: Long = 0,
     /** Every database call that failed here, those payloads and tries again included. Nothing else counts as one. */
@@ -120,7 +124,7 @@ data class InboxCounters(
  * mark, an early reaction, already acked) and what a hop ack settled is written later ([UntilStored]); the acks and the mark owed to a
  * peer are read again later ([owing]).
  */
-class Inbox(
+class Inbox internal constructor(
     private val scope: CoroutineScope,
     private val session: SessionLayer,
     private val chats: ChatDao,
@@ -137,6 +141,8 @@ class Inbox(
     private val applyRead: suspend (PeerId, MessageId, Long) -> Unit,
     /** This phone has room for one more part of a photo ([com.yet1other.bit.media.space.FreeSpace]). Texts and voice notes are not asked about. */
     private val hasRoom: () -> Boolean = { true },
+    /** What peers say about files. */
+    private val files: FileOffers,
     /** To delivery: an ack received, or this phone's own entries a peer's delete made pointless. */
     private val toDelivery: (DeliveryEvent) -> Unit,
 ) {
@@ -625,6 +631,12 @@ class Inbox(
                 }
                 is InnerPayload.MediaPart -> storing { part(payload, inner) }
                 is InnerPayload.Edit -> storing { edit(payload, inner) }
+                is InnerPayload.FileOffer -> {
+                    typing(payload.from, false)
+                    storing { offer(payload, inner) }
+                    inner.readUpTo?.let { read(payload.from, it) }
+                }
+                is InnerPayload.FileEvent -> storing { fileEvent(payload, inner) }
             }
         }
     }
@@ -701,6 +713,40 @@ class Inbox(
         }
         owe(payload.from, message.messageId)
         if (inserted) applyEarly(message.messageId, payload.from)
+    }
+
+    /** The offer of a file: its message. A later one of the same message starts the file anew ([FileOffers.offered]). */
+    private suspend fun offer(payload: InboundPayload, offer: InnerPayload.FileOffer) {
+        val now = wall.nowEpochMs()
+        val sender = payload.from.toBytes()
+        val inserted = files.offered(
+            NewIncoming(
+                messageId = offer.messageId.toBytes(),
+                chatId = chats.ensurePrivateChat(sender, now),
+                sender = sender,
+                senderSeq = offer.senderSeq,
+                sentAtMs = offer.sentAtMs,
+                receivedAtMs = now,
+                body = offer.caption.orEmpty(),
+                hops = payload.hops,
+                replyTo = offer.replyTo?.toBytes(),
+            ),
+            offer,
+            sortKey = { previous -> maxOf(minOf(offer.sentAtMs, now), previous ?: Long.MIN_VALUE) },
+        )
+        mutableCounters.update {
+            if (inserted) it.copy(messagesReceived = it.messagesReceived + 1)
+            else it.copy(duplicateMessagesReceived = it.duplicateMessagesReceived + 1)
+        }
+        owe(payload.from, offer.eventId)
+        if (inserted) applyEarly(offer.messageId, payload.from)
+    }
+
+    /** Acked also when it changes nothing: an old one, or one about a file that is gone here. */
+    private suspend fun fileEvent(payload: InboundPayload, event: InnerPayload.FileEvent) {
+        val applied = files.apply(payload.from, event)
+        mutableCounters.update { if (applied) it.copy(fileEventsApplied = it.fileEventsApplied + 1) else it.copy(fileEventsIgnored = it.fileEventsIgnored + 1) }
+        owe(payload.from, event.eventId)
     }
 
     /**
@@ -783,6 +829,7 @@ class Inbox(
             PeerDelete(delete.eventId.toBytes(), payload.from.toBytes(), delete.targets.map(MessageId::toBytes), wall.nowEpochMs()),
         )
         if (result.cancelled.isNotEmpty()) toDelivery(DeliveryEvent.Cancelled(result.cancelled.map(MessageId::of)))
+        files.deleted(result.removed.map(MessageId::of))
         owe(payload.from, delete.eventId)
     }
 
