@@ -133,6 +133,10 @@
 - 2026-12-25 (ADR-049, files): The wipe deletes the files in `AppWipeSteps.eraseDatabase`, before the database, through the graph's own FileStore (`FileSwitch`); without a graph over a store of its own. A failure there still deletes the database, which has the keys, and leaves the wipe unfinished.
 - 2026-12-25 (files): A new kind of content needs its words in: ChatStateMapper (`quotedBody` too), ChatWindow.missing, `forwardable`, MenuConfig.Message, ChatsStateMapper and its filter, SearchStateMapper, OutboxStateMapper, MessageNotifier. Each showed an empty text without them.
 - 2026-12-25 (files): Forward is not offered for a file: the repository sends no file on. Asked for again, it needs a call in core:domain.
+- 2026-12-25 (files): What the system shows for a file goes through `ChatComponent.fileRequests` (open, share, save), not through a notice: the UI has the launchers. The save place comes back with the message's key, because the copy or the activity may be gone by then.
+- 2026-12-25 (files): Never give Android `*/*` for a file to open (`typeOf`): every app would be offered, the package installer too. An unknown ending is octet-stream; on a phone with Google's apps even that has takers, so "No app can open it" is rare there.
+- 2026-12-25 (files): NSFileCoordinator does not answer in the standalone simulator of the Gradle tests (NSCocoaErrorDomain 256): test the copy under it, and the picker in the app. Files copied into "On My iPhone" from the Mac can be picked only after the simulator restarted.
+- 2026-12-25 (files): `media_share` says "Share photo"; a file has `chat_action_share`.
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.
