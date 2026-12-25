@@ -17,13 +17,13 @@ import kotlin.test.assertIs
 class FilePayloadTest {
     private fun id(n: Int) = MessageId.of(ByteArray(16) { n.toByte() })
 
-    private fun offer(name: String = "report.pdf", size: Long = 1_000, chunk: Int = 4_096, caption: String? = null, replyTo: MessageId? = null) =
+    private fun offer(name: String = "report.pdf", size: Long = 1_000, chunk: Int = 1_024, caption: String? = null, replyTo: MessageId? = null) =
         InnerPayload.FileOffer(id(1), 7, 1_800_000_000_000, name, size, ByteArray(32) { 2 }, ByteArray(32) { 3 }, chunk, version = 9, caption, replyTo)
 
     /** The fields of an offer by their type, for a sender that keeps to no rule. */
     private fun fields() = linkedMapOf(
         0x81 to ByteArray(16) { 1 }, 0x82 to byteArrayOf(0, 0, 0, 7), 0x83 to 1_800_000_000_000.toBytes(), 0x84 to "report.pdf".encodeToByteArray(),
-        0x85 to 1_000L.toBytes(), 0x86 to ByteArray(32) { 2 }, 0x87 to ByteArray(32) { 3 }, 0x88 to byteArrayOf(0x10, 0), 0x89 to 9L.toBytes(),
+        0x85 to 1_000L.toBytes(), 0x86 to ByteArray(32) { 2 }, 0x87 to ByteArray(32) { 3 }, 0x88 to byteArrayOf(0x04, 0), 0x89 to 9L.toBytes(),
     )
 
     private fun encoded(code: Int, fields: Map<Int, ByteArray>): ByteArray =
@@ -38,7 +38,7 @@ class FilePayloadTest {
     @Test
     fun anOfferIsReadAsItWasWritten() {
         val offers = listOf(
-            offer(), offer(caption = "read this", replyTo = id(2)), offer(name = "Отчёт 📄.pdf"), offer(size = FileLimits.MAX_BYTES, chunk = 16_384),
+            offer(), offer(caption = "read this", replyTo = id(2)), offer(name = "Отчёт 📄.pdf"), offer(size = FileLimits.MAX_BYTES, chunk = 512),
             offer(size = 1, chunk = 256),
         )
         for (sent in offers) assertEquals(Decoded.Ok(sent), InnerPayload.decode(InnerPayload.encode(sent)))
@@ -70,7 +70,7 @@ class FilePayloadTest {
             assertIs<Decoded.Malformed>(decoded(type to value.copyOf(value.size + 1)), "a long 0x${type.toString(16)}")
         }
         for (size in listOf(0, -1, FileLimits.MAX_BYTES + 1, Long.MAX_VALUE, Long.MIN_VALUE)) assertIs<Decoded.Malformed>(decoded(0x85 to size.toBytes()), "size $size")
-        for (chunk in listOf(0, 128, 255, 257, 3_000, 32_768, 65_535)) {
+        for (chunk in listOf(0, 128, 255, 257, 1_000, 1_025, 2_048, 16_384, 32_768)) {
             assertIs<Decoded.Malformed>(decoded(0x88 to byteArrayOf((chunk ushr 8).toByte(), chunk.toByte())), "chunks of $chunk")
         }
         for (version in listOf(0L, -5L)) assertIs<Decoded.Malformed>(decoded(0x89 to version.toBytes()), "version $version")

@@ -14,6 +14,7 @@ import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.mesh.wire.Tlv.readAll
 import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.file.FileChunk
 import com.yet1other.bit.protocol.PeerCapabilities
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
@@ -305,7 +306,9 @@ sealed interface InnerPayload {
 
         /** So a whole number of chunks is one block of a stored file, and a chunk fits the two bytes. */
         private const val MIN_CHUNK = 256
-        private const val MAX_CHUNK = 16_384
+
+        /** What a frame of the link holds: a file with bigger chunks could be asked for and would never come. More needs a capability of its own. */
+        private const val MAX_CHUNK = FileChunk.MAX_BYTES
         private val BLURHASH = 6..40
 
         fun isChunkSize(size: Int): Boolean = size in MIN_CHUNK..MAX_CHUNK && size.countOneBits() == 1
