@@ -52,6 +52,24 @@ class FileChunkTest {
         assertContentEquals(first, sealer.frame(key, 7, chunk))
     }
 
+    /** Whoever used the cipher before, also another part of the app: here another sealer, of the run before a restart. */
+    @Test
+    fun aChunkGoesAgainWhicheverCipherObjectIsNext() {
+        val first = ChunkSealer().frame(key, 21, chunk)
+        assertContentEquals(first, ChunkSealer().frame(key, 21, chunk))
+
+        // Two objects, taken in turns, that both had this chunk last.
+        val had = MutableList(2) { key.toList() to 22L }
+        var call = 0
+        val sealer = ChunkSealer { key, index, _ ->
+            val which = call++ % 2
+            check(had[which] != key.toList() to index) { "the nonce of before" }
+            had[which] = key.toList() to index
+            byteArrayOf(9)
+        }
+        assertContentEquals(byteArrayOf(9), sealer.frame(key, 22, chunk))
+    }
+
     @Test
     fun aFrameOfAnotherSizeOrTypeIsNone() {
         val frame = FileChunk.encode(key, 4, chunk)

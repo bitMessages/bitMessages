@@ -1,5 +1,6 @@
 package com.yet1other.bit.messaging.file
 
+import com.yet1other.bit.common.Log
 import com.yet1other.bit.common.state.ActorStateOwner
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.database.failure.databaseCallUntilDone
@@ -11,6 +12,7 @@ import com.yet1other.bit.transport.InboundFrame
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.LinkManager
 import com.yet1other.bit.transport.PeerId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -121,12 +123,19 @@ internal class BulkFileTransfer(
     private suspend fun fill(fill: TransferEffect.Fill) {
         val job = fill.job
         var next = fill.from
-        while (next < job.chunks) {
-            val index = next
-            val chunk = chunk(job, index) ?: break
-            val gone = { owner.offer(TransferEvent.Gone(fill.link, job.id, fill.run, index, clock.nowMs())); Unit }
-            if (links.sendBulk(fill.link, sealer.frame(job.key, index, chunk), gone) != BulkSendResult.Queued) break
-            next++
+        try {
+            while (next < job.chunks) {
+                val index = next
+                val chunk = chunk(job, index) ?: break
+                val gone = { owner.offer(TransferEvent.Gone(fill.link, job.id, fill.run, index, clock.nowMs())); Unit }
+                if (links.sendBulk(fill.link, sealer.frame(job.key, index, chunk), gone) != BulkSendResult.Queued) break
+                next++
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The other files still go through here. This chunk is tried again by a tick.
+            Log.w(TAG, "a chunk was not made (${e::class.simpleName})")
         }
         submit(TransferEvent.Filled(fill.link, job.id, fill.run, next))
     }
@@ -181,6 +190,7 @@ internal class BulkFileTransfer(
     }
 
     private companion object {
+        const val TAG = "Files"
         const val TICK_MS = 1_000L
         const val FULL_PAUSE_MS = 50L
 

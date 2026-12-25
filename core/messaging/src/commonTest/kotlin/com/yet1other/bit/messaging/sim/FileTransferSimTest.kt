@@ -336,6 +336,16 @@ class FileTransferSimTest {
         assertEquals(0, p.b.counters().silences, "the gap is seen at the next chunk")
     }
 
+    /** The worker is one for all files and lives as long as the app: whatever goes wrong with one chunk must not end it. */
+    @Test
+    fun aChunkThatCannotBeMadeDoesNotEndTheSender() = runTest(timeout = 10.minutes) {
+        var failures = 0
+        val p = linked(223) { n, frame -> if (n == 50 && failures++ < 2) error("no frame") else frame }
+        val id = wanted(p, megabyte.copyOf(300_000))
+        wholeAtB(p, id, megabyte.copyOf(300_000), maxMs = 2 * 60_000)
+        assertEquals(3, failures)
+    }
+
     /** What is no chunk of a file on its way here changes nothing and does not eat up the credit. */
     @Test
     fun framesOfNoWantedFileAreDropped() = runTest(timeout = 10.minutes) {
