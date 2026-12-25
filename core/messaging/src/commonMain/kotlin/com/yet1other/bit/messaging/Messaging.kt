@@ -2,6 +2,8 @@ package com.yet1other.bit.messaging
 
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.outbox.SendAgainResult
+import com.yet1other.bit.domain.photo.Photo
+import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.StateFlow
 
@@ -31,6 +33,14 @@ interface Messaging {
     suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId? = null): SendVoiceResult
 
     /**
+     * Sends [photos], 1..[PhotoLimits.MAX_ALBUM], with [caption] on the first (blank: none) and [replyTo] on the first (ADR-049 §2): each is a
+     * message with parts as a voice note is, all committed in one transaction. The JPEGs are checked again here. Only a peer whose
+     * handshake announced photos is sent them; for any other they wait.
+     */
+    suspend fun sendPhotos(chatId: Long, photos: List<Photo>, caption: String = "", replyTo: MessageId? = null): SendPhotosResult =
+        SendPhotosResult.Invalid
+
+    /**
      * Replaces this phone's reactions on [target] with [emoji] (empty removes them) and queues the whole set for the
      * chat's peer, in one transaction. A set not yet acked is superseded and never sent. Only a peer whose handshake
      * announced reactions is sent it; for any other it waits.
@@ -38,7 +48,7 @@ interface Messaging {
     suspend fun setReactions(target: MessageId, emoji: List<String>): SetReactionsResult
 
     /**
-     * Replaces the text of this phone's own message [id] in the private chat [chatId], up to [ChatMessage.EDIT_TIME] after it was
+     * Replaces the text of this phone's own message [id], or the caption of its photo (blank takes it away), in the private chat [chatId], up to [ChatMessage.EDIT_TIME] after it was
      * sent (ADR-048). Committed when this returns. The peer is sent an EDIT unless the message certainly never went out: once the
      * message is Delivered, and only when its handshake announced edits. A newer edit supersedes one not yet acked.
      */
@@ -103,6 +113,15 @@ sealed interface SendVoiceResult {
     data object Invalid : SendVoiceResult
 }
 
+sealed interface SendPhotosResult {
+    /** In the order of the photos. */
+    data class Committed(val ids: List<MessageId>) : SendPhotosResult
+    data object NoSuchChat : SendPhotosResult
+
+    /** None or too many, a caption that is too long, or a photo that is not a clean JPEG of its size. */
+    data object Invalid : SendPhotosResult
+}
+
 sealed interface SetReactionsResult {
     data class Committed(val eventId: MessageId) : SetReactionsResult
     /** The same set as stored: nothing sent. */
@@ -116,10 +135,10 @@ enum class EditTextResult {
     /** Also for the text the message already has: then nothing is written or sent. */
     Done,
 
-    /** Empty or over [com.yet1other.bit.domain.chat.MessageText.MAX_BYTES]. */
+    /** Empty or over [com.yet1other.bit.domain.chat.MessageText.MAX_BYTES]; for a photo only over [PhotoLimits.MAX_CAPTION_BYTES]. */
     Invalid,
 
-    /** Not this phone's own text, or too old. */
+    /** Not this phone's own text or photo, or too old. */
     NotAllowed,
     NoSuchMessage,
 }

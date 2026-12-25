@@ -14,6 +14,7 @@ import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.database.setting.DefaultSettingDao
 import kotlinx.coroutines.Dispatchers
+import com.yet1other.bit.database.message.NewPhoto
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.nio.file.Files
@@ -132,6 +133,24 @@ class SavedToKeepTest {
         )
     }
 
+    /** ADR-049 §4: photos in Saved are always erased, also with the switch off, and no caption stays behind without its photo. */
+    @Test
+    fun aPhotoIsLeftOutWithItsCaptionAndTheTextsAroundItStay() = runTest {
+        fill()
+        settings.put(EraseSavedOnWipe.KEY, EraseSavedOnWipe.OFF)
+        val saved = DefaultSavedDao(AppDatabase(driver), dispatchers)
+        val photos = listOf("a caption", "").mapIndexed { n, caption ->
+            NewSavedPhoto(NewSaved(ByteArray(16) { (5 + n).toByte() }, caption, atMs = 101, from = null), NewPhoto(1, 1, "LEHV6n"), byteArrayOf(1))
+        }
+        saved.insertPhotos(photos)
+        saved.insert(listOf(NewSaved(ByteArray(16) { 8 }, "after it", atMs = 102, from = null)))
+
+        assertEquals(
+            listOf(SavedToKeep("first", "3F2A"), SavedToKeep("second", null), SavedToKeep("after it", null)),
+            savedToKeep(rows()),
+        )
+    }
+
     /** An unsent note is not a Saved message: the user kept nothing of it. */
     @Test
     fun aDraftInSavedIsLeftOut() = runTest {
@@ -153,22 +172,29 @@ class SavedToKeepTest {
         assertEquals(emptyList(), savedToKeep(rows()))
     }
 
-    /** A file of schema 11, before saved_voice, that this build never opened: its texts are kept as before. */
+    /**
+     * Files of schema 11, before saved_voice, and of 12 to 15, before saved_photo, that this build never opened: their texts are kept as before,
+     * and a voice note with a text is not.
+     */
     @Test
-    fun theSameFromTheTableOfSchemaElevenWhichHasNoVoice() {
+    fun theSameFromAFileWithoutVoiceOrPhotos() = listOf(11L to "saved_voice", 12L to "saved_photo", 15L to "saved_photo").forEach { (version, missing) ->
         val file = Files.createTempFile("schema", ".db").toFile()
         File("src/commonMain/sqldelight/databases/1.db").copyTo(file, overwrite = true)
         JdbcSqliteDriver("jdbc:sqlite:${file.path}").use { old ->
-            AppDatabase.Schema.synchronous().migrate(old, 1, 11)
+            AppDatabase.Schema.synchronous().migrate(old, 1, version)
             listOf(
                 "INSERT INTO chat(chat_id, kind, peer_id, unread, last_activity) VALUES (1, 'SAVED', NULL, 0, 2)",
                 "INSERT INTO saved_message(message_id, chat_id, sent_at, sort_key, body, forwarded_from) VALUES " +
                     "(X'02', 1, 2, 2, 'second', NULL), (X'01', 1, 1, 1, 'first', '3F2A')",
                 "INSERT INTO setting(key, value) VALUES ('${EraseSavedOnWipe.KEY}', '${EraseSavedOnWipe.OFF}')",
-                "PRAGMA user_version = 11",
+                "PRAGMA user_version = $version",
             ).forEach { old.execute(null, it, 0) }
+            if (missing != "saved_voice") {
+                old.execute(null, "INSERT INTO saved_message(message_id, chat_id, sent_at, sort_key, body) VALUES (X'03', 1, 3, 3, 'a caption')", 0)
+                old.execute(null, "INSERT INTO saved_voice(message_id, codec, duration_ms, waveform, data) VALUES (X'03', 2, 1000, X'01', X'0107')", 0)
+            }
 
-            assertEquals(emptyList(), rows(old)("SELECT name FROM sqlite_master WHERE name = 'saved_voice'"), "a file without saved_voice")
+            assertEquals(emptyList(), rows(old)("SELECT name FROM sqlite_master WHERE name = '$missing'"), "a file without $missing")
             assertEquals(listOf(SavedToKeep("first", "3F2A"), SavedToKeep("second", null)), savedToKeep(rows(old)))
         }
         file.delete()

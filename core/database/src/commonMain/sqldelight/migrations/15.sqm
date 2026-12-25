@@ -1,0 +1,30 @@
+-- Schema 15 -> 16: photos (ADR-049 §7), in a private chat as content in parts, in Saved messages whole.
+CREATE TABLE media_photo (
+    message_id BLOB NOT NULL PRIMARY KEY REFERENCES media_message(message_id) ON DELETE CASCADE,
+    width INTEGER NOT NULL,
+    height INTEGER NOT NULL,
+    blurhash TEXT NOT NULL,
+    album_id INTEGER,
+    album_index INTEGER,
+    album_count INTEGER,
+    CHECK (width BETWEEN 1 AND 4096 AND height BETWEEN 1 AND 4096),
+    CHECK ((album_count IS NULL) = (album_id IS NULL) AND (album_count IS NULL) = (album_index IS NULL)),
+    CHECK (album_count IS NULL OR (album_count BETWEEN 1 AND 10 AND album_index >= 0 AND album_index < album_count))
+);
+
+CREATE INDEX media_part_id ON media_part(part_id);
+
+CREATE TABLE saved_photo (
+    message_id BLOB NOT NULL PRIMARY KEY REFERENCES saved_message(message_id) ON DELETE CASCADE,
+    width INTEGER NOT NULL,
+    height INTEGER NOT NULL,
+    blurhash TEXT NOT NULL,
+    album_id INTEGER,
+    album_index INTEGER,
+    album_count INTEGER,
+    data BLOB NOT NULL,
+    CHECK (width BETWEEN 1 AND 4096 AND height BETWEEN 1 AND 4096),
+    CHECK ((album_count IS NULL) = (album_id IS NULL) AND (album_count IS NULL) = (album_index IS NULL)),
+    CHECK (album_count IS NULL OR (album_count BETWEEN 1 AND 10 AND album_index >= 0 AND album_index < album_count)),
+    CHECK (length(data) BETWEEN 1 AND 131072)
+);

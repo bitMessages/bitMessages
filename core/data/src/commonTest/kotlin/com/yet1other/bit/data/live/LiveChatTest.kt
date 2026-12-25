@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.live
 
+import com.yet1other.bit.data.space
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
 import com.yet1other.bit.data.chat.history.messagesOf
 import com.yet1other.bit.data.chat.history.entriesOf
@@ -42,6 +43,7 @@ import com.yet1other.bit.domain.chat.EditResult
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.chat.forwardText
 import com.yet1other.bit.domain.peer.Avatar
@@ -147,7 +149,7 @@ class LiveChatTest {
             val self = (vault.createIdentity() as KeyVaultResult.Present).value.peerId
             val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
             val chats = DefaultChatRepository(daos.chats, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, vault, dispatchers, wall)
-            val history = DefaultChatHistoryRepository(daos.history, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, dispatchers)
+            val history = DefaultChatHistoryRepository(daos.history, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, space(), dispatchers)
             area.start()
             runCurrent()
             val fixture = Fixture(this, source, daos, area, chats, history, area.chat(), driver, self, keysReadable, saved.chat())
@@ -545,6 +547,14 @@ class LiveChatTest {
     @Test
     fun aForwardIntoTheAreaIsRefused() = live {
         assertEquals(SendResult.NotAllowed, chats.forwardText(live, "a private message"))
+        assertEquals(emptyList(), source.sent)
+        assertEquals(emptyList(), lines())
+    }
+
+    /** ADR-049 §6: a picture to everybody near is not wanted, whatever a screen offers. */
+    @Test
+    fun aPhotoIsRefused() = live {
+        assertEquals(SendResult.NotAllowed, chats.sendPhotos(live, listOf(Photo(byteArrayOf(1), 2, 3, "LEHV6n")), "caption"))
         assertEquals(emptyList(), source.sent)
         assertEquals(emptyList(), lines())
     }

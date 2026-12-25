@@ -40,8 +40,8 @@ class PeerEditTest {
     private suspend fun Fixture.theirs(n: Int) =
         messages.insertIncoming(NewIncoming(id(n), chat, peer, n.toLong(), n.toLong(), n.toLong(), "old", hops = 0)) { n.toLong() }
 
-    private suspend fun Fixture.edit(target: Int, version: Long, text: String, event: Int = 0x51, from: ByteArray = peer) =
-        messages.applyPeerEdit(PeerEdit(id(event), id(target), from, version, text, receivedAtMs = 100)).also {
+    private suspend fun Fixture.edit(target: Int, version: Long, text: String?, event: Int = 0x51, from: ByteArray = peer, caption: String? = text) =
+        messages.applyPeerEdit(PeerEdit(id(event), id(target), from, version, text, receivedAtMs = 100, caption)).also {
             assertTrue(messages.pendingAcks(from).any { it.contentEquals(id(event)) }, "acked in every case")
         }
 
@@ -101,5 +101,23 @@ class PeerEditTest {
         assertFalse(edit(2, version = 5, "new"))
 
         assertEquals(emptyList(), texts())
+    }
+
+    @Test
+    fun aCaptionIsReplacedOrTakenAwayAndATextNeverEmptied() = edits {
+        theirs(1)
+        val photo = NewMedia("image/jpeg", 1, parts = 1, sha256 = ByteArray(32), photo = NewPhoto(1, 1, "LEHV6n"))
+        messages.insertIncomingMedia(NewIncoming(id(2), chat, peer, 2, 2, 2, "caption", hops = 0), photo) { 2 }
+        messages.insertIncomingMedia(NewIncoming(id(3), chat, peer, 3, 3, 3, "", hops = 0), NewMedia("image/jpeg", 1, 1, ByteArray(32))) { 3 }
+
+        assertFalse(edit(1, version = 5, text = null, caption = ""), "a text")
+        assertFalse(edit(2, version = 5, text = "too long for a caption", caption = null))
+        assertFalse(edit(3, version = 5, "a picture this build does not show"))
+        assertEquals(listOf<String?>("old - -", "caption - -", " - -"), texts())
+
+        assertTrue(edit(2, version = 5, "new"))
+        assertTrue(edit(2, version = 6, text = null, caption = ""))
+        assertFalse(edit(2, version = 5, "late"))
+        assertEquals(" 100 6", texts()[1])
     }
 }

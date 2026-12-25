@@ -13,6 +13,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.core.protocol)
+            // The check of a received photo and the free space for it (ADR-049). api: the app graph finds its bindings through this.
+            api(projects.core.media)
             implementation(projects.core.domain)
             implementation(projects.core.common)
             implementation(projects.core.database)

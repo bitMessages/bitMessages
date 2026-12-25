@@ -8,6 +8,7 @@ import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.setting.SettingDao
+import com.yet1other.bit.media.space.FreeSpace
 import com.yet1other.bit.mesh.MeshRouterFactory
 import com.yet1other.bit.messaging.DeliveryProgress
 import com.yet1other.bit.messaging.LiveStream
@@ -43,8 +44,10 @@ object MessagingBindings {
         clock: MonotonicClock,
         wall: WallClock,
         random: RandomBytes,
-    ): DefaultMessaging =
-        DefaultMessaging(vault, identities, chats, peers, messages, settings, linkManagers, routers, sessions, clock, wall, random)
+        space: FreeSpace,
+    ): DefaultMessaging = DefaultMessaging(
+        vault, identities, chats, peers, messages, settings, linkManagers, routers, sessions, clock, wall, random, hasRoom = space::isEnough,
+    )
 
     @Provides
     fun provideMessaging(messaging: DefaultMessaging): Messaging = messaging

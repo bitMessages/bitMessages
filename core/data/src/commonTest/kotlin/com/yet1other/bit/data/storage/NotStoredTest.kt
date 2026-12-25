@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.storage
 
+import com.yet1other.bit.data.space
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
 import com.yet1other.bit.data.chat.history.messagesOf
 import com.yet1other.bit.domain.chat.HistoryPlace
@@ -131,7 +132,7 @@ class NotStoredTest {
             daos.live, Air, LiveRetention(daos.live, daos.settings), PeerRetention(daos.peers, messaging, daos.settings), wall, random, dispatchers,
         )
         val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, settings, saved, live, vault, dispatchers, wall)
-        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, settings, saved, live, dispatchers)
+        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, settings, saved, live, space(), dispatchers)
         val drafts = DefaultChatDraftRepository(daos.drafts, dispatchers)
         val outbox = DefaultOutboxRepository(daos.messages, messaging, messaging, dispatchers)
         val peers = DefaultPeerRepository(daos.peers, dispatchers)

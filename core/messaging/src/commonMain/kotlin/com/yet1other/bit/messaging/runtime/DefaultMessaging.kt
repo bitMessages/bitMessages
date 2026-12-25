@@ -14,9 +14,12 @@ import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
+import com.yet1other.bit.database.message.AlbumPlace
 import com.yet1other.bit.database.message.NewMedia
+import com.yet1other.bit.database.message.NewOwnPhoto
 import com.yet1other.bit.database.message.NewOutgoing
 import com.yet1other.bit.database.message.NewPart
+import com.yet1other.bit.database.message.NewPhoto
 import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.message.DeleteResult
@@ -33,6 +36,9 @@ import com.yet1other.bit.domain.outbox.OutboxTimeLimit
 import com.yet1other.bit.domain.outbox.SendAgainLimit
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.outbox.canSendAgain
+import com.yet1other.bit.domain.photo.Photo
+import com.yet1other.bit.messaging.SendPhotosResult
+import com.yet1other.bit.messaging.photo.PhotoContent
 import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshPeerDirectory
 import com.yet1other.bit.mesh.MeshRouter
@@ -169,6 +175,8 @@ class DefaultMessaging(
     private val ownerDispatcher: () -> CoroutineDispatcher = { Dispatchers.Default.limitedParallelism(1) },
     /** Who can be reached; null = [MeshPeerDirectory]. A test can give its own. */
     private val directories: ((MeshRouter, CoroutineScope) -> PeerDirectory)? = null,
+    /** Room for one more part of a photo ([com.yet1other.bit.media.space.FreeSpace.isEnough]). */
+    private val hasRoom: () -> Boolean,
 ) : Messaging, OutboxControl, MeshRuntime, DeliveryProgress {
 
     private class Stack(
@@ -334,6 +342,7 @@ class DefaultMessaging(
             readyLinks = { links.links.value.keys },
             voiceNow = voiceClock::nowMs,
             applyRead = delivery::peerRead,
+            hasRoom = hasRoom,
             toDelivery = delivery::offer,
         )
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;
@@ -447,6 +456,7 @@ class DefaultMessaging(
                 MessageId.of(row.message_id),
                 PeerId.of(row.recipient),
                 sent = row.state == "IN_FLIGHT" && row.status == MessageStatus.SENT,
+                part = row.is_part,
             )
         }
         delivery.offerUntilTaken(DeliveryEvent.Restored(open))
@@ -472,14 +482,19 @@ class DefaultMessaging(
         }
     }
 
+    /**
+     * Asked for only after the rows are written: [build] sets [stack] before it reads the Outbox, so either this is not null or
+     * that read finds the rows. A stack read before the write can miss both, and the message would wait for the next start.
+     */
+    private fun deliveryNow(): DeliveryEngine? = stack?.delivery
+
     override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendTextResult {
         val body = MessageText.normalize(text) ?: return SendTextResult.Invalid
         val peerBytes = chats.peerOf(chatId) ?: return SendTextResult.NoSuchChat
         val peer = PeerId.of(peerBytes)
         val id = MessageId.of(random.next(MessageId.SIZE))
         val now = wall.nowEpochMs()
-        val running = stack
-        val path = running != null && peer in reachable.value
+        val path = peer in reachable.value
         messages.insertOutgoing(
             NewOutgoing(
                 messageId = id.toBytes(),
@@ -493,7 +508,7 @@ class DefaultMessaging(
             ),
         )
         known.sentTo(peer)
-        running?.delivery?.offer(DeliveryEvent.Enqueued(id, peer))
+        deliveryNow()?.offer(DeliveryEvent.Enqueued(id, peer))
         // The message ends the indicator at the peer, so no stop is sent for it, and the next keystroke starts anew.
         typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
         return SendTextResult.Committed(id)
@@ -509,8 +524,7 @@ class DefaultMessaging(
         val parts = chunks.mapIndexed { index, data -> NewPart(index, random.next(MessageId.SIZE), data) }
         val sha256 = Sha256.hash(note.frames)
         val now = wall.nowEpochMs()
-        val running = stack
-        val path = running != null && peer in reachable.value
+        val path = peer in reachable.value
         messages.insertOutgoingMedia(
             NewOutgoing(
                 messageId = id.toBytes(),
@@ -540,26 +554,69 @@ class DefaultMessaging(
             encodePart = { encodePart(id, it) },
         )
         known.sentTo(peer)
-        running?.delivery?.let { delivery ->
+        deliveryNow()?.let { delivery ->
             delivery.offer(DeliveryEvent.Enqueued(id, peer))
-            parts.forEach { delivery.offer(DeliveryEvent.Enqueued(MessageId.of(it.partId), peer)) }
+            parts.forEach { delivery.offer(DeliveryEvent.Enqueued(MessageId.of(it.partId), peer, part = true)) }
         }
         typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
         return SendVoiceResult.Committed(id)
+    }
+
+    override suspend fun sendPhotos(chatId: Long, photos: List<Photo>, caption: String, replyTo: MessageId?): SendPhotosResult {
+        val text = PhotoContent.caption(caption) ?: return SendPhotosResult.Invalid
+        // What the wire refuses is refused before it is stored: a stored one could never go.
+        if (!PhotoContent.isAlbum(photos)) return SendPhotosResult.Invalid
+        val peerBytes = chats.peerOf(chatId) ?: return SendPhotosResult.NoSuchChat
+        val peer = PeerId.of(peerBytes)
+        val album = PhotoContent.albumId(photos.size, random)
+        val now = wall.nowEpochMs()
+        val path = peer in reachable.value
+        val rows = photos.mapIndexed { index, photo ->
+            val parts = PhotoContent.split(photo.jpeg).mapIndexed { part, data -> NewPart(part, random.next(MessageId.SIZE), data) }
+            NewOwnPhoto(
+                NewOutgoing(
+                    messageId = random.next(MessageId.SIZE),
+                    chatId = chatId,
+                    recipient = peerBytes,
+                    body = if (index == 0) text else "",
+                    nowMs = now,
+                    expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds,
+                    status = if (path) MessageStatus.SENDING else MessageStatus.QUEUED,
+                    replyTo = replyTo?.toBytes().takeIf { index == 0 },
+                ),
+                NewMedia(
+                    mime = InnerPayload.PHOTO_MIME,
+                    size = photo.jpeg.size,
+                    parts = parts.size,
+                    sha256 = Sha256.hash(photo.jpeg),
+                    photo = NewPhoto(photo.width, photo.height, photo.blurhash, album?.let { AlbumPlace(it, index, photos.size) }),
+                ),
+                parts,
+            )
+        }
+        // Not cancelled between the rows and delivery: the preview closes with the send. One event for all, an album is up to 170 entries.
+        withContext(NonCancellable) {
+            messages.insertOutgoingPhotos(rows) { message, part -> encodePart(MessageId.of(message.messageId), part) }
+            known.sentTo(peer)
+            val messageIds = rows.map { MessageId.of(it.message.messageId) }
+            val parts = rows.flatMap { row -> row.parts.map { MessageId.of(it.partId) } }
+            deliveryNow()?.offerUntilTaken(DeliveryEvent.SendNow(messageIds + parts, peer, parts.toSet()))
+            typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
+        }
+        return SendPhotosResult.Committed(rows.map { MessageId.of(it.message.messageId) })
     }
 
     private fun encodePart(message: MessageId, part: NewPart): ByteArray =
         InnerPayload.encode(InnerPayload.MediaPart(MessageId.of(part.partId), message, part.index, part.data))
 
     override suspend fun sendAgain(chatId: Long, id: MessageId): SendAgainResult = outboxLock.withLock {
-        val running = stack
         val now = Instant.fromEpochMilliseconds(wall.nowEpochMs())
         val again = messages.sendAgain(
             chatId,
             id.toBytes(),
             expiresAtMs = (now + OutboxTimeLimit).toEpochMilliseconds(),
             allowed = { sentAtMs -> canSendAgain(Instant.fromEpochMilliseconds(sentAtMs), now) },
-            status = { if (running != null && PeerId.of(it) in reachable.value) MessageStatus.SENDING else MessageStatus.QUEUED },
+            status = { if (PeerId.of(it) in reachable.value) MessageStatus.SENDING else MessageStatus.QUEUED },
             // As sendVoice made them.
             encodeMessage = { message, media ->
                 val voice = media.codec?.let { codec ->
@@ -576,7 +633,8 @@ class DefaultMessaging(
         )
         when (again) {
             is SentAgain.Waits -> {
-                running?.delivery?.offer(DeliveryEvent.SendNow(again.entries.map(MessageId::of), PeerId.of(again.recipient)))
+                val entries = again.entries.map(MessageId::of)
+                deliveryNow()?.offer(DeliveryEvent.SendNow(entries, PeerId.of(again.recipient), parts = entries.toSet() - id))
                 SendAgainResult.Queued
             }
             SentAgain.NotInOutbox -> SendAgainResult.NotInOutbox
@@ -595,7 +653,7 @@ class DefaultMessaging(
         ) { version -> InnerPayload.encode(InnerPayload.Reactions(eventId, target, version, emoji)) }
         return when (result) {
             is OwnReactionsResult.Committed -> {
-                val delivery = stack?.delivery
+                val delivery = deliveryNow()
                 result.replaced?.let { delivery?.offer(DeliveryEvent.Cancelled(listOf(MessageId.of(it)))) }
                 delivery?.offer(DeliveryEvent.Enqueued(eventId, PeerId.of(result.recipient)))
                 SetReactionsResult.Committed(eventId)
@@ -606,10 +664,12 @@ class DefaultMessaging(
     }
 
     override suspend fun editText(chatId: Long, id: MessageId, text: String): EditTextResult {
-        val body = MessageText.normalize(text) ?: return EditTextResult.Invalid
+        val body = MessageText.normalize(text)
+        val caption = PhotoContent.caption(text)
+        if (body == null && caption == null) return EditTextResult.Invalid
         val eventId = MessageId.of(random.next(MessageId.SIZE))
         val now = wall.nowEpochMs()
-        val edit = OwnEdit(chatId, id.toBytes(), body, eventId.toBytes(), now, expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds)
+        val edit = OwnEdit(chatId, id.toBytes(), body, eventId.toBytes(), now, now + OutboxTimeLimit.inWholeMilliseconds, caption)
         // Not cancelled between the row and delivery: the composer closes with the edit.
         return withContext(NonCancellable) {
             outboxLock.withLock {
@@ -617,15 +677,16 @@ class DefaultMessaging(
                     edit,
                     allowed = { sentAtMs -> now - sentAtMs <= ChatMessage.EDIT_TIME.inWholeMilliseconds },
                     nextVersion = { last -> maxOf(now, (last ?: 0) + 1) },
-                ) { version -> InnerPayload.encode(InnerPayload.Edit(eventId, id, version, body)) }
+                ) { version, new -> InnerPayload.encode(InnerPayload.Edit(eventId, id, version, new)) }
                 when (result) {
                     is OwnEditResult.Committed -> {
-                        val delivery = stack?.delivery
+                        val delivery = deliveryNow()
                         result.replaced?.let { delivery?.offerUntilTaken(DeliveryEvent.Cancelled(listOf(MessageId.of(it)))) }
                         result.event?.let { delivery?.offerUntilTaken(DeliveryEvent.Enqueued(MessageId.of(it.eventId), PeerId.of(it.recipient))) }
                         EditTextResult.Done
                     }
                     OwnEditResult.Unchanged -> EditTextResult.Done
+                    OwnEditResult.Invalid -> EditTextResult.Invalid
                     OwnEditResult.NotAllowed -> EditTextResult.NotAllowed
                     OwnEditResult.NoSuchMessage -> EditTextResult.NoSuchMessage
                 }
@@ -645,7 +706,7 @@ class DefaultMessaging(
         }
         when (result) {
             is DeleteResult.Committed -> {
-                val delivery = stack?.delivery
+                val delivery = deliveryNow()
                 if (result.cancelled.isNotEmpty()) delivery?.offer(DeliveryEvent.Cancelled(result.cancelled.map(MessageId::of)))
                 result.recipient?.let { to -> result.events.forEach { delivery?.offer(DeliveryEvent.Enqueued(MessageId.of(it), PeerId.of(to))) } }
                 DeleteMessagesResult.Committed(result.deleted)

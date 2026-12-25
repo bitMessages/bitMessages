@@ -4,11 +4,15 @@ import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.data.chat.photoAlbum
 import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.SavedMessages
 import com.yet1other.bit.database.saved.EraseSavedOnWipe
 import com.yet1other.bit.database.saved.NewSaved
+import com.yet1other.bit.database.message.AlbumPlace
+import com.yet1other.bit.database.message.NewPhoto
+import com.yet1other.bit.database.saved.NewSavedPhoto
 import com.yet1other.bit.database.saved.NewSavedVoice
 import com.yet1other.bit.database.saved.SavedDao
 import com.yet1other.bit.database.saved.SavedEdit
@@ -22,15 +26,19 @@ import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.EditResult
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessagePhoto
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.chat.MessageVoice
+import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.chat.ReactionEmoji
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.chat.VoiceState
+import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.saved.SavedItem
+import com.yet1other.bit.messaging.photo.PhotoContent
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import dev.zacsweers.metro.Inject
@@ -68,6 +76,7 @@ internal class DefaultSavedMessagesRepository(
                     lastText = row.last_body,
                     lastActivity = Instant.fromEpochMilliseconds(row.last_at ?: row.last_activity),
                     lastVoice = row.last_voice_ms?.milliseconds,
+                    lastPhoto = row.last_photo,
                 )
             }
             .shown("read the Saved messages row")
@@ -124,11 +133,30 @@ internal class DefaultSavedMessagesRepository(
 
     override suspend fun voiceContent(key: MessageKey): ByteArray? = key.toId()?.let { saved.voiceData(it) }
 
+    override suspend fun photos(photos: List<Photo>, caption: String, replyTo: MessageKey?): SendResult {
+        val text = PhotoContent.caption(caption) ?: return SendResult.Invalid
+        if (!PhotoContent.isAlbum(photos)) return SendResult.Invalid
+        val album = PhotoContent.albumId(photos.size, random)
+        val now = wall.nowEpochMs()
+        val rows = photos.mapIndexed { index, photo ->
+            val first = index == 0
+            NewSavedPhoto(
+                NewSaved(newId(), if (first) text else "", now, from = null, replyTo = replyTo?.toId().takeIf { first }),
+                NewPhoto(photo.width, photo.height, photo.blurhash, album?.let { AlbumPlace(it, index, photos.size) }),
+                photo.jpeg,
+            )
+        }
+        saved.insertPhotos(rows)
+        return SendResult.Committed
+    }
+
+    override suspend fun photoContent(key: MessageKey): ByteArray? = key.toId()?.let { saved.photoData(it) }
+
     override suspend fun edit(key: MessageKey, text: String): EditResult {
-        val body = MessageText.normalize(text) ?: return EditResult.Invalid
         val id = key.toId() ?: return EditResult.Gone
-        return when (saved.edit(id, body, wall.nowEpochMs())) {
+        return when (saved.edit(id, MessageText.normalize(text), wall.nowEpochMs(), PhotoContent.caption(text))) {
             SavedEdit.Done -> EditResult.Done
+            SavedEdit.Invalid -> EditResult.Invalid
             SavedEdit.NotAllowed -> EditResult.NotAllowed
             SavedEdit.NoSuchMessage -> EditResult.Gone
         }
@@ -189,6 +217,17 @@ private fun SavedMessages.voice(): MessageVoice? {
     )
 }
 
+/** Kept whole at once, and your own: never covered. */
+private fun SavedMessages.photo(): MessagePhoto? = MessagePhoto(
+    width = photo_width?.toInt() ?: return null,
+    height = photo_height?.toInt() ?: return null,
+    blurhash = photo_blurhash ?: return null,
+    state = PhotoState.Complete,
+    partsHere = 1,
+    parts = 1,
+    album = photoAlbum(photo_album, photo_index, photo_count),
+)
+
 private fun SavedMessages.toDomain(): ChatMessage = ChatMessage(
     key = MessageKey(message_id.toHex()),
     text = body,
@@ -196,9 +235,10 @@ private fun SavedMessages.toDomain(): ChatMessage = ChatMessage(
     status = null,
     at = Instant.fromEpochMilliseconds(sort_key),
     replyTo = reply_to?.let { id ->
-        QuotedMessage(MessageKey(id.toHex()), reply_body, mine = (reply_from == null).takeIf { reply_body != null }, from = reply_from)
+        QuotedMessage(MessageKey(id.toHex()), reply_body, mine = (reply_from == null).takeIf { reply_body != null }, from = reply_from, photo = reply_photo)
     },
     forwardedFrom = forwarded_from,
     voice = voice(),
+    photo = photo(),
     edited = edited_at != null,
 )

@@ -562,6 +562,49 @@ class DeliveryReducerTest {
         assertEquals(listOf(DeliveryEffect.Transmit(id(17), sam)), r.take().filterIsInstance<DeliveryEffect.Transmit>())
     }
 
+    private fun Run.sentNow() = take().filterIsInstance<DeliveryEffect.Transmit>().map { it.id }
+
+    @Test
+    fun partsTakeAFewSlotsAndATextGoesAtOnceBesideThem() {
+        val parts = (1..20).map { id(it) }
+        val r = run().on(DeliveryEvent.Reachable(setOf(sam)), DeliveryEvent.SendNow(listOf(id(50)) + parts, sam, parts.toSet()))
+        assertEquals(listOf(id(50)) + parts.take(DeliveryLimits.PART_WINDOW), r.sentNow())
+
+        r.on(DeliveryEvent.Enqueued(id(60), sam))
+        assertEquals(listOf(id(60)), r.sentNow())
+
+        r.on(DeliveryEvent.Acked(listOf(id(1), id(50)), sam))
+        assertEquals(listOf(id(5)), r.sentNow(), "one part for one part")
+    }
+
+    @Test
+    fun aRestoredTextGoesBeforeThePartsThatWereThereFirst() {
+        val r = run().on(
+            DeliveryEvent.Restored((1..20).map { RestoredEntry(id(it), sam, sent = false, part = true) } + RestoredEntry(id(60), sam, sent = false)),
+        )
+        r.take()
+        r.on(DeliveryEvent.Reachable(setOf(sam)))
+        assertEquals(listOf(id(60)) + (1..DeliveryLimits.PART_WINDOW).map { id(it) }, r.sentNow())
+    }
+
+    /** The peer deleted the photo, say: its parts are never acked. They keep out neither the parts of another one nor an overdue text. */
+    @Test
+    fun partsThatAreNeverAckedTakeHalfOfTheirSlots() {
+        val r = run().on(DeliveryEvent.Reachable(setOf(sam)))
+        val lost = (1..4).map { id(it) }
+        r.on(DeliveryEvent.SendNow(lost, sam, lost.toSet()))
+        lost.forEachIndexed { n, part ->
+            r.on(DeliveryEvent.Transmitted(part, sent(n + 1L)), DeliveryEvent.HopAcked(listOf(n + 1L)), DeliveryEvent.Timer(DeliveryTimer.AckTimeout(part)))
+        }
+        r.take()
+        val next = (11..14).map { id(it) }
+        lost.forEach { r.on(DeliveryEvent.Timer(DeliveryTimer.Retry(it))) }
+        assertEquals(DeliveryLimits.OVERDUE_PART_WINDOW, r.sentNow().size)
+
+        r.on(DeliveryEvent.SendNow(next, sam, next.toSet()))
+        assertEquals(next.take(DeliveryLimits.PART_WINDOW - DeliveryLimits.OVERDUE_PART_WINDOW), r.sentNow())
+    }
+
     @Test
     fun restoredEntriesResumeAfterARestart() {
         val r = run().on(
