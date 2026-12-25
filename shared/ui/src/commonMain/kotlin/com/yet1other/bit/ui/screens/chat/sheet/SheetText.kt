@@ -26,8 +26,9 @@ import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.rememberAppMotion
+import com.yet1other.bit.ui.common.photoSpoken
+import com.yet1other.bit.ui.common.photoText
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -68,7 +69,7 @@ private fun sheetDay(day: DayLabel): String = when (day) {
 }
 
 /**
- * One line for a quoted body: “the text”, "Photo · 800 KB", "3 photos · 2.4 MB", "trail-map.pdf · 840 KB",
+ * One line for a quoted body: “the text”, "Photo · 800 KB", "Photo · Water point", "trail-map.pdf · 840 KB",
  * "Voice message · 0:42". [albumAsPhoto]: an album reads "Photo" (who reacted). [spoken]: commas instead of the
  * middle dot, for the screen reader.
  */
@@ -82,12 +83,7 @@ internal fun sheetBodyLine(body: Body, albumAsPhoto: Boolean = false, spoken: Bo
             if (body.photo) stringResource(Res.string.chatsheet_body_photo) else body.name,
             sheetBytes(body.bytes),
         )
-        is Body.Album ->
-            if (albumAsPhoto) {
-                stringResource(Res.string.chatsheet_body_photo)
-            } else {
-                stringResource(withSize, pluralStringResource(Res.plurals.chatsheet_body_photos, body.count, body.count), sheetBytes(body.bytes))
-            }
+        is Body.Photos -> if (spoken) photoSpoken(body.caption) else photoText(body.caption)
         is Body.Voice -> stringResource(withSize, stringResource(Res.string.chatsheet_body_voice), body.duration)
         Body.NeedsUpdate -> stringResource(Res.string.chat_body_needs_update)
     }
@@ -101,7 +97,7 @@ internal fun sheetButtonShapes(height: Dp = ButtonDefaults.MediumContainerHeight
 }
 
 /** A photo or an album: the quote shows the image icon instead of chat_bubble. */
-internal fun Body.isPhoto(): Boolean = (this is Body.File && photo) || this is Body.Album
+internal fun Body.isPhoto(): Boolean = (this is Body.File && photo) || this is Body.Photos
 
 /**
  * The quoted message under a sheet's title, body-medium on-surface-variant: a 20 dp chat_bubble or image icon

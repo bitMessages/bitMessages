@@ -1,0 +1,202 @@
+package com.yet1other.bit.ui.screens.chat.photo
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.feature.chat.ChatComponent.Arrival
+import com.yet1other.bit.feature.chat.ChatComponent.Body
+import com.yet1other.bit.feature.chat.ChatComponent.Photo
+import com.yet1other.bit.resources.*
+import com.yet1other.bit.ui.common.rememberAppMotion
+import com.yet1other.bit.ui.screens.chat.component.BubbleDefaults
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+
+private val Gap = 2.dp
+private val Half = (BubbleDefaults.MediaWidth - Gap) / 2
+private val ThirdRow = 100.dp
+
+/**
+ * Photos in a grid (Album.dc.html): 264 dp wide, 2 dp gaps. 1 photo in its shape (height 120-320 dp), 2 side by side, 3 as one tall tile
+ * and two stacked, 4 and more as 2 x 2 with "+N" on the last tile. Every tile is there at once with its blurred picture; the photo
+ * takes its place when it is here. Covered photos stay blurred under "Show photo". Hidden from screen readers: the caller labels the
+ * album as one. [tiles] learns where the photos are, for a tap.
+ */
+@Composable
+internal fun PhotoGrid(body: Body.Photos, modifier: Modifier = Modifier, tiles: PhotoTiles? = null) {
+    val photos = body.photos
+    @Composable
+    fun tile(index: Int, width: Dp, height: Dp, more: Int? = null) = PhotoTile(photos[index], body.covered, width, height, tiles, more)
+
+    Box(modifier.width(BubbleDefaults.MediaWidth).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+        when (photos.size) {
+            0 -> Unit
+            1 -> tile(0, BubbleDefaults.MediaWidth, photos[0].height())
+            2 -> Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
+                tile(0, Half, Half)
+                tile(1, Half, Half)
+            }
+            3 -> Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
+                tile(0, Half, ThirdRow * 2 + Gap)
+                Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
+                    tile(1, Half, ThirdRow)
+                    tile(2, Half, ThirdRow)
+                }
+            }
+            else -> Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
+                    tile(0, Half, Half)
+                    tile(1, Half, Half)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
+                    tile(2, Half, Half)
+                    // The last tile is one of those that are not shown.
+                    tile(3, Half, Half, more = (photos.size - 3).takeIf { photos.size > 4 })
+                }
+            }
+        }
+        if (body.covered) ShowChip(photos.size)
+    }
+}
+
+/** The sender's claim: a picture of no size gets a square. */
+private fun Photo.height(): Dp {
+    val ratio = if (width > 0 && height > 0) width.toFloat() / height else 1f
+    return (BubbleDefaults.MediaWidth / ratio).coerceIn(120.dp, 320.dp)
+}
+
+/** Where the photos of one message are. Plain holder: a tap asks it, nothing draws from it. */
+internal class PhotoTiles {
+    private val places = HashMap<MessageKey, LayoutCoordinates>()
+
+    fun put(key: MessageKey, at: LayoutCoordinates) {
+        places[key] = at
+    }
+
+    fun remove(key: MessageKey) {
+        places -= key
+    }
+
+    /** The photo under [tap] in [bubble]; null beside them, and for a click without a place (a keyboard, a screen reader). */
+    fun at(bubble: LayoutCoordinates?, tap: Offset?): MessageKey? {
+        if (bubble == null || tap == null || !bubble.isAttached) return null
+        return places.entries.firstOrNull { (_, tile) -> tile.isAttached && bubble.localBoundingBoxOf(tile).contains(tap) }?.key
+    }
+}
+
+@Composable
+private fun PhotoTile(photo: Photo, covered: Boolean, width: Dp, height: Dp, tiles: PhotoTiles?, more: Int?) {
+    val colors = MaterialTheme.colorScheme
+    val motion = rememberAppMotion()
+    val size = with(LocalDensity.current) { IntSize(width.roundToPx(), height.roundToPx()) }
+    val blur = rememberBlur(photo.blurhash, photo.width, photo.height)
+    val picture = rememberPicture(photo.key, size, wanted = !covered && photo.arrival == null)
+    if (tiles != null) DisposableEffect(tiles, photo.key) { onDispose { tiles.remove(photo.key) } }
+    Box(
+        modifier = Modifier
+            .size(width, height)
+            .background(colors.surfaceContainerHighest)
+            .then(if (tiles != null) Modifier.onPlaced { tiles.put(photo.key, it) } else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (blur != null) Image(blur, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (picture is Picture.Here) {
+            // One that was read already is there at once; one that has just come fades in over its blurred picture.
+            val alpha = remember(photo.key) { Animatable(if (picture.wasReady) 1f else 0f) }
+            LaunchedEffect(photo.key) { alpha.animateTo(1f, motion.defaultEffects()) }
+            Image(
+                picture.image,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha.value },
+                contentScale = ContentScale.Crop,
+            )
+        }
+        val arrival = photo.arrival
+        when {
+            covered || more != null -> Unit
+            arrival is Arrival.Partly -> PartsProgress(arrival)
+            arrival is Arrival.NotReceived || picture is Picture.Missing -> BrokenMark()
+        }
+        if (more != null) {
+            Box(Modifier.fillMaxSize().background(colors.scrim.copy(alpha = AppTokens.Opacity.scrim)), contentAlignment = Alignment.Center) {
+                Text(
+                    stringResource(Res.string.chat_album_more, more),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.inverseOnSurface,
+                )
+            }
+        }
+    }
+}
+
+/** How many of its parts are here; it turns until the first one is. */
+@Composable
+private fun PartsProgress(arrival: Arrival.Partly) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        val size = Modifier.padding(6.dp).size(AppTokens.Size.iconLarge)
+        if (arrival.here > 0 && arrival.of > 0) {
+            CircularProgressIndicator(progress = { arrival.here.toFloat() / arrival.of }, modifier = size)
+        } else {
+            CircularProgressIndicator(modifier = size)
+        }
+    }
+}
+
+@Composable
+private fun BrokenMark() {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) {
+        Icon(
+            painterResource(Res.drawable.ic_error),
+            contentDescription = null,
+            modifier = Modifier.padding(8.dp).size(AppTokens.Size.icon),
+        )
+    }
+}
+
+@Composable
+private fun ShowChip(count: Int) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = MaterialTheme.colorScheme.onSurface) {
+        Row(
+            modifier = Modifier.padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(Res.drawable.ic_visibility), contentDescription = null, modifier = Modifier.size(AppTokens.Size.iconMedium))
+            Text(showPhotosText(count), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+internal fun showPhotosText(count: Int): String = stringResource(if (count > 1) Res.string.chat_photos_show else Res.string.chat_photo_show)

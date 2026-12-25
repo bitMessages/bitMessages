@@ -153,6 +153,12 @@ interface ChatComponent {
     /** The play circle of a voice message: plays it, or pauses it while it plays ([Body.Voice.playing]). */
     fun onVoiceClicked(key: MessageKey)
 
+    /** A tap on the photo [key] ([Photo.key]). A covered one is shown, with the rest of its album, until the chat is closed. */
+    fun onPhotoClicked(key: MessageKey)
+
+    /** The JPEG of the photo [key], checked; null until it is all here, when it is broken, and while it is [Body.Photos.covered]. */
+    suspend fun photo(key: MessageKey): ByteArray?
+
     /** The whole text after typing. The cursor counts as at its end until [onCursorChanged] says otherwise. */
     fun onTextChanged(text: String)
 
@@ -342,6 +348,7 @@ interface ChatComponent {
         ) : Item
 
         data class Message(
+            /** Of an album: its first photo's. What is done with it is done to all of them. */
             val key: MessageKey,
             val mine: Boolean,
             val body: Body,
@@ -408,11 +415,16 @@ interface ChatComponent {
     }
 
     sealed interface Body {
+        /** What Copy takes and Select text shows; null when there is no text. */
+        val words: String? get() = null
+
         /**
          * [bigEmoji]: the one to three emoji of a text that is nothing else, when the message has no quote or
          * "Forwarded from" line (Big-emoji.dc.html): drawn large without a bubble. Empty for any other text.
          */
-        data class Text(val text: String, val bigEmoji: List<String> = emptyList()) : Body
+        data class Text(val text: String, val bigEmoji: List<String> = emptyList()) : Body {
+            override val words: String get() = text
+        }
 
         /** A file, or one large photo as a file row (M7). [transfer]: while it moves; null when done. */
         data class File(
@@ -424,19 +436,18 @@ interface ChatComponent {
         ) : Body
 
         /**
-         * Photos in a grid (Album.dc.html, M7): 1 photo at its [ratio] (height clamped 120-320 dp), 2 side by
-         * side, 3 as 1 + 2, 4 as 2 x 2, 5 and more as 4 tiles with "+N" (N = count - 3) on the last. [tiles]
-         * holds at most 4.
+         * A photo, or an album as a grid (ADR-049, Album.dc.html): 1 photo in its shape (height clamped 120-320 dp), 2 side by side, 3 as
+         * 1 + 2, 4 as 2 x 2, 5 and more as 4 tiles with "+N" on the last. [caption] stands under them. In a quote, a menu or a sheet,
+         * where only the words are shown, [photos] is empty.
          */
-        data class Album(
-            val count: Int,
-            val bytes: Long,
-            val tiles: List<Tile>,
-            /** Width / height of a single photo; null for 2 and more. */
-            val ratio: Float?,
-            /** Photos on this phone, for the screen reader label ("2 downloaded"). */
-            val downloaded: Int,
-        ) : Body
+        data class Photos(
+            val photos: List<Photo>,
+            val caption: String,
+            /** From a peer you never wrote to: only the blurred shapes, until a tap ([ChatComponent.onPhotoClicked]). */
+            val covered: Boolean = false,
+        ) : Body {
+            override val words: String? get() = caption.ifEmpty { null }
+        }
 
         /** A voice message (Voice-recorder phase 7). */
         data class Voice(
@@ -452,20 +463,20 @@ interface ChatComponent {
             /** It plays now: the circle shows pause. Paused keeps [position] and [progress]. */
             val playing: Boolean = false,
             /** An incoming note that is not all here; null once it is (and always for your own). */
-            val arrival: VoiceArrival? = null,
+            val arrival: Arrival? = null,
         ) : Body
 
         /** Content this build cannot open (ChatMessage.needsUpdate): "Update bitMessages to open this". */
         data object NeedsUpdate : Body
     }
 
-    /** How much of an incoming voice note is on this phone. */
-    sealed interface VoiceArrival {
+    /** How much of an incoming voice note or photo is on this phone. */
+    sealed interface Arrival {
         /** "3 of 12 received": parts still on their way. */
-        data class Partly(val here: Int, val of: Int) : VoiceArrival
+        data class Partly(val here: Int, val of: Int) : Arrival
 
-        /** "Not received": the parts did not make the note, or the sender's 72 h passed. */
-        data object NotReceived : VoiceArrival
+        /** "Not received": the parts did not make it, or the sender's 72 h passed. */
+        data object NotReceived : Arrival
     }
 
     data class Transfer(
@@ -480,26 +491,18 @@ interface ChatComponent {
         val cancellable: Boolean,
     )
 
-    data class Tile(
-        val state: TileState,
-        /** Index into the identity palette the UI paints while there is no photo to show (M7 brings images). */
-        val placeholder: Int,
-        val bytes: Long?,
-        /** [TileState.Loading] only. */
-        val doneBytes: Long?,
-        val progress: Float?,
+    /**
+     * [width], [height] and [blurhash] are the sender's claim: the shape and the blurred picture until [ChatComponent.photo] gives the
+     * real one.
+     */
+    data class Photo(
+        val key: MessageKey,
+        val width: Int,
+        val height: Int,
+        val blurhash: String,
+        /** Null once it is all here. */
+        val arrival: Arrival? = null,
     )
-
-    enum class TileState {
-        /** Not downloaded: blurred preview with the download chip (decision 2.5). */
-        Preview,
-        Loading,
-        Failed,
-        Done,
-
-        /** Sender side: waiting in the Outbox. */
-        Queued,
-    }
 
     sealed interface Note {
         /** "Read 14:04" (M4). */

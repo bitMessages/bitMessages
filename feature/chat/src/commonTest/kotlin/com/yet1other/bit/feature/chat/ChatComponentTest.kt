@@ -1,5 +1,8 @@
 package com.yet1other.bit.feature.chat
 
+import com.yet1other.bit.domain.chat.MessagePhoto
+import com.yet1other.bit.domain.chat.PhotoAlbum
+import com.yet1other.bit.domain.chat.PhotoState
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.backhandler.BackDispatcher
@@ -92,9 +95,11 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -121,6 +126,11 @@ class ChatComponentTest {
         override suspend fun privateChat(peer: PeerId): ChatId? {
             askedPrivate += peer
             return privateChat
+        }
+        override suspend fun photoContent(chat: ChatId, key: MessageKey): ByteArray? {
+            photosRead += key
+            if (outboxFails) throw NotStoredException(IllegalStateException())
+            return byteArrayOf(7)
         }
         override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? = byteArrayOf(9).takeIf { voiceIn }
         override suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey?): SendResult {
@@ -193,8 +203,12 @@ class ChatComponentTest {
                 MessageKey("v"), "", mine = false, status = null, at = at,
                 voice = MessageVoice(4.seconds, listOf(0, 128, 255), VoiceState.Complete, partsHere = 2, parts = 2),
             ).takeIf { voiceIn },
-        ),
+        ) + photos,
     )
+
+    /** After the others. */
+    private var photos = emptyList<ChatMessage>()
+    private val photosRead = mutableListOf<MessageKey>()
 
     private val history = TestHistory { entries() }
     private val identity = object : IdentityRepository {
@@ -318,6 +332,7 @@ class ChatComponentTest {
         lifecycle.resume()
         return DefaultChatComponentFactory(
             storeFactory = ChatStoreFactory(storeFactory, repository, history, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(history, AppDispatchers()), ChatEditor(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, testChatPlaces()),
+            chats = repository,
             wallClock = wallClock,
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),
@@ -1916,5 +1931,94 @@ class ChatComponentTest {
         assertEquals("b", chat.model.value.place?.item)
         chat.onEditCancelled()
         assertNull(chat.model.value.composer.editing)
+    }
+
+    private fun album(mine: Boolean = true, covered: Boolean = false, status: DeliveryStatus = DeliveryStatus.Sent) = listOf("p0", "p1", "p2").mapIndexed { index, key ->
+        ChatMessage(
+            MessageKey(key), if (index == 0) "Camp" else "", mine = mine, status = status.takeIf { mine }, at = at,
+            photo = MessagePhoto(1280, 960, "blur", PhotoState.Complete, partsHere = 1, parts = 1, PhotoAlbum("x", index, count = 3), covered),
+        )
+    }
+
+    private fun ChatComponent.photos(): ChatComponent.Body.Photos =
+        model.value.items.filterIsInstance<ChatComponent.Item.Message>().firstNotNullOf { it.body as? ChatComponent.Body.Photos }
+
+    @Test
+    fun aCoveredAlbumGivesNoPictureUntilATapAndIsCoveredAgainInTheNextVisit() = runTest {
+        photos = album(mine = false, covered = true)
+        val chat = chat()
+
+        assertNull(chat.photo(MessageKey("p1")))
+        assertEquals(emptyList(), photosRead)
+
+        chat.onPhotoClicked(MessageKey("p1"))
+        assertFalse(chat.photos().covered)
+        assertContentEquals(byteArrayOf(7), chat.photo(MessageKey("p0")))
+
+        assertTrue(chat(DefaultComponentContext(LifecycleRegistry(), backHandler = back)).photos().covered)
+    }
+
+    @Test
+    fun aPhotoThatCannotBeReadIsNull() = runTest {
+        photos = album()
+        outboxFails = true
+
+        assertNull(chat().photo(MessageKey("p1")))
+    }
+
+    @Test
+    fun anAlbumIsSelectedAndDeletedAsOne() {
+        photos = album()
+        val chat = chat()
+
+        chat.onMessageLongPressed(MessageKey("p0"))
+        val selection = assertNotNull(chat.model.value.selection)
+        assertEquals(3, selection.count)
+        assertEquals("Camp", selection.copyText)
+        assertTrue(ChatComponent.SelectionAction.Edit in selection.actions, "its caption")
+        assertFalse(ChatComponent.SelectionAction.Forward in selection.actions)
+
+        chat.onPhotoClicked(MessageKey("p2"))
+        assertNull(chat.model.value.selection)
+
+        chat.onMessageClicked(MessageKey("p0"))
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Delete)
+        chat.deleteDialog().onDeleteClicked()
+        assertEquals(listOf("p0", "p1", "p2"), deleted.single().first.map { it.value })
+    }
+
+    @Test
+    fun theMenuOfAPhotoCopiesItsCaptionOnlyWhenItHasOne() {
+        photos = album()
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("p0"))
+        assertEquals(ChatComponent.Body.Photos(emptyList(), "Camp"), chat.messageMenu().model.value.bubble.body)
+        assertTrue(MessageMenuComponent.MessageAction.Copy in chat.messageMenu().model.value.actions)
+
+        photos = album().drop(1)
+        val other = chat(DefaultComponentContext(LifecycleRegistry(), backHandler = back))
+        other.onMessageClicked(MessageKey("p1"))
+        assertFalse(MessageMenuComponent.MessageAction.Copy in other.messageMenu().model.value.actions)
+    }
+
+    @Test
+    fun aReactionOnAnAlbumIsTakenBackFromThePhotoThatHasIt() {
+        photos = album().map {
+            if (it.key.value == "p1") it.copy(reactions = com.yet1other.bit.domain.chat.MessageReactions(emptyList(), listOf("🔥"), emptySet())) else it
+        }
+        val chat = chat()
+
+        chat.onReactionClicked(MessageKey("p0"), "🔥")
+
+        assertEquals(MessageKey("p1") to emptyList(), reacted.single())
+    }
+
+    @Test
+    fun sendAgainOnAnAlbumGoesForEveryPhotoThatFailed() {
+        photos = album(status = DeliveryStatus.Failed).mapIndexed { index, it -> if (index == 1) it.copy(status = DeliveryStatus.Delivered) else it }
+
+        chat().onSendAgainClicked(MessageKey("p0"))
+
+        assertEquals(listOf("p0", "p2"), queuedAgain.map { it.second.value })
     }
 }

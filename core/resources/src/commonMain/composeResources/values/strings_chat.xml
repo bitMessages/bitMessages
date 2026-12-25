@@ -128,15 +128,10 @@
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>
     </plurals>
-    <plurals name="chat_album_sent">
-        <item quantity="one">You sent %1$d photo, %2$s</item>
-        <item quantity="other">You sent %1$d photos, %2$s</item>
-    </plurals>
-    <plurals name="chat_album_from">
-        <item quantity="one">%1$d photo from %2$s, %3$s</item>
-        <item quantity="other">%1$d photos from %2$s, %3$s</item>
-    </plurals>
-    <string name="chat_album_downloaded">%1$d downloaded</string>
+    <string name="chat_photo_show">Show photo</string>
+    <string name="chat_photos_show">Show photos</string>
+    <string name="chat_photos_received">%1$d received</string>
+    <string name="chat_photo_hidden">Hidden: you have never written to this person</string>
     <string name="chat_album_more">+%1$d</string>
     <string name="chat_voice_label">Voice message, %1$s</string>
     <string name="chat_voice_unplayed">Not played</string>

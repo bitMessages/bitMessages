@@ -89,6 +89,9 @@ import com.yet1other.bit.ui.common.replySwipe
 import com.yet1other.bit.ui.common.swipedBy
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import com.yet1other.bit.ui.screens.chat.photo.PhotoTiles
+import com.yet1other.bit.ui.screens.chat.photo.showPhotosText
+import com.yet1other.bit.domain.chat.MessageKey
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -109,6 +112,8 @@ private val AvatarGap = 8.dp
  * ([EmojiPlayback]; nothing happens when it has none), so a long press opens the menu, which has Select. A tap on the
  * time still opens the menu. Screen readers keep "Message actions" as the click, and get Select and one action per
  * emoji that can be played.
+ *
+ * Covered photos ([Body.Photos.covered]) are the same: a tap shows them ([onPhotoClick]), a long press opens the menu.
  *
  * Where several people write, their name and code stand above the first bubble of a run ([Item.Message.author]); a tap on
  * them opens the author's menu ([onAuthorClick], [authorMenu]). Their avatar stands beside the last bubble of the run
@@ -145,6 +150,8 @@ internal fun MessageRow(
     linkMenu: (@Composable () -> Unit)? = null,
     /** The play circle of a voice message. */
     onVoiceClick: () -> Unit = {},
+    /** A tap on one of the photos ([Body.Photos]). */
+    onPhotoClick: (MessageKey) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
@@ -167,7 +174,11 @@ internal fun MessageRow(
     val currentOnLinkLongPress by rememberUpdatedState(onLinkLongPress)
     val playback = rememberEmojiPlayback((message.body as? Body.Text)?.bigEmoji.orEmpty())
     // A tap on big emoji plays them, and a chat without selection has nothing else for a long press: both open the menu.
-    val longPressOpensMenu = playback != null || !canSelect
+    // So does one on a photo.
+    val covered = (message.body as? Body.Photos)?.takeIf { it.covered }
+    val tiles = remember(covered != null) { if (covered != null) PhotoTiles() else null }
+    val longPressOpensMenu = playback != null || tiles != null || !canSelect
+    val showPhotosLabel = covered?.let { showPhotosText(it.photos.size) }
     val playable = playback?.playableOnce().orEmpty()
     val playLabels = playable.map { stringResource(Res.string.chat_emoji_play, emojiName(playback!!.emoji[it])) }
     val interactions = remember { MutableInteractionSource() }
@@ -211,6 +222,7 @@ internal fun MessageRow(
                     playback = playback,
                     onVoiceClick = onVoiceClick,
                     edited = message.edited,
+                    tiles = tiles,
                     modifier = Modifier
                         // onPlaced, not onGloballyPositioned: the menu only needs the node, and global position callbacks
                         // would run for every visible bubble on every scroll frame.
@@ -260,6 +272,8 @@ internal fun MessageRow(
                             onClick = {
                                 val tap = coordinates.tap
                                 coordinates.tap = null
+                                val photo = if (selecting) null else tiles?.at(coordinates.value, tap)
+                                if (photo != null) return@combinedClickable onPhotoClick(photo)
                                 val onMessage = selecting || playback == null || tap == null ||
                                     playback.onTap(playback.indexAt(coordinates.value, tap))
                                 if (onMessage) onClick(coordinates.value, tap)
@@ -272,8 +286,11 @@ internal fun MessageRow(
                                 if (swipeEnabled) add(CustomAccessibilityAction(replyLabel) { onReply(); true })
                                 if (!selecting) {
                                     voiceLabel?.let { add(CustomAccessibilityAction(it) { onVoiceClick(); true }) }
+                                    if (longPressOpensMenu && canSelect) add(CustomAccessibilityAction(selectLabel) { onLongPress(); true })
+                                    if (covered != null && showPhotosLabel != null) {
+                                        add(CustomAccessibilityAction(showPhotosLabel) { onPhotoClick(covered.photos.first().key); true })
+                                    }
                                     if (playback != null) {
-                                        if (canSelect) add(CustomAccessibilityAction(selectLabel) { onLongPress(); true })
                                         playable.forEachIndexed { i, emoji ->
                                             add(CustomAccessibilityAction(playLabels[i]) { playback.play(emoji); true })
                                         }
@@ -368,7 +385,7 @@ private class CoordinatesHolder {
 private fun messageLabel(message: Item.Message, peerName: String): String {
     val sender = if (message.mine) stringResource(Res.string.chat_you) else peerName
     val content = bodyLabel(message.body, message.mine, peerName)
-    val main = if (message.body is Body.Album) content else stringResource(Res.string.chat_bubble_label, sender, content)
+    val main = stringResource(Res.string.chat_bubble_label, sender, content)
     val note = message.note
     val status = message.status?.takeIf { note !is Note.Read && note !is Note.Queued }?.let { statusText(it) }
     val noteText = note?.let { noteText(it, message.body, peerName) }
@@ -383,7 +400,7 @@ private fun messageLabel(message: Item.Message, peerName: String): String {
     return spokenLine(selected, forwarded, main, edited, message.time, status, noteText, reactions)
 }
 
-/** What a body says to a screen reader: the text, "File trail-map.pdf, 840 KB, Fast transfer", the album line. */
+/** What a body says to a screen reader: the text, "File trail-map.pdf, 840 KB, Fast transfer", "3 photos. Water point". */
 @Composable
 internal fun bodyLabel(body: Body, mine: Boolean, peerName: String): String = when (body) {
     is Body.Text -> body.text
@@ -392,23 +409,32 @@ internal fun bodyLabel(body: Body, mine: Boolean, peerName: String): String = wh
             ?: bytesText(body.bytes)
         stringResource(if (body.photo) Res.string.chat_photo_label else Res.string.chat_file_label, body.name, size)
     }
-    is Body.Album -> {
-        val size = bytesText(body.bytes)
-        if (mine) {
-            pluralStringResource(Res.plurals.chat_album_sent, body.count, body.count, size)
+    is Body.Photos -> spokenLine(
+        if (body.photos.size > 1) {
+            pluralStringResource(Res.plurals.chat_photos, body.photos.size, body.photos.size)
         } else {
-            spokenLine(
-                pluralStringResource(Res.plurals.chat_album_from, body.count, body.count, peerName, size),
-                stringResource(Res.string.chat_album_downloaded, body.downloaded),
-            )
-        }
-    }
+            stringResource(Res.string.chat_kind_photo)
+        },
+        if (body.covered) stringResource(Res.string.chat_photo_hidden) else photosArrivalText(body),
+        body.caption.ifEmpty { null },
+    )
     is Body.Voice -> spokenLine(
         stringResource(Res.string.chat_voice_label, body.duration),
-        body.arrival?.let { voiceArrivalText(it) }
+        body.arrival?.let { arrivalText(it) }
             ?: if (!mine && !body.played) stringResource(Res.string.chat_voice_unplayed) else null,
     )
     Body.NeedsUpdate -> stringResource(Res.string.chat_body_needs_update)
+}
+
+/** "3 of 34 received" for one photo, "2 received" for an album; null when all of it is here. */
+@Composable
+private fun photosArrivalText(body: Body.Photos): String? {
+    val here = body.photos.count { it.arrival == null }
+    return when {
+        here == body.photos.size -> null
+        body.photos.size == 1 -> body.photos[0].arrival?.let { arrivalText(it) }
+        else -> stringResource(Res.string.chat_photos_received, here)
+    }
 }
 
 @Composable
@@ -420,8 +446,7 @@ private fun noteText(note: Note, body: Body, peerName: String): String = when (n
         when {
             body is Body.File && body.photo -> Res.string.chat_note_waits_photo
             body is Body.File -> Res.string.chat_note_waits_file
-            body is Body.Album && body.count == 1 -> Res.string.chat_note_waits_photo
-            body is Body.Album -> Res.string.chat_note_waits_photos
+            body is Body.Photos -> if (body.photos.size > 1) Res.string.chat_note_waits_photos else Res.string.chat_note_waits_photo
             else -> Res.string.chat_note_waits_message
         },
         peerName,

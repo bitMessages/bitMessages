@@ -31,6 +31,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** Ends selection mode. */
         data object ClearSelection : Intent
 
+        /** Shows the covered photo [key] and the rest of its album, for as long as this store lives. */
+        data class Uncover(val key: MessageKey) : Intent
+
         /** Opens the search in this chat with an empty query; ends selection mode. */
         data object OpenSearch : Intent
 
@@ -165,8 +168,13 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         val playback: Playback? = null,
         /** The voice notes of this chat played since the app started: no unplayed dot. */
         val played: Set<MessageKey> = emptySet(),
+        /** The covered photos that were tapped. Never stored: the next visit covers them again. */
+        val uncovered: Set<MessageKey> = emptySet(),
     ) {
         val messages: List<ChatMessage> by lazy(LazyThreadSafetyMode.NONE) { entries.filterIsInstance<ChatMessage>() }
+
+        /** [entries] as the list shows them ([inRows]). */
+        val rows: List<List<ChatEntry>> by lazy(LazyThreadSafetyMode.NONE) { entries.inRows() }
 
         /** The selected messages in display order. */
         val selected: List<ChatMessage>
@@ -288,7 +296,7 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data class ReturnsChanged(val keys: List<MessageKey>) : Msg
         data class TextChanged(val text: String) : Msg
         data class Committing(val on: Boolean) : Msg
-        data class SelectionToggled(val key: MessageKey) : Msg
+        data class SelectionToggled(val keys: Set<MessageKey>) : Msg
         data object SelectionCleared : Msg
         data class SearchChanged(val search: Search?) : Msg
         data class ReplyChanged(val key: MessageKey?) : Msg
@@ -298,6 +306,7 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data class OriginalShown(val key: MessageKey?) : Msg
         data class PlaybackChanged(val playback: Playback?) : Msg
         data class Played(val keys: Set<MessageKey>) : Msg
+        data class Uncovered(val keys: Set<MessageKey>) : Msg
     }
 }
 

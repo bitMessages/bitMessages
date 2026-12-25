@@ -45,6 +45,8 @@ kotlin {
         commonMain.dependencies {
             api(projects.sharedLogic)
             implementation(projects.core.resources)
+            // Blurhash only: the shape of a photo before it is here.
+            implementation(projects.core.media)
             implementation(libs.decompose.compose)
             implementation(libs.decompose.compose.experimental)
             implementation(libs.compose.material3.adaptive.navigationSuite)

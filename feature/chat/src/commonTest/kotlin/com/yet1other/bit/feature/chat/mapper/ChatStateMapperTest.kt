@@ -1,5 +1,8 @@
 package com.yet1other.bit.feature.chat.mapper
 
+import com.yet1other.bit.domain.chat.MessagePhoto
+import com.yet1other.bit.domain.chat.PhotoAlbum
+import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
@@ -400,6 +403,88 @@ class ChatStateMapperTest {
         text: String = "",
     ) = ChatStore.State(header = header, entries = messages, text = text)
 
+    private fun photo(
+        key: String,
+        album: String? = null,
+        index: Int = 0,
+        caption: String = "",
+        mine: Boolean = false,
+        status: DeliveryStatus? = null,
+        state: PhotoState = PhotoState.Complete,
+        covered: Boolean = false,
+    ) = ChatMessage(
+        MessageKey(key), caption, mine = mine, status = status, at = Instant.parse("2026-11-27T14:00:00Z"),
+        photo = MessagePhoto(1280, 960, "blur", state, partsHere = 3, parts = 9, album?.let { PhotoAlbum(it, index, count = 3) }, covered),
+    )
+
+    private fun rows(vararg messages: ChatMessage, uncovered: Set<MessageKey> = emptySet()) =
+        state(messages = messages.toList()).copy(uncovered = uncovered).toModel(TimeZone.UTC, NOW).items.filterIsInstance<Item.Message>()
+
+    private fun Item.Message.keys() = (body as Body.Photos).photos.map { it.key.value }
+
+    @Test
+    fun neighboursOfOneAlbumAreOneRowInTheOrderOfTheAlbum() {
+        val row = rows(photo("b", "x", index = 1), photo("a", "x", index = 0, caption = "Camp"), photo("c", "x", index = 2)).single()
+
+        assertEquals("b", row.key.value, "the row goes by the photo that came first")
+        assertEquals(listOf("a", "b", "c"), row.keys())
+        assertEquals("Camp", (row.body as Body.Photos).caption)
+    }
+
+    @Test
+    fun anotherAlbumAnotherSideOrAMessageBetweenStartsAnotherRow() {
+        val rows = rows(
+            photo("a", "x"), photo("b", "y"), photo("c", "y", mine = true, status = DeliveryStatus.Sent),
+            message("t"), photo("d", "y", mine = true, status = DeliveryStatus.Sent), photo("e"), photo("f"),
+        )
+
+        assertEquals(listOf("a", "b", "c", "t", "d", "e", "f"), rows.map { it.key.value })
+        assertFalse(rows.any { it.joined })
+    }
+
+    @Test
+    fun anAlbumOfMoreThanItCanHoldGetsAnotherRow() {
+        assertEquals(listOf(10, 2), rows(*Array(12) { photo("p$it", "x", index = it) }).map { it.keys().size })
+    }
+
+    @Test
+    fun anAlbumIsAsFarAsItsLastPhoto() {
+        fun status(vararg all: DeliveryStatus) = rows(*Array(all.size) { photo("p$it", "x", it, mine = true, status = all[it]) }).single()
+
+        assertEquals(MessageStatus.Sent, status(DeliveryStatus.Read, DeliveryStatus.Sent, DeliveryStatus.Delivered).status)
+        assertEquals(Note.Queued(failsInHours = null), status(DeliveryStatus.Sent, DeliveryStatus.Queued).note)
+        val failed = status(DeliveryStatus.Delivered, DeliveryStatus.Failed)
+        assertEquals(MessageStatus.Failed to Note.Failed, failed.status to failed.note)
+        assertTrue(failed.sendAgain)
+    }
+
+    @Test
+    fun aPhotoSaysHowMuchOfItIsHere() {
+        val row = rows(photo("a", "x", 0, state = PhotoState.Receiving), photo("b", "x", 1), photo("c", "x", 2, state = PhotoState.Broken)).single()
+
+        assertEquals(
+            listOf(ChatComponent.Arrival.Partly(3, 9), null, ChatComponent.Arrival.NotReceived),
+            (row.body as Body.Photos).photos.map { it.arrival },
+        )
+    }
+
+    @Test
+    fun oneTapUncoversTheWholeAlbumAlsoWhatComesLater() {
+        val album = arrayOf(photo("a", "x", 0, covered = true), photo("b", "x", 1, covered = true))
+
+        assertTrue((rows(*album).single().body as Body.Photos).covered)
+        assertFalse((rows(*album, uncovered = setOf(MessageKey("a"))).single().body as Body.Photos).covered)
+        assertTrue((rows(photo("c", covered = true), uncovered = setOf(MessageKey("a"))).single().body as Body.Photos).covered)
+    }
+
+    @Test
+    fun aQuotedPhotoIsAPhotoWithOrWithoutACaption() {
+        fun quoted(caption: String) = rows(message("r").copy(replyTo = QuotedMessage(MessageKey("gone"), caption, mine = false, photo = true))).single().quote?.body
+
+        assertEquals(Body.Photos(emptyList(), ""), quoted(""))
+        assertEquals(Body.Photos(emptyList(), "Camp"), quoted("Camp"))
+    }
+
     private fun message(
         key: String,
         at: String = "2026-11-27T14:00:00Z",
@@ -411,7 +496,7 @@ class ChatStateMapperTest {
         Item.Message(
             key = MessageKey(key),
             mine = mine,
-            body = if (album) Body.Album(1, 1_000, emptyList(), ratio = 1f, downloaded = 1) else Body.Text(key),
+            body = if (album) Body.Photos(emptyList(), caption = "") else Body.Text(key),
             time = "14:00",
             status = if (mine) MessageStatus.Sent else null,
             note = note,

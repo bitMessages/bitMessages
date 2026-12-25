@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -44,6 +46,8 @@ import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.messageTextStyle
 import com.yet1other.bit.ui.common.rememberAppMotion
+import com.yet1other.bit.ui.screens.chat.photo.PhotoGrid
+import com.yet1other.bit.ui.screens.chat.photo.PhotoTiles
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -85,8 +89,8 @@ internal object BubbleDefaults {
 
 /**
  * One chat bubble as the list and the message menu draw it: [body] with the time and, for own messages, the
- * [status] icon. Draws only; the caller adds clicks, the screen reader label and the selection. Albums fill
- * the bubble shape edge to edge with the time on a pill. Hidden from screen readers: the caller labels it.
+ * [status] icon. Draws only; the caller adds clicks, the screen reader label and the selection. Photos fill
+ * the bubble shape edge to edge ([PhotoBubble]). Hidden from screen readers: the caller labels it.
  * [searchQuery]: while searching the chat, its occurrences in a text are marked. Web addresses in a text open on
  * tap (their tap wins over the caller's bubble tap) where the caller passes [links].
  */
@@ -108,10 +112,12 @@ internal fun MessageBubble(
     onVoiceClick: (() -> Unit)? = null,
     /** "edited" before the time. */
     edited: Boolean = false,
+    /** Learns where the photos are. */
+    tiles: PhotoTiles? = null,
 ) {
     val shape = BubbleDefaults.shape(mine, joined)
     when {
-        body is Body.Album -> AlbumGrid(body, mine, time, status, shape, modifier)
+        body is Body.Photos -> PhotoBubble(body, mine, time, status, shape, modifier, searchQuery, links, header, edited, tiles)
         body is Body.Text && body.bigEmoji.isNotEmpty() && header == null -> BigEmoji(body, mine, time, status, modifier, playback, edited)
         else -> Column(
             modifier = modifier
@@ -122,30 +128,10 @@ internal fun MessageBubble(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             CompositionLocalProvider(LocalContentColor provides BubbleDefaults.contentColor(mine)) {
-                if (header != null) {
-                    Text(
-                        header,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clearAndSetSemantics { },
-                    )
-                }
+                if (header != null) BubbleHeader(header)
                 when (body) {
                     is Body.Text -> {
-                        val match = SpanStyle(
-                            background = MaterialTheme.colorScheme.tertiaryContainer,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        )
-                        val linkStyles = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
-                        val text = remember(body.text, searchQuery, match, links) {
-                            searchHighlighted(body.text, searchQuery, match).withLinks(links?.found.orEmpty(), linkStyles)
-                        }
-                        Text(
-                            text,
-                            style = messageTextStyle(),
-                            onTextLayout = { links?.layout = it },
-                            modifier = Modifier.onPlaced { links?.place = it }.clearAndSetSemantics { },
-                        )
+                        BubbleText(body.text, searchQuery, links)
                         BubbleTimeRow(time, status, Modifier.align(Alignment.End), edited = edited)
                     }
                     is Body.File -> {
@@ -162,10 +148,97 @@ internal fun MessageBubble(
                         )
                         BubbleTimeRow(time, status, Modifier.align(Alignment.End))
                     }
-                    is Body.Album -> Unit
+                    is Body.Photos -> Unit
                 }
             }
         }
+    }
+}
+
+/** The text of a message, or a photo's caption: what is searched for is marked, links open on a tap. */
+@Composable
+private fun BubbleText(text: String, searchQuery: String?, links: MessageLinks?, modifier: Modifier = Modifier) {
+    val match = SpanStyle(
+        background = MaterialTheme.colorScheme.tertiaryContainer,
+        color = MaterialTheme.colorScheme.onTertiaryContainer,
+    )
+    val linkStyles = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
+    val shown = remember(text, searchQuery, match, links) {
+        searchHighlighted(text, searchQuery, match).withLinks(links?.found.orEmpty(), linkStyles)
+    }
+    Text(
+        shown,
+        style = messageTextStyle(),
+        onTextLayout = { links?.layout = it },
+        modifier = modifier.onPlaced { links?.place = it }.clearAndSetSemantics { },
+    )
+}
+
+/**
+ * Photos with the time on a pill over them; a caption stands under them in the bubble's colour, with the time as in any bubble.
+ * [header]: "Forwarded from Sam", above them.
+ */
+@Composable
+private fun PhotoBubble(
+    body: Body.Photos,
+    mine: Boolean,
+    time: String,
+    status: MessageStatus?,
+    shape: Shape,
+    modifier: Modifier,
+    searchQuery: String?,
+    links: MessageLinks?,
+    header: String?,
+    edited: Boolean,
+    tiles: PhotoTiles?,
+) {
+    CompositionLocalProvider(LocalContentColor provides BubbleDefaults.contentColor(mine)) {
+        Column(modifier.width(BubbleDefaults.MediaWidth).clip(shape).background(BubbleDefaults.containerColor(mine))) {
+            if (header != null) BubbleHeader(header, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 6.dp))
+            Box {
+                PhotoGrid(body, tiles = tiles)
+                if (body.caption.isEmpty()) TimePill(time, status, Modifier.align(Alignment.BottomEnd).padding(6.dp), edited)
+            }
+            if (body.caption.isNotEmpty()) {
+                Column(
+                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    BubbleText(body.caption, searchQuery, links)
+                    BubbleTimeRow(time, status, Modifier.align(Alignment.End), edited = edited)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BubbleHeader(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.clearAndSetSemantics { },
+    )
+}
+
+/** Time and status on an inverse-surface pill over a photo. */
+@Composable
+internal fun TimePill(time: String, status: MessageStatus?, modifier: Modifier = Modifier, edited: Boolean = false) {
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+    ) {
+        BubbleTimeRow(
+            time = time,
+            status = status,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            iconSize = AppTokens.Size.iconSmall,
+            readTint = MaterialTheme.colorScheme.inversePrimary,
+            edited = edited,
+        )
     }
 }
 

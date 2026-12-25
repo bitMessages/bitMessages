@@ -49,6 +49,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -145,6 +146,8 @@ import com.yet1other.bit.ui.screens.chat.voice.voiceHoldStart
 import com.yet1other.bit.ui.screens.chat.voice.voiceHoldTracking
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import com.yet1other.bit.ui.screens.chat.photo.LocalPhotoPictures
+import com.yet1other.bit.ui.screens.chat.photo.PhotoPictures
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -173,6 +176,8 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val panelSlot by component.panelSlot.subscribeAsState()
     val emojiPanel = panelSlot.child?.instance as? Panel.Emoji
     val belowComposer = remember { BelowComposerState() }
+
+    val pictures = remember(component) { PhotoPictures(read = component::photo) }
 
     val motion = rememberAppMotion()
     val listState = rememberChatListState(remember(model.items) { model.items.asReversed() }, typingLead(model), model.hasNewer)
@@ -335,28 +340,30 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                     // The bars frost the background with the messages.
                     Box(Modifier.matchParentSize().hazeSource(hazeState)) {
                         ChatWallpaper(background, Modifier.matchParentSize())
-                        MessageList(
-                            model = model,
-                            peerName = peerName,
-                            listState = listState,
-                            barPadding = padding,
-                            motion = motion,
-                            component = component,
-                            authorMenu = authorMenu,
-                            linkMenu = linkMenu,
-                            onMessageTap = { key, coordinates, tap ->
-                                val screen = root.coordinates
-                                if (coordinates != null && coordinates.isAttached && screen != null && screen.isAttached) {
-                                    menuAnchor = screen.localBoundingBoxOf(coordinates, clipBounds = false)
-                                    menuTap = tap?.let { screen.localPositionOf(coordinates, it) }
-                                } else {
-                                    menuAnchor = null
-                                    menuTap = null
-                                }
-                                menuAnchorJoined = model.items.any { it is Item.Message && it.key == key && it.joined }
-                                component.onMessageClicked(key)
-                            },
-                        )
+                        CompositionLocalProvider(LocalPhotoPictures provides pictures) {
+                            MessageList(
+                                model = model,
+                                peerName = peerName,
+                                listState = listState,
+                                barPadding = padding,
+                                motion = motion,
+                                component = component,
+                                authorMenu = authorMenu,
+                                linkMenu = linkMenu,
+                                onMessageTap = { key, coordinates, tap ->
+                                    val screen = root.coordinates
+                                    if (coordinates != null && coordinates.isAttached && screen != null && screen.isAttached) {
+                                        menuAnchor = screen.localBoundingBoxOf(coordinates, clipBounds = false)
+                                        menuTap = tap?.let { screen.localPositionOf(coordinates, it) }
+                                    } else {
+                                        menuAnchor = null
+                                        menuTap = null
+                                    }
+                                    menuAnchorJoined = model.items.any { it is Item.Message && it.key == key && it.joined }
+                                    component.onMessageClicked(key)
+                                },
+                            )
+                        }
                     }
                     FloatingDay(
                         listState = listState,
@@ -619,6 +626,7 @@ private fun MessageList(
                         onMoreReactionsClick = { component.onMoreReactionsClicked(item.key) },
                         onSendAgainClick = { component.onSendAgainClicked(item.key) },
                         onVoiceClick = { component.onVoiceClicked(item.key) },
+                        onPhotoClick = component::onPhotoClicked,
                         searchQuery = model.search?.query,
                         canSelect = model.canSelect,
                         endsRun = (reversed.getOrNull(index - 1) as? Item.Message)?.joined != true,

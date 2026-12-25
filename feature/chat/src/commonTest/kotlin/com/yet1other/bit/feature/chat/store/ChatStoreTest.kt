@@ -1,5 +1,8 @@
 package com.yet1other.bit.feature.chat.store
 
+import com.yet1other.bit.domain.chat.MessagePhoto
+import com.yet1other.bit.domain.chat.PhotoAlbum
+import com.yet1other.bit.domain.chat.PhotoState
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
@@ -1075,7 +1078,7 @@ class ChatStoreTest {
             .map { (it.body as ChatComponent.Body.Voice).arrival }
 
         assertEquals(
-            listOf(ChatComponent.VoiceArrival.Partly(3, 12), ChatComponent.VoiceArrival.NotReceived, null),
+            listOf(ChatComponent.Arrival.Partly(3, 12), ChatComponent.Arrival.NotReceived, null),
             arrivals,
         )
     }
@@ -1828,5 +1831,19 @@ class ChatStoreTest {
         assertFalse(offered("a", "b"))
         assertFalse(offered("old"))
         assertFalse(offered("peer"))
+    }
+
+    @Test
+    fun aPhotoThatJoinsTheAlbumOnTheScreenIsReadToo() {
+        fun photo(key: String) = ChatMessage(
+            MessageKey(key), "", mine = false, status = null, at = NOW,
+            photo = MessagePhoto(4, 3, "blur", PhotoState.Complete, partsHere = 1, parts = 1, PhotoAlbum("x", 0, count = 2)),
+        )
+        messages.value = listOf(photo("a"))
+        store.accept(ChatStore.Intent.Visible(true))
+        placeAndShow("a")
+        messages.value = listOf(photo("a"), photo("b"))
+
+        assertEquals(listOf("a", "b"), history.marks.map { it.value }, "the row on the screen is the same one")
     }
 }

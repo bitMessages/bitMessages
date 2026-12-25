@@ -185,7 +185,7 @@ internal fun MessageMenu(
                         actions = model.actions,
                         onAction = { action ->
                             if (action == MessageAction.Copy) {
-                                (model.bubble.body as? Body.Text)?.let { clipboard.setText(AnnotatedString(it.text)) }
+                                model.bubble.body.words?.let { clipboard.setText(AnnotatedString(it)) }
                             }
                             component.onActionClicked(action)
                         },
