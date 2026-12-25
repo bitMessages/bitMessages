@@ -352,15 +352,16 @@ private fun FileBody(body: Body.File, mine: Boolean, words: String?, modifier: M
             )
         }
     }
-    if (body.state == null || body.state == FileState.Transferring) body.transfer?.let { TransferBar(it, mine) }
+    if (body.state == null || body.state == FileState.Transferring) body.transfer?.let { TransferBar(it, mine, spoken = body.state == null) }
 }
 
 /**
  * The transfer bar: wavy while fast transfer moves it, flat for Bluetooth and under reduce motion, with
- * "7.6 of 18 MB · Fast transfer" or "Waiting to connect". Screen readers get "Download progress, 42 percent".
+ * "7.6 of 18 MB · Fast transfer" or "Waiting to connect". Screen readers get "Download progress, 42 percent" when [spoken]; the row of
+ * a message says it itself ([fileProgressText]).
  */
 @Composable
-private fun TransferBar(transfer: Transfer, mine: Boolean) {
+private fun TransferBar(transfer: Transfer, mine: Boolean, spoken: Boolean) {
     val motion = rememberAppMotion()
     val percent = (transfer.progress.coerceIn(0f, 1f) * 100).toInt()
     val amount = bytesOfText(transfer.doneBytes, transfer.totalBytes)
@@ -371,7 +372,7 @@ private fun TransferBar(transfer: Transfer, mine: Boolean) {
             .width(BubbleDefaults.MediaWidth),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        val barModifier = Modifier.fillMaxWidth().semantics { contentDescription = label }
+        val barModifier = Modifier.fillMaxWidth().then(if (spoken) Modifier.semantics { contentDescription = label } else Modifier.clearAndSetSemantics { })
         if (transfer.transport == Transport.FastTransfer && !transfer.waiting && !motion.reduceMotion) {
             LinearWavyProgressIndicator(progress = { transfer.progress }, modifier = barModifier)
         } else {

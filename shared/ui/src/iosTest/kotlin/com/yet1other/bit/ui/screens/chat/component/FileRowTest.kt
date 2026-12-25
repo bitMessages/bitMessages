@@ -7,12 +7,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -30,6 +36,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Transfer
 import com.yet1other.bit.resources.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -109,6 +116,29 @@ class FileRowTest {
     }
 
     @Test
+    fun aScreenReaderHearsHowFarAFileIsInStepsOfTen() = runComposeUiTest {
+        fun moving(done: Long) = file(FileState.Transferring, transfer = Transfer(done / 100f, done, 100, transport = null, waiting = false, cancellable = true))
+        val bubble = hasContentDescription("trail-map.pdf", substring = true) and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
+        fun state() = onNode(bubble).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+        body.value = moving(0)
+        show()
+        val said = (0L..100L step 7).map { done ->
+            body.value = moving(done)
+            waitForIdle()
+            state()
+        }
+        assertEquals((0..90 step 10).map { string(Res.string.file_downloading, it) }, said.distinct())
+        onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.98f, 0f..1f))).assertCountEquals(0)
+
+        mine.value = true
+        waitForIdle()
+        assertEquals(string(Res.string.file_sending, 90), state())
+        body.value = file(FileState.Complete, FileTap.Open)
+        waitForIdle()
+        assertNull(state())
+    }
+
+    @Test
     fun aFileOnItsWayHasCancelAndSaysWhatItWaitsFor() = runComposeUiTest {
         val transfer = Transfer(0.4f, 320_000, 840_000, transport = null, waiting = true, cancellable = true)
         body.value = file(FileState.WaitingNearby, transfer = transfer)
@@ -122,10 +152,6 @@ class FileRowTest {
         onNode(hasContentDescription(string(Res.string.file_waits_phone, "Sam"), substring = true)).assertIsDisplayed()
 
         mine.value = false
-        body.value = file(FileState.Transferring, transfer = transfer.copy(waiting = false))
-        waitForIdle()
-        onNode(hasContentDescription(" 40 ", substring = true)).assertIsDisplayed()
-
         body.value = file(FileState.Complete, FileTap.Open)
         waitForIdle()
         onNodeWithContentDescription(string(Res.string.file_cancel_label, "trail-map.pdf")).assertDoesNotExist()

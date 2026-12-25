@@ -287,5 +287,8 @@
     <string name="file_not_saved">The file was not saved</string>
     <string name="file_download">Download file</string>
     <string name="file_open">Open file</string>
+    <!-- What a screen reader says of a file on its way, in steps of ten percent. -->
+    <string name="file_downloading">Downloading, %1$d percent</string>
+    <string name="file_sending">Sending, %1$d percent</string>
     <string name="file_cancel_label">Cancel, %1$s</string>
 </resources>

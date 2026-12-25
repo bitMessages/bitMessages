@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -193,6 +194,7 @@ internal fun MessageRow(
     val fileTap = file?.tap
     val filePlace = remember(fileTap != null) { if (fileTap != null) CoordinatesHolder() else null }
     val fileLabel = fileTap?.let { stringResource(if (it == FileTap.Download) Res.string.file_download else Res.string.file_open) }
+    val fileProgress = file?.let { fileProgressText(it, message.mine) }
     val longPressOpensMenu = playback != null || tiles != null || filePlace != null || !canSelect
     val photoActions = when {
         album == null -> emptyList()
@@ -305,6 +307,7 @@ internal fun MessageRow(
                         )
                         .semantics {
                             contentDescription = label
+                            fileProgress?.let { stateDescription = it }
                             if (selecting) selected = message.selected
                             val actions = buildList {
                                 if (swipeEnabled) add(CustomAccessibilityAction(replyLabel) { onReply(); true })

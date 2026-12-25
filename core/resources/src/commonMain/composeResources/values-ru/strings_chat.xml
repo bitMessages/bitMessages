@@ -302,5 +302,8 @@
     <string name="file_not_saved">Файл не сохранён</string>
     <string name="file_download">Скачать файл</string>
     <string name="file_open">Открыть файл</string>
+    <!-- What a screen reader says of a file on its way, in steps of ten percent. -->
+    <string name="file_downloading">Скачивание, %1$d процентов</string>
+    <string name="file_sending">Отправка, %1$d процентов</string>
     <string name="file_cancel_label">Отменить, %1$s</string>
 </resources>
