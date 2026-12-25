@@ -20,13 +20,13 @@ import com.yet1other.bit.permissions.nativeBluetoothAccess
 import com.yet1other.bit.permissions.nativeNotificationAccess
 import com.yet1other.bit.ui.common.AppNotificationTexts
 import com.yet1other.bit.ui.common.SystemScreen
+import com.yet1other.bit.ui.common.uiApplication
 import com.yet1other.bit.transport.ble.appleBleRadio
 import com.yet1other.bit.ui.screens.root.launch.LaunchContent
 import kotlinx.coroutines.flow.flowOf
 import platform.Foundation.NSCoder
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
-import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationProtectedDataDidBecomeAvailable
 import platform.UIKit.UIViewController
 import platform.UserNotifications.UNNotificationResponse
@@ -48,7 +48,7 @@ class IosApp {
 
     /** No [AppRoot] before the first unlock after a restart: iOS keeps the keys and the database closed until then. */
     private val gate = nativeUnlockGate(
-        protectedDataAvailable = { UIApplication.sharedApplication.protectedDataAvailable },
+        protectedDataAvailable = { uiApplication()?.protectedDataAvailable == true },
         create = ::makeRoot,
     )
 
