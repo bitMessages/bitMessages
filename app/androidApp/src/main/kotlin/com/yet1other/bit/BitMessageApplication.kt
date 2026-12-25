@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.device.BluetoothAccess
+import com.yet1other.bit.files.followOpenFiles
 import com.yet1other.bit.notifications.notifyAboutMessages
 import com.yet1other.bit.permissions.androidBluetoothAccess
 import com.yet1other.bit.permissions.androidNotificationAccess
@@ -38,6 +39,7 @@ class BitMessageApplication : Application() {
                 if (it is AppStart.Ready) {
                     // A launch that finished an interrupted wipe stopped the service on the way; the new graph may run it again.
                     meshService.launchReady()
+                    it.graph.followOpenFiles(meshService.radioState.inFront)
                     // Here, not in the activity: the system may start the process with none (MeshRestartReceiver).
                     it.graph.notifyAboutMessages(
                         messageNotifications,

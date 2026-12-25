@@ -10,6 +10,7 @@ import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback
 import com.arkivanov.essenty.lifecycle.ApplicationLifecycle
 import com.yet1other.bit.background.IosBackgroundTime
 import com.yet1other.bit.background.deliverInBackground
+import com.yet1other.bit.files.followOpenFiles
 import com.yet1other.bit.notifications.NativeMessageNotifications
 import com.yet1other.bit.notifications.inFront
 import com.yet1other.bit.notifications.notifyAboutMessages
@@ -67,6 +68,7 @@ class IosApp {
             ) {
                 getString(Res.string.notification_new_message)
             }
+            graph.followOpenFiles(inFront)
             graph.deliverInBackground(lifecycle, IosBackgroundTime())
         },
     )

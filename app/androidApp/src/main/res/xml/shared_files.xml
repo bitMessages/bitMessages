@@ -5,6 +5,10 @@
     <cache-path
         name="shared-photos"
         path="shared-photos/" />
+    <!-- FileDisk.copies: the readable copy of a file of a chat, to open or to share. -->
+    <cache-path
+        name="open-files"
+        path="open-files/" />
     <!-- In PhotoCopies.FOLDER: where the camera app writes the photo it takes. -->
     <cache-path
         name="camera"
