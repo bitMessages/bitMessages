@@ -2,8 +2,12 @@ package com.yet1other.bit.messaging.sim
 
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.NewIncoming
+import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.message.NewOwnPhoto
+import com.yet1other.bit.database.message.NewPart
 import com.yet1other.bit.domain.outbox.OutboxTimeLimit
 import com.yet1other.bit.domain.outbox.SendAgainResult
+import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.EditTextResult
 import com.yet1other.bit.messaging.MessageId
@@ -325,6 +329,48 @@ class BlockSimTest {
         assertEquals("FAILED", p.b.sentStatus()["waits"])
         assertEquals(0, p.b.runtime.diagnostics().openDeliveries)
     }
+
+    /** The rows of the send are written and delivery does not know them yet; the block and one more send wait for their turn. */
+    private fun raceOfSendAndBlock(seed: Long, send: suspend SimNode.(chat: Long) -> Unit) = runTest(timeout = 10.minutes) {
+        var turn: CompletableDeferred<Unit>? = null
+        val p = linked(seed) { real ->
+            object : MessageDao by real {
+                override suspend fun insertOutgoing(message: NewOutgoing) = real.insertOutgoing(message).also { turn?.await() }
+                override suspend fun insertOutgoingPhotos(photos: List<NewOwnPhoto>, encodePart: (NewOutgoing, NewPart) -> ByteArray) {
+                    real.insertOutgoingPhotos(photos, encodePart)
+                    turn?.await()
+                }
+            }
+        }
+        val held = CompletableDeferred<Unit>().also { turn = it }
+        backgroundScope.launch { p.b.send(p.chatB) }
+        runCurrent()
+        val block = backgroundScope.launch { p.block() }
+        runCurrent()
+        assertFalse(block.isCompleted)
+        var after: SendTextResult? = null
+        backgroundScope.launch { after = p.b.runtime.sendText(p.chatB, "after") }
+        runCurrent()
+
+        turn = null
+        held.complete(Unit)
+        advanceTimeBy(60_000)
+
+        assertTrue(block.isCompleted)
+        assertEquals(SendTextResult.Blocked, after)
+        assertTrue(p.b.chatRows(p.chatB).let { rows -> rows.isNotEmpty() && rows.all { it.status == "FAILED" } })
+        assertEquals(0, p.b.runtime.diagnostics().openDeliveries)
+        assertEquals(0, p.a.chatRows(p.chatA).size)
+        p.unblock()
+        advanceTimeBy(60_000)
+        assertEquals(0, p.a.chatRows(p.chatA).size, "nothing starts again by itself")
+    }
+
+    @Test
+    fun aBlockThatMeetsATextEndsItAndTheNextOneIsRefused() = raceOfSendAndBlock(320) { send(it, "before") }
+
+    @Test
+    fun aBlockThatMeetsAnAlbumEndsIt() = raceOfSendAndBlock(321) { chat -> sendPhotos(chat, List(2) { Photo(jpegOf(9_000), 24, 16, "LEHV6nWB2yk8") }) }
 
     @Test
     fun aBlockOutlivesTheProcessAndCountsForItsFirstPacket() = runTest(timeout = 10.minutes) {

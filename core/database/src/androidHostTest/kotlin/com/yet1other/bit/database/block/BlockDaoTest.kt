@@ -200,6 +200,9 @@ class BlockDaoTest {
         messages.markDelivered(id(7), 15)
         messages.setOwnReactions(OwnReactions(id(80), id(1), listOf("👍"), 20, 1_000), { 1 }) { ByteArray(1) }
         assertIs<OwnEditResult.Committed>(messages.editOwn(OwnEdit(chat, id(5), "new", id(81), 20, 1_000), { true }, { 1 }) { _, _ -> ByteArray(1) })
+        // Of a message that is on its way: the edit waits for its ack.
+        assertIs<OwnEditResult.Committed>(messages.editOwn(OwnEdit(chat, id(4), "newer", id(82), 20, 1_000), { true }, { 1 }) { _, _ -> ByteArray(1) })
+        assertEquals("WAITING", entry(82))
         assertNotNull(messages.markReadUpTo(chat, id(1), tellPeer = true))
         assertNotNull(messages.markReadUpTo(other, id(2), tellPeer = true))
 
@@ -225,6 +228,10 @@ class BlockDaoTest {
         assertEquals(listOf(6), messages.openOutbox().map { it.message_id[0].toInt() }, "nothing starts again by itself")
         assertIs<SentAgain.Waits>(sendAgain(3))
         assertEquals("QUEUED", status(3))
+        assertEquals("WAITING", entry(82), "it goes only after its message")
+        assertIs<SentAgain.Waits>(sendAgain(4))
+        messages.markDelivered(id(4), 130)
+        assertEquals("PENDING", entry(82))
     }
 
     @Test
