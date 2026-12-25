@@ -122,7 +122,7 @@ whole already and has the same size and SHA-256: the peer answers FILE_COMPLETE 
 | 0x84 name | 1..255 B UTF-8. The receiver cleans it as the sender does (path, control characters, marks that turn text); nothing left = malformed |
 | 0x85 size(8) | 1..1 048 576; more is malformed. A higher limit needs a capability of its own |
 | 0x86 sha256(32), 0x87 fileKey(32) | |
-| 0x88 chunkSize(2) | 256..16 384 and a power of two, so that a stored block ends at a chunk |
+| 0x88 chunkSize(2) | 256..1 024 and a power of two, so that a stored block ends at a chunk and a chunk fits its frame; more needs a capability of its own |
 | 0x89 version(8) | above 0 |
 | 0x0D caption, 0x05 replyTo(16), 0x06 readUpTo(16) | optional, as for a photo |
 
@@ -148,6 +148,8 @@ Each goes through the Outbox like a reaction: it must arrive, once, also after a
 72 hours: each phone counts them on its own clock, the receiver from the time the offer came.
 
 ### 3. Stored blocks (§4)
+A block is 8 KiB, half of the credit window: only 15 chunks with their frames fit 16 KiB, so a block of 16 KiB would never fill up and never bring new credit.
+
 "Encrypted in blocks with a random key of its own": the nonce of a block is 4 random bytes and the block index, not the index alone, and the random
 bytes stand before the block. A block that was torn by a crash is written once more, with the same key and index and maybe other bytes: with the
 index alone that would use a nonce twice, and the cipher of Java refuses to.
