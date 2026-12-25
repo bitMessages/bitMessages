@@ -10,6 +10,7 @@ import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.BulkSendResult
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.LinkManager
+import com.yet1other.bit.transport.link.LinkPhase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -391,6 +392,36 @@ class FileTransferSimTest {
         assertEquals(1L to 1L, p.a.file(id)?.withdrawn to p.b.file(id)?.withdrawn, "it cannot be asked for again")
         wholeAtB(p, second, megabyte.copyOf(50_000), maxMs = 60_000)
         awaitUntil("what came is gone") { p.b.files.contents.keys.count { it.startsWith("/files/") } == 1 }
+    }
+
+    /**
+     * Back in range both connect at once, and for a moment there are two links. The duplicate rule closes one in the step that makes the other Ready,
+     * and both phones keep the same one: a chooser of its own is not needed here.
+     */
+    @Test
+    fun withTwoLinksBothSidesUseTheSameOne() = runTest(timeout = 10.minutes) {
+        var twice = 0
+        for (seed in 230L..237L) {
+            val p = linked(seed)
+            val id = wanted(p, megabyte.copyOf(300_000))
+            some(p, id, 50)
+            p.air.setInRange("A", "B", false)
+            awaitUntil("apart", maxMs = 120_000) { listOf(p.a, p.b).all { it.links.links.value.isEmpty() } }
+            p.air.setInRange("A", "B", true)
+            repeat(12_000) {
+                advanceTimeBy(5)
+                val (a, b) = listOf(p.a, p.b).map { it.links.state.value.links.values }
+                if (a.size > 1 || b.size > 1) twice++
+                val ready = listOf(a, b).map { links -> links.filter { it.phase == LinkPhase.Ready } }
+                assertTrue(ready.all { it.size <= 1 }, "one Ready link to a neighbor")
+                // One and the same: the central of the one side is the peripheral of the other.
+                if (a.size == 1 && b.size == 1 && ready.all { it.size == 1 }) assertNotEquals(a.single().role, b.single().role)
+            }
+            wholeAtB(p, id, megabyte.copyOf(300_000), maxMs = 60_000)
+            assertEquals(0, p.b.counters().silences)
+            listOf(p.a, p.b).forEach { it.kill() }
+        }
+        assertTrue(twice > 0, "there were two links")
     }
 
     /** What is no chunk of a file on its way here changes nothing and does not eat up the credit. */
