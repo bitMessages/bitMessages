@@ -45,6 +45,8 @@ original sends it as a file.
 - **Caption** is changed with EDIT 0x15 (ADR-048), where an empty text then means: no caption. A build that announces photo and
   edit handles it.
 - Delete, Outbox, 72 hours, Send again, relays and "waits for an update of the other app": as for a voice note.
+  The text about the update is not there yet, for voice notes either: the chat says only that the message waits. Every build of the first beta
+  announces photos, so it must be there before the first capability that is added after the beta.
 
 ### 3. A file
 - **Offer.** FILE_OFFER 0x20 inside Noise and through the Outbox: messageId(16), senderSeq, sentAt, name (1..255 B, no path, no

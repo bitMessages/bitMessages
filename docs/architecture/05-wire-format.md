@@ -94,7 +94,7 @@ Nested fields of the handshake's TLV 0x04 `capabilities` (≤ 64 B, §5.4 rules)
 | Nested type | Field | Size | Meaning |
 |---|---|---|---|
 | 0x01 | chatFeatures | 1 | bit 0 reactions, bit 1 delete, bit 2 typing, bit 3 read, bit 4 live talk (ADR-047, not implemented), bit 5 voice notes in parts; bits 6-7 free |
-| 0x02 | moreFeatures | 1..8 | bit 0 edit, bit 7 photos ([ADR-049](adr/049-photos-and-files.md); not announced until the screens are there); the other bits of 1-9 reserved ([ADR-048](adr/048-message-features.md)) |
+| 0x02 | moreFeatures | 1..8 | bit 0 edit, bit 7 photos ([ADR-049](adr/049-photos-and-files.md)); the other bits of 1-9 reserved ([ADR-048](adr/048-message-features.md)) |
 | 0x03-0x7F, 0x82-0xFF | free | | taken by an ADR that names them (034, Wi-Fi Aware, takes its fast-transfer flags here) |
 
 Inner payloads (first byte of the Noise plaintext; all TLV):
