@@ -72,9 +72,13 @@ original sends it as a file.
 - Below 200 MB of free space nothing new is received: the bubble says "Not enough space", the parts wait at the sender.
 
 ### 5. Text first
-A text must not wait more than about **1 second** behind a photo or a file on the same link. Files are on the Bulk channel, below all
-messages. A photo's parts go one at a time, and a waiting text goes before the next fragment, not after the whole part. A
-test with a slow simulated link proves it before the UI is built.
+A text goes before the parts of photos and voice notes, and before chunks of files, which are on the Bulk channel below all messages. At most 4 parts
+to a peer are under way at once, at most 2 of them overdue ones, and a waiting text goes between the fragments of a part.
+
+Goal: about **1 second** behind a photo or a file on the same link. Measured on a simulated link with an album of ten: under 1 s for a text
+written while the album is on its way, on every link tried. A text written right behind the album waits for the album's ten own messages, up to
+1.5 s on the slowest direct link (3 KB/s) and 2.5 s over a relay. Accepted: a text that overtakes them would be read before the photos it is about.
+The big phone test measures it over real Bluetooth.
 
 ### 6. Chats
 Private: both. Saved: both, without sending. Live: neither; a picture to everybody near is not wanted. Groups (M6) decide for themselves.
