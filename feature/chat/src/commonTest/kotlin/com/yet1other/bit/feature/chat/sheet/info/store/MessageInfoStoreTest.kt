@@ -118,6 +118,21 @@ class MessageInfoStoreTest {
     }
 
     @Test
+    fun anEditShowsItsTimeAndThatThePeerHasTheOldTextYet() {
+        val edited = Instant.parse("2026-11-27T14:20:00Z")
+        details["b"] = MessageDetails(sentAt = at, editedAt = edited, editWaiting = true)
+        details["a"] = MessageDetails(sentAt = at, editedAt = edited)
+
+        val own = store("b").state.toModel(TimeZone.UTC, NOW)
+        assertEquals(Moment(DayLabel.Today, "14:20"), own.editedAt)
+        assertTrue(own.editWaiting)
+
+        val peers = store("a").state.toModel(TimeZone.UTC, NOW)
+        assertEquals(Moment(DayLabel.Today, "14:20"), peers.editedAt)
+        assertEquals(false, peers.editWaiting)
+    }
+
+    @Test
     fun anOwnMessageShowsItsStepsWithTheirStoredTimes() {
         details["b"] = MessageDetails(
             sentAt = Instant.parse("2026-11-27T14:03:00Z"),

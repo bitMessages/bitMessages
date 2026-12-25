@@ -49,6 +49,8 @@
     <string name="chatsheet_info_read">Прочитано</string>
     <string name="chatsheet_info_failed">Не доставлено</string>
     <string name="chatsheet_info_received">Получено</string>
+    <string name="chatsheet_info_edited">Изменено</string>
+    <string name="chatsheet_info_edit_waiting">Собеседник ещё не получил изменение</string>
     <string name="chatsheet_info_transport">Канал</string>
     <string name="chatsheet_info_fast_transfer">Быстрая передача</string>
     <string name="chatsheet_info_path">Путь</string>

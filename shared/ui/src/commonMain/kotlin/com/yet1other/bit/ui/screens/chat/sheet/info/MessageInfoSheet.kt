@@ -44,7 +44,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Message info (Chat.dc.html "msg-info"): "Message info", the quoted message, then one row per step with its time
  * (check Sent, done_all Delivered, visibility Read), Transport and Path. Without step times the sheet shows one row
- * for the status, or "Received" for the peer's message, at [MessageInfoComponent.Model.at].
+ * for the status, or "Received" for the peer's message, at [MessageInfoComponent.Model.at]. An edited text adds "Edited"
+ * with its time and, until the peer's phone has it, a line that says so.
  */
 @Composable
 internal fun MessageInfoSheet(component: MessageInfoComponent) {
@@ -72,6 +73,12 @@ private fun MessageInfoBody(model: MessageInfoComponent.Model) {
             if (single != null) {
                 InfoRow(icon = single.first, label = stringResource(single.second), value = model.at?.let { sheetMoment(it) })
             }
+        }
+        model.editedAt?.let {
+            InfoRow(icon = Res.drawable.ic_edit, label = stringResource(Res.string.chatsheet_info_edited), value = sheetMoment(it))
+        }
+        if (model.editWaiting) {
+            InfoRow(icon = Res.drawable.ic_schedule, label = stringResource(Res.string.chatsheet_info_edit_waiting), value = null)
         }
         model.transport?.let { transport ->
             InfoRow(

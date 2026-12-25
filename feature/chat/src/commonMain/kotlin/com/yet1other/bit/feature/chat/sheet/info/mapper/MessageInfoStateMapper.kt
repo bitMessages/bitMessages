@@ -32,6 +32,8 @@ internal fun MessageInfoStore.State.toModel(zone: TimeZone, now: Instant): Messa
         steps = found?.let { stepsOf(it, details, zone, today) }.orEmpty(),
         transport = null,
         path = details?.takeIf { found?.mine == false }?.hops?.let(::pathOf),
+        editedAt = details?.editedAt?.takeIf { found != null }?.let { momentOf(it, zone, today) },
+        editWaiting = found?.mine == true && details?.editWaiting == true,
     )
 }
 
