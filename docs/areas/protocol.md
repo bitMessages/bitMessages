@@ -230,6 +230,10 @@
 - 2026-12-24 (ADR-049): A MEDIA_PART does not say what it is a part of. The Outbox kind does (PHOTO_PART), and picks the capability bit. A new kind of content in
   parts needs its own, or its parts go to a peer that never got the message.
 - 2026-12-24 (ADR-049): EDIT with an empty text is valid on the wire. Whether it is applied depends on the target, which only the database knows (`applyPeerEdit`).
+- 2026-12-24 (text first): The delivery window sends messages and events before parts of media, and at most `PART_WINDOW` parts at once. Delivery learns what is a part
+  from `Enqueued`, `SendNow` and `Restored`; new code that queues parts must say so, or an album fills the window again. The link already writes small packets
+  between the fragments of a part, so core:mesh needed no change. Measured with ten photos of 100 KB, 60 ms a write: 8.7 s before, 1.5 s after for a
+  text 0.1 s behind the album (its ten messages go first), under 0.5 s for later ones. The album is not slower.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps

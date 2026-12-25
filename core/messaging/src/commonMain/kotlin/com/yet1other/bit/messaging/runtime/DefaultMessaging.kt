@@ -453,6 +453,7 @@ class DefaultMessaging(
                 MessageId.of(row.message_id),
                 PeerId.of(row.recipient),
                 sent = row.state == "IN_FLIGHT" && row.status == MessageStatus.SENT,
+                part = row.is_part,
             )
         }
         delivery.offerUntilTaken(DeliveryEvent.Restored(open))
@@ -548,7 +549,7 @@ class DefaultMessaging(
         known.sentTo(peer)
         running?.delivery?.let { delivery ->
             delivery.offer(DeliveryEvent.Enqueued(id, peer))
-            parts.forEach { delivery.offer(DeliveryEvent.Enqueued(MessageId.of(it.partId), peer)) }
+            parts.forEach { delivery.offer(DeliveryEvent.Enqueued(MessageId.of(it.partId), peer, part = true)) }
         }
         typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
         return SendVoiceResult.Committed(id)
@@ -591,8 +592,9 @@ class DefaultMessaging(
         withContext(NonCancellable) {
             messages.insertOutgoingPhotos(rows) { message, part -> encodePart(MessageId.of(message.messageId), part) }
             known.sentTo(peer)
-            val entries = rows.map { it.message.messageId } + rows.flatMap { row -> row.parts.map { it.partId } }
-            running?.delivery?.offerUntilTaken(DeliveryEvent.SendNow(entries.map(MessageId::of), peer))
+            val messageIds = rows.map { MessageId.of(it.message.messageId) }
+            val parts = rows.flatMap { row -> row.parts.map { MessageId.of(it.partId) } }
+            running?.delivery?.offerUntilTaken(DeliveryEvent.SendNow(messageIds + parts, peer, parts.toSet()))
             typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
         }
         return SendPhotosResult.Committed(rows.map { MessageId.of(it.message.messageId) })
@@ -626,7 +628,8 @@ class DefaultMessaging(
         )
         when (again) {
             is SentAgain.Waits -> {
-                running?.delivery?.offer(DeliveryEvent.SendNow(again.entries.map(MessageId::of), PeerId.of(again.recipient)))
+                val entries = again.entries.map(MessageId::of)
+                running?.delivery?.offer(DeliveryEvent.SendNow(entries, PeerId.of(again.recipient), parts = entries.toSet() - id))
                 SendAgainResult.Queued
             }
             SentAgain.NotInOutbox -> SendAgainResult.NotInOutbox

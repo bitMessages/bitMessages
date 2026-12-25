@@ -52,9 +52,9 @@ UPDATE outbox SET state = 'PENDING' WHERE message_id = ? AND state = 'WAITING';
 eventToSend:
 SELECT recipient, kind, payload FROM outbox WHERE message_id = ? AND payload IS NOT NULL AND state IN ('PENDING', 'IN_FLIGHT');
 
--- status is null for an event entry (no message row).
+-- status is null for an event entry (no message row). is_part: a part of a voice note or a photo, which goes after everything else.
 openEntries:
-SELECT o.message_id, o.recipient, o.state, o.attempts, m.status
+SELECT o.message_id, o.recipient, o.state, o.attempts, m.status, o.kind IN ('MEDIA_PART', 'PHOTO_PART') AS is_part
 FROM outbox o LEFT JOIN private_message m ON m.message_id = o.message_id
 WHERE o.state IN ('PENDING', 'IN_FLIGHT') ORDER BY o.outbox_id;
 
