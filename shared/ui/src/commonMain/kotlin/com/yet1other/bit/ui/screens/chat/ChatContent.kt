@@ -73,6 +73,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
@@ -96,7 +97,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Selection
 import com.yet1other.bit.feature.chat.ChatComponent.SelectionAction
 import com.yet1other.bit.feature.chat.ChatComponent.Sheet
 import com.yet1other.bit.feature.chat.DayLabel
-import com.yet1other.bit.feature.chat.menu.attach.AttachMenuComponent
+import com.yet1other.bit.feature.chat.panel.attach.AttachPanelComponent.Item as AttachItem
 import com.yet1other.bit.feature.chat.PreviewChatComponent
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.AppMotion
@@ -117,6 +118,7 @@ import com.yet1other.bit.ui.screens.chat.component.BelowComposer
 import com.yet1other.bit.ui.screens.chat.component.BelowComposerState
 import com.yet1other.bit.ui.screens.chat.component.BlockedComposer
 import com.yet1other.bit.ui.screens.chat.component.ChatComposer
+import com.yet1other.bit.ui.screens.chat.component.AttachPanel
 import com.yet1other.bit.ui.screens.chat.component.EmojiPanel
 import com.yet1other.bit.ui.screens.chat.component.ChatSearchBar
 import com.yet1other.bit.ui.screens.chat.component.ChatTopBar
@@ -138,7 +140,6 @@ import com.yet1other.bit.ui.screens.chat.component.voiceFailedWords
 import com.yet1other.bit.ui.screens.chat.menu.author.AuthorMenu
 import com.yet1other.bit.ui.screens.chat.dialog.clear.ClearHistoryDialog
 import com.yet1other.bit.ui.screens.chat.dialog.delete.DeleteMessagesDialog
-import com.yet1other.bit.ui.screens.chat.menu.attach.AttachMenu
 import com.yet1other.bit.ui.screens.chat.menu.chat.ChatMenu
 import com.yet1other.bit.ui.screens.chat.menu.link.LinkMenu
 import com.yet1other.bit.ui.screens.chat.menu.message.MessageMenu
@@ -184,13 +185,20 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val dialogSlot by component.dialogSlot.subscribeAsState()
     val recorderSlot by component.recorderSlot.subscribeAsState()
     val panelSlot by component.panelSlot.subscribeAsState()
-    val emojiPanel = panelSlot.child?.instance as? Panel.Emoji
+    val panel = panelSlot.child?.instance
     val belowComposer = remember { BelowComposerState() }
 
     val pickPhotos = rememberPhotoPicker(PhotoLimits.MAX_ALBUM, component::onPhotosPicked)
     val takePhoto = rememberPhotoCamera(onTaken = { component.onPhotosPicked(listOf(it)) }, onUnavailable = component::onCameraUnavailable)
     val photoClipboard = rememberPhotoClipboard()
-    val focusManager = LocalFocusManager.current
+    val attachItems = {
+        listOfNotNull(AttachItem.Photos, AttachItem.Camera.takeIf { takePhoto != null }, AttachItem.Paste.takeIf { photoClipboard.hasPhotos() })
+    }
+    // A picture may be copied in another app while the section is open. Android shows the clipboard to a window with the focus only.
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(windowFocused, panel) {
+        if (windowFocused) (panel as? Panel.Attach)?.component?.onItemsChanged(attachItems())
+    }
     val pictures = remember(component) { PhotoPictures(read = component::photo) }
 
     val motion = rememberAppMotion()
@@ -204,7 +212,6 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val peerName = peerNameText(model.peer.name)
     val authorMenu = menuSlot.child?.instance as? Menu.Author
     val linkMenu = menuSlot.child?.instance as? Menu.Link
-    val attachMenu = menuSlot.child?.instance as? Menu.Attach
 
     // The message menu sits next to the tapped bubble: its bounds in this screen's coordinates.
     val root = remember { CoordinatesHolder() }
@@ -320,6 +327,9 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                             model.composer.blocked -> BlockedComposer(peerName, component::onUnblockClicked)
                             recorder != null -> key(recorder) { VoiceRecorder(recorder, words.sendVoice, words.reviewVoice, holdState = holdState) }
                             else -> Column {
+                                // An edit closes the attach section by itself, and its keyboard is on the way: the composer waits there.
+                                val editing = model.composer.editing != null
+                                remember(editing) { if (editing && panel == null && belowComposer.open) belowComposer.awaitKeyboard() }
                                 ChatComposer(
                                     composer = model.composer,
                                     words = words,
@@ -327,32 +337,22 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                     onTextChange = component::onTextChanged,
                                     onSendClick = component::onSendClicked,
                                     onAttachClick = {
-                                        // The keyboard would come back over the page.
-                                        focusManager.clearFocus()
-                                        val items = AttachMenuComponent.Model(camera = takePhoto != null, paste = photoClipboard.hasPhotos())
-                                        if (items.camera || items.paste) component.onAttachClicked(items) else pickPhotos()
-                                    },
-                                    attachMenu = attachMenu?.let { menu ->
-                                        {
-                                            key(menu) {
-                                                AttachMenu(
-                                                    menu.component,
-                                                    onPhotos = pickPhotos,
-                                                    onCamera = { takePhoto?.invoke() },
-                                                    onPaste = { component.onPhotosPicked(photoClipboard.photos()) },
-                                                )
-                                            }
-                                        }
+                                        val open = component.panelSlot.value.child?.instance is Panel.Attach
+                                        val items = attachItems()
+                                        if (open) belowComposer.awaitKeyboard()
+                                        // With the system's picker alone there is nothing to choose here.
+                                        if (open || items.size > 1) component.onAttachClicked(items) else pickPhotos()
                                     },
                                     onMicClick = component::onMicClicked,
                                     onReplyCancel = component::onReplyCancelled,
                                     onEditCancel = component::onEditCancelled,
                                     onEditedClick = component::onEditedMessageClicked,
                                     micModifier = Modifier.voiceHoldStart(holdState, component::onMicPressed),
-                                    emojiOpen = emojiPanel != null,
+                                    emojiOpen = panel is Panel.Emoji,
+                                    attachOpen = panel is Panel.Attach,
                                     // The section's room waits for the keyboard that replaces it.
                                     onEmojiClick = {
-                                        if (component.panelSlot.value.child != null) belowComposer.awaitKeyboard()
+                                        if (component.panelSlot.value.child?.instance is Panel.Emoji) belowComposer.awaitKeyboard()
                                         component.onEmojiPanelClicked()
                                     },
                                     onFocused = {
@@ -366,7 +366,25 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                 BelowComposer(
                                     state = belowComposer,
                                     motion = motion,
-                                    panel = emojiPanel?.let { panel -> { key(panel) { EmojiPanel(panel.component) } } },
+                                    panel = panel?.let {
+                                        {
+                                            key(panel) {
+                                                when (panel) {
+                                                    is Panel.Emoji -> EmojiPanel(panel.component)
+                                                    is Panel.Attach -> AttachPanel(
+                                                        panel.component,
+                                                        onItemClick = { item ->
+                                                            when (item) {
+                                                                AttachItem.Photos -> pickPhotos()
+                                                                AttachItem.Camera -> takePhoto?.invoke()
+                                                                AttachItem.Paste -> component.onPhotosPicked(photoClipboard.photos())
+                                                            }
+                                                        },
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    },
                                 )
                             }
                         }

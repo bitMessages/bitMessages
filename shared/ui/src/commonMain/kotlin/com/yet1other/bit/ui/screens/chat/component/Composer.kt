@@ -72,6 +72,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.feature.chat.ChatComponent.Body
@@ -110,7 +111,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * The emoji button at the field's end opens the emoji section ([emojiOpen]) in the keyboard's place; it then shows a
  * keyboard icon that brings the keyboard back. Opening the section takes focus from the field, so a tap on the field
- * focuses it again and [onFocused] closes the section. [windowInsets] are the bar's (no bottom inset while the
+ * focuses it again and [onFocused] closes the section. The attach button does the same for its section ([attachOpen]). [windowInsets] are the bar's (no bottom inset while the
  * section is open, since the section pads for the navigation bar).
  */
 @Composable
@@ -121,8 +122,6 @@ internal fun ChatComposer(
     onTextChange: (text: String, edited: MessageKey?) -> Unit,
     onSendClick: () -> Unit,
     onAttachClick: () -> Unit,
-    /** Opens at the attach button. */
-    attachMenu: (@Composable () -> Unit)? = null,
     onMicClick: () -> Unit,
     onReplyCancel: () -> Unit,
     onEditCancel: () -> Unit,
@@ -130,6 +129,7 @@ internal fun ChatComposer(
     modifier: Modifier = Modifier,
     micModifier: Modifier = Modifier,
     emojiOpen: Boolean = false,
+    attachOpen: Boolean = false,
     onEmojiClick: () -> Unit = {},
     onFocused: () -> Unit = {},
     onCursorChange: (start: Int, end: Int, edited: MessageKey?) -> Unit = { _, _, _ -> },
@@ -161,6 +161,18 @@ internal fun ChatComposer(
         if (editing != null) {
             focusRequester.requestFocus()
             keyboard?.show()
+        }
+    }
+    // A section takes the keyboard's place, and the button that opened it brings the keyboard back.
+    val toggle: (Boolean, () -> Unit) -> Unit = { open, onClick ->
+        if (open) {
+            onClick()
+            focusRequester.requestFocus()
+            keyboard?.show()
+        } else {
+            keyboard?.hide()
+            focusManager.clearFocus()
+            onClick()
         }
     }
     FloatingComposerBar(
@@ -201,34 +213,10 @@ internal fun ChatComposer(
                         true
                     },
                 trailing = {
-                    EmojiToggle(
-                        open = emojiOpen,
-                        onClick = {
-                            if (emojiOpen) {
-                                onEmojiClick()
-                                focusRequester.requestFocus()
-                                keyboard?.show()
-                            } else {
-                                keyboard?.hide()
-                                focusManager.clearFocus()
-                                onEmojiClick()
-                            }
-                        },
-                    )
+                    EmojiToggle(open = emojiOpen, onClick = { toggle(emojiOpen, onEmojiClick) })
                 },
                 leading = if (composer.canAttach) {
-                    {
-                        Box {
-                            IconButton(onClick = onAttachClick) {
-                                Icon(
-                                    painterResource(Res.drawable.ic_attach_file),
-                                    contentDescription = stringResource(Res.string.chat_attach),
-                                    modifier = Modifier.size(AppTokens.Size.icon),
-                                )
-                            }
-                            attachMenu?.invoke()
-                        }
-                    }
+                    { AttachToggle(open = attachOpen, onClick = { toggle(attachOpen, onAttachClick) }) }
                 } else {
                     null
                 },
@@ -269,6 +257,19 @@ private fun EmojiToggle(open: Boolean, onClick: () -> Unit) {
         Icon(
             painterResource(if (open) Res.drawable.ic_keyboard else Res.drawable.ic_sentiment_satisfied),
             contentDescription = stringResource(if (open) Res.string.chat_emoji_keyboard else Res.string.chat_emoji_open),
+            modifier = Modifier.size(AppTokens.Size.icon),
+        )
+    }
+}
+
+/** The paper clip, or the keyboard while the attach section is open; its name stays, and its state says which. */
+@Composable
+private fun AttachToggle(open: Boolean, onClick: () -> Unit) {
+    val state = stringResource(if (open) Res.string.chat_attach_open else Res.string.chat_attach_closed)
+    IconButton(onClick = onClick, modifier = Modifier.semantics { stateDescription = state }) {
+        Icon(
+            painterResource(if (open) Res.drawable.ic_keyboard else Res.drawable.ic_attach_file),
+            contentDescription = stringResource(Res.string.chat_attach),
             modifier = Modifier.size(AppTokens.Size.icon),
         )
     }

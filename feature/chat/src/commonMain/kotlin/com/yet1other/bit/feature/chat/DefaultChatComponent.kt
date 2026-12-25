@@ -43,11 +43,11 @@ import com.yet1other.bit.feature.chat.mapper.clockOf
 import com.yet1other.bit.feature.chat.mapper.hasMenu
 import com.yet1other.bit.feature.chat.mapper.toModel
 import com.yet1other.bit.feature.chat.mapper.voiceClock
-import com.yet1other.bit.feature.chat.menu.attach.AttachMenuComponent
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
+import com.yet1other.bit.feature.chat.panel.attach.AttachPanelComponent
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
 import com.yet1other.bit.feature.chat.photos.PhotosComponent
 import com.yet1other.bit.feature.chat.photos.PickedPhoto
@@ -98,11 +98,11 @@ internal class DefaultChatComponent(
     private val chatMenu: ChatMenuComponent.Factory,
     private val authorMenu: AuthorMenuComponent.Factory,
     private val linkMenu: LinkMenuComponent.Factory,
-    private val attachMenu: AttachMenuComponent.Factory,
     private val messageInfo: MessageInfoComponent.Factory,
     private val selectText: SelectTextComponent.Factory,
     private val emojiPicker: EmojiPickerComponent.Factory,
     private val emojiPanel: EmojiPanelComponent.Factory,
+    private val attachPanel: AttachPanelComponent.Factory,
     private val reactions: ReactionsComponent.Factory,
     private val deleteMessages: DeleteMessagesComponent.Factory,
     private val clearHistory: ClearHistoryComponent.Factory,
@@ -233,6 +233,8 @@ internal class DefaultChatComponent(
             searchBack.isEnabled = it.search != null
             selectionBack.isEnabled = it.selection.isNotEmpty()
             closeWithoutMessage(it)
+            // The header of a restored chat comes later.
+            if (it.header != null && !it.attaches() && panelSlot.value.child?.instance is Panel.Attach) panelNavigation.dismiss()
             if (it.editing?.key != edited) {
                 // Another text is in the field now, and the cursor was in the one before.
                 val ended = it.editing == null
@@ -297,6 +299,9 @@ internal class DefaultChatComponent(
         if (state.messages.none { it.key.value == at }) menuNavigation.dismiss()
     }
 
+    /** The text of an edit takes nothing with it, and a selection has the bar's actions only. */
+    private fun ChatStore.State.attaches(): Boolean = can?.canAttach == true && editing == null && selection.isEmpty()
+
     private fun now(): Instant = Instant.fromEpochMilliseconds(wallClock.nowEpochMs())
 
     private fun selecting(): Boolean = store.state.selection.isNotEmpty()
@@ -333,7 +338,6 @@ internal class DefaultChatComponent(
                 MessageKey(config.key),
                 authorMenu(context, PeerName(config.nickname, config.peer.code)) { onAuthorMenuOutput(config.peer, it) },
             )
-            is MenuConfig.Attach -> Menu.Attach(attachMenu(context, config.items, menuNavigation::dismiss))
             is MenuConfig.Link -> Menu.Link(
                 MessageKey(config.key),
                 linkMenu(context, LinkMenuComponent.Model(config.text, config.url)) { output ->
@@ -406,6 +410,7 @@ internal class DefaultChatComponent(
     private fun panel(config: PanelConfig, context: ComponentContext): Panel =
         when (config) {
             PanelConfig.Emoji -> Panel.Emoji(emojiPanel(context, ::onEmojiPanelOutput))
+            is PanelConfig.Attach -> Panel.Attach(attachPanel(context, config.items, panelNavigation::dismiss))
         }
 
     /** The text goes through the store like typing, so the draft, the byte counter and typing follow it. */
@@ -608,7 +613,7 @@ internal class DefaultChatComponent(
     }
 
     override fun onEmojiPanelClicked() {
-        if (panelSlot.value.child == null) panelNavigation.activate(PanelConfig.Emoji) else panelNavigation.dismiss()
+        if (panelSlot.value.child?.instance is Panel.Emoji) panelNavigation.dismiss() else panelNavigation.activate(PanelConfig.Emoji)
     }
 
     override fun onComposerFocused() = panelNavigation.dismiss()
@@ -620,8 +625,11 @@ internal class DefaultChatComponent(
 
     override fun onGreetingClicked() = store.accept(ChatStore.Intent.Greet)
 
-    override fun onAttachClicked(items: AttachMenuComponent.Model) {
-        if (can { it.canAttach } && store.state.editing == null) menuNavigation.activate(MenuConfig.Attach(items))
+    override fun onAttachClicked(items: List<AttachPanelComponent.Item>) {
+        when {
+            panelSlot.value.child?.instance is Panel.Attach -> panelNavigation.dismiss()
+            store.state.attaches() -> panelNavigation.activate(PanelConfig.Attach(items))
+        }
     }
 
     override fun onCameraUnavailable() {
@@ -761,9 +769,6 @@ internal class DefaultChatComponent(
         /** A link in the message [key]. */
         @Serializable
         data class Link(val key: String, val text: String, val url: String) : MenuConfig
-
-        @Serializable
-        data class Attach(val items: AttachMenuComponent.Model) : MenuConfig
     }
 
     private sealed interface PageConfig {
@@ -778,6 +783,9 @@ internal class DefaultChatComponent(
     private sealed interface PanelConfig {
         @Serializable
         data object Emoji : PanelConfig
+
+        @Serializable
+        data class Attach(val items: List<AttachPanelComponent.Item>) : PanelConfig
     }
 
     @Serializable
@@ -822,11 +830,11 @@ internal class DefaultChatComponentFactory(
     private val chatMenu: ChatMenuComponent.Factory,
     private val authorMenu: AuthorMenuComponent.Factory,
     private val linkMenu: LinkMenuComponent.Factory,
-    private val attachMenu: AttachMenuComponent.Factory,
     private val messageInfo: MessageInfoComponent.Factory,
     private val selectText: SelectTextComponent.Factory,
     private val emojiPicker: EmojiPickerComponent.Factory,
     private val emojiPanel: EmojiPanelComponent.Factory,
+    private val attachPanel: AttachPanelComponent.Factory,
     private val reactions: ReactionsComponent.Factory,
     private val deleteMessages: DeleteMessagesComponent.Factory,
     private val clearHistory: ClearHistoryComponent.Factory,
@@ -837,7 +845,7 @@ internal class DefaultChatComponentFactory(
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
-            componentContext, storeFactory, chats, wallClock, messageMenu, chatMenu, authorMenu, linkMenu, attachMenu, messageInfo, selectText, emojiPicker, emojiPanel, reactions,
+            componentContext, storeFactory, chats, wallClock, messageMenu, chatMenu, authorMenu, linkMenu, messageInfo, selectText, emojiPicker, emojiPanel, attachPanel, reactions,
             deleteMessages, clearHistory, forward, recorder, photos, viewer,
             chat,
             onOutput,

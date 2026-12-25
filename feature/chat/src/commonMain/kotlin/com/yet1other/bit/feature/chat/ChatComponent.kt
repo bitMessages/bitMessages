@@ -12,11 +12,11 @@ import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
-import com.yet1other.bit.feature.chat.menu.attach.AttachMenuComponent
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
+import com.yet1other.bit.feature.chat.panel.attach.AttachPanelComponent
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
 import com.yet1other.bit.feature.chat.photos.PhotosComponent
 import com.yet1other.bit.feature.chat.photos.PickedPhoto
@@ -182,10 +182,10 @@ interface ChatComponent : BackHandlerOwner {
      */
     fun onCursorChanged(start: Int, end: Int, edited: MessageKey?)
 
-    /** The emoji button in the composer: opens the emoji section ([panelSlot]), or closes it for the keyboard. */
+    /** The emoji button in the composer: opens the emoji section ([panelSlot]) in place of the keyboard or the attach section, or closes it for the keyboard. */
     fun onEmojiPanelClicked()
 
-    /** The text field was focused (the keyboard is coming up): the emoji section closes. */
+    /** The text field was focused (the keyboard is coming up): the open section closes. */
     fun onComposerFocused()
 
     fun onSendClicked()
@@ -193,8 +193,11 @@ interface ChatComponent : BackHandlerOwner {
     /** The wave of an empty chat ([Model.greeting]): sends it as a message. The draft and the reply stay. */
     fun onGreetingClicked()
 
-    /** The attach button, where photos can come from more than the system's picker: opens [Menu.Attach] with [items]. Only when [Composer.canAttach]. */
-    fun onAttachClicked(items: AttachMenuComponent.Model)
+    /**
+     * The attach button: opens the attach section ([panelSlot]) with [items] in place of the keyboard or the emoji section, or closes it
+     * for the keyboard. Only when [Composer.canAttach]. With nothing but the system's picker to offer, the UI opens that at once instead.
+     */
+    fun onAttachClicked(items: List<AttachPanelComponent.Item>)
 
     /** The camera did not open: [Notice.CameraUnavailable]. */
     fun onCameraUnavailable()
@@ -646,9 +649,6 @@ interface ChatComponent : BackHandlerOwner {
 
         /** Opens at the link in [message]. */
         class Link(val message: MessageKey, val component: LinkMenuComponent) : Menu
-
-        /** Opens at the attach button. */
-        class Attach(val component: AttachMenuComponent) : Menu
     }
 
     sealed interface Sheet {
@@ -681,6 +681,9 @@ interface ChatComponent : BackHandlerOwner {
     sealed interface Panel {
         /** The emoji section of the composer. */
         class Emoji(val component: EmojiPanelComponent) : Panel
+
+        /** What can be attached: photos, the camera, the clipboard. */
+        class Attach(val component: AttachPanelComponent) : Panel
     }
 
     sealed interface Dialog {

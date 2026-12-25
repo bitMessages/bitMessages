@@ -51,8 +51,6 @@ import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.chat.dialog.clear.DefaultClearHistoryComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DefaultDeleteMessagesComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
-import com.yet1other.bit.feature.chat.menu.attach.AttachMenuComponent
-import com.yet1other.bit.feature.chat.menu.attach.DefaultAttachMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.author.DefaultAuthorMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.DefaultChatMenuComponentFactory
@@ -60,6 +58,8 @@ import com.yet1other.bit.feature.chat.menu.link.DefaultLinkMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.DefaultMessageMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
+import com.yet1other.bit.feature.chat.panel.attach.AttachPanelComponent.Item
+import com.yet1other.bit.feature.chat.panel.attach.DefaultAttachPanelComponentFactory
 import com.yet1other.bit.feature.chat.panel.emoji.DefaultEmojiPanelComponentFactory
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.feature.chat.photos.PhotosComponent
@@ -359,11 +359,11 @@ class ChatComponentTest {
             chatMenu = DefaultChatMenuComponentFactory(),
             authorMenu = DefaultAuthorMenuComponentFactory(),
             linkMenu = DefaultLinkMenuComponentFactory(),
-            attachMenu = DefaultAttachMenuComponentFactory(),
             selectText = DefaultSelectTextComponentFactory(history),
             messageInfo = DefaultMessageInfoComponentFactory(MessageInfoStoreFactory(storeFactory, repository, history), wallClock),
             emojiPicker = DefaultEmojiPickerComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             emojiPanel = DefaultEmojiPanelComponentFactory(EmojiPickerStoreFactory(storeFactory)),
+            attachPanel = DefaultAttachPanelComponentFactory(),
             reactions = DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, history, identity)),
             deleteMessages = DefaultDeleteMessagesComponentFactory(),
             clearHistory = DefaultClearHistoryComponentFactory(),
@@ -1452,8 +1452,8 @@ class ChatComponentTest {
         chat.onMoreReactionsClicked(key)
         chat.onPhotosPicked(listOf(PickedPhoto { true }))
         assertNull(chat.pageSlot.value.child, "no photos in the Live area")
-        chat.onAttachClicked(AttachMenuComponent.Model(camera = true, paste = true))
-        assertNull(chat.menuSlot.value.child, "nor the menu for them")
+        chat.onAttachClicked(Item.entries)
+        assertNull(chat.panelSlot.value.child, "nor the section for them")
         chat.onMicPressed()
         chat.onMicClicked()
         assertNull(chat.recorderSlot.value.child, "no voice notes in the Live area")
@@ -2221,19 +2221,89 @@ class ChatComponentTest {
         chat.edit("b")
         assertFalse(chat.model.value.composer.canAttach)
         chat.onPhotosPicked(listOf(PickedPhoto { true }))
-        chat.onAttachClicked(AttachMenuComponent.Model(camera = true, paste = true))
+        chat.onAttachClicked(Item.entries)
         assertNull(chat.pageSlot.value.child)
-        assertNull(chat.menuSlot.value.child)
+        assertNull(chat.panelSlot.value.child)
+    }
+
+    private fun ChatComponent.attachPanel() = assertIs<ChatComponent.Panel.Attach>(panelSlot.value.child?.instance).component
+
+    @Test
+    fun theAttachSectionHasWhatThePhoneHasAndTheButtonTheFieldBackAndEscapeCloseIt() {
+        val chat = chat()
+        chat.type("draft")
+        chat.onMessageSwiped(MessageKey("a"))
+        listOf({ chat.onAttachClicked(Item.entries) }, { chat.onComposerFocused() }, { back.back() }, { chat.attachPanel().onCloseClicked() })
+            .forEach { close ->
+                chat.onAttachClicked(listOf(Item.Photos, Item.Camera))
+                assertEquals(listOf(Item.Photos, Item.Camera), chat.attachPanel().model.value.items)
+                close()
+                assertNull(chat.panelSlot.value.child)
+            }
+
+        chat.onAttachClicked(listOf(Item.Photos, Item.Camera))
+        chat.attachPanel().onItemsChanged(Item.entries)
+        assertEquals(Item.entries, chat.attachPanel().model.value.items)
+        assertEquals("draft", chat.model.value.composer.text)
+        assertNotNull(chat.model.value.composer.reply)
+        assertTrue(outputs.isEmpty())
     }
 
     @Test
-    fun theAttachMenuHasWhatThePhoneHasAndBackClosesIt() {
+    fun theAttachAndTheEmojiSectionReplaceEachOther() {
         val chat = chat()
-        val items = AttachMenuComponent.Model(camera = true, paste = false)
-        chat.onAttachClicked(items)
-        assertEquals(items, assertIs<ChatComponent.Menu.Attach>(chat.menuSlot.value.child?.instance).component.model.value)
-        assertTrue(back.back())
-        assertNull(chat.menuSlot.value.child)
+        chat.onEmojiPanelClicked()
+        chat.onAttachClicked(Item.entries)
+        chat.attachPanel()
+        chat.onEmojiPanelClicked()
+        chat.emojiPanel()
+        chat.onEmojiPanelClicked()
+        assertNull(chat.panelSlot.value.child)
+    }
+
+    @Test
+    fun theAttachSectionStaysAfterACancelledPickerAndClosesWhenAPhotoCame() {
+        val chat = chat()
+        chat.onAttachClicked(Item.entries)
+        chat.onPhotosPicked(emptyList())
+        chat.onCameraUnavailable()
+        chat.attachPanel()
+
+        chat.onPhotosPicked(listOf(PickedPhoto { true }))
+        chat.photosPage()
+        assertNull(chat.panelSlot.value.child)
+    }
+
+    @Test
+    fun theAttachSectionClosesForTheRecorderAnEditAndASelection() {
+        val chat = chat()
+        chat.onAttachClicked(Item.entries)
+        chat.edit("b")
+        assertNull(chat.panelSlot.value.child)
+        chat.onEditCancelled()
+
+        chat.onAttachClicked(Item.entries)
+        chat.onMessageLongPressed(MessageKey("a"))
+        assertNull(chat.panelSlot.value.child)
+        chat.onAttachClicked(Item.entries)
+        assertNull(chat.panelSlot.value.child, "the bar's actions only")
+        chat.onSelectionCancelled()
+
+        chat.onAttachClicked(Item.entries)
+        chat.onMicClicked()
+        assertNull(chat.panelSlot.value.child)
+    }
+
+    @Test
+    fun theAttachSectionClosesWhenTheChatMayNotAttachAnyMore() {
+        val header = MutableStateFlow<ChatHeader?>(ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true))
+        headerLate = header
+        val chat = chat()
+        chat.onAttachClicked(Item.entries)
+        chat.attachPanel()
+
+        header.value = ChatHeader(ChatId(1), ChatKind.Live, nearby = true)
+        assertNull(chat.panelSlot.value.child)
     }
 
     @Test

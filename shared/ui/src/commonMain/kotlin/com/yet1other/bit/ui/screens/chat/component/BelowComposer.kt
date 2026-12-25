@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.transformLatest
 
 /**
- * The room under the composer, down to the window's edge: the navigation bar, the keyboard or the emoji section,
+ * The room under the composer, down to the window's edge: the navigation bar, the keyboard or a section (emoji, attach),
  * whichever is taller. All heights are in pixels from the window's bottom, so the navigation bar is in each of them and
  * is never added to another.
  */
@@ -48,10 +48,19 @@ internal class BelowComposerState {
     var awaitingKeyboard by mutableStateOf(false)
         private set
 
-    /** The emoji section shows at [height]. */
+    /** A section is on screen; still true while the composition runs in which it went away. */
+    var open = false
+        private set
+
+    /** A section shows at [height]. */
     fun onOpen(height: Int) {
+        open = true
         held = height
         awaitingKeyboard = false
+    }
+
+    fun onClosed() {
+        open = false
     }
 
     /** Call before the section closes because the keyboard takes its place. Back closes it without this. */
@@ -124,7 +133,7 @@ private fun rememberKeyboardHeight(window: Int): Int {
 }
 
 /**
- * Lays out [panel] (the emoji section, null while closed) in the room of [state]. The insets are read while measuring,
+ * Lays out [panel] (the emoji or the attach section, null while closed) in the room of [state]. The insets are read while measuring,
  * so the keyboard's animation only lays this out again. The section's colour fills the room behind the navigation bar
  * and, while it waits for the keyboard, behind the keyboard.
  */
@@ -147,7 +156,7 @@ internal fun BelowComposer(
         min = with(density) { 240.dp.roundToPx() },
         default = with(density) { EmojiPanelDefaultHeight.roundToPx() },
     )
-    if (open) SideEffect { state.onOpen(height) }
+    SideEffect { if (open) state.onOpen(height) else state.onClosed() }
     LaunchedEffect(state, state.awaitingKeyboard) {
         if (state.awaitingKeyboard) state.release({ ime.getBottom(density) }, motion)
     }

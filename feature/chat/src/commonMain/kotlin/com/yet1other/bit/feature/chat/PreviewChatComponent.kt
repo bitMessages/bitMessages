@@ -43,8 +43,6 @@ import com.yet1other.bit.feature.chat.mapper.firstLineOf
 import com.yet1other.bit.feature.chat.mapper.hasMenu
 import com.yet1other.bit.feature.chat.mapper.joinRuns
 import com.yet1other.bit.feature.chat.mapper.reactionsOf
-import com.yet1other.bit.feature.chat.menu.attach.AttachMenuComponent
-import com.yet1other.bit.feature.chat.menu.attach.PreviewAttachMenuComponent
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.author.PreviewAuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
@@ -54,6 +52,8 @@ import com.yet1other.bit.feature.chat.menu.link.PreviewLinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.PreviewMessageMenuComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
+import com.yet1other.bit.feature.chat.panel.attach.AttachPanelComponent
+import com.yet1other.bit.feature.chat.panel.attach.PreviewAttachPanelComponent
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
 import com.yet1other.bit.feature.chat.panel.emoji.PreviewEmojiPanelComponent
 import com.yet1other.bit.feature.chat.photos.PickedPhoto
@@ -133,7 +133,7 @@ class PreviewChatComponent(
         MessageMenu, ReactionMenu, ChatMenu, MessageInfo, EmojiPicker, EmojiSearch, ReactionsSheet,
         AttachFull, AttachPartial, AttachNone, AttachBluetooth, AttachOriginal, Forward, ForwardPhoto,
         DeleteOne, DeleteMany, RecorderHold, RecorderRecording, RecorderLocked, RecorderReview,
-        EmojiPanel,
+        EmojiPanel, AttachPanel,
 
         /** The Live area: the menu of the first author. */
         AuthorMenu,
@@ -217,6 +217,7 @@ class PreviewChatComponent(
             Overlay.RecorderLocked -> openRecorder(VoiceRecorderComponent.Phase.Locked)
             Overlay.RecorderReview -> openRecorder(VoiceRecorderComponent.Phase.Review)
             Overlay.EmojiPanel -> onEmojiPanelClicked()
+            Overlay.AttachPanel -> onAttachClicked(AttachPanelComponent.Item.entries)
             Overlay.AuthorMenu -> onAuthorClicked(entries.firstNotNullOf { (it as? PreviewEntry.Message)?.takeIf { m -> m.author != null }?.key })
         }
     }
@@ -359,7 +360,7 @@ class PreviewChatComponent(
     override fun onCursorChanged(start: Int, end: Int, edited: MessageKey?) = Unit
 
     override fun onEmojiPanelClicked() {
-        if (panels.value.child != null) {
+        if (panels.value.child?.instance is Panel.Emoji) {
             panels.value = ChildSlot()
             return
         }
@@ -421,8 +422,12 @@ class PreviewChatComponent(
         )
     }
 
-    override fun onAttachClicked(items: AttachMenuComponent.Model) {
-        menus.value = previewSlot(Menu.Attach(PreviewAttachMenuComponent(items, ::closeMenu)))
+    override fun onAttachClicked(items: List<AttachPanelComponent.Item>) {
+        panels.value = if (panels.value.child?.instance is Panel.Attach) {
+            ChildSlot()
+        } else {
+            previewSlot(Panel.Attach(PreviewAttachPanelComponent(items) { panels.value = ChildSlot() }))
+        }
     }
 
     override fun onCameraUnavailable() {

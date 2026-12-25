@@ -181,6 +181,8 @@
 
     <!-- Поле ввода -->
     <string name="chat_attach">Прикрепить фото</string>
+    <string name="chat_attach_open">Открыто</string>
+    <string name="chat_attach_closed">Закрыто</string>
     <string name="chat_emoji_open">Эмодзи</string>
     <string name="chat_emoji_keyboard">Показать клавиатуру</string>
     <string name="chat_emoji_panel">Эмодзи</string>

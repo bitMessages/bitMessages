@@ -170,6 +170,8 @@
 
     <!-- Composer -->
     <string name="chat_attach">Attach photos</string>
+    <string name="chat_attach_open">Open</string>
+    <string name="chat_attach_closed">Closed</string>
     <string name="chat_emoji_open">Emoji</string>
     <string name="chat_emoji_keyboard">Show keyboard</string>
     <string name="chat_emoji_panel">Emoji</string>
