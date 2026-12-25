@@ -96,10 +96,13 @@ import com.yet1other.bit.feature.chat.ChatComponent.Selection
 import com.yet1other.bit.feature.chat.ChatComponent.SelectionAction
 import com.yet1other.bit.feature.chat.ChatComponent.Sheet
 import com.yet1other.bit.feature.chat.DayLabel
+import com.yet1other.bit.feature.chat.menu.attach.AttachMenuComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.AppMotion
 import com.yet1other.bit.ui.common.AppPageSlot
+import com.yet1other.bit.ui.common.rememberPhotoCamera
+import com.yet1other.bit.ui.common.rememberPhotoClipboard
 import com.yet1other.bit.ui.common.rememberPhotoPicker
 import com.yet1other.bit.ui.screens.chat.photos.PhotosContent
 import com.yet1other.bit.domain.photo.PhotoLimits
@@ -135,6 +138,7 @@ import com.yet1other.bit.ui.screens.chat.component.voiceFailedWords
 import com.yet1other.bit.ui.screens.chat.menu.author.AuthorMenu
 import com.yet1other.bit.ui.screens.chat.dialog.clear.ClearHistoryDialog
 import com.yet1other.bit.ui.screens.chat.dialog.delete.DeleteMessagesDialog
+import com.yet1other.bit.ui.screens.chat.menu.attach.AttachMenu
 import com.yet1other.bit.ui.screens.chat.menu.chat.ChatMenu
 import com.yet1other.bit.ui.screens.chat.menu.link.LinkMenu
 import com.yet1other.bit.ui.screens.chat.menu.message.MessageMenu
@@ -184,6 +188,8 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val belowComposer = remember { BelowComposerState() }
 
     val pickPhotos = rememberPhotoPicker(PhotoLimits.MAX_ALBUM, component::onPhotosPicked)
+    val takePhoto = rememberPhotoCamera(onTaken = { component.onPhotosPicked(listOf(it)) }, onUnavailable = component::onCameraUnavailable)
+    val photoClipboard = rememberPhotoClipboard()
     val focusManager = LocalFocusManager.current
     val pictures = remember(component) { PhotoPictures(read = component::photo) }
 
@@ -198,6 +204,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val peerName = peerNameText(model.peer.name)
     val authorMenu = menuSlot.child?.instance as? Menu.Author
     val linkMenu = menuSlot.child?.instance as? Menu.Link
+    val attachMenu = menuSlot.child?.instance as? Menu.Attach
 
     // The message menu sits next to the tapped bubble: its bounds in this screen's coordinates.
     val root = remember { CoordinatesHolder() }
@@ -320,10 +327,23 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                     onTextChange = component::onTextChanged,
                                     onSendClick = component::onSendClicked,
                                     onAttachClick = {
-                                    // The keyboard would come back over the page.
-                                    focusManager.clearFocus()
-                                    pickPhotos()
-                                },
+                                        // The keyboard would come back over the page.
+                                        focusManager.clearFocus()
+                                        val items = AttachMenuComponent.Model(camera = takePhoto != null, paste = photoClipboard.hasPhotos())
+                                        if (items.camera || items.paste) component.onAttachClicked(items) else pickPhotos()
+                                    },
+                                    attachMenu = attachMenu?.let { menu ->
+                                        {
+                                            key(menu) {
+                                                AttachMenu(
+                                                    menu.component,
+                                                    onPhotos = pickPhotos,
+                                                    onCamera = { takePhoto?.invoke() },
+                                                    onPaste = { component.onPhotosPicked(photoClipboard.photos()) },
+                                                )
+                                            }
+                                        }
+                                    },
                                     onMicClick = component::onMicClicked,
                                     onReplyCancel = component::onReplyCancelled,
                                     onEditCancel = component::onEditCancelled,
@@ -458,7 +478,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
             if (showing?.isActive == true) {
                 if (notice !is Notice.NotSaved && notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed && notice !is Notice.GreetingFailed &&
                     notice !is Notice.SendAgainFailed && notice !is Notice.TooOldToSendAgain && notice !is Notice.NoPrivateChat && notice !is Notice.VoiceSendFailed && notice !is Notice.VoiceUnavailable &&
-                    notice !is Notice.HoldToRecord && notice !is Notice.TooOldToEdit && notice !is Notice.MessageGone
+                    notice !is Notice.HoldToRecord && notice !is Notice.TooOldToEdit && notice !is Notice.MessageGone && notice !is Notice.CameraUnavailable
                 ) return@collect
                 showing?.cancel()
             }
@@ -489,6 +509,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                 Notice.Copied -> getString(Res.string.chat_copied)
                 Notice.VoiceSendFailed -> getString(voiceFailedWords(component.model.value.kind))
                 Notice.TooOldToEdit -> getString(Res.string.chat_edit_too_old)
+                Notice.CameraUnavailable -> getString(Res.string.chat_camera_unavailable)
                 Notice.MessageGone -> getString(Res.string.chat_message_gone)
                 Notice.VoiceNotHereYet -> getString(Res.string.chat_voice_not_here)
                 Notice.VoiceNotPlayable -> getString(Res.string.chat_voice_not_playable)

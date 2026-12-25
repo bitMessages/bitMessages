@@ -121,6 +121,8 @@ internal fun ChatComposer(
     onTextChange: (text: String, edited: MessageKey?) -> Unit,
     onSendClick: () -> Unit,
     onAttachClick: () -> Unit,
+    /** Opens at the attach button. */
+    attachMenu: (@Composable () -> Unit)? = null,
     onMicClick: () -> Unit,
     onReplyCancel: () -> Unit,
     onEditCancel: () -> Unit,
@@ -216,12 +218,15 @@ internal fun ChatComposer(
                 },
                 leading = if (composer.canAttach) {
                     {
-                        IconButton(onClick = onAttachClick) {
-                            Icon(
-                                painterResource(Res.drawable.ic_attach_file),
-                                contentDescription = stringResource(Res.string.chat_attach),
-                                modifier = Modifier.size(AppTokens.Size.icon),
-                            )
+                        Box {
+                            IconButton(onClick = onAttachClick) {
+                                Icon(
+                                    painterResource(Res.drawable.ic_attach_file),
+                                    contentDescription = stringResource(Res.string.chat_attach),
+                                    modifier = Modifier.size(AppTokens.Size.icon),
+                                )
+                            }
+                            attachMenu?.invoke()
                         }
                     }
                 } else {

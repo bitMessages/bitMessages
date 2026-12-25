@@ -43,6 +43,8 @@ import com.yet1other.bit.feature.chat.mapper.firstLineOf
 import com.yet1other.bit.feature.chat.mapper.hasMenu
 import com.yet1other.bit.feature.chat.mapper.joinRuns
 import com.yet1other.bit.feature.chat.mapper.reactionsOf
+import com.yet1other.bit.feature.chat.menu.attach.AttachMenuComponent
+import com.yet1other.bit.feature.chat.menu.attach.PreviewAttachMenuComponent
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.author.PreviewAuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
@@ -417,6 +419,14 @@ class PreviewChatComponent(
             sendAgain = nobody,
             quote = reply,
         )
+    }
+
+    override fun onAttachClicked(items: AttachMenuComponent.Model) {
+        menus.value = previewSlot(Menu.Attach(PreviewAttachMenuComponent(items, ::closeMenu)))
+    }
+
+    override fun onCameraUnavailable() {
+        noticeEvents.tryEmit(Notice.CameraUnavailable)
     }
 
     override fun onPhotosPicked(photos: List<PickedPhoto>) {

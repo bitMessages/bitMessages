@@ -51,6 +51,8 @@ import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.chat.dialog.clear.DefaultClearHistoryComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DefaultDeleteMessagesComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
+import com.yet1other.bit.feature.chat.menu.attach.AttachMenuComponent
+import com.yet1other.bit.feature.chat.menu.attach.DefaultAttachMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.author.DefaultAuthorMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.DefaultChatMenuComponentFactory
@@ -357,6 +359,7 @@ class ChatComponentTest {
             chatMenu = DefaultChatMenuComponentFactory(),
             authorMenu = DefaultAuthorMenuComponentFactory(),
             linkMenu = DefaultLinkMenuComponentFactory(),
+            attachMenu = DefaultAttachMenuComponentFactory(),
             selectText = DefaultSelectTextComponentFactory(history),
             messageInfo = DefaultMessageInfoComponentFactory(MessageInfoStoreFactory(storeFactory, repository, history), wallClock),
             emojiPicker = DefaultEmojiPickerComponentFactory(EmojiPickerStoreFactory(storeFactory)),
@@ -1449,6 +1452,8 @@ class ChatComponentTest {
         chat.onMoreReactionsClicked(key)
         chat.onPhotosPicked(listOf(PickedPhoto { true }))
         assertNull(chat.pageSlot.value.child, "no photos in the Live area")
+        chat.onAttachClicked(AttachMenuComponent.Model(camera = true, paste = true))
+        assertNull(chat.menuSlot.value.child, "nor the menu for them")
         chat.onMicPressed()
         chat.onMicClicked()
         assertNull(chat.recorderSlot.value.child, "no voice notes in the Live area")
@@ -2216,7 +2221,28 @@ class ChatComponentTest {
         chat.edit("b")
         assertFalse(chat.model.value.composer.canAttach)
         chat.onPhotosPicked(listOf(PickedPhoto { true }))
+        chat.onAttachClicked(AttachMenuComponent.Model(camera = true, paste = true))
         assertNull(chat.pageSlot.value.child)
+        assertNull(chat.menuSlot.value.child)
+    }
+
+    @Test
+    fun theAttachMenuHasWhatThePhoneHasAndBackClosesIt() {
+        val chat = chat()
+        val items = AttachMenuComponent.Model(camera = true, paste = false)
+        chat.onAttachClicked(items)
+        assertEquals(items, assertIs<ChatComponent.Menu.Attach>(chat.menuSlot.value.child?.instance).component.model.value)
+        assertTrue(back.back())
+        assertNull(chat.menuSlot.value.child)
+    }
+
+    @Test
+    fun aCameraThatDoesNotOpenIsSaid() {
+        val chat = chat()
+        val notices = mutableListOf<ChatComponent.Notice>()
+        chat.notices.onEach { notices += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
+        chat.onCameraUnavailable()
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.CameraUnavailable), notices)
     }
 }
 

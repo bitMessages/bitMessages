@@ -58,7 +58,7 @@ private class PickerDelegate(private val onPicked: (List<PickedPhoto>) -> Unit) 
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private class ProviderPhoto(private val provider: NSItemProvider) : PickedPhoto {
+internal class ProviderPhoto(private val provider: NSItemProvider) : PickedPhoto {
     /** Not cancellable: the system's file is there only during the call back, and nobody would delete a copy that comes later. */
     override suspend fun copyTo(path: String): Boolean = suspendCoroutine { done ->
         provider.loadFileRepresentationForTypeIdentifier(IMAGE) { url, _ ->
@@ -67,7 +67,7 @@ private class ProviderPhoto(private val provider: NSItemProvider) : PickedPhoto 
         }
     }
 
-    private companion object {
+    companion object {
         const val IMAGE = "public.image"
     }
 }

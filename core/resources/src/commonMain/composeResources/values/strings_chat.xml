@@ -137,6 +137,10 @@
     <string name="chat_photo_hidden">Hidden: you have never written to this person</string>
     <!-- A photo that waits at its sender: this phone is nearly full. -->
     <string name="chat_no_space">Not enough space</string>
+    <string name="chat_attach_photos">Photos</string>
+    <string name="chat_attach_camera">Camera</string>
+    <string name="chat_attach_paste">Paste photo</string>
+    <string name="chat_camera_unavailable">The camera is not available. Check the access of bitMessages in Settings.</string>
     <string name="photos_caption">Add a caption</string>
     <string name="photos_caption_too_long">Too long. Shorten the caption.</string>
     <string name="photos_send">Send photos</string>

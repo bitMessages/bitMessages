@@ -146,6 +146,10 @@
     <string name="chat_photo_hidden">Скрыто: вы ещё не писали этому собеседнику</string>
     <!-- Фото ждёт у отправителя: на этом телефоне почти нет места. -->
     <string name="chat_no_space">Недостаточно места</string>
+    <string name="chat_attach_photos">Фото</string>
+    <string name="chat_attach_camera">Камера</string>
+    <string name="chat_attach_paste">Вставить фото</string>
+    <string name="chat_camera_unavailable">Камера недоступна. Проверьте доступ bitMessages в Настройках.</string>
     <string name="photos_caption">Добавьте подпись</string>
     <string name="photos_caption_too_long">Слишком длинно. Сократите подпись.</string>
     <string name="photos_send">Отправить фото</string>

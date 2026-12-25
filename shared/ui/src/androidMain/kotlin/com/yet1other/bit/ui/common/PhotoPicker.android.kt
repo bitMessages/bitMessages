@@ -29,7 +29,7 @@ internal actual fun rememberPhotoPicker(most: Int, onPicked: (List<PickedPhoto>)
     }
 }
 
-private class UriPhoto(private val resolver: ContentResolver, private val uri: Uri) : PickedPhoto {
+internal class UriPhoto(private val resolver: ContentResolver, private val uri: Uri) : PickedPhoto {
     override suspend fun copyTo(path: String): Boolean = try {
         resolver.openInputStream(uri)?.use { from -> File(path).outputStream().use { from.copyTo(it) } } != null
     } catch (_: IOException) {

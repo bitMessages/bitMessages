@@ -12,6 +12,7 @@ import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
+import com.yet1other.bit.feature.chat.menu.attach.AttachMenuComponent
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
@@ -192,7 +193,16 @@ interface ChatComponent : BackHandlerOwner {
     /** The wave of an empty chat ([Model.greeting]): sends it as a message. The draft and the reply stay. */
     fun onGreetingClicked()
 
-    /** The system's picker closed with [photos], in the order they were picked; none when it was cancelled. Only when [Composer.canAttach]. */
+    /** The attach button, where photos can come from more than the system's picker: opens [Menu.Attach] with [items]. Only when [Composer.canAttach]. */
+    fun onAttachClicked(items: AttachMenuComponent.Model)
+
+    /** The camera did not open: [Notice.CameraUnavailable]. */
+    fun onCameraUnavailable()
+
+    /**
+     * [photos] from the system's picker, in the order they were picked, from the camera or from the clipboard; none when it was cancelled.
+     * Only when [Composer.canAttach].
+     */
     fun onPhotosPicked(photos: List<PickedPhoto>)
 
     /**
@@ -636,6 +646,9 @@ interface ChatComponent : BackHandlerOwner {
 
         /** Opens at the link in [message]. */
         class Link(val message: MessageKey, val component: LinkMenuComponent) : Menu
+
+        /** Opens at the attach button. */
+        class Attach(val component: AttachMenuComponent) : Menu
     }
 
     sealed interface Sheet {
@@ -716,6 +729,9 @@ interface ChatComponent : BackHandlerOwner {
 
         /** The message is too old by now to be edited. What was typed is still in the field. */
         data object TooOldToEdit : Notice
+
+        /** The user did not let the app use the camera, or there is none that takes a photo. */
+        data object CameraUnavailable : Notice
 
         /** The original of a tapped quote, or the message that was edited, does not exist any more. */
         data object MessageGone : Notice

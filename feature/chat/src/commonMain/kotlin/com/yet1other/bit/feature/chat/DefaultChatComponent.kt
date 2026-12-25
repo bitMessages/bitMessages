@@ -43,6 +43,7 @@ import com.yet1other.bit.feature.chat.mapper.clockOf
 import com.yet1other.bit.feature.chat.mapper.hasMenu
 import com.yet1other.bit.feature.chat.mapper.toModel
 import com.yet1other.bit.feature.chat.mapper.voiceClock
+import com.yet1other.bit.feature.chat.menu.attach.AttachMenuComponent
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
@@ -97,6 +98,7 @@ internal class DefaultChatComponent(
     private val chatMenu: ChatMenuComponent.Factory,
     private val authorMenu: AuthorMenuComponent.Factory,
     private val linkMenu: LinkMenuComponent.Factory,
+    private val attachMenu: AttachMenuComponent.Factory,
     private val messageInfo: MessageInfoComponent.Factory,
     private val selectText: SelectTextComponent.Factory,
     private val emojiPicker: EmojiPickerComponent.Factory,
@@ -331,6 +333,7 @@ internal class DefaultChatComponent(
                 MessageKey(config.key),
                 authorMenu(context, PeerName(config.nickname, config.peer.code)) { onAuthorMenuOutput(config.peer, it) },
             )
+            is MenuConfig.Attach -> Menu.Attach(attachMenu(context, config.items, menuNavigation::dismiss))
             is MenuConfig.Link -> Menu.Link(
                 MessageKey(config.key),
                 linkMenu(context, LinkMenuComponent.Model(config.text, config.url)) { output ->
@@ -617,6 +620,14 @@ internal class DefaultChatComponent(
 
     override fun onGreetingClicked() = store.accept(ChatStore.Intent.Greet)
 
+    override fun onAttachClicked(items: AttachMenuComponent.Model) {
+        if (can { it.canAttach } && store.state.editing == null) menuNavigation.activate(MenuConfig.Attach(items))
+    }
+
+    override fun onCameraUnavailable() {
+        ownNotices.tryEmit(Notice.CameraUnavailable)
+    }
+
     /** Asked again here: the picker may have been open for long. */
     override fun onPhotosPicked(photos: List<PickedPhoto>) {
         if (photos.isEmpty() || !can { it.canAttach } || store.state.editing != null) return
@@ -750,6 +761,9 @@ internal class DefaultChatComponent(
         /** A link in the message [key]. */
         @Serializable
         data class Link(val key: String, val text: String, val url: String) : MenuConfig
+
+        @Serializable
+        data class Attach(val items: AttachMenuComponent.Model) : MenuConfig
     }
 
     private sealed interface PageConfig {
@@ -808,6 +822,7 @@ internal class DefaultChatComponentFactory(
     private val chatMenu: ChatMenuComponent.Factory,
     private val authorMenu: AuthorMenuComponent.Factory,
     private val linkMenu: LinkMenuComponent.Factory,
+    private val attachMenu: AttachMenuComponent.Factory,
     private val messageInfo: MessageInfoComponent.Factory,
     private val selectText: SelectTextComponent.Factory,
     private val emojiPicker: EmojiPickerComponent.Factory,
@@ -822,7 +837,7 @@ internal class DefaultChatComponentFactory(
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
-            componentContext, storeFactory, chats, wallClock, messageMenu, chatMenu, authorMenu, linkMenu, messageInfo, selectText, emojiPicker, emojiPanel, reactions,
+            componentContext, storeFactory, chats, wallClock, messageMenu, chatMenu, authorMenu, linkMenu, attachMenu, messageInfo, selectText, emojiPicker, emojiPanel, reactions,
             deleteMessages, clearHistory, forward, recorder, photos, viewer,
             chat,
             onOutput,
