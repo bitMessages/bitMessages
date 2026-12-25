@@ -1911,6 +1911,17 @@ class ChatStoreTest {
         assertEquals("see you", draftOf(ChatId(1)))
         assertFalse(stored.writes.any { it.orEmpty().startsWith("lunch") }, "${stored.writes}")
     }
+
+    @Test
+    fun goingToAnEditedMessageThatIsGoneEndsTheEditAndSaysSo() {
+        val labels = labelsOf(store)
+        editA()
+        history.goneInMove = a
+        store.accept(ChatStore.Intent.ShowEdited)
+
+        assertDraftIsBack()
+        assertEquals(listOf<ChatStore.Label>(ChatStore.Label.MessageGone), labels)
+    }
 }
 
 /** Into the text that the composer has now. */

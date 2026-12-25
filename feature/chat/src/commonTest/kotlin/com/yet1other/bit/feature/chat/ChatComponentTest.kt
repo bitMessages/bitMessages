@@ -1945,6 +1945,19 @@ class ChatComponentTest {
         chat.emojiPanel().onEmojiClicked("🔥")
         assertEquals("draft🔥", chat.model.value.composer.text)
     }
+
+    @Test
+    fun backWithTheSearchOpenOverAnEditClosesTheSearchFirst() {
+        val chat = chat()
+        chat.edit("b")
+        chat.openSearch()
+
+        assertTrue(back.back())
+        assertNull(chat.model.value.search)
+        assertEquals(MessageKey("b"), chat.model.value.composer.editing?.key)
+        assertTrue(back.back())
+        assertNull(chat.model.value.composer.editing)
+    }
 }
 
 /** Into the text that the composer has now. */

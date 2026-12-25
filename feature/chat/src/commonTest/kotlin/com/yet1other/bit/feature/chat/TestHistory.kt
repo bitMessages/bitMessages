@@ -42,6 +42,9 @@ internal class TestHistory(
     /** Deleted between the look for its place and the read of the window: in no window, and [entries] have it still. */
     var goneInRead: MessageKey? = null
 
+    /** Deleted before the move, and the window does not know it yet. */
+    var goneInMove: MessageKey? = null
+
     /** Run before the call does something: to hold it or to fail it. */
     var onMark: suspend () -> Unit = {}
     var onClear: suspend () -> Unit = {}
@@ -101,6 +104,7 @@ internal class TestHistory(
         override suspend fun goTo(place: HistoryPlace): GoTo {
             moves += place
             onMove()
+            if (place is HistoryPlace.Message && place.key == goneInMove) return GoTo.Gone
             val next = around(place, (view.value?.move ?: 0) + 1) ?: return GoTo.Gone
             view.value = next
             return GoTo.Shown
