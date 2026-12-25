@@ -561,7 +561,7 @@ class ChatHistoryTest {
     fun aFileIsInTheWindowWithItsStateAndQuotedByItsName() = chat {
         val files = AppDatabase(disk).fileQueries
         theirs(1, body = "read this")
-        files.insertFile(id(1), "a.pdf", 10, ByteArray(32), ByteArray(32), 4, offer = 1, expires_at = 9, stored_name = "s1", stored_key = ByteArray(32))
+        files.insertFile(id(1), "a.pdf", 10, ByteArray(32), ByteArray(32), 4, offer = 1, offer_event = id(9), expires_at = 9, stored_name = "s1", stored_key = ByteArray(32))
         mine(2, "a text")
         daos.messages.insertOutgoing(NewOutgoing(id(3), chat.value, peer, "I did", 3, 9_999, MessageStatus.SENDING, replyTo = id(1)))
         val screen = open(history())

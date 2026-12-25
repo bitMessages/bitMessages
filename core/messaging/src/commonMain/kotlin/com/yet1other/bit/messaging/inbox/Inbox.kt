@@ -738,7 +738,7 @@ class Inbox internal constructor(
             if (inserted) it.copy(messagesReceived = it.messagesReceived + 1)
             else it.copy(duplicateMessagesReceived = it.duplicateMessagesReceived + 1)
         }
-        owe(payload.from, offer.messageId)
+        owe(payload.from, offer.eventId)
         if (inserted) applyEarly(offer.messageId, payload.from)
     }
 

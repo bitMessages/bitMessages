@@ -47,8 +47,8 @@ import kotlinx.io.readByteArray
  *
  * Files (ADR-049 §3, amendment 2), sent only to a peer with [PeerCapabilities.FILE]: FILE_OFFER 0x81
  * messageId(16), 0x82 senderSeq(4), 0x83 sentAt(8), 0x84 name (UTF-8, 1..255 B), 0x85 size(8), 0x86 sha256(32), 0x87 fileKey(32), 0x88
- * chunkSize(2), 0x89 version(8), 0x05 replyTo(16, optional), 0x06 readUpTo(16, optional), 0x0D caption (optional). FILE_ACCEPT, FILE_DECLINE,
- * FILE_COMPLETE, FILE_CANCEL 0x81 eventId(16), 0x82 messageId(16), 0x83 version(8), 0x84 offer(8); accept 0x85 nextChunk(4), cancel 0x85 reason(1).
+ * chunkSize(2), 0x89 version(8), 0x8A eventId(16, what the ack names), 0x05 replyTo(16, optional), 0x06 readUpTo(16, optional), 0x0D caption
+ * (optional). FILE_ACCEPT, FILE_DECLINE, FILE_COMPLETE, FILE_CANCEL 0x81 eventId(16), 0x82 messageId(16), 0x83 version(8), 0x84 offer(8); accept 0x85 nextChunk(4), cancel 0x85 reason(1).
  */
 sealed interface InnerPayload {
     data class PrivateMessage(
@@ -202,9 +202,11 @@ sealed interface InnerPayload {
 
     /**
      * A file the sender has (ADR-049 §3); its bytes come only when the receiver asks. [fileKey] seals the chunks of this one offer, whose
-     * [version] is higher than that of an earlier offer of the same message. [name] is always clean ([FileName.clean]).
+     * [version] is higher than that of an earlier offer of the same message. The ack names [eventId], new for each offer: one of an earlier offer
+     * says nothing about this one. [name] is always clean ([FileName.clean]).
      */
     class FileOffer(
+        val eventId: MessageId,
         val messageId: MessageId,
         val senderSeq: Long,
         val sentAtMs: Long,
@@ -227,7 +229,7 @@ sealed interface InnerPayload {
             require(caption == null || caption.encodeToByteArray().size in 1..FileLimits.MAX_CAPTION_BYTES) { "caption" }
         }
 
-        override fun equals(other: Any?): Boolean = other is FileOffer && messageId == other.messageId && senderSeq == other.senderSeq &&
+        override fun equals(other: Any?): Boolean = other is FileOffer && eventId == other.eventId && messageId == other.messageId && senderSeq == other.senderSeq &&
             sentAtMs == other.sentAtMs && name == other.name && size == other.size && sha256.contentEquals(other.sha256) &&
             fileKey.contentEquals(other.fileKey) && chunkSize == other.chunkSize && version == other.version && caption == other.caption &&
             replyTo == other.replyTo && readUpTo == other.readUpTo
@@ -347,6 +349,7 @@ sealed interface InnerPayload {
         private const val T_FILE_KEY = 0x87
         private const val T_CHUNK_SIZE = 0x88
         private const val T_OFFER_VERSION = 0x89
+        private const val T_OFFER_EVENT = 0x8A
         private const val T_OFFER = 0x84
         private const val T_NEXT_CHUNK = 0x85
         private const val T_REASON = 0x85
@@ -374,7 +377,7 @@ sealed interface InnerPayload {
 
         private val offerLimits = mapOf(
             T_ID to 16, T_SEQ to 4, T_SENT_AT to 8, T_NAME to FileLimits.MAX_NAME_BYTES, T_FILE_SIZE to 8, T_FILE_SHA256 to SHA256_SIZE,
-            T_FILE_KEY to FILE_KEY_SIZE, T_CHUNK_SIZE to 2, T_OFFER_VERSION to 8, T_REPLY_TO to 16, T_READ_UP_TO to 16,
+            T_FILE_KEY to FILE_KEY_SIZE, T_CHUNK_SIZE to 2, T_OFFER_VERSION to 8, T_OFFER_EVENT to 16, T_REPLY_TO to 16, T_READ_UP_TO to 16,
             T_CAPTION to FileLimits.MAX_CAPTION_BYTES,
         )
         private val fileEventLimits = mapOf(T_EVENT to 16, T_TARGET to 16, T_VERSION to 8, T_OFFER to 8)
@@ -487,6 +490,7 @@ sealed interface InnerPayload {
                     .put(T_FILE_KEY, payload.fileKey)
                     .put(T_CHUNK_SIZE, byteArrayOf((payload.chunkSize ushr 8).toByte(), payload.chunkSize.toByte()))
                     .put(T_OFFER_VERSION, payload.version.toBytes())
+                    .put(T_OFFER_EVENT, payload.eventId.toBytes())
                 payload.caption?.let { tlv.put(T_CAPTION, it.encodeToByteArray()) }
                 payload.replyTo?.let { tlv.put(T_REPLY_TO, it.toBytes()) }
                 payload.readUpTo?.let { tlv.put(T_READ_UP_TO, it.toBytes()) }
@@ -674,6 +678,7 @@ sealed interface InnerPayload {
             val version = fields.exact(T_OFFER_VERSION, 8).readLongAt(0)
             if (version <= 0) malformed("offer version")
             return FileOffer(
+                eventId = MessageId.of(fields.exact(T_OFFER_EVENT, 16)),
                 messageId = MessageId.of(fields.exact(T_ID, 16)),
                 senderSeq = fields.exact(T_SEQ, 4).let { ((it[0].toLong() and 0xFF) shl 24) or ((it[1].toLong() and 0xFF) shl 16) or ((it[2].toLong() and 0xFF) shl 8) or (it[3].toLong() and 0xFF) },
                 sentAtMs = fields.exact(T_SENT_AT, 8).readLongAt(0),

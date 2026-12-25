@@ -6,6 +6,7 @@ import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.SendFileResult
 import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.protocol.PeerCapabilities
+import com.yet1other.bit.testing.Impairment
 import com.yet1other.bit.testing.SimAir
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -246,6 +247,30 @@ class FileSimTest {
         p.a.bring(id, p.b)
         awaitUntil("whole") { p.a.state(id) == "COMPLETE" }
         assertEquals(listOf("read this"), p.b.texts(p.chatB), "one message")
+    }
+
+    /** B had the first offer, and A never heard so. B's ack of it is on its way before the second offer. */
+    @Test
+    fun anAckOfTheFirstOfferSaysNothingAboutTheSecond() = runTest(timeout = 10.minutes) {
+        val p = linked(176)
+        val id = p.a.sendFile(p.chatA)
+        awaitUntil("the offer", stepMs = 10) { p.b.state(id) == "OFFERED" }
+        p.air.setInRange("A", "B", false)
+        later(p, VoiceParts.PERIOD_MS)
+        assertEquals("FAILED", p.a.status(id))
+        assertEquals("EXPIRED", p.b.state(id))
+        repeat(40) { p.a.send(p.chatA, "text $it") }
+        assertTrue(p.a.sendAgain(p.chatA, id))
+
+        p.air.impairment = Impairment(writeDelayMs = 60)
+        p.air.setInRange("A", "B", true)
+        awaitUntil("offered anew", maxMs = 10 * 60_000, stepMs = 50) {
+            val there = p.b.state(id) == "OFFERED"
+            if (!there) assertTrue(p.a.status(id) in setOf("QUEUED", "SENDING", "SENT"), "${p.a.status(id)}, and B has no offer")
+            there
+        }
+        awaitUntil("Delivered") { p.a.status(id) == "DELIVERED" }
+        settled(p)
     }
 
     @Test

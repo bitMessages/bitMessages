@@ -70,7 +70,7 @@ internal class FileOffers(
         val id = MessageId.of(random.next(MessageId.SIZE))
         val now = wall.nowEpochMs()
         val file = NewFile(
-            clean, kept.file.size, kept.sha256, random.next(InnerPayload.FILE_KEY_SIZE), CHUNK_BYTES, version = now, expiresAtMs = now + PERIOD_MS,
+            random.next(MessageId.SIZE), clean, kept.file.size, kept.sha256, random.next(InnerPayload.FILE_KEY_SIZE), CHUNK_BYTES, version = now, expiresAtMs = now + PERIOD_MS,
         )
         // Not cancelled between the row and delivery: the preview closes with the send.
         withContext(NonCancellable) {
@@ -84,14 +84,14 @@ internal class FileOffers(
                 store.delete(listOf(kept.file.name))
                 throw e
             }
-            toDelivery(listOf(DeliveryEvent.Enqueued(id, peer)))
+            toDelivery(listOf(DeliveryEvent.Enqueued(MessageId.of(file.event), peer)))
         }
         return SendFileResult.Committed(id)
     }
 
     private fun encodeOffer(id: MessageId, seq: Long, sentAtMs: Long, file: NewFile, caption: String, replyTo: MessageId?) = InnerPayload.encode(
         InnerPayload.FileOffer(
-            id, seq, sentAtMs, file.name, file.size, file.sha256, file.fileKey, file.chunkSize, file.version, caption.ifEmpty { null }, replyTo,
+            MessageId.of(file.event), id, seq, sentAtMs, file.name, file.size, file.sha256, file.fileKey, file.chunkSize, file.version, caption.ifEmpty { null }, replyTo,
         ),
     )
 
@@ -103,13 +103,14 @@ internal class FileOffers(
         val change = rows.offerAgain(chatId, id.toBytes(), status) { row ->
             // A new key: one belongs to one offer, so no chunk of the two is sealed with the same key and nonce.
             val offer = NewFile(
-                row.name, row.size, row.sha256, random.next(InnerPayload.FILE_KEY_SIZE), CHUNK_BYTES, maxOf(now, row.offer + 1), now + PERIOD_MS,
+                random.next(MessageId.SIZE), row.name, row.size, row.sha256, random.next(InnerPayload.FILE_KEY_SIZE), CHUNK_BYTES, maxOf(now, row.offer + 1), now + PERIOD_MS,
             )
             NewOffer(offer, encodeOffer(id, row.sender_seq, row.sent_at, offer, row.body, row.reply_to?.let(MessageId::of)))
         } ?: return SendAgainResult.NotInOutbox
         follow(change)
         val peer = PeerId.of(change.file.peer_id ?: return SendAgainResult.NotInOutbox)
-        toDelivery(listOf(DeliveryEvent.SendNow(listOf(id), peer, parts = emptySet())))
+        val offer = MessageId.of(change.file.offer_event ?: return SendAgainResult.NotInOutbox)
+        toDelivery(listOf(DeliveryEvent.SendNow(listOf(offer), peer, parts = emptySet())))
         return SendAgainResult.Queued
     }
 
@@ -131,7 +132,7 @@ internal class FileOffers(
     suspend fun offered(message: NewIncoming, offer: InnerPayload.FileOffer, sortKey: (Long?) -> Long): Boolean = outboxLock.withLock {
         val now = wall.nowEpochMs()
         // The 72 h start here: the clock of the sender may be wrong.
-        val file = NewFile(offer.name, offer.size, offer.sha256, offer.fileKey, offer.chunkSize, offer.version, now + PERIOD_MS)
+        val file = NewFile(offer.eventId.toBytes(), offer.name, offer.size, offer.sha256, offer.fileKey, offer.chunkSize, offer.version, now + PERIOD_MS)
         when (val result = rows.offered(message, file, events(now), sortKey)) {
             is PeerOffer.Inserted -> true
             is PeerOffer.Again -> false.also { follow(result.change) }

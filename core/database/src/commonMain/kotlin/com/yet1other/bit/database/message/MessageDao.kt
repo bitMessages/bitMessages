@@ -801,21 +801,23 @@ internal class DefaultMessageDao(
     override suspend fun markPending(messageId: ByteArray, status: String) = withContext(dispatchers.io) {
         database.transaction {
             outbox.markPending(messageId)
-            messages.setStatus(status, messageId)
+            messages.setStatus(status, messageOf(messageId))
         }
     }
 
     override suspend fun markInFlight(messageId: ByteArray, packetId: Long) = withContext(dispatchers.io) {
         database.transaction {
             outbox.markInFlight(packetId, messageId)
-            messages.setStatus(MessageStatus.SENDING, messageId)
+            messages.setStatus(MessageStatus.SENDING, messageOf(messageId))
         }
     }
 
     override suspend fun markSent(messageId: ByteArray) = withContext(dispatchers.io) {
-        messages.setStatus(MessageStatus.SENT, messageId)
-        Unit
+        database.transaction { messages.setStatus(MessageStatus.SENT, messageOf(messageId)) }
     }
+
+    /** The message whose status the Outbox entry [id] sets: an offer of a file has an id of its own. */
+    private suspend fun messageOf(id: ByteArray): ByteArray = database.fileQueries.messageOfOffer(id).awaitAsOneOrNull() ?: id
 
     override suspend fun markDelivered(messageId: ByteArray, atMs: Long): EventEntry? = withContext(dispatchers.io) {
         database.transactionWithResult {
@@ -825,8 +827,8 @@ internal class DefaultMessageDao(
                 return@transactionWithResult null
             }
             // A voice note is Delivered once its message and every part are acked, in whatever order the acks come.
-            val message = mediaRows.ownMessageOfPart(messageId).awaitAsOneOrNull() ?: messageId
-            messages.keepLaterRead(message_id = messageId, at = atMs)
+            val message = mediaRows.ownMessageOfPart(messageId).awaitAsOneOrNull() ?: messageOf(messageId)
+            messages.keepLaterRead(message_id = messageOf(messageId), at = atMs)
             if (mediaRows.unackedEntriesOf(message).awaitAsOne() == 0L) messages.setDelivered(atMs, message)
             releaseEdit(message)
         }
@@ -1039,8 +1041,8 @@ internal class DefaultMessageDao(
     /** Removes one message, its reactions and its open Outbox entries; returns the entries it closed. */
     private suspend fun remove(messageId: ByteArray): List<ByteArray> {
         val edit = messages.editEventOf(messageId).awaitAsOneOrNull()?.edit_event
-        val file = database.fileQueries.fileEventOf(messageId).awaitAsOneOrNull()?.event_id
-        val entries = listOfNotNull(messageId, reactions.ownEventOf(messageId).awaitAsOneOrNull(), edit, file) +
+        val file = database.fileQueries.fileEntriesOf(messageId).awaitAsOneOrNull()
+        val entries = listOfNotNull(messageId, reactions.ownEventOf(messageId).awaitAsOneOrNull(), edit, file?.offer_event, file?.event_id) +
             mediaRows.partEventsOf(messageId).awaitAsList()
         val open = entries.filter { id -> outbox.stateOf(id).awaitAsOneOrNull().let { it in OPEN || it == WAITING } }
         open.forEach { outbox.markDone(it) }

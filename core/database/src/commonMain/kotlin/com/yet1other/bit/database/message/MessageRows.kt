@@ -34,9 +34,9 @@ internal class MessageRows(database: AppDatabase) {
         chats.unarchiveForOwnMessage(message.chatId)
     }
 
-    /** A peer's message, with its ack owed. False when it is here already or was deleted. */
-    suspend fun incoming(message: NewIncoming, sortKey: (previousMax: Long?) -> Long): Boolean {
-        outbox.insertPendingAck(message.messageId, message.sender, message.receivedAtMs)
+    /** A peer's message, with its ack owed: of [ack], the id its sender's Outbox has it under. False when it is here already or was deleted. */
+    suspend fun incoming(message: NewIncoming, sortKey: (previousMax: Long?) -> Long, ack: ByteArray = message.messageId): Boolean {
+        outbox.insertPendingAck(ack, message.sender, message.receivedAtMs)
         if (messages.countById(message.messageId).awaitAsOne() > 0) return false
         // Deleted by its sender before it got here, or deleted here and resent: acked, not shown.
         if (deleted.countTombstones(message.messageId, message.sender).awaitAsOne() > 0) return false

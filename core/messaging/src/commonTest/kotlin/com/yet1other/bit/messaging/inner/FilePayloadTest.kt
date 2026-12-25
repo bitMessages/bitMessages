@@ -18,12 +18,13 @@ class FilePayloadTest {
     private fun id(n: Int) = MessageId.of(ByteArray(16) { n.toByte() })
 
     private fun offer(name: String = "report.pdf", size: Long = 1_000, chunk: Int = 1_024, caption: String? = null, replyTo: MessageId? = null) =
-        InnerPayload.FileOffer(id(1), 7, 1_800_000_000_000, name, size, ByteArray(32) { 2 }, ByteArray(32) { 3 }, chunk, version = 9, caption, replyTo)
+        InnerPayload.FileOffer(id(4), id(1), 7, 1_800_000_000_000, name, size, ByteArray(32) { 2 }, ByteArray(32) { 3 }, chunk, version = 9, caption, replyTo)
 
     /** The fields of an offer by their type, for a sender that keeps to no rule. */
     private fun fields() = linkedMapOf(
         0x81 to ByteArray(16) { 1 }, 0x82 to byteArrayOf(0, 0, 0, 7), 0x83 to 1_800_000_000_000.toBytes(), 0x84 to "report.pdf".encodeToByteArray(),
         0x85 to 1_000L.toBytes(), 0x86 to ByteArray(32) { 2 }, 0x87 to ByteArray(32) { 3 }, 0x88 to byteArrayOf(0x04, 0), 0x89 to 9L.toBytes(),
+        0x8A to ByteArray(16) { 4 },
     )
 
     private fun encoded(code: Int, fields: Map<Int, ByteArray>): ByteArray =

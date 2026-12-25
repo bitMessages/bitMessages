@@ -197,7 +197,8 @@ WHERE m.message_id = ? AND m.sender IS NULL AND c.peer_id = ?;
 
 -- The peer read up to the marked message: it and the delivered own messages sent before it are read. One that
 -- is not confirmed delivered stays as it is (it may not have arrived yet). A marked voice note with parts not acked
--- yet stays too: the peer opened its message, not the whole note, and its 72 h may still fail it.
+-- yet stays too: the peer opened its message, not the whole note, and its 72 h may still fail it. So does a file whose present
+-- offer is not acked: the peer may have an earlier one only.
 markReadUpTo:
 UPDATE private_message SET status = 'READ', read_at = :at
 WHERE chat_id = :chat_id
@@ -206,6 +207,8 @@ WHERE chat_id = :chat_id
     (message_id = :mark AND NOT EXISTS (
       SELECT 1 FROM media_part mp JOIN outbox o ON o.message_id = mp.part_id
       WHERE mp.message_id = :mark AND o.state <> 'DONE'
+    ) AND NOT EXISTS (
+      SELECT 1 FROM file_message f JOIN outbox o ON o.message_id = f.offer_event WHERE f.message_id = :mark AND o.state <> 'DONE'
     ))
     OR (status = 'DELIVERED' AND sender_seq < :seq)
   );

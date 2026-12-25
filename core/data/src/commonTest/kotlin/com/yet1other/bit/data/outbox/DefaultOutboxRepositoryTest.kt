@@ -141,7 +141,7 @@ class DefaultOutboxRepositoryTest {
         for ((n, caption) in listOf("read this", "", "").withIndex()) {
             daos.files.offer(
                 NewOutgoing(id(1 + n), chat, peer.toBytes(), caption, 10L + n, 1_000, MessageStatus.QUEUED),
-                NewFile("$n.pdf", 10, ByteArray(32), ByteArray(32), 1_024, version = 1, expiresAtMs = 1_000),
+                NewFile(id(11 + n), "$n.pdf", 10, ByteArray(32), ByteArray(32), 1_024, version = 1, expiresAtMs = 1_000),
                 StoredAt("s$n", ByteArray(32)),
             ) { byteArrayOf(1) }
         }
@@ -151,7 +151,7 @@ class DefaultOutboxRepositoryTest {
             assertEquals(listOf(OutboxContent.File("0.pdf", "read this"), OutboxContent.File("1.pdf", ""), OutboxContent.File("2.pdf", "")), waiting.map { it.content })
             assertEquals(at(1_000), waiting.first().expiresAt)
 
-            daos.messages.markDelivered(id(1), 30)
+            daos.messages.markDelivered(id(11), 30)
             assertEquals(2, awaitItem().size)
             daos.files.cancel(chat, id(2), events)
             assertEquals(listOf("File(***)" to DeliveryStatus.Queued), awaitItem().map { it.content.toString() to it.status })

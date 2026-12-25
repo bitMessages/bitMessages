@@ -25,8 +25,12 @@ object FileRowState {
     const val BROKEN = "BROKEN"
 }
 
-/** One offer of a file. [fileKey] is for its chunks, [version] tells it from the offer before. */
+/**
+ * One offer of a file. [event]: its id in the Outbox of its sender, which the ack names; each offer has a new one, the message keeps its own.
+ * [fileKey] is for its chunks, [version] tells it from the offer before.
+ */
 class NewFile(
+    val event: ByteArray,
     val name: String,
     val size: Long,
     val sha256: ByteArray,
@@ -153,7 +157,7 @@ internal class DefaultFileDao(
     override suspend fun offer(message: NewOutgoing, file: NewFile, stored: StoredAt, encode: (senderSeq: Long) -> ByteArray) = transaction {
         val seq = chatRows.insertOwn(message)
         insert(message.messageId, file, stored)
-        outbox.insertEvent(message.messageId, message.recipient, FileRows.KIND_FILE_OFFER, message.expiresAtMs, encode(seq))
+        outbox.insertEvent(file.event, message.recipient, FileRows.KIND_FILE_OFFER, message.expiresAtMs, encode(seq))
         chatRows.wrote(message)
     }
 
@@ -166,19 +170,21 @@ internal class DefaultFileDao(
             file_key = file.fileKey,
             chunk_size = file.chunkSize.toLong(),
             offer = file.version,
+            offer_event = file.event.takeIf { stored != null },
             expires_at = file.expiresAtMs,
             stored_name = stored?.name,
             stored_key = stored?.key,
         )
     }
 
-    private suspend fun offerAnew(messageId: ByteArray, file: NewFile) = files.newOffer(
+    private suspend fun offerAnew(messageId: ByteArray, file: NewFile, own: Boolean) = files.newOffer(
         name = file.name,
         size = file.size,
         sha256 = file.sha256,
         file_key = file.fileKey,
         chunk_size = file.chunkSize.toLong(),
         offer = file.version,
+        offer_event = file.event.takeIf { own },
         expires_at = file.expiresAtMs,
         message_id = messageId,
     )
@@ -191,14 +197,14 @@ internal class DefaultFileDao(
     ): FileChange? = transaction {
         val file = rows.of(messageId)?.takeIf { it.chat_id == chatId && it.sender == null } ?: return@transaction null
         val peer = file.peer_id ?: return@transaction null
-        val offer = outbox.stateOf(messageId).awaitAsOneOrNull()
-        if (file.state !in OVER && offer != "EXPIRED") return@transaction null
+        val before = file.offer_event ?: return@transaction null
+        if (file.state !in OVER && outbox.stateOf(before).awaitAsOneOrNull() != "EXPIRED") return@transaction null
         val new = again(file) ?: return@transaction null
-        val closed = listOfNotNull(rows.close(file))
-        offerAnew(messageId, new.file)
+        val closed = listOfNotNull(rows.close(file), before.takeIf { rows.closeEntry(it) })
+        offerAnew(messageId, new.file, own = true)
         // Its content stays: the offer is of the same file.
         files.setFileState(FileRowState.OFFERED, withdrawn = 0, next_chunk = 0, stored_name = file.stored_name, stored_key = file.stored_key, message_id = messageId)
-        outbox.offer(expires_at = new.file.expiresAtMs, payload = new.payload, message_id = messageId)
+        outbox.offer(offer_event = new.file.event, expires_at = new.file.expiresAtMs, payload = new.payload, before = before)
         database.messageQueries.offered(status(peer), messageId)
         changed(messageId, closed = closed)
     }
@@ -209,13 +215,13 @@ internal class DefaultFileDao(
         events: FileEventSource,
         sortKey: (previousMax: Long?) -> Long,
     ): PeerOffer = transaction {
-        if (chatRows.incoming(message, sortKey)) {
+        if (chatRows.incoming(message, sortKey, ack = file.event)) {
             insert(message.messageId, file, stored = null)
             return@transaction PeerOffer.Inserted(checkNotNull(rows.of(message.messageId)))
         }
         val known = rows.of(message.messageId)?.takeIf { it.isFrom(message.sender) && file.version > it.offer } ?: return@transaction PeerOffer.Known
         val closed = listOfNotNull(rows.close(known))
-        offerAnew(message.messageId, file)
+        offerAnew(message.messageId, file, own = false)
         if (known.state == FileRowState.COMPLETE && known.size == file.size && known.sha256.contentEquals(file.sha256)) {
             val said = rows.say(checkNotNull(rows.of(message.messageId)), FileSays.COMPLETE, events)
             return@transaction PeerOffer.Again(changed(message.messageId, said, closed))
@@ -249,7 +255,7 @@ internal class DefaultFileDao(
             val said = rows.say(file, FileSays.CANCEL, events)
             set(file, FileRowState.CANCELLED, withdrawn = true, stored = file.stored())
             // An offer still under way is not sent any more; the peer may have it all the same.
-            val closed = listOf(messageId).filter { rows.closeEntry(it) }
+            val closed = listOfNotNull(file.offer_event?.takeIf { rows.closeEntry(it) })
             if (closed.isNotEmpty()) database.messageQueries.setFailed(messageId)
             return@transaction changed(messageId, said, closed)
         }

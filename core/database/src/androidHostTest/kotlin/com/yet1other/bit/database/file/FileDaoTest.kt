@@ -39,8 +39,11 @@ class FileDaoTest {
     private fun source(nowMs: Long = 10) =
         FileEventSource(nowMs, nowMs + 1_000, { id(next++) }) { _, file, version, says -> "$says ${file.offer} $version ${file.next_chunk}".encodeToByteArray() }
 
+    /** The id of the offer with [version]. */
+    private fun event(version: Int) = id(50 + version)
+
     private fun file(version: Long = 5, size: Long = 100, sha: Int = 0, expiresAtMs: Long = 1_000) =
-        NewFile("a.pdf", size, ByteArray(32) { sha.toByte() }, ByteArray(32) { version.toByte() }, 10, version, expiresAtMs)
+        NewFile(event(version.toInt()), "a.pdf", size, ByteArray(32) { sha.toByte() }, ByteArray(32) { version.toByte() }, 10, version, expiresAtMs)
 
     private fun at(name: String) = StoredAt(name, ByteArray(32))
 
@@ -200,13 +203,62 @@ class FileDaoTest {
         assertEquals("WANTED 0 7 mine", state(own))
     }
 
+    /** Of an own file: what its ack names is the offer, and the status is the message's. */
+    @Test
+    fun onlyTheAckOfThePresentOfferIsOne() = test {
+        val messages = daos.messages
+        suspend fun status() = database.messageQueries.ownMessage(own, chat).executeAsOne().status
+        assertEquals(listOf(event(5).toList() to "SENDING"), messages.openOutbox().map { it.message_id.toList() to it.status })
+        assertContentEquals(event(5), messages.expireOwn(1_000).single())
+        files.end(nowMs = 1_000)
+        assertEquals("FAILED", status())
+        val again = files.offerAgain(chat, own, { MessageStatus.SENDING }) { NewOffer(file(version = 6, expiresAtMs = 3_000), byteArrayOf(6)) }
+        assertEquals(emptyList(), assertNotNull(again).closed, "delivery dropped it when it expired")
+
+        messages.markInFlight(event(5), 1)
+        messages.markSent(event(5))
+        messages.markDelivered(event(5), 2_000)
+        messages.markDelivered(own, 2_000)
+        assertEquals("SENDING", status())
+        assertEquals(listOf(event(6).toList()), messages.openOutbox().map { it.message_id.toList() })
+
+        messages.markSent(event(6))
+        assertEquals("SENT", status())
+        messages.markPending(event(6), MessageStatus.QUEUED)
+        assertEquals("QUEUED", status())
+        // The peer had the first offer, and may not have this one.
+        messages.applyPeerRead(peer, own, 2_001)
+        assertEquals("QUEUED", status())
+        messages.markDelivered(event(6), 2_002)
+        assertEquals("READ", status())
+        assertEquals(emptyList(), messages.openOutbox())
+    }
+
+    /** The peer stopped a file whose offer it never acked: the first offer must not go any more. */
+    @Test
+    fun anOfferStillOpenEndsWithTheNextOne() = test {
+        assertNotNull(says(FileSays.DECLINE))
+        val again = files.offerAgain(chat, own, { MessageStatus.SENDING }) { NewOffer(file(version = 6), byteArrayOf(6)) }
+        assertContentEquals(event(5), assertNotNull(again).closed.single())
+        assertEquals(listOf(event(6).toList()), daos.messages.openOutbox().map { it.message_id.toList() })
+        assertContentEquals(event(6), assertNotNull(files.cancel(chat, own, source())).closed.single())
+    }
+
+    @Test
+    fun thePeerIsOwedTheAckOfItsOffer() = test {
+        assertIs<PeerOffer.Again>(offered(file(version = 6)))
+        assertIs<PeerOffer.Known>(offered(file(version = 5)))
+        assertEquals(setOf(event(5).toList(), event(6).toList()), daos.messages.pendingAcks(peer).map { it.toList() }.toSet())
+        assertNull(files.file(theirs)?.offer_event, "its ids are its own")
+    }
+
     @Test
     fun deletingAFileTellsThePeerAndClosesWhatWasSaidBefore() = test {
         val asked = assertNotNull(files.accept(chat, theirs, at("s1"), room = true, source())?.event).event
         val result = assertIs<DeleteResult.Committed>(daos.messages.deleteOnThisPhone(listOf(own, theirs), 10, source()))
 
         assertEquals(listOf("OVER 5 10 0", "CANCEL 5 11 0"), result.fileEvents.map { payload(it.eventId) })
-        assertEquals(setOf(own.toList(), asked.eventId.toList()), result.cancelled.map { it.toList() }.toSet())
+        assertEquals(setOf(event(5).toList(), asked.eventId.toList()), result.cancelled.map { it.toList() }.toSet())
         val open = database.outboxQueries.openEntries().executeAsList().map { it.message_id.toList() }.toSet()
         assertEquals(result.fileEvents.map { it.eventId.toList() }.toSet(), open)
         assertEquals(listOf("mine", "s1"), left())
