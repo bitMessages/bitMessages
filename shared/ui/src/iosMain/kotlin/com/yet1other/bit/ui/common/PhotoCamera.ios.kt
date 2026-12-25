@@ -2,9 +2,7 @@ package com.yet1other.bit.ui.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import com.yet1other.bit.feature.chat.photos.PickedPhoto
 import platform.AVFoundation.AVAuthorizationStatusAuthorized
 import platform.AVFoundation.AVAuthorizationStatusNotDetermined
@@ -29,20 +27,17 @@ import platform.darwin.dispatch_get_main_queue
 /** The system asks for the camera the first time, with the text of Info.plist. Refused, it would show a black picture. */
 @Composable
 internal actual fun rememberPhotoCamera(onTaken: (PickedPhoto) -> Unit, onUnavailable: () -> Unit): (() -> Unit)? {
-    val taken by rememberUpdatedState(onTaken)
-    // The camera does not hold on to it.
-    val delegate = remember { CameraDelegate { taken(it) } }
     val hasCamera = remember { UIImagePickerController.isSourceTypeAvailable(UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera) }
     if (!hasCamera) return null
     val chat = remember { ChatOnScreen() }
     DisposableEffect(chat) { onDispose { chat.left = true } }
     val open = {
-        val screen = appScreen()
-        if (screen != null && screen.presentedViewController == null) {
+        val delegate = CameraDelegate(onTaken)
+        SystemScreen.open(delegate) {
             val camera = UIImagePickerController()
             camera.sourceType = UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
             camera.delegate = delegate
-            screen.presentViewController(camera, animated = true, completion = null)
+            camera
         }
     }
     return {
@@ -70,11 +65,14 @@ private class CameraDelegate(private val onTaken: (PickedPhoto) -> Unit) :
 
     override fun imagePickerController(picker: UIImagePickerController, didFinishPickingMediaWithInfo: Map<Any?, *>) {
         picker.dismissViewControllerAnimated(true, completion = null)
+        SystemScreen.ended(this)
         (didFinishPickingMediaWithInfo[UIImagePickerControllerOriginalImage] as? UIImage)?.let { onTaken(TakenPhoto(it)) }
     }
 
-    override fun imagePickerControllerDidCancel(picker: UIImagePickerController) =
+    override fun imagePickerControllerDidCancel(picker: UIImagePickerController) {
         picker.dismissViewControllerAnimated(true, completion = null)
+        SystemScreen.ended(this)
+    }
 }
 
 /** In memory until it is copied; the encoder makes the small JPEG from the copy. */

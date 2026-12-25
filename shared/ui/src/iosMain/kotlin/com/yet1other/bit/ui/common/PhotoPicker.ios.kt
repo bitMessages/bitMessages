@@ -1,9 +1,6 @@
 package com.yet1other.bit.ui.common
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import com.yet1other.bit.feature.chat.photos.PickedPhoto
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSFileManager
@@ -15,22 +12,15 @@ import platform.PhotosUI.PHPickerFilter
 import platform.PhotosUI.PHPickerResult
 import platform.PhotosUI.PHPickerViewController
 import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
-import platform.UIKit.UIApplication
-import platform.UIKit.UIViewController
-import platform.UIKit.UIWindowScene
 import platform.darwin.NSObject
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 
 @Composable
 internal actual fun rememberPhotoPicker(most: Int, onPicked: (List<PickedPhoto>) -> Unit): () -> Unit {
-    val picked by rememberUpdatedState(onPicked)
-    // The picker does not hold on to it.
-    val delegate = remember { PickerDelegate { picked(it) } }
     return {
-        val screen = appScreen()
-        // A second tap while the picker comes up.
-        if (screen != null && screen.presentedViewController == null) {
+        val delegate = PickerDelegate(onPicked)
+        SystemScreen.open(delegate) {
             val configuration = PHPickerConfiguration().apply {
                 selectionLimit = most.toLong()
                 selection = PHPickerConfigurationSelectionOrdered
@@ -40,19 +30,15 @@ internal actual fun rememberPhotoPicker(most: Int, onPicked: (List<PickedPhoto>)
             }
             val picker = PHPickerViewController(configuration)
             picker.delegate = delegate
-            screen.presentViewController(picker, animated = true, completion = null)
+            picker
         }
     }
 }
 
-/** Not Compose's LocalUIViewController: a chat in a test has none. */
-internal fun appScreen(): UIViewController? = UIApplication.sharedApplication.connectedScenes
-    .filterIsInstance<UIWindowScene>()
-    .firstNotNullOfOrNull { it.keyWindow?.rootViewController }
-
 private class PickerDelegate(private val onPicked: (List<PickedPhoto>) -> Unit) : NSObject(), PHPickerViewControllerDelegateProtocol {
     override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
         picker.dismissViewControllerAnimated(true, completion = null)
+        SystemScreen.ended(this)
         onPicked(didFinishPicking.filterIsInstance<PHPickerResult>().map { ProviderPhoto(it.itemProvider) })
     }
 }
