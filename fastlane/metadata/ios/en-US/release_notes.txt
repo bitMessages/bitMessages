@@ -1,1 +1,1 @@
-First release.
+First release: encrypted private chats, voice messages and an open Live area, all over Bluetooth and without the internet.
