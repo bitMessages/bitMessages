@@ -1,6 +1,8 @@
 package com.yet1other.bit.messaging.sim
 
 import com.yet1other.bit.domain.file.FileLimits
+import com.yet1other.bit.mesh.MeshRouter
+import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.SendFileResult
@@ -10,6 +12,7 @@ import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.testing.Impairment
 import com.yet1other.bit.testing.SimAir
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -34,9 +37,9 @@ class FileSimTest {
 
     private class Pair(val air: SimAir, val a: SimNode, val b: SimNode, val chatA: Long, val chatB: Long)
 
-    private suspend fun TestScope.linked(seed: Long, b: PeerCapabilities = takesFiles): Pair {
+    private suspend fun TestScope.linked(seed: Long, b: PeerCapabilities = takesFiles, wrapA: (MeshRouter) -> MeshRouter = { it }): Pair {
         val air = SimAir(backgroundScope, seed) { testScheduler.currentTime }
-        val nodeA = SimNode("A", air, this, seed * 31 + 1, capabilities = takesFiles)
+        val nodeA = SimNode("A", air, this, seed * 31 + 1, capabilities = takesFiles, wrapRouter = wrapA)
         val nodeB = SimNode("B", air, this, seed * 31 + 2, capabilities = b)
         listOf(nodeA, nodeB).forEach { it.start() }
         awaitUntil("a session both ways", maxMs = 60_000) { nodeA.runtime.nearby.value.isNotEmpty() && nodeB.runtime.nearby.value.isNotEmpty() }
@@ -271,6 +274,38 @@ class FileSimTest {
             there
         }
         awaitUntil("Delivered") { p.a.status(id) == "DELIVERED" }
+        settled(p)
+    }
+
+    @Test
+    fun sendAgainOfAWaitingOfferGoesAtOnceAndIsTheSameOffer() = runTest(timeout = 10.minutes) {
+        var deaf = false
+        val p = linked(178, wrapA = { router ->
+            object : MeshRouter by router {
+                override val received = router.received.filter { !deaf || it.type != PacketType.NoiseTransport }
+            }
+        })
+        advanceTimeBy(5_000)
+        deaf = true
+        val id = p.a.sendFile(p.chatA)
+        val before = assertNotNull(p.a.file(id))
+        // Its acks are lost: after the second missed one the next try is more than 10 s away.
+        repeat(2) {
+            awaitUntil("a try", stepMs = 50) { p.a.status(id) == "SENT" }
+            awaitUntil("its ack did not come", stepMs = 50) { p.a.status(id) == "QUEUED" }
+        }
+        deaf = false
+        advanceTimeBy(10_000)
+        assertEquals("QUEUED", p.a.status(id), "it waits for its next try")
+
+        assertTrue(p.a.sendAgain(p.chatA, id))
+        awaitUntil("Delivered", maxMs = 3_000) { p.a.status(id) == "DELIVERED" }
+        assertEquals("OFFERED", p.b.state(id))
+        val after = assertNotNull(p.a.file(id))
+        assertContentEquals(before.offer_event, after.offer_event)
+        assertContentEquals(before.file_key, p.b.file(id)?.file_key)
+        assertEquals(before.offer to before.expires_at, after.offer to after.expires_at)
+        assertFalse(p.a.sendAgain(p.chatA, id), "it stands")
         settled(p)
     }
 
