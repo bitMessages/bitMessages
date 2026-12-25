@@ -200,7 +200,7 @@ internal class ChatStoreFactory(
 
         override fun executeIntent(intent: ChatStore.Intent) {
             when (intent) {
-                is ChatStore.Intent.ChangeText -> changeText(intent.text)
+                is ChatStore.Intent.ChangeText -> changeText(intent.text, intent.edited)
                 ChatStore.Intent.Send -> send()
                 ChatStore.Intent.Greet -> greet()
                 is ChatStore.Intent.ToggleSelection ->
@@ -546,7 +546,8 @@ internal class ChatStoreFactory(
             }
         }
 
-        private fun changeText(text: String) {
+        private fun changeText(text: String, edited: MessageKey?) {
+            if (edited != state().editing?.key) return
             state().editing?.let { return dispatch(ChatStore.Msg.EditChanged(it.copy(text = text))) }
             dispatch(ChatStore.Msg.TextChanged(text))
             keepDraft()

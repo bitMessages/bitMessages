@@ -16,8 +16,11 @@ import com.yet1other.bit.domain.peer.PeerId
 internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> {
 
     sealed interface Intent {
-        /** The text of the edit while [State.editing], else the draft. */
-        data class ChangeText(val text: String) : Intent
+        /**
+         * The new text of the edit of [edited], or of the draft when null. Dropped when the composer has another one by now: a key
+         * typed just before a save or a cancel can come after it, and would replace the draft.
+         */
+        data class ChangeText(val text: String, val edited: MessageKey?) : Intent
 
         /** Sends the draft; while [State.editing], stores the changed text. */
         data object Send : Intent

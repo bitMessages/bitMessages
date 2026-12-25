@@ -477,7 +477,7 @@ class ChatPlaceTest {
         messages.value += message(100)
         assertNull(store.state.place)
 
-        store.accept(ChatStore.Intent.ChangeText("on my way"))
+        store.type("on my way")
         store.accept(ChatStore.Intent.Send)
 
         assertEquals(ChatComponent.ListPlace(1, item = null), store.model().place)
@@ -716,7 +716,7 @@ class ChatPlaceTest {
         stored.onPlace = { read.await() }
         val store = open()
 
-        store.accept(ChatStore.Intent.ChangeText("on my way"))
+        store.type("on my way")
         store.accept(ChatStore.Intent.Send)
         read.complete(Unit)
 
@@ -766,3 +766,6 @@ class ChatPlaceTest {
         val START: Instant = Instant.parse("2026-12-24T08:00:00Z")
     }
 }
+
+/** Into the text that the composer has now. */
+private fun ChatStore.type(text: String) = accept(ChatStore.Intent.ChangeText(text, state.editing?.key))

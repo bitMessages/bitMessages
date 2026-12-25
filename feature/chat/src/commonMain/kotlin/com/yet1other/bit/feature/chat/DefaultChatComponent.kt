@@ -348,12 +348,13 @@ internal class DefaultChatComponent(
 
     /** The text goes through the store like typing, so the draft, the byte counter and typing follow it. */
     private fun onEmojiPanelOutput(output: EmojiPanelComponent.Output) {
-        val before = EmojiText.Edit(store.state.run { editing?.text ?: text }, cursor)
+        val editing = store.state.editing
+        val before = EmojiText.Edit(editing?.text ?: store.state.text, cursor)
         val after = when (output) {
             is EmojiPanelComponent.Output.Picked -> before.insert(output.emoji)
             EmojiPanelComponent.Output.Backspace -> before.deleteBackwards()
         }
-        if (after.text != before.text) store.accept(ChatStore.Intent.ChangeText(after.text))
+        if (after.text != before.text) store.accept(ChatStore.Intent.ChangeText(after.text, editing?.key))
         cursor = after.cursor
     }
 
@@ -531,13 +532,13 @@ internal class DefaultChatComponent(
         if (!selecting()) store.accept(ChatStore.Intent.SendAgain(key))
     }
 
-    override fun onTextChanged(text: String) {
-        cursor = null
-        store.accept(ChatStore.Intent.ChangeText(text))
+    override fun onTextChanged(text: String, edited: MessageKey?) {
+        if (edited == store.state.editing?.key) cursor = null
+        store.accept(ChatStore.Intent.ChangeText(text, edited))
     }
 
-    override fun onCursorChanged(start: Int, end: Int) {
-        cursor = start..end
+    override fun onCursorChanged(start: Int, end: Int, edited: MessageKey?) {
+        if (edited == store.state.editing?.key) cursor = start..end
     }
 
     override fun onEmojiPanelClicked() {
