@@ -22,9 +22,11 @@ import com.yet1other.bit.resources.ic_code
 import com.yet1other.bit.resources.ic_description
 import com.yet1other.bit.resources.ic_info
 import com.yet1other.bit.resources.ic_lan
+import com.yet1other.bit.resources.ic_lock
 import com.yet1other.bit.resources.ic_open_in_new
 import com.yet1other.bit.resources.settings_about
 import com.yet1other.bit.resources.settings_licenses
+import com.yet1other.bit.resources.settings_privacy_policy
 import com.yet1other.bit.resources.settings_source_code
 import com.yet1other.bit.ui.common.GroupedListItem
 import com.yet1other.bit.ui.common.GroupedListSection
@@ -36,8 +38,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C10 About: Version and Protocol version; Open-source licenses and Source code when the Model has them (the
- * source opens in the browser). [showBack]: false when the page sits beside the settings list.
+ * C10 About: Version and Protocol version; Privacy policy, then Open-source licenses and Source code when the Model
+ * has them (the policy and the source open in the browser). [showBack]: false when the page sits beside the settings list.
  */
 @Composable
 internal fun AboutContent(component: AboutComponent, modifier: Modifier = Modifier, showBack: Boolean = true) {
@@ -70,40 +72,51 @@ internal fun AboutContent(component: AboutComponent, modifier: Modifier = Modifi
         }
 
         val sourceCodeUrl = model.sourceCodeUrl
-        val count = (if (model.hasLicenses) 1 else 0) + (if (sourceCodeUrl != null) 1 else 0)
-        if (count > 0) {
-            GroupedListSection {
-                if (model.hasLicenses) {
-                    GroupedListItem(
-                        index = 0,
-                        count = count,
-                        onClick = component::onLicensesClicked,
-                        modifier = rowModifier,
-                        leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_description)) },
-                        trailingContent = { SettingsChevron() },
-                    ) { Text(stringResource(Res.string.settings_licenses)) }
-                }
-                if (sourceCodeUrl != null) {
-                    GroupedListItem(
-                        index = count - 1,
-                        count = count,
-                        onClick = { uriHandler.openUri(sourceCodeUrl) },
-                        modifier = rowModifier,
-                        leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_code)) },
-                        supportingContent = { Text(sourceCodeUrl) },
-                        trailingContent = {
-                            Icon(
-                                painter = painterResource(Res.drawable.ic_open_in_new),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(AppTokens.Size.icon),
-                            )
-                        },
-                    ) { Text(stringResource(Res.string.settings_source_code)) }
-                }
+        val count = 1 + (if (model.hasLicenses) 1 else 0) + (if (sourceCodeUrl != null) 1 else 0)
+        GroupedListSection {
+            GroupedListItem(
+                index = 0,
+                count = count,
+                onClick = { uriHandler.openUri(model.privacyPolicyUrl) },
+                modifier = rowModifier,
+                leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_lock)) },
+                supportingContent = { Text(model.privacyPolicyUrl) },
+                trailingContent = { OpenInBrowserIcon() },
+            ) { Text(stringResource(Res.string.settings_privacy_policy)) }
+            if (model.hasLicenses) {
+                GroupedListItem(
+                    index = 1,
+                    count = count,
+                    onClick = component::onLicensesClicked,
+                    modifier = rowModifier,
+                    leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_description)) },
+                    trailingContent = { SettingsChevron() },
+                ) { Text(stringResource(Res.string.settings_licenses)) }
+            }
+            if (sourceCodeUrl != null) {
+                GroupedListItem(
+                    index = count - 1,
+                    count = count,
+                    onClick = { uriHandler.openUri(sourceCodeUrl) },
+                    modifier = rowModifier,
+                    leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_code)) },
+                    supportingContent = { Text(sourceCodeUrl) },
+                    trailingContent = { OpenInBrowserIcon() },
+                ) { Text(stringResource(Res.string.settings_source_code)) }
             }
         }
     }
+}
+
+/** The trailing icon of a row that opens the browser. Decorative. */
+@Composable
+private fun OpenInBrowserIcon() {
+    Icon(
+        painter = painterResource(Res.drawable.ic_open_in_new),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(AppTokens.Size.icon),
+    )
 }
 
 @Preview

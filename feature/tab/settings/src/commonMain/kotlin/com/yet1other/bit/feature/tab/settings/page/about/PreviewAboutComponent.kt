@@ -8,6 +8,7 @@ class PreviewAboutComponent(
     model: AboutComponent.Model = AboutComponent.Model(
         version = "1.0",
         protocolVersion = 1,
+        privacyPolicyUrl = "https://example.org/bitmessage/privacy",
         hasLicenses = true,
         sourceCodeUrl = "https://example.org/bitmessage",
     ),
