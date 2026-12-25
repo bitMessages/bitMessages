@@ -94,7 +94,7 @@ Nested fields of the handshake's TLV 0x04 `capabilities` (≤ 64 B, §5.4 rules)
 | Nested type | Field | Size | Meaning |
 |---|---|---|---|
 | 0x01 | chatFeatures | 1 | bit 0 reactions, bit 1 delete, bit 2 typing, bit 3 read, bit 4 live talk (ADR-047, not implemented), bit 5 voice notes in parts; bits 6-7 free |
-| 0x02 | moreFeatures | 1..8 | bit 0 edit; bits 1-9 reserved ([ADR-048](adr/048-message-features.md)) |
+| 0x02 | moreFeatures | 1..8 | bit 0 edit, bit 7 photos ([ADR-049](adr/049-photos-and-files.md); not announced until the screens are there); the other bits of 1-9 reserved ([ADR-048](adr/048-message-features.md)) |
 | 0x03-0x7F, 0x82-0xFF | free | | taken by an ADR that names them (034, Wi-Fi Aware, takes its fast-transfer flags here) |
 
 Inner payloads (first byte of the Noise plaintext; all TLV):
@@ -112,7 +112,9 @@ Inner payloads (first byte of the Noise plaintext; all TLV):
 | 0x0A | TYPING | state(1); direct link only, never stored or retried |
 | 0x0B-0x0D | TALK_OFFER, TALK_ANSWER, TALK_END | talkId(8), key(32), codec, result, reason; direct link only, never stored ([ADR-047](adr/047-live-talk.md), not implemented); 0x0E held for turns |
 | 0x10-0x12 | VERIFY_REQUEST, VERIFY_CONFIRM, VERIFY_REJECT | oneTimeValue(16) |
-| 0x15 | EDIT | eventId(16), target(16), version(8), text (1..4 096 B) ([ADR-048](adr/048-message-features.md)); 0x16 PIN and 0x17 LISTENED reserved |
+| 0x13 | MEDIA_MESSAGE | messageId(16), senderSeq(4), sentAt(8), mime, size(4), parts(1), sha256(32); audio: codec(1), durationMs(4), waveform; a photo: width and height, blurhash, caption (≤ 1 024 B), album id, index and count; replyTo, readUpTo ([ADR-040](adr/040-voice-note-format.md) amendment 1, [ADR-049](adr/049-photos-and-files.md) §2) |
+| 0x14 | MEDIA_PART | partId(16), messageId(16), index(1), data (1..8 192 B) |
+| 0x15 | EDIT | eventId(16), target(16), version(8), text (1..4 096 B; for a photo the caption, may be empty) ([ADR-048](adr/048-message-features.md)); 0x16 PIN and 0x17 LISTENED reserved |
 | 0x20-0x25 | FILE_OFFER, FILE_ACCEPT, FILE_DECLINE, FILE_RESUME, FILE_COMPLETE, FILE_CANCEL | fileId, size, sha256, blurhash, fileKey, chunkSize, bitmap; FILE_OFFER of media kind `audio` also codec(1): 1 = AAC-LC in MPEG-4, others reserved ([ADR-040](adr/040-voice-note-format.md)) |
 | 0x30-0x33 | GROUP_INVITE, GROUP_KEY_UPDATE, SYNC_INVENTORY, SYNC_DATA | signed roster, epoch key, ids, ciphertexts |
 

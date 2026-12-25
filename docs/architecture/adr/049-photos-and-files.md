@@ -1,6 +1,6 @@
 # ADR-049: Photos and files: small ones in parts like a voice note, large ones as a file over a direct link
 
-Status: **Accepted** 2026-12-24 (Ruslan), not implemented. Order 3, D1. Amends [ADR-014](014-media-pipeline.md) (size, check of the
+Status: **Accepted** 2026-12-24 (Ruslan), photos implemented below the screens, files not yet. Order 3, D1. Amends [ADR-014](014-media-pipeline.md) (size, check of the
 metadata, automatic receiving) and [ADR-023](023-ble-file-limit-per-hop.md) (a small photo may be relayed). Uses
 [ADR-040](040-voice-note-format.md) amendment 1 (MEDIA_MESSAGE, MEDIA_PART) and [ADR-048](048-message-features.md) (capability bits).
 
