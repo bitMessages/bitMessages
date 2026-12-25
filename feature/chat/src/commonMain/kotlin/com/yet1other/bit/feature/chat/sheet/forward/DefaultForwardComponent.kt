@@ -13,21 +13,26 @@ import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.chat.mapper.captions
 import com.yet1other.bit.feature.chat.mapper.identityColorOf
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Output
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Target
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetKind
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetReach
+import com.yet1other.bit.feature.chat.store.captioned
+import com.yet1other.bit.feature.chat.store.inOrder
+import com.yet1other.bit.feature.chat.store.inRows
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
 /**
- * Forward of texts (handoff task 5): Saved messages first, then the private chats of `ChatRepository.chats()`
+ * Forward of texts and photos (handoff task 5, ADR-049): Saved messages first, then the private chats of `ChatRepository.chats()`
  * (Nearby, or out of range and waiting in the Outbox). Saved messages stays first whatever the search, as its name
  * is the UI's. Several messages go in list order; they are read when the sheet opens, and again to be sent, so
  * one deleted while the sheet is open is skipped. Send works once:
@@ -99,13 +104,24 @@ internal class DefaultForwardComponent(
         // In the list's order: Saved messages, then the chats as Chats lists them.
         val order = now.targets().map { it.chat }
         val targets = now.checked.sortedBy { order.indexOf(it).let { i -> if (i < 0) Int.MAX_VALUE else i } }
-        onOutput(Output.Sent(sender.send(targets, now.saved?.id) { read(now.sourceCode) }))
+        onOutput(Output.Sent(sender.send(source, targets, now.saved?.id) { read(now.sourceCode) }))
     }
 
     override fun onDismissed() = onOutput(Output.Dismissed)
 
-    private suspend fun read(sourceCode: String?): List<SavedItem> =
-        histories.messages(source, wanted).map { SavedItem(it.text, from = if (it.mine) it.forwardedFrom else sourceCode) }
+    private suspend fun read(sourceCode: String?): List<ForwardItem> = histories.messages(source, wanted).inRows().map { row ->
+        val messages = row.filterIsInstance<ChatMessage>().inOrder()
+        val first = messages.first()
+        if (first.photo != null) {
+            ForwardItem.Photos(messages, messages.caption())
+        } else {
+            ForwardItem.Text(SavedItem(first.text, from = if (first.mine) first.forwardedFrom else sourceCode))
+        }
+    }
+
+    /** An album goes with one caption: all of them, or the first where they are too long together. */
+    private fun List<ChatMessage>.caption(): String =
+        captions().takeIf { it.encodeToByteArray().size <= PhotoLimits.MAX_CAPTION_BYTES } ?: captioned()?.text.orEmpty()
 
     private fun State.targets(): List<Target> {
         val needle = query.trim()
@@ -141,7 +157,8 @@ internal class DefaultForwardComponent(
 
     private fun State.toModel(): ForwardComponent.Model {
         return ForwardComponent.Model(
-            body = ChatComponent.Body.Text(messages.firstOrNull()?.text.orEmpty()),
+            body = messages.firstOrNull()?.takeIf { it.photo != null }?.let { ChatComponent.Body.Photos(emptyList(), it.text) }
+                ?: ChatComponent.Body.Text(messages.firstOrNull()?.text.orEmpty()),
             query = query,
             targets = targets(),
             checked = checked.size,

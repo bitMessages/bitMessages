@@ -6,6 +6,9 @@ import com.yet1other.bit.domain.audio.VoiceDrafts
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.settings.AppVersion
+import com.yet1other.bit.feature.chat.photos.PhotoCopies
+import com.yet1other.bit.feature.chat.share.CopyTimer
+import com.yet1other.bit.feature.chat.viewer.PhotoExport
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.SecretStore
@@ -22,6 +25,11 @@ internal interface AndroidAppGraph : AppGraph {
      * mid-recording (ADR-040), so it goes before anything can record.
      */
     val voiceDrafts: VoiceDrafts
+
+    /** Cleaned with [voiceDrafts]: a copy still there was left in the middle of the encoding. A photo of the camera gets [copyTimer]. */
+    val photoCopies: PhotoCopies
+    val copyTimer: CopyTimer
+    val photoExport: PhotoExport
 
     @Provides
     fun appVersion(context: Context): AppVersion =
@@ -57,4 +65,9 @@ internal fun createAndroidAppGraph(
 ): AppGraph =
     createGraphFactory<AndroidAppGraph.Factory>()
         .create(context.applicationContext, bluetooth, notifications, radio, database, secrets, wipe)
-        .also { it.voiceDrafts.clean() }
+        .also {
+            it.voiceDrafts.clean()
+            it.photoCopies.clean()
+            it.copyTimer.start(it.photoCopies::cleanTaken)
+            it.photoExport.clean()
+        }

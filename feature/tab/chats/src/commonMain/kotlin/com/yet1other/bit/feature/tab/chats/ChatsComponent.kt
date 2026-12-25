@@ -185,7 +185,8 @@ interface ChatsComponent : BackHandlerOwner {
         /**
          * [sender]: the group member who wrote it ("Ana: …"); [status]: own messages only. [voice]: the length of a voice
          * note ("0:12", "Voice message, 0:12"); [text] is empty then. [needsUpdate]: content this build cannot open
-         * ("Update bitMessages to open this"); [text] is empty and [voice] null then.
+         * ("Update bitMessages to open this"); [text] is empty and [voice] null then. [photo]: "Photo", or "Photo · Water point" with
+         * [text] as its caption.
          */
         data class Message(
             val text: String,
@@ -194,6 +195,7 @@ interface ChatsComponent : BackHandlerOwner {
             val status: Status?,
             val voice: String? = null,
             val needsUpdate: Boolean = false,
+            val photo: Boolean = false,
         ) : Preview
 
         /** "Sam reacted 👍 to “Bring the power bank”": stays until the next message (pass 4). */

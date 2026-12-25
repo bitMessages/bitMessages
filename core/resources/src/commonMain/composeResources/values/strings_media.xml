@@ -53,4 +53,14 @@
     <string name="media_connect_title">Connect to %1$s’s phone?</string>
     <string name="media_connect_body">Your iPhone leaves its Wi-Fi network for a moment and joins it again after the transfer.</string>
     <string name="media_connect_continue">Continue</string>
+
+    <!-- Photos in full size (the chat's viewer). -->
+    <string name="viewer_save">Save photo</string>
+    <string name="viewer_saved">Photo saved</string>
+    <string name="viewer_save_failed">The photo was not saved</string>
+    <string name="viewer_save_not_allowed">Allow bitMessages to add photos in Settings</string>
+    <string name="viewer_share_failed">The photo cannot be shared</string>
+    <string name="viewer_broken">This photo cannot be shown</string>
+    <string name="viewer_hide_controls">Hide buttons</string>
+    <string name="viewer_show_controls">Show buttons</string>
 </resources>

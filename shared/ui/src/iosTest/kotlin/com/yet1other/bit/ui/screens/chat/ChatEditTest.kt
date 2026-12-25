@@ -53,7 +53,7 @@ class ChatEditTest {
 
     private fun ComposeUiTest.cursor() = field().fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
 
-    private fun PreviewChatComponent.before() = checkNotNull(model.value.composer.editing).before
+    private fun PreviewChatComponent.before() = (checkNotNull(model.value.composer.editing).before as Body.Text).text
 
     @Test
     fun theFieldHasTheTextWithTheCursorAtItsEndAndACheckMark() = runComposeUiTest {

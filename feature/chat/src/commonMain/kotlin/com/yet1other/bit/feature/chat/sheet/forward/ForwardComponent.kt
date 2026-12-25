@@ -13,10 +13,9 @@ import kotlinx.coroutines.Deferred
  * Forward to (Chat.dc.html "forward", "forward-photo"): what is forwarded, a search field, then people and groups
  * with a checkbox each, and "Send to 1 chat".
  *
- * Text to private chats and Saved messages works ([DefaultForwardComponent], handoff task 5); groups are M6, photos
- * M7. Saved messages is always the first target. A forwarded message is a new message of yours: it carries no reply,
+ * Texts and photos to private chats and Saved messages work ([DefaultForwardComponent], handoff task 5); groups are M6. Saved messages is always the first target. A forwarded message is a new message of yours: it carries no reply,
  * reactions, original time or author, and the recipient cannot see that it was forwarded. Only a copy in Saved
- * messages keeps its author's label.
+ * messages keeps its author's label, and only of a text.
  */
 interface ForwardComponent {
     val model: Value<Model>

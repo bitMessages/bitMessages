@@ -91,13 +91,13 @@ internal class ComposerWords(
 
 @Composable
 internal fun composerWords(kind: ChatKind?, composer: Composer, peerName: String): ComposerWords =
-    if (composer.editing != null) editWords() else messageWords(kind, composer, peerName)
+    composer.editing?.let { editWords(it.caption) } ?: messageWords(kind, composer, peerName)
 
 /** The recorder never opens over an edit, so its two are the usual ones. */
 @Composable
-private fun editWords() = ComposerWords(
-    hint = stringResource(Res.string.composer_hint),
-    label = stringResource(Res.string.chat_edit_title),
+private fun editWords(caption: Boolean) = ComposerWords(
+    hint = stringResource(if (caption) Res.string.photos_caption else Res.string.composer_hint),
+    label = stringResource(if (caption) Res.string.chat_edit_caption_title else Res.string.chat_edit_title),
     send = stringResource(Res.string.chat_edit_save),
     sendVoice = stringResource(Res.string.chat_rec_send),
     reviewVoice = Res.string.chat_rec_review,

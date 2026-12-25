@@ -40,6 +40,13 @@ class PeerCapabilitiesTest {
         )
     }
 
+    /** Each bit is a promise to handle the feature end to end. Files (bit 8 of moreFeatures) are not among them. */
+    @Test
+    fun whatThisBuildAnnounces() {
+        // chatFeatures: reactions, delete, typing, read, voice. moreFeatures: edit (bit 0), photo (bit 7), one byte.
+        assertContentEquals(byteArrayOf(0x01, 0x01, 0x2F, 0x02, 0x01, 0x81.toByte()), PeerCapabilities.SUPPORTED.encode())
+    }
+
     /** 0x02 moreFeatures (ADR-048): 1..8 bytes, bit 0 the lowest bit of the first. */
     @Test
     fun moreFeaturesIsAFieldOfItsOwn() {
@@ -81,6 +88,7 @@ class PeerCapabilitiesTest {
         }
 
         assertEquals(0x0F, before(PeerCapabilities(all.features or PeerCapabilities.EDIT).encode()))
+        assertEquals(0x2F, before(PeerCapabilities.SUPPORTED.encode()), "what this build sends")
         assertEquals(0x0F, before(byteArrayOf(0x01, 0x01, 0x0F, 0x02, 0x08) + ByteArray(8) { -1 }))
         assertEquals(null, before(byteArrayOf(0x01, 0x02, 0x0F, 0x01)), "a second byte in chatFeatures would have cost everything")
     }

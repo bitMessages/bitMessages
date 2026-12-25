@@ -115,7 +115,7 @@ class PreviewOutboxComponent(state: State = State.Normal) : OutboxComponent {
                 State.Normal -> listOf(
                     levan(Reason.PeerOutOfRange("13:05"), 70),
                     campB(Reason.DeliveredTo(3, 7), progress = 3 / 7f),
-                    sam(Preview.Photo(800_000), Reason.WaitsUntilNearby, 71),
+                    sam(Preview.Photo("Water point"), Reason.WaitsUntilNearby, 71),
                 )
                 State.Empty -> emptyList()
                 State.NoPeers -> listOf(

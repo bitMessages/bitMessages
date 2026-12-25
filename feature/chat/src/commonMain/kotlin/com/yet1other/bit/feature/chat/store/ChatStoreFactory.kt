@@ -204,7 +204,8 @@ internal class ChatStoreFactory(
                 ChatStore.Intent.Send -> send()
                 ChatStore.Intent.Greet -> greet()
                 is ChatStore.Intent.ToggleSelection ->
-                    if (state().messages.any { it.key == intent.key }) dispatch(ChatStore.Msg.SelectionToggled(intent.key))
+                    if (state().messages.any { it.key == intent.key }) dispatch(ChatStore.Msg.SelectionToggled(state().albumKeys(intent.key)))
+                is ChatStore.Intent.Uncover -> dispatch(ChatStore.Msg.Uncovered(state().albumKeys(intent.key)))
                 ChatStore.Intent.ClearSelection -> dispatch(ChatStore.Msg.SelectionCleared)
                 ChatStore.Intent.OpenSearch -> {
                     dispatch(ChatStore.Msg.SelectionCleared)
@@ -253,6 +254,10 @@ internal class ChatStoreFactory(
                     if (visible) markSeen() else leave()
                 }
                 is ChatStore.Intent.SendVoice -> sendVoice(intent.draft)
+                is ChatStore.Intent.PhotosSent -> {
+                    if (state().replyTo == intent.replyTo) changeReply(null)
+                    scope.launch { goToEnd() }
+                }
                 is ChatStore.Intent.ToggleVoice ->
                     if (state().messages.any { it.key == intent.key && it.voice != null }) voicePlayer.toggle(intent.key)
                 ChatStore.Intent.StopVoice -> voicePlayer.stop()
@@ -313,7 +318,7 @@ internal class ChatStoreFactory(
             val shown = shown ?: return
             val state = state()
             if (state.place != null) return
-            val newest = state.entries.indexOfFirst { it.key == shown.newest }
+            val newest = state.lastOfRow(shown.newest)
             val oldest = state.entries.indexOfFirst { it.key == shown.oldest }
             if (state.hasOlder && oldest in 0 until NEAR_EDGE) history.loadOlder()
             if (state.hasNewer && newest > state.entries.lastIndex - NEAR_EDGE) history.loadNewer()
@@ -342,7 +347,7 @@ internal class ChatStoreFactory(
         private fun newestOfPeerShown(): ChatEntry? {
             val newest = shown?.newest ?: return null
             val entries = state().entries
-            return entries.subList(0, entries.indexOfFirst { it.key == newest } + 1).lastOrNull { it is ChatMessage && !it.mine }
+            return entries.subList(0, state().lastOfRow(newest) + 1).lastOrNull { it is ChatMessage && !it.mine }
         }
 
         private fun showOriginal(reply: MessageKey, original: MessageKey) {
@@ -437,7 +442,8 @@ internal class ChatStoreFactory(
         private fun toggleReaction(key: MessageKey, emoji: String) {
             val most = state().can?.reactionsPerPerson ?: return
             if (most == 0) return
-            val mine = state().message(key)?.reactions?.mine ?: return
+            val message = state().reacted(key, emoji) ?: return
+            val mine = message.reactions.mine
             val next = when {
                 emoji in mine -> mine - emoji
                 mine.size < most -> mine + emoji
@@ -448,7 +454,7 @@ internal class ChatStoreFactory(
             }
             scope.launch {
                 saving {
-                    when (chats.setReactions(chat, key, next)) {
+                    when (chats.setReactions(chat, message.key, next)) {
                         // A fast second tap sends the same set; a message the peer just deleted leaves the list.
                         SetReactionsResult.Committed, SetReactionsResult.Unchanged, SetReactionsResult.NoSuchMessage -> Unit
                         SetReactionsResult.Invalid -> publish(ChatStore.Label.ReactionRefused)
@@ -491,7 +497,7 @@ internal class ChatStoreFactory(
             if (state().search != null) closeSearch()
             // The draft is not written any more.
             typingChanges.trySend(false)
-            dispatch(ChatStore.Msg.EditChanged(ChatStore.Editing(key, message.text)))
+            dispatch(ChatStore.Msg.EditChanged(ChatStore.Editing(key, message.text, caption = message.photo != null)))
         }
 
         private fun showEdited() {
@@ -522,8 +528,8 @@ internal class ChatStoreFactory(
             val state = state()
             val edit = state.editing ?: return
             if (!state.canSaveEdit) return
-            val text = state.normalized(edit.text) ?: return
-            if (text == state.message(edit.key)?.text?.let(state::normalized)) return endEdit(edit.key)
+            val text = state.normalizedEdit(edit) ?: return
+            if (text == state.message(edit.key)?.text?.let { state.normalizedEdit(edit, it) }) return endEdit(edit.key)
             dispatch(ChatStore.Msg.EditChanged(edit.copy(saving = true)))
             val save = ++lastSave
             val storing = editor.edit(chat, edit.key, text)
@@ -691,7 +697,7 @@ internal class ChatStoreFactory(
                 is ChatStore.Msg.TextChanged -> copy(text = msg.text)
                 is ChatStore.Msg.Committing -> copy(committing = msg.on)
                 is ChatStore.Msg.SelectionToggled ->
-                    copy(selection = if (msg.key in selection) selection - msg.key else selection + msg.key)
+                    copy(selection = if (msg.keys.any { it in selection }) selection - msg.keys else selection + msg.keys)
                 ChatStore.Msg.SelectionCleared -> copy(selection = emptySet())
                 is ChatStore.Msg.SearchChanged -> copy(search = msg.search)
                 is ChatStore.Msg.ReplyChanged -> copy(replyTo = msg.key)
@@ -699,6 +705,7 @@ internal class ChatStoreFactory(
                 is ChatStore.Msg.OriginalShown -> copy(original = msg.key, originalShown = originalShown + 1)
                 is ChatStore.Msg.PlaybackChanged -> copy(playback = msg.playback)
                 is ChatStore.Msg.Played -> copy(played = played + msg.keys)
+                is ChatStore.Msg.Uncovered -> copy(uncovered = uncovered + msg.keys)
             }
     }
 

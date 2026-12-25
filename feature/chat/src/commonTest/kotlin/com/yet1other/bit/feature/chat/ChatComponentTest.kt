@@ -1,5 +1,8 @@
 package com.yet1other.bit.feature.chat
 
+import com.yet1other.bit.domain.chat.MessagePhoto
+import com.yet1other.bit.domain.chat.PhotoAlbum
+import com.yet1other.bit.domain.chat.PhotoState
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.backhandler.BackDispatcher
@@ -40,6 +43,7 @@ import com.yet1other.bit.domain.outbox.OutboxRepository
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
@@ -54,7 +58,13 @@ import com.yet1other.bit.feature.chat.menu.link.DefaultLinkMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.DefaultMessageMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
+import com.yet1other.bit.feature.chat.panel.attach.AttachPanelComponent.Item
+import com.yet1other.bit.feature.chat.panel.attach.DefaultAttachPanelComponentFactory
 import com.yet1other.bit.feature.chat.panel.emoji.DefaultEmojiPanelComponentFactory
+import com.yet1other.bit.domain.photo.Photo
+import com.yet1other.bit.feature.chat.photos.PhotosComponent
+import com.yet1other.bit.feature.chat.photos.PickedPhoto
+import com.yet1other.bit.feature.chat.photos.testPhotos
 import com.yet1other.bit.feature.chat.sheet.emoji.DefaultEmojiPickerComponentFactory
 import com.yet1other.bit.feature.chat.sheet.emoji.store.EmojiPickerStoreFactory
 import com.yet1other.bit.feature.chat.sheet.forward.DefaultForwardComponentFactory
@@ -74,6 +84,8 @@ import com.yet1other.bit.feature.chat.store.ChatSender
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
 import com.yet1other.bit.feature.chat.store.TestAudioPlayer
 import com.yet1other.bit.feature.chat.store.testChatVoices
+import com.yet1other.bit.feature.chat.viewer.PhotoViewerComponent
+import com.yet1other.bit.feature.chat.viewer.PreviewPhotoViewerComponent
 import com.yet1other.bit.feature.chat.voice.PreviewVoiceRecorderComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import kotlinx.coroutines.CompletableDeferred
@@ -92,9 +104,11 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -121,6 +135,16 @@ class ChatComponentTest {
         override suspend fun privateChat(peer: PeerId): ChatId? {
             askedPrivate += peer
             return privateChat
+        }
+        override suspend fun sendPhotos(chat: ChatId, photos: List<Photo>, caption: String, replyTo: MessageKey?): SendResult {
+            photosSent += replyTo
+            photosGate?.await()
+            return SendResult.Committed
+        }
+        override suspend fun photoContent(chat: ChatId, key: MessageKey): ByteArray? {
+            photosRead += key
+            if (outboxFails) throw NotStoredException(IllegalStateException())
+            return byteArrayOf(7)
         }
         override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? = byteArrayOf(9).takeIf { voiceIn }
         override suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey?): SendResult {
@@ -196,8 +220,13 @@ class ChatComponentTest {
                 MessageKey("v"), "", mine = false, status = null, at = at,
                 voice = MessageVoice(4.seconds, listOf(0, 128, 255), VoiceState.Complete, partsHere = 2, parts = 2),
             ).takeIf { voiceIn },
-        ),
+        ) + photos,
     )
+
+    /** After the others. */
+    private var photos = emptyList<ChatMessage>()
+    private val viewed = mutableListOf<Triple<String, Int, Set<String>>>()
+    private val photosRead = mutableListOf<MessageKey>()
 
     private val history = TestHistory { entries() }
     private val identity = object : IdentityRepository {
@@ -281,6 +310,10 @@ class ChatComponentTest {
     private val deleted = mutableListOf<Pair<List<MessageKey>, Boolean>>()
     private val edited = mutableListOf<Pair<MessageKey, String>>()
     private val textsSent = mutableListOf<String>()
+
+    /** What each album replies to. */
+    private var photosGate: CompletableDeferred<Unit>? = null
+    private val photosSent = mutableListOf<MessageKey?>()
     private var editResult = EditResult.Done
     private var refuseDelete = false
 
@@ -322,6 +355,7 @@ class ChatComponentTest {
         lifecycle.resume()
         return DefaultChatComponentFactory(
             storeFactory = ChatStoreFactory(storeFactory, repository, history, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(history, AppDispatchers()), ChatEditor(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, testChatPlaces()),
+            chats = repository,
             wallClock = wallClock,
             messageMenu = DefaultMessageMenuComponentFactory(),
             chatMenu = DefaultChatMenuComponentFactory(),
@@ -331,6 +365,7 @@ class ChatComponentTest {
             messageInfo = DefaultMessageInfoComponentFactory(MessageInfoStoreFactory(storeFactory, repository, history), wallClock),
             emojiPicker = DefaultEmojiPickerComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             emojiPanel = DefaultEmojiPanelComponentFactory(EmojiPickerStoreFactory(storeFactory)),
+            attachPanel = DefaultAttachPanelComponentFactory(),
             reactions = DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, history, identity)),
             deleteMessages = DefaultDeleteMessagesComponentFactory(),
             clearHistory = DefaultClearHistoryComponentFactory(),
@@ -339,6 +374,11 @@ class ChatComponentTest {
                 recorderHandsFree += handsFree
                 recorderOutput = onOutput
                 PreviewVoiceRecorderComponent(onOutput = onOutput)
+            },
+            photos = testPhotos(repository),
+            viewer = PhotoViewerComponent.Factory { _, _, first, known, uncovered, _, _, onClosed ->
+                viewed += Triple(first.value, known.count { it.photo != null }, uncovered.map { it.value }.toSet())
+                PreviewPhotoViewerComponent(onClosed = onClosed)
             },
         )(context, ChatId(1)) { outputs += it }
     }
@@ -1412,7 +1452,10 @@ class ChatComponentTest {
         chat.onMessageLongPressed(key)
         chat.onReactionClicked(key, "👍")
         chat.onMoreReactionsClicked(key)
-        chat.onAttachClicked()
+        chat.onPhotosPicked(listOf(PickedPhoto { true }))
+        assertNull(chat.pageSlot.value.child, "no photos in the Live area")
+        chat.onAttachClicked(Item.entries)
+        assertNull(chat.panelSlot.value.child, "nor the section for them")
         chat.onMicPressed()
         chat.onMicClicked()
         assertNull(chat.recorderSlot.value.child, "no voice notes in the Live area")
@@ -1922,6 +1965,181 @@ class ChatComponentTest {
         assertNull(chat.model.value.composer.editing)
     }
 
+    private fun album(mine: Boolean = true, covered: Boolean = false, status: DeliveryStatus = DeliveryStatus.Sent) = listOf("p0", "p1", "p2").mapIndexed { index, key ->
+        ChatMessage(
+            MessageKey(key), if (index == 0) "Camp" else "", mine = mine, status = status.takeIf { mine }, at = at,
+            photo = MessagePhoto(1280, 960, "blur", PhotoState.Complete, partsHere = 1, parts = 1, PhotoAlbum("x", index, count = 3), covered),
+        )
+    }
+
+    private fun ChatComponent.photos(): ChatComponent.Body.Photos =
+        model.value.items.filterIsInstance<ChatComponent.Item.Message>().firstNotNullOf { it.body as? ChatComponent.Body.Photos }
+
+    @Test
+    fun aCoveredAlbumGivesNoPictureUntilATapAndIsCoveredAgainInTheNextVisit() = runTest {
+        photos = album(mine = false, covered = true)
+        val chat = chat()
+
+        assertNull(chat.photo(MessageKey("p1")))
+        assertEquals(emptyList(), photosRead)
+
+        chat.onPhotoClicked(MessageKey("p1"))
+        assertFalse(chat.photos().covered)
+        assertContentEquals(byteArrayOf(7), chat.photo(MessageKey("p0")))
+
+        assertTrue(chat(DefaultComponentContext(LifecycleRegistry(), backHandler = back)).photos().covered)
+    }
+
+    @Test
+    fun aTapOnAPhotoOpensItInFullSizeOnceItIsUncoveredAndHere() {
+        photos = album(mine = false, covered = true).mapIndexed { i, it -> if (i == 2) it.copy(photo = it.photo?.copy(state = PhotoState.Receiving)) else it }
+        val chat = chat()
+
+        chat.onPhotoClicked(MessageKey("p1"))
+        assertNull(chat.pageSlot.value.child, "the first tap only uncovers")
+        chat.onPhotoClicked(MessageKey("p2"))
+        assertNull(chat.pageSlot.value.child, "not here yet")
+        chat.onPhotoClicked(MessageKey("p1"))
+        assertEquals(Triple("p1", 3, setOf("p0", "p1", "p2")), viewed.single())
+
+        assertIs<ChatComponent.Page.Viewer>(chat.pageSlot.value.child?.instance).component.onCloseClicked()
+        assertNull(chat.pageSlot.value.child)
+    }
+
+    @Test
+    fun anAlbumStandsInTheOrderItWasChosenAlsoWhenItsPhotosCameInAnother() {
+        photos = album(mine = false).let { (first, second, third) -> listOf(second, third, first) }
+        val chat = chat()
+
+        assertEquals(listOf("p0", "p1", "p2"), chat.photos().photos.map { it.key.value })
+    }
+
+    @Test
+    fun aPhotoThatCannotBeReadIsNull() = runTest {
+        photos = album()
+        outboxFails = true
+
+        assertNull(chat().photo(MessageKey("p1")))
+    }
+
+    @Test
+    fun anAlbumIsSelectedAndDeletedAsOne() {
+        photos = album()
+        val chat = chat()
+
+        chat.onMessageLongPressed(MessageKey("p0"))
+        val selection = assertNotNull(chat.model.value.selection)
+        assertEquals(3, selection.count)
+        assertEquals("Camp", selection.copyText)
+        assertTrue(ChatComponent.SelectionAction.Edit in selection.actions, "an album has one caption")
+        assertTrue(ChatComponent.SelectionAction.Forward in selection.actions)
+
+        chat.onPhotoClicked(MessageKey("p2"))
+        assertNull(chat.model.value.selection)
+
+        chat.onMessageClicked(MessageKey("p0"))
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Delete)
+        chat.deleteDialog().onDeleteClicked()
+        assertEquals(listOf("p0", "p1", "p2"), deleted.single().first.map { it.value })
+    }
+
+    @Test
+    fun forwardInTheMenuOfAnAlbumTakesAllItsPhotosButNoCoveredOne() {
+        photos = album(mine = false, covered = true)
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("p0"))
+        assertFalse(MessageMenuComponent.MessageAction.Forward in chat.messageMenu().model.value.actions)
+
+        chat.onPhotoClicked(MessageKey("p1"))
+        chat.onMessageClicked(MessageKey("p0"))
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Forward)
+        assertEquals(3, assertIs<ChatComponent.Sheet.Forward>(chat.sheetSlot.value.child?.instance).component.model.value.count)
+    }
+
+    @Test
+    fun infoOfAnAlbumIsAboutThePhotoWhoseStatusTheBubbleShows() {
+        photos = album().mapIndexed { i, it -> it.copy(status = listOf(DeliveryStatus.Delivered, DeliveryStatus.Read, DeliveryStatus.Failed)[i]) }
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("p0"))
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Info)
+
+        assertEquals(MessageStatus.Failed, assertIs<ChatComponent.Sheet.Info>(chat.sheetSlot.value.child?.instance).component.model.value.status)
+    }
+
+    @Test
+    fun theMenuOfAPhotoCopiesItsCaptionOnlyWhenItHasOne() {
+        photos = album()
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("p0"))
+        assertEquals(ChatComponent.Body.Photos(emptyList(), "Camp"), chat.messageMenu().model.value.bubble.body)
+        assertTrue(MessageMenuComponent.MessageAction.Copy in chat.messageMenu().model.value.actions)
+        assertTrue(MessageMenuComponent.MessageAction.Edit in chat.messageMenu().model.value.actions)
+
+        photos = album().drop(1)
+        val other = chat(DefaultComponentContext(LifecycleRegistry(), backHandler = back))
+        other.onMessageClicked(MessageKey("p1"))
+        assertFalse(MessageMenuComponent.MessageAction.Copy in other.messageMenu().model.value.actions)
+    }
+
+    @Test
+    fun theCaptionOfAnAlbumIsEditedOnThePhotoThatHasItAndMayBeEmpty() {
+        photos = album()
+        val chat = chat()
+        chat.edit("p0")
+        assertEquals("Camp", chat.model.value.composer.text)
+        assertEquals(ChatComponent.Editing(MessageKey("p0"), ChatComponent.Body.Photos(emptyList(), "Camp"), caption = true), chat.model.value.composer.editing)
+
+        chat.type("  ")
+        assertTrue(chat.model.value.composer.canSend)
+        chat.onSendClicked()
+        assertEquals(MessageKey("p0") to "", edited.single())
+        assertNull(chat.model.value.composer.editing)
+    }
+
+    @Test
+    fun aCaptionHasItsOwnLimitAndAPhotoWithoutOneCanGetIt() {
+        photos = album().drop(1)
+        val chat = chat()
+        chat.edit("p1")
+        assertTrue(chat.model.value.composer.canSend, "nothing changed: it only ends the edit")
+
+        chat.type("a".repeat(PhotoLimits.MAX_CAPTION_BYTES + 1))
+        assertFalse(chat.model.value.composer.canSend)
+        assertTrue(assertNotNull(chat.model.value.composer.counter).over)
+        chat.type("a".repeat(PhotoLimits.MAX_CAPTION_BYTES))
+        chat.onSendClicked()
+        assertEquals(MessageKey("p1") to PhotoLimits.MAX_CAPTION_BYTES, edited.single().let { it.first to it.second.length })
+    }
+
+    @Test
+    fun aTextCannotBeEditedToNothing() {
+        val chat = chat()
+        chat.edit("b")
+        chat.type(" ")
+        assertFalse(chat.model.value.composer.canSend)
+    }
+
+    @Test
+    fun aReactionOnAnAlbumIsTakenBackFromThePhotoThatHasIt() {
+        photos = album().map {
+            if (it.key.value == "p1") it.copy(reactions = com.yet1other.bit.domain.chat.MessageReactions(emptyList(), listOf("🔥"), emptySet())) else it
+        }
+        val chat = chat()
+
+        chat.onReactionClicked(MessageKey("p0"), "🔥")
+
+        assertEquals(MessageKey("p1") to emptyList(), reacted.single())
+    }
+
+    @Test
+    fun sendAgainOnAnAlbumGoesForEveryPhotoThatFailed() {
+        photos = album(status = DeliveryStatus.Failed).mapIndexed { index, it -> if (index == 1) it.copy(status = DeliveryStatus.Delivered) else it }
+
+        chat().onSendAgainClicked(MessageKey("p0"))
+
+        assertEquals(listOf("p0", "p2"), queuedAgain.map { it.second.value })
+    }
+
     @Test
     fun noEditStartsUnderTheRecorder() {
         val chat = chat()
@@ -1982,6 +2200,219 @@ class ChatComponentTest {
         chat.onSendClicked()
         assertEquals(listOf("see y"), textsSent)
         assertEquals(1, edited.size)
+    }
+
+    private fun ChatComponent.photosPage(): PhotosComponent = assertIs<ChatComponent.Page.Photos>(pageSlot.value.child?.instance).component
+
+    @Test
+    fun pickedPhotosOpenAPageThatSendsThemAsTheReply() {
+        val chat = chat()
+        assertTrue(chat.model.value.composer.canAttach)
+        chat.type("draft")
+        chat.onMessageSwiped(MessageKey("a"))
+        chat.onPhotosPicked(listOf(PickedPhoto { true }))
+        chat.photosPage().onSendClicked()
+
+        assertEquals(listOf<MessageKey?>(MessageKey("a")), photosSent)
+        assertNull(chat.pageSlot.value.child)
+        assertNull(chat.model.value.composer.reply)
+        assertEquals("draft", chat.model.value.composer.text)
+        assertEquals(HistoryPlace.Newest, history.moves.last())
+    }
+
+    @Test
+    fun theReplyIsUsedUpAlsoWhenBackIsPressedWhileThePhotosAreSent() {
+        photosGate = CompletableDeferred()
+        val chat = chat()
+        chat.onMessageSwiped(MessageKey("a"))
+        chat.onPhotosPicked(listOf(PickedPhoto { true }))
+        chat.photosPage().onSendClicked()
+        back.back()
+        chat.photosPage().onCloseClicked()
+        chat.photosPage()
+
+        photosGate!!.complete(Unit)
+        assertNull(chat.pageSlot.value.child)
+        assertNull(chat.model.value.composer.reply)
+    }
+
+    @Test
+    fun aCancelledPickerOpensNothingAndBackClosesThePageBeforeAnythingUnderIt() {
+        val chat = chat()
+        chat.onPhotosPicked(emptyList())
+        assertNull(chat.pageSlot.value.child)
+
+        chat.openSearch()
+        chat.onPhotosPicked(listOf(PickedPhoto { true }))
+        chat.photosPage()
+        assertTrue(back.back())
+        assertNull(chat.pageSlot.value.child)
+        assertNotNull(chat.model.value.search)
+        assertEquals(emptyList(), photosSent)
+    }
+
+    /** A photo that counts how often it was read and discarded. */
+    private class CountedPhoto : PickedPhoto {
+        var read = 0
+        var discarded = 0
+        override suspend fun copyTo(path: String): Boolean {
+            read++
+            return true
+        }
+        override fun discard() {
+            discarded++
+        }
+    }
+
+    @Test
+    fun photosThatComeBeforeTheHeaderWaitForIt() {
+        val header = MutableStateFlow<ChatHeader?>(null).also { headerLate = it }
+        val chat = chat()
+        val (replaced, photo) = CountedPhoto() to CountedPhoto()
+        chat.onPhotosPicked(listOf(replaced))
+        chat.onPhotosPicked(listOf(photo))
+        assertNull(chat.pageSlot.value.child)
+        assertEquals(listOf(0, 1, 0), listOf(replaced.read, replaced.discarded, photo.discarded))
+
+        header.value = privateHeader.value
+        chat.photosPage()
+        assertEquals(1, photo.read)
+        back.back()
+        header.value = privateHeader.value.copy(nearby = false)
+        assertNull(chat.pageSlot.value.child, "only once")
+    }
+
+    @Test
+    fun photosAreDiscardedWhenTheChatTurnsOutToTakeNoneOrIsLeftBefore() {
+        val header = MutableStateFlow<ChatHeader?>(null).also { headerLate = it }
+        val (refused, left) = CountedPhoto() to CountedPhoto()
+        val chat = chat()
+        chat.onPhotosPicked(listOf(refused))
+        header.value = privateHeader.value.copy(kind = ChatKind.Live)
+        assertNull(chat.pageSlot.value.child)
+        assertEquals(0 to 1, refused.read to refused.discarded)
+
+        header.value = null
+        val other = LifecycleRegistry()
+        chat(DefaultComponentContext(other, backHandler = back)).onPhotosPicked(listOf(left))
+        other.resume()
+        other.destroy()
+        assertEquals(0 to 1, left.read to left.discarded)
+    }
+
+    @Test
+    fun anOpenPageKeepsItsPhotosAndTheNewOnesAreDiscarded() {
+        val chat = chat()
+        chat.onPhotosPicked(listOf(CountedPhoto()))
+        val page = chat.photosPage()
+        page.onCaptionChanged("Camp")
+        val second = CountedPhoto()
+        chat.onPhotosPicked(listOf(second))
+
+        assertEquals("Camp", chat.photosPage().model.value.caption)
+        assertEquals(0 to 1, second.read to second.discarded)
+    }
+
+    @Test
+    fun nothingIsAttachedToAnEdit() {
+        val chat = chat()
+        chat.edit("b")
+        assertFalse(chat.model.value.composer.canAttach)
+        val photo = CountedPhoto()
+        chat.onPhotosPicked(listOf(photo))
+        assertEquals(0 to 1, photo.read to photo.discarded)
+        chat.onAttachClicked(Item.entries)
+        assertNull(chat.pageSlot.value.child)
+        assertNull(chat.panelSlot.value.child)
+    }
+
+    private fun ChatComponent.attachPanel() = assertIs<ChatComponent.Panel.Attach>(panelSlot.value.child?.instance).component
+
+    @Test
+    fun theAttachSectionHasWhatThePhoneHasAndTheButtonTheFieldBackAndEscapeCloseIt() {
+        val chat = chat()
+        chat.type("draft")
+        chat.onMessageSwiped(MessageKey("a"))
+        listOf({ chat.onAttachClicked(Item.entries) }, { chat.onComposerFocused() }, { back.back() }, { chat.attachPanel().onCloseClicked() })
+            .forEach { close ->
+                chat.onAttachClicked(listOf(Item.Photos, Item.Camera))
+                assertEquals(listOf(Item.Photos, Item.Camera), chat.attachPanel().model.value.items)
+                close()
+                assertNull(chat.panelSlot.value.child)
+            }
+
+        chat.onAttachClicked(listOf(Item.Photos, Item.Camera))
+        chat.attachPanel().onItemsChanged(Item.entries)
+        assertEquals(Item.entries, chat.attachPanel().model.value.items)
+        assertEquals("draft", chat.model.value.composer.text)
+        assertNotNull(chat.model.value.composer.reply)
+        assertTrue(outputs.isEmpty())
+    }
+
+    @Test
+    fun theAttachAndTheEmojiSectionReplaceEachOther() {
+        val chat = chat()
+        chat.onEmojiPanelClicked()
+        chat.onAttachClicked(Item.entries)
+        chat.attachPanel()
+        chat.onEmojiPanelClicked()
+        chat.emojiPanel()
+        chat.onEmojiPanelClicked()
+        assertNull(chat.panelSlot.value.child)
+    }
+
+    @Test
+    fun theAttachSectionStaysAfterACancelledPickerAndClosesWhenAPhotoCame() {
+        val chat = chat()
+        chat.onAttachClicked(Item.entries)
+        chat.onPhotosPicked(emptyList())
+        chat.onCameraUnavailable()
+        chat.attachPanel()
+
+        chat.onPhotosPicked(listOf(PickedPhoto { true }))
+        chat.photosPage()
+        assertNull(chat.panelSlot.value.child)
+    }
+
+    @Test
+    fun theAttachSectionClosesForTheRecorderAnEditAndASelection() {
+        val chat = chat()
+        chat.onAttachClicked(Item.entries)
+        chat.edit("b")
+        assertNull(chat.panelSlot.value.child)
+        chat.onEditCancelled()
+
+        chat.onAttachClicked(Item.entries)
+        chat.onMessageLongPressed(MessageKey("a"))
+        assertNull(chat.panelSlot.value.child)
+        chat.onAttachClicked(Item.entries)
+        assertNull(chat.panelSlot.value.child, "the bar's actions only")
+        chat.onSelectionCancelled()
+
+        chat.onAttachClicked(Item.entries)
+        chat.onMicClicked()
+        assertNull(chat.panelSlot.value.child)
+    }
+
+    @Test
+    fun theAttachSectionClosesWhenTheChatMayNotAttachAnyMore() {
+        val header = MutableStateFlow<ChatHeader?>(ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true))
+        headerLate = header
+        val chat = chat()
+        chat.onAttachClicked(Item.entries)
+        chat.attachPanel()
+
+        header.value = ChatHeader(ChatId(1), ChatKind.Live, nearby = true)
+        assertNull(chat.panelSlot.value.child)
+    }
+
+    @Test
+    fun aCameraThatDoesNotOpenIsSaid() {
+        val chat = chat()
+        val notices = mutableListOf<ChatComponent.Notice>()
+        chat.notices.onEach { notices += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
+        chat.onCameraUnavailable()
+        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.CameraUnavailable), notices)
     }
 }
 

@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * C9 Outbox: the summary ("2 waiting · 1 failed" or "Nothing waiting"), one platform line, and a card per message
- * that waits: who it goes to, the text or "Photo · 800 KB", why it waits (with group progress), the time left, and
+ * that waits: who it goes to, the text or "Photo", why it waits (with group progress), the time left, and
  * Cancel / Retry now (Delete / Send again once it failed). The failed count is the Outbox badge in the navigation
  * bar (TabComponent.Model.outboxFailed).
  *
@@ -68,8 +68,8 @@ interface OutboxComponent {
         /** "Voice message, 0:12". */
         data class Voice(val length: String) : Preview
 
-        /** "Photo · 800 KB". */
-        data class Photo(val bytes: Long) : Preview
+        /** "Photo", or "Photo · Water point" with a [caption]. */
+        data class Photo(val caption: String) : Preview
     }
 
     /** Why it waits, or why it failed. [since] is the formatted clock ("13:05"). */

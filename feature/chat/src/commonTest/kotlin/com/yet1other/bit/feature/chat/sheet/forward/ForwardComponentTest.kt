@@ -14,12 +14,16 @@ import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessagePhoto
+import com.yet1other.bit.domain.chat.PhotoAlbum
+import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
@@ -76,6 +80,8 @@ class ForwardComponentTest {
     private val sent = mutableListOf<Pair<ChatId, String>>()
     private val savedItems = mutableListOf<SavedItem>()
 
+    private var unreadable = emptySet<MessageKey>()
+
     /** Saving waits for this, or throws. */
     private var hold: CompletableDeferred<Unit>? = null
     private var broken = false
@@ -87,6 +93,12 @@ class ForwardComponentTest {
         )
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
             sent += chat to text
+            return if (chat == gone) SendResult.NoSuchChat else SendResult.Committed
+        }
+        override suspend fun photoContent(chat: ChatId, key: MessageKey): ByteArray? =
+            if (key in unreadable) null else byteArrayOf(key.value.last().code.toByte())
+        override suspend fun sendPhotos(chat: ChatId, photos: List<Photo>, caption: String, replyTo: MessageKey?): SendResult {
+            sent += chat to "${photos.map { it.jpeg.single().toInt().toChar() }} $caption"
             return if (chat == gone) SendResult.NoSuchChat else SendResult.Committed
         }
         override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
@@ -241,7 +253,7 @@ class ForwardComponentTest {
     @Test
     fun nothingIsForwardedIntoTheLiveArea() = runTest {
         val result = ForwardSender(chats, saved, AppDispatchers(default = Dispatchers.Unconfined))
-            .send(listOf(live, gone), savedChat = savedId) { listOf(SavedItem("a", from = null)) }
+            .send(source, listOf(live, gone), savedChat = savedId) { listOf(ForwardItem.Text(SavedItem("a", from = null))) }
             .await()
 
         assertEquals(0, result.stored)
@@ -295,6 +307,60 @@ class ForwardComponentTest {
         noSavedChat = true
 
         assertEquals(listOf(gone, nino, levan), forward(listOf("a")).model.value.targets.map { it.chat })
+    }
+
+    private fun photo(key: String, caption: String = "", side: Int = 1280, album: PhotoAlbum? = PhotoAlbum("x", 0, 2)) = ChatMessage(
+        MessageKey(key), caption, mine = false, status = null, at = at,
+        photo = MessagePhoto(side, 960, "blur", PhotoState.Complete, 3, 3, album),
+    )
+
+    @Test
+    fun anAlbumGoesAsOneWithItsCaptionBetweenTheTexts() {
+        messages.value = listOf(messages.value.first(), photo("p", "Water point"), photo("q"), photo("r", album = null), messages.value.last())
+        val forward = forward(listOf("a", "p", "q", "r", "c"))
+        forward.onTargetClicked(nino)
+        forward.onTargetClicked(savedId)
+        forward.onSendClicked()
+
+        assertEquals(
+            listOf(nino to "Are you at the gate?", nino to "[p, q] Water point", nino to "[r] ", nino to "Battery at 40%"),
+            sent.filter { it.first == nino },
+        )
+        assertEquals(listOf("[p, q] Water point", "[r] "), sent.filter { it.first == savedId }.map { it.second })
+        assertEquals(ForwardResult(chats = 2, asked = 10, stored = 10, toSavedOnly = false), result())
+    }
+
+    @Test
+    fun anAlbumGoesInTheOrderItWasChosen() {
+        messages.value = listOf(photo("q", album = PhotoAlbum("x", 1, 2)), photo("p", "Camp", album = PhotoAlbum("x", 0, 2)))
+        val forward = forward(listOf("q", "p"))
+        forward.onTargetClicked(nino)
+        forward.onSendClicked()
+
+        assertEquals(listOf(nino to "[p, q] Camp"), sent)
+    }
+
+    @Test
+    fun aPhotoThatCannotBeReadOrIsTooLargeIsNotCountedAsForwarded() {
+        messages.value = listOf(photo("p", "Water point"), photo("q"), photo("r", side = 4000))
+        unreadable = setOf(MessageKey("p"))
+        val forward = forward(listOf("p", "q", "r"))
+        assertEquals(ChatComponent.Body.Photos(emptyList(), "Water point"), forward.model.value.body)
+        forward.onTargetClicked(nino)
+        forward.onSendClicked()
+
+        assertEquals(listOf(nino to "[q] Water point"), sent)
+        assertEquals(ForwardResult(chats = 1, asked = 3, stored = 1, toSavedOnly = false), result())
+    }
+
+    @Test
+    fun noPhotoIsForwardedIntoTheLiveArea() = runTest {
+        val result = ForwardSender(chats, saved, AppDispatchers(default = Dispatchers.Unconfined))
+            .send(source, listOf(live), savedChat = savedId) { listOf(ForwardItem.Photos(listOf(photo("p")), "")) }
+            .await()
+
+        assertEquals(0 to 1, result.stored to result.asked)
+        assertTrue(sent.isEmpty())
     }
 
     private fun sentOutput(): Output.Sent = assertIs<Output.Sent>(outputs.single())

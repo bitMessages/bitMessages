@@ -117,7 +117,7 @@ private fun SavedSummary.toRow(zone: TimeZone, now: Instant, draft: ChatDraft?) 
     pinned = true,
     muted = false,
     unread = 0,
-    preview = lastText?.let { ChatsComponent.Preview.Message(text = it, mine = true, sender = null, status = null, voice = lastVoice?.let(::voiceLength)) },
+    preview = lastText?.let { ChatsComponent.Preview.Message(text = it, mine = true, sender = null, status = null, voice = lastVoice?.let(::voiceLength), photo = lastPhoto) },
     time = lastActivity.toTime(zone, now),
     draft = draft?.line(),
 )
@@ -140,6 +140,7 @@ internal fun ChatSummary.toRow(zone: TimeZone, now: Instant, typing: Boolean, dr
             status = it.status?.toStatus(),
             voice = it.voice?.let(::voiceLength),
             needsUpdate = it.needsUpdate,
+            photo = it.photo,
         )
     },
     time = (lastMessage?.at ?: lastActivity).toTime(zone, now),

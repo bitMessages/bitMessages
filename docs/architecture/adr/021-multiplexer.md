@@ -23,3 +23,6 @@ Status: **Decided** by the developer · 2026-11-27: option B
 B, from M7. M1-M6 use A. Rules: upgrade 3 s after `Ready`; no GATT request during an L2CAP stream; pace Bulk
 at 30 kB/s (tune); strict priority Control > Mesh, Mesh : Bulk = 4 : 1 by bytes; on L2CAP failure fall back to
 GATT and do not retry L2CAP for 5 min.
+
+## Amendment (2026-12-25)
+Mesh : Bulk = 4 : 1 is replaced: Bulk goes last, with one frame after each 4 KiB of relayed traffic ([ADR-049](049-photos-and-files.md), amendment §4).

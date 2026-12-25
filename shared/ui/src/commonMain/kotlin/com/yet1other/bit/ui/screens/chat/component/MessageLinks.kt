@@ -218,7 +218,7 @@ internal class MessageLinks(val found: List<MessageLink>) {
 /** Null when [body] has no links. */
 @Composable
 internal fun rememberMessageLinks(body: Body): MessageLinks? = remember(body) {
-    (body as? Body.Text)?.takeIf { it.bigEmoji.isEmpty() }?.let { findLinks(it.text) }?.takeIf { it.isNotEmpty() }?.let(::MessageLinks)
+    body.takeUnless { it is Body.Text && it.bigEmoji.isNotEmpty() }?.words?.let { findLinks(it) }?.takeIf { it.isNotEmpty() }?.let(::MessageLinks)
 }
 
 /** This text with [links] opening on tap, drawn in [styles]. */

@@ -95,6 +95,7 @@ private fun SavedSummary.toHit(lineMatch: IntRange?) = SearchComponent.ChatHit(
     avatar = null,
     kind = ChatKind.Saved,
     voice = lastVoice?.let(::voiceLength),
+    photo = lastPhoto,
 )
 
 private val ChatSummary.name: PeerName get() = peer?.name ?: PeerName(nickname = null, code = peerCode)
@@ -118,6 +119,7 @@ private fun ChatSummary.toHit(
     kind = ChatKind.Private(peerCode),
     voice = last?.voice?.let(::voiceLength),
     needsUpdate = last?.needsUpdate == true,
+    photo = last?.photo == true,
 )
 
 /** "0:12", rounded up as on the Chats row (ChatsStateMapper). */

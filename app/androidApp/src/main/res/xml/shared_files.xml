@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only files other apps can be given, one at a time. -->
+<paths>
+    <!-- PhotoExport.FOLDER: a photo the user shares, to read. -->
+    <cache-path
+        name="shared-photos"
+        path="shared-photos/" />
+    <!-- In PhotoCopies.FOLDER: where the camera app writes the photo it takes. -->
+    <cache-path
+        name="camera"
+        path="picked-photos/camera/" />
+</paths>

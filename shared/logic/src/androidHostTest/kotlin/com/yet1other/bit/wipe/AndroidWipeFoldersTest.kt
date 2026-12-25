@@ -1,6 +1,8 @@
 package com.yet1other.bit.wipe
 
 import com.yet1other.bit.domain.audio.VoiceDrafts
+import com.yet1other.bit.feature.chat.photos.PhotoCopies
+import com.yet1other.bit.feature.chat.viewer.PhotoExport
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
@@ -27,12 +29,14 @@ class AndroidWipeFoldersTest {
         val draft = File(noBackup, "${VoiceDrafts.FOLDER}/draft-1.wav").also { it.parentFile.mkdirs(); it.writeText("a") }
         val marker = File(noBackup, "wipe.marker").also { it.writeText("1") }
         val media = File(files, "media/photo.jpg").also { it.parentFile.mkdirs(); it.writeText("b") }
+        val picked = File(cache, "${PhotoCopies.FOLDER}/1").also { it.parentFile.mkdirs(); it.writeText("d") }
+        val shared = File(cache, "${PhotoExport.FOLDER}/photo-1.jpg").also { it.parentFile.mkdirs(); it.writeText("e") }
         val cached = File(cache, "c/d.bin").also { it.parentFile.mkdirs(); it.writeText("c") }
 
         val left = androidWipeFolders(files, noBackup, cache, codeCache).count { !emptyOrGone(it) }
 
         assertEquals(0, left)
-        listOf(draft, media, cached).forEach { assertTrue(!it.exists(), it.name) }
+        listOf(draft, media, cached, picked, shared).forEach { assertTrue(!it.exists(), it.name) }
         assertTrue(marker.exists())
     }
 }

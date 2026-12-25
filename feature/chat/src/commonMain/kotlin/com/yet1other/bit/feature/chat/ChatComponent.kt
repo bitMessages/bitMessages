@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.chat
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
@@ -15,13 +16,17 @@ import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
+import com.yet1other.bit.feature.chat.panel.attach.AttachPanelComponent
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
+import com.yet1other.bit.feature.chat.photos.PhotosComponent
+import com.yet1other.bit.feature.chat.photos.PickedPhoto
 import com.yet1other.bit.feature.chat.sheet.attach.AttachComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.text.SelectTextComponent
+import com.yet1other.bit.feature.chat.viewer.PhotoViewerComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import kotlinx.coroutines.flow.Flow
 
@@ -60,7 +65,7 @@ internal const val NEW_MESSAGES_ID: String = "new"
  * [recorderSlot] (the recorder replaces the composer row while the mic is held or locked) and [panelSlot] (the emoji
  * section takes the keyboard's place under the composer).
  */
-interface ChatComponent {
+interface ChatComponent : BackHandlerOwner {
     val model: Value<Model>
 
     val menuSlot: Value<ChildSlot<*, Menu>>
@@ -73,6 +78,9 @@ interface ChatComponent {
 
     /** What shows under the composer in place of the keyboard: the emoji section, or nothing. Back closes it. */
     val panelSlot: Value<ChildSlot<*, Panel>>
+
+    /** A full page over the chat. Back closes it before anything else. */
+    val pageSlot: Value<ChildSlot<*, Page>>
 
     /**
      * One-off notices the chat shows once as a short message (a snackbar), such as why a reaction was refused. Not
@@ -154,6 +162,15 @@ interface ChatComponent {
     fun onVoiceClicked(key: MessageKey)
 
     /**
+     * A tap on the photo [key] ([Photo.key]): it opens in full size ([Page.Viewer]). A covered one is shown first, with the rest of its
+     * album, until the chat is closed. Nothing for one that is not here ([Photo.arrival]).
+     */
+    fun onPhotoClicked(key: MessageKey)
+
+    /** The JPEG of the photo [key], checked; null until it is all here, when it is broken, and while it is [Body.Photos.covered]. */
+    suspend fun photo(key: MessageKey): ByteArray?
+
+    /**
      * The whole text after typing. The cursor counts as at its end until [onCursorChanged] says otherwise. [edited] is the message
      * whose text it is ([Composer.editing] of the field that was typed in), null for the draft; ignored when that is not the present one.
      */
@@ -165,10 +182,10 @@ interface ChatComponent {
      */
     fun onCursorChanged(start: Int, end: Int, edited: MessageKey?)
 
-    /** The emoji button in the composer: opens the emoji section ([panelSlot]), or closes it for the keyboard. */
+    /** The emoji button in the composer: opens the emoji section ([panelSlot]) in place of the keyboard or the attach section, or closes it for the keyboard. */
     fun onEmojiPanelClicked()
 
-    /** The text field was focused (the keyboard is coming up): the emoji section closes. */
+    /** The text field was focused (the keyboard is coming up): the open section closes. */
     fun onComposerFocused()
 
     fun onSendClicked()
@@ -176,8 +193,20 @@ interface ChatComponent {
     /** The wave of an empty chat ([Model.greeting]): sends it as a message. The draft and the reply stay. */
     fun onGreetingClicked()
 
-    /** Only when [Composer.canAttach]. */
-    fun onAttachClicked()
+    /**
+     * The attach button: opens the attach section ([panelSlot]) with [items] in place of the keyboard or the emoji section, or closes it
+     * for the keyboard. Only when [Composer.canAttach]. With nothing but the system's picker to offer, the UI opens that at once instead.
+     */
+    fun onAttachClicked(items: List<AttachPanelComponent.Item>)
+
+    /** The camera did not open: [Notice.CameraUnavailable]. */
+    fun onCameraUnavailable()
+
+    /**
+     * [photos] from the system's picker, in the order they were picked, from the camera or from the clipboard; none when it was cancelled.
+     * Only when [Composer.canAttach].
+     */
+    fun onPhotosPicked(photos: List<PickedPhoto>)
 
     /**
      * The mic is pressed. With [Voice.Available] the recorder opens in [recorderSlot]; with [Voice.NotAvailable]
@@ -345,6 +374,7 @@ interface ChatComponent {
         ) : Item
 
         data class Message(
+            /** Of an album: its first photo's. What is done with it is done to all of them. */
             val key: MessageKey,
             val mine: Boolean,
             val body: Body,
@@ -411,11 +441,16 @@ interface ChatComponent {
     }
 
     sealed interface Body {
+        /** What Copy takes and Select text shows; null when there is no text. */
+        val words: String? get() = null
+
         /**
          * [bigEmoji]: the one to three emoji of a text that is nothing else, when the message has no quote or
          * "Forwarded from" line (Big-emoji.dc.html): drawn large without a bubble. Empty for any other text.
          */
-        data class Text(val text: String, val bigEmoji: List<String> = emptyList()) : Body
+        data class Text(val text: String, val bigEmoji: List<String> = emptyList()) : Body {
+            override val words: String get() = text
+        }
 
         /** A file, or one large photo as a file row (M7). [transfer]: while it moves; null when done. */
         data class File(
@@ -427,19 +462,18 @@ interface ChatComponent {
         ) : Body
 
         /**
-         * Photos in a grid (Album.dc.html, M7): 1 photo at its [ratio] (height clamped 120-320 dp), 2 side by
-         * side, 3 as 1 + 2, 4 as 2 x 2, 5 and more as 4 tiles with "+N" (N = count - 3) on the last. [tiles]
-         * holds at most 4.
+         * A photo, or an album as a grid (ADR-049, Album.dc.html): 1 photo in its shape (height clamped 120-320 dp), 2 side by side, 3 as
+         * 1 + 2, 4 as 2 x 2, 5 and more as 4 tiles with "+N" on the last. [caption] stands under them. In a quote, a menu or a sheet,
+         * where only the words are shown, [photos] is empty.
          */
-        data class Album(
-            val count: Int,
-            val bytes: Long,
-            val tiles: List<Tile>,
-            /** Width / height of a single photo; null for 2 and more. */
-            val ratio: Float?,
-            /** Photos on this phone, for the screen reader label ("2 downloaded"). */
-            val downloaded: Int,
-        ) : Body
+        data class Photos(
+            val photos: List<Photo>,
+            val caption: String,
+            /** From a peer you never wrote to: only the blurred shapes, until a tap ([ChatComponent.onPhotoClicked]). */
+            val covered: Boolean = false,
+        ) : Body {
+            override val words: String? get() = caption.ifEmpty { null }
+        }
 
         /** A voice message (Voice-recorder phase 7). */
         data class Voice(
@@ -455,20 +489,23 @@ interface ChatComponent {
             /** It plays now: the circle shows pause. Paused keeps [position] and [progress]. */
             val playing: Boolean = false,
             /** An incoming note that is not all here; null once it is (and always for your own). */
-            val arrival: VoiceArrival? = null,
+            val arrival: Arrival? = null,
         ) : Body
 
         /** Content this build cannot open (ChatMessage.needsUpdate): "Update bitMessages to open this". */
         data object NeedsUpdate : Body
     }
 
-    /** How much of an incoming voice note is on this phone. */
-    sealed interface VoiceArrival {
+    /** How much of an incoming voice note or photo is on this phone. */
+    sealed interface Arrival {
         /** "3 of 12 received": parts still on their way. */
-        data class Partly(val here: Int, val of: Int) : VoiceArrival
+        data class Partly(val here: Int, val of: Int) : Arrival
 
-        /** "Not received": the parts did not make the note, or the sender's 72 h passed. */
-        data object NotReceived : VoiceArrival
+        /** "Not received": the parts did not make it, or the sender's 72 h passed. */
+        data object NotReceived : Arrival
+
+        /** "Not enough space": this phone takes nothing new until some is free. */
+        data object NoSpace : Arrival
     }
 
     data class Transfer(
@@ -483,26 +520,18 @@ interface ChatComponent {
         val cancellable: Boolean,
     )
 
-    data class Tile(
-        val state: TileState,
-        /** Index into the identity palette the UI paints while there is no photo to show (M7 brings images). */
-        val placeholder: Int,
-        val bytes: Long?,
-        /** [TileState.Loading] only. */
-        val doneBytes: Long?,
-        val progress: Float?,
+    /**
+     * [width], [height] and [blurhash] are the sender's claim: the shape and the blurred picture until [ChatComponent.photo] gives the
+     * real one.
+     */
+    data class Photo(
+        val key: MessageKey,
+        val width: Int,
+        val height: Int,
+        val blurhash: String,
+        /** Null once it is all here. */
+        val arrival: Arrival? = null,
     )
-
-    enum class TileState {
-        /** Not downloaded: blurred preview with the download chip (decision 2.5). */
-        Preview,
-        Loading,
-        Failed,
-        Done,
-
-        /** Sender side: waiting in the Outbox. */
-        Queued,
-    }
 
     sealed interface Note {
         /** "Read 14:04" (M4). */
@@ -579,8 +608,8 @@ interface ChatComponent {
         val editing: Editing? = null,
     )
 
-    /** The strip "Edit message" above the field: the message [key] as it still is in the chat. */
-    data class Editing(val key: MessageKey, val before: String)
+    /** The strip "Edit message" above the field: the message [key] as it still is in the chat. [caption]: of a photo, and it may be empty. */
+    data class Editing(val key: MessageKey, val before: Body, val caption: Boolean = false)
 
     /**
      * Characters you can still type: bytes left ÷ bytes of the last character (Latin 1, Cyrillic 2, emoji 4).
@@ -602,7 +631,7 @@ interface ChatComponent {
 
     data class Selection(
         val count: Int,
-        /** The selection bar's actions; Default: Copy, Edit (exactly one, that can be edited), Forward (texts only) and Delete. */
+        /** The selection bar's actions; Default: Copy, Edit (exactly one, or one album, that can be edited), Forward (texts, and photos that are here) and Delete. */
         val actions: List<SelectionAction>,
         /** The selected texts in list order, one per line: what Copy puts on the clipboard. */
         val copyText: String,
@@ -641,9 +670,20 @@ interface ChatComponent {
         class Forward(val component: ForwardComponent) : Sheet
     }
 
+    sealed interface Page {
+        /** The picked photos with a caption, before they are sent. */
+        data class Photos(val component: PhotosComponent) : Page
+
+        /** A photo in full size. */
+        data class Viewer(val component: PhotoViewerComponent) : Page
+    }
+
     sealed interface Panel {
         /** The emoji section of the composer. */
         class Emoji(val component: EmojiPanelComponent) : Panel
+
+        /** What can be attached: photos, the camera, the clipboard. */
+        class Attach(val component: AttachPanelComponent) : Panel
     }
 
     sealed interface Dialog {
@@ -692,6 +732,9 @@ interface ChatComponent {
 
         /** The message is too old by now to be edited. What was typed is still in the field. */
         data object TooOldToEdit : Notice
+
+        /** The user did not let the app use the camera, or there is none that takes a photo. */
+        data object CameraUnavailable : Notice
 
         /** The original of a tapped quote, or the message that was edited, does not exist any more. */
         data object MessageGone : Notice

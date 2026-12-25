@@ -469,10 +469,10 @@ class InnerPayloadTest {
     }
 
     @Test
-    fun aPhotoAndItsPartsNeedTheirOwnFeatureWhichIsNotAnnouncedYet() {
+    fun aPhotoAndItsPartsNeedTheirOwnFeature() {
         assertEquals(PeerCapabilities.PHOTO, InnerPayload.featureOf(InnerPayload.encode(photoMessage()), photo = true))
         assertEquals(PeerCapabilities.PHOTO, InnerPayload.featureOf(InnerPayload.encode(InnerPayload.MediaPart(partId, id, 0, byteArrayOf(1))), photo = true))
-        assertFalse(PeerCapabilities.SUPPORTED.has(PeerCapabilities.PHOTO), "the app cannot show one")
+        assertTrue(PeerCapabilities.SUPPORTED.has(PeerCapabilities.PHOTO), "this build shows photos")
     }
 
     private fun ByteArray.indexOfSequence(sequence: ByteArray): Int =
