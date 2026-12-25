@@ -34,12 +34,13 @@ class AboutComponentTest {
         DefaultAboutComponentFactory(settings)(DefaultComponentContext(LifecycleRegistry())) { outputs += it }
 
     @Test
-    fun showsTheVersionsAndThePublicRepository() {
+    fun showsTheVersionsThePrivacyPolicyAndThePublicRepository() {
         val model = about().model.value
 
         assertEquals("1.2.3", model.version)
         assertEquals(4, model.protocolVersion)
-        assertEquals("https://github.com/yet1other/bitMessage", model.sourceCodeUrl)
+        assertEquals("https://github.com/bitMessages/bitMessages/blob/main/PRIVACY.md", model.privacyPolicyUrl)
+        assertEquals("https://github.com/bitMessages/bitMessages", model.sourceCodeUrl)
     }
 
     @Test
