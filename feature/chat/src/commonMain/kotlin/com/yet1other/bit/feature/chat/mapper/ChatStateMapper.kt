@@ -153,6 +153,7 @@ private fun ChatStore.State.photosBody(album: List<ChatMessage>) = Body.Photos(
                 arrival = if (message.mine) null else when (it.state) {
                     PhotoState.Complete -> null
                     PhotoState.Receiving -> ChatComponent.Arrival.Partly(it.partsHere, it.parts)
+                    PhotoState.NoSpace -> ChatComponent.Arrival.NoSpace
                     PhotoState.Broken -> ChatComponent.Arrival.NotReceived
                 },
             )

@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.feature.chat.ChatComponent.Author
+import com.yet1other.bit.feature.chat.ChatComponent.Arrival
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.Note
@@ -426,12 +427,16 @@ internal fun bodyLabel(body: Body, mine: Boolean, peerName: String): String = wh
     Body.NeedsUpdate -> stringResource(Res.string.chat_body_needs_update)
 }
 
-/** "3 of 34 received" for one photo, "2 received" for an album; null when all of it is here. */
+/** "3 of 34 received" for one photo, "2 received" for an album, "Not enough space" for both; null when all of it is here. */
 @Composable
 private fun photosArrivalText(body: Body.Photos): String? {
     val here = body.photos.count { it.arrival == null }
     return when {
         here == body.photos.size -> null
+        body.photos.any { it.arrival == Arrival.NoSpace } -> spokenLine(
+            if (body.photos.size > 1) stringResource(Res.string.chat_photos_received, here) else null,
+            stringResource(Res.string.chat_no_space),
+        )
         body.photos.size == 1 -> body.photos[0].arrival?.let { arrivalText(it) }
         else -> stringResource(Res.string.chat_photos_received, here)
     }

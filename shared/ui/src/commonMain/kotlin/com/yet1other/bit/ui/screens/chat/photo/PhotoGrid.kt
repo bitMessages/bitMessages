@@ -40,6 +40,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Photo
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.chat.component.BubbleDefaults
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -86,7 +87,10 @@ internal fun PhotoGrid(body: Body.Photos, modifier: Modifier = Modifier, tiles: 
                 }
             }
         }
-        if (body.covered) ShowChip(photos.size)
+        when {
+            body.covered -> Chip(Res.drawable.ic_visibility, showPhotosText(photos.size))
+            photos.any { it.arrival == Arrival.NoSpace } -> Chip(Res.drawable.ic_error, stringResource(Res.string.chat_no_space))
+        }
     }
 }
 
@@ -185,15 +189,15 @@ private fun BrokenMark() {
 }
 
 @Composable
-private fun ShowChip(count: Int) {
+private fun Chip(icon: DrawableResource, text: String) {
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = MaterialTheme.colorScheme.onSurface) {
         Row(
             modifier = Modifier.padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(painterResource(Res.drawable.ic_visibility), contentDescription = null, modifier = Modifier.size(AppTokens.Size.iconMedium))
-            Text(showPhotosText(count), style = MaterialTheme.typography.labelLarge)
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(AppTokens.Size.iconMedium))
+            Text(text, style = MaterialTheme.typography.labelLarge)
         }
     }
 }

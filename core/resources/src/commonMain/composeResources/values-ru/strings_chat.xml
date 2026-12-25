@@ -141,6 +141,8 @@
     <string name="chat_photos_show">Показать фото</string>
     <string name="chat_photos_received">Получено: %1$d</string>
     <string name="chat_photo_hidden">Скрыто: вы ещё не писали этому собеседнику</string>
+    <!-- Фото ждёт у отправителя: на этом телефоне почти нет места. -->
+    <string name="chat_no_space">Недостаточно места</string>
     <string name="photos_caption">Добавьте подпись</string>
     <string name="photos_caption_too_long">Слишком длинно. Сократите подпись.</string>
     <string name="photos_send">Отправить фото</string>

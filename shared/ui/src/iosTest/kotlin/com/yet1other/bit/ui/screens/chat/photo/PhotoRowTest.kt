@@ -111,6 +111,11 @@ class PhotoRowTest {
         assertEquals(emptyList(), read)
         assertTrue(!colorAt(40, 30).isRed())
         onNode(hasContentDescription("0 received", substring = true)).assertExists()
+
+        body.value = Body.Photos(listOf(photo("a", Arrival.NoSpace)), "")
+        waitForIdle()
+        onNode(hasContentDescription("Not enough space", substring = true)).assertExists()
+        assertEquals(emptyList(), read)
     }
 
     @Test

@@ -132,6 +132,8 @@
     <string name="chat_photos_show">Show photos</string>
     <string name="chat_photos_received">%1$d received</string>
     <string name="chat_photo_hidden">Hidden: you have never written to this person</string>
+    <!-- A photo that waits at its sender: this phone is nearly full. -->
+    <string name="chat_no_space">Not enough space</string>
     <string name="photos_caption">Add a caption</string>
     <string name="photos_caption_too_long">Too long. Shorten the caption.</string>
     <string name="photos_send">Send photos</string>

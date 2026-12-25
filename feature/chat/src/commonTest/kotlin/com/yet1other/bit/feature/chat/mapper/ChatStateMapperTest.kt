@@ -460,10 +460,10 @@ class ChatStateMapperTest {
 
     @Test
     fun aPhotoSaysHowMuchOfItIsHere() {
-        val row = rows(photo("a", "x", 0, state = PhotoState.Receiving), photo("b", "x", 1), photo("c", "x", 2, state = PhotoState.Broken)).single()
+        val row = rows(photo("a", "x", 0, state = PhotoState.Receiving), photo("b", "x", 1), photo("c", "x", 2, state = PhotoState.Broken), photo("d", "x", 3, state = PhotoState.NoSpace)).single()
 
         assertEquals(
-            listOf(ChatComponent.Arrival.Partly(3, 9), null, ChatComponent.Arrival.NotReceived),
+            listOf(ChatComponent.Arrival.Partly(3, 9), null, ChatComponent.Arrival.NotReceived, ChatComponent.Arrival.NoSpace),
             (row.body as Body.Photos).photos.map { it.arrival },
         )
     }

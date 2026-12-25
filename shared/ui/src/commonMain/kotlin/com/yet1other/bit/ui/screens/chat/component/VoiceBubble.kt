@@ -108,6 +108,7 @@ internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: Me
 internal fun arrivalText(arrival: Arrival): String = when (arrival) {
     is Arrival.Partly -> stringResource(Res.string.chat_voice_received_parts, arrival.here, arrival.of)
     Arrival.NotReceived -> stringResource(Res.string.chat_voice_not_received)
+    Arrival.NoSpace -> stringResource(Res.string.chat_no_space)
 }
 
 /**

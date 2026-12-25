@@ -486,6 +486,9 @@ interface ChatComponent : BackHandlerOwner {
 
         /** "Not received": the parts did not make it, or the sender's 72 h passed. */
         data object NotReceived : Arrival
+
+        /** "Not enough space": this phone takes nothing new until some is free. */
+        data object NoSpace : Arrival
     }
 
     data class Transfer(
