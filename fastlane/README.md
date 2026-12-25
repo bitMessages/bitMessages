@@ -4,7 +4,7 @@ Store metadata and release automation for Google Play and App Store Connect. Cre
 Actions secrets (or your shell for a local run) and are never committed.
 
 Identifiers are read from the project, not repeated here: the Android package from `app.basePackage`
-(`gradle.properties`), the iOS bundle id and version from `app/iosApp/Configuration/Config.xcconfig`, the project name
+(`gradle.properties`), the iOS bundle id from `app/iosApp/Configuration/Config.xcconfig`, the project name
 from `settings.gradle.kts`.
 
 The Apple team is never committed. For a local build make `app/iosApp/Configuration/Local.xcconfig` (git ignores it)
@@ -25,8 +25,8 @@ bundle exec fastlane ios release                      # signed IPA -> TestFlight
 |---|---|
 | `android publish_store_listing_draft` | Uploads `metadata/android` (texts, images, screenshots) with `changes_not_sent_for_review` |
 | `android release` | Builds the signed AAB and APK; uploads the AAB as a draft to the internal track with the changelogs |
-| `ios publish_app_store_listing_draft` | Uploads `metadata/ios` and `screenshots/` to the editable App Store version (`MARKETING_VERSION`) |
-| `ios publish_app_store_release_notes_draft` | Uploads only each locale's `release_notes.txt` |
+| `ios publish_app_store_listing_draft` | Uploads `metadata/ios` and `screenshots/` to the App Store version that is being edited, whatever its number |
+| `ios publish_app_store_release_notes_draft` | Uploads only each locale's `release_notes.txt`; `APP_VERSION_NAME` names the version, and without it the one being edited is taken |
 | `ios release` | Manual Apple Distribution signing, `build_app`, `upload_to_testflight` |
 
 Every store change stays a draft until a human submits it for review.
@@ -73,6 +73,11 @@ The signed APK goes to the GitHub release of the tag, for people who install wit
 the Play upload, so the first tag has none. The APK is signed with the key in `KEYSTORE_BASE64`. For the APK and the Play
 version to update each other, give Play the same key as the app signing key (Play Console > Play app signing > Change key)
 before the first open testing or production release.
+
+"What's New" goes up with every tag, as a draft. Google Play takes `changelogs/default.txt` with the bundle; type it by hand
+with the first bundle. For the App Store the last job names the version being edited like the tag, or makes it, and uploads
+`release_notes.txt`; an app's first version has no "What's New", so fastlane skips the text then. Write both texts before
+the tag.
 
 Android secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, `PLAY_STORE_JSON_KEY`.
 

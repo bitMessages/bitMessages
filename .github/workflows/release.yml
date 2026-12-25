@@ -156,3 +156,29 @@ jobs:
         run: |
           if [ -n "${IOS_KEYCHAIN_PATH:-}" ]; then security delete-keychain "$IOS_KEYCHAIN_PATH" || true; fi
           if [ -n "${IOS_PROFILE_PATH:-}" ]; then rm -f "$IOS_PROFILE_PATH"; fi
+
+  # iOS "What's New" -> the draft of this version in App Store Connect. A job of its own: it can be run again alone,
+  # while a second run of the job above would upload the same build number. Play gets its text with the AAB.
+  ios-release-notes:
+    needs: [version, ios]
+    runs-on: macos-26
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      APP_VERSION_NAME: ${{ needs.version.outputs.version_name }}
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      LC_ALL: en_US.UTF-8
+      LANG: en_US.UTF-8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+      - name: Upload What's New as a draft
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_KEY_CONTENT }}
+        run: bundle exec fastlane ios publish_app_store_release_notes_draft
