@@ -1975,7 +1975,7 @@ class ChatComponentTest {
         val selection = assertNotNull(chat.model.value.selection)
         assertEquals(3, selection.count)
         assertEquals("Camp", selection.copyText)
-        assertTrue(ChatComponent.SelectionAction.Edit in selection.actions, "its caption")
+        assertFalse(ChatComponent.SelectionAction.Edit in selection.actions, "the composer cannot edit a caption yet")
         assertFalse(ChatComponent.SelectionAction.Forward in selection.actions)
 
         chat.onPhotoClicked(MessageKey("p2"))
@@ -1994,6 +1994,7 @@ class ChatComponentTest {
         chat.onMessageClicked(MessageKey("p0"))
         assertEquals(ChatComponent.Body.Photos(emptyList(), "Camp"), chat.messageMenu().model.value.bubble.body)
         assertTrue(MessageMenuComponent.MessageAction.Copy in chat.messageMenu().model.value.actions)
+        assertFalse(MessageMenuComponent.MessageAction.Edit in chat.messageMenu().model.value.actions)
 
         photos = album().drop(1)
         val other = chat(DefaultComponentContext(LifecycleRegistry(), backHandler = back))

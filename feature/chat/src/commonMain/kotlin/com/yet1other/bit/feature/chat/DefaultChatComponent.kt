@@ -506,7 +506,7 @@ internal class DefaultChatComponent(
                 voiceMs = message.voice?.duration?.inWholeMilliseconds,
                 voiceLevels = message.voice?.waveform?.map { it / 255f }.orEmpty(),
                 needsUpdate = message.needsUpdate,
-                canEdit = album.captioned()?.canBeEdited(kind, now()) == true,
+                canEdit = store.state.editable(setOf(key))?.canBeEdited(kind, now()) == true,
                 photo = message.photo != null,
             ),
         )
