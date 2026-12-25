@@ -25,6 +25,8 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.EditResult
+import com.yet1other.bit.domain.chat.FileState
+import com.yet1other.bit.domain.chat.MessageFile
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessagePhoto
 import com.yet1other.bit.domain.chat.MessageReactions
@@ -228,6 +230,12 @@ private fun SavedMessages.photo(): MessagePhoto? = MessagePhoto(
     album = photoAlbum(photo_album, photo_index, photo_count),
 )
 
+/** Whole from the start: nobody has to ask for it. */
+private fun SavedMessages.file(): MessageFile? {
+    val size = file_size ?: return null
+    return MessageFile(file_name ?: return null, size, FileState.Complete, bytesHere = size)
+}
+
 private fun SavedMessages.toDomain(): ChatMessage = ChatMessage(
     key = MessageKey(message_id.toHex()),
     text = body,
@@ -235,10 +243,11 @@ private fun SavedMessages.toDomain(): ChatMessage = ChatMessage(
     status = null,
     at = Instant.fromEpochMilliseconds(sort_key),
     replyTo = reply_to?.let { id ->
-        QuotedMessage(MessageKey(id.toHex()), reply_body, mine = (reply_from == null).takeIf { reply_body != null }, from = reply_from, photo = reply_photo)
+        QuotedMessage(MessageKey(id.toHex()), reply_body, mine = (reply_from == null).takeIf { reply_body != null }, from = reply_from, photo = reply_photo, file = reply_file)
     },
     forwardedFrom = forwarded_from,
     voice = voice(),
     photo = photo(),
+    file = file(),
     edited = edited_at != null,
 )

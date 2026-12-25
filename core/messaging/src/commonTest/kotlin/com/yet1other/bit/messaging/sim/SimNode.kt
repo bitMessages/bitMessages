@@ -31,6 +31,7 @@ import com.yet1other.bit.mesh.PacketVerifier
 import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.mesh.ReceivedPacket
 import com.yet1other.bit.mesh.wire.Tlv
+import com.yet1other.bit.media.file.DefaultFileStore
 import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.domain.outbox.SendAgainResult
@@ -128,6 +129,9 @@ class SimNode(
     /** Changes a packet for this phone after the mesh took it and before the session layer sees it. */
     var tamper: (ReceivedPacket) -> ReceivedPacket = { it }
 
+    /** The files of this phone, encrypted; they outlive a [kill]. */
+    internal val files = SimDisk()
+
     /** This phone has free space for photos. */
     var hasRoom = true
 
@@ -171,6 +175,7 @@ class SimNode(
             chats = daos.chats,
             peers = peers,
             messages = messageRows,
+            files = daos.files,
             settings = daos.settings,
             linkManagers = LinkManagerFactory { self, s ->
                 wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, bytes)).also { links = it }
@@ -184,6 +189,7 @@ class SimNode(
             ownerDispatcher = { dispatcher },
             directories = directory,
             hasRoom = { hasRoom },
+            fileStore = DefaultFileStore(files, bytes, wall, dispatcher),
         )
         live.clear()
         val events = runtime.live.events

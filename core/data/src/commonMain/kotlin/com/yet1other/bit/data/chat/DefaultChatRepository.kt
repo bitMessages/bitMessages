@@ -17,6 +17,7 @@ import com.yet1other.bit.database.ChatSummaries
 import com.yet1other.bit.database.MessagesBetween
 import com.yet1other.bit.database.ReactionsBetween
 import com.yet1other.bit.database.chat.ChatDao
+import com.yet1other.bit.database.file.FileRowState
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MediaState
 import com.yet1other.bit.database.message.MessageStatus
@@ -32,8 +33,10 @@ import com.yet1other.bit.domain.peer.PeerId as DomainPeerId
 import com.yet1other.bit.domain.chat.DeleteMessagesResult as DomainDeleteMessagesResult
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.EditResult
+import com.yet1other.bit.domain.chat.FileState
 import com.yet1other.bit.domain.chat.LastMessage
 import com.yet1other.bit.domain.chat.MessageDetails
+import com.yet1other.bit.domain.chat.MessageFile
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessagePhoto
 import com.yet1other.bit.domain.chat.MessageReactions
@@ -254,8 +257,8 @@ internal class DefaultChatRepository(
     /** Only the Live area keeps such messages: a private one waits in the Outbox, a note is never sent. */
     override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult = stored {
         if (live.isLive(chat)) live.sendAgain(key) else SendResult.NotAllowed
-}
     }
+}
 
 private fun peerIdOf(bytes: ByteArray?): PeerId? = bytes?.takeIf { it.size == PeerId.SIZE }?.let(PeerId::of)
 
@@ -276,6 +279,7 @@ internal fun ChatSummaries.toDomain(nearby: Set<PeerId>, showRead: Boolean = tru
                 voice = last_voice_ms?.takeIf { playable }?.milliseconds,
                 needsUpdate = last_media_mime != null && !last_photo && (!playable || last_voice_ms == null),
                 photo = last_photo,
+                file = last_file,
             )
         },
         lastActivity = Instant.fromEpochMilliseconds(last_activity),
@@ -310,12 +314,31 @@ internal fun MessagesBetween.toDomain(showRead: Boolean, hasRoom: () -> Boolean)
         status = if (isMine) status.toDeliveryStatus(showRead) else null,
         at = Instant.fromEpochMilliseconds(sort_key),
         replyTo = reply_to?.let { id ->
-            QuotedMessage(MessageKey(id.toHex()), text = reply_body, mine = reply_mine.takeIf { reply_body != null }, photo = reply_photo)
+            QuotedMessage(MessageKey(id.toHex()), text = reply_body, mine = reply_mine.takeIf { reply_body != null }, photo = reply_photo, file = reply_file)
         },
         voice = voice(),
         needsUpdate = media_mime != null && voice() == null && photo_width == null,
         edited = edited_at != null,
         photo = photo(isMine, hasRoom),
+        file = file(),
+    )
+}
+
+private fun MessagesBetween.file(): MessageFile? {
+    val size = file_size ?: return null
+    val state = when (file_state) {
+        FileRowState.OFFERED -> FileState.Offered
+        FileRowState.COMPLETE -> FileState.Complete
+        FileRowState.CANCELLED -> FileState.Cancelled
+        FileRowState.EXPIRED -> FileState.Expired
+        FileRowState.BROKEN -> FileState.Broken
+        else -> FileState.WaitingNearby
+    }
+    return MessageFile(
+        name = file_name ?: return null,
+        size = size,
+        state = state,
+        bytesHere = if (state == FileState.Complete) size else minOf(size, (file_next ?: 0) * (file_chunk ?: 0)),
     )
 }
 

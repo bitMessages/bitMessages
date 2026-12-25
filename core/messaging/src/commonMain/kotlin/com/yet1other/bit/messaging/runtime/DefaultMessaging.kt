@@ -11,6 +11,7 @@ import com.yet1other.bit.database.failure.databaseCallUntilDone
 import com.yet1other.bit.database.failure.databasePauseMs
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.chat.ProvenPeer
+import com.yet1other.bit.database.file.FileDao
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
@@ -37,6 +38,7 @@ import com.yet1other.bit.domain.outbox.SendAgainLimit
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.photo.Photo
+import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.messaging.SendPhotosResult
 import com.yet1other.bit.messaging.photo.PhotoContent
 import com.yet1other.bit.mesh.MeshCounters
@@ -62,6 +64,7 @@ import com.yet1other.bit.messaging.SetReactionsResult
 import com.yet1other.bit.messaging.delivery.DeliveryEngine
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.delivery.RestoredEntry
+import com.yet1other.bit.messaging.file.FileCleaner
 import com.yet1other.bit.messaging.inbox.Inbox
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.messaging.inbox.InboxCounters
@@ -164,6 +167,7 @@ class DefaultMessaging(
     private val chats: ChatDao,
     private val peers: PeerDao,
     private val messages: MessageDao,
+    private val files: FileDao,
     private val settings: SettingDao,
     private val linkManagers: LinkManagerFactory,
     private val routers: MeshRouterFactory,
@@ -177,6 +181,7 @@ class DefaultMessaging(
     private val directories: ((MeshRouter, CoroutineScope) -> PeerDirectory)? = null,
     /** Room for one more part of a photo ([com.yet1other.bit.media.space.FreeSpace.isEnough]). */
     private val hasRoom: () -> Boolean,
+    private val fileStore: FileStore,
 ) : Messaging, OutboxControl, MeshRuntime, DeliveryProgress {
 
     private class Stack(
@@ -440,6 +445,7 @@ class DefaultMessaging(
         liveFeed.start(scope, ownerDispatcher(), mesh, links.links)
         writer.start(mesh.broadcasts, mesh.neighbors)
         announces.start(CoroutineScope(scope.coroutineContext + ownerDispatcher()))
+        scope.launch { FileCleaner(files, fileStore).run() }
         scope.launch { databaseCallUntilDone("read the known peers") { known.load() } }
         scope.launch {
             while (true) {

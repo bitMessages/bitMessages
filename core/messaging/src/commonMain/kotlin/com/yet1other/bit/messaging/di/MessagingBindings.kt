@@ -4,10 +4,12 @@ import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.chat.ChatDao
+import com.yet1other.bit.database.file.FileDao
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.setting.SettingDao
+import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.media.space.FreeSpace
 import com.yet1other.bit.mesh.MeshRouterFactory
 import com.yet1other.bit.messaging.DeliveryProgress
@@ -37,6 +39,7 @@ object MessagingBindings {
         chats: ChatDao,
         peers: PeerDao,
         messages: MessageDao,
+        files: FileDao,
         settings: SettingDao,
         linkManagers: LinkManagerFactory,
         routers: MeshRouterFactory,
@@ -45,8 +48,10 @@ object MessagingBindings {
         wall: WallClock,
         random: RandomBytes,
         space: FreeSpace,
+        fileStore: FileStore,
     ): DefaultMessaging = DefaultMessaging(
-        vault, identities, chats, peers, messages, settings, linkManagers, routers, sessions, clock, wall, random, hasRoom = space::isEnough,
+        vault, identities, chats, peers, messages, files, settings, linkManagers, routers, sessions, clock, wall, random, hasRoom = space::isEnough,
+        fileStore = fileStore,
     )
 
     @Provides

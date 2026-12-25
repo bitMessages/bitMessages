@@ -36,6 +36,8 @@ import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.GoTo
 import com.yet1other.bit.domain.chat.HistoryPlace
 import com.yet1other.bit.domain.chat.HistoryWindow
+import com.yet1other.bit.domain.chat.FileState
+import com.yet1other.bit.domain.chat.MessageFile
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.MessageId
@@ -548,6 +550,33 @@ class ChatHistoryTest {
         free = 0
         test.advanceTimeBy(10_001)
         assertEquals(PhotoState.Complete, state(), "a whole one needs no room")
+    }
+
+    @Test
+    fun aFileIsInTheWindowWithItsStateAndQuotedByItsName() = chat {
+        val files = AppDatabase(disk).fileQueries
+        theirs(1, body = "read this")
+        files.insertFile(id(1), "a.pdf", 10, ByteArray(32), ByteArray(32), 4, offer = 1, expires_at = 9, stored_name = "s1", stored_key = ByteArray(32))
+        mine(2, "a text")
+        daos.messages.insertOutgoing(NewOutgoing(id(3), chat.value, peer, "I did", 3, 9_999, MessageStatus.SENDING, replyTo = id(1)))
+        val screen = open(history())
+        fun message(n: Int) = screen.now.entries[n] as ChatMessage
+
+        assertEquals(MessageFile("a.pdf", 10, FileState.Offered), message(0).file)
+        assertEquals("read this" to false, message(0).let { it.text to it.needsUpdate })
+        assertNull(message(1).file)
+        assertEquals("a.pdf" to "read this", message(2).replyTo?.let { it.file to it.text })
+        assertEquals("I did", daos.chats.chatSummaries().first().single().last_body)
+
+        for ((state, shown) in listOf(
+            "WANTED" to (FileState.WaitingNearby to 8L), "CANCELLED" to (FileState.Cancelled to 8L), "EXPIRED" to (FileState.Expired to 8L),
+            "BROKEN" to (FileState.Broken to 8L), "COMPLETE" to (FileState.Complete to 10L),
+        )) {
+            files.setFileState(state, withdrawn = 0, next_chunk = 2, stored_name = "s1", stored_key = ByteArray(32), message_id = id(1))
+            assertEquals(shown, message(0).file?.let { it.state to it.bytesHere }, state)
+        }
+        delete(2, 3)
+        assertEquals("a.pdf", daos.chats.chatSummaries().first().single().last_file)
     }
 
     @Test
