@@ -6,6 +6,7 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.DefaultChatDao
 import com.yet1other.bit.database.foreignKeysOn
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -56,6 +57,20 @@ class PhotoDaoTest {
         val part = assertNotNull(messages.eventToSend(id(0x43)))
         assertEquals(KIND_PHOTO_PART, part.kind)
         assertContentEquals(byteArrayOf(0x14, 2, 1), part.payload)
+    }
+
+    /** As a text does: up in the list, out of the archive, and the peer is no stranger any more. */
+    @Test
+    fun anAlbumIsAMessageOfItsChat() = runTest {
+        val (chats, messages) = daos()
+        val chat = chats.ensurePrivateChat(peer, 1)
+        chats.setArchived(listOf(chat), on = true)
+        suspend fun row() = chats.chatSummaries().first().single().let { Triple(it.archived, it.user_wrote, it.last_activity) }
+        assertEquals(Triple(1L, 0L, 1L), row())
+
+        messages.insertOutgoingPhotos(listOf(photo(0, chat), photo(1, chat)), encodePart)
+
+        assertEquals(Triple(0L, 1L, 10L), row())
     }
 
     @Test
@@ -114,6 +129,35 @@ class PhotoDaoTest {
 
         assertEquals(listOf("[1, 2, 3] 640 480"), asked)
         assertEquals("5 1/2", database.mediaQueries.photoOf(id(1)).executeAsOne().run { "$album_id $album_index/$album_count" })
+    }
+
+    @Test
+    fun withoutRoomANewPartIsNeitherStoredNorAckedAndACopyIsAcked() = runTest {
+        val (chats, messages) = daos()
+        messages.incoming(chats.ensurePrivateChat(peer, 1))
+        suspend fun part(index: Int, vararg data: Byte, room: Boolean) =
+            messages.applyPeerPart(part(index, data), { ByteArray(32) }, { _, _, _ -> true }, staleUpToMs = 0) { room }
+
+        assertEquals(PartResult.Stored, part(0, 1, 2, room = true))
+        messages.deletePendingAcks(peer, messages.pendingAcks(peer))
+        assertEquals(PartResult.NoSpace, part(1, 3, room = false))
+        assertEquals(emptyList(), messages.pendingAcks(peer))
+        assertEquals(1, database.mediaQueries.partCount(id(1)).executeAsOne())
+
+        assertEquals(PartResult.Ignored, part(0, 1, 2, room = false))
+        assertEquals(listOf(0x40), messages.pendingAcks(peer).map { it[0].toInt() })
+        assertEquals(PartResult.Complete, part(1, 3, room = true))
+    }
+
+    /** ADR-049 §4 names photos and files: a voice note is small and arrives also then. */
+    @Test
+    fun aVoiceNoteIsNotAskedForRoom() = runTest {
+        val (chats, messages) = daos()
+        messages.insertIncomingMedia(
+            NewIncoming(id(1), chats.ensurePrivateChat(peer, 1), peer, senderSeq = 1, sentAtMs = 10, receivedAtMs = 11, body = "", hops = 0),
+            NewMedia("audio/opus", size = 1, parts = 1, sha256 = ByteArray(32), codec = 2, durationMs = 20, waveform = byteArrayOf(1)),
+        ) { 10 }
+        assertEquals(PartResult.Complete, messages.applyPeerPart(part(0, byteArrayOf(1)), { ByteArray(32) }, { _, _, _ -> false }, staleUpToMs = 0) { false })
     }
 
     @Test

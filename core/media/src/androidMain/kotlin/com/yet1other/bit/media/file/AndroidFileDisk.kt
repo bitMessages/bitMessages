@@ -30,8 +30,6 @@ class AndroidFileDisk internal constructor(private val base: File, cache: File) 
         // The file to send need not be writable; ours are.
         return JvmDiskFile(RandomAccessFile(file, if (create || file.canWrite()) "rw" else "r"))
     }
-
-    override fun freeBytes(): Long = base.usableSpace
 }
 
 private class JvmDiskFile(private val file: RandomAccessFile) : DiskFile {

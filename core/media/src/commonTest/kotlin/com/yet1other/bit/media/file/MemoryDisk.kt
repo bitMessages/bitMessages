@@ -3,6 +3,8 @@ package com.yet1other.bit.media.file
 /** Files in memory, with the faults a real disk has. */
 class MemoryDisk : FileDisk {
     val contents = mutableMapOf<String, ByteArray>()
+
+    /** Bytes that can still be written. */
     var free = Long.MAX_VALUE
 
     /** The largest read or write so far. */
@@ -34,7 +36,8 @@ class MemoryDisk : FileDisk {
             }
 
             override fun write(at: Long, data: ByteArray) {
-                check(writesLeft-- > 0) { "full" }
+                check(writesLeft-- > 0 && data.size <= free) { "full" }
+                free -= data.size
                 largest = maxOf(largest, data.size)
                 val all = contents.getValue(path)
                 contents[path] = all.copyOf(maxOf(all.size, at.toInt() + data.size)).also { data.copyInto(it, at.toInt()) }
@@ -48,6 +51,4 @@ class MemoryDisk : FileDisk {
             override fun close() = Unit
         }
     }
-
-    override fun freeBytes() = free
 }

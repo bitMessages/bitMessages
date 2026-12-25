@@ -19,9 +19,6 @@ interface FileDisk {
 
     /** Null when it does not exist and is not to be made ([create]). */
     fun open(path: String, create: Boolean = false): DiskFile?
-
-    /** What this app may still write, in bytes. */
-    fun freeBytes(): Long
 }
 
 /** An open file. Close it on every way out. */

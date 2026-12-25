@@ -7,7 +7,6 @@ import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.crypto.ChaChaPoly
 import com.yet1other.bit.crypto.Sha256Stream
-import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.domain.file.FileName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -47,7 +46,7 @@ class DefaultFileStore(
         val source = disk.open(path) ?: return@onDisk null
         source.use {
             val size = source.size()
-            if (size !in 1..maxBytes || disk.freeBytes() < size) return@onDisk null
+            if (size !in 1..maxBytes) return@onDisk null
             val file = reserve(size)
             val sha256 = try {
                 write(file, source)
@@ -140,7 +139,6 @@ class DefaultFileStore(
 
     override suspend fun copy(file: StoredFile, name: String): String? = onDisk("copy a file") {
         val clean = FileName.clean(name) ?: return@onDisk null
-        if (disk.freeBytes() < file.size) return@onDisk null
         // A folder for each copy: two files may have one name.
         val folder = "${disk.copies}/${random.next(NAME_BYTES).toHex()}"
         disk.makeFolder(folder)
@@ -179,8 +177,6 @@ class DefaultFileStore(
         val left = names.count { name -> name.any { it !in NAME_CHARS } || runCatching { disk.delete(pathOf(name)) }.isFailure }
         if (left > 0) Log.w(TAG, "$left files not deleted")
     }
-
-    override suspend fun hasRoom(bytes: Long): Boolean = onDisk("read the free space") { disk.freeBytes() - bytes >= FileLimits.MIN_FREE_BYTES } ?: false
 
     override suspend fun follow(visible: Flow<Boolean>) {
         clearCopies()

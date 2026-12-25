@@ -25,7 +25,9 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultFileStoreTest {
     private val disk = MemoryDisk()
-    private val random = Random(1)
+
+    /** One for all tests: Java refuses a key and nonce that the test before had. */
+    private val random get() = RANDOM
     private var now = 0L
 
     private fun TestScope.store() = DefaultFileStore(disk, RandomBytes(random::nextBytes), WallClock { now }, StandardTestDispatcher(testScheduler))
@@ -229,14 +231,6 @@ class DefaultFileStoreTest {
     }
 
     @Test
-    fun belowTheFreeSpaceNothingIsReceived() = runTest {
-        val store = store()
-        disk.free = FileLimits.MIN_FREE_BYTES + 100
-        assertTrue(store.hasRoom(100))
-        assertFalse(store.hasRoom(101))
-    }
-
-    @Test
     fun afterAWipeNothingIsLeftAndNothingComesBack() = runTest {
         val store = store()
         val file = store.kept(BLOCK).file
@@ -252,7 +246,6 @@ class DefaultFileStoreTest {
         assertNull(store.write(coming))
         assertNull(store.keep("/picked", FileLimits.MAX_BYTES))
         assertNull(store.copy(file, "a"))
-        assertFalse(store.hasRoom(1))
         assertEquals(setOf("/picked"), disk.contents.keys)
         store.wipe()
     }
@@ -270,5 +263,6 @@ class DefaultFileStoreTest {
 
     private companion object {
         const val BLOCK = DefaultFileStore.BLOCK
+        val RANDOM = Random(1)
     }
 }

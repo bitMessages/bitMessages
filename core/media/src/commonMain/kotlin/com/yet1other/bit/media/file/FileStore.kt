@@ -40,9 +40,6 @@ interface FileStore {
     /** Deletes every file but those with [names] and those made since the start, whose rows may be on their way. */
     suspend fun keepOnly(names: Set<String>)
 
-    /** Whether [bytes] more leave [com.yet1other.bit.domain.file.FileLimits.MIN_FREE_BYTES] free. */
-    suspend fun hasRoom(bytes: Long): Boolean
-
     /** Removes the readable copies now, and each time the app has not been [visible] for 10 minutes. Does not return. */
     suspend fun follow(visible: Flow<Boolean>)
 

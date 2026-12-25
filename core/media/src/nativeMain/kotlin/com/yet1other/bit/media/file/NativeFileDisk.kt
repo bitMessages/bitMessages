@@ -7,7 +7,6 @@ import kotlinx.cinterop.usePinned
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSFileManager
-import platform.Foundation.NSFileSystemFreeSize
 import platform.Foundation.NSNumber
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSURL
@@ -61,11 +60,6 @@ class NativeFileDisk internal constructor(private val support: String, caches: S
             return null
         }
         return PosixDiskFile(fd)
-    }
-
-    override fun freeBytes(): Long {
-        val free = manager.attributesOfFileSystemForPath(support, error = null)?.get(NSFileSystemFreeSize) as? NSNumber
-        return checkNotNull(free) { "free space not known" }.longLongValue
     }
 
     private companion object {

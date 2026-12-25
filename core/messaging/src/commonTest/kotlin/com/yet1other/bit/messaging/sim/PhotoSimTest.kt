@@ -86,6 +86,26 @@ class PhotoSimTest {
     }
 
     @Test
+    fun aPhotoWaitsAtTheSenderWhileThereIsNoRoomAndATextArrives() = runTest(timeout = 10.minutes) {
+        val (a, b) = linked(158)
+        val sent = photo(20_000)
+        b.hasRoom = false
+        val id = a.sendPhotos(a.chatWith(b), listOf(sent), "the sea").single()
+        a.send(a.chatWith(b), "a text")
+
+        awaitUntil("the parts came") { b.runtime.diagnostics().inbox.partsWithoutSpace >= 3 }
+        assertEquals("RECEIVING" to 0L, b.mediaState(id) to b.mediaParts(id))
+        assertEquals(listOf("the sea", "a text"), b.texts(b.chatWith(a)), "its bubble is there")
+        advanceTimeBy(60_000)
+        assertEquals("SENT", a.status(id))
+
+        b.hasRoom = true
+        awaitUntil("whole once there is room", maxMs = 6 * 60_000) { b.mediaState(id) == "COMPLETE" }
+        assertContentEquals(sent.jpeg, b.mediaContent(id))
+        awaitUntil("Delivered at A") { a.status(id) == "DELIVERED" }
+    }
+
+    @Test
     fun aPhotoSentAgainAfter72HoursArrivesWhole() = runTest(timeout = 10.minutes) {
         var deaf = true
         val (a, b) = linked(143, wrapB = { router ->

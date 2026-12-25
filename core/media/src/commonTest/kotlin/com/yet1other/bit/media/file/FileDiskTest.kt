@@ -46,7 +46,6 @@ abstract class FileDiskTest {
         assertEquals(listOf("a"), disk.list(disk.files))
         disk.delete(disk.files)
         assertNull(disk.open(path))
-        assertTrue(disk.freeBytes() > 0)
     }
 
     @Test

@@ -12,6 +12,7 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.settings.SettingsRepository
+import com.yet1other.bit.media.space.FreeSpace
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -51,9 +52,10 @@ internal class PrivateRows(
     private val chat: ChatId,
     private val dao: HistoryDao,
     private val settings: SettingsRepository,
+    private val space: FreeSpace,
 ) : HistoryRows {
 
-    override fun changes(): Flow<Unit> = merge(dao.changes(), settings.readReceipts.map { })
+    override fun changes(): Flow<Unit> = merge(dao.changes(), settings.readReceipts.map { }, space.isLow.map { })
 
     override suspend fun placeOf(key: MessageKey) = key.toMessageId()?.let { dao.placeOf(chat.value, it.toBytes()) }
 
@@ -65,9 +67,10 @@ internal class PrivateRows(
         val rows = dao.between(chat.value, from, to)
         if (rows.isEmpty()) return emptyList()
         val showRead = settings.readReceipts.now()
+        val hasRoom by lazy { space.isEnough() }
         val reactions = dao.reactions(chat.value, from, to).groupBy { it.message_id.toHex() }
         return rows.map { row ->
-            val message = row.toDomain(showRead)
+            val message = row.toDomain(showRead) { hasRoom }
             val withReactions = reactions[message.key.value]?.let { message.copy(reactions = it.toDomain()) } ?: message
             PlacedEntry(MessagePlace(row.sort_key, row.sender_seq, row.message_id), withReactions)
         }

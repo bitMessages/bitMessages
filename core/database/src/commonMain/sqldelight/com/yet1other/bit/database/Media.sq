@@ -65,6 +65,9 @@ SELECT width, height, blurhash, album_id, album_index, album_count FROM media_ph
 insertPart:
 INSERT OR IGNORE INTO media_part(message_id, part_index, part_id, data) VALUES (?, ?, ?, ?);
 
+hasPart:
+SELECT count(*) FROM media_part WHERE message_id = ? AND part_index = ?;
+
 -- The media of a message, who sent it (null: this phone) and when it came, with the peer of its chat. width and height: of a photo.
 mediaOf:
 SELECT mm.message_id, mm.mime, mm.size, mm.parts, mm.sha256, mm.codec, mm.duration_ms, mm.waveform, mm.state,

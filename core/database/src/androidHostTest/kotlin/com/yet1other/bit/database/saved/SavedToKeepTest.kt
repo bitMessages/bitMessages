@@ -172,9 +172,12 @@ class SavedToKeepTest {
         assertEquals(emptyList(), savedToKeep(rows()))
     }
 
-    /** Files of schema 11, before saved_voice, and 15, before saved_photo, that this build never opened: their texts are kept as before. */
+    /**
+     * Files of schema 11, before saved_voice, and of 12 to 15, before saved_photo, that this build never opened: their texts are kept as before,
+     * and a voice note with a text is not.
+     */
     @Test
-    fun theSameFromAFileWithoutVoiceOrPhotos() = listOf(11L to "saved_voice", 15L to "saved_photo").forEach { (version, missing) ->
+    fun theSameFromAFileWithoutVoiceOrPhotos() = listOf(11L to "saved_voice", 12L to "saved_photo", 15L to "saved_photo").forEach { (version, missing) ->
         val file = Files.createTempFile("schema", ".db").toFile()
         File("src/commonMain/sqldelight/databases/1.db").copyTo(file, overwrite = true)
         JdbcSqliteDriver("jdbc:sqlite:${file.path}").use { old ->
@@ -186,6 +189,10 @@ class SavedToKeepTest {
                 "INSERT INTO setting(key, value) VALUES ('${EraseSavedOnWipe.KEY}', '${EraseSavedOnWipe.OFF}')",
                 "PRAGMA user_version = $version",
             ).forEach { old.execute(null, it, 0) }
+            if (missing != "saved_voice") {
+                old.execute(null, "INSERT INTO saved_message(message_id, chat_id, sent_at, sort_key, body) VALUES (X'03', 1, 3, 3, 'a caption')", 0)
+                old.execute(null, "INSERT INTO saved_voice(message_id, codec, duration_ms, waveform, data) VALUES (X'03', 2, 1000, X'01', X'0107')", 0)
+            }
 
             assertEquals(emptyList(), rows(old)("SELECT name FROM sqlite_master WHERE name = '$missing'"), "a file without $missing")
             assertEquals(listOf(SavedToKeep("first", "3F2A"), SavedToKeep("second", null)), savedToKeep(rows(old)))

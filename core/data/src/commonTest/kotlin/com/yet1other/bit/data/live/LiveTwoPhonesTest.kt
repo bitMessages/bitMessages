@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.live
 
+import com.yet1other.bit.data.space
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
 import com.yet1other.bit.data.chat.history.messagesOf
 import com.yet1other.bit.data.chat.history.entriesOf
@@ -116,6 +117,7 @@ class LiveTwoPhonesTest {
             random = random,
             scope = CoroutineScope(backgroundScope.coroutineContext + dispatcher),
             ownerDispatcher = { dispatcher },
+            hasRoom = { true },
         )
         fun live() = DefaultLiveAreaRepository(
             daos.live, MeshLiveSource(messaging.live), LiveRetention(daos.live, daos.settings), PeerRetention(daos.peers, messaging, daos.settings), wall, random, dispatchers,
@@ -125,7 +127,7 @@ class LiveTwoPhonesTest {
         messaging.start()
         val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
         val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, repository, vault, dispatchers, wall)
-        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, FakeSettingsRepository(), saved, repository, dispatchers)
+        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, FakeSettingsRepository(), saved, repository, space(), dispatchers)
         return Phone(repository, keys.fingerprint, chats, history, daos, disk, ::live)
     }
 
