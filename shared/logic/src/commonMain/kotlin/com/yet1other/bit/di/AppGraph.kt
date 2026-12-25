@@ -9,6 +9,7 @@ import com.yet1other.bit.domain.settings.NotificationSettingsRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.messaging.DeliveryProgress
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.Messaging
@@ -38,6 +39,9 @@ interface AppGraph {
 
     /** The wipe stops a voice note that plays or records through it (ADR-052 amendment 1, rule 8). */
     val audioShutdown: AudioShutdown
+
+    /** The files of the chats: the wipe ends every use of them through it, and the launch tells it whether the app is in front (ADR-049 §4). */
+    val fileStore: FileStore
 
     /** The mode of the mesh: the Android foreground service follows it. */
     val meshRuntime: MeshRuntime

@@ -97,10 +97,11 @@ ownMessageOfPart:
 SELECT mp.message_id FROM media_part mp JOIN private_message m ON m.message_id = mp.message_id
 WHERE mp.part_id = ? AND m.sender IS NULL;
 
--- Outbox entries of an own message and of its parts that are not acked yet: it is Delivered once there are none.
+-- Outbox entries of an own message, of its parts and of its file's offer that are not acked yet: it is Delivered once there are none.
 unackedEntriesOf:
 SELECT count(*) FROM outbox
-WHERE state <> 'DONE' AND (message_id = :id OR message_id IN (SELECT part_id FROM media_part WHERE message_id = :id));
+WHERE state <> 'DONE' AND (message_id = :id OR message_id IN (SELECT part_id FROM media_part WHERE message_id = :id)
+    OR message_id IN (SELECT offer_event FROM file_message WHERE message_id = :id));
 
 -- Own voice notes and photos with an entry (the message or a part) still open at its expiry.
 expiredOwnMedia:
@@ -111,10 +112,11 @@ WHERE m.sender IS NULL AND EXISTS (
       AND (o.message_id = mm.message_id OR o.message_id IN (SELECT part_id FROM media_part WHERE message_id = mm.message_id))
 );
 
--- The open Outbox entries of an own message and of its parts.
+-- The open Outbox entries of an own message, of its parts and of its file's offer.
 openEntriesOf:
 SELECT message_id FROM outbox
-WHERE state IN ('PENDING', 'IN_FLIGHT') AND (message_id = :id OR message_id IN (SELECT part_id FROM media_part WHERE message_id = :id));
+WHERE state IN ('PENDING', 'IN_FLIGHT') AND (message_id = :id OR message_id IN (SELECT part_id FROM media_part WHERE message_id = :id)
+    OR message_id IN (SELECT offer_event FROM file_message WHERE message_id = :id));
 
 -- Peers' notes still missing parts that came at or before :upTo: their wait is over.
 staleReceiving:

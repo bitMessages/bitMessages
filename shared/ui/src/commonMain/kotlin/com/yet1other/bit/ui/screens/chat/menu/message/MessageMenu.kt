@@ -428,6 +428,8 @@ private fun MessageAction.visual(): Pair<DrawableResource, StringResource> = whe
     MessageAction.Copy -> Res.drawable.ic_content_copy to Res.string.chat_copy
     MessageAction.SelectText -> Res.drawable.ic_text_select to Res.string.chat_action_select_text
     MessageAction.Forward -> Res.drawable.ic_forward to Res.string.chat_forward
+    MessageAction.Share -> Res.drawable.ic_share to Res.string.chat_action_share
+    MessageAction.Save -> Res.drawable.ic_download to Res.string.chat_action_save
     MessageAction.Edit -> Res.drawable.ic_edit to Res.string.chat_edit
     MessageAction.Info -> Res.drawable.ic_info to Res.string.chat_action_info
     MessageAction.Delete -> Res.drawable.ic_delete to Res.string.chat_delete_on_phone

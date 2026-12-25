@@ -112,6 +112,8 @@ import com.yet1other.bit.ui.common.isApplePlatform
 import com.yet1other.bit.ui.common.isLargeText
 import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.common.peerNameText
+import com.yet1other.bit.ui.common.fileSpoken
+import com.yet1other.bit.ui.common.fileText
 import com.yet1other.bit.ui.common.photoSpoken
 import com.yet1other.bit.ui.common.photoText
 import com.yet1other.bit.ui.screens.tab.chats.component.rowAnimation
@@ -390,6 +392,7 @@ private fun OutboxComponent.Preview.text(): String = when (this) {
     is OutboxComponent.Preview.Text -> text
     is OutboxComponent.Preview.Voice -> stringResource(Res.string.home_preview_voice, length)
     is OutboxComponent.Preview.Photo -> photoText(caption)
+    is OutboxComponent.Preview.File -> fileText(name, caption)
 }
 
 /** As [text], read "Photo, Water point". */
@@ -398,6 +401,7 @@ private fun OutboxComponent.Preview.label(): String = when (this) {
     is OutboxComponent.Preview.Text -> text
     is OutboxComponent.Preview.Voice -> stringResource(Res.string.home_preview_voice, length)
     is OutboxComponent.Preview.Photo -> photoSpoken(caption)
+    is OutboxComponent.Preview.File -> fileSpoken(name, caption)
 }
 
 /** "Peer out of range since 13:05", "Delivered to 3 of 7", "Failed: the Outbox time limit ended"… */

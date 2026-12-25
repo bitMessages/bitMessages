@@ -75,6 +75,11 @@ sealed interface OutboxContent {
     data class Photo(val caption: String) : OutboxContent {
         override fun toString(): String = "Photo(***)"
     }
+
+    /** The offer of a file; its bytes go only when the peer asks (ADR-049). [caption] is often empty. */
+    data class File(val name: String, val caption: String) : OutboxContent {
+        override fun toString(): String = "File(***)"
+    }
 }
 
 enum class SendAgainResult {

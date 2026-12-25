@@ -41,6 +41,7 @@ fun startAndroidApp(
         ).also {
             wipe.keep.attach(it.savedRestore)
             wipe.audio.attach(it.audioShutdown)
+            wipe.files.attach(it.fileStore)
         }
     }
 }

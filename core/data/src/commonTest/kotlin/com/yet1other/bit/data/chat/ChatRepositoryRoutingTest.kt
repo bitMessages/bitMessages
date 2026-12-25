@@ -2,6 +2,7 @@ package com.yet1other.bit.data.chat
 
 import com.yet1other.bit.data.space
 import com.yet1other.bit.database.message.NewPhoto
+import com.yet1other.bit.messaging.SendFileResult
 import com.yet1other.bit.messaging.SendPhotosResult
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
@@ -250,6 +251,33 @@ class ChatRepositoryRoutingTest {
     }
 
     @Test
+    fun filesGoToMessagingOnlyFromAPrivateChat() = runTest {
+        val f = fixture()
+
+        assertEquals(SendResult.Committed, f.repository.sendFile(SAVED, "/tmp/a", "a.pdf", "note", replyTo = KEY_A))
+        f.repository.acceptFile(SAVED, KEY_A)
+        f.repository.cancelFile(SAVED, KEY_A)
+        assertEquals("saved ${KEY_A.value}", f.repository.openableFile(SAVED, KEY_A))
+        assertEquals(emptyList(), messaging.files, "a file in Saved messages is never sent")
+        assertEquals(listOf(listOf<Any?>("/tmp/a", "a.pdf", "note", KEY_A)), saved.files)
+
+        val id = MessageId.of(id(1))
+        assertEquals(SendResult.Committed, f.repository.sendFile(f.chatA, "/tmp/a", "a.pdf", "hi", replyTo = KEY_A))
+        f.repository.acceptFile(f.chatA, KEY_A)
+        f.repository.cancelFile(f.chatA, KEY_A)
+        f.repository.acceptFile(f.chatA, MessageKey("7f"))
+        assertEquals<List<List<Any?>>>(
+            listOf(listOf("send", "/tmp/a", "a.pdf", "hi", id), listOf("accept", f.chatA.value, id), listOf("cancel", f.chatA.value, id)), messaging.files,
+        )
+        assertEquals("private ${f.chatA.value} $id", f.repository.openableFile(f.chatA, KEY_A))
+        assertEquals(null, f.repository.openableFile(f.chatA, MessageKey("no id")))
+        messaging.fileSent = SendFileResult.Invalid
+        assertEquals(SendResult.Invalid, f.repository.sendFile(f.chatA, "/tmp/a", "a.pdf"))
+        messaging.fileSent = SendFileResult.NoSuchChat
+        assertEquals(SendResult.NoSuchChat, f.repository.sendFile(f.chatA, "/tmp/a", "a.pdf"))
+    }
+
+    @Test
     fun aPhotoIsReadOnlyWholeAndOnlyThroughItsChat() = runTest {
         val f = fixture()
         val peer = ByteArray(8) { 1 }
@@ -350,6 +378,13 @@ class ChatRepositoryRoutingTest {
         }
         override suspend fun photoContent(key: MessageKey): ByteArray? = null
 
+        val files = mutableListOf<List<Any?>>()
+        override suspend fun file(path: String, name: String, caption: String, replyTo: MessageKey?): SendResult {
+            files += listOf(path, name, caption, replyTo)
+            return SendResult.Committed
+        }
+        override suspend fun openableFile(key: MessageKey): String? = "saved ${key.value}"
+
         val reactions = mutableListOf<Pair<MessageKey, List<String>>>()
         override suspend fun setReactions(key: MessageKey, emoji: List<String>): SetReactionsResult {
             reactions += key to emoji
@@ -388,6 +423,19 @@ class ChatRepositoryRoutingTest {
             this.photos += Triple(photos, caption, replyTo)
             return photosSent
         }
+        val files = mutableListOf<List<Any?>>()
+        var fileSent: SendFileResult = SendFileResult.Committed(MessageId(0, 3))
+        override suspend fun sendFile(chatId: Long, path: String, name: String, caption: String, replyTo: MessageId?): SendFileResult {
+            files += listOf("send", path, name, caption, replyTo)
+            return fileSent
+        }
+        override suspend fun acceptFile(chatId: Long, id: MessageId) {
+            files += listOf("accept", chatId, id)
+        }
+        override suspend fun cancelFile(chatId: Long, id: MessageId) {
+            files += listOf("cancel", chatId, id)
+        }
+        override suspend fun openableFile(chatId: Long, id: MessageId): String? = "private $chatId $id"
         override suspend fun setReactions(target: MessageId, emoji: List<String>): Reacted {
             reactions += target to emoji
             return reacted

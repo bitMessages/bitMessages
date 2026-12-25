@@ -64,9 +64,9 @@ internal fun ChatStore.State.reacted(key: MessageKey, emoji: String? = null): Ch
 internal fun ChatStore.State.covered(album: List<ChatMessage>): Boolean =
     album.any { it.photo?.covered == true } && album.none { it.key in uncovered }
 
-/** Forward takes texts, and photos that are all here and not covered. */
+/** Forward takes texts, and photos that are all here and not covered. No files: the caption alone would go out as a text. */
 internal fun ChatStore.State.forwardable(message: ChatMessage): Boolean {
-    val photo = message.photo ?: return message.voice == null && !message.needsUpdate && message.text.isNotEmpty()
+    val photo = message.photo ?: return message.voice == null && message.file == null && !message.needsUpdate && message.text.isNotEmpty()
     return photo.state == PhotoState.Complete && !covered(album(message.key))
 }
 

@@ -77,6 +77,9 @@
     <string name="home_preview_voice">Voice message, %1$s</string>
     <string name="home_preview_photo">Photo · %1$s</string>
     <string name="home_preview_photo_label">Photo, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">File, %1$s</string>
+    <string name="home_preview_file_label_caption">File, %1$s, %2$s</string>
     <string name="home_preview_reaction">%1$s reacted %2$s to “%3$s”</string>
     <string name="home_status_failed">Failed</string>
 

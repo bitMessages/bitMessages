@@ -394,6 +394,17 @@ class ChatsStoreTest {
     }
 
     @Test
+    fun aFileIsNamedInItsRowAndFoundByItsName() {
+        chats.value = listOf(summary(1, "3F2A", "Water point").let { it.copy(lastMessage = it.lastMessage?.copy(file = "trail-map.pdf")) })
+        savedSummary.value = SavedSummary(ChatId(99), lastText = "", lastActivity = Instant.parse("2026-11-27T09:12:00Z"), lastFile = "camp.txt")
+
+        fun files() = rows().map { it.preview as ChatsComponent.Preview.Message }.map { it.file to it.text }.toSet()
+        assertEquals(setOf<Pair<String?, String>>("trail-map.pdf" to "Water point", "camp.txt" to ""), files())
+        store.accept(ChatsStore.Intent.Search("MAP"))
+        assertEquals(setOf<Pair<String?, String>>("trail-map.pdf" to "Water point"), files())
+    }
+
+    @Test
     fun aVoiceNoteInSavedMessagesShowsItsLengthInItsRow() {
         savedSummary.value = SavedSummary(ChatId(99), lastText = "", lastActivity = Instant.parse("2026-11-27T09:12:00Z"), lastVoice = 12_300.milliseconds)
 

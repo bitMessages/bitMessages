@@ -1,9 +1,12 @@
 package com.yet1other.bit.media.di
 
+import android.content.Context
 import android.os.Environment
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.media.AndroidPictureReader
 import com.yet1other.bit.media.PictureReader
+import com.yet1other.bit.media.file.AndroidFileDisk
+import com.yet1other.bit.media.file.FileDisk
 import com.yet1other.bit.media.space.FreeSpace
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
@@ -21,4 +24,12 @@ object AndroidMediaBindings {
     @Provides
     internal fun provideFreeSpace(dispatchers: AppDispatchers): FreeSpace =
         FreeSpace(dispatchers.io) { Environment.getDataDirectory().usableSpace }
+}
+
+/** The disk of Android. By itself: a graph of a host test has no [Context], leaves this out and brings its own [FileDisk]. */
+@ContributesTo(AppScope::class)
+@BindingContainer
+object AndroidFileBindings {
+    @Provides
+    fun provideFileDisk(context: Context): FileDisk = AndroidFileDisk(context)
 }

@@ -174,7 +174,7 @@ stateDiagram-v2
   WaitingNearby --> Failed: Outbox period ends
   Accepted --> Transferring: direct link ready (BLE Bulk or fast transfer)
   Transferring --> Paused: direct link lost / app background on a bearer that stops
-  Paused --> Transferring: FILE_RESUME with bitmap
+  Paused --> Transferring: the receiver asks for the next chunk
   Transferring --> Verifying: all chunks received
   Verifying --> Completed: sha256 matches → FILE_COMPLETE
   Verifying --> Transferring: mismatch → request all chunks again (once), then Failed

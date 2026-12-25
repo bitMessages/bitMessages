@@ -374,6 +374,19 @@ class SearchStoreTest {
     }
 
     @Test
+    fun aFileIsFoundByItsNameAndByItsCaption() {
+        chats.value = listOf(chat(1, "Levan · 0D44", nearby = true, text = "Water point").let { it.copy(lastMessage = it.lastMessage?.copy(file = "trail-map.pdf")) })
+        savedNote.value = savedNote.value.copy(lastText = "", lastFile = "map.txt")
+        val search = openWithSavedMessages()
+        fun found() = search.state.toModel(SearchComponent.Origin.Chats).results!!.chats.map { listOf(it.file, it.fileMatch, it.lineMatch) }
+
+        search.search("map")
+        assertEquals(listOf(listOf("map.txt", 0..2, null), listOf("trail-map.pdf", 6..8, null)), found())
+        search.search("point")
+        assertEquals(listOf(listOf<Any?>("trail-map.pdf", null, 6..10)), found())
+    }
+
+    @Test
     fun aNoteThatDoesNotMatchLeavesSavedMessagesOut() {
         val chatsSearch = openWithSavedMessages()
 

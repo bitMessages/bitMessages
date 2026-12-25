@@ -18,6 +18,7 @@ internal class AppWipeSteps(
     private val keep: SavedKeep,
     private val platform: PlatformWipe,
     private val audio: AudioSwitch,
+    private val files: FileSwitch,
 ) : WipeSteps {
 
     /**
@@ -52,10 +53,18 @@ internal class AppWipeSteps(
      */
     override suspend fun eraseKeys() = secrets.put(IDENTITY_ENTRY, "")
 
+    /**
+     * The files of the chats before the database that knows them (ADR-049 §4). One that cannot be deleted fails the step, but the database, which
+     * has the keys of the files, goes all the same: what is left cannot be read.
+     */
     override suspend fun eraseDatabase() {
-        // A statement that had passed the gate before the seal finishes on the old files first.
-        database.awaitIdle()
-        withContext(Dispatchers.Default) { platform.deleteDatabase() }
+        try {
+            files.wipe()
+        } finally {
+            // A statement that had passed the gate before the seal finishes on the old files first.
+            database.awaitIdle()
+            withContext(Dispatchers.Default) { platform.deleteDatabase() }
+        }
     }
 
     override suspend fun eraseFiles() = withContext(Dispatchers.Default) { platform.deleteFiles() }

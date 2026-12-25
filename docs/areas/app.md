@@ -117,7 +117,7 @@
 - 2026-12-25: The back callback of the edit mode is registered before the slots, so a sheet or the emoji panel closes first. On Android the first back also closes the keyboard.
 - 2026-12-25: A fourth action leaves the selection pill about 60 dp at 360 dp: look at Russian at 320 and 360 dp before adding one to a bar.
 - 2026-12-25 (ADR-049): PhotoViewer reads the chat through a ChatHistory of its own. A swipe to the first or last photo it knows loads one step more, so a long stretch without photos ends the swipe; a query for the photos of a chat (asked for) would end that.
-- 2026-12-25 (ADR-049): FileProvider (`<applicationId>.files`) serves `cache/shared-photos` (to read) and `cache/picked-photos/camera` (the camera app writes). The wipe empties both, the start too but for a recent photo of the camera: the system may have ended the app under the camera, and gives it the result after. A new path needs both too.
+- 2026-12-25 (ADR-049): FileProvider (`<applicationId>.files`) serves `cache/shared-photos` (to read) and `cache/picked-photos/camera` (the camera app writes). The wipe empties both, the start too but for a recent photo of the camera: the system may have ended the app under the camera, and gives it the result after. `cache/open-files` holds the readable copies of files; FileStore.follow empties it at the start and after 10 minutes away. A new path needs both too.
 - 2026-12-25: Android's camera app needs no permission only while the manifest does not declare CAMERA. When pairing by QR code adds it, `rememberPhotoCamera` has to ask first, or the launch throws SecurityException and the chat says "The camera is not available".
 - 2026-12-25: A sheet over a screen that is always dark must be inside its AppTheme: the sheet's window picks the colour of the system's icons from the theme.
 - 2026-12-25: `Composer.editing.caption` is set for a photo: empty is allowed, and the limit is PhotoLimits.MAX_CAPTION_BYTES (`ChatStore.State.maxEditBytes`).
@@ -130,6 +130,13 @@
 - 2026-12-25 (review): A readable copy for another app ends with `share/CopyTimer` (10 minutes, app process), not with the screen that made it. Copies are not tied to their message: a deleted one is still in the cache for those minutes.
 - 2026-12-25 (review): The photos of an album arrive in any order. The row goes by the first that came (its key must not change); everything that shows or sends an album takes `inOrder()`.
 - 2026-12-25 (review): What a full screen of iOS calls back goes through `SystemScreen`, which holds the delegate. The camera and its question about access never ran on a real iPhone; the simulator takes no photo.
+- 2026-12-25 (ADR-049, files): The wipe deletes the files in `AppWipeSteps.eraseDatabase`, before the database, through the graph's own FileStore (`FileSwitch`); without a graph over a store of its own. A failure there still deletes the database, which has the keys, and leaves the wipe unfinished.
+- 2026-12-25 (files): A new kind of content needs its words in: ChatStateMapper (`quotedBody` too), ChatWindow.missing, `forwardable`, MenuConfig.Message, ChatsStateMapper and its filter, SearchStateMapper, OutboxStateMapper, MessageNotifier. Each showed an empty text without them.
+- 2026-12-25 (files): Forward is not offered for a file: the repository sends no file on. Asked for again, it needs a call in core:domain.
+- 2026-12-25 (files): What the system shows for a file goes through `ChatComponent.fileRequests` (open, share, save), not through a notice: the UI has the launchers. The save place comes back with the message's key, because the copy or the activity may be gone by then.
+- 2026-12-25 (files): Never give Android `*/*` for a file to open (`typeOf`): every app would be offered, the package installer too. An unknown ending is octet-stream; on a phone with Google's apps even that has takers, so "No app can open it" is rare there.
+- 2026-12-25 (files): NSFileCoordinator does not answer in the standalone simulator of the Gradle tests (NSCocoaErrorDomain 256): test the copy under it, and the picker in the app. Files copied into "On My iPhone" from the Mac can be picked only after the simulator restarted.
+- 2026-12-25 (files): `media_share` says "Share photo"; a file has `chat_action_share`.
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.

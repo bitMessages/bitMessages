@@ -109,6 +109,7 @@ private fun AttachButton(item: Item, onClick: () -> Unit) {
     val (icon, text, hue) = when (item) {
         Item.Photos -> Triple(Res.drawable.ic_photo_library_filled, Res.string.chat_attach_photos, 5)
         Item.Camera -> Triple(Res.drawable.ic_photo_camera_filled, Res.string.chat_attach_camera, 0)
+        Item.File -> Triple(Res.drawable.ic_description_filled, Res.string.chat_attach_file, 6)
         Item.Paste -> Triple(Res.drawable.ic_content_paste_filled, Res.string.chat_attach_paste, 3)
     }
     // The hues of the people: they are the same in every colour palette, and each has a colour that is read on it.

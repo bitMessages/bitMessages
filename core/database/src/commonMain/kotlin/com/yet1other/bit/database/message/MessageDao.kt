@@ -7,6 +7,8 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.file.FileEventSource
+import com.yet1other.bit.database.file.FileRows
 import com.yet1other.bit.database.MediaOf
 import com.yet1other.bit.database.MessageDetails
 import com.yet1other.bit.database.MessageForDelete
@@ -269,13 +271,15 @@ sealed interface DeleteResult {
     /**
      * [deleted] message rows were removed. [cancelled]: Outbox entries closed by the delete (the messages' own
      * entries and this phone's reaction events on them) that were still open; delivery must drop them. [events]: the
-     * DELETE events queued for [recipient], none when nothing had left this phone.
+     * DELETE events queued for [recipient], none when nothing had left this phone. [removed]: the messages a peer's DELETE took away.
      */
     class Committed(
         val deleted: Int,
         val cancelled: List<ByteArray>,
         val recipient: ByteArray? = null,
         val events: List<ByteArray> = emptyList(),
+        val fileEvents: List<EventEntry> = emptyList(),
+        val removed: List<ByteArray> = emptyList(),
     ) : DeleteResult
 
     /** Delete for everyone named a message that is not this phone's own, or messages of more than one chat. */
@@ -479,9 +483,10 @@ interface MessageDao {
 
     /**
      * Deletes messages on this phone only. An own message's open Outbox entry closes (it is not sent); a peer's
-     * message is remembered so a resend of it is not shown again. Never queues an event.
+     * message is remembered so a resend of it is not shown again. The peer is told about one thing only, with [files]: a file that one of the
+     * two still waits for ends with its row ([DeleteResult.Committed.fileEvents]).
      */
-    suspend fun deleteOnThisPhone(messageIds: List<ByteArray>, nowMs: Long): DeleteResult
+    suspend fun deleteOnThisPhone(messageIds: List<ByteArray>, nowMs: Long, files: FileEventSource? = null): DeleteResult
 
     /**
      * A peer's DELETE, atomically with the ack it is owed. Only messages that peer wrote in its chat are removed and
@@ -531,18 +536,20 @@ internal class DefaultMessageDao(
     private val deleted get() = database.deletedMessageQueries
     private val chats get() = database.chatQueries
     private val mediaRows get() = database.mediaQueries
+    private val chatRows = MessageRows(database)
+    private val fileRows = FileRows(database)
 
     override suspend fun insertOutgoing(message: NewOutgoing): Long = withContext(dispatchers.io) {
         database.transactionWithResult {
-            val seq = insertOwn(message)
+            val seq = chatRows.insertOwn(message)
             outbox.insert(message.messageId, message.recipient, message.expiresAtMs)
-            wrote(message)
+            chatRows.wrote(message)
             seq
         }
     }
 
     override suspend fun insertIncoming(message: NewIncoming, sortKey: (previousMax: Long?) -> Long): Boolean = withContext(dispatchers.io) {
-        database.transactionWithResult { incoming(message, sortKey) }
+        database.transactionWithResult { chatRows.incoming(message, sortKey) }
     }
 
     override suspend fun insertOutgoingMedia(
@@ -553,11 +560,11 @@ internal class DefaultMessageDao(
         encodePart: (NewPart) -> ByteArray,
     ): Long = withContext(dispatchers.io) {
         database.transactionWithResult {
-            val seq = insertOwn(message)
+            val seq = chatRows.insertOwn(message)
             insertMedia(message.messageId, media, MediaState.COMPLETE)
             outbox.insertEvent(message.messageId, message.recipient, KIND_MEDIA_MESSAGE, message.expiresAtMs, encodeMessage(seq))
             insertOwnParts(message, parts, KIND_MEDIA_PART, encodePart)
-            wrote(message)
+            chatRows.wrote(message)
             seq
         }
     }
@@ -567,30 +574,14 @@ internal class DefaultMessageDao(
             database.transaction {
                 for (photo in photos) {
                     val message = photo.message
-                    insertOwn(message)
+                    chatRows.insertOwn(message)
                     insertMedia(message.messageId, photo.media, MediaState.COMPLETE)
                     outbox.insertEvent(message.messageId, message.recipient, KIND_PHOTO_MESSAGE, message.expiresAtMs, payload = null)
                 }
                 for (photo in photos) insertOwnParts(photo.message, photo.parts, KIND_PHOTO_PART) { encodePart(photo.message, it) }
-                photos.lastOrNull()?.let { wrote(it.message) }
+                photos.lastOrNull()?.let { chatRows.wrote(it.message) }
             }
         }
-
-    /** The row of an own message; returns its sender sequence. */
-    private suspend fun insertOwn(message: NewOutgoing): Long {
-        val seq = messages.nextOwnSeq().awaitAsOne()
-        messages.insertOutgoing(
-            message_id = message.messageId,
-            chat_id = message.chatId,
-            sender_seq = seq,
-            sent_at = message.nowMs,
-            sort_key = message.nowMs,
-            body = message.body,
-            status = message.status,
-            reply_to = message.replyTo,
-        )
-        return seq
-    }
 
     private suspend fun insertOwnParts(message: NewOutgoing, parts: List<NewPart>, kind: String, encodePart: (NewPart) -> ByteArray) {
         for (part in parts) {
@@ -599,17 +590,10 @@ internal class DefaultMessageDao(
         }
     }
 
-    /** The chat after an own message: up in the list, out of the archive, and its peer is somebody this user wrote to. */
-    private suspend fun wrote(message: NewOutgoing) {
-        chats.touchChat(message.nowMs, message.chatId)
-        chats.setUserWrote(message.chatId)
-        chats.unarchiveForOwnMessage(message.chatId)
-    }
-
     override suspend fun insertIncomingMedia(message: NewIncoming, media: NewMedia, sortKey: (previousMax: Long?) -> Long): Boolean =
         withContext(dispatchers.io) {
             database.transactionWithResult {
-                incoming(message, sortKey).also { inserted ->
+                chatRows.incoming(message, sortKey).also { inserted ->
                     if (inserted) insertMedia(message.messageId, media, MediaState.RECEIVING) else waitAnew(message)
                 }
             }
@@ -795,32 +779,6 @@ internal class DefaultMessageDao(
         }
     }
 
-    private suspend fun incoming(message: NewIncoming, sortKey: (previousMax: Long?) -> Long): Boolean {
-        outbox.insertPendingAck(message.messageId, message.sender, message.receivedAtMs)
-        if (messages.countById(message.messageId).awaitAsOne() > 0) return false
-        // Deleted by its sender before it got here, or deleted here and resent: acked, not shown.
-        if (deleted.countTombstones(message.messageId, message.sender).awaitAsOne() > 0) return false
-        val previous = messages.maxSortKeyBefore(message.chatId, message.sender, message.senderSeq)
-            .awaitAsOneOrNull()?.max_key
-        val key = sortKey(previous)
-        messages.insertIncoming(
-            message_id = message.messageId,
-            chat_id = message.chatId,
-            sender = message.sender,
-            sender_seq = message.senderSeq,
-            sent_at = message.sentAtMs,
-            received_at = message.receivedAtMs,
-            sort_key = key,
-            body = message.body,
-            hops = message.hops.toLong(),
-            reply_to = message.replyTo,
-        )
-        database.chatQueries.touchChat(key, message.chatId)
-        // A new message from the peer, not a duplicate (returned above): back to Chats unless muted.
-        database.chatQueries.unarchiveForPeerMessage(message.chatId)
-        return true
-    }
-
     override suspend fun receivedAt(sender: ByteArray, messageId: ByteArray): Long? = withContext(dispatchers.io) {
         messages.receivedAtOf(messageId, sender).awaitAsOneOrNull()?.received_at
     }
@@ -844,21 +802,23 @@ internal class DefaultMessageDao(
     override suspend fun markPending(messageId: ByteArray, status: String) = withContext(dispatchers.io) {
         database.transaction {
             outbox.markPending(messageId)
-            messages.setStatus(status, messageId)
+            messages.setStatus(status, messageOf(messageId))
         }
     }
 
     override suspend fun markInFlight(messageId: ByteArray, packetId: Long) = withContext(dispatchers.io) {
         database.transaction {
             outbox.markInFlight(packetId, messageId)
-            messages.setStatus(MessageStatus.SENDING, messageId)
+            messages.setStatus(MessageStatus.SENDING, messageOf(messageId))
         }
     }
 
     override suspend fun markSent(messageId: ByteArray) = withContext(dispatchers.io) {
-        messages.setStatus(MessageStatus.SENT, messageId)
-        Unit
+        database.transaction { messages.setStatus(MessageStatus.SENT, messageOf(messageId)) }
     }
+
+    /** The message whose status the Outbox entry [id] sets: an offer of a file has an id of its own. */
+    private suspend fun messageOf(id: ByteArray): ByteArray = database.fileQueries.messageOfOffer(id).awaitAsOneOrNull() ?: id
 
     override suspend fun markDelivered(messageId: ByteArray, atMs: Long): EventEntry? = withContext(dispatchers.io) {
         database.transactionWithResult {
@@ -868,8 +828,8 @@ internal class DefaultMessageDao(
                 return@transactionWithResult null
             }
             // A voice note is Delivered once its message and every part are acked, in whatever order the acks come.
-            val message = mediaRows.ownMessageOfPart(messageId).awaitAsOneOrNull() ?: messageId
-            messages.keepLaterRead(message_id = messageId, at = atMs)
+            val message = mediaRows.ownMessageOfPart(messageId).awaitAsOneOrNull() ?: messageOf(messageId)
+            messages.keepLaterRead(message_id = messageOf(messageId), at = atMs)
             if (mediaRows.unackedEntriesOf(message).awaitAsOne() == 0L) messages.setDelivered(atMs, message)
             releaseEdit(message)
         }
@@ -994,12 +954,14 @@ internal class DefaultMessageDao(
             }
         }
 
-    override suspend fun deleteOnThisPhone(messageIds: List<ByteArray>, nowMs: Long): DeleteResult =
+    override suspend fun deleteOnThisPhone(messageIds: List<ByteArray>, nowMs: Long, files: FileEventSource?): DeleteResult =
         withContext(dispatchers.io) {
             database.transactionWithResult {
                 val rows = messageIds.mapNotNull { messages.messageForDelete(it).awaitAsOneOrNull() }
                 rows.forEach { row -> row.sender?.let { deleted.insertTombstone(row.message_id, it, nowMs) } }
-                DeleteResult.Committed(rows.size, rows.flatMap { remove(it.message_id) })
+                val ends = files?.let { rows.mapNotNull { row -> fileRows.endWithItsRow(row.message_id, it) } }.orEmpty()
+                val cancelled = ends.mapNotNull { it.replaced } + rows.flatMap { remove(it.message_id) }
+                DeleteResult.Committed(rows.size, cancelled, fileEvents = ends.map { it.event })
             }
         }
 
@@ -1023,7 +985,7 @@ internal class DefaultMessageDao(
                 deleted.insertTombstone(target, delete.sender, delete.receivedAtMs)
                 removing += row
             }
-            DeleteResult.Committed(removing.size, removing.flatMap { remove(it.message_id) })
+            DeleteResult.Committed(removing.size, removing.flatMap { remove(it.message_id) }, removed = removing.map { it.message_id })
         }
     }
 
@@ -1080,7 +1042,8 @@ internal class DefaultMessageDao(
     /** Removes one message, its reactions and its open Outbox entries; returns the entries it closed. */
     private suspend fun remove(messageId: ByteArray): List<ByteArray> {
         val edit = messages.editEventOf(messageId).awaitAsOneOrNull()?.edit_event
-        val entries = listOfNotNull(messageId, reactions.ownEventOf(messageId).awaitAsOneOrNull(), edit) +
+        val file = database.fileQueries.fileEntriesOf(messageId).awaitAsOneOrNull()
+        val entries = listOfNotNull(messageId, reactions.ownEventOf(messageId).awaitAsOneOrNull(), edit, file?.offer_event, file?.event_id) +
             mediaRows.partEventsOf(messageId).awaitAsList()
         val open = entries.filter { id -> outbox.stateOf(id).awaitAsOneOrNull().let { it in OPEN || it == WAITING } }
         open.forEach { outbox.markDone(it) }

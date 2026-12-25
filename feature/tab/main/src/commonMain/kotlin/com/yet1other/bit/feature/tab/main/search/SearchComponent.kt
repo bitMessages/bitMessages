@@ -104,6 +104,10 @@ interface SearchComponent {
         val needsUpdate: Boolean = false,
         /** The last message is a photo, [line] its caption, often empty (Chats only). */
         val photo: Boolean = false,
+        /** The last message is a file with this name, [line] its caption, often empty (Chats only). */
+        val file: String? = null,
+        /** Characters of [file] that matched, when nothing before it did. */
+        val fileMatch: IntRange? = null,
     )
 
     sealed interface Output {

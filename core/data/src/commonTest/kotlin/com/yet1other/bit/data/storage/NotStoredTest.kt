@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.storage
 
+import com.yet1other.bit.data.NoFiles
 import com.yet1other.bit.data.space
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
 import com.yet1other.bit.data.chat.history.messagesOf
@@ -57,6 +58,7 @@ import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.OutboxControl
 import com.yet1other.bit.messaging.RuntimeMode
+import com.yet1other.bit.messaging.SendFileResult
 import com.yet1other.bit.messaging.SendTextResult
 import com.yet1other.bit.messaging.SendVoiceResult
 import com.yet1other.bit.messaging.SetReactionsResult
@@ -104,6 +106,9 @@ class NotStoredTest {
         override val typing = MutableStateFlow(emptySet<com.yet1other.bit.transport.PeerId>())
         override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendTextResult = SendTextResult.Invalid.also { write() }
         override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?): SendVoiceResult = SendVoiceResult.Invalid.also { write() }
+        override suspend fun sendFile(chatId: Long, path: String, name: String, caption: String, replyTo: MessageId?): SendFileResult = SendFileResult.Invalid.also { write() }
+        override suspend fun acceptFile(chatId: Long, id: MessageId) = write()
+        override suspend fun cancelFile(chatId: Long, id: MessageId) = write()
         override suspend fun setReactions(target: MessageId, emoji: List<String>): SetReactionsResult = SetReactionsResult.Unchanged.also { write() }
         override suspend fun editText(chatId: Long, id: MessageId, text: String): EditTextResult = EditTextResult.Done.also { write() }
         override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean): DeleteMessagesResult = DeleteMessagesResult.NotOwn.also { write() }
@@ -127,7 +132,7 @@ class NotStoredTest {
         val settings = DefaultSettingsRepository(daos.settings, daos.messages, AppVersion("1.0"))
         val notifications = DefaultNotificationSettingsRepository(daos.settings)
         val appearance = DefaultAppearanceRepository(daos.settings)
-        val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
+        val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random, NoFiles)
         val live = DefaultLiveAreaRepository(
             daos.live, Air, LiveRetention(daos.live, daos.settings), PeerRetention(daos.peers, messaging, daos.settings), wall, random, dispatchers,
         )
@@ -179,6 +184,9 @@ class NotStoredTest {
             "markOpened" to { chats.markOpened(untouched) },
             "sendText" to { chats.sendText(chat, "a", null) },
             "sendVoice" to { chats.sendVoice(chat, voice, null) },
+            "sendFile" to { chats.sendFile(chat, "/tmp/a", "a.pdf") },
+            "acceptFile" to { chats.acceptFile(chat, key) },
+            "cancelFile" to { chats.cancelFile(chat, key) },
             "setReactions" to { chats.setReactions(chat, key, listOf("👍")) },
             "editText" to { chats.editText(chat, key, "b") },
             "edit a note" to { chats.editText(notes, note, "b") },
@@ -249,6 +257,7 @@ class NotStoredTest {
         val more = calls + mapOf(
             "messages" to { app.history.messages(chat, setOf(key)) },
             "voiceContent" to { app.chats.voiceContent(chat, key) },
+            "openableFile" to { app.chats.openableFile(chat, key) },
             "sendAgain" to { app.chats.sendAgain(chat, key) },
             "draft" to { app.drafts.draft(chat) },
             "place" to { app.drafts.place(chat) },

@@ -8,6 +8,7 @@ import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.SavedFileOf
 import com.yet1other.bit.database.SavedMessages
 import com.yet1other.bit.database.SavedReactions
 import com.yet1other.bit.database.SavedSummary
@@ -35,6 +36,9 @@ class NewSavedVoice(val codec: Long, val durationMs: Long, val waveform: ByteArr
 
 /** A photo in Saved (ADR-049): [jpeg] whole, at most 128 KiB; the row's body is its caption. An emergency wipe always erases it. */
 class NewSavedPhoto(val row: NewSaved, val shape: NewPhoto, val jpeg: ByteArray)
+
+/** A file in Saved (ADR-049 §7): its content is on disk under [storedName], encrypted with [storedKey]; the row's body is its caption. */
+class NewSavedFile(val row: NewSaved, val name: String, val size: Long, val storedName: String, val storedKey: ByteArray)
 
 /** The outcome of [SavedDao.edit]. [Done]: also when the note already has that text; nothing is written then. [Invalid]: no text, or no caption, that it can have. */
 enum class SavedEdit { Done, NotAllowed, NoSuchMessage, Invalid }
@@ -78,13 +82,19 @@ interface SavedDao {
     /** The JPEG of the photo [messageId]; null when it is no Saved photo. */
     suspend fun photoData(messageId: ByteArray): ByteArray?
 
+    /** Makes the chat if needed and stores [file], in one transaction. */
+    suspend fun insertFile(file: NewSavedFile)
+
+    /** Where the content of the file [messageId] is; null when it is no Saved file. */
+    suspend fun file(messageId: ByteArray): SavedFileOf?
+
     /**
      * Replaces the text of your own note with [text], or the caption of your photo with [caption] ("" takes it away); null is what the
-     * user wrote when it is not valid as that. A voice note or a forwarded copy is [SavedEdit.NotAllowed]. The row keeps its place.
+     * user wrote when it is not valid as that. A voice note, a file or a forwarded copy is [SavedEdit.NotAllowed]. The row keeps its place.
      */
     suspend fun edit(messageId: ByteArray, text: String?, nowMs: Long, caption: String? = null): SavedEdit
 
-    /** Deletes the rows of the SAVED chat among [messageIds], their voice or photo with them; ids of other chats are not touched. Returns how many. */
+    /** Deletes the rows of the SAVED chat among [messageIds], their voice, photo or file with them; ids of other chats are not touched. Returns how many. */
     suspend fun delete(messageIds: List<ByteArray>): Int
 
     /** Your reactions on Saved rows, in the order chosen. */
@@ -188,6 +198,17 @@ internal class DefaultSavedDao(
 
     override suspend fun photoData(messageId: ByteArray): ByteArray? = withContext(dispatchers.io) {
         saved.savedPhotoData(messageId).awaitAsOneOrNull()
+    }
+
+    override suspend fun insertFile(file: NewSavedFile) = withContext(dispatchers.io) {
+        database.transaction {
+            store(listOf(file.row))
+            saved.insertSavedFile(file.row.messageId, file.name, file.size, file.storedName, file.storedKey)
+        }
+    }
+
+    override suspend fun file(messageId: ByteArray): SavedFileOf? = withContext(dispatchers.io) {
+        saved.savedFileOf(messageId).awaitAsOneOrNull()
     }
 
     override suspend fun edit(messageId: ByteArray, text: String?, nowMs: Long, caption: String?): SavedEdit = withContext(dispatchers.io) {

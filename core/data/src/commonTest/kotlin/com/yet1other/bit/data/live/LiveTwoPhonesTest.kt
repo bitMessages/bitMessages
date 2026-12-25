@@ -19,6 +19,7 @@ import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.data.settings.FakeSettingsRepository
+import com.yet1other.bit.data.NoFiles
 import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
 import com.yet1other.bit.data.chat.DefaultChatRepository
 import com.yet1other.bit.common.AppDispatchers
@@ -99,7 +100,7 @@ class LiveTwoPhonesTest {
         daos.identities.create(nickname, avatarSeed = null, nowMs = 0)
         val radio = air.radio(name)
         val messaging = DefaultMessaging(
-            vault, daos.identities, daos.chats, daos.peers, daos.messages, daos.settings,
+            vault, daos.identities, daos.chats, daos.peers, daos.messages, daos.files, daos.settings,
             linkManagers = LinkManagerFactory { self, scope -> DefaultLinkManager(self, radio, scope, clock, random) },
             routers = object : MeshRouterFactory {
                 override fun create(self: PeerId, links: LinkManager, scope: CoroutineScope): MeshRouter = error("the runtime signs")
@@ -118,6 +119,7 @@ class LiveTwoPhonesTest {
             scope = CoroutineScope(backgroundScope.coroutineContext + dispatcher),
             ownerDispatcher = { dispatcher },
             hasRoom = { true },
+            fileStore = NoFiles,
         )
         fun live() = DefaultLiveAreaRepository(
             daos.live, MeshLiveSource(messaging.live), LiveRetention(daos.live, daos.settings), PeerRetention(daos.peers, messaging, daos.settings), wall, random, dispatchers,
@@ -125,7 +127,7 @@ class LiveTwoPhonesTest {
         val repository = live()
         repository.start()
         messaging.start()
-        val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
+        val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random, NoFiles)
         val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, repository, vault, dispatchers, wall)
         val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, FakeSettingsRepository(), saved, repository, space(), dispatchers)
         return Phone(repository, keys.fingerprint, chats, history, daos, disk, ::live)

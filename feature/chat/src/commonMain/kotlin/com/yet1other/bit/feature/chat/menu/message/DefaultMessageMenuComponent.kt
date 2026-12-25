@@ -22,6 +22,7 @@ internal class DefaultMessageMenuComponent(
     notSent: Boolean,
     canRetry: Boolean,
     canEdit: Boolean,
+    hasFile: Boolean,
     private val onOutput: (Output) -> Unit,
 ) : MessageMenuComponent, ComponentContext by componentContext {
 
@@ -40,6 +41,8 @@ internal class DefaultMessageMenuComponent(
                 MessageAction.Copy.takeIf { bubble.body.words != null },
                 MessageAction.SelectText.takeIf { bubble.body.words != null },
                 MessageAction.Forward.takeIf { can.canForward && (bubble.body is ChatComponent.Body.Text || bubble.body is ChatComponent.Body.Photos) },
+                MessageAction.Share.takeIf { hasFile },
+                MessageAction.Save.takeIf { hasFile },
                 MessageAction.Edit.takeIf { canEdit },
                 MessageAction.Info.takeIf { can.hasDeliveryInfo },
                 MessageAction.Select.takeIf { can.canSelect },
@@ -73,6 +76,7 @@ internal class DefaultMessageMenuComponentFactory : MessageMenuComponent.Factory
         notSent: Boolean,
         canRetry: Boolean,
         canEdit: Boolean,
+        hasFile: Boolean,
         onOutput: (Output) -> Unit,
-    ): MessageMenuComponent = DefaultMessageMenuComponent(componentContext, bubble, mine, can, notSent, canRetry, canEdit, onOutput)
+    ): MessageMenuComponent = DefaultMessageMenuComponent(componentContext, bubble, mine, can, notSent, canRetry, canEdit, hasFile, onOutput)
 }

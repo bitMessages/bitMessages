@@ -47,7 +47,7 @@ internal class DefaultChatHistoryRepository(
     private suspend fun rowsOf(chat: ChatId): HistoryRows = when {
         saved.isSaved(chat) -> ListRows(saved.messages())
         live.isLive(chat) -> ListRows(live.lines())
-        else -> PrivateRows(chat, dao, settings, space)
+        else -> PrivateRows(chat, dao, settings, space, messaging.movingFiles)
     }
 
     override fun history(chat: ChatId, start: HistoryPlace): ChatHistory = WindowedChatHistory(start, dispatchers) { rowsOf(chat) }

@@ -1,13 +1,16 @@
 package com.yet1other.bit.ui.screens.chat.component
 
 import androidx.compose.runtime.Composable
+import com.yet1other.bit.domain.chat.FileState
 import com.yet1other.bit.feature.chat.ChatComponent.Body
+import com.yet1other.bit.feature.chat.ChatComponent.FileTap
 import com.yet1other.bit.feature.chat.ChatComponent.Reach
 import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.QuickReaction
 import com.yet1other.bit.resources.*
+import com.yet1other.bit.ui.common.fileText
 import com.yet1other.bit.ui.common.photoText
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -25,6 +28,30 @@ import kotlin.math.roundToLong
 internal fun bytesText(bytes: Long): String {
     val unit = SizeUnit.of(bytes)
     return stringResource(unit.label, sizeNumber(bytes, unit))
+}
+
+/** What the bubble of a file says after its size, and what a screen reader says; null while it moves ([fileProgressText]). */
+@Composable
+internal fun fileStateText(body: Body.File, mine: Boolean, peerName: String): String? {
+    val again = body.tap == FileTap.Download
+    return when (body.state) {
+        null, FileState.Transferring -> null
+        FileState.Offered -> if (mine) stringResource(Res.string.file_waits_accept, peerName) else stringResource(Res.string.file_tap_download)
+        FileState.WaitingNearby -> stringResource(if (mine) Res.string.file_waits_phone else Res.string.file_continues_near, peerName)
+        FileState.NoSpace -> stringResource(Res.string.file_no_space)
+        FileState.Complete -> if (body.tap == FileTap.Open) stringResource(Res.string.file_tap_open) else null
+        FileState.Cancelled -> stringResource(if (again) Res.string.file_cancelled_again else Res.string.file_cancelled)
+        FileState.Expired -> stringResource(if (mine) Res.string.file_offer_ended else Res.string.file_gone)
+        FileState.Broken -> stringResource(if (again) Res.string.file_broken_again else Res.string.file_broken)
+    }
+}
+
+/** "Downloading, 40 percent" for a screen reader, which would speak at every part: so in steps of ten. Null when the file does not move. */
+@Composable
+internal fun fileProgressText(body: Body.File, mine: Boolean): String? {
+    val transfer = body.transfer?.takeIf { body.state == FileState.Transferring } ?: return null
+    val percent = (transfer.progress * 10).toInt() * 10
+    return stringResource(if (mine) Res.string.file_sending else Res.string.file_downloading, percent)
 }
 
 /** "7.6 of 18 MB": the done part in the unit of the total. */
@@ -95,7 +122,7 @@ internal fun emojiName(emoji: String): String = when (QuickReaction.of(emoji)) {
 @Composable
 internal fun bodySummary(body: Body): String = when (body) {
     is Body.Text -> body.text
-    is Body.File -> if (body.photo) stringResource(Res.string.chat_kind_photo) else body.name
+    is Body.File -> if (body.photo) stringResource(Res.string.chat_kind_photo) else fileText(body.name, body.caption)
     is Body.Photos -> if (body.photos.size > 1) photosText(body) else photoText(body.caption)
     is Body.Voice -> stringResource(Res.string.chat_kind_voice)
     Body.NeedsUpdate -> stringResource(Res.string.chat_body_needs_update)

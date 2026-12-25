@@ -31,6 +31,7 @@ import com.yet1other.bit.mesh.PacketVerifier
 import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.mesh.ReceivedPacket
 import com.yet1other.bit.mesh.wire.Tlv
+import com.yet1other.bit.media.file.DefaultFileStore
 import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.domain.outbox.SendAgainResult
@@ -102,6 +103,8 @@ class SimNode(
     wrapPeers: (PeerDao) -> PeerDao = { it },
     /** Wraps the message rows of this phone, to make a write fail. */
     wrapMessages: (MessageDao) -> MessageDao = { it },
+    /** The chunks of files go over the links; false: a test moves them with [transfer]. */
+    private val movesFiles: Boolean = false,
 ) {
     private val dispatcher = StandardTestDispatcher(test.testScheduler)
     private val store = MemorySecretStore()
@@ -128,8 +131,27 @@ class SimNode(
     /** Changes a packet for this phone after the mesh took it and before the session layer sees it. */
     var tamper: (ReceivedPacket) -> ReceivedPacket = { it }
 
-    /** This phone has free space for photos. */
+    /** The files of this phone, encrypted; they outlive a [kill]. */
+    internal val files = SimDisk()
+
+    internal val fileStore = DefaultFileStore(files, bytes, wall, dispatcher)
+
+    /** The chunks of files in this run, unless this phone [movesFiles] itself. */
+    internal lateinit var transfer: FakeTransfer
+        private set
+
+    /** The row of a file here; null when there is none. */
+    internal suspend fun file(id: MessageId) = daos.files.file(id.toBytes())
+
+    /** A payload of a build that keeps to no rule; it goes with the next [start]. */
+    internal suspend fun queueByHand(to: SimNode, id: MessageId, kind: String, payload: ByteArray) =
+        onDisk.outboxQueries.insertEvent(id.toBytes(), to.self.toBytes(), kind, Long.MAX_VALUE, payload)
+
+    /** This phone has free space for photos and files. */
     var hasRoom = true
+
+    /** The most bytes at once that this phone has room for. */
+    var roomFor = Long.MAX_VALUE
 
     private val vault = DefaultKeyVault(store)
 
@@ -171,6 +193,7 @@ class SimNode(
             chats = daos.chats,
             peers = peers,
             messages = messageRows,
+            files = daos.files,
             settings = daos.settings,
             linkManagers = LinkManagerFactory { self, s ->
                 wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, bytes)).also { links = it }
@@ -183,7 +206,9 @@ class SimNode(
             scope = scope,
             ownerDispatcher = { dispatcher },
             directories = directory,
-            hasRoom = { hasRoom },
+            hasRoom = { hasRoom && it <= roomFor },
+            fileStore = fileStore,
+            transfers = if (movesFiles) null else { progress -> FakeTransfer(progress).also { transfer = it } },
         )
         live.clear()
         val events = runtime.live.events

@@ -17,6 +17,7 @@ import com.yet1other.bit.database.ChatSummaries
 import com.yet1other.bit.database.MessagesBetween
 import com.yet1other.bit.database.ReactionsBetween
 import com.yet1other.bit.database.chat.ChatDao
+import com.yet1other.bit.database.file.FileRowState
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MediaState
 import com.yet1other.bit.database.message.MessageStatus
@@ -32,8 +33,10 @@ import com.yet1other.bit.domain.peer.PeerId as DomainPeerId
 import com.yet1other.bit.domain.chat.DeleteMessagesResult as DomainDeleteMessagesResult
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.EditResult
+import com.yet1other.bit.domain.chat.FileState
 import com.yet1other.bit.domain.chat.LastMessage
 import com.yet1other.bit.domain.chat.MessageDetails
+import com.yet1other.bit.domain.chat.MessageFile
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessagePhoto
 import com.yet1other.bit.domain.chat.MessageReactions
@@ -50,6 +53,7 @@ import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.EditTextResult
+import com.yet1other.bit.messaging.SendFileResult
 import com.yet1other.bit.messaging.SendPhotosResult
 import com.yet1other.bit.messaging.SendTextResult
 import com.yet1other.bit.messaging.SendVoiceResult
@@ -251,11 +255,40 @@ internal class DefaultChatRepository(
         messages.mediaContent(id)
     }
 
+    /** In Saved messages the file is kept on this phone; the Live area takes none (ADR-049 §6). */
+    override suspend fun sendFile(chat: ChatId, path: String, name: String, caption: String, replyTo: MessageKey?): SendResult = stored {
+        if (saved.isSaved(chat)) return@stored saved.file(path, name, caption, replyTo)
+        if (live.isLive(chat)) return@stored SendResult.NotAllowed
+        when (messaging.sendFile(chat.value, path, name, caption, replyTo?.toMessageId())) {
+            is SendFileResult.Committed -> SendResult.Committed
+            SendFileResult.Invalid -> SendResult.Invalid
+            SendFileResult.NoSuchChat -> SendResult.NoSuchChat
+        }
+    }
+
+    override suspend fun acceptFile(chat: ChatId, key: MessageKey) = stored {
+        if (isPrivate(chat)) key.toMessageId()?.let { messaging.acceptFile(chat.value, it) }
+        Unit
+    }
+
+    override suspend fun cancelFile(chat: ChatId, key: MessageKey) = stored {
+        if (isPrivate(chat)) key.toMessageId()?.let { messaging.cancelFile(chat.value, it) }
+        Unit
+    }
+
+    override suspend fun openableFile(chat: ChatId, key: MessageKey): String? = stored {
+        if (saved.isSaved(chat)) return@stored saved.openableFile(key)
+        if (live.isLive(chat)) return@stored null
+        messaging.openableFile(chat.value, key.toMessageId() ?: return@stored null)
+    }
+
+    private suspend fun isPrivate(chat: ChatId) = !saved.isSaved(chat) && !live.isLive(chat)
+
     /** Only the Live area keeps such messages: a private one waits in the Outbox, a note is never sent. */
     override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult = stored {
         if (live.isLive(chat)) live.sendAgain(key) else SendResult.NotAllowed
-}
     }
+}
 
 private fun peerIdOf(bytes: ByteArray?): PeerId? = bytes?.takeIf { it.size == PeerId.SIZE }?.let(PeerId::of)
 
@@ -276,6 +309,7 @@ internal fun ChatSummaries.toDomain(nearby: Set<PeerId>, showRead: Boolean = tru
                 voice = last_voice_ms?.takeIf { playable }?.milliseconds,
                 needsUpdate = last_media_mime != null && !last_photo && (!playable || last_voice_ms == null),
                 photo = last_photo,
+                file = last_file,
             )
         },
         lastActivity = Instant.fromEpochMilliseconds(last_activity),
@@ -300,8 +334,8 @@ internal fun ChatById.toDomain(nearby: Set<PeerId>, typing: Set<PeerId> = emptyS
     )
 }
 
-/** [hasRoom] is asked only about a photo that is not whole. */
-internal fun MessagesBetween.toDomain(showRead: Boolean, hasRoom: () -> Boolean): ChatMessage {
+/** [hasRoom], for so many more bytes, is asked only about a photo or a file that is not whole. [moving]: the files whose bytes come or go now. */
+internal fun MessagesBetween.toDomain(showRead: Boolean, moving: Set<MessageId>, hasRoom: (Long) -> Boolean): ChatMessage {
     val isMine = mine == true
     return ChatMessage(
         key = MessageKey(message_id.toHex()),
@@ -310,23 +344,49 @@ internal fun MessagesBetween.toDomain(showRead: Boolean, hasRoom: () -> Boolean)
         status = if (isMine) status.toDeliveryStatus(showRead) else null,
         at = Instant.fromEpochMilliseconds(sort_key),
         replyTo = reply_to?.let { id ->
-            QuotedMessage(MessageKey(id.toHex()), text = reply_body, mine = reply_mine.takeIf { reply_body != null }, photo = reply_photo)
+            QuotedMessage(MessageKey(id.toHex()), text = reply_body, mine = reply_mine.takeIf { reply_body != null }, photo = reply_photo, file = reply_file)
         },
         voice = voice(),
         needsUpdate = media_mime != null && voice() == null && photo_width == null,
         edited = edited_at != null,
         photo = photo(isMine, hasRoom),
+        file = file(isMine, moving, hasRoom),
     )
 }
 
-private fun MessagesBetween.photo(mine: Boolean, hasRoom: () -> Boolean): MessagePhoto? = MessagePhoto(
+private fun MessagesBetween.file(mine: Boolean, moving: Set<MessageId>, hasRoom: (Long) -> Boolean): MessageFile? {
+    val size = file_size ?: return null
+    val here = minOf(size, (file_next ?: 0) * (file_chunk ?: 0))
+    val state = when (file_state) {
+        FileRowState.OFFERED -> FileState.Offered
+        FileRowState.COMPLETE -> FileState.Complete
+        FileRowState.CANCELLED -> FileState.Cancelled
+        FileRowState.EXPIRED -> FileState.Expired
+        FileRowState.BROKEN -> FileState.Broken
+        else -> when {
+            MessageId.of(message_id) in moving -> FileState.Transferring
+            !mine && !hasRoom(size - here) -> FileState.NoSpace
+            else -> FileState.WaitingNearby
+        }
+    }
+    return MessageFile(
+        name = file_name ?: return null,
+        size = size,
+        state = state,
+        bytesHere = if (state == FileState.Complete) size else here,
+        // The rule of FileDao.accept.
+        canAskAgain = !mine && file_withdrawn == 0L && (state == FileState.Cancelled || state == FileState.Broken),
+    )
+}
+
+private fun MessagesBetween.photo(mine: Boolean, hasRoom: (Long) -> Boolean): MessagePhoto? = MessagePhoto(
     width = photo_width?.toInt() ?: return null,
     height = photo_height?.toInt() ?: return null,
     blurhash = photo_blurhash ?: return null,
     state = when (media_state) {
         MediaState.COMPLETE -> PhotoState.Complete
         MediaState.BROKEN -> PhotoState.Broken
-        else -> if (hasRoom()) PhotoState.Receiving else PhotoState.NoSpace
+        else -> if (hasRoom(0)) PhotoState.Receiving else PhotoState.NoSpace
     },
     partsHere = media_arrived.toInt(),
     parts = media_parts?.toInt() ?: return null,

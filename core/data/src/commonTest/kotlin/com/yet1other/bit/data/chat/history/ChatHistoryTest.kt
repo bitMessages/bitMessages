@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.chat.history
 
+import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.data.space
 import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.PhotoAlbum
@@ -16,6 +17,9 @@ import com.yet1other.bit.data.live.NoLiveChat
 import com.yet1other.bit.data.live.NoMessaging
 import com.yet1other.bit.data.saved.SavedChat
 import com.yet1other.bit.data.settings.FakeSettingsRepository
+import com.yet1other.bit.database.file.FileDao
+import com.yet1other.bit.database.file.FileEventSource
+import com.yet1other.bit.database.file.StoredAt
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DatabaseGate
@@ -31,11 +35,14 @@ import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHistory
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.DeleteMessagesResult as DomainDeleted
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.GoTo
 import com.yet1other.bit.domain.chat.HistoryPlace
 import com.yet1other.bit.domain.chat.HistoryWindow
+import com.yet1other.bit.domain.chat.FileState
+import com.yet1other.bit.domain.chat.MessageFile
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.MessageId
@@ -73,6 +80,8 @@ class ChatHistoryTest {
         override suspend fun voiceContent(key: MessageKey) = error("not asked")
         override suspend fun photos(photos: List<Photo>, caption: String, replyTo: MessageKey?) = error("not asked")
         override suspend fun photoContent(key: MessageKey) = error("not asked")
+        override suspend fun file(path: String, name: String, caption: String, replyTo: MessageKey?): SendResult = error("not asked")
+        override suspend fun openableFile(key: MessageKey): String? = error("not asked")
         override suspend fun edit(key: MessageKey, text: String) = error("not asked")
         override suspend fun setReactions(key: MessageKey, emoji: List<String>) = error("not asked")
         override suspend fun delete(keys: List<MessageKey>) = error("not asked")
@@ -80,6 +89,7 @@ class ChatHistoryTest {
 
     /** Reads and deletes reach the rows; what goes to the peer is noted. */
     private class Told(private val daos: DatabaseDaos) : Messaging by NoMessaging() {
+        override val movingFiles = MutableStateFlow(emptySet<MessageId>())
         val marks = mutableListOf<MessageId>()
         override suspend fun markReadUpTo(chatId: Long, upTo: MessageId) {
             marks += upTo
@@ -99,7 +109,7 @@ class ChatHistoryTest {
         val space = space(dispatchers.io) { free }
         val repository = DefaultChatHistoryRepository(daos.history, daos.messages, told, settings, NoSaved, NoLiveChat, space, dispatchers)
         var chat = ChatId(0)
-        val rows get() = PrivateRows(chat, daos.history, settings, space)
+        val rows get() = PrivateRows(chat, daos.history, settings, space, told.movingFiles)
 
         fun id(n: Int) = ByteArray(16).also { it[14] = (n shr 8).toByte(); it[15] = n.toByte() }
 
@@ -548,6 +558,66 @@ class ChatHistoryTest {
         free = 0
         test.advanceTimeBy(10_001)
         assertEquals(PhotoState.Complete, state(), "a whole one needs no room")
+    }
+
+    /** Row by row: the button is there exactly when [FileDao.accept] takes the file, except for a first ask. */
+    @Test
+    fun aFileCanBeAskedForAgainExactlyWhenTheDatabaseTakesIt() = chat {
+        val files = AppDatabase(disk).fileQueries
+        theirs(1)
+        mine(2, "a text")
+        for (n in 1..2) files.insertFile(id(n), "a.pdf", 10, ByteArray(32), ByteArray(32), 4, offer = 1, offer_event = id(8 + n), expires_at = 9, stored_name = null, stored_key = null)
+        val screen = open(history())
+        fun file(n: Int) = checkNotNull((screen.now.entries[n - 1] as ChatMessage).file)
+        val events = FileEventSource(nowMs = 20, expiresAtMs = 30, newId = { id(0x77) }) { _, _, _, _ -> ByteArray(1) }
+
+        for (state in listOf("OFFERED", "WANTED", "CANCELLED", "EXPIRED", "BROKEN", "COMPLETE")) for (withdrawn in 0L..1L) for (n in 1..2) {
+            val name = "$state, withdrawn $withdrawn, ${if (n == 1) "the peer's" else "own"}"
+            files.setFileState(state, withdrawn, next_chunk = 0, stored_name = "f$n", stored_key = ByteArray(32), message_id = id(n))
+            val shown = file(n).canAskAgain
+            assertEquals(n == 1 && withdrawn == 0L && state in setOf("CANCELLED", "BROKEN"), shown, name)
+            val taken = daos.files.accept(chat.value, id(n), StoredAt("s", ByteArray(32)), room = false, events) != null
+            assertEquals(taken && state != "OFFERED", shown, name)
+        }
+    }
+
+    @Test
+    fun aFileIsInTheWindowWithItsStateAndQuotedByItsName() = chat {
+        val files = AppDatabase(disk).fileQueries
+        theirs(1, body = "read this")
+        files.insertFile(id(1), "a.pdf", 10, ByteArray(32), ByteArray(32), 4, offer = 1, offer_event = id(9), expires_at = 9, stored_name = "s1", stored_key = ByteArray(32))
+        mine(2, "a text")
+        daos.messages.insertOutgoing(NewOutgoing(id(3), chat.value, peer, "I did", 3, 9_999, MessageStatus.SENDING, replyTo = id(1)))
+        val screen = open(history())
+        fun message(n: Int) = screen.now.entries[n] as ChatMessage
+
+        assertEquals(MessageFile("a.pdf", 10, FileState.Offered), message(0).file)
+        assertEquals("read this" to false, message(0).let { it.text to it.needsUpdate })
+        assertNull(message(1).file)
+        assertEquals("a.pdf" to "read this", message(2).replyTo?.let { it.file to it.text })
+        assertEquals("I did", daos.chats.chatSummaries().first().single().last_body)
+
+        for ((state, shown) in listOf(
+            "WANTED" to (FileState.WaitingNearby to 8L), "CANCELLED" to (FileState.Cancelled to 8L), "EXPIRED" to (FileState.Expired to 8L),
+            "BROKEN" to (FileState.Broken to 8L), "COMPLETE" to (FileState.Complete to 10L),
+        )) {
+            files.setFileState(state, withdrawn = 0, next_chunk = 2, stored_name = "s1", stored_key = ByteArray(32), message_id = id(1))
+            assertEquals(shown, message(0).file?.let { it.state to it.bytesHere }, state)
+        }
+        files.setFileState("WANTED", withdrawn = 0, next_chunk = 1, stored_name = "s1", stored_key = ByteArray(32), message_id = id(1))
+        assertEquals(FileState.WaitingNearby to 4L, message(0).file?.let { it.state to it.bytesHere })
+        told.movingFiles.value = setOf(MessageId.of(id(1)))
+        assertEquals(FileState.Transferring, message(0).file?.state)
+        told.movingFiles.value = emptySet()
+        free = FileLimits.MIN_FREE_BYTES + 5 // 6 bytes are missing, and the check is of a low disk too
+        settings.readReceipts.value = false
+        assertEquals(FileState.NoSpace, message(0).file?.state)
+        free += 1
+        settings.readReceipts.value = true
+        assertEquals(FileState.WaitingNearby, message(0).file?.state)
+
+        delete(2, 3)
+        assertEquals("a.pdf", daos.chats.chatSummaries().first().single().last_file)
     }
 
     @Test

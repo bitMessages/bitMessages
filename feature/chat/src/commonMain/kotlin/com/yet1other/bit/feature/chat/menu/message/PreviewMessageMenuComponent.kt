@@ -21,7 +21,7 @@ class PreviewMessageMenuComponent(
     ),
     mine: Set<QuickReaction> = emptySet(),
     reactions: Boolean = true,
-    actions: List<MessageAction> = MessageAction.entries - MessageAction.SendAgain,
+    actions: List<MessageAction> = MessageAction.entries - setOf(MessageAction.SendAgain, MessageAction.Share, MessageAction.Save),
     private val onOutput: (Output) -> Unit = {},
 ) : MessageMenuComponent {
 

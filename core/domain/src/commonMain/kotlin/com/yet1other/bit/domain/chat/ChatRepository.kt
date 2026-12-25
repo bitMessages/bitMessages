@@ -1,6 +1,7 @@
 package com.yet1other.bit.domain.chat
 
 import com.yet1other.bit.domain.audio.EncodedVoice
+import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.photo.PhotoLimits
@@ -65,6 +66,26 @@ interface ChatRepository {
      * [PhotoState.Complete], when it is [PhotoState.Broken], or when [key] is no photo.
      */
     suspend fun photoContent(chat: ChatId, key: MessageKey): ByteArray? = null
+
+    /**
+     * Offers the file at [path], a copy in the app's own cache that the caller deletes after this returns; it is taken as it is, with everything
+     * saved inside it (ADR-049 §3). [name] is cleaned here. In Saved messages it is kept on this phone, whole and at once.
+     * [SendResult.NotAllowed] where [ChatCapabilities.canAttach] is off, [SendResult.Invalid] for an empty file, one over
+     * [FileLimits.MAX_BYTES], no name, or a caption over [FileLimits.MAX_CAPTION_BYTES].
+     */
+    suspend fun sendFile(chat: ChatId, path: String, name: String, caption: String = "", replyTo: MessageKey? = null): SendResult = SendResult.NotAllowed
+
+    /** Asks for the peer's file [key], from the first byte this phone does not have; does nothing when it is asked for or here already. */
+    suspend fun acceptFile(chat: ChatId, key: MessageKey) = Unit
+
+    /** Stops the file [key] on both phones, yours or the peer's; what came of it is deleted. */
+    suspend fun cancelFile(chat: ChatId, key: MessageKey) = Unit
+
+    /**
+     * The path of a readable copy of the [FileState.Complete] file [key] under its own name, to open, save or share. The copy is in the app's cache and
+     * goes at the next start or 10 minutes after the app was left. Null when there is none to give.
+     */
+    suspend fun openableFile(chat: ChatId, key: MessageKey): String? = null
 
     /**
      * Sends your [ChatMessage.notSent] message once more, the same one with a new time, and moves it to the end. Only when

@@ -6,12 +6,14 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.FileState
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
+import com.yet1other.bit.feature.chat.files.FilePlace
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
@@ -20,6 +22,8 @@ import com.yet1other.bit.feature.chat.panel.attach.AttachPanelComponent
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
 import com.yet1other.bit.feature.chat.photos.PhotosComponent
 import com.yet1other.bit.feature.chat.photos.PickedPhoto
+import com.yet1other.bit.feature.chat.sendfile.PickedFile
+import com.yet1other.bit.feature.chat.sendfile.SendFileComponent
 import com.yet1other.bit.feature.chat.sheet.attach.AttachComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
@@ -88,6 +92,9 @@ interface ChatComponent : BackHandlerOwner {
      * or when the chat opens again.
      */
     val notices: Flow<Notice>
+
+    /** A file for the system to open, share or save, once each. Dropped when nobody collects it, as [notices] are. */
+    val fileRequests: Flow<FileRequest>
 
     fun onBackClicked()
 
@@ -167,6 +174,23 @@ interface ChatComponent : BackHandlerOwner {
      */
     fun onPhotoClicked(key: MessageKey)
 
+    /**
+     * A tap on the file [key], as [Body.File.tap] says: the peer's phone is asked for it, or [FileRequest.Open]. Nothing without one.
+     */
+    fun onFileClicked(key: MessageKey)
+
+    /** Cancel under the file [key] ([Transfer.cancellable]): it stops on both phones, and what came of it is deleted. */
+    fun onFileCancelClicked(key: MessageKey)
+
+    /** The system has no app for the file [key]: [Notice.NoAppForFile]. */
+    fun onFileNotOpened(key: MessageKey)
+
+    /** Share of that notice: [FileRequest.Share]. */
+    fun onFileShareClicked(key: MessageKey)
+
+    /** The user chose where [FileRequest.Save] goes. [Notice.FileSaved], or [Notice.FileNotSaved]. */
+    fun onFilePlaceChosen(key: MessageKey, place: FilePlace)
+
     /** The JPEG of the photo [key], checked; null until it is all here, when it is broken, and while it is [Body.Photos.covered]. */
     suspend fun photo(key: MessageKey): ByteArray?
 
@@ -207,6 +231,9 @@ interface ChatComponent : BackHandlerOwner {
      * Only when [Composer.canAttach].
      */
     fun onPhotosPicked(photos: List<PickedPhoto>)
+
+    /** [file] from the system's file picker: its page opens ([Page.File]). Only when [Composer.canAttach]. */
+    fun onFilePicked(file: PickedFile)
 
     /**
      * The mic is pressed. With [Voice.Available] the recorder opens in [recorderSlot]; with [Voice.NotAvailable]
@@ -452,14 +479,23 @@ interface ChatComponent : BackHandlerOwner {
             override val words: String get() = text
         }
 
-        /** A file, or one large photo as a file row (M7). [transfer]: while it moves; null when done. */
+        /**
+         * A file, or one large photo as a file row (M7), with its [caption] under it. [transfer]: while it moves; null when done. [bytes]: null in a
+         * quote, which knows only the name. [state]: how far it is, for a message of the list; null where only the file is named. [tap]: what
+         * a tap on it does; null opens the menu, as on any bubble.
+         */
         data class File(
             val name: String,
-            val bytes: Long,
+            val bytes: Long?,
             val photo: Boolean,
             val transport: Transport?,
             val transfer: Transfer?,
-        ) : Body
+            val caption: String = "",
+            val state: FileState? = null,
+            val tap: FileTap? = null,
+        ) : Body {
+            override val words: String? get() = caption.ifEmpty { null }
+        }
 
         /**
          * A photo, or an album as a grid (ADR-049, Album.dc.html): 1 photo in its shape (height clamped 120-320 dp), 2 side by side, 3 as
@@ -506,6 +542,28 @@ interface ChatComponent : BackHandlerOwner {
 
         /** "Not enough space": this phone takes nothing new until some is free. */
         data object NoSpace : Arrival
+    }
+
+    enum class FileTap {
+        /** Asks for the peer's file, also once more after it was stopped or came damaged. */
+        Download,
+
+        /** The system shows it. Never for a file that could install or run something ([com.yet1other.bit.domain.file.FileName.canBeOpened]). */
+        Open,
+    }
+
+    /** For the system's own screens; [path] is a readable copy that stays for a few minutes, under the name of the file. */
+    sealed interface FileRequest {
+        val key: MessageKey
+        val path: String
+
+        /** [onFileNotOpened] when there is no app for it. */
+        data class Open(override val key: MessageKey, override val path: String) : FileRequest
+
+        data class Share(override val key: MessageKey, override val path: String) : FileRequest
+
+        /** The user picks the place: [onFilePlaceChosen]. [name] is offered as the name. */
+        data class Save(override val key: MessageKey, override val path: String, val name: String) : FileRequest
     }
 
     data class Transfer(
@@ -674,6 +732,9 @@ interface ChatComponent : BackHandlerOwner {
         /** The picked photos with a caption, before they are sent. */
         data class Photos(val component: PhotosComponent) : Page
 
+        /** The picked file with a caption, before it is sent. */
+        data class File(val component: SendFileComponent) : Page
+
         /** A photo in full size. */
         data class Viewer(val component: PhotoViewerComponent) : Page
     }
@@ -682,7 +743,7 @@ interface ChatComponent : BackHandlerOwner {
         /** The emoji section of the composer. */
         class Emoji(val component: EmojiPanelComponent) : Panel
 
-        /** What can be attached: photos, the camera, the clipboard. */
+        /** What can be attached: photos, the camera, a file, the clipboard. */
         class Attach(val component: AttachPanelComponent) : Panel
     }
 
@@ -735,6 +796,16 @@ interface ChatComponent : BackHandlerOwner {
 
         /** The user did not let the app use the camera, or there is none that takes a photo. */
         data object CameraUnavailable : Notice
+
+        /** "No app on this phone can open this file", with Share ([onFileShareClicked]). */
+        data class NoAppForFile(val key: MessageKey) : Notice
+
+        /** There is no copy to open, share or save: "This file cannot be read." */
+        data object FileUnreadable : Notice
+
+        data object FileSaved : Notice
+
+        data object FileNotSaved : Notice
 
         /** The original of a tapped quote, or the message that was edited, does not exist any more. */
         data object MessageGone : Notice

@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.chat
 
+import com.yet1other.bit.data.NoFiles
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toBytes
 import com.yet1other.bit.common.state.RandomBytes
@@ -73,7 +74,7 @@ class ChatPeerTest {
         val wall = WallClock { 1_000 }
         var next = 0
         val random = RandomBytes { size -> ByteArray(size) { (++next).toByte() } }
-        val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random)
+        val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random, NoFiles)
         val live = DefaultLiveAreaRepository(
             daos.live, QuietLive, LiveRetention(daos.live, daos.settings), PeerRetention(daos.peers, messaging, daos.settings), wall, random, dispatchers,
         )

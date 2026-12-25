@@ -99,6 +99,19 @@
   entry per peer, at most 256 ids (the rest is read from the database once those are through), pauses of 5 s to a minute,
   and one packet per peer in turn: a peer that takes nothing costs one refused send per check.
   `acksNotSentNoRoute` and `acksNotSentBackpressure` count every refused try, so one ack can count more than once.
+- 2026-12-25 (files, ADR-049 amendment 1 part 4): the bytes of files are `TransferReducer` (state) and `BulkFileTransfer` (workers for the queue, the
+  disk and the rows). The receiver leads. A window has one number: `owed` (dealt with, not granted again).
+  Bytes are owed when their chunk is on the disk or their frame was dropped, and are granted only while a file is to come, so a sender that has not
+  heard of a cancel or a full disk stops after its 16 KiB. A frame of an old link is never paid for on the new one.
+- 2026-12-25 (files): each silence grants a whole window more, without a cap. The receiver cannot tell the bytes of lost frames from bytes that did not go
+  yet, and a cap on what is granted let a transfer stand still for as long as the link lived. What waits for the disk has its own bound
+  (`MAX_WAITING_CHUNKS`, counted as `overrun`).
+- 2026-12-25 (files): FILE_OFFER has an eventId (0x8A) of its own, new for each offer, and DELIVERY_ACK names that, not the message. An ack may be
+  owed for days, so whatever goes twice with another meaning needs another id.
+- 2026-12-25 (files): two Ready links to one neighbor do not exist: the duplicate rule closes the loser in the step that makes the winner Ready, and
+  both phones keep the same one (`FileTransferSimTest.withTwoLinksBothSidesUseTheSameOne`). The transfer needs no choice of its own.
+- 2026-12-25 (files): no event of a transfer is lost in a full mailbox: all but the ticks wait for room, and the grants bound what waits. The word
+  that a frame went to the radio is the exception (it comes from the writer): a tick fills the queue again after 10 s.
 
 ## Pitfalls
 - Over relays an ack always goes 3 times, also with no loss (its hop ack never comes back). A bound on sealed packets must
@@ -237,6 +250,19 @@
 - 2026-12-25: A send reads `stack` AFTER its rows are written (`deliveryNow`). `build` sets the stack and then reads the Outbox, so one of the two always finds the
   rows; a stack read before the write can miss both, and the message waits for the next start.
 - 2026-12-25: Parts refused for lack of space come again under the backoff: at most 2 overdue ones per 30 s to a peer, about 0.5 KB/s, for up to 72 h.
+- 2026-12-25 (files, ADR-049): `FileOffers` decides nothing by itself: `FileDao` does, in one transaction with the event for the peer, and FileOffers tells delivery and
+  the `FileTransfer` under `outboxLock`. A try is known by its offer AND its stored name: an accept after a cancel has the same offer and another name, a
+  Send again of the sender the same name and another offer. What a transfer reports must carry both (`FileJob`), or a late chunk counts for the new try.
+- 2026-12-25 (files): An accept in state WANTED without `event_id` means "the user said yes, but there is no room": the peer is not asked before the check of
+  every `VoiceParts.EXPIRY_CHECK_MS` finds some. An offer counts as over by its state, not by the clock: the check uses `VoiceClock`, which ignores a clock set ahead.
+  `FileDao.accept` and `MessageFile.canAskAgain` follow the same row (`withdrawn`); a broken file that ended stays BROKEN with `withdrawn = 1`.
+- 2026-12-25: Two simulated phones whose wall clocks are 72 h apart do not talk. A sim of the 72 h moves both, and lets the offer arrive late to get two ends.
+- 2026-12-25 (files): the cipher of Java keeps one instance per thread and refuses the key and nonce of the call before. A chunk that goes twice in a row
+  (a full queue, an accept that goes back) must go through `ChunkSealer`, which keeps the last frame and
+  seals again after other calls when Java refuses. Which cipher object a call gets is not known, so no memory of our own is enough.
+- 2026-12-25 (files): right after the first session two phones may close a duplicate link. An accept from before is asked again on the link that stays,
+  and up to 10 chunks go twice: a test that counts chunks waits 5 s first.
+- 2026-12-25 (files): `Impairment.loss` is for each write, and a chunk is 6 of them at 182 B: 0.004 loses about 1 chunk in 40, 0.014 about 1 in 12.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps

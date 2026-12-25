@@ -45,7 +45,7 @@ internal fun SearchStore.State.toModel(origin: SearchComponent.Origin): SearchCo
 
 /**
  * Case-insensitive on the nickname and the code (also typed as the screen shows it, "#3F2A"), then (with [byLine]) on the
- * last message. Nicknames and codes that start with the query come first, then those that contain it, then chats found by their last message; inside each group the repository's
+ * last message, the name of a file before its caption. Nicknames and codes that start with the query come first, then those that contain it, then chats found by their last message; inside each group the repository's
  * order (most recent activity first) stays.
  *
  * [savedMessages] (Chats only) is found by its last note alone, first among the chats found by their last message,
@@ -60,20 +60,23 @@ internal fun List<ChatSummary>.search(
     val needle = query.trim()
     if (needle.isEmpty()) return emptyList()
     val saved = savedMessages?.takeIf { byLine }?.let { summary ->
-        summary.lastText?.find(needle)?.let { summary.toHit(lineMatch = it) }
+        val inFile = summary.lastFile?.find(needle)
+        val inLine = if (inFile == null) summary.lastText?.find(needle) else null
+        if (inFile != null || inLine != null) summary.toHit(inLine, inFile) else null
     }
     val found = mapNotNull { chat ->
         val nickname = chat.name.nickname?.find(needle)
         val code = chat.name.code.find(if (needle.length > 1) needle.removePrefix("#") else needle)
         val last = chat.lastMessage?.takeIf { byLine }
-        val inLine = if (nickname == null && code == null) last?.text?.find(needle) else null
+        val inFile = if (nickname == null && code == null) last?.file?.find(needle) else null
+        val inLine = if (nickname == null && code == null && inFile == null) last?.text?.find(needle) else null
         val rank = when {
             nickname?.first == 0 || code?.first == 0 -> 0
             nickname != null || code != null -> 1
-            inLine != null -> 2
+            inFile != null || inLine != null -> 2
             else -> return@mapNotNull null
         }
-        rank to chat.toHit(nickname, code, last, inLine)
+        rank to chat.toHit(nickname, code, last, inLine, inFile)
     }.sortedBy { it.first }
     val (byName, byMessage) = found.partition { it.first < 2 }
     return byName.map { it.second } + listOfNotNull(saved) + byMessage.map { it.second }
@@ -82,7 +85,7 @@ internal fun List<ChatSummary>.search(
 private fun String.find(needle: String): IntRange? =
     indexOf(needle, ignoreCase = true).takeIf { it >= 0 }?.let { it until it + needle.length }
 
-private fun SavedSummary.toHit(lineMatch: IntRange?) = SearchComponent.ChatHit(
+private fun SavedSummary.toHit(lineMatch: IntRange? = null, fileMatch: IntRange? = null) = SearchComponent.ChatHit(
     id = id,
     name = null,
     initials = "",
@@ -96,6 +99,8 @@ private fun SavedSummary.toHit(lineMatch: IntRange?) = SearchComponent.ChatHit(
     kind = ChatKind.Saved,
     voice = lastVoice?.let(::voiceLength),
     photo = lastPhoto,
+    file = lastFile,
+    fileMatch = fileMatch,
 )
 
 private val ChatSummary.name: PeerName get() = peer?.name ?: PeerName(nickname = null, code = peerCode)
@@ -105,6 +110,7 @@ private fun ChatSummary.toHit(
     codeMatch: IntRange? = null,
     last: LastMessage?,
     lineMatch: IntRange? = null,
+    fileMatch: IntRange? = null,
 ) = SearchComponent.ChatHit(
     id = id,
     name = name,
@@ -120,6 +126,8 @@ private fun ChatSummary.toHit(
     voice = last?.voice?.let(::voiceLength),
     needsUpdate = last?.needsUpdate == true,
     photo = last?.photo == true,
+    file = last?.file,
+    fileMatch = fileMatch,
 )
 
 /** "0:12", rounded up as on the Chats row (ChatsStateMapper). */

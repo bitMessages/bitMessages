@@ -11,6 +11,7 @@ import com.yet1other.bit.database.failure.databaseCallUntilDone
 import com.yet1other.bit.database.failure.databasePauseMs
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.chat.ProvenPeer
+import com.yet1other.bit.database.file.FileDao
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
@@ -37,6 +38,7 @@ import com.yet1other.bit.domain.outbox.SendAgainLimit
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.photo.Photo
+import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.messaging.SendPhotosResult
 import com.yet1other.bit.messaging.photo.PhotoContent
 import com.yet1other.bit.mesh.MeshCounters
@@ -62,6 +64,13 @@ import com.yet1other.bit.messaging.SetReactionsResult
 import com.yet1other.bit.messaging.delivery.DeliveryEngine
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.delivery.RestoredEntry
+import com.yet1other.bit.messaging.SendFileResult
+import com.yet1other.bit.messaging.file.FileCleaner
+import com.yet1other.bit.messaging.file.FileOffers
+import com.yet1other.bit.messaging.file.FileProgress
+import com.yet1other.bit.messaging.file.FileTransfer
+import com.yet1other.bit.messaging.file.BulkFileTransfer
+import com.yet1other.bit.messaging.file.TransferCounters
 import com.yet1other.bit.messaging.inbox.Inbox
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.messaging.inbox.InboxCounters
@@ -142,6 +151,9 @@ data class Diagnostics(
     /** Announces not looked at for the `peer` rows, and writes to those that failed (ADR-055 §7). */
     val peerAnnouncesDropped: Long = 0,
     val peerWritesFailed: Long = 0,
+    /** The chunks of files (ADR-049): what was dropped, and frames beyond what the neighbor was granted. */
+    val files: TransferCounters = TransferCounters(),
+    val bulkFramesOverCredit: Long = 0,
     val timeline: List<Timeline.Entry> = emptyList(),
 )
 
@@ -164,6 +176,7 @@ class DefaultMessaging(
     private val chats: ChatDao,
     private val peers: PeerDao,
     private val messages: MessageDao,
+    private val files: FileDao,
     private val settings: SettingDao,
     private val linkManagers: LinkManagerFactory,
     private val routers: MeshRouterFactory,
@@ -175,8 +188,11 @@ class DefaultMessaging(
     private val ownerDispatcher: () -> CoroutineDispatcher = { Dispatchers.Default.limitedParallelism(1) },
     /** Who can be reached; null = [MeshPeerDirectory]. A test can give its own. */
     private val directories: ((MeshRouter, CoroutineScope) -> PeerDirectory)? = null,
-    /** Room for one more part of a photo ([com.yet1other.bit.media.space.FreeSpace.isEnough]). */
-    private val hasRoom: () -> Boolean,
+    /** Room for so many more bytes, 0 for one more part of a photo ([com.yet1other.bit.media.space.FreeSpace.isEnough]). */
+    private val hasRoom: (bytes: Long) -> Boolean,
+    private val fileStore: FileStore,
+    /** What moves the chunks of files in each run; null = [BulkFileTransfer]. A test can give its own. */
+    private val transfers: ((FileProgress) -> FileTransfer)? = null,
 ) : Messaging, OutboxControl, MeshRuntime, DeliveryProgress {
 
     private class Stack(
@@ -224,6 +240,13 @@ class DefaultMessaging(
      */
     private val outboxLock = Mutex()
 
+    private val mutableMovingFiles = MutableStateFlow<Set<MessageId>>(emptySet())
+    override val movingFiles: StateFlow<Set<MessageId>> = mutableMovingFiles.asStateFlow()
+    @kotlin.concurrent.Volatile private var chunks: BulkFileTransfer? = null
+    private val offers = FileOffers(files, fileStore, hasRoom, wall, random, outboxLock) { events ->
+        deliveryNow()?.let { delivery -> events.forEach { delivery.offerUntilTaken(it) } }
+    }
+
     /** The local PeerId once the runtime runs (debug tools only). */
     val self: PeerId? get() = stack?.self
 
@@ -270,6 +293,8 @@ class DefaultMessaging(
             announcesFailed = s.announces.failed,
             peerAnnouncesDropped = s.peers.dropped,
             peerWritesFailed = s.peers.failed,
+            files = chunks?.counters ?: TransferCounters(),
+            bulkFramesOverCredit = s.links.bulkFramesOverCredit,
             timeline = timeline.snapshot(),
         )
     }
@@ -342,7 +367,8 @@ class DefaultMessaging(
             readyLinks = { links.links.value.keys },
             voiceNow = voiceClock::nowMs,
             applyRead = delivery::peerRead,
-            hasRoom = hasRoom,
+            hasRoom = { hasRoom(0) },
+            files = offers,
             toDelivery = delivery::offer,
         )
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;
@@ -440,6 +466,10 @@ class DefaultMessaging(
         liveFeed.start(scope, ownerDispatcher(), mesh, links.links)
         writer.start(mesh.broadcasts, mesh.neighbors)
         announces.start(CoroutineScope(scope.coroutineContext + ownerDispatcher()))
+        scope.launch { FileCleaner(files, fileStore).run() }
+        val transfer = transfers?.invoke(offers) ?: bulkTransfer(links, mesh, session)
+        scope.launch { transfer.moving.collect { mutableMovingFiles.value = it } }
+        scope.launch { databaseCallUntilDone("read the files on their way") { offers.attach(transfer) } }
         scope.launch { databaseCallUntilDone("read the known peers") { known.load() } }
         scope.launch {
             while (true) {
@@ -448,6 +478,17 @@ class DefaultMessaging(
             }
         }
         links.start()
+    }
+
+    private fun bulkTransfer(links: LinkManager, mesh: MeshRouter, session: SessionLayer): FileTransfer {
+        val transfer = BulkFileTransfer(CoroutineScope(scope.coroutineContext + ownerDispatcher()), links, offers, fileStore, hasRoom, clock)
+        chunks = transfer
+        transfer.start(
+            combine(mesh.neighborLinks, session.established, session.capabilities) { near, established, capabilities ->
+                near.filterKeys { it in established && capabilities[it]?.has(PeerCapabilities.FILE) == true }
+            },
+        )
+        return transfer
     }
 
     private suspend fun restoreOutbox(delivery: DeliveryEngine) {
@@ -477,6 +518,7 @@ class DefaultMessaging(
                 val closed = messages.expireOwn(now)
                 if (closed.isNotEmpty()) delivery.offer(DeliveryEvent.Cancelled(closed.map(MessageId::of)))
             }
+            offers.check(now)
             val broken = messages.expirePeerMedia(receivedUpToMs = now - VoiceParts.PERIOD_MS)
             if (broken > 0) Log.i(TAG, "$broken incomplete voice notes past their wait")
         }
@@ -606,17 +648,40 @@ class DefaultMessaging(
         return SendPhotosResult.Committed(rows.map { MessageId.of(it.message.messageId) })
     }
 
+    override suspend fun sendFile(chatId: Long, path: String, name: String, caption: String, replyTo: MessageId?): SendFileResult {
+        val peer = chats.peerOf(chatId)?.let(PeerId::of) ?: return SendFileResult.NoSuchChat
+        val status = if (peer in reachable.value) MessageStatus.SENDING else MessageStatus.QUEUED
+        return offers.send(chatId, peer, path, name, caption, replyTo, status).also {
+            if (it is SendFileResult.Committed) {
+                known.sentTo(peer)
+                typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
+            }
+        }
+    }
+
+    override suspend fun acceptFile(chatId: Long, id: MessageId) {
+        offers.accept(chatId, id)
+    }
+
+    override suspend fun cancelFile(chatId: Long, id: MessageId) {
+        offers.cancel(chatId, id)
+    }
+
+    override suspend fun openableFile(chatId: Long, id: MessageId): String? = offers.openable(chatId, id)
+
     private fun encodePart(message: MessageId, part: NewPart): ByteArray =
         InnerPayload.encode(InnerPayload.MediaPart(MessageId.of(part.partId), message, part.index, part.data))
 
     override suspend fun sendAgain(chatId: Long, id: MessageId): SendAgainResult = outboxLock.withLock {
         val now = Instant.fromEpochMilliseconds(wall.nowEpochMs())
+        val status = { peer: ByteArray -> if (PeerId.of(peer) in reachable.value) MessageStatus.SENDING else MessageStatus.QUEUED }
+        offers.sendAgainLocked(chatId, id, status)?.let { return@withLock it }
         val again = messages.sendAgain(
             chatId,
             id.toBytes(),
             expiresAtMs = (now + OutboxTimeLimit).toEpochMilliseconds(),
             allowed = { sentAtMs -> canSendAgain(Instant.fromEpochMilliseconds(sentAtMs), now) },
-            status = { if (PeerId.of(it) in reachable.value) MessageStatus.SENDING else MessageStatus.QUEUED },
+            status = status,
             // As sendVoice made them.
             encodeMessage = { message, media ->
                 val voice = media.codec?.let { codec ->
@@ -702,13 +767,15 @@ class DefaultMessaging(
                 OwnDelete(targets, now, expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds) { random.next(MessageId.SIZE) },
             ) { event, chunk -> InnerPayload.encode(InnerPayload.Delete(MessageId.of(event), chunk.map(MessageId::of))) }
         } else {
-            messages.deleteOnThisPhone(targets, now)
+            messages.deleteOnThisPhone(targets, now, offers.events(now))
         }
         when (result) {
             is DeleteResult.Committed -> {
                 val delivery = deliveryNow()
                 if (result.cancelled.isNotEmpty()) delivery?.offer(DeliveryEvent.Cancelled(result.cancelled.map(MessageId::of)))
                 result.recipient?.let { to -> result.events.forEach { delivery?.offer(DeliveryEvent.Enqueued(MessageId.of(it), PeerId.of(to))) } }
+                result.fileEvents.forEach { delivery?.offer(DeliveryEvent.Enqueued(MessageId.of(it.eventId), PeerId.of(it.recipient))) }
+                offers.deletedLocked(ids)
                 DeleteMessagesResult.Committed(result.deleted)
             }
             DeleteResult.NotOwn -> DeleteMessagesResult.NotOwn

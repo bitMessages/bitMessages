@@ -1,5 +1,7 @@
 package com.yet1other.bit.feature.chat.mapper
 
+import com.yet1other.bit.domain.chat.FileState
+import com.yet1other.bit.domain.chat.MessageFile
 import com.yet1other.bit.domain.chat.MessagePhoto
 import com.yet1other.bit.domain.chat.PhotoAlbum
 import com.yet1other.bit.domain.chat.PhotoState
@@ -21,6 +23,7 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
+import com.yet1other.bit.feature.chat.ChatComponent.FileTap
 import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.Note
 import com.yet1other.bit.feature.chat.ChatComponent.Quote
@@ -32,6 +35,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.store.ChatStore
+import com.yet1other.bit.feature.chat.store.missing
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.datetime.LocalDate
@@ -483,6 +487,85 @@ class ChatStateMapperTest {
 
         assertEquals(Body.Photos(emptyList(), ""), quoted(""))
         assertEquals(Body.Photos(emptyList(), "Camp"), quoted("Camp"))
+    }
+
+    private val map = MessageFile("trail-map.pdf", size = 840_000, FileState.Offered)
+
+    @Test
+    fun aFileIsItsNameSizeAndCaptionAndCopyTakesOnlyTheCaption() {
+        val state = state(messages = listOf(message("a", status = DeliveryStatus.Delivered).copy(text = "", file = map), message("b").copy(text = "Water point", file = map)))
+        val (bare, captioned) = state.toModel(TimeZone.UTC, NOW).items.filterIsInstance<Item.Message>().map { it.body }
+
+        assertEquals(Body.File("trail-map.pdf", 840_000, photo = false, transport = null, transfer = null, state = FileState.Offered), bare)
+        assertNull(bare.words)
+        assertEquals("Water point", captioned.words)
+
+        fun selection(vararg keys: String) = state.copy(selection = keys.mapTo(LinkedHashSet(), ::MessageKey)).toModel(TimeZone.UTC, NOW).selection!!
+        assertEquals(listOf(ChatComponent.SelectionAction.Delete), selection("a").actions)
+        assertEquals(listOf(ChatComponent.SelectionAction.Copy, ChatComponent.SelectionAction.Delete), selection("a", "b").actions)
+        assertEquals("Water point", selection("a", "b").copyText)
+    }
+
+    private fun body(file: MessageFile, mine: Boolean) =
+        assertIs<Body.File>(rows(message("a", mine = mine).copy(file = file)).single().body)
+
+    @Test
+    fun aTapDownloadsOrOpensAFileOnlyWhenThatCanBeDone() {
+        fun peers(state: FileState, again: Boolean = false) = body(map.copy(state = state, canAskAgain = again), mine = false).tap
+        assertEquals(FileTap.Download, peers(FileState.Offered))
+        assertEquals(FileTap.Open, peers(FileState.Complete))
+        assertEquals(listOf(FileTap.Download, FileTap.Download), listOf(peers(FileState.Cancelled, again = true), peers(FileState.Broken, again = true)))
+        for (state in FileState.entries - setOf(FileState.Offered, FileState.Complete)) assertNull(peers(state), "$state")
+
+        for (state in FileState.entries) assertEquals(FileTap.Open.takeIf { state == FileState.Complete }, body(map.copy(state = state), mine = true).tap, "$state")
+        assertNull(body(map.copy(name = "Game.APK", state = FileState.Complete), mine = false).tap, "it is only saved or shared")
+    }
+
+    @Test
+    fun aFileOnItsWayHasCancelAndAnOwnOneNeverSaysThatThisPhoneIsFull() {
+        val moving = body(map.copy(state = FileState.Transferring, bytesHere = 210_000), mine = false)
+        assertEquals(ChatComponent.Transfer(0.25f, 210_000, 840_000, transport = null, waiting = false, cancellable = true), moving.transfer)
+
+        val underWay = setOf(FileState.Transferring, FileState.WaitingNearby, FileState.NoSpace)
+        for (state in FileState.entries) for (mine in listOf(true, false)) {
+            assertEquals(state in underWay, body(map.copy(state = state), mine).transfer?.cancellable == true, "$state")
+        }
+        assertEquals(FileState.WaitingNearby, body(map.copy(state = FileState.NoSpace), mine = true).state)
+        assertEquals(FileState.NoSpace, body(map.copy(state = FileState.NoSpace), mine = false).state)
+    }
+
+    @Test
+    fun anOwnOfferWaitsForThePeerOnlyWhenItIsThere() {
+        fun offered(status: DeliveryStatus, mine: Boolean = true) =
+            assertIs<Body.File>(rows(message("a", mine = mine, status = status).copy(file = map)).single().body)
+        val there = setOf(DeliveryStatus.Delivered, DeliveryStatus.Read)
+        for (status in DeliveryStatus.entries) {
+            assertEquals(if (status in there) FileState.Offered else FileState.WaitingNearby, offered(status).state, "$status")
+            assertNull(offered(status).transfer, "nothing moves that Cancel could stop")
+            assertEquals(FileState.Offered, offered(status, mine = false).state)
+        }
+    }
+
+    @Test
+    fun anOwnFileThatWasStoppedOrRanOutCanBeSentAgain() {
+        fun row(state: FileState, mine: Boolean = true, status: DeliveryStatus = DeliveryStatus.Delivered) =
+            rows(message("a", mine = mine, status = status).copy(file = map.copy(state = state))).single()
+        assertTrue(row(FileState.Cancelled).sendAgain)
+        assertTrue(row(FileState.Expired).sendAgain)
+        assertFalse(row(FileState.Offered).sendAgain)
+        assertFalse(row(FileState.Cancelled, mine = false).sendAgain)
+        assertNull(row(FileState.Cancelled, status = DeliveryStatus.Failed).note, "no time limit ended")
+        assertEquals(Note.Failed, row(FileState.Expired, status = DeliveryStatus.Failed).note)
+    }
+
+    @Test
+    fun aQuotedFileIsItsNameAlsoWithoutTheOriginal() {
+        val quote = QuotedMessage(MessageKey("gone"), "", mine = false, file = "trail-map.pdf")
+        val state = state(messages = listOf(message("r").copy(replyTo = quote)))
+
+        val body = state.toModel(TimeZone.UTC, NOW).items.filterIsInstance<Item.Message>().single().quote?.body
+        assertEquals(Body.File("trail-map.pdf", bytes = null, photo = false, transport = null, transfer = null), body)
+        assertEquals(emptySet(), state.missing, "its original is not read for it")
     }
 
     private fun message(

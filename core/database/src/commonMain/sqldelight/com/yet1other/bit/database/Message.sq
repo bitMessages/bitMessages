@@ -115,7 +115,8 @@ WHERE m.message_id = ? AND m.chat_id = ? AND m.sender IS NULL AND c.peer_id IS N
 -- A message whose text, or a photo whose caption, is to be replaced, with its own Outbox entry (ADR-048).
 messageToEdit:
 SELECT m.sender IS NULL AS mine, m.body, m.sent_at, m.status, m.edit_version, m.edit_event, c.peer_id, o.state AS outbox_state, o.attempts,
-    EXISTS (SELECT 1 FROM media_message mm WHERE mm.message_id = m.message_id) AS has_media,
+    EXISTS (SELECT 1 FROM media_message mm WHERE mm.message_id = m.message_id)
+        OR EXISTS (SELECT 1 FROM file_message f WHERE f.message_id = m.message_id) AS has_media,
     EXISTS (SELECT 1 FROM media_photo p WHERE p.message_id = m.message_id) AS is_photo
 FROM private_message m JOIN chat c ON c.chat_id = m.chat_id LEFT JOIN outbox o ON o.message_id = m.message_id
 WHERE m.message_id = ? AND m.chat_id = ?;
@@ -133,7 +134,8 @@ textOfPeer:
 SELECT m.edit_version, p.message_id IS NOT NULL AS is_photo
 FROM private_message m JOIN chat c ON c.chat_id = m.chat_id LEFT JOIN media_photo p ON p.message_id = m.message_id
 WHERE m.message_id = :message_id AND m.sender = :peer AND c.peer_id = :peer
-  AND (p.message_id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM media_message mm WHERE mm.message_id = m.message_id));
+  AND (p.message_id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM media_message mm WHERE mm.message_id = m.message_id))
+  AND NOT EXISTS (SELECT 1 FROM file_message f WHERE f.message_id = m.message_id);
 
 replacePeerText:
 UPDATE private_message SET body = :body, edit_version = :version, edited_at = :at WHERE message_id = :message_id AND sender = :peer;
@@ -181,6 +183,10 @@ WHERE message_id = :message_id AND sender IS NULL AND read_at IS NULL AND status
 setFailed:
 UPDATE private_message SET status = 'FAILED' WHERE message_id = ? AND sender IS NULL AND status NOT IN ('DELIVERED', 'READ');
 
+-- A file is offered again whatever became of the first offer: the status is of the new one.
+offered:
+UPDATE private_message SET status = :status, delivered_at = NULL WHERE message_id = :message_id AND sender IS NULL;
+
 queuedAgain:
 UPDATE private_message SET status = :status WHERE message_id = :message_id AND sender IS NULL AND status = 'FAILED';
 
@@ -191,7 +197,8 @@ WHERE m.message_id = ? AND m.sender IS NULL AND c.peer_id = ?;
 
 -- The peer read up to the marked message: it and the delivered own messages sent before it are read. One that
 -- is not confirmed delivered stays as it is (it may not have arrived yet). A marked voice note with parts not acked
--- yet stays too: the peer opened its message, not the whole note, and its 72 h may still fail it.
+-- yet stays too: the peer opened its message, not the whole note, and its 72 h may still fail it. So does a file whose present
+-- offer is not acked: the peer may have an earlier one only.
 markReadUpTo:
 UPDATE private_message SET status = 'READ', read_at = :at
 WHERE chat_id = :chat_id
@@ -200,6 +207,8 @@ WHERE chat_id = :chat_id
     (message_id = :mark AND NOT EXISTS (
       SELECT 1 FROM media_part mp JOIN outbox o ON o.message_id = mp.part_id
       WHERE mp.message_id = :mark AND o.state <> 'DONE'
+    ) AND NOT EXISTS (
+      SELECT 1 FROM file_message f JOIN outbox o ON o.message_id = f.offer_event WHERE f.message_id = :mark AND o.state <> 'DONE'
     ))
     OR (status = 'DELIVERED' AND sender_seq < :seq)
   );

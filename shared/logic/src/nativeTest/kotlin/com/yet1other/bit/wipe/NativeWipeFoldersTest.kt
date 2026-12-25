@@ -15,6 +15,6 @@ class NativeWipeFoldersTest {
 
         assertTrue("/s/${VoiceDrafts.FOLDER}" in folders)
         assertFalse("/s" in folders)
-        assertEquals(listOf("/s/media", "/s/partial", "/s/avatar", "/s/voice-drafts", "/c", "/t"), folders)
+        assertEquals(listOf("/s/media", "/s/partial", "/s/avatar", "/s/voice-drafts", "/s/files", "/c", "/t"), folders)
     }
 }

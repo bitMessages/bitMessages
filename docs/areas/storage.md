@@ -138,3 +138,17 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-25 (free space): `FreeSpace` (core:media) decides whether photos and files are received. `applyPeerPart` asks it only for a NEW part of a photo: a copy
   must be acked also on a full phone. The NoSpace of a photo is no state in the database, it is worked out when the window is read. Android asks the
   data volume without a Context, because the test graphs of `sharedLogic` have none.
+- 2026-12-25 (schema 17, files): The content of a file is on disk, encrypted (`FileStore`, core:media), under a random name that its row knows. The disk follows the
+  rows: triggers put the name of a file whose row goes, or lets go of it, into `file_left`, and `FileCleaner` deletes it and then the name. Write the file before
+  its row and delete it after. SQLDelight does not tell a query of a table that a trigger wrote when a CASCADE fired the trigger, so `filesLeft` names the parent tables.
+- 2026-12-25 (files): The nonce of a stored block has 4 random bytes besides its index: a torn block is written again under the same key, and Java's
+  ChaCha20-Poly1305 refuses a nonce twice. `file_key` is for the chunks on the wire, `stored_key` for the disk; a new offer changes the first only.
+- 2026-12-25 (files): a block of a stored file is 8 KiB, half of the credit window: a frame has 29 bytes besides its chunk, so only 15 chunks of 1 KiB fit
+  the window, and with blocks of 16 KiB the 16th, which would end the block and bring credit, could never come. Keep the block at half the window or less.
+- 2026-12-25 (files): `next_chunk` is written each 16 KiB (64 times for 1 MB), since each write wakes the chat, the Chats list and the Outbox. After a crash
+  the row may be behind the disk or ahead of it; what counts is what `FileStore.write` finds, and the peer is asked again from there.
+- 2026-12-25 (files): the Outbox entry of an own file is `file_message.offer_event`, not the message's id, and Send again gives it a new one. A query or a
+  call that goes from an Outbox id to a message must know it (`messageOfOffer`), as for the parts of a photo. It is null for a peer's file.
+- 2026-12-25 (files): every `IN ?` goes in portions of `MAX_BOUND_IDS` (999, Android 10 and 11).
+- 2026-12-25 (files): `FileStore.wipe` needs neither the vault nor the database: `DefaultFileStore(disk, random, wall, dispatcher).wipe()` with
+  `NativeFileDisk()` or `AndroidFileDisk(context)`. While the graph lives, wipe the graph's own store: only that one stops its uses first.

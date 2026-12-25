@@ -89,13 +89,14 @@ private fun BluetoothPermission.toBluetooth(): Bluetooth =
         BluetoothPermission.LocationOff -> Bluetooth.LocationOff
     }
 
-/** Case-insensitive, on the nickname, the code (also typed as "#3F2A") and the last message. A blank query matches every chat. */
+/** Case-insensitive, on the nickname, the code (also typed as "#3F2A") and the last message, the name of a file too. A blank query matches every chat. */
 private fun ChatSummary.matches(query: String): Boolean {
     val needle = query.trim()
     if (needle.isEmpty()) return true
     return peerName.nickname?.contains(needle, ignoreCase = true) == true ||
         peerName.code.contains(needle.codeQuery(), ignoreCase = true) ||
-        lastMessage?.text?.contains(needle, ignoreCase = true) == true
+        lastMessage?.text?.contains(needle, ignoreCase = true) == true ||
+        lastMessage?.file?.contains(needle, ignoreCase = true) == true
 }
 
 /** The screen shows the code as "#3F2A". A lone "#" finds nobody by code. */
@@ -104,7 +105,7 @@ private fun String.codeQuery(): String = if (length > 1) removePrefix("#") else 
 /** The note text only: the row's name is the UI's ("Saved messages"), so a search for it finds nothing here. */
 private fun SavedSummary.matches(query: String): Boolean {
     val needle = query.trim()
-    return needle.isEmpty() || lastText?.contains(needle, ignoreCase = true) == true
+    return needle.isEmpty() || lastText?.contains(needle, ignoreCase = true) == true || lastFile?.contains(needle, ignoreCase = true) == true
 }
 
 private fun SavedSummary.toRow(zone: TimeZone, now: Instant, draft: ChatDraft?) = ChatsComponent.Row(
@@ -117,7 +118,7 @@ private fun SavedSummary.toRow(zone: TimeZone, now: Instant, draft: ChatDraft?) 
     pinned = true,
     muted = false,
     unread = 0,
-    preview = lastText?.let { ChatsComponent.Preview.Message(text = it, mine = true, sender = null, status = null, voice = lastVoice?.let(::voiceLength), photo = lastPhoto) },
+    preview = lastText?.let { ChatsComponent.Preview.Message(text = it, mine = true, sender = null, status = null, voice = lastVoice?.let(::voiceLength), photo = lastPhoto, file = lastFile) },
     time = lastActivity.toTime(zone, now),
     draft = draft?.line(),
 )
@@ -141,6 +142,7 @@ internal fun ChatSummary.toRow(zone: TimeZone, now: Instant, typing: Boolean, dr
             voice = it.voice?.let(::voiceLength),
             needsUpdate = it.needsUpdate,
             photo = it.photo,
+            file = it.file,
         )
     },
     time = (lastMessage?.at ?: lastActivity).toTime(zone, now),

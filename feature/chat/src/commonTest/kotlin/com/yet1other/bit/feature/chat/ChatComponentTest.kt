@@ -29,6 +29,8 @@ import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.HistoryPlace
 import com.yet1other.bit.domain.chat.EditResult
 import com.yet1other.bit.domain.chat.MessageDetails
+import com.yet1other.bit.domain.chat.FileState
+import com.yet1other.bit.domain.chat.MessageFile
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageVoice
 import com.yet1other.bit.domain.chat.VoiceState
@@ -51,6 +53,7 @@ import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.chat.dialog.clear.DefaultClearHistoryComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DefaultDeleteMessagesComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
+import com.yet1other.bit.feature.chat.files.ChatFiles
 import com.yet1other.bit.feature.chat.menu.author.DefaultAuthorMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.DefaultChatMenuComponentFactory
@@ -65,6 +68,10 @@ import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.feature.chat.photos.PhotosComponent
 import com.yet1other.bit.feature.chat.photos.PickedPhoto
 import com.yet1other.bit.feature.chat.photos.testPhotos
+import com.yet1other.bit.feature.chat.sendfile.FileCopy
+import com.yet1other.bit.feature.chat.sendfile.PickedFile
+import com.yet1other.bit.feature.chat.sendfile.PreviewSendFileComponent
+import com.yet1other.bit.feature.chat.sendfile.SendFileComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.DefaultEmojiPickerComponentFactory
 import com.yet1other.bit.feature.chat.sheet.emoji.store.EmojiPickerStoreFactory
 import com.yet1other.bit.feature.chat.sheet.forward.DefaultForwardComponentFactory
@@ -99,6 +106,7 @@ import kotlinx.coroutines.flow.launchIn
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -135,6 +143,16 @@ class ChatComponentTest {
         override suspend fun privateChat(peer: PeerId): ChatId? {
             askedPrivate += peer
             return privateChat
+        }
+        override suspend fun acceptFile(chat: ChatId, key: MessageKey) {
+            fileCalls += "accept ${key.value}"
+        }
+        override suspend fun cancelFile(chat: ChatId, key: MessageKey) {
+            fileCalls += "cancel ${key.value}"
+        }
+        override suspend fun openableFile(chat: ChatId, key: MessageKey): String? {
+            fileCalls += "copy ${key.value}"
+            return copyPath
         }
         override suspend fun sendPhotos(chat: ChatId, photos: List<Photo>, caption: String, replyTo: MessageKey?): SendResult {
             photosSent += replyTo
@@ -325,6 +343,10 @@ class ChatComponentTest {
     private val privateHeader = MutableStateFlow(ChatHeader(ChatId(1), ChatKind.Private("3F2A"), nearby = true))
     private val mutedAsked = mutableListOf<Pair<Set<ChatId>, Boolean>>()
     private val back = BackDispatcher()
+    private val fileCalls = mutableListOf<String>()
+    private var copyPath: String? = "/cache/trail-map.pdf"
+    private val pickedFiles = mutableListOf<Pair<PickedFile, MessageKey?>>()
+
     private val main = UnconfinedTestDispatcher()
     private val lifecycle = LifecycleRegistry()
     private val outputs = mutableListOf<ChatComponent.Output>()
@@ -380,6 +402,11 @@ class ChatComponentTest {
                 viewed += Triple(first.value, known.count { it.photo != null }, uncovered.map { it.value }.toSet())
                 PreviewPhotoViewerComponent(onClosed = onClosed)
             },
+            sendFile = SendFileComponent.Factory { _, _, picked, replyTo, onOutput ->
+                pickedFiles += picked to replyTo
+                PreviewSendFileComponent(onOutput = onOutput)
+            },
+            files = ChatFiles(repository, ChatOpener(repository, AppDispatchers()), AppDispatchers(io = Dispatchers.Unconfined)),
         )(context, ChatId(1)) { outputs += it }
     }
 
@@ -2082,6 +2109,108 @@ class ChatComponentTest {
     }
 
     @Test
+    fun theMenuOfAFileShowsItAndForwardsAndEditsNothing() {
+        photos = album().take(1).map { it.copy(photo = null, file = MessageFile("trail-map.pdf", 840_000, FileState.Complete)) }
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("p0"))
+        val menu = chat.messageMenu().model.value
+
+        assertEquals(ChatComponent.Body.File("trail-map.pdf", 840_000, photo = false, transport = null, transfer = null, caption = "Camp"), menu.bubble.body)
+        assertTrue(MessageMenuComponent.MessageAction.Copy in menu.actions)
+        assertFalse(MessageMenuComponent.MessageAction.Forward in menu.actions)
+        assertFalse(MessageMenuComponent.MessageAction.Edit in menu.actions)
+    }
+
+    private fun showFile(name: String = "trail-map.pdf", state: FileState = FileState.Complete) {
+        photos = album().take(1).map { it.copy(photo = null, mine = false, file = MessageFile(name, 840_000, state)) }
+    }
+
+    private val key = MessageKey("p0")
+
+    @Test
+    fun aTapOnAFileAsksForItOrOpensItOnce() = runTest(main) {
+        showFile(state = FileState.Offered)
+        val asked = chat(DefaultComponentContext(LifecycleRegistry(), backHandler = back))
+        asked.onFileClicked(key)
+        asked.onFileCancelClicked(key)
+        assertEquals(listOf("accept p0", "cancel p0"), fileCalls)
+
+        fileCalls.clear()
+        showFile()
+        val chat = chat()
+        val requests = mutableListOf<ChatComponent.FileRequest>()
+        backgroundScope.launch { chat.fileRequests.collect { requests += it } }
+        chat.onFileClicked(key)
+        chat.onFileClicked(key)
+        assertEquals(listOf<ChatComponent.FileRequest>(ChatComponent.FileRequest.Open(key, "/cache/trail-map.pdf")), requests, "a second tap opens no second screen")
+        testScheduler.advanceTimeBy(1_000)
+        chat.onFileClicked(key)
+        assertEquals(2, requests.size)
+
+        chat.onMessageLongPressed(key)
+        testScheduler.advanceTimeBy(1_000)
+        chat.onFileClicked(key)
+        assertNull(chat.model.value.selection, "while selecting a tap selects")
+        assertEquals(2, requests.size)
+    }
+
+    @Test
+    fun anInstallerIsSharedAndSavedButNeverOpened() = runTest(main) {
+        showFile("Game.apk")
+        val chat = chat()
+        val requests = mutableListOf<ChatComponent.FileRequest>()
+        backgroundScope.launch { chat.fileRequests.collect { requests += it } }
+        chat.onFileClicked(key)
+        assertEquals(emptyList(), requests)
+
+        chat.onMessageClicked(key)
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Share)
+        testScheduler.advanceTimeBy(1_000)
+        chat.onMessageClicked(key)
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Save)
+        assertEquals(
+            listOf(ChatComponent.FileRequest.Share(key, "/cache/trail-map.pdf"), ChatComponent.FileRequest.Save(key, "/cache/trail-map.pdf", "Game.apk")),
+            requests,
+        )
+    }
+
+    @Test
+    fun whatBecameOfAFileIsSaid() = runTest(main) {
+        showFile()
+        val chat = chat()
+        val notices = mutableListOf<ChatComponent.Notice>()
+        backgroundScope.launch { chat.notices.collect { notices += it } }
+        chat.onFileNotOpened(key)
+        chat.onFilePlaceChosen(key) { copy -> copy() == "/cache/trail-map.pdf" }
+        chat.onFilePlaceChosen(key) { false }
+        copyPath = null
+        chat.onFileShareClicked(key)
+        assertEquals(
+            listOf(ChatComponent.Notice.NoAppForFile(key), ChatComponent.Notice.FileSaved, ChatComponent.Notice.FileNotSaved, ChatComponent.Notice.FileUnreadable),
+            notices,
+        )
+    }
+
+    @Test
+    fun aPickedFileOpensItsPageAndASentOneUsesTheReplyUp() {
+        val chat = chat()
+        val first = PickedFile { FileCopy.TooLarge }
+        chat.onMessageSwiped(chat.model.value.items.filterIsInstance<ChatComponent.Item.Message>().first().key)
+        val reply = chat.model.value.composer.reply?.key
+        assertNotNull(reply)
+        chat.onAttachClicked(listOf(Item.File))
+        chat.onFilePicked(first)
+        assertNull(chat.panelSlot.value.child)
+        val page = assertIs<ChatComponent.Page.File>(chat.pageSlot.value.child?.instance).component
+        chat.onFilePicked { FileCopy.TooLarge }
+        assertEquals(listOf<Pair<PickedFile, MessageKey?>>(first to reply), pickedFiles, "an open page keeps its file")
+
+        page.onSendClicked()
+        assertNull(chat.pageSlot.value.child)
+        assertNull(chat.model.value.composer.reply)
+    }
+
+    @Test
     fun theCaptionOfAnAlbumIsEditedOnThePhotoThatHasItAndMayBeEmpty() {
         photos = album()
         val chat = chat()
@@ -2298,6 +2427,24 @@ class ChatComponentTest {
         other.resume()
         other.destroy()
         assertEquals(0 to 1, left.read to left.discarded)
+    }
+
+    @Test
+    fun aFileThatComesBeforeTheChatIsReadWaitsForItAndTheLiveAreaTakesNone() {
+        val header = MutableStateFlow<ChatHeader?>(null).also { headerLate = it }
+        val chat = chat()
+        val last = PickedFile { FileCopy.TooLarge }
+        chat.onFilePicked { FileCopy.TooLarge }
+        chat.onFilePicked(last)
+        assertNull(chat.pageSlot.value.child)
+        header.value = privateHeader.value
+        assertIs<ChatComponent.Page.File>(chat.pageSlot.value.child?.instance)
+        assertEquals(listOf(last), pickedFiles.map { it.first })
+
+        header.value = ChatHeader(ChatId(1), ChatKind.Live, nearby = true)
+        val live = chat(DefaultComponentContext(LifecycleRegistry(), backHandler = back))
+        live.onFilePicked(last)
+        assertNull(live.pageSlot.value.child)
     }
 
     @Test

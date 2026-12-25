@@ -14,8 +14,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * 15 -> 16 (photos), with foreign keys on, as the app's drivers do. As the newest migration's test it also checks that the
- * migrated file ends as a fresh install, from every schema with Live rows.
+ * 15 -> 16 (photos) and on to the newest, with foreign keys on, as the app's drivers do.
  */
 class PhotoMigrationTest {
 
@@ -97,42 +96,12 @@ class PhotoMigrationTest {
         assertEquals(emptyList(), db.rows("PRAGMA foreign_key_check"))
     }
 
-    @Test
-    fun theMigratedFileEndsAsAFreshInstall() {
-        val old = listOf("INSERT INTO chat(chat_id, kind, unread, last_activity) VALUES (1, 'LIVE', 0, 40)")
-        for (version in 6L until schema.version) assertSameAsFresh(migrate(version, old))
-    }
-
-    /** Tables, indexes, columns in their order, references and CHECKs. */
-    private fun assertSameAsFresh(db: SqlDriver) {
-        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { fresh ->
-            schema.create(fresh)
-            assertEquals(fresh.names("table"), db.names("table"))
-            assertEquals(fresh.indexes(), db.indexes())
-            for (table in fresh.names("table")) {
-                assertEquals(fresh.columns(table), db.columns(table), table)
-                assertEquals(fresh.references(table), db.references(table), table)
-                assertEquals(fresh.checks(table), db.checks(table), "the CHECKs of $table")
-            }
-        }
-    }
-
     private fun SqlDriver.names(type: String): List<String> =
         rows("SELECT name FROM sqlite_master WHERE type = '$type' AND name NOT LIKE 'sqlite_%' ORDER BY name").filterNotNull()
-
-    private fun SqlDriver.indexes(): List<String> =
-        rows("SELECT sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL ORDER BY name").filterNotNull()
 
     private fun SqlDriver.columns(table: String): List<String> =
         rows("SELECT name || ' ' || type || ' ' || \"notnull\" || ' ' || coalesce(dflt_value, '') || ' ' || pk FROM pragma_table_info('$table') ORDER BY cid")
             .filterNotNull()
-
-    private fun SqlDriver.references(table: String): List<String> =
-        rows("SELECT \"from\" || ' ' || \"table\" || ' ' || on_delete FROM pragma_foreign_key_list('$table') ORDER BY id").filterNotNull()
-
-    private fun SqlDriver.checks(table: String): List<String> =
-        rows("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = '$table'").single().orEmpty()
-            .lines().map { it.trim().removeSuffix(",") }.filter { it.startsWith("CHECK") }
 
     @Test
     fun aRowThatIsNoWholePhotoIsRefusedInAMigratedFileAsInAFreshOne() {

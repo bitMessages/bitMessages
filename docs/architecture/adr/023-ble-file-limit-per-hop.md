@@ -17,7 +17,7 @@ airtime on every hop and on every relay's other links. Rough cost at a 5 kB/s GA
 ## Decision
 C for v1.
 - Files and photos go only over a direct link (1 hop): BLE Bulk channel, up to 1 MB per file, or fast transfer.
-- FILE_OFFER, FILE_ACCEPT, FILE_RESUME, FILE_COMPLETE (small, inside Noise) may be relayed; FILE_CHUNK is
+- FILE_OFFER, FILE_ACCEPT, FILE_COMPLETE (small, inside Noise) may be relayed; FILE_CHUNK is
   sent only on a link bound to the peer (`hops == 0`); relays drop FILE_CHUNK (`relay_file_drops`).
 - Private chat: the transfer waits in the Outbox (Offered / Paused) until the peer is nearby, within the Outbox
   period. Group: photos go only to members who are nearby now (design: media in groups never waits).

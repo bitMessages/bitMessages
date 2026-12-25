@@ -76,7 +76,7 @@ import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.LightSystemBarIcons
 import com.yet1other.bit.ui.common.peerNameText
 import com.yet1other.bit.ui.common.rememberAppMotion
-import com.yet1other.bit.ui.common.rememberPhotoShare
+import com.yet1other.bit.ui.common.rememberShare
 import com.yet1other.bit.ui.screens.chat.component.OverPhotoColors
 import com.yet1other.bit.ui.screens.chat.photo.LocalPhotoPictures
 import com.yet1other.bit.ui.screens.chat.photo.PhotoPictures
@@ -309,7 +309,7 @@ internal class Zoom(private val area: Size, photo: Size) {
 
 @Composable
 private fun EventEffect(component: PhotoViewerComponent, snackbars: SnackbarHostState) {
-    val share by rememberUpdatedState(rememberPhotoShare(component::onShareEnded))
+    val share by rememberUpdatedState(rememberShare(component::onShareEnded))
     LaunchedEffect(component, snackbars) {
         component.events.collect { event ->
             val words = when (event) {

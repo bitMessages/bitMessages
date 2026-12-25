@@ -1,10 +1,7 @@
 package com.yet1other.bit.ui.screens.chat
 
-import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.resources.chat_message_gone
 import com.yet1other.bit.resources.common_not_saved
-import com.yet1other.bit.resources.saved_title
-import com.yet1other.bit.resources.ic_bookmark
 import com.yet1other.bit.resources.outbox_send_again_failed
 import com.yet1other.bit.resources.outbox_send_again_too_old
 import androidx.compose.animation.AnimatedContent
@@ -46,6 +43,7 @@ import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +56,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
@@ -85,13 +84,13 @@ import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.ChatComponent.Dialog
+import com.yet1other.bit.feature.chat.ChatComponent.FileRequest
 import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.Menu
 import com.yet1other.bit.feature.chat.ChatComponent.Model
 import com.yet1other.bit.feature.chat.ChatComponent.Notice
 import com.yet1other.bit.feature.chat.ChatComponent.Page
 import com.yet1other.bit.feature.chat.ChatComponent.Panel
-import com.yet1other.bit.feature.chat.ChatComponent.Reach
 import com.yet1other.bit.feature.chat.ChatComponent.Search
 import com.yet1other.bit.feature.chat.ChatComponent.Selection
 import com.yet1other.bit.feature.chat.ChatComponent.SelectionAction
@@ -105,7 +104,9 @@ import com.yet1other.bit.ui.common.AppPageSlot
 import com.yet1other.bit.ui.common.rememberPhotoCamera
 import com.yet1other.bit.ui.common.rememberPhotoClipboard
 import com.yet1other.bit.ui.common.rememberPhotoPicker
+import com.yet1other.bit.ui.common.rememberShare
 import com.yet1other.bit.ui.screens.chat.photos.PhotosContent
+import com.yet1other.bit.ui.screens.chat.sendfile.SendFileContent
 import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.ui.common.ChatWallpaper
 import com.yet1other.bit.ui.common.CircleIconButton
@@ -113,6 +114,9 @@ import com.yet1other.bit.ui.common.FloatingBarDefaults
 import com.yet1other.bit.ui.common.LocalChatBackground
 import com.yet1other.bit.ui.common.frostedBar
 import com.yet1other.bit.ui.common.rememberAppMotion
+import com.yet1other.bit.ui.common.rememberFileOpener
+import com.yet1other.bit.ui.common.rememberFilePicker
+import com.yet1other.bit.ui.common.rememberFileSaver
 import com.yet1other.bit.ui.common.systemShowsCopiedNotice
 import com.yet1other.bit.ui.screens.chat.component.BelowComposer
 import com.yet1other.bit.ui.screens.chat.component.BelowComposerState
@@ -190,9 +194,10 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
 
     val pickPhotos = rememberPhotoPicker(PhotoLimits.MAX_ALBUM, component::onPhotosPicked)
     val takePhoto = rememberPhotoCamera(onTaken = { component.onPhotosPicked(listOf(it)) }, onUnavailable = component::onCameraUnavailable)
+    val pickFile = rememberFilePicker(component::onFilePicked)
     val photoClipboard = rememberPhotoClipboard()
     val attachItems = {
-        listOfNotNull(AttachItem.Photos, AttachItem.Camera.takeIf { takePhoto != null }, AttachItem.Paste.takeIf { photoClipboard.hasPhotos() })
+        listOfNotNull(AttachItem.Photos, AttachItem.Camera.takeIf { takePhoto != null }, AttachItem.File, AttachItem.Paste.takeIf { photoClipboard.hasPhotos() })
     }
     // A picture may be copied in another app while the section is open. Android shows the clipboard to a window with the focus only.
     val windowFocused = LocalWindowInfo.current.isWindowFocused
@@ -228,6 +233,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     // One-off notices (why a reaction was refused) as a short snackbar above the composer.
     val snackbarHostState = remember { SnackbarHostState() }
     NoticeEffect(component, snackbarHostState)
+    FileRequestEffect(component)
 
     AppPageSlot(
         slot = component.pageSlot,
@@ -235,12 +241,14 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
         onBack = { page ->
             when (page) {
                 is Page.Photos -> page.component.onCloseClicked()
+                is Page.File -> page.component.onCloseClicked()
                 is Page.Viewer -> page.component.onCloseClicked()
             }
         },
         page = { page ->
             when (page) {
                 is Page.Photos -> PhotosContent(page.component)
+                is Page.File -> SendFileContent(page.component)
                 is Page.Viewer -> PhotoViewerContent(page.component)
             }
         },
@@ -337,11 +345,8 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                     onTextChange = component::onTextChanged,
                                     onSendClick = component::onSendClicked,
                                     onAttachClick = {
-                                        val open = component.panelSlot.value.child?.instance is Panel.Attach
-                                        val items = attachItems()
-                                        if (open) belowComposer.awaitKeyboard()
-                                        // With the system's picker alone there is nothing to choose here.
-                                        if (open || items.size > 1) component.onAttachClicked(items) else pickPhotos()
+                                        if (component.panelSlot.value.child?.instance is Panel.Attach) belowComposer.awaitKeyboard()
+                                        component.onAttachClicked(attachItems())
                                     },
                                     onMicClick = component::onMicClicked,
                                     onReplyCancel = component::onReplyCancelled,
@@ -377,6 +382,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                                             when (item) {
                                                                 AttachItem.Photos -> pickPhotos()
                                                                 AttachItem.Camera -> takePhoto?.invoke()
+                                                                AttachItem.File -> pickFile()
                                                                 AttachItem.Paste -> component.onPhotosPicked(photoClipboard.photos())
                                                             }
                                                         },
@@ -496,7 +502,8 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
             if (showing?.isActive == true) {
                 if (notice !is Notice.NotSaved && notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed && notice !is Notice.GreetingFailed &&
                     notice !is Notice.SendAgainFailed && notice !is Notice.TooOldToSendAgain && notice !is Notice.NoPrivateChat && notice !is Notice.VoiceSendFailed && notice !is Notice.VoiceUnavailable &&
-                    notice !is Notice.HoldToRecord && notice !is Notice.TooOldToEdit && notice !is Notice.MessageGone && notice !is Notice.CameraUnavailable
+                    notice !is Notice.HoldToRecord && notice !is Notice.TooOldToEdit && notice !is Notice.MessageGone && notice !is Notice.CameraUnavailable &&
+                    notice !is Notice.NoAppForFile && notice !is Notice.FileUnreadable && notice !is Notice.FileSaved && notice !is Notice.FileNotSaved
                 ) return@collect
                 showing?.cancel()
             }
@@ -528,13 +535,43 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                 Notice.VoiceSendFailed -> getString(voiceFailedWords(component.model.value.kind))
                 Notice.TooOldToEdit -> getString(Res.string.chat_edit_too_old)
                 Notice.CameraUnavailable -> getString(Res.string.chat_camera_unavailable)
+                is Notice.NoAppForFile -> getString(Res.string.file_no_app)
+                Notice.FileUnreadable -> getString(Res.string.file_unreadable)
+                Notice.FileSaved -> getString(Res.string.file_saved)
+                Notice.FileNotSaved -> getString(Res.string.file_not_saved)
                 Notice.MessageGone -> getString(Res.string.chat_message_gone)
                 Notice.VoiceNotHereYet -> getString(Res.string.chat_voice_not_here)
                 Notice.VoiceNotPlayable -> getString(Res.string.chat_voice_not_playable)
                 is Notice.VoiceUnavailable -> getString(notice.reason.message)
                 Notice.HoldToRecord -> getString(Res.string.chat_rec_hold_hint)
             }
-            showing = launch { hostState.showSnackbar(message, duration = SnackbarDuration.Short) }
+            showing = launch {
+                if (notice is Notice.NoAppForFile) {
+                    val answer = hostState.showSnackbar(message, actionLabel = getString(Res.string.chat_action_share), duration = SnackbarDuration.Long)
+                    if (answer == SnackbarResult.ActionPerformed) component.onFileShareClicked(notice.key)
+                } else {
+                    hostState.showSnackbar(message, duration = SnackbarDuration.Short)
+                }
+            }
+        }
+    }
+}
+
+/** Opens the system's screens for a file of the chat. */
+@Composable
+private fun FileRequestEffect(component: ChatComponent) {
+    val open by rememberUpdatedState(rememberFileOpener())
+    // The repository deletes the copy, whatever became of it.
+    val share by rememberUpdatedState(rememberShare(onEnded = {}))
+    val save by rememberUpdatedState(rememberFileSaver(component::onFilePlaceChosen))
+    LaunchedEffect(component) {
+        component.fileRequests.collect { request ->
+            when (request) {
+                is FileRequest.Open -> if (!open(request.path)) component.onFileNotOpened(request.key)
+                // False only while another screen of the system is up.
+                is FileRequest.Share -> share(request.path)
+                is FileRequest.Save -> save(request.key, request.path, request.name)
+            }
         }
     }
 }
@@ -696,6 +733,8 @@ private fun MessageList(
                         onSendAgainClick = { component.onSendAgainClicked(item.key) },
                         onVoiceClick = { component.onVoiceClicked(item.key) },
                         onPhotoClick = component::onPhotoClicked,
+                        onFileClick = { component.onFileClicked(item.key) },
+                        onFileCancelClick = { component.onFileCancelClicked(item.key) },
                         searchQuery = model.search?.query,
                         canSelect = model.canSelect,
                         endsRun = (reversed.getOrNull(index - 1) as? Item.Message)?.joined != true,

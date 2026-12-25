@@ -15,12 +15,14 @@ import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.root.launch.launchComponent
 import com.yet1other.bit.feature.root.link.AppLink
+import com.yet1other.bit.media.file.NativeFileDisk
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.SecretStore
 import com.yet1other.bit.vault.nativeSecretStore
 import com.yet1other.bit.wipe.AppWipeSteps
 import com.yet1other.bit.wipe.AudioSwitch
 import com.yet1other.bit.wipe.DatabaseSwitch
+import com.yet1other.bit.wipe.FileSwitch
 import com.yet1other.bit.wipe.SavedKeep
 import com.yet1other.bit.wipe.DefaultWipeService
 import com.yet1other.bit.wipe.NativePlatformWipe
@@ -69,9 +71,10 @@ class AppRoot(
     private val marker = fileWipeMarker(NativePlatformWipe.markerPath())
     private val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.Default), wipePending = marker::exists)
     private val audio = AudioSwitch()
+    private val files = FileSwitch(NativeFileDisk())
     private val wipe = DefaultWipeService(
         marker = marker,
-        steps = AppWipeSteps(secrets, radios, databases, keep, NativePlatformWipe(), audio),
+        steps = AppWipeSteps(secrets, radios, databases, keep, NativePlatformWipe(), audio, files),
         scope = MainScope(),
         clock = SystemClocks.monotonic,
         afterWipe = ::reset,
@@ -151,6 +154,7 @@ class AppRoot(
     ).also {
         keep.attach(it.savedRestore)
         audio.attach(it.audioShutdown)
+        files.attach(it.fileStore)
     }
 
     /**

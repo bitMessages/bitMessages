@@ -12,7 +12,7 @@ import platform.UIKit.popoverPresentationController
 
 @OptIn(ExperimentalForeignApi::class)
 @Composable
-internal actual fun rememberPhotoShare(onEnded: (path: String) -> Unit): (path: String) -> Boolean {
+internal actual fun rememberShare(onEnded: (path: String) -> Unit): (path: String) -> Boolean {
     val ended by rememberUpdatedState(onEnded)
     return share@{ path ->
         val screen = appScreen()
