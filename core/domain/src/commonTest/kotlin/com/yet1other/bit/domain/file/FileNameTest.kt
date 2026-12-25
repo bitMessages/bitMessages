@@ -41,6 +41,9 @@ class FileNameTest {
     fun whatInstallsOrRunsIsNotOpened() {
         assertFalse(FileName.canBeOpened("Game.APK"))
         assertFalse(FileName.canBeOpened("a.pdf.exe"))
+        assertFalse(FileName.canBeOpened("game.apk. ."))
+        assertFalse(FileName.canBeOpened("game. apk"))
+        assertFalse(FileName.canBeOpened("page.webarchive"))
         assertTrue(FileName.canBeOpened("map.pdf"))
         assertTrue(FileName.canBeOpened("README"))
     }

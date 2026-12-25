@@ -33,8 +33,12 @@ object FileName {
         return (stem + ending).takeIf { cut -> stem.isNotEmpty() && cut.any { it != '.' } }
     }
 
-    /** It may be opened from the chat; otherwise it is only saved, because opening it could install or run something. */
-    fun canBeOpened(name: String): Boolean = name.substringAfterLast('.', "").lowercase() !in RUNS
+    /**
+     * It may be opened from the chat; otherwise it is only saved, because opening it could install or run something. Dots and spaces at
+     * the end hide nothing: some systems drop them from "game.apk. ".
+     */
+    fun canBeOpened(name: String): Boolean =
+        name.trimEnd { it == '.' || it.isWhitespace() }.substringAfterLast('.', "").trim().lowercase() !in RUNS
 
     private fun String.utf8() = encodeToByteArray().size
 
@@ -44,6 +48,6 @@ object FileName {
 
     private val RUNS = setOf(
         "apk", "apks", "apkm", "xapk", "aab", "dex", "jar", "ipa", "exe", "msi", "bat", "cmd", "com", "scr", "ps1", "vbs", "js", "sh", "command",
-        "app", "pkg", "dmg", "deb", "rpm", "mobileconfig", "html", "htm", "xhtml", "svg",
+        "app", "pkg", "dmg", "deb", "rpm", "mobileconfig", "mobileprovision", "html", "htm", "shtml", "xhtml", "xht", "mht", "mhtml", "webarchive", "svg",
     )
 }
