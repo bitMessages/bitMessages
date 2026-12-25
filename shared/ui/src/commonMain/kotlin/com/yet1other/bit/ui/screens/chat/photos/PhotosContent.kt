@@ -36,11 +36,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -59,6 +57,7 @@ import com.yet1other.bit.ui.common.FloatingComposerField
 import com.yet1other.bit.ui.common.FloatingTopBar
 import com.yet1other.bit.ui.common.decodePhoto
 import com.yet1other.bit.ui.screens.chat.component.ByteCounter
+import com.yet1other.bit.ui.screens.chat.component.PageNote
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
@@ -138,21 +137,6 @@ internal fun PhotosContent(component: PhotosComponent, modifier: Modifier = Modi
             )
         }
     }
-}
-
-@Composable
-private fun PageNote(text: String, error: Boolean) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite },
-    )
 }
 
 @Composable

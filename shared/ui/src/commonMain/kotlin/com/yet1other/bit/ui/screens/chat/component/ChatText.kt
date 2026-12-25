@@ -1,7 +1,9 @@
 package com.yet1other.bit.ui.screens.chat.component
 
 import androidx.compose.runtime.Composable
+import com.yet1other.bit.domain.chat.FileState
 import com.yet1other.bit.feature.chat.ChatComponent.Body
+import com.yet1other.bit.feature.chat.ChatComponent.FileTap
 import com.yet1other.bit.feature.chat.ChatComponent.Reach
 import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.DayLabel
@@ -26,6 +28,22 @@ import kotlin.math.roundToLong
 internal fun bytesText(bytes: Long): String {
     val unit = SizeUnit.of(bytes)
     return stringResource(unit.label, sizeNumber(bytes, unit))
+}
+
+/** What the bubble of a file says after its size, and what a screen reader says; null while its bytes come, which the bar shows. */
+@Composable
+internal fun fileStateText(body: Body.File, mine: Boolean, peerName: String): String? {
+    val again = body.tap == FileTap.Download
+    return when (body.state) {
+        null, FileState.Transferring -> null
+        FileState.Offered -> if (mine) stringResource(Res.string.file_waits_accept, peerName) else stringResource(Res.string.file_tap_download)
+        FileState.WaitingNearby -> stringResource(if (mine) Res.string.file_waits_phone else Res.string.file_continues_near, peerName)
+        FileState.NoSpace -> stringResource(Res.string.file_no_space)
+        FileState.Complete -> if (body.tap == FileTap.Open) stringResource(Res.string.file_tap_open) else null
+        FileState.Cancelled -> stringResource(if (again) Res.string.file_cancelled_again else Res.string.file_cancelled)
+        FileState.Expired -> stringResource(if (mine) Res.string.file_offer_ended else Res.string.file_gone)
+        FileState.Broken -> stringResource(if (again) Res.string.file_broken_again else Res.string.file_broken)
+    }
 }
 
 /** "7.6 of 18 MB": the done part in the unit of the total. */

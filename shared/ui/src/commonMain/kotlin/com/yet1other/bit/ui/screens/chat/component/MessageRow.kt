@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import com.yet1other.bit.feature.chat.ChatComponent.Author
 import com.yet1other.bit.feature.chat.ChatComponent.Arrival
 import com.yet1other.bit.feature.chat.ChatComponent.Body
+import com.yet1other.bit.feature.chat.ChatComponent.FileTap
 import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.Note
 import com.yet1other.bit.feature.chat.ChatComponent.Quote
@@ -115,6 +116,9 @@ private val AvatarGap = 8.dp
  * time still opens the menu. Screen readers keep "Message actions" as the click, and get Select and one action per
  * emoji that can be played.
  *
+ * A file that can be downloaded or opened ([Body.File.tap]) is the same too: a tap on its name does that ([onFileClick]), one on the caption
+ * or the time opens the menu, as a long press does.
+ *
  * Covered photos ([Body.Photos.covered]) are the same: a tap shows them ([onPhotoClick]), a long press opens the menu.
  *
  * Where several people write, their name and code stand above the first bubble of a run ([Item.Message.author]); a tap on
@@ -154,6 +158,10 @@ internal fun MessageRow(
     onVoiceClick: () -> Unit = {},
     /** A tap on one of the photos ([Body.Photos]). */
     onPhotoClick: (MessageKey) -> Unit = {},
+    /** A tap on a file with a [Body.File.tap]. */
+    onFileClick: () -> Unit = {},
+    /** Cancel under a file on its way. */
+    onFileCancelClick: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
@@ -181,7 +189,11 @@ internal fun MessageRow(
     // A tap shows a covered one, and opens one that is here in full size.
     val tappable = album?.photos.orEmpty().filter { album?.covered == true || it.arrival == null }
     val tiles = remember(tappable.isNotEmpty()) { if (tappable.isNotEmpty()) PhotoTiles() else null }
-    val longPressOpensMenu = playback != null || tiles != null || !canSelect
+    val file = message.body as? Body.File
+    val fileTap = file?.tap
+    val filePlace = remember(fileTap != null) { if (fileTap != null) CoordinatesHolder() else null }
+    val fileLabel = fileTap?.let { stringResource(if (it == FileTap.Download) Res.string.file_download else Res.string.file_open) }
+    val longPressOpensMenu = playback != null || tiles != null || filePlace != null || !canSelect
     val photoActions = when {
         album == null -> emptyList()
         album.covered -> tappable.take(1).map { it.key to showPhotosText(album.photos.size) }
@@ -232,6 +244,8 @@ internal fun MessageRow(
                     onVoiceClick = onVoiceClick,
                     edited = message.edited,
                     tiles = tiles,
+                    fileWords = file?.let { fileStateText(it, message.mine, peerName) },
+                    fileModifier = if (filePlace == null) Modifier else Modifier.onPlaced { filePlace.value = it },
                     modifier = Modifier
                         // onPlaced, not onGloballyPositioned: the menu only needs the node, and global position callbacks
                         // would run for every visible bubble on every scroll frame.
@@ -283,6 +297,7 @@ internal fun MessageRow(
                                 coordinates.tap = null
                                 val photo = if (selecting) null else tiles?.at(coordinates.value, tap)?.takeIf { at -> tappable.any { it.key == at } }
                                 if (photo != null) return@combinedClickable onPhotoClick(photo)
+                                if (!selecting && filePlace?.reachesTo(coordinates.value, tap) == true) return@combinedClickable onFileClick()
                                 val onMessage = selecting || playback == null || tap == null ||
                                     playback.onTap(playback.indexAt(coordinates.value, tap))
                                 if (onMessage) onClick(coordinates.value, tap)
@@ -294,6 +309,7 @@ internal fun MessageRow(
                             val actions = buildList {
                                 if (swipeEnabled) add(CustomAccessibilityAction(replyLabel) { onReply(); true })
                                 if (!selecting) {
+                                    fileLabel?.let { add(CustomAccessibilityAction(it) { onFileClick(); true }) }
                                     voiceLabel?.let { add(CustomAccessibilityAction(it) { onVoiceClick(); true }) }
                                     if (longPressOpensMenu && canSelect) add(CustomAccessibilityAction(selectLabel) { onLongPress(); true })
                                     photoActions.forEach { (photo, words) -> add(CustomAccessibilityAction(words) { onPhotoClick(photo); true }) }
@@ -325,6 +341,7 @@ internal fun MessageRow(
                 )
             }
             message.note?.let { NoteLine(it, message.body, peerName) }
+            if (file?.transfer?.cancellable == true) CancelButton(file, shown = !selecting, onClick = onFileCancelClick)
             if (message.sendAgain) {
                 SendAgainButton(message.body, shown = !selecting, onClick = onSendAgainClick)
             }
@@ -385,6 +402,13 @@ private class CoordinatesHolder {
 
     /** The last long press on a link. */
     var link: Offset = Offset.Zero
+
+    /** [tap] in [bubble] is on this part of it or above; false for a click without a place (a keyboard, a screen reader). */
+    fun reachesTo(bubble: LayoutCoordinates?, tap: Offset?): Boolean {
+        val part = value ?: return false
+        if (bubble == null || tap == null || !bubble.isAttached || !part.isAttached) return false
+        return tap.y <= bubble.localBoundingBoxOf(part, clipBounds = false).bottom
+    }
 }
 
 /** "You: Yes, at the east side. 14:03. Read 14:04." with the status, note and reactions in words. */
@@ -417,7 +441,7 @@ internal fun bodyLabel(body: Body, mine: Boolean, peerName: String): String = wh
         val line = if (size != null && how != null) stringResource(Res.string.chat_meta_join, size, how) else size ?: how
         val label = line?.let { stringResource(if (body.photo) Res.string.chat_photo_label else Res.string.chat_file_label, body.name, it) }
             ?: fileSpoken(body.name, caption = "")
-        spokenLine(label, body.caption.ifEmpty { null })
+        spokenLine(label, fileStateText(body, mine, peerName), body.caption.ifEmpty { null })
     }
     is Body.Photos -> spokenLine(
         if (body.photos.size > 1) {
@@ -506,6 +530,24 @@ private fun SendAgainButton(body: Body, shown: Boolean, onClick: () -> Unit) {
         Icon(painterResource(Res.drawable.ic_send), contentDescription = null, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
         Text(stringResource(Res.string.chat_send_again), modifier = Modifier.clearAndSetSemantics { })
+    }
+}
+
+/** "Cancel" under a file on its way, as [SendAgainButton]. */
+@Composable
+private fun CancelButton(file: Body.File, shown: Boolean, onClick: () -> Unit) {
+    val label = stringResource(Res.string.file_cancel_label, file.name)
+    TextButton(
+        onClick = onClick,
+        enabled = shown,
+        contentPadding = ButtonDefaults.SmallContentPadding,
+        modifier = Modifier
+            .padding(start = 4.dp)
+            .then(if (shown) Modifier.semantics { contentDescription = label } else Modifier.alpha(0f).clearAndSetSemantics { }),
+    ) {
+        Icon(painterResource(Res.drawable.ic_close), contentDescription = null, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(stringResource(Res.string.common_cancel), modifier = Modifier.clearAndSetSemantics { })
     }
 }
 

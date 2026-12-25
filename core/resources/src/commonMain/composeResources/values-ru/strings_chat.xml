@@ -180,7 +180,7 @@
     <string name="chat_voice_position">%1$s / %2$s</string>
 
     <!-- Поле ввода -->
-    <string name="chat_attach">Прикрепить фото</string>
+    <string name="chat_attach">Прикрепить</string>
     <string name="chat_attach_open">Открыто</string>
     <string name="chat_attach_closed">Закрыто</string>
     <string name="chat_emoji_open">Эмодзи</string>
@@ -276,4 +276,31 @@
     <!-- A long press on a link in a message, and the same for a screen reader; the argument is the link. -->
     <string name="chat_link_open">Открыть</string>
     <string name="chat_action_link_menu">Действия: %1$s</string>
+
+    <!-- Files (ADR-049 §3). 1: the name of the peer. -->
+    <string name="chat_attach_file">Файл</string>
+    <string name="chat_action_share">Поделиться</string>
+    <string name="chat_action_save">Сохранить</string>
+    <string name="file_send">Отправить файл</string>
+    <string name="file_reading">Читаем файл</string>
+    <string name="file_too_large">Файл больше 1 МБ. Выберите файл поменьше.</string>
+    <string name="file_unreadable">Этот файл не удаётся прочитать.</string>
+    <string name="file_tap_download">Нажмите, чтобы скачать</string>
+    <string name="file_waits_accept">Ждём, когда %1$s примет файл</string>
+    <string name="file_continues_near">Продолжится, когда %1$s будет рядом</string>
+    <string name="file_waits_phone">Ждём телефон %1$s</string>
+    <string name="file_no_space">На этом телефоне недостаточно места</string>
+    <string name="file_tap_open">Нажмите, чтобы открыть</string>
+    <string name="file_cancelled">Отменено</string>
+    <string name="file_cancelled_again">Отменено. Нажмите, чтобы скачать снова</string>
+    <string name="file_gone">Больше недоступен</string>
+    <string name="file_offer_ended">Срок предложения истёк</string>
+    <string name="file_broken">Файл пришёл повреждённым</string>
+    <string name="file_broken_again">Файл пришёл повреждённым. Нажмите, чтобы скачать снова</string>
+    <string name="file_no_app">На этом телефоне нет приложения для этого файла</string>
+    <string name="file_saved">Файл сохранён</string>
+    <string name="file_not_saved">Файл не сохранён</string>
+    <string name="file_download">Скачать файл</string>
+    <string name="file_open">Открыть файл</string>
+    <string name="file_cancel_label">Отменить, %1$s</string>
 </resources>

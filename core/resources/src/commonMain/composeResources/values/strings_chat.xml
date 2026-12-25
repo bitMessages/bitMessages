@@ -169,7 +169,7 @@
     <string name="chat_voice_position">%1$s / %2$s</string>
 
     <!-- Composer -->
-    <string name="chat_attach">Attach photos</string>
+    <string name="chat_attach">Attach</string>
     <string name="chat_attach_open">Open</string>
     <string name="chat_attach_closed">Closed</string>
     <string name="chat_emoji_open">Emoji</string>
@@ -261,4 +261,31 @@
     <!-- A long press on a link in a message, and the same for a screen reader; the argument is the link. -->
     <string name="chat_link_open">Open</string>
     <string name="chat_action_link_menu">Options for %1$s</string>
+
+    <!-- Files (ADR-049 §3). 1: the name of the peer. -->
+    <string name="chat_attach_file">File</string>
+    <string name="chat_action_share">Share</string>
+    <string name="chat_action_save">Save</string>
+    <string name="file_send">Send file</string>
+    <string name="file_reading">Reading the file</string>
+    <string name="file_too_large">This file is larger than 1 MB. Choose a smaller one.</string>
+    <string name="file_unreadable">This file cannot be read.</string>
+    <string name="file_tap_download">Tap to download</string>
+    <string name="file_waits_accept">Waiting for %1$s to accept</string>
+    <string name="file_continues_near">Continues when %1$s is nearby</string>
+    <string name="file_waits_phone">Waiting for %1$s’s phone</string>
+    <string name="file_no_space">Not enough space on this phone</string>
+    <string name="file_tap_open">Tap to open</string>
+    <string name="file_cancelled">Cancelled</string>
+    <string name="file_cancelled_again">Cancelled. Tap to download again</string>
+    <string name="file_gone">No longer available</string>
+    <string name="file_offer_ended">Offer ended</string>
+    <string name="file_broken">The file arrived damaged</string>
+    <string name="file_broken_again">The file arrived damaged. Tap to download again</string>
+    <string name="file_no_app">No app on this phone can open this file</string>
+    <string name="file_saved">File saved</string>
+    <string name="file_not_saved">The file was not saved</string>
+    <string name="file_download">Download file</string>
+    <string name="file_open">Open file</string>
+    <string name="file_cancel_label">Cancel, %1$s</string>
 </resources>

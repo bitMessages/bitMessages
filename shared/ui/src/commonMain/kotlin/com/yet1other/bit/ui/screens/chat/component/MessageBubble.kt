@@ -39,7 +39,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yet1other.bit.domain.chat.FileState
 import com.yet1other.bit.feature.chat.ChatComponent.Body
+import com.yet1other.bit.feature.chat.ChatComponent.FileTap
 import com.yet1other.bit.feature.chat.ChatComponent.Transfer
 import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.MessageStatus
@@ -114,6 +116,10 @@ internal fun MessageBubble(
     edited: Boolean = false,
     /** Learns where the photos are. */
     tiles: PhotoTiles? = null,
+    /** How far a file is ([fileStateText]). */
+    fileWords: String? = null,
+    /** On the name and the size of a file. */
+    fileModifier: Modifier = Modifier,
 ) {
     val shape = BubbleDefaults.shape(mine, joined)
     when {
@@ -135,7 +141,7 @@ internal fun MessageBubble(
                         BubbleTimeRow(time, status, Modifier.align(Alignment.End), edited = edited)
                     }
                     is Body.File -> {
-                        FileBody(body, mine)
+                        FileBody(body, mine, fileWords, fileModifier)
                         if (body.caption.isNotEmpty()) BubbleText(body.caption, searchQuery, links)
                         BubbleTimeRow(time, status, Modifier.align(Alignment.End))
                     }
@@ -299,12 +305,12 @@ private fun statusIcon(status: MessageStatus): DrawableResource = when (status) 
     MessageStatus.Failed -> Res.drawable.ic_error
 }
 
-/** A file row (40 dp tile, name, "840 KB · Fast transfer") and, while it moves, the transfer bar. */
+/** A file row (40 dp tile, name, "840 KB · Tap to download") and, while it moves, the transfer bar in place of the size. */
 @Composable
-private fun FileBody(body: Body.File, mine: Boolean) {
+private fun FileBody(body: Body.File, mine: Boolean, words: String?, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.padding(vertical = 4.dp).clearAndSetSemantics { },
+        modifier = modifier.padding(vertical = 4.dp).clearAndSetSemantics { },
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -316,7 +322,15 @@ private fun FileBody(body: Body.File, mine: Boolean) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painterResource(if (body.photo) Res.drawable.ic_image else Res.drawable.ic_attach_file),
+                painterResource(
+                    when {
+                        body.photo -> Res.drawable.ic_image
+                        body.tap == FileTap.Download -> Res.drawable.ic_download
+                        body.state == FileState.Broken -> Res.drawable.ic_error
+                        body.state != null -> Res.drawable.ic_description
+                        else -> Res.drawable.ic_attach_file
+                    },
+                ),
                 contentDescription = null,
                 tint = colors.onSurfaceVariant,
                 modifier = Modifier.size(AppTokens.Size.icon),
@@ -324,7 +338,10 @@ private fun FileBody(body: Body.File, mine: Boolean) {
         }
         Column(Modifier.weight(1f, fill = false)) {
             Text(body.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // The bar says how much of the size is here.
+            if (body.state == FileState.Transferring) return@Column
             val kind = when {
+                words != null -> words
                 body.photo -> stringResource(Res.string.chat_kind_photo)
                 body.transport != null -> transportText(body.transport!!)
                 else -> stringResource(Res.string.chat_kind_file)
@@ -335,7 +352,7 @@ private fun FileBody(body: Body.File, mine: Boolean) {
             )
         }
     }
-    body.transfer?.let { TransferBar(it, mine) }
+    if (body.state == null || body.state == FileState.Transferring) body.transfer?.let { TransferBar(it, mine) }
 }
 
 /**
