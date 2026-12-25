@@ -234,6 +234,9 @@
   from `Enqueued`, `SendNow` and `Restored`; new code that queues parts must say so, or an album fills the window again. The link already writes small packets
   between the fragments of a part, so core:mesh needed no change. Measured with ten photos of 100 KB, 60 ms a write: 8.7 s before, 1.5 s after for a
   text 0.1 s behind the album (its ten messages go first), under 0.5 s for later ones. The album is not slower.
+- 2026-12-25: A send reads `stack` AFTER its rows are written (`deliveryNow`). `build` sets the stack and then reads the Outbox, so one of the two always finds the
+  rows; a stack read before the write can miss both, and the message waits for the next start.
+- 2026-12-25: Parts refused for lack of space come again under the backoff: at most 2 overdue ones per 30 s to a peer, about 0.5 KB/s, for up to 72 h.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps

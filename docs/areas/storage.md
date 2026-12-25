@@ -135,3 +135,6 @@ Older notes on schemas 6 to 8 are in `app.md`.
   must leave out every new table with content in Saved: `SavedToKeep.kt` has a query per schema.
 - 2026-12-24 (photos): The Outbox entry of a photo's message (PHOTO_MESSAGE) has no payload: `outgoingForSend` builds it from the row, as a text, so a new caption
   goes with the next try. `attempts` counts a try only when the peer takes photos; without that a caption changed while the photo waits would show as edited.
+- 2026-12-25 (free space): `FreeSpace` (core:media) decides whether photos and files are received. `applyPeerPart` asks it only for a NEW part of a photo: a copy
+  must be acked also on a full phone. The NoSpace of a photo is no state in the database, it is worked out when the window is read. Android asks the
+  data volume without a Context, because the test graphs of `sharedLogic` have none.
