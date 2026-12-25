@@ -4,6 +4,7 @@ import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.SendFileResult
+import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.testing.Impairment
@@ -361,6 +362,21 @@ class FileSimTest {
         assertTrue(p.a.transfer.sending.isEmpty() && p.b.transfer.receiving.isEmpty())
         awaitUntil("nothing of them on the disks") { p.a.stored() == 1 && p.b.stored() == 0 }
         settled(p)
+    }
+
+    /** The row of a file that is not the peer's stays, and so its bytes go on. */
+    @Test
+    fun aPeerCannotStopAFileByDeletingWhatIsNotItsOwn() = runTest(timeout = 10.minutes) {
+        val p = linked(177)
+        val id = offered(p)
+        wanted(p, id)
+        val event = MessageId(5, 5)
+        p.b.queueByHand(p.a, event, "DELETE", InnerPayload.encode(InnerPayload.Delete(event, listOf(id))))
+        p.b.kill()
+        p.b.start()
+        settled(p)
+        assertEquals("WANTED", p.a.state(id))
+        assertTrue(id in p.a.transfer.sending)
     }
 
     @Test

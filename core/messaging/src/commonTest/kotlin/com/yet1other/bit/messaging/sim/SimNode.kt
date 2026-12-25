@@ -143,6 +143,10 @@ class SimNode(
     /** The row of a file here; null when there is none. */
     internal suspend fun file(id: MessageId) = daos.files.file(id.toBytes())
 
+    /** A payload of a build that keeps to no rule; it goes with the next [start]. */
+    internal suspend fun queueByHand(to: SimNode, id: MessageId, kind: String, payload: ByteArray) =
+        onDisk.outboxQueries.insertEvent(id.toBytes(), to.self.toBytes(), kind, Long.MAX_VALUE, payload)
+
     /** This phone has free space for photos and files. */
     var hasRoom = true
 

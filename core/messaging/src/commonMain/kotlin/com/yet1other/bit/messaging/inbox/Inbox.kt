@@ -829,7 +829,7 @@ class Inbox internal constructor(
             PeerDelete(delete.eventId.toBytes(), payload.from.toBytes(), delete.targets.map(MessageId::toBytes), wall.nowEpochMs()),
         )
         if (result.cancelled.isNotEmpty()) toDelivery(DeliveryEvent.Cancelled(result.cancelled.map(MessageId::of)))
-        files.deleted(delete.targets)
+        files.deleted(result.removed.map(MessageId::of))
         owe(payload.from, delete.eventId)
     }
 
