@@ -14,6 +14,9 @@ Live area is one open room for the phones around you. It is public and not encry
 MESSAGES THAT WAIT
 If the other phone is out of range, your message waits on your phone and goes out when you meet again. You choose how long it waits: 24, 48 or 72 hours.
 
+PHONES PASS IT ON
+Phones with bitMessages form a Bluetooth mesh. A phone between you and your friend can pass your message on. It cannot read a private one.
+
 NOTHING TO SIGN UP FOR
 Open the app, pick a name and an avatar, and start writing. There is no server that keeps your chats. They are stored on the phones in the chat.
 
