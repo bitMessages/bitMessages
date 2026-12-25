@@ -143,3 +143,7 @@ Older notes on schemas 6 to 8 are in `app.md`.
   its row and delete it after. SQLDelight does not tell a query of a table that a trigger wrote when a CASCADE fired the trigger, so `filesLeft` names the parent tables.
 - 2026-12-25 (files): The nonce of a stored block has 4 random bytes besides its index: a torn block is written again under the same key, and Java's
   ChaCha20-Poly1305 refuses a nonce twice. `file_key` is for the chunks on the wire, `stored_key` for the disk; a new offer changes the first only.
+- 2026-12-25 (files): a block of a stored file is 8 KiB, half of the credit window: a frame has 29 bytes besides its chunk, so only 15 chunks of 1 KiB fit
+  the window, and with blocks of 16 KiB the 16th, which would end the block and bring credit, could never come. Keep the block at half the window or less.
+- 2026-12-25 (files): `next_chunk` is written each 16 KiB (64 times for 1 MB), since each write wakes the chat, the Chats list and the Outbox. After a crash
+  the row may be behind the disk or ahead of it; what counts is what `FileStore.write` finds, and the peer is asked again from there.

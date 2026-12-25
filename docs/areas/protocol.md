@@ -99,6 +99,12 @@
   entry per peer, at most 256 ids (the rest is read from the database once those are through), pauses of 5 s to a minute,
   and one packet per peer in turn: a peer that takes nothing costs one refused send per check.
   `acksNotSentNoRoute` and `acksNotSentBackpressure` count every refused try, so one ack can count more than once.
+- 2026-12-25 (files, ADR-049 amendment 1 part 4): the bytes of files are `TransferReducer` (state) and `BulkFileTransfer` (workers for the queue, the
+  disk and the rows). The receiver leads. A window has two numbers: `open` (granted, no frame came yet) and `owed` (dealt with, not granted again).
+  Bytes are owed when their chunk is on the disk or their frame was dropped, and are granted only while a file is to come, so a sender that has not
+  heard of a cancel or a full disk stops after its 16 KiB. A frame of an old link is never paid for on the new one.
+- 2026-12-25 (files): no event of a transfer is lost in a full mailbox: all but the ticks wait for room, and the grants bound what waits. The word
+  that a frame went to the radio is the exception (it comes from the writer): a tick fills the queue again after 10 s.
 
 ## Pitfalls
 - Over relays an ack always goes 3 times, also with no loss (its hop ack never comes back). A bound on sealed packets must
@@ -243,6 +249,10 @@
 - 2026-12-25 (files): An accept in state WANTED without `event_id` means "the user said yes, but there is no room": the peer is not asked before the check of
   every `VoiceParts.EXPIRY_CHECK_MS` finds some. An offer counts as over by its state, not by the clock: the check uses `VoiceClock`, which ignores a clock set ahead.
 - 2026-12-25: Two simulated phones whose wall clocks are 72 h apart do not talk. A sim of the 72 h moves both, and lets the offer arrive late to get two ends.
+- 2026-12-25 (files): the cipher of Java keeps one instance per thread and refuses the key and nonce of the call before. A chunk that goes twice in a row
+  (a full queue, an accept that goes back) must go through `ChunkSealer`, which keeps the last frame. The next chunk of a new test needs another index too.
+- 2026-12-25 (files): right after the first session two phones may close a duplicate link. An accept from before is asked again on the link that stays,
+  and up to 10 chunks go twice: a test that counts chunks waits 5 s first.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps
