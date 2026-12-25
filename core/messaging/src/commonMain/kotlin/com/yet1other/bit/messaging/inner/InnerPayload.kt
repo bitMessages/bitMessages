@@ -44,7 +44,7 @@ import kotlinx.io.readByteArray
  * Editing (ADR-048 §2), sent only to a peer with [PeerCapabilities.EDIT]: EDIT 0x81 eventId(16), 0x82 target(16), 0x83
  * version(8), 0x84 text (UTF-8, 0..4 096 B; for a photo the caption, where empty means none, ADR-049 §2).
  *
- * Files (ADR-049 §3, docs/drafts/2026-12-25-adr-049-amendment-file-events.md), sent only to a peer with [PeerCapabilities.FILE]: FILE_OFFER 0x81
+ * Files (ADR-049 §3, amendment 2), sent only to a peer with [PeerCapabilities.FILE]: FILE_OFFER 0x81
  * messageId(16), 0x82 senderSeq(4), 0x83 sentAt(8), 0x84 name (UTF-8, 1..255 B), 0x85 size(8), 0x86 sha256(32), 0x87 fileKey(32), 0x88
  * chunkSize(2), 0x89 version(8), 0x05 replyTo(16, optional), 0x06 readUpTo(16, optional), 0x0D caption (optional). FILE_ACCEPT, FILE_DECLINE,
  * FILE_COMPLETE, FILE_CANCEL 0x81 eventId(16), 0x82 messageId(16), 0x83 version(8), 0x84 offer(8); accept 0x85 nextChunk(4), cancel 0x85 reason(1).

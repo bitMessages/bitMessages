@@ -42,7 +42,7 @@ class FilePayloadTest {
             offer(size = 1, chunk = 256),
         )
         for (sent in offers) assertEquals(Decoded.Ok(sent), InnerPayload.decode(InnerPayload.encode(sent)))
-        assertEquals(encoded(0x20, fields()).toList(), InnerPayload.encode(offer()).toList(), "the layout of the draft")
+        assertEquals(encoded(0x20, fields()).toList(), InnerPayload.encode(offer()).toList(), "the layout of ADR-049, amendment 2")
     }
 
     @Test
