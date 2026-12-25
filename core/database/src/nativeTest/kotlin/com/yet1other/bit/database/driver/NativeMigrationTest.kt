@@ -208,6 +208,13 @@ class NativeMigrationTest {
         assertEquals(listOf<String?>("40|020102"), driver.rows("SELECT duration_ms || '|' || hex(data) FROM media_message JOIN media_part USING (message_id)"))
         driver.execute(null, "INSERT INTO media_photo(message_id, width, height, blurhash) VALUES (X'B1', 1, 1, 'LEHV6n')", 0)
         driver.execute(null, "INSERT INTO saved_photo(message_id, width, height, blurhash, data) VALUES (X'C1', 1, 1, 'LEHV6n', X'FF')", 0)
+        driver.execute(
+            null,
+            "INSERT INTO file_message(message_id, name, size, sha256, file_key, chunk_size, offer, expires_at, state, stored_name, stored_key) " +
+                "VALUES (X'B1', 'a.pdf', 3, zeroblob(32), zeroblob(32), 1024, 1, 9, 'COMPLETE', 's1', zeroblob(32))",
+            0,
+        )
+        driver.execute(null, "INSERT INTO saved_file(message_id, name, size, stored_name, stored_key) VALUES (X'C2', 'b.pdf', 3, 's2', zeroblob(32))", 0)
         driver.execute(null, "INSERT INTO chat_draft(chat_id, body, written_at) VALUES (1, 'unsent', 1)", 0)
         assertEquals(listOf<String?>("1"), driver.rows("SELECT CAST(count(*) AS TEXT) FROM chat_draft"))
         assertEquals(listOf<String?>("off"), driver.rows("SELECT value FROM setting WHERE key = 'saved_erase_on_wipe'"))
@@ -215,6 +222,7 @@ class NativeMigrationTest {
         driver.execute(null, "INSERT INTO saved_voice(message_id, codec, duration_ms, waveform, data) VALUES (X'C2', 2, 1000, X'01', X'0107')", 0)
         driver.execute(null, "DELETE FROM saved_message WHERE message_id = X'C2'", 0)
         assertEquals(listOf<String?>("0"), driver.rows("SELECT CAST(count(*) AS TEXT) FROM saved_voice"), "the audio goes with its note")
+        assertEquals(listOf<String?>("s2"), driver.rows("SELECT stored_name FROM file_left"), "the stored file of a deleted row is told")
         assertEquals(emptyList(), driver.rows("SELECT \"table\" FROM pragma_foreign_key_check"))
         assertEquals(listOf<String?>(AppDatabase.Schema.version.toString()), driver.rows("SELECT CAST(user_version AS TEXT) FROM pragma_user_version"))
         driver.close()

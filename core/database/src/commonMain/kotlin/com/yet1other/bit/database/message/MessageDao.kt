@@ -1080,7 +1080,8 @@ internal class DefaultMessageDao(
     /** Removes one message, its reactions and its open Outbox entries; returns the entries it closed. */
     private suspend fun remove(messageId: ByteArray): List<ByteArray> {
         val edit = messages.editEventOf(messageId).awaitAsOneOrNull()?.edit_event
-        val entries = listOfNotNull(messageId, reactions.ownEventOf(messageId).awaitAsOneOrNull(), edit) +
+        val file = database.fileQueries.fileEventOf(messageId).awaitAsOneOrNull()?.event_id
+        val entries = listOfNotNull(messageId, reactions.ownEventOf(messageId).awaitAsOneOrNull(), edit, file) +
             mediaRows.partEventsOf(messageId).awaitAsList()
         val open = entries.filter { id -> outbox.stateOf(id).awaitAsOneOrNull().let { it in OPEN || it == WAITING } }
         open.forEach { outbox.markDone(it) }

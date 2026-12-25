@@ -151,6 +151,21 @@ class SavedToKeepTest {
         )
     }
 
+    /** ADR-049 §4: the same for a file. */
+    @Test
+    fun aFileIsLeftOutWithItsCaptionAndTheTextsAroundItStay() = runTest {
+        fill()
+        settings.put(EraseSavedOnWipe.KEY, EraseSavedOnWipe.OFF)
+        val saved = DefaultSavedDao(AppDatabase(driver), dispatchers)
+        saved.insertFile(NewSavedFile(NewSaved(ByteArray(16) { 5 }, "a caption", atMs = 101, from = null), "a.pdf", 3, "s1", ByteArray(32)))
+        saved.insert(listOf(NewSaved(ByteArray(16) { 8 }, "after it", atMs = 102, from = null)))
+
+        assertEquals(
+            listOf(SavedToKeep("first", "3F2A"), SavedToKeep("second", null), SavedToKeep("after it", null)),
+            savedToKeep(rows()),
+        )
+    }
+
     /** An unsent note is not a Saved message: the user kept nothing of it. */
     @Test
     fun aDraftInSavedIsLeftOut() = runTest {
@@ -173,11 +188,11 @@ class SavedToKeepTest {
     }
 
     /**
-     * Files of schema 11, before saved_voice, and of 12 to 15, before saved_photo, that this build never opened: their texts are kept as before,
+     * Files of schema 11, before saved_voice, of 12 to 15, before saved_photo, and of 16, before saved_file, that this build never opened: their texts are kept as before,
      * and a voice note with a text is not.
      */
     @Test
-    fun theSameFromAFileWithoutVoiceOrPhotos() = listOf(11L to "saved_voice", 12L to "saved_photo", 15L to "saved_photo").forEach { (version, missing) ->
+    fun theSameFromAFileWithoutVoicePhotosOrFiles() = listOf(11L to "saved_voice", 12L to "saved_photo", 15L to "saved_photo", 16L to "saved_file").forEach { (version, missing) ->
         val file = Files.createTempFile("schema", ".db").toFile()
         File("src/commonMain/sqldelight/databases/1.db").copyTo(file, overwrite = true)
         JdbcSqliteDriver("jdbc:sqlite:${file.path}").use { old ->

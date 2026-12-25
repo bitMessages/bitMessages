@@ -6,11 +6,14 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.DefaultChatDao
+import com.yet1other.bit.database.file.DefaultFileDao
 import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.message.DefaultMessageDao
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -179,5 +182,34 @@ class SavedDaoTest {
         val queries = java.io.File("src/commonMain/sqldelight").walkTopDown().filter { it.extension == "sq" }.toList()
         assertTrue(queries.size > 5, "the .sq files were found")
         for (table in listOf("saved_voice", "saved_photo")) assertEquals(listOf("Saved.sq"), queries.filter { table in it.readText() }.map { it.name }, table)
+        // Only the names of the stored files, for the disk to be cleaned by.
+        assertEquals(listOf("File.sq", "Saved.sq"), queries.filter { "saved_file" in it.readText() }.map { it.name }.sorted())
+    }
+
+    @Test
+    fun aFileHasItsNameAndGoesWithItsRow() = runTest {
+        val saved = dao()
+        val files = DefaultFileDao(database, dispatchers())
+        saved.insertFile(NewSavedFile(NewSaved(id(1), "a caption", atMs = 10, from = null), "a.pdf", 3, "s1", ByteArray(32) { 5 }))
+        saved.insert(listOf(NewSaved(id(2), "an answer", atMs = 11, from = null, replyTo = id(1))))
+
+        val rows = saved.messages().first()
+        assertEquals(listOf("a caption|a.pdf|3|null", "an answer|null|null|a.pdf"), rows.map { "${it.body}|${it.file_name}|${it.file_size}|${it.reply_file}" })
+        assertEquals("s1", saved.file(id(1))?.stored_name)
+        assertNull(saved.file(id(2)))
+        assertEquals(SavedEdit.NotAllowed, saved.edit(id(1), "changed", nowMs = 12, caption = "changed"))
+        assertEquals("a caption", saved.messages().first().first().body)
+        assertEquals(setOf("s1"), files.storedNames())
+
+        val left = mutableListOf<List<String>>()
+        backgroundScope.launch { files.left().collect { left += it } }
+        runCurrent()
+        saved.delete(listOf(id(1)))
+        runCurrent()
+        assertEquals(listOf(emptyList(), listOf("s1")), left, "whoever deletes from the disk is told")
+        files.forgetLeft(listOf("s1"))
+        runCurrent()
+        assertEquals(emptyList(), left.last())
+        assertEquals(emptySet(), files.storedNames())
     }
 }

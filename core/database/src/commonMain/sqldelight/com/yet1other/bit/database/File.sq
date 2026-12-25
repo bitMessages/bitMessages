@@ -1,0 +1,103 @@
+-- A file in a private chat (ADR-049 §3-§4, schema 17). Its private_message row has the caption as its body. The content is on disk, encrypted, under
+-- stored_name with stored_key; both are null while there is none of it. Both sides have a row: of the sender's own file, and of the peer's.
+-- offer: the version of the offer, so that Send again, with a new file_key, is not mixed up with the first one. file_key is for the chunks on
+-- the wire, never for the disk.
+-- state: OFFERED (nobody asked), WANTED (asked for, not whole), COMPLETE (whole at the receiver, and checked there), CANCELLED (either side stopped it),
+-- EXPIRED (the offer ended), BROKEN (what came did not match sha256).
+-- withdrawn: the sender ended the offer, so it cannot be asked for again.
+-- next_chunk: the first one the receiver does not have, as far as this side knows.
+-- event_version, event_id: of the last ACCEPT, DECLINE, COMPLETE or CANCEL of this phone; peer_version: of the last one of the peer. Of one offer.
+CREATE TABLE file_message (
+    message_id BLOB NOT NULL PRIMARY KEY REFERENCES private_message(message_id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    sha256 BLOB NOT NULL,
+    file_key BLOB NOT NULL,
+    chunk_size INTEGER NOT NULL,
+    offer INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    state TEXT NOT NULL,
+    withdrawn INTEGER NOT NULL DEFAULT 0,
+    next_chunk INTEGER NOT NULL DEFAULT 0,
+    event_version INTEGER NOT NULL DEFAULT 0,
+    event_id BLOB,
+    peer_version INTEGER NOT NULL DEFAULT 0,
+    stored_name TEXT UNIQUE,
+    stored_key BLOB,
+    CHECK (state IN ('OFFERED', 'WANTED', 'COMPLETE', 'CANCELLED', 'EXPIRED', 'BROKEN')),
+    CHECK (size > 0 AND chunk_size > 0 AND next_chunk >= 0),
+    CHECK (length(name) > 0 AND length(sha256) = 32 AND length(file_key) = 32),
+    CHECK ((stored_name IS NULL) = (stored_key IS NULL) AND (stored_key IS NULL OR length(stored_key) = 32)),
+    CHECK (state <> 'COMPLETE' OR stored_name IS NOT NULL)
+);
+
+-- Stored files whose row is gone or has let go of them, however that came: they are deleted from the disk, then from here.
+CREATE TABLE file_left (
+    stored_name TEXT NOT NULL PRIMARY KEY
+);
+
+CREATE TRIGGER file_message_deleted AFTER DELETE ON file_message WHEN old.stored_name IS NOT NULL
+BEGIN
+    INSERT OR IGNORE INTO file_left(stored_name) VALUES (old.stored_name);
+END;
+
+CREATE TRIGGER file_message_let_go AFTER UPDATE OF stored_name ON file_message WHEN old.stored_name IS NOT NULL AND new.stored_name IS NOT old.stored_name
+BEGIN
+    INSERT OR IGNORE INTO file_left(stored_name) VALUES (old.stored_name);
+END;
+
+insertFile:
+INSERT INTO file_message(message_id, name, size, sha256, file_key, chunk_size, offer, expires_at, state, stored_name, stored_key)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'OFFERED', ?, ?);
+
+-- With who sent it (null: this phone) and the peer of its chat.
+fileOf:
+SELECT f.*, m.sender, m.chat_id, c.peer_id
+FROM file_message f JOIN private_message m ON m.message_id = f.message_id JOIN chat c ON c.chat_id = m.chat_id
+WHERE f.message_id = ?;
+
+-- This phone's last event about a file, to close its Outbox entry when the message is deleted.
+fileEventOf:
+SELECT event_id FROM file_message WHERE message_id = ?;
+
+-- The offer once more, with a new key: everything of the first one is over.
+offerAgain:
+UPDATE file_message SET name = :name, size = :size, sha256 = :sha256, file_key = :file_key, chunk_size = :chunk_size, offer = :offer,
+    expires_at = :expires_at, state = 'OFFERED', withdrawn = 0, next_chunk = 0, event_version = 0, event_id = NULL, peer_version = 0,
+    stored_name = :stored_name, stored_key = :stored_key
+WHERE message_id = :message_id;
+
+setFileState:
+UPDATE file_message SET state = :state, withdrawn = :withdrawn, next_chunk = :next_chunk, stored_name = :stored_name, stored_key = :stored_key
+WHERE message_id = :message_id;
+
+setFileEvent:
+UPDATE file_message SET event_version = :version, event_id = :event WHERE message_id = :message_id;
+
+setPeerVersion:
+UPDATE file_message SET peer_version = :version WHERE message_id = :message_id;
+
+-- Offers whose time is over. One whole or broken stays as it is.
+endedOffers:
+SELECT f.message_id, m.sender FROM file_message f JOIN private_message m ON m.message_id = f.message_id
+WHERE f.expires_at <= :now AND f.withdrawn = 0 AND f.state IN ('OFFERED', 'WANTED', 'CANCELLED');
+
+-- The peer's files that the user asked for while there was no room: nobody was told yet.
+notAskedFor:
+SELECT f.message_id, f.size FROM file_message f JOIN private_message m ON m.message_id = f.message_id
+WHERE f.state = 'WANTED' AND f.event_id IS NULL AND m.sender IS NOT NULL;
+
+-- The other two tables are named so that a query is told: SQLDelight does not see a trigger that a cascade fires.
+filesLeft:
+SELECT stored_name FROM file_left
+WHERE stored_name NOT IN (SELECT stored_name FROM file_message WHERE stored_name IS NOT NULL)
+  AND stored_name NOT IN (SELECT stored_name FROM saved_file)
+ORDER BY stored_name;
+
+forgetLeft:
+DELETE FROM file_left WHERE stored_name IN ?;
+
+-- Every stored file with a row, for the orphans of a crash.
+storedNames:
+SELECT stored_name FROM file_message WHERE stored_name IS NOT NULL
+UNION ALL SELECT stored_name FROM saved_file;

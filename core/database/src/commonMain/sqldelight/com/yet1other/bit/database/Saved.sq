@@ -48,6 +48,22 @@ CREATE TABLE saved_photo (
     CHECK (length(data) BETWEEN 1 AND 131072)
 );
 
+-- A file in Saved (ADR-049 §7, schema 17): its saved_message row has the caption as its body, the content is on disk as that of file_message. An
+-- emergency wipe always erases these rows and the copy of Saved texts leaves them out.
+CREATE TABLE saved_file (
+    message_id BLOB NOT NULL PRIMARY KEY REFERENCES saved_message(message_id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    stored_name TEXT NOT NULL UNIQUE,
+    stored_key BLOB NOT NULL,
+    CHECK (size > 0 AND length(name) > 0 AND length(stored_key) = 32)
+);
+
+CREATE TRIGGER saved_file_deleted AFTER DELETE ON saved_file
+BEGIN
+    INSERT OR IGNORE INTO file_left(stored_name) VALUES (old.stored_name);
+END;
+
 insertSavedChat:
 INSERT INTO chat(kind, peer_id, unread, last_activity)
 SELECT 'SAVED', NULL, 0, ? WHERE NOT EXISTS (SELECT 1 FROM chat WHERE kind = 'SAVED');
@@ -70,17 +86,20 @@ LEFT JOIN saved_voice v ON v.message_id = m.message_id
 WHERE c.kind = 'SAVED';
 
 -- Oldest first; a burst in one millisecond keeps its order (insertSaved takes a sort key past the newest).
--- reply_body is null when the quoted row is gone. The voice_ and photo_ columns are null for a text; the frames and the picture are read on their own.
+-- reply_body is null when the quoted row is gone. The voice_, photo_ and file_ columns are null for a text; the frames and the picture are read on their own.
 savedMessages:
 SELECT m.message_id, m.body, m.sort_key, m.forwarded_from, m.edited_at,
        m.reply_to, q.body AS reply_body, q.forwarded_from AS reply_from,
        v.codec AS voice_codec, v.duration_ms AS voice_duration_ms, v.waveform AS voice_waveform,
        ph.width AS photo_width, ph.height AS photo_height, ph.blurhash AS photo_blurhash,
        ph.album_id AS photo_album, ph.album_index AS photo_index, ph.album_count AS photo_count,
-       EXISTS (SELECT 1 FROM saved_photo qp WHERE qp.message_id = q.message_id) AS reply_photo
+       EXISTS (SELECT 1 FROM saved_photo qp WHERE qp.message_id = q.message_id) AS reply_photo,
+       f.name AS file_name, f.size AS file_size, qf.name AS reply_file
 FROM saved_message m LEFT JOIN saved_message q ON q.message_id = m.reply_to
      LEFT JOIN saved_voice v ON v.message_id = m.message_id
      LEFT JOIN saved_photo ph ON ph.message_id = m.message_id
+     LEFT JOIN saved_file f ON f.message_id = m.message_id
+     LEFT JOIN saved_file qf ON qf.message_id = q.message_id
 ORDER BY m.sort_key, m.message_id;
 
 newestSavedSortKey:
@@ -95,7 +114,8 @@ replaceSavedText:
 UPDATE saved_message SET body = :body, edited_at = :at
 WHERE message_id = :message_id AND body <> :body AND forwarded_from IS NULL
   AND NOT EXISTS (SELECT 1 FROM saved_voice v WHERE v.message_id = saved_message.message_id)
-  AND NOT EXISTS (SELECT 1 FROM saved_photo p WHERE p.message_id = saved_message.message_id);
+  AND NOT EXISTS (SELECT 1 FROM saved_photo p WHERE p.message_id = saved_message.message_id)
+  AND NOT EXISTS (SELECT 1 FROM saved_file f WHERE f.message_id = saved_message.message_id);
 
 -- As replaceSavedText, for the caption of a photo.
 replaceSavedCaption:
@@ -104,7 +124,8 @@ WHERE message_id = :message_id AND body <> :caption AND forwarded_from IS NULL
   AND EXISTS (SELECT 1 FROM saved_photo p WHERE p.message_id = saved_message.message_id);
 
 savedTextToEdit:
-SELECT m.forwarded_from IS NULL AND NOT EXISTS (SELECT 1 FROM saved_voice v WHERE v.message_id = m.message_id) AS editable,
+SELECT m.forwarded_from IS NULL AND NOT EXISTS (SELECT 1 FROM saved_voice v WHERE v.message_id = m.message_id)
+        AND NOT EXISTS (SELECT 1 FROM saved_file f WHERE f.message_id = m.message_id) AS editable,
     EXISTS (SELECT 1 FROM saved_photo p WHERE p.message_id = m.message_id) AS is_photo
 FROM saved_message m WHERE m.message_id = ?;
 
@@ -120,8 +141,14 @@ INSERT INTO saved_photo(message_id, width, height, blurhash, album_id, album_ind
 savedPhotoData:
 SELECT data FROM saved_photo WHERE message_id = ?;
 
+insertSavedFile:
+INSERT INTO saved_file(message_id, name, size, stored_name, stored_key) VALUES (?, ?, ?, ?, ?);
+
+savedFileOf:
+SELECT name, size, stored_name, stored_key FROM saved_file WHERE message_id = ?;
+
 deleteSaved:
--- Its voice or its photo goes with it (ON DELETE CASCADE).
+-- Its voice, its photo or its file goes with it (ON DELETE CASCADE).
 DELETE FROM saved_message WHERE message_id = ?;
 
 clearSavedReactions:
