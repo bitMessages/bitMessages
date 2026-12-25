@@ -4,7 +4,7 @@ Store metadata and release automation for Google Play and App Store Connect. Cre
 Actions secrets (or your shell for a local run) and are never committed.
 
 Identifiers are read from the project, not repeated here: the Android package from `app.basePackage`
-(`gradle.properties`), the iOS bundle id and version from `app/iosApp/Configuration/Config.xcconfig`, the project name
+(`gradle.properties`), the iOS bundle id from `app/iosApp/Configuration/Config.xcconfig`, the project name
 from `settings.gradle.kts`.
 
 The Apple team is never committed. For a local build make `app/iosApp/Configuration/Local.xcconfig` (git ignores it)
@@ -25,8 +25,8 @@ bundle exec fastlane ios release                      # signed IPA -> TestFlight
 |---|---|
 | `android publish_store_listing_draft` | Uploads `metadata/android` (texts, images, screenshots) with `changes_not_sent_for_review` |
 | `android release` | Builds the signed AAB and APK; uploads the AAB as a draft to the internal track with the changelogs |
-| `ios publish_app_store_listing_draft` | Uploads `metadata/ios` and `screenshots/` to the editable App Store version (`MARKETING_VERSION`) |
-| `ios publish_app_store_release_notes_draft` | Uploads only each locale's `release_notes.txt` |
+| `ios publish_app_store_listing_draft` | Uploads `metadata/ios` and `screenshots/` to the App Store version that is being edited, whatever its number |
+| `ios publish_app_store_release_notes_draft` | Uploads only each locale's `release_notes.txt`; `APP_VERSION_NAME` names the version, and without it the one being edited is taken |
 | `ios release` | Manual Apple Distribution signing, `build_app`, `upload_to_testflight` |
 
 Every store change stays a draft until a human submits it for review.
@@ -48,10 +48,36 @@ Every store change stays a draft until a human submits it for review.
   (at most 8, sorted by file name). `supply` has no folder for foldables: upload those in Play Console by hand.
 - The listing lanes upload everything in these folders, so only finished pictures belong here.
 
+## Store listing from GitHub (`.github/workflows/store-listing.yml`)
+
+`gh workflow run store-listing.yml -f store=all` (or Actions > Store listing > Run workflow; `google-play`, `app-store`
+or `all`) runs the two listing lanes on `main`. Google Play takes a listing only after the app's first bundle is there.
+
+## Which keys can be shared
+
+The App Store Connect key, the Apple Distribution certificate and the Google service account are the account's, so
+they can be the ones another app uses; the service account needs access to this app in Play Console. The provisioning
+profile and the upload key belong to this app.
+
 ## Tag-driven releases (`.github/workflows/release.yml`)
 
 `git tag v1.2.3 && git push origin v1.2.3` starts the Android and iOS jobs. The tag gives the version name, the
 run number the version code / build number.
+
+The first bundle of the app goes up by hand: Play has no app to upload to before it, so the Android job of the first tag
+fails at the upload. Download the AAB from the run's artifacts and upload it in Play Console > Internal testing. From the
+next tag on the job uploads by itself. Do not re-run a job that has uploaded: the run number, and with it the version
+code, stays the same.
+
+The signed APK goes to the GitHub release of the tag, for people who install without Google Play. It is attached after
+the Play upload, so the first tag has none. The APK is signed with the key in `KEYSTORE_BASE64`. For the APK and the Play
+version to update each other, give Play the same key as the app signing key (Play Console > Play app signing > Change key)
+before the first open testing or production release.
+
+"What's New" goes up with every tag, as a draft. Google Play takes `changelogs/default.txt` with the bundle; type it by hand
+with the first bundle. For the App Store the last job names the version being edited like the tag, or makes it, and uploads
+`release_notes.txt`; an app's first version has no "What's New", so fastlane skips the text then. Write both texts before
+the tag.
 
 Android secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, `PLAY_STORE_JSON_KEY`.
 

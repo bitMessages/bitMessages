@@ -29,7 +29,6 @@ end
 
 def android_package = gradle_property("app.basePackage")
 def ios_bundle_id = xcconfig_value("PRODUCT_BUNDLE_IDENTIFIER")
-def ios_marketing_version = xcconfig_value("MARKETING_VERSION")
 
 # The Apple team: IOS_TEAM_ID in CI, otherwise TEAM_ID in Local.xcconfig.
 def ios_team_id
@@ -141,7 +140,6 @@ platform :ios do
     upload_to_app_store(
       api_key: api_key,
       app_identifier: ios_bundle_id,
-      app_version: ios_marketing_version,
       metadata_path: "fastlane/metadata/ios",
       screenshots_path: "fastlane/screenshots",
       skip_binary_upload: true,
@@ -155,14 +153,14 @@ platform :ios do
     )
   end
 
-  desc "Upload only the localized What's New text"
+  desc "Upload only the localized What's New text, for the version APP_VERSION_NAME when it is set"
   lane :publish_app_store_release_notes_draft do
     api_key = app_store_api_key
     validate_ios_release_notes
     upload_to_app_store(
       api_key: api_key,
       app_identifier: ios_bundle_id,
-      app_version: ios_marketing_version,
+      app_version: ENV["APP_VERSION_NAME"],
       metadata_path: stage_ios_release_notes,
       skip_binary_upload: true,
       skip_metadata: false,
