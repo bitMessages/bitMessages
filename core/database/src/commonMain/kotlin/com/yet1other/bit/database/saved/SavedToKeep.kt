@@ -29,9 +29,13 @@ fun savedToKeep(rows: (sql: String) -> List<List<String?>>): List<SavedToKeep>? 
     // Schema 8 split Saved rows into saved_message (forwarded_from); before that they were `message` rows of the
     // SAVED chat (sender_name). Both read oldest first, as the restore writes them back in order. From schema 12 a voice
     // note is left out altogether (ADR-052 amendment 1, wipe rules 6 and 7): its audio is always erased, and no empty
-    // note comes back. An older file has no saved_voice to ask.
+    // note comes back. The same for a photo from schema 16 (ADR-049 §4), its caption too. An older file has no such table to ask.
     return rows(
-        if (version >= VOICE_SCHEMA) {
+        if (version >= PHOTO_SCHEMA) {
+            "SELECT m.body, m.forwarded_from FROM saved_message m " +
+                "WHERE NOT EXISTS (SELECT 1 FROM saved_voice v WHERE v.message_id = m.message_id) " +
+                "AND NOT EXISTS (SELECT 1 FROM saved_photo p WHERE p.message_id = m.message_id) ORDER BY m.sort_key, m.message_id"
+        } else if (version >= VOICE_SCHEMA) {
             "SELECT m.body, m.forwarded_from FROM saved_message m " +
                 "WHERE NOT EXISTS (SELECT 1 FROM saved_voice v WHERE v.message_id = m.message_id) ORDER BY m.sort_key, m.message_id"
         } else if (version >= SPLIT_SCHEMA) {
@@ -50,3 +54,6 @@ private const val SPLIT_SCHEMA = 8L
 
 /** The schema that added `saved_voice` (see Saved.sq). */
 private const val VOICE_SCHEMA = 12L
+
+/** The schema that added `saved_photo` (see Saved.sq). */
+private const val PHOTO_SCHEMA = 16L

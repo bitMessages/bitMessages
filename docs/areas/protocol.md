@@ -227,6 +227,9 @@
 - 2026-12-24: `PeerCapabilities.features` is one Int: bits 0-7 are chatFeatures (0x01), bits 8 and up moreFeatures (0x02). Go through its constants, a bit number of
   an ADR is not the constant. A wrong 0x02 costs only its own bits.
 - 2026-12-24: A sim with fixed pauses did not hit an edit between the read of a text and its send. A gate in the DAO (`wrapMessages`) does (`EditSimTest`).
+- 2026-12-24 (ADR-049): A MEDIA_PART does not say what it is a part of. The Outbox kind does (PHOTO_PART), and picks the capability bit. A new kind of content in
+  parts needs its own, or its parts go to a peer that never got the message.
+- 2026-12-24 (ADR-049): EDIT with an empty text is valid on the wire. Whether it is applied depends on the target, which only the database knows (`applyPeerEdit`).
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps

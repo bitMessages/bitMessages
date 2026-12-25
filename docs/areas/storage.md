@@ -130,3 +130,8 @@ Older notes on schemas 6 to 8 are in `app.md`.
   pixels: it does not see bytes a decoder skips inside a scan. At most 32 scans, because each scan of a progressive file costs a pass over all pixels.
 - 2026-12-24 (photos): ImageIO calls a cut-off file complete, by URL, by data and incremental, and draws what is there. There is no status to ask; Android's
   ImageDecoder is written to refuse such a file (not yet seen on a device). Android host tests have no codec, so `AndroidPictureReader` needs a device check.
+- 2026-12-24 (schema 16): A photo is a `media_message` with a row in `media_photo`; `image/jpeg` without that row is content this build does not show. SQLDelight
+  refuses a CHECK in `ALTER TABLE ADD COLUMN` that names the new column, so new columns with rules get a table of their own. A copy of Saved that a wipe keeps
+  must leave out every new table with content in Saved: `SavedToKeep.kt` has a query per schema.
+- 2026-12-24 (photos): The Outbox entry of a photo's message (PHOTO_MESSAGE) has no payload: `outgoingForSend` builds it from the row, as a text, so a new caption
+  goes with the next try. `attempts` counts a try only when the peer takes photos; without that a caption changed while the photo waits would show as edited.
