@@ -258,7 +258,7 @@ class ChatStoreTest {
 
     @Test
     fun theDraftStaysUntilTheCommitThenClears() {
-        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.type("hello")
         assertTrue(store.state.toModel(TimeZone.UTC, NOW).composer.canSend)
 
         store.accept(ChatStore.Intent.Send)
@@ -275,7 +275,7 @@ class ChatStoreTest {
     @Test
     fun twoTapsOnTheWaveSendOneMessageAndLeaveTheDraft() {
         // The draft may even be the same emoji.
-        store.accept(ChatStore.Intent.ChangeText(wave))
+        store.type(wave)
         store.accept(ChatStore.Intent.Greet)
         store.accept(ChatStore.Intent.Greet)
         commit.complete(SendResult.Committed)
@@ -295,7 +295,7 @@ class ChatStoreTest {
 
     @Test
     fun aWaveGoesOnWhenTheChatClosesAndTheNextVisitLeavesTheDraftToo() {
-        store.accept(ChatStore.Intent.ChangeText(wave))
+        store.type(wave)
         store.accept(ChatStore.Intent.Greet)
         store.dispose()
         store = storeFor(ChatId(1))
@@ -321,7 +321,7 @@ class ChatStoreTest {
 
     @Test
     fun aWaveWaitsForATextThatIsOnItsWay() {
-        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.type("hello")
         store.accept(ChatStore.Intent.Send)
         store.accept(ChatStore.Intent.Greet)
 
@@ -358,7 +358,7 @@ class ChatStoreTest {
 
     @Test
     fun aFailedCommitKeepsTheDraft() {
-        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.type("hello")
         store.accept(ChatStore.Intent.Send)
 
         commit.complete(SendResult.NoSuchChat)
@@ -369,7 +369,7 @@ class ChatStoreTest {
 
     @Test
     fun theDraftIsThereWhenTheChatOpensAgain() {
-        store.accept(ChatStore.Intent.ChangeText("half a sent"))
+        store.type("half a sent")
         store.dispose()
 
         store = storeFor(ChatId(1))
@@ -396,7 +396,7 @@ class ChatStoreTest {
             kind = chat
             restart()
             store = storeFor(ChatId(1))
-            store.accept(ChatStore.Intent.ChangeText("half a $chat"))
+            store.type("half a $chat")
             store.accept(ChatStore.Intent.StartReply(MessageKey("a")))
             store.accept(ChatStore.Intent.Visible(false))
 
@@ -429,14 +429,14 @@ class ChatStoreTest {
     @Test
     fun typingIsStoredAfterAPauseAndAtOnceWhenTheChatIsLeft() {
         for (text in listOf("h", "he", "hel")) {
-            store.accept(ChatStore.Intent.ChangeText(text))
+            store.type(text)
             pass(300)
         }
         assertEquals(emptyList(), stored.writes)
         pass(300)
         assertEquals(listOf<String?>("hel"), stored.writes)
 
-        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.type("hello")
         store.accept(ChatStore.Intent.Visible(false))
         assertEquals(listOf<String?>("hel", "hello"), stored.writes)
         pass(1_000)
@@ -446,7 +446,7 @@ class ChatStoreTest {
     /** Also when the chat closes in the middle of the pause. */
     @Test
     fun theStoreOfADraftOutlivesTheChat() {
-        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.type("hello")
         store.dispose()
         pass(600)
 
@@ -461,7 +461,7 @@ class ChatStoreTest {
             stored.onWrite = {}
             gate.await()
         }
-        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.type("hello")
         store.accept(ChatStore.Intent.Visible(false))
         store.accept(ChatStore.Intent.Send)
         commit.complete(SendResult.Committed)
@@ -477,7 +477,7 @@ class ChatStoreTest {
     /** The chat is opened again, and reads its draft while the text of the last visit is stored as a message. */
     @Test
     fun aDraftReadWhileItIsSentIsNotRestored() {
-        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.type("hello")
         store.accept(ChatStore.Intent.Visible(false))
         store.accept(ChatStore.Intent.Send)
         store.dispose()
@@ -503,7 +503,7 @@ class ChatStoreTest {
         stored.onRead = { gate.await() }
         store = storeFor(ChatId(1))
 
-        store.accept(ChatStore.Intent.ChangeText("new"))
+        store.type("new")
         gate.complete(Unit)
 
         assertEquals("new", store.state.text)
@@ -512,7 +512,7 @@ class ChatStoreTest {
     @Test
     fun aPhoneWithoutRoomKeepsTheTextInTheComposerAndStoresItLater() {
         stored.full = true
-        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.type("hello")
         store.accept(ChatStore.Intent.Visible(false))
         assertEquals("hello", store.state.text)
 
@@ -528,10 +528,10 @@ class ChatStoreTest {
     @Test
     fun anEmptyComposerLeavesNoDraft() {
         messages.value = listOf(message("a", "hi"))
-        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.type("hello")
         store.accept(ChatStore.Intent.StartReply(MessageKey("a")))
         store.accept(ChatStore.Intent.Visible(false))
-        store.accept(ChatStore.Intent.ChangeText(" "))
+        store.type(" ")
         store.accept(ChatStore.Intent.CancelReply)
         store.accept(ChatStore.Intent.Visible(false))
 
@@ -540,10 +540,10 @@ class ChatStoreTest {
 
     @Test
     fun eachChatKeepsItsOwnDraft() {
-        store.accept(ChatStore.Intent.ChangeText("to one"))
+        store.type("to one")
 
         val other = storeFor(ChatId(2))
-        other.accept(ChatStore.Intent.ChangeText("to two"))
+        other.type("to two")
         other.dispose()
 
         assertEquals("to one", draftOf(ChatId(1)))
@@ -575,7 +575,7 @@ class ChatStoreTest {
         store.dispose()
         val gate = CompletableDeferred<Unit>().also { openGate = it }
         store = storeFor(ChatId(2))
-        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.type("hello")
         assertEquals("hello", store.state.text)
         assertTrue(store.state.canSend)
 
@@ -595,7 +595,7 @@ class ChatStoreTest {
         store.dispose()
         val gate = CompletableDeferred<Unit>().also { openGate = it }
         store = storeFor(ChatId(2))
-        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.type("hello")
         store.accept(ChatStore.Intent.Send)
         gate.completeExceptionally(NotStoredException(IllegalStateException()))
 
@@ -611,7 +611,7 @@ class ChatStoreTest {
     /** The text is the draft or in the history at every moment, and goes once. */
     @Test
     fun aSendGoesOnWhenTheChatClosesAndIsTheDraftUntilStored() {
-        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.type("hello")
         store.accept(ChatStore.Intent.Send)
         store.dispose()
         assertEquals("hello", draftOf(ChatId(1)), "not stored yet")
@@ -627,7 +627,7 @@ class ChatStoreTest {
 
     @Test
     fun aChatOpenedAgainWhileItsTextIsSentDoesNotSendItTwice() {
-        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.type("hello")
         store.accept(ChatStore.Intent.Send)
         store.dispose()
 
@@ -644,9 +644,9 @@ class ChatStoreTest {
 
     @Test
     fun whatWasTypedWhileATextIsSentStaysTheDraft() {
-        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.type("hello")
         store.accept(ChatStore.Intent.Send)
-        store.accept(ChatStore.Intent.ChangeText("and more"))
+        store.type("and more")
         store.dispose()
         commit.complete(SendResult.Committed)
 
@@ -657,7 +657,7 @@ class ChatStoreTest {
     fun aSendRefusedOrFailedAfterTheChatClosedLeavesTheDraft() {
         for (end in listOf<(CompletableDeferred<SendResult>) -> Unit>({ it.complete(SendResult.NoSuchChat) }, { it.completeExceptionally(NotStoredException(IllegalStateException())) })) {
             commit = CompletableDeferred()
-            store.accept(ChatStore.Intent.ChangeText("hello"))
+            store.type("hello")
             store.accept(ChatStore.Intent.Send)
             store.dispose()
             end(commit)
@@ -671,7 +671,7 @@ class ChatStoreTest {
     /** The database was closed under it (a wipe), or the call itself was cancelled: Send must not stay off. */
     @Test
     fun aCancelledSendKeepsTheTextAndCanBeSentAgain() {
-        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.type("hello")
         store.accept(ChatStore.Intent.Send)
         commit.completeExceptionally(CancellationException())
 
@@ -685,7 +685,7 @@ class ChatStoreTest {
 
     @Test
     fun aFailedCommitKeepsTheDraftForNextTime() {
-        store.accept(ChatStore.Intent.ChangeText("hello"))
+        store.type("hello")
         store.accept(ChatStore.Intent.Send)
         commit.complete(SendResult.NoSuchChat)
         store.dispose()
@@ -697,7 +697,7 @@ class ChatStoreTest {
 
     @Test
     fun blankTextCannotBeSent() {
-        store.accept(ChatStore.Intent.ChangeText("   "))
+        store.type("   ")
         store.accept(ChatStore.Intent.Send)
 
         assertEquals(emptyList(), sent)
@@ -795,7 +795,7 @@ class ChatStoreTest {
     @Test
     fun selectionKeepsTheDraft() {
         messages.value = listOf(message("a", "hi"))
-        store.accept(ChatStore.Intent.ChangeText("draft"))
+        store.type("draft")
 
         store.accept(ChatStore.Intent.ToggleSelection(MessageKey("a")))
         store.accept(ChatStore.Intent.ClearSelection)
@@ -833,7 +833,7 @@ class ChatStoreTest {
     @Test
     fun theSearchKeepsTheDraft() {
         messages.value = listOf(message("a", "hi"))
-        store.accept(ChatStore.Intent.ChangeText("draft"))
+        store.type("draft")
 
         store.accept(ChatStore.Intent.OpenSearch)
         store.accept(ChatStore.Intent.ChangeQuery("hi"))
@@ -853,10 +853,10 @@ class ChatStoreTest {
 
     @Test
     fun typingFollowsTheComposerAndStopsWhenTheChatLeaves() {
-        store.accept(ChatStore.Intent.ChangeText("h"))
-        store.accept(ChatStore.Intent.ChangeText("hi"))
-        store.accept(ChatStore.Intent.ChangeText("  "))
-        store.accept(ChatStore.Intent.ChangeText("hey"))
+        store.type("h")
+        store.type("hi")
+        store.type("  ")
+        store.type("hey")
         store.accept(ChatStore.Intent.Visible(false))
 
         assertEquals(listOf(true, true, false, true, false), typingSent, "messaging drops repeats")
@@ -866,10 +866,10 @@ class ChatStoreTest {
     fun typingChangesGoOneAtATimeAndTheNewestWins() {
         val gate = CompletableDeferred<Unit>()
         typingGate = gate
-        store.accept(ChatStore.Intent.ChangeText("h")) // in flight
-        store.accept(ChatStore.Intent.ChangeText(""))
-        store.accept(ChatStore.Intent.ChangeText("hi"))
-        store.accept(ChatStore.Intent.ChangeText("")) // only this one waits
+        store.type("h") // in flight
+        store.type("")
+        store.type("hi")
+        store.type("") // only this one waits
 
         gate.complete(Unit)
 
@@ -893,7 +893,7 @@ class ChatStoreTest {
             store.state.toModel(TimeZone.UTC, NOW).composer.reply,
         )
 
-        store.accept(ChatStore.Intent.ChangeText("yes"))
+        store.type("yes")
         store.accept(ChatStore.Intent.Send)
         commit.complete(SendResult.Committed)
 
@@ -1548,13 +1548,13 @@ class ChatStoreTest {
         }
         placeAndShow("p")
         store.accept(ChatStore.Intent.Visible(true))
-        store.accept(ChatStore.Intent.ChangeText("h"))
+        store.type("h")
         assertEquals(emptyList(), labels)
         assertEquals(1, readAsked)
         assertEquals("h", store.state.text)
 
         full = false
-        store.accept(ChatStore.Intent.ChangeText("he"))
+        store.type("he")
         assertEquals(listOf(true), typingSent, "typing is told again after a failure")
         store.accept(ChatStore.Intent.Visible(true))
         assertEquals(listOf(MessageKey("p")), history.marks)
@@ -1604,7 +1604,7 @@ class ChatStoreTest {
     /** "lunch?" and "at noon" are yours, and "a" is edited over the draft "see you", a reply to "b". */
     private fun editA() {
         messages.value = listOf(message("a", "lunch?"), message("b", "at noon"))
-        store.accept(ChatStore.Intent.ChangeText("see you"))
+        store.type("see you")
         store.accept(ChatStore.Intent.StartReply(MessageKey("b")))
         typingSent.clear()
         store.accept(ChatStore.Intent.StartEdit(a))
@@ -1625,7 +1625,7 @@ class ChatStoreTest {
         assertNull(composer().reply)
         assertEquals(ChatComponent.Voice.None, composer().voice)
 
-        store.accept(ChatStore.Intent.ChangeText("lunch at one?"))
+        store.type("lunch at one?")
         assertEquals("lunch?", composer().editing?.before, "the strip has what the chat still says")
         store.accept(ChatStore.Intent.CancelEdit)
 
@@ -1637,7 +1637,7 @@ class ChatStoreTest {
     @Test
     fun theTextOfAnEditIsNeverADraft() {
         editA()
-        store.accept(ChatStore.Intent.ChangeText("lunch at one?"))
+        store.type("lunch at one?")
         main.scheduler.advanceTimeBy(1_000)
         assertEquals("see you", draftOf(ChatId(1)))
 
@@ -1652,7 +1652,7 @@ class ChatStoreTest {
     @Test
     fun theCheckMarkStoresTheTextAndEndsTheEdit() {
         editA()
-        store.accept(ChatStore.Intent.ChangeText("  lunch at one? "))
+        store.type("  lunch at one? ")
         store.accept(ChatStore.Intent.Send)
 
         assertEquals(listOf(a to "lunch at one?"), edits)
@@ -1667,13 +1667,13 @@ class ChatStoreTest {
     fun anUnchangedTextOnlyEndsTheEditAndAnEmptyOneCannotBeStored() {
         editA()
         for (none in listOf("", "  \n")) {
-            store.accept(ChatStore.Intent.ChangeText(none))
+            store.type(none)
             assertFalse(composer().canSend)
             store.accept(ChatStore.Intent.Send)
             assertEquals(none, composer().text)
         }
 
-        store.accept(ChatStore.Intent.ChangeText("lunch? "))
+        store.type("lunch? ")
         assertTrue(composer().canSend)
         store.accept(ChatStore.Intent.Send)
 
@@ -1685,7 +1685,7 @@ class ChatStoreTest {
     fun aRefusedEditSaysWhyAndKeepsTheText() {
         val labels = labelsOf(store)
         editA()
-        store.accept(ChatStore.Intent.ChangeText("lunch at one?"))
+        store.type("lunch at one?")
 
         editResult = EditResult.NotAllowed
         store.accept(ChatStore.Intent.Send)
@@ -1708,7 +1708,7 @@ class ChatStoreTest {
     fun anEditOfAMessageThatIsGoneEnds() {
         val labels = labelsOf(store)
         editA()
-        store.accept(ChatStore.Intent.ChangeText("lunch at one?"))
+        store.type("lunch at one?")
         editResult = EditResult.Gone
         store.accept(ChatStore.Intent.Send)
         assertDraftIsBack()
@@ -1745,7 +1745,7 @@ class ChatStoreTest {
     fun leavingTheChatRightAfterTheCheckMarkStoresTheEdit() {
         editGate = CompletableDeferred()
         editA()
-        store.accept(ChatStore.Intent.ChangeText("lunch at one?"))
+        store.type("lunch at one?")
         store.accept(ChatStore.Intent.Send)
         assertFalse(composer().canSend, "stored once")
         store.accept(ChatStore.Intent.Send)
@@ -1761,9 +1761,9 @@ class ChatStoreTest {
     fun whatIsTypedWhileTheEditIsStoredStays() {
         editGate = CompletableDeferred()
         editA()
-        store.accept(ChatStore.Intent.ChangeText("lunch at one?"))
+        store.type("lunch at one?")
         store.accept(ChatStore.Intent.Send)
-        store.accept(ChatStore.Intent.ChangeText("lunch at one? Yes"))
+        store.type("lunch at one? Yes")
         editGate!!.complete(Unit)
 
         assertEquals("lunch at one? Yes", composer().text)
@@ -1776,7 +1776,7 @@ class ChatStoreTest {
     fun theAnswerOfAnEditThatWasLeftTouchesNoOther() {
         editGate = CompletableDeferred()
         editA()
-        store.accept(ChatStore.Intent.ChangeText("lunch at one?"))
+        store.type("lunch at one?")
         store.accept(ChatStore.Intent.Send)
         store.accept(ChatStore.Intent.CancelEdit)
         store.accept(ChatStore.Intent.StartEdit(MessageKey("b")))
@@ -1794,7 +1794,7 @@ class ChatStoreTest {
         assertNull(store.state.search)
         assertEquals(emptySet(), store.state.selection)
 
-        store.accept(ChatStore.Intent.ChangeText("lunch at one?"))
+        store.type("lunch at one?")
         store.accept(ChatStore.Intent.StartEdit(a))
         assertEquals("lunch at one?", composer().text, "Edit of the same message again")
 
@@ -1846,4 +1846,100 @@ class ChatStoreTest {
 
         assertEquals(listOf("a", "b"), history.marks.map { it.value }, "the row on the screen is the same one")
     }
+
+    /** The message left the window and the phone looks for it; meanwhile the user leaves the edit. */
+    @Test
+    fun leavingTheEditWhileItsMessageIsLookedForSaysNothing() {
+        val labels = labelsOf(store)
+        val gate = CompletableDeferred<Unit>()
+        editA()
+        history.onMessages = { gate.await() }
+        messages.value = messages.value.drop(1)
+        store.accept(ChatStore.Intent.CancelEdit)
+
+        gate.complete(Unit)
+
+        assertDraftIsBack()
+        assertEquals(emptyList(), labels)
+    }
+
+    @Test
+    fun aSaveThatFailsAfterTheEditWasLeftStillSaysSo() {
+        val labels = labelsOf(store)
+        for ((result, label) in listOf(EditResult.NotAllowed to ChatStore.Label.EditRefused, EditResult.Invalid to ChatStore.Label.NotSaved)) {
+            editGate = CompletableDeferred()
+            editResult = result
+            editA()
+            store.type("lunch at one?")
+            store.accept(ChatStore.Intent.Send)
+            store.accept(ChatStore.Intent.CancelEdit)
+            assertDraftIsBack()
+
+            editGate!!.complete(Unit)
+            assertEquals(label, labels.last())
+            assertDraftIsBack()
+        }
+        assertEquals(2, labels.size)
+    }
+
+    @Test
+    fun theSameMessageEditedAgainDoesNotTakeTheAnswerOfTheFirstSave() {
+        val labels = labelsOf(store)
+        val first = CompletableDeferred<Unit>()
+        editGate = first
+        editA()
+        store.type("lunch at one?")
+        store.accept(ChatStore.Intent.Send)
+        store.accept(ChatStore.Intent.CancelEdit)
+        store.accept(ChatStore.Intent.StartEdit(a))
+        store.type("lunch at two?")
+        val second = CompletableDeferred<Unit>()
+        editGate = second
+        store.accept(ChatStore.Intent.Send)
+
+        first.complete(Unit)
+        assertEquals("lunch at two?", composer().text, "the second save is still out")
+        assertFalse(composer().canSend)
+
+        second.complete(Unit)
+        assertDraftIsBack()
+        assertEquals("lunch at two?", messages.value.first().text)
+        assertEquals(emptyList(), labels)
+    }
+
+    /** Typed in the frame before the check mark or the cross, and delivered after it; and the same into an edit. */
+    @Test
+    fun aLateKeyOfTheOtherTextIsDropped() {
+        editA()
+        store.accept(ChatStore.Intent.ChangeText("see you soon", edited = null))
+        assertEquals("lunch?", composer().text)
+
+        store.accept(ChatStore.Intent.ChangeText("lunch at one?", edited = a))
+        store.accept(ChatStore.Intent.Send)
+        store.accept(ChatStore.Intent.ChangeText("lunch at one? Y", edited = a))
+        assertDraftIsBack()
+
+        store.accept(ChatStore.Intent.StartEdit(MessageKey("b")))
+        store.accept(ChatStore.Intent.ChangeText("lunch at one? Y", edited = a))
+        assertEquals("at noon", composer().text)
+        store.accept(ChatStore.Intent.CancelEdit)
+
+        main.scheduler.advanceTimeBy(1_000)
+        assertEquals("see you", draftOf(ChatId(1)))
+        assertFalse(stored.writes.any { it.orEmpty().startsWith("lunch") }, "${stored.writes}")
+    }
+
+    @Test
+    fun goingToAnEditedMessageThatIsGoneEndsTheEditAndSaysSo() {
+        val labels = labelsOf(store)
+        editA()
+        history.goneInMove = a
+        store.accept(ChatStore.Intent.ShowEdited)
+
+        assertDraftIsBack()
+        assertEquals(listOf<ChatStore.Label>(ChatStore.Label.MessageGone), labels)
+    }
 }
+
+/** Into the text that the composer has now. */
+private fun ChatStore.type(text: String) = accept(ChatStore.Intent.ChangeText(text, state.editing?.key))

@@ -137,7 +137,10 @@ class ChatComponentTest {
             voicesSent += voice to replyTo
             return voiceResult
         }
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult = sendResult
+        override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult {
+            textsSent += text
+            return sendResult
+        }
         override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult {
             sentAgain += key
             againGate?.await()
@@ -291,6 +294,7 @@ class ChatComponentTest {
     private val reacted = mutableListOf<Pair<MessageKey, List<String>>>()
     private val deleted = mutableListOf<Pair<List<MessageKey>, Boolean>>()
     private val edited = mutableListOf<Pair<MessageKey, String>>()
+    private val textsSent = mutableListOf<String>()
     private var editResult = EditResult.Done
     private var refuseDelete = false
 
@@ -363,7 +367,7 @@ class ChatComponentTest {
     @Test
     fun theEmojiButtonOpensThePanelAndAddsEmojiToTheText() {
         val chat = chat()
-        chat.onTextChanged("Hi ")
+        chat.type("Hi ")
 
         chat.onEmojiPanelClicked()
         chat.emojiPanel().onEmojiClicked("👋🏽")
@@ -376,7 +380,7 @@ class ChatComponentTest {
     @Test
     fun backspaceInThePanelDeletesTheWholeLastEmoji() {
         val chat = chat()
-        chat.onTextChanged("ok 👨‍👩‍👧‍👦")
+        chat.type("ok 👨‍👩‍👧‍👦")
         chat.onEmojiPanelClicked()
 
         chat.emojiPanel().onBackspaceClicked()
@@ -388,8 +392,8 @@ class ChatComponentTest {
     @Test
     fun thePanelTypesAndDeletesAtTheCursor() {
         val chat = chat()
-        chat.onTextChanged("Hi there")
-        chat.onCursorChanged(2, 2)
+        chat.type("Hi there")
+        chat.onCursorChanged(2, 2, edited = null)
         chat.onEmojiPanelClicked()
 
         chat.emojiPanel().onEmojiClicked("👋🏽")
@@ -399,7 +403,7 @@ class ChatComponentTest {
         chat.emojiPanel().onBackspaceClicked()
         assertEquals("Hi👋🏽 there", chat.model.value.composer.text)
 
-        chat.onCursorChanged(0, 2)
+        chat.onCursorChanged(0, 2, edited = null)
         chat.emojiPanel().onEmojiClicked("🔥")
         assertEquals("🔥👋🏽 there", chat.model.value.composer.text, "a selection is replaced")
     }
@@ -407,8 +411,8 @@ class ChatComponentTest {
     @Test
     fun aCursorFromBeforeTheTextWasSentCountsAsTheEnd() {
         val chat = chat()
-        chat.onTextChanged("Hi there")
-        chat.onCursorChanged(8, 8)
+        chat.type("Hi there")
+        chat.onCursorChanged(8, 8, edited = null)
         chat.onSendClicked()
         assertEquals("", chat.model.value.composer.text)
 
@@ -421,7 +425,7 @@ class ChatComponentTest {
     @Test
     fun aRestoredDraftTakesEmojiAtItsEnd() {
         val drafts = testChatDrafts()
-        chat(drafts = drafts).onTextChanged("draft ")
+        chat(drafts = drafts).type("draft ")
 
         val again = chat(DefaultComponentContext(lifecycle, backHandler = BackDispatcher()), drafts)
         again.onEmojiPanelClicked()
@@ -1427,7 +1431,7 @@ class ChatComponentTest {
         chat.onMicPressed()
         chat.onMicClicked()
         assertNull(chat.recorderSlot.value.child, "no voice notes in the Live area")
-        chat.onTextChanged("typing")
+        chat.type("typing")
         assertNull(chat.menuSlot.value.child)
         assertNull(chat.model.value.selection)
 
@@ -1626,7 +1630,7 @@ class ChatComponentTest {
         val chat = chat()
         val notices = noticesOf(chat)
         chat.onMessageSwiped(MessageKey("a"))
-        chat.onTextChanged("hello")
+        chat.type("hello")
         chat.onSendClicked()
 
         val composer = chat.model.value.composer
@@ -1811,7 +1815,7 @@ class ChatComponentTest {
             sendResult = refusal
             val chat = chat(DefaultComponentContext(lifecycle, backHandler = BackDispatcher()))
             val notices = noticesOf(chat)
-            chat.onTextChanged("hello")
+            chat.type("hello")
             chat.onSendClicked()
             assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.SendFailed), notices, "$refusal")
             assertEquals("hello", chat.model.value.composer.text)
@@ -1824,7 +1828,7 @@ class ChatComponentTest {
         val header = MutableStateFlow<ChatHeader?>(ChatHeader(ChatId(1), ChatKind.Live, nearby = false, inArea = 1))
         headerLate = header
         val chat = chat()
-        chat.onTextChanged("hello")
+        chat.type("hello")
         header.value = header.value?.copy(inArea = 0)
 
         val composer = chat.model.value.composer
@@ -1884,7 +1888,7 @@ class ChatComponentTest {
     @Test
     fun backLeavesTheEditAfterWhatIsOverItAndBeforeTheChat() {
         val chat = chat()
-        chat.onTextChanged("draft")
+        chat.type("draft")
         chat.edit("b")
         chat.onEmojiPanelClicked()
         chat.onMessageClicked(MessageKey("a"))
@@ -1903,8 +1907,8 @@ class ChatComponentTest {
     @Test
     fun theEmojiPanelTypesIntoTheEditAndTheCursorIsNotTheDrafts() {
         val chat = chat()
-        chat.onTextChanged("draft")
-        chat.onCursorChanged(0, 0)
+        chat.type("draft")
+        chat.onCursorChanged(0, 0, edited = null)
         chat.edit("b")
         chat.onEmojiPanelClicked()
         chat.emojiPanel().onEmojiClicked("🔥")
@@ -2022,4 +2026,69 @@ class ChatComponentTest {
 
         assertEquals(listOf("p0", "p2"), queuedAgain.map { it.second.value })
     }
+
+    @Test
+    fun noEditStartsUnderTheRecorder() {
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("b"))
+        chat.onMicClicked()
+        assertNotNull(chat.recorderSlot.value.child)
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Edit)
+        assertNull(chat.model.value.composer.editing)
+        assertFalse(chat.offersEdit("b"))
+
+        chat.onMessageLongPressed(MessageKey("b"))
+        chat.onSelectionActionClicked(ChatComponent.SelectionAction.Edit)
+        assertNull(chat.model.value.composer.editing)
+    }
+
+    @Test
+    fun aLateCursorOfTheEditIsNotTheDrafts() {
+        val chat = chat()
+        chat.type("draft")
+        chat.edit("b")
+        chat.onSendClicked()
+        chat.onCursorChanged(0, 0, edited = MessageKey("b"))
+        chat.onTextChanged("On my way!", edited = MessageKey("b"))
+        chat.onEmojiPanelClicked()
+        chat.emojiPanel().onEmojiClicked("🔥")
+        assertEquals("draft🔥", chat.model.value.composer.text)
+    }
+
+    @Test
+    fun backWithTheSearchOpenOverAnEditClosesTheSearchFirst() {
+        val chat = chat()
+        chat.edit("b")
+        chat.openSearch()
+
+        assertTrue(back.back())
+        assertNull(chat.model.value.search)
+        assertEquals(MessageKey("b"), chat.model.value.composer.editing?.key)
+        assertTrue(back.back())
+        assertNull(chat.model.value.composer.editing)
+    }
+
+    /** Send takes the place of the check mark, and the draft may not be finished. */
+    @Test
+    fun aSecondTapOnTheCheckMarkDoesNotSendTheDraft() {
+        val chat = chat()
+        chat.type("see y")
+        chat.edit("b")
+        chat.type("On my way!")
+        chat.onSendClicked()
+        assertNull(chat.model.value.composer.editing)
+
+        main.scheduler.advanceTimeBy(499)
+        chat.onSendClicked()
+        assertEquals(emptyList(), textsSent)
+        assertEquals("see y", chat.model.value.composer.text)
+
+        main.scheduler.advanceTimeBy(2)
+        chat.onSendClicked()
+        assertEquals(listOf("see y"), textsSent)
+        assertEquals(1, edited.size)
+    }
 }
+
+/** Into the text that the composer has now. */
+private fun ChatComponent.type(text: String) = onTextChanged(text, model.value.composer.editing?.key)
