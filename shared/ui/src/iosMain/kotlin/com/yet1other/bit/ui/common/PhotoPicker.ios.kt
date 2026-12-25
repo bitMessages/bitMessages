@@ -46,7 +46,7 @@ internal actual fun rememberPhotoPicker(most: Int, onPicked: (List<PickedPhoto>)
 }
 
 /** Not Compose's LocalUIViewController: a chat in a test has none. */
-private fun appScreen(): UIViewController? = UIApplication.sharedApplication.connectedScenes
+internal fun appScreen(): UIViewController? = UIApplication.sharedApplication.connectedScenes
     .filterIsInstance<UIWindowScene>()
     .firstNotNullOfOrNull { it.keyWindow?.rootViewController }
 

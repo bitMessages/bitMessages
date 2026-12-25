@@ -63,6 +63,16 @@
             android:name=".MeshService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+        <!-- Shares one photo with the app the user picks (rememberPhotoShare). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
         <!-- Not direct-boot aware: the boot broadcast comes only after the first unlock. -->
         <receiver
             android:name=".MeshRestartReceiver"

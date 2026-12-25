@@ -137,6 +137,9 @@
         <item quantity="many">%1$d фото</item>
         <item quantity="other">%1$d фото</item>
     </plurals>
+    <string name="chat_photo_open">Открыть фото</string>
+    <!-- 1: which one, 2: how many. -->
+    <string name="chat_photo_open_of">Открыть фото %1$d из %2$d</string>
     <string name="chat_photo_show">Показать фото</string>
     <string name="chat_photos_show">Показать фото</string>
     <string name="chat_photos_received">Получено: %1$d</string>

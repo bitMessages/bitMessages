@@ -25,6 +25,7 @@ import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.text.SelectTextComponent
+import com.yet1other.bit.feature.chat.viewer.PhotoViewerComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import kotlinx.coroutines.flow.Flow
 
@@ -159,7 +160,10 @@ interface ChatComponent : BackHandlerOwner {
     /** The play circle of a voice message: plays it, or pauses it while it plays ([Body.Voice.playing]). */
     fun onVoiceClicked(key: MessageKey)
 
-    /** A tap on the photo [key] ([Photo.key]). A covered one is shown, with the rest of its album, until the chat is closed. */
+    /**
+     * A tap on the photo [key] ([Photo.key]): it opens in full size ([Page.Viewer]). A covered one is shown first, with the rest of its
+     * album, until the chat is closed. Nothing for one that is not here ([Photo.arrival]).
+     */
     fun onPhotoClicked(key: MessageKey)
 
     /** The JPEG of the photo [key], checked; null until it is all here, when it is broken, and while it is [Body.Photos.covered]. */
@@ -656,6 +660,9 @@ interface ChatComponent : BackHandlerOwner {
     sealed interface Page {
         /** The picked photos with a caption, before they are sent. */
         data class Photos(val component: PhotosComponent) : Page
+
+        /** A photo in full size. */
+        data class Viewer(val component: PhotoViewerComponent) : Page
     }
 
     sealed interface Panel {

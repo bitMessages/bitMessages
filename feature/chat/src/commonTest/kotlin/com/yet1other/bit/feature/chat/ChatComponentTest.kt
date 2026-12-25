@@ -81,6 +81,8 @@ import com.yet1other.bit.feature.chat.store.ChatSender
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
 import com.yet1other.bit.feature.chat.store.TestAudioPlayer
 import com.yet1other.bit.feature.chat.store.testChatVoices
+import com.yet1other.bit.feature.chat.viewer.PhotoViewerComponent
+import com.yet1other.bit.feature.chat.viewer.PreviewPhotoViewerComponent
 import com.yet1other.bit.feature.chat.voice.PreviewVoiceRecorderComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import kotlinx.coroutines.CompletableDeferred
@@ -219,6 +221,7 @@ class ChatComponentTest {
 
     /** After the others. */
     private var photos = emptyList<ChatMessage>()
+    private val viewed = mutableListOf<Triple<String, Int, Set<String>>>()
     private val photosRead = mutableListOf<MessageKey>()
 
     private val history = TestHistory { entries() }
@@ -367,6 +370,10 @@ class ChatComponentTest {
                 PreviewVoiceRecorderComponent(onOutput = onOutput)
             },
             photos = testPhotos(repository),
+            viewer = PhotoViewerComponent.Factory { _, _, first, known, uncovered, _, _, onClosed ->
+                viewed += Triple(first.value, known.count { it.photo != null }, uncovered.map { it.value }.toSet())
+                PreviewPhotoViewerComponent(onClosed = onClosed)
+            },
         )(context, ChatId(1)) { outputs += it }
     }
 
@@ -1973,6 +1980,22 @@ class ChatComponentTest {
         assertContentEquals(byteArrayOf(7), chat.photo(MessageKey("p0")))
 
         assertTrue(chat(DefaultComponentContext(LifecycleRegistry(), backHandler = back)).photos().covered)
+    }
+
+    @Test
+    fun aTapOnAPhotoOpensItInFullSizeOnceItIsUncoveredAndHere() {
+        photos = album(mine = false, covered = true).mapIndexed { i, it -> if (i == 2) it.copy(photo = it.photo?.copy(state = PhotoState.Receiving)) else it }
+        val chat = chat()
+
+        chat.onPhotoClicked(MessageKey("p1"))
+        assertNull(chat.pageSlot.value.child, "the first tap only uncovers")
+        chat.onPhotoClicked(MessageKey("p2"))
+        assertNull(chat.pageSlot.value.child, "not here yet")
+        chat.onPhotoClicked(MessageKey("p1"))
+        assertEquals(Triple("p1", 3, setOf("p0", "p1", "p2")), viewed.single())
+
+        assertIs<ChatComponent.Page.Viewer>(chat.pageSlot.value.child?.instance).component.onCloseClicked()
+        assertNull(chat.pageSlot.value.child)
     }
 
     @Test

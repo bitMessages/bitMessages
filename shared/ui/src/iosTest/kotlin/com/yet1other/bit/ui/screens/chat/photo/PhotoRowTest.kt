@@ -119,12 +119,18 @@ class PhotoRowTest {
     }
 
     @Test
-    fun aTapOnAPhotoThatIsHereIsTheBubbles() = runComposeUiTest {
-        show(Body.Photos(listOf(photo("a")), "Water point"))
+    fun aTapOpensAPhotoThatIsHereAndTheRestIsTheBubbles() = runComposeUiTest {
+        show(Body.Photos(listOf(photo("a"), photo("b", Arrival.Partly(1, 3))), "Water point"))
 
         onRoot().performTouchInput { click(Offset(100f, 60f)) }
+        assertEquals(0 to listOf("a"), clicks to shown)
+        onRoot().performTouchInput { click(Offset(200f, 60f)) }
+        assertEquals(1 to listOf("a"), clicks to shown, "one that is not here has only the menu")
+        onRoot().performTouchInput { longClick(Offset(100f, 60f)) }
+        assertEquals(2 to 0, clicks to longPresses, "a long press opens the menu")
 
-        assertEquals(1 to emptyList<String>(), clicks to shown)
+        body.value = Body.Photos(listOf(photo("a")), "Water point")
+        waitForIdle()
         onNode(hasContentDescription("Photo. Water point", substring = true)).assertExists()
     }
 

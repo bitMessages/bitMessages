@@ -3,3 +3,6 @@
 
 /* Asked the first time the mic is held in a chat. */
 "NSMicrophoneUsageDescription" = "bitMessages records a voice message while you hold the mic in a chat.";
+
+/* Asked the first time a photo from a chat is saved, or shared to Photos. */
+"NSPhotoLibraryAddUsageDescription" = "bitMessages adds a photo to your library when you save it from a chat.";

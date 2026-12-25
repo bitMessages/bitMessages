@@ -23,6 +23,7 @@ import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatPlace
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
@@ -64,6 +65,7 @@ import com.yet1other.bit.feature.chat.store.editable
 import com.yet1other.bit.feature.chat.store.reacted
 import com.yet1other.bit.feature.chat.store.failed
 import com.yet1other.bit.feature.chat.store.forwardable
+import com.yet1other.bit.feature.chat.viewer.PhotoViewerComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import dev.zacsweers.metro.Inject
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
@@ -105,6 +107,7 @@ internal class DefaultChatComponent(
     private val forward: ForwardComponent.Factory,
     private val recorder: VoiceRecorderComponent.Factory,
     private val photos: PhotosComponent.Factory,
+    private val viewer: PhotoViewerComponent.Factory,
     private val chat: ChatId,
     private val onOutput: (Output) -> Unit,
 ) : ChatComponent, ComponentContext by componentContext {
@@ -261,6 +264,13 @@ internal class DefaultChatComponent(
     private fun page(config: PageConfig, context: ComponentContext): Page =
         when (config) {
             is PageConfig.Photos -> Page.Photos(photos(context, chat, config.picked, config.replyTo) { onPhotosOutput(config, it) })
+            is PageConfig.Viewer -> {
+                val state = store.state
+                val peer = model.value.peer.name
+                Page.Viewer(
+                    viewer(context, chat, config.first, state.messages, state.uncovered, peer, can { it.canForward }, pageNavigation::dismiss),
+                )
+            }
         }
 
     private fun onPhotosOutput(config: PageConfig.Photos, output: PhotosComponent.Output) {
@@ -651,6 +661,10 @@ internal class DefaultChatComponent(
         when {
             selecting() -> store.accept(ChatStore.Intent.ToggleSelection(key))
             store.state.covered(store.state.album(key)) -> store.accept(ChatStore.Intent.Uncover(key))
+            store.state.message(key)?.photo?.state == PhotoState.Complete -> {
+                panelNavigation.dismiss()
+                pageNavigation.activate(PageConfig.Viewer(key))
+            }
         }
     }
 
@@ -740,6 +754,8 @@ internal class DefaultChatComponent(
 
     private sealed interface PageConfig {
         class Photos(val picked: List<PickedPhoto>, val replyTo: MessageKey?) : PageConfig
+
+        data class Viewer(val first: MessageKey) : PageConfig
     }
 
     private data class RecorderConfig(val handsFree: Boolean)
@@ -802,11 +818,12 @@ internal class DefaultChatComponentFactory(
     private val forward: ForwardComponent.Factory,
     private val recorder: VoiceRecorderComponent.Factory,
     private val photos: PhotosComponent.Factory,
+    private val viewer: PhotoViewerComponent.Factory,
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
             componentContext, storeFactory, chats, wallClock, messageMenu, chatMenu, authorMenu, linkMenu, messageInfo, selectText, emojiPicker, emojiPanel, reactions,
-            deleteMessages, clearHistory, forward, recorder, photos,
+            deleteMessages, clearHistory, forward, recorder, photos, viewer,
             chat,
             onOutput,
         )

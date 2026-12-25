@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PhotoExport.FOLDER in the cache: the only files other apps can ever be given. -->
+<paths>
+    <cache-path
+        name="shared-photos"
+        path="shared-photos/" />
+</paths>

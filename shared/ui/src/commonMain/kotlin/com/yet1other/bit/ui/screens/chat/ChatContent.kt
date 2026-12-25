@@ -144,6 +144,7 @@ import com.yet1other.bit.ui.screens.chat.sheet.forward.ForwardSheet
 import com.yet1other.bit.ui.screens.chat.sheet.info.MessageInfoSheet
 import com.yet1other.bit.ui.screens.chat.sheet.reactions.ReactionsSheet
 import com.yet1other.bit.ui.screens.chat.sheet.text.SelectTextSheet
+import com.yet1other.bit.ui.screens.chat.viewer.PhotoViewerContent
 import com.yet1other.bit.ui.screens.chat.voice.VoiceRecorder
 import com.yet1other.bit.ui.screens.chat.voice.message
 import com.yet1other.bit.ui.screens.chat.voice.rememberVoiceHoldState
@@ -220,11 +221,13 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
         onBack = { page ->
             when (page) {
                 is Page.Photos -> page.component.onCloseClicked()
+                is Page.Viewer -> page.component.onCloseClicked()
             }
         },
         page = { page ->
             when (page) {
                 is Page.Photos -> PhotosContent(page.component)
+                is Page.Viewer -> PhotoViewerContent(page.component)
             }
         },
         modifier = modifier.fillMaxSize(),

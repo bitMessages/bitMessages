@@ -28,6 +28,8 @@ import com.yet1other.bit.feature.chat.sheet.reactions.DefaultReactionsComponentF
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.text.DefaultSelectTextComponentFactory
 import com.yet1other.bit.feature.chat.sheet.text.SelectTextComponent
+import com.yet1other.bit.feature.chat.viewer.DefaultPhotoViewerComponentFactory
+import com.yet1other.bit.feature.chat.viewer.PhotoViewerComponent
 import com.yet1other.bit.feature.chat.voice.DefaultVoiceRecorderComponentFactory
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import dev.zacsweers.metro.AppScope
@@ -83,6 +85,9 @@ abstract class ChatBindings {
 
     @Binds
     internal abstract val DefaultPhotosComponentFactory.bindPhotosComponentFactory: PhotosComponent.Factory
+
+    @Binds
+    internal abstract val DefaultPhotoViewerComponentFactory.bindPhotoViewerComponentFactory: PhotoViewerComponent.Factory
 
     @Binds
     internal abstract val DefaultVoiceRecorderComponentFactory.bindVoiceRecorderComponentFactory: VoiceRecorderComponent.Factory

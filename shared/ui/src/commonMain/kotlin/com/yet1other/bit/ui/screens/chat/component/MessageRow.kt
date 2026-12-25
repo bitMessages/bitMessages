@@ -176,10 +176,17 @@ internal fun MessageRow(
     val playback = rememberEmojiPlayback((message.body as? Body.Text)?.bigEmoji.orEmpty())
     // A tap on big emoji plays them, and a chat without selection has nothing else for a long press: both open the menu.
     // So does one on a photo.
-    val covered = (message.body as? Body.Photos)?.takeIf { it.covered }
-    val tiles = remember(covered != null) { if (covered != null) PhotoTiles() else null }
+    val album = message.body as? Body.Photos
+    // A tap shows a covered one, and opens one that is here in full size.
+    val tappable = album?.photos.orEmpty().filter { album?.covered == true || it.arrival == null }
+    val tiles = remember(tappable.isNotEmpty()) { if (tappable.isNotEmpty()) PhotoTiles() else null }
     val longPressOpensMenu = playback != null || tiles != null || !canSelect
-    val showPhotosLabel = covered?.let { showPhotosText(it.photos.size) }
+    val photoActions = when {
+        album == null -> emptyList()
+        album.covered -> tappable.take(1).map { it.key to showPhotosText(album.photos.size) }
+        album.photos.size == 1 -> tappable.map { it.key to stringResource(Res.string.chat_photo_open) }
+        else -> tappable.map { it.key to stringResource(Res.string.chat_photo_open_of, album.photos.indexOf(it) + 1, album.photos.size) }
+    }
     val playable = playback?.playableOnce().orEmpty()
     val playLabels = playable.map { stringResource(Res.string.chat_emoji_play, emojiName(playback!!.emoji[it])) }
     val interactions = remember { MutableInteractionSource() }
@@ -273,7 +280,7 @@ internal fun MessageRow(
                             onClick = {
                                 val tap = coordinates.tap
                                 coordinates.tap = null
-                                val photo = if (selecting) null else tiles?.at(coordinates.value, tap)
+                                val photo = if (selecting) null else tiles?.at(coordinates.value, tap)?.takeIf { at -> tappable.any { it.key == at } }
                                 if (photo != null) return@combinedClickable onPhotoClick(photo)
                                 val onMessage = selecting || playback == null || tap == null ||
                                     playback.onTap(playback.indexAt(coordinates.value, tap))
@@ -288,9 +295,7 @@ internal fun MessageRow(
                                 if (!selecting) {
                                     voiceLabel?.let { add(CustomAccessibilityAction(it) { onVoiceClick(); true }) }
                                     if (longPressOpensMenu && canSelect) add(CustomAccessibilityAction(selectLabel) { onLongPress(); true })
-                                    if (covered != null && showPhotosLabel != null) {
-                                        add(CustomAccessibilityAction(showPhotosLabel) { onPhotoClick(covered.photos.first().key); true })
-                                    }
+                                    photoActions.forEach { (photo, words) -> add(CustomAccessibilityAction(words) { onPhotoClick(photo); true }) }
                                     if (playback != null) {
                                         playable.forEachIndexed { i, emoji ->
                                             add(CustomAccessibilityAction(playLabels[i]) { playback.play(emoji); true })

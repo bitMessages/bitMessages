@@ -6,6 +6,7 @@ import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.feature.chat.photos.PhotoCopies
+import com.yet1other.bit.feature.chat.viewer.PhotoExport
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.SecretStore
@@ -27,6 +28,7 @@ internal interface NativeAppGraph : AppGraph {
 
     /** Cleaned with [voiceDrafts]: a copy still there was left in the middle of the encoding. */
     val photoCopies: PhotoCopies
+    val photoExport: PhotoExport
 
     @Provides
     fun appVersion(): AppVersion =
@@ -62,4 +64,5 @@ internal fun createNativeAppGraph(
         .also {
             it.voiceDrafts.clean()
             it.photoCopies.clean()
+            it.photoExport.clean()
         }

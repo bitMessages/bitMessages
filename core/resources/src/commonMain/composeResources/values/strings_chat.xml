@@ -128,6 +128,9 @@
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>
     </plurals>
+    <string name="chat_photo_open">Open photo</string>
+    <!-- 1: which one, 2: how many. -->
+    <string name="chat_photo_open_of">Open photo %1$d of %2$d</string>
     <string name="chat_photo_show">Show photo</string>
     <string name="chat_photos_show">Show photos</string>
     <string name="chat_photos_received">%1$d received</string>

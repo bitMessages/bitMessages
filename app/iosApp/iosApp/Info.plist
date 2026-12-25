@@ -10,6 +10,8 @@
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>bitMessages sends and receives messages over Bluetooth with phones nearby, without the internet.</string>
 	<!-- Localized in */InfoPlist.strings. -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>bitMessages adds a photo to your library when you save it from a chat.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>bitMessages records a voice message while you hold the mic in a chat.</string>
 	<!-- Home screen quick action: opens the emergency wipe screen. The title is localized in */InfoPlist.strings. -->
