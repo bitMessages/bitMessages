@@ -57,8 +57,10 @@ private val ThirdRow = 100.dp
 @Composable
 internal fun PhotoGrid(body: Body.Photos, modifier: Modifier = Modifier, tiles: PhotoTiles? = null) {
     val photos = body.photos
+    // One label speaks for the whole album: marks under it would be half hidden.
+    val noSpace = photos.any { it.arrival == Arrival.NoSpace }
     @Composable
-    fun tile(index: Int, width: Dp, height: Dp, more: Int? = null) = PhotoTile(photos[index], body.covered, width, height, tiles, more)
+    fun tile(index: Int, width: Dp, height: Dp, more: Int? = null) = PhotoTile(photos[index], body.covered, marks = !body.covered && !noSpace, width, height, tiles, more)
 
     Box(modifier.width(BubbleDefaults.MediaWidth).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         when (photos.size) {
@@ -89,7 +91,7 @@ internal fun PhotoGrid(body: Body.Photos, modifier: Modifier = Modifier, tiles: 
         }
         when {
             body.covered -> Chip(Res.drawable.ic_visibility, showPhotosText(photos.size))
-            photos.any { it.arrival == Arrival.NoSpace } -> Chip(Res.drawable.ic_error, stringResource(Res.string.chat_no_space))
+            noSpace -> Chip(Res.drawable.ic_error, stringResource(Res.string.chat_no_space))
         }
     }
 }
@@ -120,7 +122,7 @@ internal class PhotoTiles {
 }
 
 @Composable
-private fun PhotoTile(photo: Photo, covered: Boolean, width: Dp, height: Dp, tiles: PhotoTiles?, more: Int?) {
+private fun PhotoTile(photo: Photo, covered: Boolean, marks: Boolean, width: Dp, height: Dp, tiles: PhotoTiles?, more: Int?) {
     val colors = MaterialTheme.colorScheme
     val motion = rememberAppMotion()
     val size = with(LocalDensity.current) { IntSize(width.roundToPx(), height.roundToPx()) }
@@ -148,7 +150,7 @@ private fun PhotoTile(photo: Photo, covered: Boolean, width: Dp, height: Dp, til
         }
         val arrival = photo.arrival
         when {
-            covered || more != null -> Unit
+            !marks || more != null -> Unit
             arrival is Arrival.Partly -> PartsProgress(arrival)
             arrival is Arrival.NotReceived || picture is Picture.Missing -> BrokenMark()
         }
