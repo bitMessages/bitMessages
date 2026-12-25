@@ -136,6 +136,7 @@ internal fun MessageBubble(
                     }
                     is Body.File -> {
                         FileBody(body, mine)
+                        if (body.caption.isNotEmpty()) BubbleText(body.caption, searchQuery, links)
                         BubbleTimeRow(time, status, Modifier.align(Alignment.End))
                     }
                     is Body.Voice -> VoiceBody(body, mine, time, status, onVoiceClick)
@@ -329,7 +330,7 @@ private fun FileBody(body: Body.File, mine: Boolean) {
                 else -> stringResource(Res.string.chat_kind_file)
             }
             Text(
-                stringResource(Res.string.chat_meta_join, bytesText(body.bytes), kind),
+                body.bytes?.let { stringResource(Res.string.chat_meta_join, bytesText(it), kind) } ?: kind,
                 style = MaterialTheme.typography.bodySmall,
             )
         }

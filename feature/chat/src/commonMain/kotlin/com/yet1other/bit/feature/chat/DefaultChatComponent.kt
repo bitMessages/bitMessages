@@ -39,6 +39,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Sheet
 import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
+import com.yet1other.bit.feature.chat.mapper.fileBody
 import com.yet1other.bit.feature.chat.mapper.clockOf
 import com.yet1other.bit.feature.chat.mapper.hasMenu
 import com.yet1other.bit.feature.chat.mapper.toModel
@@ -343,7 +344,8 @@ internal class DefaultChatComponent(
                 val key = MessageKey(config.key)
                 val body = if (config.needsUpdate) ChatComponent.Body.NeedsUpdate else config.voiceMs?.let { ms ->
                     ChatComponent.Body.Voice(voiceClock(ms), config.voiceLevels, played = true, position = null, progress = null)
-                } ?: if (config.photo) ChatComponent.Body.Photos(emptyList(), config.text) else ChatComponent.Body.Text(config.text)
+                } ?: config.fileName?.let { fileBody(it, config.fileBytes, config.text) }
+                    ?: if (config.photo) ChatComponent.Body.Photos(emptyList(), config.text) else ChatComponent.Body.Text(config.text)
                 val bubble = MessageMenuComponent.Bubble(body, config.time, config.mine)
                 Menu.Message(
                     messageMenu(
@@ -587,6 +589,8 @@ internal class DefaultChatComponent(
                 needsUpdate = message.needsUpdate,
                 canEdit = recorderSlot.value.child == null && store.state.editable(setOf(key))?.canBeEdited(kind, now()) == true,
                 photo = message.photo != null,
+                fileName = message.file?.name,
+                fileBytes = message.file?.size,
                 canForward = album.any(store.state::forwardable),
             ),
         )
@@ -783,7 +787,10 @@ internal class DefaultChatComponent(
             val canEdit: Boolean = false,
             /** A photo or an album; [text] is the caption. */
             val photo: Boolean = false,
-            /** False for photos that are not here yet or covered. */
+            /** A file's; [text] is the caption. */
+            val fileName: String? = null,
+            val fileBytes: Long? = null,
+            /** False for photos that are not here yet or covered, and for files. */
             val canForward: Boolean = true,
         ) : MenuConfig
 

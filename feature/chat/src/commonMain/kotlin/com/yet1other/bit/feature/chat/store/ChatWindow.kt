@@ -45,7 +45,7 @@ internal val ChatStore.State.missing: Set<MessageKey>
         replyTo?.let(needed::add)
         editing?.let { needed += it.key }
         playback?.let { needed += it.key }
-        messages.forEach { message -> message.replyTo?.takeIf { it.text?.isEmpty() == true && !it.photo }?.let { needed += it.key } }
+        messages.forEach { message -> message.replyTo?.takeIf { it.text?.isEmpty() == true && !it.photo && it.file == null }?.let { needed += it.key } }
         return needed.filterTo(LinkedHashSet()) { it !in here }
     }
 

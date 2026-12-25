@@ -78,11 +78,10 @@ internal fun sheetBodyLine(body: Body, albumAsPhoto: Boolean = false, spoken: Bo
     val withSize = if (spoken) Res.string.chatsheet_body_with_size_a11y else Res.string.chatsheet_body_with_size
     return when (body) {
         is Body.Text -> stringResource(Res.string.chatsheet_quote, body.text.replace('\n', ' '))
-        is Body.File -> stringResource(
-            withSize,
-            if (body.photo) stringResource(Res.string.chatsheet_body_photo) else body.name,
-            sheetBytes(body.bytes),
-        )
+        is Body.File -> {
+            val name = if (body.photo) stringResource(Res.string.chatsheet_body_photo) else body.name
+            body.bytes?.let { stringResource(withSize, name, sheetBytes(it)) } ?: name
+        }
         is Body.Photos -> if (spoken) photoSpoken(body.caption) else photoText(body.caption)
         is Body.Voice -> stringResource(withSize, stringResource(Res.string.chatsheet_body_voice), body.duration)
         Body.NeedsUpdate -> stringResource(Res.string.chat_body_needs_update)

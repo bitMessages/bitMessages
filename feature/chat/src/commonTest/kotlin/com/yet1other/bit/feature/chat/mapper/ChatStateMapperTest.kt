@@ -1,5 +1,7 @@
 package com.yet1other.bit.feature.chat.mapper
 
+import com.yet1other.bit.domain.chat.FileState
+import com.yet1other.bit.domain.chat.MessageFile
 import com.yet1other.bit.domain.chat.MessagePhoto
 import com.yet1other.bit.domain.chat.PhotoAlbum
 import com.yet1other.bit.domain.chat.PhotoState
@@ -32,6 +34,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.store.ChatStore
+import com.yet1other.bit.feature.chat.store.missing
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.datetime.LocalDate
@@ -483,6 +486,33 @@ class ChatStateMapperTest {
 
         assertEquals(Body.Photos(emptyList(), ""), quoted(""))
         assertEquals(Body.Photos(emptyList(), "Camp"), quoted("Camp"))
+    }
+
+    private val map = MessageFile("trail-map.pdf", size = 840_000, FileState.Offered)
+
+    @Test
+    fun aFileIsItsNameSizeAndCaptionAndCopyTakesOnlyTheCaption() {
+        val state = state(messages = listOf(message("a").copy(text = "", file = map), message("b").copy(text = "Water point", file = map)))
+        val (bare, captioned) = state.toModel(TimeZone.UTC, NOW).items.filterIsInstance<Item.Message>().map { it.body }
+
+        assertEquals(Body.File("trail-map.pdf", 840_000, photo = false, transport = null, transfer = null), bare)
+        assertNull(bare.words)
+        assertEquals("Water point", captioned.words)
+
+        fun selection(vararg keys: String) = state.copy(selection = keys.mapTo(LinkedHashSet(), ::MessageKey)).toModel(TimeZone.UTC, NOW).selection!!
+        assertEquals(listOf(ChatComponent.SelectionAction.Delete), selection("a").actions)
+        assertEquals(listOf(ChatComponent.SelectionAction.Copy, ChatComponent.SelectionAction.Delete), selection("a", "b").actions)
+        assertEquals("Water point", selection("a", "b").copyText)
+    }
+
+    @Test
+    fun aQuotedFileIsItsNameAlsoWithoutTheOriginal() {
+        val quote = QuotedMessage(MessageKey("gone"), "", mine = false, file = "trail-map.pdf")
+        val state = state(messages = listOf(message("r").copy(replyTo = quote)))
+
+        val body = state.toModel(TimeZone.UTC, NOW).items.filterIsInstance<Item.Message>().single().quote?.body
+        assertEquals(Body.File("trail-map.pdf", bytes = null, photo = false, transport = null, transfer = null), body)
+        assertEquals(emptySet(), state.missing, "its original is not read for it")
     }
 
     private fun message(

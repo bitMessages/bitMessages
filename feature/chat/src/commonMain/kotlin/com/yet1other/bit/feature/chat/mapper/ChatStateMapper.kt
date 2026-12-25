@@ -140,12 +140,15 @@ private fun ChatStore.State.replyQuote(): Quote? =
         Quote(it.key, mine = it.mine && it.forwardedFrom == null, it.quotedBody(), from = it.forwardedFrom, author = it.author?.name ?: header?.peer?.name.takeUnless { _ -> it.mine }, avatar = it.author?.avatar)
     }
 
-/** What a quote of this message shows: its text, or that it is a voice note, a photo or content this build cannot open. */
-private fun ChatMessage.quotedBody(): Body = when {
+/** What a quote or a sheet about this message shows: its text, or that it is a voice note, a photo, a file or content this build cannot open. */
+internal fun ChatMessage.quotedBody(): Body = when {
     needsUpdate -> Body.NeedsUpdate
     photo != null -> Body.Photos(emptyList(), caption = text)
+    file != null -> fileBody(file!!.name, file!!.size, text)
     else -> voice?.let { voiceBody(it, mine, played = true, playback = null) } ?: Body.Text(text)
 }
+
+internal fun fileBody(name: String, size: Long?, caption: String) = Body.File(name, size, photo = false, transport = null, transfer = null, caption)
 
 /** The photos of [album] with its caption. */
 private fun ChatStore.State.photosBody(album: List<ChatMessage>) = Body.Photos(
@@ -226,7 +229,7 @@ private fun itemsOf(
     val showsMissingQuotes = state.can?.showsAuthors == true
     val today = now.toLocalDateTime(zone).date
     val items = ArrayList<Item>(rows.size + 4)
-    // A quote carries the text and whether it is a photo. The text is empty for a voice note and for content this build cannot open: what it is
+    // A quote carries the text and whether it is a photo or a file. The text is empty for a voice note and for content this build cannot open: what it is
     // comes from the original, in the window or kept beside it.
     val withoutText = (state.messages + state.kept).filter { it.voice != null || it.needsUpdate }.associateBy { it.key }
     var day: LocalDate? = null
@@ -259,7 +262,7 @@ private fun itemsOf(
         val quote = album.firstNotNullOfOrNull { it.replyTo }?.let { quoted ->
             // A message this phone never got, or that is gone: said in the Live area (ADR-046 §6), no quote elsewhere.
             quoted.text?.let { text ->
-                val body = if (quoted.photo) Body.Photos(emptyList(), text) else withoutText[quoted.key]?.quotedBody() ?: Body.Text(text)
+                val body = if (quoted.photo) Body.Photos(emptyList(), text) else quoted.file?.let { fileBody(it, size = null, text) } ?: withoutText[quoted.key]?.quotedBody() ?: Body.Text(text)
                 Quote(quoted.key, quoted.mine == true, body, quoted.from, quoted.author?.name ?: peer.takeUnless { quoted.mine == true }, avatar = quoted.author?.avatar)
             }
                 ?: Quote(quoted.key, mine = false, Body.Text(""), isHere = false).takeIf { showsMissingQuotes }
@@ -269,7 +272,7 @@ private fun itemsOf(
             mine = message.mine,
             body = if (message.needsUpdate) Body.NeedsUpdate else if (message.photo != null) state.photosBody(album) else message.voice?.let {
                 voiceBody(it, message.mine, played = message.key in voices.played, playback = voices.playback?.takeIf { p -> p.key == message.key })
-            } ?: Body.Text(message.text, bigEmoji = if (quote == null && message.forwardedFrom == null) EmojiText.bigEmoji(message.text) else emptyList()),
+            } ?: message.file?.let { fileBody(it.name, it.size, message.text) } ?: Body.Text(message.text, bigEmoji = if (quote == null && message.forwardedFrom == null) EmojiText.bigEmoji(message.text) else emptyList()),
             time = clockOf(at),
             status = if (message.mine) status?.toStatus() else null,
             // Under the last of a run of queued messages (Chat.dc.html "out-of-range", "no-peers").

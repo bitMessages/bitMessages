@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.chat.sheet.reactions.mapper
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.chat.mapper.quotedBody
 import com.yet1other.bit.feature.chat.mapper.identityColorOf
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.store.ReactionsStore
@@ -15,7 +16,7 @@ internal fun ReactionsStore.State.toModel(): ReactionsComponent.Model {
     val name = peer?.name ?: PeerName(nickname = null, code = peerCode)
     return ReactionsComponent.Model(
         count = mine.size + theirs.size,
-        body = ChatComponent.Body.Text(message?.text.orEmpty()),
+        body = message?.quotedBody() ?: ChatComponent.Body.Text(""),
         rows = listOfNotNull(
             ReactionsComponent.Row(
                 mine = true,

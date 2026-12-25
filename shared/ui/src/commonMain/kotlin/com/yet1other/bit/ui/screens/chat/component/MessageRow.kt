@@ -76,6 +76,7 @@ import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.saved_forwarded_from
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.PeerAvatar
+import com.yet1other.bit.ui.common.fileSpoken
 import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.ReactionChipItem
 import com.yet1other.bit.ui.common.ReactionChipRow
@@ -411,9 +412,12 @@ private fun messageLabel(message: Item.Message, peerName: String): String {
 internal fun bodyLabel(body: Body, mine: Boolean, peerName: String): String = when (body) {
     is Body.Text -> body.text
     is Body.File -> {
-        val size = body.transport?.let { stringResource(Res.string.chat_meta_join, bytesText(body.bytes), transportText(it)) }
-            ?: bytesText(body.bytes)
-        stringResource(if (body.photo) Res.string.chat_photo_label else Res.string.chat_file_label, body.name, size)
+        val size = body.bytes?.let { bytesText(it) }
+        val how = body.transport?.let { transportText(it) }
+        val line = if (size != null && how != null) stringResource(Res.string.chat_meta_join, size, how) else size ?: how
+        val label = line?.let { stringResource(if (body.photo) Res.string.chat_photo_label else Res.string.chat_file_label, body.name, it) }
+            ?: fileSpoken(body.name, caption = "")
+        spokenLine(label, body.caption.ifEmpty { null })
     }
     is Body.Photos -> spokenLine(
         if (body.photos.size > 1) {

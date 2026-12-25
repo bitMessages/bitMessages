@@ -452,14 +452,20 @@ interface ChatComponent : BackHandlerOwner {
             override val words: String get() = text
         }
 
-        /** A file, or one large photo as a file row (M7). [transfer]: while it moves; null when done. */
+        /**
+         * A file, or one large photo as a file row (M7), with its [caption] under it. [transfer]: while it moves; null when done. [bytes]: null in a
+         * quote, which knows only the name.
+         */
         data class File(
             val name: String,
-            val bytes: Long,
+            val bytes: Long?,
             val photo: Boolean,
             val transport: Transport?,
             val transfer: Transfer?,
-        ) : Body
+            val caption: String = "",
+        ) : Body {
+            override val words: String? get() = caption.ifEmpty { null }
+        }
 
         /**
          * A photo, or an album as a grid (ADR-049, Album.dc.html): 1 photo in its shape (height clamped 120-320 dp), 2 side by side, 3 as

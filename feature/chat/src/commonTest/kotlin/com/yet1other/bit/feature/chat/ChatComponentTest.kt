@@ -29,6 +29,8 @@ import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.HistoryPlace
 import com.yet1other.bit.domain.chat.EditResult
 import com.yet1other.bit.domain.chat.MessageDetails
+import com.yet1other.bit.domain.chat.FileState
+import com.yet1other.bit.domain.chat.MessageFile
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageVoice
 import com.yet1other.bit.domain.chat.VoiceState
@@ -2079,6 +2081,19 @@ class ChatComponentTest {
         val other = chat(DefaultComponentContext(LifecycleRegistry(), backHandler = back))
         other.onMessageClicked(MessageKey("p1"))
         assertFalse(MessageMenuComponent.MessageAction.Copy in other.messageMenu().model.value.actions)
+    }
+
+    @Test
+    fun theMenuOfAFileShowsItAndForwardsAndEditsNothing() {
+        photos = album().take(1).map { it.copy(photo = null, file = MessageFile("trail-map.pdf", 840_000, FileState.Complete)) }
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("p0"))
+        val menu = chat.messageMenu().model.value
+
+        assertEquals(ChatComponent.Body.File("trail-map.pdf", 840_000, photo = false, transport = null, transfer = null, caption = "Camp"), menu.bubble.body)
+        assertTrue(MessageMenuComponent.MessageAction.Copy in menu.actions)
+        assertFalse(MessageMenuComponent.MessageAction.Forward in menu.actions)
+        assertFalse(MessageMenuComponent.MessageAction.Edit in menu.actions)
     }
 
     @Test

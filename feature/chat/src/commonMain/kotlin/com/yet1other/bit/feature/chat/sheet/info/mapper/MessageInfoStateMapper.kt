@@ -3,8 +3,8 @@ package com.yet1other.bit.feature.chat.sheet.info.mapper
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageDetails
-import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.mapper.momentOf
+import com.yet1other.bit.feature.chat.mapper.quotedBody
 import com.yet1other.bit.feature.chat.mapper.toStatus
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.Path
@@ -25,7 +25,7 @@ internal fun MessageInfoStore.State.toModel(zone: TimeZone, now: Instant): Messa
     val found = message
     val arrived = details?.receivedAt?.takeIf { found?.mine == false }
     return MessageInfoComponent.Model(
-        body = found?.let { if (it.photo != null) ChatComponent.Body.Photos(emptyList(), it.text) else ChatComponent.Body.Text(it.text) },
+        body = found?.quotedBody(),
         mine = found?.mine == true,
         status = found?.status?.toStatus(),
         at = found?.let { momentOf(arrived ?: it.at, zone, today) },
