@@ -306,9 +306,11 @@ enum class PhotoState {
 
 /**
  * A file in a message (ADR-049 §3). [name] is cleaned ([com.yet1other.bit.domain.file.FileName.clean]). [bytesHere] of [size] have
- * reached the receiver: this phone, or for your own file the peer's as far as it told.
+ * reached the receiver: this phone, or for your own file the peer's as far as it told. [canAskAgain]: the peer's file is
+ * [FileState.Cancelled] or [FileState.Broken] and its offer still stands, so [ChatRepository.acceptFile] starts it once more; false when
+ * the sender withdrew it or its 72 hours are over.
  */
-data class MessageFile(val name: String, val size: Long, val state: FileState, val bytesHere: Long = 0)
+data class MessageFile(val name: String, val size: Long, val state: FileState, val bytesHere: Long = 0, val canAskAgain: Boolean = false)
 
 /** One set for both sides: what a bubble says and offers also depends on [ChatMessage.mine]. */
 enum class FileState {
@@ -327,7 +329,7 @@ enum class FileState {
     /** Whole, and it matches its hash: [ChatRepository.openableFile]. In Saved messages at once. */
     Complete,
 
-    /** You or the peer stopped it. The peer's file can be asked for again while its offer stands. */
+    /** You or the peer stopped it. See [MessageFile.canAskAgain]. */
     Cancelled,
 
     /** The offer ended after 72 hours, or its sender deleted it. */
