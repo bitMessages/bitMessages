@@ -514,6 +514,9 @@ internal class ChatStoreFactory(
             label?.let(::publish)
         }
 
+        /** Tells the answer of the newest save from an older one. */
+        private var lastSave = 0
+
         /** The mode ends when the text is stored. When it is not, what was typed stays there to be copied or tried again. */
         private fun saveEdit() {
             val state = state()
@@ -522,16 +525,19 @@ internal class ChatStoreFactory(
             val text = state.normalized(edit.text) ?: return
             if (text == state.message(edit.key)?.text?.let(state::normalized)) return endEdit(edit.key)
             dispatch(ChatStore.Msg.EditChanged(edit.copy(saving = true)))
+            val save = ++lastSave
             val storing = editor.edit(chat, edit.key, text)
             scope.launch {
                 val result = storing.await()
-                val now = state().editing
-                // Cancelled meanwhile, or another message is edited now.
-                if (now?.key != edit.key || !now.saving) return@launch
-                // Typed on meanwhile: that is not stored yet.
-                if (result == EditResult.Done && now.text == edit.text) return@launch endEdit(edit.key)
                 if (result == EditResult.Gone) return@launch endEdit(edit.key, ChatStore.Label.MessageGone)
-                dispatch(ChatStore.Msg.EditChanged(now.copy(saving = false)))
+                // Null when this edit was left meanwhile. The same message may be edited again, and stored again.
+                val now = state().editing?.takeIf { it.key == edit.key && it.saving && save == lastSave }
+                if (now != null) {
+                    // Typed on meanwhile: that is not stored yet.
+                    if (result == EditResult.Done && now.text == edit.text) return@launch endEdit(edit.key)
+                    dispatch(ChatStore.Msg.EditChanged(now.copy(saving = false)))
+                }
+                // Also when it was left: the user believes the text is stored.
                 when (result) {
                     EditResult.NotAllowed -> publish(ChatStore.Label.EditRefused)
                     EditResult.Invalid, null -> publish(ChatStore.Label.NotSaved)

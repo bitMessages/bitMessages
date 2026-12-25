@@ -1845,4 +1845,48 @@ class ChatStoreTest {
         assertDraftIsBack()
         assertEquals(emptyList(), labels)
     }
+
+    @Test
+    fun aSaveThatFailsAfterTheEditWasLeftStillSaysSo() {
+        val labels = labelsOf(store)
+        for ((result, label) in listOf(EditResult.NotAllowed to ChatStore.Label.EditRefused, EditResult.Invalid to ChatStore.Label.NotSaved)) {
+            editGate = CompletableDeferred()
+            editResult = result
+            editA()
+            store.accept(ChatStore.Intent.ChangeText("lunch at one?"))
+            store.accept(ChatStore.Intent.Send)
+            store.accept(ChatStore.Intent.CancelEdit)
+            assertDraftIsBack()
+
+            editGate!!.complete(Unit)
+            assertEquals(label, labels.last())
+            assertDraftIsBack()
+        }
+        assertEquals(2, labels.size)
+    }
+
+    @Test
+    fun theSameMessageEditedAgainDoesNotTakeTheAnswerOfTheFirstSave() {
+        val labels = labelsOf(store)
+        val first = CompletableDeferred<Unit>()
+        editGate = first
+        editA()
+        store.accept(ChatStore.Intent.ChangeText("lunch at one?"))
+        store.accept(ChatStore.Intent.Send)
+        store.accept(ChatStore.Intent.CancelEdit)
+        store.accept(ChatStore.Intent.StartEdit(a))
+        store.accept(ChatStore.Intent.ChangeText("lunch at two?"))
+        val second = CompletableDeferred<Unit>()
+        editGate = second
+        store.accept(ChatStore.Intent.Send)
+
+        first.complete(Unit)
+        assertEquals("lunch at two?", composer().text, "the second save is still out")
+        assertFalse(composer().canSend)
+
+        second.complete(Unit)
+        assertDraftIsBack()
+        assertEquals("lunch at two?", messages.value.first().text)
+        assertEquals(emptyList(), labels)
+    }
 }

@@ -56,7 +56,10 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
          */
         data class StartEdit(val key: MessageKey) : Intent
 
-        /** Leaves the edit without a change; the draft is back. */
+        /**
+         * Leaves the edit; the draft is back. A text that is being stored already ([Editing.saving]) still is, and when it cannot be, the
+         * chat is told so.
+         */
         data object CancelEdit : Intent
 
         /** The list goes to the message that is edited. */
