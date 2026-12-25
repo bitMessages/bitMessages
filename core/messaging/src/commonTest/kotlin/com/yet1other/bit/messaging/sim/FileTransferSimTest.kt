@@ -336,6 +336,34 @@ class FileTransferSimTest {
         assertEquals(0, p.b.counters().silences, "the gap is seen at the next chunk")
     }
 
+    /** With the air as [Impairment.loss] makes it: chunks, credits, accepts and the messages of an album get lost. */
+    private suspend fun TestScope.wholeInSpiteOfLoss(seed: Long, loss: Double, album: Boolean) {
+        val p = linked(seed)
+        val id = wanted(p)
+        some(p, id, 32)
+        if (album) {
+            p.air.impairment = Impairment(writeDelayMs = 60)
+            val photos = p.a.sendPhotos(p.chatA, List(6) { Photo(jpegOf(100_000), 24, 16, "LEHV6nWB2yk8") }, "")
+            awaitUntil("the album") { photos.all { p.b.mediaState(it) == "COMPLETE" } }
+            assertTrue(p.b.counters().silences >= 4, "the album held it up: ${p.b.counters()}")
+        }
+        p.air.impairment = Impairment(loss = loss)
+        wholeAtB(p, id, maxMs = 60 * 60_000L)
+        assertTrue(p.b.counters().gaps > 0, "something was lost")
+    }
+
+    /** One frame in 40 is lost. */
+    @Test
+    fun aFileComesWhenTheAirLosesALittle() = runTest(timeout = 10.minutes) { wholeInSpiteOfLoss(220, loss = 0.004, album = false) }
+
+    /** One in 12. */
+    @Test
+    fun aFileComesWhenTheAirLosesALot() = runTest(timeout = 10.minutes) { wholeInSpiteOfLoss(221, loss = 0.014, album = false) }
+
+    /** The sender was only busy at first, and what was granted then must not count against it. */
+    @Test
+    fun aFileComesAfterAnAlbumAndThenLoss() = runTest(timeout = 10.minutes) { wholeInSpiteOfLoss(222, loss = 0.008, album = true) }
+
     /** The worker is one for all files and lives as long as the app: whatever goes wrong with one chunk must not end it. */
     @Test
     fun aChunkThatCannotBeMadeDoesNotEndTheSender() = runTest(timeout = 10.minutes) {

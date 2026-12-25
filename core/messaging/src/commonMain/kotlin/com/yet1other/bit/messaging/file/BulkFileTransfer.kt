@@ -45,7 +45,7 @@ internal class BulkFileTransfer(
     /** Never full: one per link, and a link counts as filling until its worker is done. */
     private val fills = Channel<TransferEffect.Fill>(Channel.UNLIMITED)
 
-    /** Bound: a frame is granted again only after its chunk is on the disk ([TransferReducer.MAX_OPEN_BYTES] for a link), and one opening for a file. */
+    /** Bound: [TransferReducer.MAX_WAITING_CHUNKS] and one opening for each file. */
     private val disk = Channel<TransferEffect>(Channel.UNLIMITED)
 
     /** Bound: one per 16 KiB of a file, and the asks, which come at a growing distance or after a chunk that came. */

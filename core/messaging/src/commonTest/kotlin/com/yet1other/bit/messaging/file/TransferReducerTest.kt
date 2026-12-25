@@ -46,8 +46,6 @@ class TransferReducerTest {
         for (index in 0L..8) assertEquals(0, came(index).granted(), "not on the disk")
         assertEquals(8 * 1_053, on(TransferEvent.Kept(job(), 8 * 1_024, now)).granted())
         assertEquals(1, state.receiving.single().held.size)
-        // Nothing is granted that did not come.
-        assertEquals(16_384L - 1_053, state.windows.getValue(link).open)
     }
 
     @Test
@@ -110,14 +108,27 @@ class TransferReducerTest {
         assertEquals(8, state.receiving.single().next)
     }
 
-    /** Credit that is lost with its frames comes back, up to a bound: what is granted may all come at once. */
+    /** The bytes of lost frames never come back by themselves, and nobody can tell them from bytes that did not go yet. */
     @Test
-    fun aSilenceGrantsAWindowMoreUpToTheBound() {
+    fun eachSilenceGrantsAWindowHoweverOftenThereWasOne() {
         receiving()
         val granted = List(40) { on(TransferEvent.Tick(now + (it + 1) * TransferReducer.MAX_SILENCE_MS)) }
-        assertTrue(granted.all { it.asks() == 1 })
-        assertEquals(4 * 16_384, granted.sumOf { it.granted() })
-        assertEquals(TransferReducer.MAX_OPEN_BYTES, state.windows.getValue(link).open)
+        assertTrue(granted.all { it.asks() == 1 && it.granted() == 16_384 })
+    }
+
+    /** So a sender may have a lot to send at once: what waits for a slow disk has a bound of its own. */
+    @Test
+    fun moreThanTheDiskCanTakeIsDroppedAndAskedForLater() {
+        val file = FileJob(MessageId.of(ByteArray(16)), peer, 1, ByteArray(32), 1_024, StoredFile("big", ByteArray(32), 1_000_000), 0)
+        receiving(file)
+        val most = TransferReducer.MAX_WAITING_CHUNKS.toLong()
+        for (index in 0 until most) assertEquals(1, came(index, file).count { it is TransferEffect.Write })
+        assertEquals(1_053, came(most, file).single().let { listOf(it).granted() })
+        assertEquals(1 to most, state.counters.overrun.toInt() to state.receiving.single().next)
+        on(TransferEvent.Kept(file, most * 1_024, now))
+        now += TransferReducer.SILENCE_MS
+        assertEquals(1, on(TransferEvent.Tick(now)).asks())
+        assertEquals(1, came(most, file).count { it is TransferEffect.Write })
     }
 
     @Test

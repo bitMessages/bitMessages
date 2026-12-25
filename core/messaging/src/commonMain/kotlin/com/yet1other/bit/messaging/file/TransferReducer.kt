@@ -23,8 +23,10 @@ data class TransferCounters(
     val silences: Long = 0,
     /** The disk refused a chunk, or there was no room left. */
     val notKept: Long = 0,
+    /** Chunks that came while too many waited for the disk already. */
+    val overrun: Long = 0,
 ) {
-    val dropped: Long get() = malformed + unwanted + notOpened + repeated + gaps
+    val dropped: Long get() = malformed + unwanted + notOpened + repeated + gaps + overrun
 }
 
 /** A file on its way to a peer. */
@@ -74,8 +76,6 @@ internal data class Receiving(
 
 /** What a neighbor may send, on one link. */
 internal data class Window(
-    /** Granted, and no frame came for it. */
-    val open: Long = 0,
     /** Of frames that are dealt with, not granted again yet. */
     val owed: Int = 0,
     /** The last chunk, or the last time the peer was asked. */
@@ -241,7 +241,6 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
         }
 
         fun came(event: TransferEvent.Came) {
-            spend(event.link, event.frameBytes)
             val file = of(event.job)?.takeIf { it.disk == Receiving.Disk.Open }
             when {
                 file == null -> drop(event) { copy(unwanted = unwanted + 1) }
@@ -252,6 +251,7 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
                     of(event.job)?.let { update(it) { copy(gap = true) } }
                 }
                 event.chunk.size != file.job.sizeOf(event.index) -> drop(event) { copy(malformed = malformed + 1) }
+                file.held.size >= MAX_WAITING_CHUNKS -> drop(event) { copy(overrun = overrun + 1) }
                 else -> {
                     heard(event.link, event.nowMs)
                     // A frame of a former link was paid for there.
@@ -268,7 +268,6 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
         }
 
         fun refused(event: TransferEvent.Refused) {
-            spend(event.link, event.frameBytes)
             state = state.copy(
                 counters = state.counters.run {
                     when (event.why) {
@@ -314,7 +313,7 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
             val file = first(peer) ?: return
             if (link !in state.windows) {
                 state = state.copy(windows = state.windows + (link to Window(lastMs = nowMs)))
-                grant(link, BULK_CREDIT_WINDOW_BYTES)
+                effects += TransferEffect.Grant(link, BULK_CREDIT_WINDOW_BYTES)
             }
             owe(link, 0)
             if (file.askedOn != link) ask(file, link, nowMs)
@@ -329,8 +328,6 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
 
         private fun heard(link: LinkId, nowMs: Long) = window(link) { copy(lastMs = nowMs, silences = 0) }
 
-        private fun spend(link: LinkId, bytes: Int) = window(link) { copy(open = open - bytes) }
-
         /**
          * [bytes] of [link] are dealt with. While no file is to come they are not granted again: a sender that has not heard of it yet stops by itself.
          */
@@ -340,12 +337,7 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
             val peer = state.links.entries.firstOrNull { it.value == link }?.key ?: return
             if (owed == 0 || first(peer) == null) return
             window(link) { copy(owed = 0) }
-            grant(link, owed)
-        }
-
-        private fun grant(link: LinkId, bytes: Int) {
-            window(link) { copy(open = open + bytes) }
-            effects += TransferEffect.Grant(link, bytes)
+            effects += TransferEffect.Grant(link, owed)
         }
 
         private fun first(peer: PeerId) = state.receiving.firstOrNull { it.job.peer == peer && it.disk == Receiving.Disk.Open }
@@ -407,8 +399,9 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
             if (nowMs - window.lastMs < minOf(SILENCE_MS shl minOf(window.silences, 10), MAX_SILENCE_MS)) return
             state = state.copy(counters = state.counters.run { copy(silences = silences + 1) })
             window(link) { copy(silences = silences + 1) }
-            // The bound of what can wait here for the disk.
-            if (window.open + BULK_CREDIT_WINDOW_BYTES <= MAX_OPEN_BYTES) grant(link, BULK_CREDIT_WINDOW_BYTES)
+            // Always: the bytes of lost frames count as under way at the sender until more is granted, and from here they look like
+            // bytes that did not go yet. So a sender may have more granted than a window; it still has no more than that under way.
+            effects += TransferEffect.Grant(link, BULK_CREDIT_WINDOW_BYTES)
             ask(file, link, nowMs)
         }
 
@@ -451,8 +444,8 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
         /** How much of a file goes between two writes of its row, which wake up the chat on the screen. */
         const val STORE_BYTES = 16 * 1_024L
 
-        /** The most a neighbor may send that did not come yet, with what may be lost on the way. */
-        const val MAX_OPEN_BYTES = 5L * BULK_CREDIT_WINDOW_BYTES
+        /** The most chunks of a file that wait for the disk: a sender that saved up its grants could send them all at once. */
+        const val MAX_WAITING_CHUNKS = 64
 
         private fun FileJob.same(other: FileJob) = id == other.id && offer == other.offer && stored.name == other.stored.name
 
