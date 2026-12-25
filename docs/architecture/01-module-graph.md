@@ -26,7 +26,7 @@ flowchart TB
     transport[":core:transport<br/>BLE links, L2CAP, multiplexer, fast transfer"]
     crypto[":core:crypto<br/>Noise XX, primitives, safety number"]
     vault[":core:vault<br/>KeyVault over KSafe"]
-    mediaC[":core:media<br/>resize, EXIF strip, blurhash"]
+    mediaC[":core:media<br/>photo encoders, JPEG check, blurhash"]
     db[":core:database<br/>SQLDelight, DatabaseDriverFactory"]
     wipe[":core:wipe<br/>WipeService"]
   end
@@ -80,7 +80,7 @@ Rules that the graph enforces:
 | `:core:crypto` | M2 | Noise XX, X25519, Ed25519, ChaCha20-Poly1305, HKDF via cryptography-kotlin; safety number, check code, group ratchet | provider JDK + BC | provider CryptoKit | — |
 | `:core:protocol` | M2 | `SessionManager`, payload codecs, `VerificationService` (M5), `GroupKeyManager` (M6) | — | — | — |
 | `:core:messaging` | M1 | `DeliveryEngine`, `Outbox`, `FileTransfer` (M7), `MeshRuntime` | foreground service controller interface impl lives in `:androidApp` | background task hooks | — |
-| `:core:media` | M7 | `MediaPipeline` interface, blurhash, Kim validator | `BitmapFactory`/`ImageDecoder` resize, re-encode | `ImageIO` / `CGImage` re-encode | — |
+| `:core:media` | M7 | the JPEG segment check, blurhash, `FreeSpace`; implements `PhotoEncoder` of `core:domain` (ADR-049) | platform decode, resize, re-encode | `ImageIO` / `CGImage` re-encode | — |
 | `:core:wipe` | M9 | `WipeService` state machine, wipe marker | shortcut intent target | — | quick action hook |
 | `:core:testing` | M1 | `SimNetwork`, `FakeRadio`, virtual clock, in-memory driver factory (`expect`) | JDBC in-memory driver | native in-memory driver | — |
 

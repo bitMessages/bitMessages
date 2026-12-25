@@ -8,6 +8,7 @@ import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.QuickReaction
 import com.yet1other.bit.resources.*
+import com.yet1other.bit.ui.common.photoText
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -90,19 +91,20 @@ internal fun emojiName(emoji: String): String = when (QuickReaction.of(emoji)) {
     null -> emoji
 }
 
-/** One line for a body: the text, the file name, "Photo", "3 photos", "Voice message". */
+/** One line for a body: the text, the file name, "Photo", "Photo · Water point", "3 photos", "Voice message". */
 @Composable
 internal fun bodySummary(body: Body): String = when (body) {
     is Body.Text -> body.text
     is Body.File -> if (body.photo) stringResource(Res.string.chat_kind_photo) else body.name
-    is Body.Album ->
-        if (body.count == 1) {
-            stringResource(Res.string.chat_kind_photo)
-        } else {
-            pluralStringResource(Res.plurals.chat_photos, body.count, body.count)
-        }
+    is Body.Photos -> if (body.photos.size > 1) photosText(body) else photoText(body.caption)
     is Body.Voice -> stringResource(Res.string.chat_kind_voice)
     Body.NeedsUpdate -> stringResource(Res.string.chat_body_needs_update)
+}
+
+@Composable
+private fun photosText(body: Body.Photos): String {
+    val count = pluralStringResource(Res.plurals.chat_photos, body.photos.size, body.photos.size)
+    return if (body.caption.isEmpty()) count else stringResource(Res.string.chat_meta_join, count, body.caption)
 }
 
 /** The spoken status of an own message ("Delivered"). */

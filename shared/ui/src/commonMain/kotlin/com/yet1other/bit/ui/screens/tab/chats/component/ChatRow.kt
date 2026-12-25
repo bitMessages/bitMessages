@@ -90,6 +90,7 @@ import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.SavedAvatar
 import com.yet1other.bit.ui.common.isLargeText
 import com.yet1other.bit.ui.common.peerNameSpoken
+import com.yet1other.bit.ui.common.photoText
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.tab.main.dateText
 import com.yet1other.bit.ui.screens.tab.main.weekdayText
@@ -458,6 +459,7 @@ private fun previewText(preview: ChatsComponent.Preview?): String = when (previe
         val sender = preview.sender
         val text = when {
             preview.needsUpdate -> stringResource(Res.string.chat_body_needs_update)
+            preview.photo -> photoText(preview.text)
             else -> preview.voice?.let { stringResource(Res.string.home_preview_voice, it) } ?: preview.text
         }
         if (sender != null) stringResource(Res.string.home_preview_sender, sender, text) else text

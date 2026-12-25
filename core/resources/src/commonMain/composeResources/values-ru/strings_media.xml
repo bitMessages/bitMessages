@@ -53,4 +53,14 @@
     <string name="media_connect_title">Подключиться к телефону: %1$s?</string>
     <string name="media_connect_body">iPhone ненадолго отключится от своей сети Wi-Fi и снова подключится к ней после передачи.</string>
     <string name="media_connect_continue">Продолжить</string>
+
+    <!-- Фото на весь экран (просмотр из чата). -->
+    <string name="viewer_save">Сохранить фото</string>
+    <string name="viewer_saved">Фото сохранено</string>
+    <string name="viewer_save_failed">Фото не сохранено</string>
+    <string name="viewer_save_not_allowed">Разрешите bitMessages добавлять фото в Настройках</string>
+    <string name="viewer_share_failed">Не удалось поделиться фото</string>
+    <string name="viewer_broken">Это фото нельзя показать</string>
+    <string name="viewer_hide_controls">Скрыть кнопки</string>
+    <string name="viewer_show_controls">Показать кнопки</string>
 </resources>

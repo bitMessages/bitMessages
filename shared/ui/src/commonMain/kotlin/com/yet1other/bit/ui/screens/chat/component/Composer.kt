@@ -72,11 +72,13 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
+import com.yet1other.bit.feature.chat.ChatComponent.Editing
 import com.yet1other.bit.feature.chat.ChatComponent.Quote
 import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.resources.*
@@ -109,7 +111,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * The emoji button at the field's end opens the emoji section ([emojiOpen]) in the keyboard's place; it then shows a
  * keyboard icon that brings the keyboard back. Opening the section takes focus from the field, so a tap on the field
- * focuses it again and [onFocused] closes the section. [windowInsets] are the bar's (no bottom inset while the
+ * focuses it again and [onFocused] closes the section. The attach button does the same for its section ([attachOpen]). [windowInsets] are the bar's (no bottom inset while the
  * section is open, since the section pads for the navigation bar).
  */
 @Composable
@@ -127,6 +129,7 @@ internal fun ChatComposer(
     modifier: Modifier = Modifier,
     micModifier: Modifier = Modifier,
     emojiOpen: Boolean = false,
+    attachOpen: Boolean = false,
     onEmojiClick: () -> Unit = {},
     onFocused: () -> Unit = {},
     onCursorChange: (start: Int, end: Int, edited: MessageKey?) -> Unit = { _, _, _ -> },
@@ -158,6 +161,18 @@ internal fun ChatComposer(
         if (editing != null) {
             focusRequester.requestFocus()
             keyboard?.show()
+        }
+    }
+    // A section takes the keyboard's place, and the button that opened it brings the keyboard back.
+    val toggle: (Boolean, () -> Unit) -> Unit = { open, onClick ->
+        if (open) {
+            onClick()
+            focusRequester.requestFocus()
+            keyboard?.show()
+        } else {
+            keyboard?.hide()
+            focusManager.clearFocus()
+            onClick()
         }
     }
     FloatingComposerBar(
@@ -198,31 +213,10 @@ internal fun ChatComposer(
                         true
                     },
                 trailing = {
-                    EmojiToggle(
-                        open = emojiOpen,
-                        onClick = {
-                            if (emojiOpen) {
-                                onEmojiClick()
-                                focusRequester.requestFocus()
-                                keyboard?.show()
-                            } else {
-                                keyboard?.hide()
-                                focusManager.clearFocus()
-                                onEmojiClick()
-                            }
-                        },
-                    )
+                    EmojiToggle(open = emojiOpen, onClick = { toggle(emojiOpen, onEmojiClick) })
                 },
                 leading = if (composer.canAttach) {
-                    {
-                        IconButton(onClick = onAttachClick) {
-                            Icon(
-                                painterResource(Res.drawable.ic_attach_file),
-                                contentDescription = stringResource(Res.string.chat_attach),
-                                modifier = Modifier.size(AppTokens.Size.icon),
-                            )
-                        }
-                    }
+                    { AttachToggle(open = attachOpen, onClick = { toggle(attachOpen, onAttachClick) }) }
                 } else {
                     null
                 },
@@ -231,14 +225,14 @@ internal fun ChatComposer(
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (composer.nobodyNear) ComposerNote(stringResource(Res.string.live_nobody_near))
                             if (reply != null) ReplyPreview(reply, peerName, onReplyCancel)
-                            if (editing != null) EditStrip(editing.before, onEditedClick, onEditCancel)
+                            if (editing != null) EditStrip(editing, onEditedClick, onEditCancel)
                         }
                     }
                 } else {
                     null
                 },
                 bottom = if (counter != null) {
-                    { ByteCounter(counter, words) }
+                    { ByteCounter(counter, words.tooLong, words.limitHint) }
                 } else {
                     null
                 },
@@ -263,6 +257,19 @@ private fun EmojiToggle(open: Boolean, onClick: () -> Unit) {
         Icon(
             painterResource(if (open) Res.drawable.ic_keyboard else Res.drawable.ic_sentiment_satisfied),
             contentDescription = stringResource(if (open) Res.string.chat_emoji_keyboard else Res.string.chat_emoji_open),
+            modifier = Modifier.size(AppTokens.Size.icon),
+        )
+    }
+}
+
+/** The paper clip, or the keyboard while the attach section is open; its name stays, and its state says which. */
+@Composable
+private fun AttachToggle(open: Boolean, onClick: () -> Unit) {
+    val state = stringResource(if (open) Res.string.chat_attach_open else Res.string.chat_attach_closed)
+    IconButton(onClick = onClick, modifier = Modifier.semantics { stateDescription = state }) {
+        Icon(
+            painterResource(if (open) Res.drawable.ic_keyboard else Res.drawable.ic_attach_file),
+            contentDescription = stringResource(Res.string.chat_attach),
             modifier = Modifier.size(AppTokens.Size.icon),
         )
     }
@@ -385,21 +392,21 @@ private fun ReplyPreview(reply: Quote, peerName: String, onCancel: () -> Unit) {
     ) { color -> QuoteWho(reply, peerName, color) }
 }
 
-/** "Edit message" with one line of the text as it still is in the chat. A tap shows that message. */
+/** "Edit message" or "Edit caption" with one line of the message as it still is in the chat. A tap shows that message. */
 @Composable
-private fun EditStrip(before: String, onClick: () -> Unit, onCancel: () -> Unit) {
-    val text = bodySummary(Body.Text(before))
+private fun EditStrip(editing: Editing, onClick: () -> Unit, onCancel: () -> Unit) {
+    val text = bodySummary(editing.before)
     ComposerStrip(
         icon = Res.drawable.ic_edit,
         text = text,
-        label = stringResource(Res.string.chat_edit_strip, text),
+        label = stringResource(if (editing.caption) Res.string.chat_edit_caption_strip else Res.string.chat_edit_strip, text),
         cancelLabel = stringResource(Res.string.chat_edit_cancel),
         onCancel = onCancel,
         onClick = onClick,
         clickLabel = stringResource(Res.string.chat_edit_show),
     ) { color ->
         Text(
-            stringResource(Res.string.chat_edit_title),
+            stringResource(if (editing.caption) Res.string.chat_edit_caption_title else Res.string.chat_edit_title),
             style = MaterialTheme.typography.titleSmall,
             color = color,
             maxLines = 1,
@@ -477,12 +484,12 @@ private fun ComposerStrip(
  * it in two parts." (Limits). Read politely as it changes.
  */
 @Composable
-private fun ByteCounter(counter: Counter, words: ComposerWords) {
+internal fun ByteCounter(counter: Counter, tooLong: String, hint: String? = null) {
     val colors = MaterialTheme.colorScheme
     val spoken = if (counter.over) {
         spokenLine(
             pluralStringResource(Res.plurals.chat_counter_over_label, -counter.left, -counter.left),
-            words.tooLong,
+            tooLong,
         )
     } else {
         pluralStringResource(Res.plurals.chat_counter_left_label, counter.left, counter.left)
@@ -500,14 +507,14 @@ private fun ByteCounter(counter: Counter, words: ComposerWords) {
     ) {
         if (counter.over) {
             Text(
-                words.tooLong,
+                tooLong,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.error,
                 modifier = Modifier.weight(1f),
             )
         } else {
             Text(
-                words.limitHint.orEmpty(),
+                hint.orEmpty(),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.weight(1f),

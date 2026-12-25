@@ -128,15 +128,34 @@
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>
     </plurals>
-    <plurals name="chat_album_sent">
-        <item quantity="one">You sent %1$d photo, %2$s</item>
-        <item quantity="other">You sent %1$d photos, %2$s</item>
+    <string name="chat_photo_open">Open photo</string>
+    <!-- 1: which one, 2: how many. -->
+    <string name="chat_photo_open_of">Open photo %1$d of %2$d</string>
+    <string name="chat_photo_show">Show photo</string>
+    <string name="chat_photos_show">Show photos</string>
+    <string name="chat_photos_received">%1$d received</string>
+    <string name="chat_photo_hidden">Hidden: you have never written to this person</string>
+    <!-- A photo that waits at its sender: this phone is nearly full. -->
+    <string name="chat_no_space">Not enough space</string>
+    <string name="chat_attach_photos">Photos</string>
+    <string name="chat_attach_camera">Camera</string>
+    <string name="chat_attach_paste">Paste photo</string>
+    <string name="chat_camera_unavailable">The camera is not available. Check the access of bitMessages in Settings.</string>
+    <string name="photos_caption">Add a caption</string>
+    <string name="photos_caption_too_long">Too long. Shorten the caption.</string>
+    <string name="photos_send">Send photos</string>
+    <string name="photos_not_sent">Not sent. Try again.</string>
+    <!-- 1: how many photos an album takes. More were picked. -->
+    <plurals name="photos_left_out">
+        <item quantity="one">Only the first %1$d photo is here.</item>
+        <item quantity="other">Only the first %1$d photos are here.</item>
     </plurals>
-    <plurals name="chat_album_from">
-        <item quantity="one">%1$d photo from %2$s, %3$s</item>
-        <item quantity="other">%1$d photos from %2$s, %3$s</item>
-    </plurals>
-    <string name="chat_album_downloaded">%1$d downloaded</string>
+    <string name="photos_unreadable">Cannot be sent</string>
+    <!-- 1: number of the photo, 2: how many there are. -->
+    <string name="photos_tile">Photo %1$d of %2$d</string>
+    <string name="photos_tile_preparing">Photo %1$d of %2$d, preparing</string>
+    <string name="photos_tile_unreadable">Photo %1$d of %2$d, cannot be sent</string>
+    <string name="photos_remove">Remove photo %1$d</string>
     <string name="chat_album_more">+%1$d</string>
     <string name="chat_voice_label">Voice message, %1$s</string>
     <string name="chat_voice_unplayed">Not played</string>
@@ -150,7 +169,9 @@
     <string name="chat_voice_position">%1$s / %2$s</string>
 
     <!-- Composer -->
-    <string name="chat_attach">Attach photo or file</string>
+    <string name="chat_attach">Attach photos</string>
+    <string name="chat_attach_open">Open</string>
+    <string name="chat_attach_closed">Closed</string>
     <string name="chat_emoji_open">Emoji</string>
     <string name="chat_emoji_keyboard">Show keyboard</string>
     <string name="chat_emoji_panel">Emoji</string>
@@ -191,6 +212,8 @@
     <string name="chat_edited">edited</string>
     <string name="chat_edit_title">Edit message</string>
     <string name="chat_edit_strip">Edit message: %1$s</string>
+    <string name="chat_edit_caption_title">Edit caption</string>
+    <string name="chat_edit_caption_strip">Edit caption: %1$s</string>
     <string name="chat_edit_show">Show the message</string>
     <string name="chat_edit_cancel">Cancel editing</string>
     <string name="chat_edit_save">Save the change</string>

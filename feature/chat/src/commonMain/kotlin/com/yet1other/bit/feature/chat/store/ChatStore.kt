@@ -12,6 +12,7 @@ import com.yet1other.bit.domain.chat.HistoryWindow
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.photo.PhotoLimits
 
 internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> {
 
@@ -33,6 +34,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
         /** Ends selection mode. */
         data object ClearSelection : Intent
+
+        /** Shows the covered photo [key] and the rest of its album, for as long as this store lives. */
+        data class Uncover(val key: MessageKey) : Intent
 
         /** Opens the search in this chat with an empty query; ends selection mode. */
         data object OpenSearch : Intent
@@ -111,6 +115,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
          */
         data class SendVoice(val draft: String) : Intent
 
+        /** Photos were stored as a reply to [replyTo]: the reply is used up, and the list goes to them. */
+        data class PhotosSent(val replyTo: MessageKey?) : Intent
+
         /**
          * Plays the voice note [key], pauses it while it plays, or plays on from where it was paused. A note still
          * arriving plays the parts that are here and goes on with those that come meanwhile.
@@ -171,8 +178,13 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         val playback: Playback? = null,
         /** The voice notes of this chat played since the app started: no unplayed dot. */
         val played: Set<MessageKey> = emptySet(),
+        /** The covered photos that were tapped. Never stored: the next visit covers them again. */
+        val uncovered: Set<MessageKey> = emptySet(),
     ) {
         val messages: List<ChatMessage> by lazy(LazyThreadSafetyMode.NONE) { entries.filterIsInstance<ChatMessage>() }
+
+        /** [entries] as the list shows them ([inRows]). */
+        val rows: List<List<ChatEntry>> by lazy(LazyThreadSafetyMode.NONE) { entries.inRows() }
 
         /** The selected messages in display order. */
         val selected: List<ChatMessage>
@@ -192,17 +204,28 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
         /** The edited text can be stored; also when it is the old one, which only ends the edit. */
         val canSaveEdit: Boolean
-            get() = editing.let { it != null && !it.saving && normalized(it.text) != null }
+            get() = editing.let { it != null && !it.saving && normalizedEdit(it) != null }
+
+        /** The limit of what is edited, in bytes of UTF-8. */
+        val maxEditBytes: Int?
+            get() = if (editing?.caption == true) PhotoLimits.MAX_CAPTION_BYTES else can?.maxTextBytes
 
         /** [text] as it is stored; null when it is empty, too long, or before the kind is known. */
         fun normalized(text: String): String? = can?.let { MessageText.normalize(text, it.maxTextBytes) }
+
+        /** [text] of [edit] as it is stored; null when it is too long, or empty and no caption: a photo needs none. */
+        fun normalizedEdit(edit: Editing, text: String = edit.text): String? = when {
+            !edit.caption -> normalized(text)
+            text.isBlank() -> ""
+            else -> MessageText.normalize(text, PhotoLimits.MAX_CAPTION_BYTES)
+        }
 
         /** The chat has no line yet, and its kind greets. */
         val canGreet: Boolean get() = can?.hasGreeting == true && loaded && entries.isEmpty()
     }
 
-    /** [text]: what stands in the composer for the message [key]. [saving]: it is being stored. In no draft and in no log. */
-    data class Editing(val key: MessageKey, val text: String, val saving: Boolean = false) {
+    /** [text]: what stands in the composer for the message [key], the [caption] of a photo or a text. [saving]: it is being stored. In no draft and in no log. */
+    data class Editing(val key: MessageKey, val text: String, val caption: Boolean = false, val saving: Boolean = false) {
         override fun toString(): String = "Editing(***)"
     }
 
@@ -294,7 +317,7 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data class ReturnsChanged(val keys: List<MessageKey>) : Msg
         data class TextChanged(val text: String) : Msg
         data class Committing(val on: Boolean) : Msg
-        data class SelectionToggled(val key: MessageKey) : Msg
+        data class SelectionToggled(val keys: Set<MessageKey>) : Msg
         data object SelectionCleared : Msg
         data class SearchChanged(val search: Search?) : Msg
         data class ReplyChanged(val key: MessageKey?) : Msg
@@ -304,6 +327,7 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data class OriginalShown(val key: MessageKey?) : Msg
         data class PlaybackChanged(val playback: Playback?) : Msg
         data class Played(val keys: Set<MessageKey>) : Msg
+        data class Uncovered(val keys: Set<MessageKey>) : Msg
     }
 }
 

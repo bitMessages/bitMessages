@@ -9,7 +9,7 @@
 | Crypto vectors | `:core:crypto` | both (JDK+BC and CryptoKit providers) | Noise XX vectors from snow (`snow/tests/vectors`), RFC 7748 X25519, RFC 8032 Ed25519, RFC 8439 ChaCha20-Poly1305, RFC 5869 HKDF |
 | Interop | `:core:crypto` + device | JVM ↔ iOS | handshake transcripts recorded on one provider and replayed on the other; snow-based reference responder (Rust CLI, CI only) |
 | Database | `:core:database` `androidHostTest` | JVM | migrations, retention sweeps, Outbox queries, kill-point tests with a real SQLite file |
-| Media | `:core:media` | both | metadata fixtures (GPS EXIF, XMP, IPTC, maker notes): output read with Kim must have no metadata; CI fails otherwise |
+| Media | `:core:media` | both | metadata fixtures (GPS EXIF, XMP, IPTC, maker notes): the output must have only the JPEG segments of our allow list (ADR-049 §2) |
 | Stores and mappers | features `commonTest` | both | every design state in §13 maps from a domain snapshot |
 | Device matrix | real phones | manual + scripted | §10.3 |
 

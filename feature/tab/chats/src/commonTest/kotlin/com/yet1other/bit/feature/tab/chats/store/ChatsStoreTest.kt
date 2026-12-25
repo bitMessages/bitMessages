@@ -385,6 +385,15 @@ class ChatsStoreTest {
     }
 
     @Test
+    fun aPhotoIsNamedInItsRowAlsoInSavedMessages() {
+        chats.value = listOf(summary(1, "3F2A", "Water point").let { it.copy(lastMessage = it.lastMessage?.copy(photo = true)) })
+        savedSummary.value = SavedSummary(ChatId(99), lastText = "", lastActivity = Instant.parse("2026-11-27T09:12:00Z"), lastPhoto = true)
+
+        val previews = rows().map { it.preview as ChatsComponent.Preview.Message }
+        assertEquals(setOf("Water point", ""), previews.filter { it.photo }.map { it.text }.toSet())
+    }
+
+    @Test
     fun aVoiceNoteInSavedMessagesShowsItsLengthInItsRow() {
         savedSummary.value = SavedSummary(ChatId(99), lastText = "", lastActivity = Instant.parse("2026-11-27T09:12:00Z"), lastVoice = 12_300.milliseconds)
 

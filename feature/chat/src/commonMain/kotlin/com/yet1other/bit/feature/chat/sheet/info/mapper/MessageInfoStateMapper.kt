@@ -25,7 +25,7 @@ internal fun MessageInfoStore.State.toModel(zone: TimeZone, now: Instant): Messa
     val found = message
     val arrived = details?.receivedAt?.takeIf { found?.mine == false }
     return MessageInfoComponent.Model(
-        body = found?.let { ChatComponent.Body.Text(it.text) },
+        body = found?.let { if (it.photo != null) ChatComponent.Body.Photos(emptyList(), it.text) else ChatComponent.Body.Text(it.text) },
         mine = found?.mine == true,
         status = found?.status?.toStatus(),
         at = found?.let { momentOf(arrived ?: it.at, zone, today) },

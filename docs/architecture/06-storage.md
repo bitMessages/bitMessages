@@ -19,6 +19,8 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 | `live_seen` | message_id | seen_at: Live ids against replays, kept 30 min | M3 |
 | `deleted_message` | (message_id, sender) | deleted_at: tombstones of deleted messages, purged after 96 h | ADR-035 |
 | `chat_draft` | chat_id | what the user left in a chat: body, reply_to, written_at (the draft); place, place_offset (where the list stood). Schema 14; goes with its chat, never sent | order 3 |
+| `media_photo` | message_id | width, height, blurhash, album_id, album_index, album_count of a photo that goes or comes in parts (`media_message`). Schema 16; goes with its message | ADR-049 |
+| `saved_photo` | message_id | the same, and data: the JPEG whole (≤ 128 KiB), in Saved messages. Schema 16 | ADR-049 |
 | `outbox` | outbox_id | message_id, recipient (peer or group), kind, state (PENDING, IN_FLIGHT, DONE, EXPIRED, CANCELLED; WAITING: an edit until its message is Delivered, schema 15), attempts, next_attempt_at, expires_at, last_packet_id, last_error, payload (REACTIONS and DELETE entries; message_id is then the event id) | M1 (basic), M4 |
 | `outbox_member` | (outbox_id, peer_id) | state (WAITING, DELIVERED, FAILED), delivered_at | M6 |
 | `pending_ack` | (message_id, to_peer, kind) | created_at | M1 |

@@ -28,7 +28,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.feature.chat.ChatComponent.Body
-import com.yet1other.bit.feature.chat.ChatComponent.VoiceArrival
+import com.yet1other.bit.feature.chat.ChatComponent.Arrival
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.text.style.TextOverflow
 import com.yet1other.bit.feature.chat.MessageStatus
@@ -85,12 +85,12 @@ internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: Me
     ) {
         val duration = body.position?.let { stringResource(Res.string.chat_voice_position, it, body.duration) } ?: body.duration
         Text(duration, style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), maxLines = 1)
-        val arrival = body.arrival?.let { voiceArrivalText(it) }
+        val arrival = body.arrival?.let { arrivalText(it) }
         if (arrival != null) {
             Text(
                 arrival,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (body.arrival is VoiceArrival.NotReceived) colors.error else LocalContentColor.current,
+                color = if (body.arrival is Arrival.NotReceived) colors.error else LocalContentColor.current,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
@@ -105,9 +105,10 @@ internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: Me
 
 /** "3 of 12 received", "Not received". */
 @Composable
-internal fun voiceArrivalText(arrival: VoiceArrival): String = when (arrival) {
-    is VoiceArrival.Partly -> stringResource(Res.string.chat_voice_received_parts, arrival.here, arrival.of)
-    VoiceArrival.NotReceived -> stringResource(Res.string.chat_voice_not_received)
+internal fun arrivalText(arrival: Arrival): String = when (arrival) {
+    is Arrival.Partly -> stringResource(Res.string.chat_voice_received_parts, arrival.here, arrival.of)
+    Arrival.NotReceived -> stringResource(Res.string.chat_voice_not_received)
+    Arrival.NoSpace -> stringResource(Res.string.chat_no_space)
 }
 
 /**
