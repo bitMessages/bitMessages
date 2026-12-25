@@ -69,7 +69,7 @@ internal class UrlFile(private val url: NSURL) : PickedFile {
 
 /** How much was read: more than [most] when there is more, and then it stopped there. Null when it cannot be read or written. No size is asked for. */
 @OptIn(ExperimentalForeignApi::class)
-private fun copyAtMost(from: String, to: String, most: Long): Long? {
+internal fun copyAtMost(from: String, to: String, most: Long): Long? {
     val source = open(from, O_RDONLY)
     if (source < 0) return null
     val target = open(to, O_WRONLY or O_CREAT or O_TRUNC, OWNER_READ_WRITE)

@@ -1,23 +1,22 @@
 package com.yet1other.bit.ui.common
 
 import com.yet1other.bit.domain.file.FileLimits
-import com.yet1other.bit.feature.chat.sendfile.FileCopy
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.coroutines.runBlocking
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSMutableData
 import platform.Foundation.NSTemporaryDirectory
-import platform.Foundation.NSURL
 import platform.Foundation.NSUUID
 import platform.Foundation.dataWithLength
 import platform.Foundation.writeToFile
 
+/** The copy alone: the file coordinator does not answer in the simulator of the tests, which runs without its services. */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class UrlFileTest {
     private val files = NSFileManager.defaultManager
@@ -35,24 +34,24 @@ class UrlFileTest {
         files.removeItemAtPath(folder, error = null)
     }
 
-    private fun copy(size: Long): FileCopy {
+    private fun copy(size: Long): Long? {
         assertTrue(NSMutableData.dataWithLength(size.toULong())!!.writeToFile(source, atomically = false))
-        return runBlocking { UrlFile(NSURL.fileURLWithPath(source)).copyTo(target) }
+        return copyAtMost(source, target, FileLimits.MAX_BYTES)
     }
 
     @Test
     fun itIsCopiedUpToTheLimit() {
-        assertEquals(FileCopy.Done("a map.pdf", FileLimits.MAX_BYTES), copy(FileLimits.MAX_BYTES))
+        assertEquals(FileLimits.MAX_BYTES, copy(FileLimits.MAX_BYTES))
         assertTrue(files.contentsEqualAtPath(source, andPath = target))
-        assertEquals(FileCopy.TooLarge, copy(FileLimits.MAX_BYTES + 1))
-        assertEquals(FileCopy.Done("a map.pdf", 0), copy(0))
-        assertEquals(FileCopy.Done("a map.pdf", 3), copy(3))
+        assertTrue(copy(FileLimits.MAX_BYTES + 1)!! > FileLimits.MAX_BYTES)
+        assertEquals(0, copy(0))
+        assertEquals(3, copy(3))
         assertTrue(files.contentsEqualAtPath(source, andPath = target), "nothing of the one before is left")
     }
 
     @Test
     fun whatIsNotThereCannotBeRead() {
-        assertEquals(FileCopy.Unreadable, runBlocking { UrlFile(NSURL.fileURLWithPath("$folder/gone")).copyTo(target) })
-        assertEquals(FileCopy.Unreadable, runBlocking { UrlFile(NSURL.fileURLWithPath(folder)).copyTo(target) }, "a folder")
+        assertNull(copyAtMost("$folder/gone", target, FileLimits.MAX_BYTES))
+        assertNull(copyAtMost(folder, target, FileLimits.MAX_BYTES), "a folder")
     }
 }
