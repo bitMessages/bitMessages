@@ -21,7 +21,7 @@ NOTHING TO SIGN UP FOR
 Open the app, pick a name and an avatar, and start writing. There is no server that keeps your chats. They are stored on the phones in the chat.
 
 ERASE YOUR CHATS IN SECONDS
-Long-press the bitMessages title to erase your chats, keys and contacts from this phone. You get a few seconds to cancel. Text notes in Saved messages usually stay, unless you choose to erase them too in Settings.
+Long-press the bitMessages title to erase your chats, keys and contacts from this phone. You get a few seconds to cancel. Saved messages go too. In Settings you can choose to keep your text notes there.
 
 ALSO IN THE APP
 • Saved messages: notes and voice notes for yourself, kept on your phone
