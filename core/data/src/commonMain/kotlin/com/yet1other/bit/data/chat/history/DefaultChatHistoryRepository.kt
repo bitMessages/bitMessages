@@ -18,6 +18,7 @@ import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.HistoryPlace
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.settings.SettingsRepository
+import com.yet1other.bit.media.space.FreeSpace
 import com.yet1other.bit.messaging.DeleteMessagesResult as MessagingDeleteResult
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
@@ -39,13 +40,14 @@ internal class DefaultChatHistoryRepository(
     private val settings: SettingsRepository,
     private val saved: SavedChat,
     private val live: LiveChat,
+    private val space: FreeSpace,
     private val dispatchers: AppDispatchers,
 ) : ChatHistoryRepository {
 
     private suspend fun rowsOf(chat: ChatId): HistoryRows = when {
         saved.isSaved(chat) -> ListRows(saved.messages())
         live.isLive(chat) -> ListRows(live.lines())
-        else -> PrivateRows(chat, dao, settings)
+        else -> PrivateRows(chat, dao, settings, space)
     }
 
     override fun history(chat: ChatId, start: HistoryPlace): ChatHistory = WindowedChatHistory(start, dispatchers) { rowsOf(chat) }

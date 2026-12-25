@@ -128,6 +128,9 @@ class SimNode(
     /** Changes a packet for this phone after the mesh took it and before the session layer sees it. */
     var tamper: (ReceivedPacket) -> ReceivedPacket = { it }
 
+    /** This phone has free space for photos. */
+    var hasRoom = true
+
     private val vault = DefaultKeyVault(store)
 
     /** The phone refuses its keys, as iOS does before the first unlock: [start] ends in [RuntimeMode.Locked]. */
@@ -180,6 +183,7 @@ class SimNode(
             scope = scope,
             ownerDispatcher = { dispatcher },
             directories = directory,
+            hasRoom = { hasRoom },
         )
         live.clear()
         val events = runtime.live.events

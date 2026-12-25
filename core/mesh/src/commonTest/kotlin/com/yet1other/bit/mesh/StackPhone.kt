@@ -114,6 +114,7 @@ internal class StackPhone(
             clock, wall, bytes, scope,
             ownerDispatcher = { dispatcher },
             directories = { mesh, owner -> MeshPeerDirectory(mesh, owner, clock, wall).also { directory = it } },
+            hasRoom = { true },
         )
         scope.launch { runtime.live.events.collect { if (it is LiveStreamEvent.Message) live += it.text } }
         test.runCurrent()

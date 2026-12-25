@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.saved
 
+import com.yet1other.bit.data.space
 import kotlin.test.assertNotNull
 import kotlin.io.encoding.Base64
 import com.yet1other.bit.domain.chat.PhotoState
@@ -92,6 +93,7 @@ class SavedMessagesRepositoryTest {
         settings = forbidden<SettingsRepository>(),
         saved = saved,
         live = NoLiveChat,
+        space = space(),
         dispatchers = AppDispatchers(),
     )
 

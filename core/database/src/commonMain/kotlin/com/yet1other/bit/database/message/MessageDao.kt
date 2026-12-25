@@ -135,6 +135,9 @@ enum class PartResult(val acked: Boolean) {
 
     /** Its message is not here (yet), so the sender sends it again. */
     NoMessage(false),
+
+    /** A part of a photo while this phone has too little free space (ADR-049 §4): not stored, it waits at the sender. */
+    NoSpace(false),
 }
 
 /** `media_message.state`. */
@@ -342,6 +345,7 @@ interface MessageDao {
         sha256: (ByteArray) -> ByteArray,
         isPhoto: (content: ByteArray, width: Int, height: Int) -> Boolean,
         staleUpToMs: Long,
+        hasRoom: () -> Boolean = { true },
     ): PartResult
 
     /**
@@ -625,9 +629,10 @@ internal class DefaultMessageDao(
         sha256: (ByteArray) -> ByteArray,
         isPhoto: (content: ByteArray, width: Int, height: Int) -> Boolean,
         staleUpToMs: Long,
+        hasRoom: () -> Boolean,
     ): PartResult = withContext(dispatchers.io) {
         database.transactionWithResult {
-            storePart(part, sha256, isPhoto, staleUpToMs).also {
+            storePart(part, sha256, isPhoto, staleUpToMs, hasRoom).also {
                 if (it.acked) outbox.insertPendingAck(part.partId, part.sender, part.receivedAtMs)
             }
         }
@@ -638,6 +643,7 @@ internal class DefaultMessageDao(
         sha256: (ByteArray) -> ByteArray,
         isPhoto: (content: ByteArray, width: Int, height: Int) -> Boolean,
         staleUpToMs: Long,
+        hasRoom: () -> Boolean,
     ): PartResult {
         val media = mediaRows
         val row = media.mediaOf(part.messageId).awaitAsOneOrNull()
@@ -653,6 +659,10 @@ internal class DefaultMessageDao(
         if ((row.received_at ?: Long.MAX_VALUE) <= staleUpToMs) {
             breakForTime(part.messageId, part.sender)
             return PartResult.Late
+        }
+        if (row.width != null && !hasRoom()) {
+            // A copy is acked also now: it takes no room, and its sender would send it on and on.
+            return if (media.hasPart(part.messageId, part.index.toLong()).awaitAsOne() > 0) PartResult.Ignored else PartResult.NoSpace
         }
         val before = media.partCount(part.messageId).awaitAsOne()
         media.insertPart(part.messageId, part.index.toLong(), part.partId, part.data)

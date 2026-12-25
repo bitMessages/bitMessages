@@ -300,7 +300,8 @@ internal fun ChatById.toDomain(nearby: Set<PeerId>, typing: Set<PeerId> = emptyS
     )
 }
 
-internal fun MessagesBetween.toDomain(showRead: Boolean): ChatMessage {
+/** [hasRoom] is asked only about a photo that is not whole. */
+internal fun MessagesBetween.toDomain(showRead: Boolean, hasRoom: () -> Boolean): ChatMessage {
     val isMine = mine == true
     return ChatMessage(
         key = MessageKey(message_id.toHex()),
@@ -314,18 +315,18 @@ internal fun MessagesBetween.toDomain(showRead: Boolean): ChatMessage {
         voice = voice(),
         needsUpdate = media_mime != null && voice() == null && photo_width == null,
         edited = edited_at != null,
-        photo = photo(isMine),
+        photo = photo(isMine, hasRoom),
     )
 }
 
-private fun MessagesBetween.photo(mine: Boolean): MessagePhoto? = MessagePhoto(
+private fun MessagesBetween.photo(mine: Boolean, hasRoom: () -> Boolean): MessagePhoto? = MessagePhoto(
     width = photo_width?.toInt() ?: return null,
     height = photo_height?.toInt() ?: return null,
     blurhash = photo_blurhash ?: return null,
     state = when (media_state) {
         MediaState.COMPLETE -> PhotoState.Complete
         MediaState.BROKEN -> PhotoState.Broken
-        else -> PhotoState.Receiving
+        else -> if (hasRoom()) PhotoState.Receiving else PhotoState.NoSpace
     },
     partsHere = media_arrived.toInt(),
     parts = media_parts?.toInt() ?: return null,
