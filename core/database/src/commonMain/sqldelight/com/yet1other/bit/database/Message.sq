@@ -183,6 +183,10 @@ WHERE message_id = :message_id AND sender IS NULL AND read_at IS NULL AND status
 setFailed:
 UPDATE private_message SET status = 'FAILED' WHERE message_id = ? AND sender IS NULL AND status NOT IN ('DELIVERED', 'READ');
 
+-- A file is offered again whatever became of the first offer: the status is of the new one.
+offered:
+UPDATE private_message SET status = :status, delivered_at = NULL WHERE message_id = :message_id AND sender IS NULL;
+
 queuedAgain:
 UPDATE private_message SET status = :status WHERE message_id = :message_id AND sender IS NULL AND status = 'FAILED';
 

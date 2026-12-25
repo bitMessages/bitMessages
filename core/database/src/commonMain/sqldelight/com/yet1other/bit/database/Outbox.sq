@@ -3,7 +3,7 @@
 -- voice note's entry still open at expires_at: closed unacked, the message is FAILED until it is sent again. Events do not expire),
 -- WAITING (an edit whose message is not DELIVERED yet: delivery does not know it, markDelivered makes it PENDING; ADR-048).
 -- kind: PRIVATE_TEXT, REACTION, DELETE, EDIT; MEDIA_MESSAGE and MEDIA_PART of a voice note, PHOTO_MESSAGE and PHOTO_PART of a photo: a part
--- does not say itself what it is of, and a peer may take one and not the other (ADR-049).
+-- does not say itself what it is of, and a peer may take one and not the other (ADR-049). FILE_OFFER of a file's message, and FILE_EVENT.
 -- attempts of a text or a photo's message: 0 proves that it never went out. It leaves 0 in the transaction that reads it for a send
 -- (outgoingForSend, markTried) and never comes back to it.
 CREATE TABLE outbox (
@@ -77,13 +77,18 @@ markExpired:
 UPDATE outbox SET state = 'EXPIRED', payload = NULL WHERE message_id = ? AND state IN ('PENDING', 'IN_FLIGHT');
 
 expiredTexts:
-SELECT message_id FROM outbox WHERE kind = 'PRIVATE_TEXT' AND state IN ('PENDING', 'IN_FLIGHT') AND expires_at <= :now;
+SELECT message_id FROM outbox WHERE kind IN ('PRIVATE_TEXT', 'FILE_OFFER') AND state IN ('PENDING', 'IN_FLIGHT') AND expires_at <= :now;
 
 -- Send again. attempts stays: the peer may have the text of an earlier try. The payload of a part or of a voice note's message was dropped when it expired or was acked; null for what is built from its row.
 reopen:
 UPDATE outbox SET state = 'PENDING', next_attempt_at = NULL, last_packet_id = NULL, last_error = NULL,
     expires_at = :expires_at, payload = :payload
 WHERE message_id = :message_id AND state IN ('EXPIRED', 'DONE');
+
+-- A file is offered once more, with another key.
+offer:
+UPDATE outbox SET state = 'PENDING', next_attempt_at = NULL, last_packet_id = NULL, last_error = NULL, expires_at = :expires_at, payload = :payload
+WHERE message_id = :message_id AND kind = 'FILE_OFFER';
 
 -- The entries of an own message and of its parts, the message first.
 entriesOf:

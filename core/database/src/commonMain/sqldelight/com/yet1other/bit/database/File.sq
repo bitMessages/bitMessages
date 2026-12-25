@@ -50,9 +50,9 @@ insertFile:
 INSERT INTO file_message(message_id, name, size, sha256, file_key, chunk_size, offer, expires_at, state, stored_name, stored_key)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'OFFERED', ?, ?);
 
--- With who sent it (null: this phone) and the peer of its chat.
+-- With who sent it (null: this phone), the peer of its chat and what an offer takes from the message.
 fileOf:
-SELECT f.*, m.sender, m.chat_id, c.peer_id
+SELECT f.*, m.sender, m.chat_id, c.peer_id, m.body, m.sender_seq, m.sent_at, m.reply_to
 FROM file_message f JOIN private_message m ON m.message_id = f.message_id JOIN chat c ON c.chat_id = m.chat_id
 WHERE f.message_id = ?;
 
@@ -60,11 +60,10 @@ WHERE f.message_id = ?;
 fileEventOf:
 SELECT event_id FROM file_message WHERE message_id = ?;
 
--- The offer once more, with a new key: everything of the first one is over.
-offerAgain:
+-- The offer once more, with a new key. What was said about the first one is over.
+newOffer:
 UPDATE file_message SET name = :name, size = :size, sha256 = :sha256, file_key = :file_key, chunk_size = :chunk_size, offer = :offer,
-    expires_at = :expires_at, state = 'OFFERED', withdrawn = 0, next_chunk = 0, event_version = 0, event_id = NULL, peer_version = 0,
-    stored_name = :stored_name, stored_key = :stored_key
+    expires_at = :expires_at, event_version = 0, event_id = NULL, peer_version = 0
 WHERE message_id = :message_id;
 
 setFileState:
@@ -74,18 +73,23 @@ WHERE message_id = :message_id;
 setFileEvent:
 UPDATE file_message SET event_version = :version, event_id = :event WHERE message_id = :message_id;
 
+-- More of it is here, or as far as the peer said, there. Only while this very try is on its way: another one has another
+-- offer or another place on the disk.
+setNextChunk:
+UPDATE file_message SET next_chunk = :next_chunk
+WHERE message_id = :message_id AND state = 'WANTED' AND offer = :offer AND stored_name = :stored_name;
+
 setPeerVersion:
 UPDATE file_message SET peer_version = :version WHERE message_id = :message_id;
 
 -- Offers whose time is over. One whole or broken stays as it is.
 endedOffers:
-SELECT f.message_id, m.sender FROM file_message f JOIN private_message m ON m.message_id = f.message_id
+SELECT f.message_id FROM file_message f
 WHERE f.expires_at <= :now AND f.withdrawn = 0 AND f.state IN ('OFFERED', 'WANTED', 'CANCELLED');
 
--- The peer's files that the user asked for while there was no room: nobody was told yet.
-notAskedFor:
-SELECT f.message_id, f.size FROM file_message f JOIN private_message m ON m.message_id = f.message_id
-WHERE f.state = 'WANTED' AND f.event_id IS NULL AND m.sender IS NOT NULL;
+-- Asked for and not whole, of both sides.
+filesOnTheirWay:
+SELECT f.message_id FROM file_message f WHERE f.state = 'WANTED';
 
 -- The other two tables are named so that a query is told: SQLDelight does not see a trigger that a cascade fires.
 filesLeft:
