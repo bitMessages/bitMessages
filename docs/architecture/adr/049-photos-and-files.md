@@ -167,3 +167,10 @@ index alone that would use a nonce twice, and the cipher of Java refuses to.
   chunk it needs. The sender starts only on an accept. A chunk sent twice has the same key, index and content. One file at a time per link and direction.
 - **Order.** Bulk is last in the writer, behind every message and every part of a photo or voice note, in place of the 4 : 1 of
   [ADR-021](021-multiplexer.md). After 4 KiB of other phones' relayed traffic one chunk may go, so a busy relay does not stop a file. The Bulk queue holds 4 frames.
+- **Seal.** The nonce of a chunk is 12 bytes: the index, big-endian, with zeros in front. There is no associated data.
+- **Silence.** After 10 s without a chunk, then 20 s, 40 s and up to every 5 minutes, the receiver asks again and grants one more window, at most 80 KiB
+  open on a link. A file that stands still for 10 s lets the next one to the same peer go.
+- **A restart of the receiver** loses less than one stored block (8 KiB) and what was under way.
+
+Measured on simulated links with 182 B a write: 1 MB takes 49 s on the usual link and 6 min 11 s on the slowest (3 KB/s). A text written while a file
+runs waits at most 80 ms and 480 ms. The big phone test measures both over real Bluetooth.
