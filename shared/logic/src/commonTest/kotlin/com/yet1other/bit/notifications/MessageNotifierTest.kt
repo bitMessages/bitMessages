@@ -9,6 +9,7 @@ import com.arkivanov.essenty.lifecycle.stop
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.LastMessage
+import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
@@ -42,19 +43,27 @@ class MessageNotifierTest {
     private val presenter = FakePresenter()
     private var label = CompletableDeferred("New message")
 
+    private lateinit var notifier: MessageNotifier
+    private val texts = object : NotificationTexts {
+        override suspend fun newMessage() = label.await()
+        override suspend fun voiceMessage(length: String) = "Voice message, $length"
+        override suspend fun needsUpdate() = "Update bitMessages to open this"
+        override suspend fun photoMessage(caption: String) = "Photo:$caption"
+        override suspend fun fileMessage(name: String, caption: String) = "$name:$caption"
+        override suspend fun actions() = ActionLabels("Reply", "Message", "Send", "Mark as read")
+        override suspend fun notSent(kept: Boolean) = if (kept) "Not sent, kept" else "Not sent"
+    }
+
     private fun TestScope.start(vararg chats: ChatSummary) {
         inputs.update { it.copy(chats = chats.toList()) }
-        MessageNotifier(
+        notifier = MessageNotifier(
             inputs = inputs,
             wipe = wipe,
             presenter = presenter,
-            newMessage = { label.await() },
-            voiceMessage = { length -> "Voice message, $length" },
-            needsUpdate = { "Update bitMessages to open this" },
-            photoMessage = { caption -> "Photo:$caption" },
-            fileMessage = { name, caption -> "$name:$caption" },
+            texts = texts,
             scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()),
-        ).start()
+        )
+        notifier.start()
     }
 
     private fun chat(
@@ -68,24 +77,25 @@ class MessageNotifierTest {
         photo: Boolean = false,
         file: String? = null,
         peer: Peer? = null,
+        key: String = text,
     ) = ChatSummary(
         id = id,
         peerCode = "3F2A",
         nearby = true,
-        lastMessage = LastMessage(text = text, mine = mine, status = null, at = AT, voice = voice, needsUpdate = needsUpdate, photo = photo, file = file),
+        lastMessage = LastMessage(key = MessageKey(key), text = text, mine = mine, status = null, at = AT, voice = voice, needsUpdate = needsUpdate, photo = photo, file = file),
         lastActivity = AT,
         muted = muted,
         unread = unread,
         peer = peer,
     )
 
-    private fun peer(nickname: String?) = Peer(
+    private fun peer(nickname: String?, blocked: Boolean = false) = Peer(
         id = PeerId(0x3F2A_0000_0000_0001),
         nickname = nickname,
         avatar = Avatar.Shape(index = 0, color = 0),
         verified = false,
         favorite = false,
-        blocked = false,
+        blocked = blocked,
         lastSeen = null,
         known = false,
     )
@@ -385,6 +395,93 @@ class MessageNotifierTest {
     }
 
     @Test
+    fun theActionsAnswerTheMessageThatIsShown() = runTest {
+        start(chat())
+
+        chats(chat(unread = 1, text = "one"))
+        chats(chat(unread = 2, text = "two"))
+
+        assertEquals(listOf<MessageKey?>(MessageKey("one"), MessageKey("two")), presenter.log.map { it.answers })
+    }
+
+    @Test
+    fun aLockedPhoneThatHidesTheTextOffersNoActionsUntilItIsUnlocked() = runTest {
+        start(chat())
+        inputs.update { it.copy(locked = true) }
+
+        chats(chat(unread = 1, text = "one"))
+        assertNull(presenter.log.last().answers)
+
+        inputs.update { it.copy(locked = false) }
+        assertEquals(MessageKey("one") to false, presenter.log.last().let { it.answers to it.alert })
+
+        inputs.update { it.copy(locked = true, textOnLockScreen = true) }
+        assertEquals(MessageKey("one"), presenter.log.last().answers, "the text shows, so it can be answered")
+    }
+
+    @Test
+    fun whatShowsNoMessageOfThePeerOffersNoActions() = runTest {
+        start(chat(), chat(ALEX))
+        val none = listOf(
+            "your own" to chat(unread = 1, text = "mine", mine = true),
+            "cannot be opened" to chat(unread = 2, text = "", needsUpdate = true),
+            "blocked" to chat(unread = 3, peer = peer("Alex", blocked = true)),
+        )
+        for ((why, chat) in none) {
+            chats(chat)
+            assertNull(presenter.log.last().answers, why)
+        }
+
+        presenter.showsText = false
+        chats(chat(unread = 4, text = "one"))
+        assertNull(presenter.log.last().answers, "Show Previews: Never")
+    }
+
+    /** iOS took the notification away with the action, so it is drawn though it is not on the phone. */
+    @Test
+    fun aReplyThatWasNotSentIsSaidOnceAloudAndStaysUntilTheChatIsRead() = runTest {
+        start(chat())
+        chats(chat(unread = 1, text = "one"))
+        presenter.onPhone.clear()
+
+        notifier.notSent(SAM, kept = true)
+        assertEquals(Triple("one", "Not sent, kept", true), presenter.log.last().let { Triple(it.text, it.notSent, it.alert) })
+
+        inputs.update { it.copy(locked = true) }
+        assertEquals("Not sent, kept" to false, presenter.log.last().let { it.notSent to it.alert })
+
+        chats(chat())
+        assertEquals(emptySet(), presenter.onPhone.keys)
+        chats(chat(unread = 1, text = "two"))
+        assertNull(presenter.log.last().notSent)
+    }
+
+    @Test
+    fun aReplyThatGoesTakesNotSentAway() = runTest {
+        start(chat())
+        chats(chat(unread = 1, text = "one"))
+        notifier.notSent(SAM, kept = false)
+
+        notifier.sent(SAM)
+        chats(chat(unread = 2, text = "two"))
+
+        assertNull(presenter.log.last().notSent)
+    }
+
+    /** Android shows a spinner until the notification is there again. */
+    @Test
+    fun oneIsDrawnAgainSilentlyThoughNothingChanged() = runTest {
+        start(chat(), chat(ALEX))
+        chats(chat(unread = 1, text = "one"), chat(ALEX))
+
+        notifier.drawAgain(SAM)
+        assertEquals(listOf("one" to true, "one" to false), presenter.log.map { it.text to it.alert })
+
+        notifier.drawAgain(ALEX)
+        assertEquals(2, presenter.log.size, "a chat that is read has none")
+    }
+
+    @Test
     fun aVoiceNoteReadsAsInTheChatList() = runTest {
         start(chat())
 
@@ -543,6 +640,7 @@ private class FakePresenter : MessageNotificationPresenter {
     /** Null: left there by an earlier process. */
     val onPhone = LinkedHashMap<ChatId, MessageNotification?>()
     val log = ArrayList<MessageNotification>()
+    var showsText = true
 
     override fun show(notification: MessageNotification) {
         onPhone[notification.chat] = notification
@@ -554,4 +652,6 @@ private class FakePresenter : MessageNotificationPresenter {
     }
 
     override suspend fun shown(): Set<ChatId> = onPhone.keys.toSet()
+
+    override suspend fun showsText(): Boolean = showsText
 }
