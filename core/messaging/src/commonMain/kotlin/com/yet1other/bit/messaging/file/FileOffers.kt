@@ -74,17 +74,19 @@ internal class FileOffers(
         )
         // Not cancelled between the row and delivery: the preview closes with the send.
         withContext(NonCancellable) {
-            try {
-                rows.offer(
-                    NewOutgoing(id.toBytes(), chatId, peer.toBytes(), text, now, now + PERIOD_MS, status, replyTo?.toBytes()),
-                    file,
-                    StoredAt(kept.file.name, kept.file.key),
-                ) { seq -> encodeOffer(id, seq, now, file, text, replyTo) }
-            } catch (e: Exception) {
-                store.delete(listOf(kept.file.name))
-                throw e
+            outboxLock.withLock {
+                try {
+                    rows.offer(
+                        NewOutgoing(id.toBytes(), chatId, peer.toBytes(), text, now, now + PERIOD_MS, status, replyTo?.toBytes()),
+                        file,
+                        StoredAt(kept.file.name, kept.file.key),
+                    ) { seq -> encodeOffer(id, seq, now, file, text, replyTo) }
+                } catch (e: Exception) {
+                    store.delete(listOf(kept.file.name))
+                    throw e
+                }
+                toDelivery(listOf(DeliveryEvent.Enqueued(MessageId.of(file.event), peer)))
             }
-            toDelivery(listOf(DeliveryEvent.Enqueued(MessageId.of(file.event), peer)))
         }
         return SendFileResult.Committed(id)
     }
