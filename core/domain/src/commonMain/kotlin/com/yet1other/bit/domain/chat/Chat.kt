@@ -57,6 +57,8 @@ data class LastMessage(
      * cannot play); [text] is empty and [voice] null, and the row reads "Update BitMessage to open this".
      */
     val needsUpdate: Boolean = false,
+    /** A photo; [text] is its caption, often empty. */
+    val photo: Boolean = false,
 )
 
 /**
@@ -235,8 +237,10 @@ data class ChatMessage(
     val needsUpdate: Boolean = false,
     /** Its text was changed after somebody could have seen it (ADR-048): the bubble says "edited". */
     val edited: Boolean = false,
+    /** The photo this message is, with its caption in [text]; null for any other message. */
+    val photo: MessagePhoto? = null,
 ) : ChatEntry {
-    /** Edit is offered for it at [now]: your own text, in a private chat for [EDIT_TIME], in Saved messages always. */
+    /** Edit is offered for it at [now]: your own text or the caption of your photo, in a private chat for [EDIT_TIME], in Saved messages always. */
     fun canBeEdited(kind: ChatKind, now: Instant): Boolean =
         kind.capabilities.canEdit && mine && forwardedFrom == null && voice == null && !needsUpdate &&
             (kind == ChatKind.Saved || now - at <= EDIT_TIME)
@@ -258,6 +262,40 @@ data class MessageVoice(
     val partsHere: Int,
     val parts: Int,
 )
+
+/**
+ * A photo in a message (ADR-049 §2). [width] and [height] give the bubble its shape and [blurhash] fills it before the picture is here;
+ * all three are the sender's claim, within the limits. The picture itself: [ChatRepository.photoContent].
+ */
+data class MessagePhoto(
+    val width: Int,
+    val height: Int,
+    val blurhash: String,
+    val state: PhotoState,
+    val partsHere: Int,
+    val parts: Int,
+    /** Null for a photo alone. */
+    val album: PhotoAlbum? = null,
+    /** From a peer you never wrote to: it stays blurred until you tap it. */
+    val covered: Boolean = false,
+)
+
+/**
+ * The place of a photo in an album. Photos with the same [id] and author that stand next to each other are drawn as one; one that is late,
+ * lost or deleted leaves the others as they are, so [count] is only what the sender said.
+ */
+data class PhotoAlbum(val id: String, val index: Int, val count: Int)
+
+enum class PhotoState {
+    /** Parts are still missing. */
+    Receiving,
+
+    /** Every part is here and the photo matches its hash. */
+    Complete,
+
+    /** It did not match, is no clean JPEG, or the parts never came: nothing to show. */
+    Broken,
+}
 
 enum class VoiceState {
     /** Parts are still missing. */
@@ -322,6 +360,8 @@ data class QuotedMessage(
     val mine: Boolean?,
     val from: String? = null,
     val author: Peer? = null,
+    /** It is a photo; [text] is its caption. */
+    val photo: Boolean = false,
 )
 
 /** Text rules shared by the composer (enable Send) and the sender (reject). Architecture §5.8: 4 096 B UTF-8. */

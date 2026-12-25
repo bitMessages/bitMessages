@@ -55,11 +55,11 @@ class OwnEditTest {
     }
 
     /** The payload is the version, so [entry] shows it. */
-    private suspend fun Fixture.edit(n: Int, event: Int, text: String, now: Long = 10, inChat: Long = chat, oldestMs: Long = 0) = messages.editOwn(
-        OwnEdit(inChat, id(n), text, id(event), now, expiresAtMs = 9_000),
+    private suspend fun Fixture.edit(n: Int, event: Int, text: String?, now: Long = 10, inChat: Long = chat, oldestMs: Long = 0, caption: String? = null) = messages.editOwn(
+        OwnEdit(inChat, id(n), text, id(event), now, expiresAtMs = 9_000, caption),
         allowed = { it >= oldestMs },
         nextVersion = { last -> maxOf(now, (last ?: 0) + 1) },
-    ) { byteArrayOf(it.toByte()) }
+    ) { version, _ -> byteArrayOf(version.toByte()) }
 
     private fun eventOf(result: OwnEditResult) = assertIs<OwnEditResult.Committed>(result).event?.eventId?.first()?.toInt()
     private fun replacedBy(result: OwnEditResult) = assertIs<OwnEditResult.Committed>(result).replaced?.first()?.toInt()
@@ -262,5 +262,41 @@ class OwnEditTest {
 
         assertNull(entry(0x51))
         assertEquals(listOf("theirs - - -", " - - -", "old - - -", "old - - -"), (1..4).map { row(it) })
+    }
+
+    private suspend fun Fixture.photo(n: Int) = messages.insertOutgoingPhotos(
+        listOf(
+            NewOwnPhoto(
+                NewOutgoing(id(n), chat, peer, "old", n.toLong(), 1_000, MessageStatus.QUEUED),
+                NewMedia("image/jpeg", 1, parts = 1, sha256 = ByteArray(32), photo = NewPhoto(1, 1, "LEHV6n")),
+                listOf(NewPart(0, id(0x40 + n), byteArrayOf(1))),
+            ),
+        ),
+    ) { _, part -> part.data }
+
+    @Test
+    fun aCaptionChangesAsATextDoesAndCanBeTakenAway() = edits {
+        photo(1)
+        assertNull(eventOf(edit(1, event = 0x51, text = null, caption = "unsent")))
+        assertEquals("unsent - 10 -", row(1))
+        assertEquals("unsent", messages.outgoingForSend(id(1))?.body)
+
+        assertNull(eventOf(edit(1, event = 0x52, text = null, caption = "")), "tried once: the peer may have it")
+        assertEquals(" 10 11 52", row(1))
+        assertEquals("", messages.outgoingForSend(id(1))?.body, "the next try has none")
+
+        assertNull(messages.markDelivered(id(1), 20), "its part is still open")
+        assertContentEquals(id(0x52), messages.markDelivered(id(0x41), 21)?.eventId)
+    }
+
+    @Test
+    fun aCaptionOnlyAPhotoTakesAndATextOnlyATextTakes() = edits {
+        photo(1)
+        text(2)
+
+        assertEquals(OwnEditResult.Invalid, edit(1, event = 0x51, text = "too long for a caption", caption = null))
+        assertEquals(OwnEditResult.Invalid, edit(2, event = 0x51, text = null, caption = ""))
+
+        assertEquals(listOf("old - - -", "old - - -"), listOf(row(1), row(2)))
     }
 }

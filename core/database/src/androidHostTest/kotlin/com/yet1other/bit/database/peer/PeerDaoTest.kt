@@ -272,7 +272,7 @@ class PeerDaoTest {
         val right = ByteArray(32)
         suspend fun theirs(n: Long, parts: Int, sha: ByteArray = right) {
             messages.insertIncomingMedia(NewIncoming(id(n), made.getValue(n), n.toBytes(), 1, 5, 5, "", 0), note(sha)) { 5 }
-            for (i in 0 until parts) messages.applyPeerPart(PeerPart(id(0x10 * n + i), id(n), n.toBytes(), i, byteArrayOf(1), 6), { right }, staleUpToMs = 0)
+            for (i in 0 until parts) messages.applyPeerPart(PeerPart(id(0x10 * n + i), id(n), n.toBytes(), i, byteArrayOf(1), 6), { right }, { _, _, _ -> true }, staleUpToMs = 0)
         }
         messages.insertOutgoingMedia(
             NewOutgoing(id(1), made.getValue(1), 1L.toBytes(), "", 5, 999, MessageStatus.QUEUED), note(right),

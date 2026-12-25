@@ -10,6 +10,7 @@ import com.yet1other.bit.mesh.wire.PacketType
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.crypto.KeyPair
@@ -33,11 +34,13 @@ import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.domain.outbox.SendAgainResult
+import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.lastOfPeer
 import com.yet1other.bit.messaging.messagesOf
 import com.yet1other.bit.messaging.reactionsOf
 import com.yet1other.bit.messaging.SendTextResult
+import com.yet1other.bit.messaging.SendPhotosResult
 import com.yet1other.bit.messaging.SendVoiceResult
 import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.messaging.DeleteMessagesResult
@@ -279,6 +282,18 @@ class SimNode(
         check(result is SendVoiceResult.Committed) { "$name: $result" }
         return result.id
     }
+
+    suspend fun sendPhotos(chat: Long, photos: List<Photo>, caption: String = "", replyTo: MessageId? = null): List<MessageId> {
+        val result = runtime.sendPhotos(chat, photos, caption, replyTo)
+        check(result is SendPhotosResult.Committed) { "$name: $result" }
+        return result.ids
+    }
+
+    /** The photo's row here as "width x height blurhash album index/count", null when there is none. */
+    suspend fun photo(id: MessageId): String? = onDisk.mediaQueries.photoOf(id.toBytes()).awaitAsOneOrNull()
+        ?.let { "${it.width}x${it.height} ${it.blurhash}" + if (it.album_id == null) "" else " ${it.album_id} ${it.album_index}/${it.album_count}" }
+
+    suspend fun status(id: MessageId): String = onDisk.messageQueries.allMessages().awaitAsList().single { it.message_id.contentEquals(id.toBytes()) }.status
 
     suspend fun sendAgain(chat: Long, id: MessageId): Boolean = runtime.sendAgain(chat, id) == SendAgainResult.Queued
 

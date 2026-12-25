@@ -44,6 +44,7 @@ Clean Architecture, SOLID, KISS, YAGNI. In practice:
 | `:core:messaging` | `core/messaging` | Outbox, delivery state machine, receiver, the runtime that builds the stack |
 | `:core:wipe` | `core/wipe` | `DefaultWipeService`: the hold, the fsynced marker, the erase order of §6.6, resume at launch |
 | `:core:audio` | `core/audio` | Voice-note recorder, player, joiner and drafts per platform (interfaces in `core:domain/audio`, ADR-040); not linked into the iOS release while the mic is off |
+| `:core:media` | `core/media` | Photos for sending (ADR-049): the platform encoders, our check of JPEG segments, blurhash (interface in `core:domain/photo`) |
 | `:core:debugtools` | `core/debugtools` | Device-test deep links; debug builds only (release checks guard it) |
 | `:core:testing` | `core/testing` | Fake radio, simulated air, in-memory stores (test source sets only) |
 | `:feature:root` | `feature/root` | `RootComponent`: onboarding until the identity is Ready, then `:feature:tab:main` (nothing else). `launch/LaunchComponent`, the top of the tree over it: picks the launch's screen from `AppStart` (the root; C11 alone after a failed resumed wipe; the "Update" screen for a newer database) and swaps in a new root after a wipe. The platform entry points choose no screen |

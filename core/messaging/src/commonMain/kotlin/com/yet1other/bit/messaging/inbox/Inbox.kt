@@ -10,7 +10,9 @@ import com.yet1other.bit.database.failure.databaseCall
 import com.yet1other.bit.database.failure.databasePauseMs
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.NewIncoming
+import com.yet1other.bit.database.message.AlbumPlace
 import com.yet1other.bit.database.message.NewMedia
+import com.yet1other.bit.database.message.NewPhoto
 import com.yet1other.bit.database.message.PartResult
 import com.yet1other.bit.database.message.PeerPart
 import com.yet1other.bit.database.message.PeerDelete
@@ -21,6 +23,8 @@ import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.delivery.DeliveryLimits
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.domain.photo.PhotoLimits
+import com.yet1other.bit.messaging.photo.PhotoContent
 import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.protocol.InboundPayload
 import com.yet1other.bit.protocol.PeerCapabilities
@@ -656,7 +660,7 @@ class Inbox(
         earlyApplied.put(message to from, set)
     }
 
-    /** A voice note (draft ADR-040 amendment 1): stored as its message, its parts come as events of their own. Again: it waits anew. */
+    /** A voice note or a photo (ADR-040 amendment 1, ADR-049): stored as its message, its parts come as events of their own. Again: it waits anew. */
     private suspend fun storeMedia(payload: InboundPayload, message: InnerPayload.MediaMessage) {
         val now = wall.nowEpochMs()
         val sender = payload.from.toBytes()
@@ -669,7 +673,7 @@ class Inbox(
                 senderSeq = message.senderSeq,
                 sentAtMs = message.sentAtMs,
                 receivedAtMs = now,
-                body = "",
+                body = message.photo?.caption.orEmpty(),
                 hops = payload.hops,
                 replyTo = message.replyTo?.toBytes(),
             ),
@@ -681,6 +685,9 @@ class Inbox(
                 codec = message.voice?.codec,
                 durationMs = message.voice?.durationMs,
                 waveform = message.voice?.waveform?.let { levels -> ByteArray(levels.size) { levels[it].toByte() } },
+                photo = message.photo?.let { photo ->
+                    NewPhoto(photo.width, photo.height, photo.blurhash, photo.album?.let { AlbumPlace(it.id, it.index, it.count) })
+                },
             ),
             sortKey = { previous -> maxOf(minOf(message.sentAtMs, now), previous ?: Long.MIN_VALUE) },
         )
@@ -693,7 +700,7 @@ class Inbox(
     }
 
     /**
-     * A part of a voice note: stored and acked in one transaction. One that is not stored is not acked ([PartResult]), so the
+     * A part of a voice note or a photo: stored and acked in one transaction. One that is not stored is not acked ([PartResult]), so the
      * sender's Outbox sends it again and never shows a note as Delivered that is not whole here.
      */
     private suspend fun part(payload: InboundPayload, part: InnerPayload.MediaPart) {
@@ -708,6 +715,7 @@ class Inbox(
                 receivedAtMs = now,
             ),
             Sha256::hash,
+            PhotoContent::isPhoto,
             staleUpToMs = voiceNow() - VoiceParts.PERIOD_MS,
         )
         mutableCounters.update {
@@ -720,7 +728,7 @@ class Inbox(
                 PartResult.NoMessage -> it.copy(partsBeforeTheirMessage = it.partsBeforeTheirMessage + 1)
             }
         }
-        if (result == PartResult.Broken) Log.w(TAG, "a voice note did not match its hash: dropped")
+        if (result == PartResult.Broken) Log.w(TAG, "content in parts did not match its message or is no clean photo: dropped")
         if (result.acked) owe(payload.from, part.partId)
     }
 
@@ -778,7 +786,10 @@ class Inbox(
      */
     private suspend fun edit(payload: InboundPayload, edit: InnerPayload.Edit) {
         val applied = messages.applyPeerEdit(
-            PeerEdit(edit.eventId.toBytes(), edit.target.toBytes(), payload.from.toBytes(), edit.version, edit.text, wall.nowEpochMs()),
+            PeerEdit(
+                edit.eventId.toBytes(), edit.target.toBytes(), payload.from.toBytes(), edit.version, edit.text.ifEmpty { null }, wall.nowEpochMs(),
+                caption = edit.text.takeIf { it.encodeToByteArray().size <= PhotoLimits.MAX_CAPTION_BYTES },
+            ),
         )
         mutableCounters.update { if (applied) it.copy(editsApplied = it.editsApplied + 1) else it.copy(editsIgnored = it.editsIgnored + 1) }
         owe(payload.from, edit.eventId)

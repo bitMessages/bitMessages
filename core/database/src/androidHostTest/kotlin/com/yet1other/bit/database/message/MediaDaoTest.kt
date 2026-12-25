@@ -36,6 +36,9 @@ class MediaDaoTest {
 
     private fun id(n: Int) = ByteArray(16) { n.toByte() }
     private fun sha256(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
+
+    /** Not asked for a voice note. */
+    private fun isPhoto(content: ByteArray, width: Int, height: Int): Boolean = error("${content.size} B are no photo of $width x $height")
     private fun List<ByteArray>.asLists() = map { it.toList() }
 
     private fun JdbcSqliteDriver.rows(sql: String): List<String?> = executeQuery(
@@ -357,7 +360,7 @@ class MediaDaoTest {
         messages.incomingVoice(chat)
         // An own text whose id the peer used for a part (by chance, or because it saw the id).
         messages.insertOutgoing(NewOutgoing(id(0x40), chat, peer, "hi", 20, 999, MessageStatus.QUEUED))
-        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0)
 
         val result = messages.deleteOnThisPhone(listOf(id(1)), nowMs = 100)
 
@@ -371,7 +374,7 @@ class MediaDaoTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.incomingVoice(chat)
-        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0)
         messages.insertOutgoing(NewOutgoing(id(0x40), chat, peer, "hi", 20, 999, MessageStatus.SENDING))
 
         messages.markDelivered(id(0x40), atMs = 30)
@@ -387,10 +390,10 @@ class MediaDaoTest {
         assertEquals(MediaState.RECEIVING, messages.media(id(1))?.state)
         assertNull(messages.mediaContent(id(1)))
 
-        assertEquals(PartResult.Stored, messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0))
-        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0), "a resent copy")
-        assertEquals(PartResult.Complete, messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0))
-        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0), "a copy after the end")
+        assertEquals(PartResult.Stored, messages.applyPeerPart(part(1), ::sha256, ::isPhoto, staleUpToMs = 0))
+        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(1), ::sha256, ::isPhoto, staleUpToMs = 0), "a resent copy")
+        assertEquals(PartResult.Complete, messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0))
+        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0), "a copy after the end")
 
         assertEquals(MediaState.COMPLETE, messages.media(id(1))?.state)
         assertContentEquals(content, messages.mediaContent(id(1)))
@@ -402,7 +405,7 @@ class MediaDaoTest {
         val (chats, messages) = daos()
         chats.ensurePrivateChat(peer, 1)
 
-        assertEquals(PartResult.NoMessage, messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0))
+        assertEquals(PartResult.NoMessage, messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0))
 
         assertEquals(emptyList(), messages.pendingAcks(peer))
     }
@@ -415,7 +418,7 @@ class MediaDaoTest {
         messages.deleteOnThisPhone(listOf(id(1)), nowMs = 100)
         messages.deletePendingAcks(peer, messages.pendingAcks(peer))
 
-        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0))
+        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0))
 
         assertEquals(listOf(id(0x40)).asLists(), messages.pendingAcks(peer).asLists())
     }
@@ -427,10 +430,10 @@ class MediaDaoTest {
         messages.incomingVoice(chat)
         assertNull(messages.mediaArrived(id(1)), "nothing here yet")
 
-        messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0)
+        messages.applyPeerPart(part(1), ::sha256, ::isPhoto, staleUpToMs = 0)
         assertNull(messages.mediaArrived(id(1)), "part 0 is missing")
 
-        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0)
         assertContentEquals(content, messages.mediaArrived(id(1)))
         assertNull(messages.mediaArrived(id(2)), "no such note")
     }
@@ -440,7 +443,7 @@ class MediaDaoTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.incomingVoice(chat)
-        messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0)
+        messages.applyPeerPart(part(1), ::sha256, ::isPhoto, staleUpToMs = 0)
 
         val row = database.messagesOf(chat).single()
         assertEquals("audio/opus", row.media_mime)
@@ -457,7 +460,7 @@ class MediaDaoTest {
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.incomingVoice(chat)
 
-        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0)
         assertContentEquals(chunks[0], messages.mediaArrived(id(1)))
     }
 
@@ -466,8 +469,8 @@ class MediaDaoTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.incomingVoice(chat, voice(sha = ByteArray(32)))
-        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
-        messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0)
+        messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0)
+        messages.applyPeerPart(part(1), ::sha256, ::isPhoto, staleUpToMs = 0)
 
         assertNull(messages.mediaArrived(id(1)))
     }
@@ -478,13 +481,13 @@ class MediaDaoTest {
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.incomingVoice(chat, voice(sha = ByteArray(32)))
 
-        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
-        assertEquals(PartResult.Broken, messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0))
+        messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0)
+        assertEquals(PartResult.Broken, messages.applyPeerPart(part(1), ::sha256, ::isPhoto, staleUpToMs = 0))
 
         assertEquals(MediaState.BROKEN, messages.media(id(1))?.state)
         assertNull(messages.mediaContent(id(1)))
         assertEquals(listOf(id(1)).asLists(), messages.pendingAcks(peer).asLists(), "no ack for parts that are gone")
-        assertEquals(PartResult.Late, messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0), "nothing more is stored")
+        assertEquals(PartResult.Late, messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0), "nothing more is stored")
         assertEquals(1, messages.pendingAcks(peer).size)
     }
 
@@ -493,7 +496,7 @@ class MediaDaoTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.incomingVoice(chat) // came at 11
-        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0)
 
         assertEquals(0, messages.expirePeerMedia(receivedUpToMs = 10))
         assertEquals(1, messages.expirePeerMedia(receivedUpToMs = 11))
@@ -502,7 +505,7 @@ class MediaDaoTest {
         assertEquals(listOf<String?>("0"), driver.rows("SELECT count(*) FROM media_part"))
         assertEquals(0, messages.expirePeerMedia(receivedUpToMs = 1_000), "final")
         assertEquals(emptyList(), messages.pendingAcks(peer), "nothing tells the sender that they are here")
-        assertEquals(PartResult.Late, messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0))
+        assertEquals(PartResult.Late, messages.applyPeerPart(part(1), ::sha256, ::isPhoto, staleUpToMs = 0))
         assertEquals(emptyList(), messages.pendingAcks(peer))
     }
 
@@ -516,7 +519,7 @@ class MediaDaoTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.incomingVoice(chat)
-        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0)
         messages.expirePeerMedia(receivedUpToMs = 11)
         database.readAll(chat, tellPeer = false)
         assertFalse(messages.messageAgain(chats.ensurePrivateChat(other, 1), 100, sender = other))
@@ -527,9 +530,9 @@ class MediaDaoTest {
         assertEquals(MediaState.RECEIVING, messages.media(id(1))?.state)
         assertEquals(listOf(id(1)).asLists(), messages.pendingAcks(peer).asLists())
         assertEquals(listOf<String?>("10 0"), driver.rows("SELECT m.sort_key || ' ' || c.unread FROM private_message m JOIN chat c USING (chat_id)"))
-        assertEquals(PartResult.Stored, messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 99))
+        assertEquals(PartResult.Stored, messages.applyPeerPart(part(1), ::sha256, ::isPhoto, staleUpToMs = 99))
         assertEquals(0, messages.expirePeerMedia(receivedUpToMs = 99))
-        assertEquals(PartResult.Complete, messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 99))
+        assertEquals(PartResult.Complete, messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 99))
         messages.messageAgain(chat, 200)
         assertContentEquals(content, messages.mediaContent(id(1)), "a whole one stays whole")
     }
@@ -539,10 +542,10 @@ class MediaDaoTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.incomingVoice(chat)
-        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0)
         messages.messageAgain(chat, 100)
         assertEquals(0, messages.expirePeerMedia(receivedUpToMs = 99))
-        assertEquals(PartResult.Complete, messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 99))
+        assertEquals(PartResult.Complete, messages.applyPeerPart(part(1), ::sha256, ::isPhoto, staleUpToMs = 99))
     }
 
     @Test
@@ -554,7 +557,7 @@ class MediaDaoTest {
         messages.deleteOnThisPhone(listOf(id(1)), nowMs = 50)
 
         assertFalse(messages.messageAgain(chat, 100))
-        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0))
+        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0))
         assertNull(messages.media(id(1)))
         assertEquals(emptyList(), database.messagesOf(chat))
     }
@@ -566,7 +569,7 @@ class MediaDaoTest {
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.insertIncoming(NewIncoming(id(0x40), chats.ensurePrivateChat(other, 1), other, 1, 5, 5, "theirs", 0)) { 5 }
         messages.incomingVoice(chat)
-        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
+        messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0)
         messages.expirePeerMedia(receivedUpToMs = 11)
         assertEquals(listOf(id(0x40)).asLists(), messages.pendingAcks(other).asLists())
     }
@@ -578,7 +581,7 @@ class MediaDaoTest {
         messages.incomingVoice(chat)
         messages.deletePendingAcks(peer, messages.pendingAcks(peer))
 
-        assertEquals(PartResult.Late, messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 11))
+        assertEquals(PartResult.Late, messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 11))
 
         assertEquals(MediaState.BROKEN, messages.media(id(1))?.state)
         assertEquals(listOf<String?>("0"), driver.rows("SELECT count(*) FROM media_part"))
@@ -590,8 +593,8 @@ class MediaDaoTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.incomingVoice(chat)
-        messages.applyPeerPart(part(0), ::sha256, staleUpToMs = 0)
-        messages.applyPeerPart(part(1), ::sha256, staleUpToMs = 0)
+        messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0)
+        messages.applyPeerPart(part(1), ::sha256, ::isPhoto, staleUpToMs = 0)
         val own = chats.ensurePrivateChat(other, 1)
         messages.insertOutgoingMedia(
             NewOutgoing(id(2), own, other, "", 10, 999, MessageStatus.SENDING),
@@ -613,8 +616,8 @@ class MediaDaoTest {
         chats.ensurePrivateChat(other, 1)
         messages.incomingVoice(chat)
 
-        assertEquals(PartResult.Refused, messages.applyPeerPart(part(0, sender = other), ::sha256, staleUpToMs = 0))
-        assertEquals(PartResult.Refused, messages.applyPeerPart(part(0).let { PeerPart(it.partId, it.messageId, peer, 5, it.data, 12) }, ::sha256, staleUpToMs = 0))
+        assertEquals(PartResult.Refused, messages.applyPeerPart(part(0, sender = other), ::sha256, ::isPhoto, staleUpToMs = 0))
+        assertEquals(PartResult.Refused, messages.applyPeerPart(part(0).let { PeerPart(it.partId, it.messageId, peer, 5, it.data, 12) }, ::sha256, ::isPhoto, staleUpToMs = 0))
         assertEquals(MediaState.RECEIVING, messages.media(id(1))?.state)
         assertEquals(listOf(emptyList(), listOf(id(1)).asLists()), listOf(other, peer).map { messages.pendingAcks(it).asLists() })
     }

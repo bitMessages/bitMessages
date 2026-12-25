@@ -35,17 +35,22 @@ import com.yet1other.bit.domain.chat.EditResult
 import com.yet1other.bit.domain.chat.LastMessage
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessagePhoto
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.MessageVoice
+import com.yet1other.bit.domain.chat.PhotoAlbum
+import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult as DomainSetReactionsResult
 import com.yet1other.bit.domain.chat.VoiceState
+import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.EditTextResult
+import com.yet1other.bit.messaging.SendPhotosResult
 import com.yet1other.bit.messaging.SendTextResult
 import com.yet1other.bit.messaging.SendVoiceResult
 import com.yet1other.bit.messaging.SetReactionsResult
@@ -226,6 +231,26 @@ internal class DefaultChatRepository(
         messages.mediaArrived(id)
     }
 
+    /** In Saved messages the photos are kept on this phone; the Live area takes none (ADR-049 §6). */
+    override suspend fun sendPhotos(chat: ChatId, photos: List<Photo>, caption: String, replyTo: MessageKey?): SendResult = stored {
+        if (saved.isSaved(chat)) return@stored saved.photos(photos, caption, replyTo)
+        if (live.isLive(chat)) return@stored SendResult.NotAllowed
+        when (messaging.sendPhotos(chat.value, photos, caption, replyTo?.toMessageId())) {
+            is SendPhotosResult.Committed -> SendResult.Committed
+            SendPhotosResult.Invalid -> SendResult.Invalid
+            SendPhotosResult.NoSuchChat -> SendResult.NoSuchChat
+        }
+    }
+
+    /** Every COMPLETE one was checked: a peer's with its last part, an own one before it was stored. */
+    override suspend fun photoContent(chat: ChatId, key: MessageKey): ByteArray? = stored {
+        if (saved.isSaved(chat)) return@stored saved.photoContent(key)
+        if (live.isLive(chat)) return@stored null
+        val id = key.toMessageId()?.toBytes() ?: return@stored null
+        if (messages.details(chat.value, id) == null || messages.media(id)?.width == null) return@stored null
+        messages.mediaContent(id)
+    }
+
     /** Only the Live area keeps such messages: a private one waits in the Outbox, a note is never sent. */
     override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult = stored {
         if (live.isLive(chat)) live.sendAgain(key) else SendResult.NotAllowed
@@ -249,7 +274,8 @@ internal fun ChatSummaries.toDomain(nearby: Set<PeerId>, showRead: Boolean = tru
                 status = if (mine) last_status?.toDeliveryStatus(showRead) else null,
                 at = Instant.fromEpochMilliseconds(last_at ?: last_activity),
                 voice = last_voice_ms?.takeIf { playable }?.milliseconds,
-                needsUpdate = last_media_mime != null && (!playable || last_voice_ms == null),
+                needsUpdate = last_media_mime != null && !last_photo && (!playable || last_voice_ms == null),
+                photo = last_photo,
             )
         },
         lastActivity = Instant.fromEpochMilliseconds(last_activity),
@@ -283,13 +309,33 @@ internal fun MessagesBetween.toDomain(showRead: Boolean): ChatMessage {
         status = if (isMine) status.toDeliveryStatus(showRead) else null,
         at = Instant.fromEpochMilliseconds(sort_key),
         replyTo = reply_to?.let { id ->
-            QuotedMessage(MessageKey(id.toHex()), text = reply_body, mine = reply_mine.takeIf { reply_body != null })
+            QuotedMessage(MessageKey(id.toHex()), text = reply_body, mine = reply_mine.takeIf { reply_body != null }, photo = reply_photo)
         },
         voice = voice(),
-        needsUpdate = media_mime != null && voice() == null,
+        needsUpdate = media_mime != null && voice() == null && photo_width == null,
         edited = edited_at != null,
+        photo = photo(isMine),
     )
 }
+
+private fun MessagesBetween.photo(mine: Boolean): MessagePhoto? = MessagePhoto(
+    width = photo_width?.toInt() ?: return null,
+    height = photo_height?.toInt() ?: return null,
+    blurhash = photo_blurhash ?: return null,
+    state = when (media_state) {
+        MediaState.COMPLETE -> PhotoState.Complete
+        MediaState.BROKEN -> PhotoState.Broken
+        else -> PhotoState.Receiving
+    },
+    partsHere = media_arrived.toInt(),
+    parts = media_parts?.toInt() ?: return null,
+    album = photoAlbum(photo_album, photo_index, photo_count),
+    covered = !mine && user_wrote != 1L,
+)
+
+/** Null for a photo alone. The id is random and only compared. */
+internal fun photoAlbum(id: Long?, index: Long?, count: Long?): PhotoAlbum? =
+    if (id == null || index == null || count == null) null else PhotoAlbum(id.toString(), index.toInt(), count.toInt())
 
 /** The mime of a voice note this build plays (InnerPayload.VOICE_MIME). */
 private const val PLAYABLE_VOICE_MIME = "audio/opus"

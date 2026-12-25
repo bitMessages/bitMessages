@@ -10,10 +10,12 @@ import com.yet1other.bit.database.OutgoingForSend
 import com.yet1other.bit.database.failure.UntilStored
 import com.yet1other.bit.database.failure.databaseCall
 import com.yet1other.bit.database.message.EventEntry
+import com.yet1other.bit.database.message.KIND_PHOTO_PART
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.protocol.SessionSendResult
 import com.yet1other.bit.transport.PeerId
@@ -105,16 +107,27 @@ class DeliveryEngine(
     private suspend fun transmit(effect: DeliveryEffect.Transmit) {
         val resend = (state.value.entries[effect.id]?.attempts ?: 0) > 0
         val id = effect.id.toBytes()
+        // Asked once: the row is noted as tried only when it goes.
+        var takesMessage = true
         // An event first: a voice note is a message row too, but goes as its stored payload.
         val (event, message) = databaseCall("read a message to send") {
-            val event = messages.eventToSend(id)?.payload
-            event to if (event == null) messages.outgoingForSend(id) else null
+            val event = messages.eventToSend(id)
+            event to if (event == null) {
+                messages.outgoingForSend(id) { photo -> (!photo || peerHas(effect.to, PeerCapabilities.PHOTO)).also { takesMessage = it } }
+            } else {
+                null
+            }
         }.getOrElse {
             // Not a missing message: the same short wait as for a full queue, then it is read again.
             offer(DeliveryEvent.Transmitted(effect.id, SessionSendResult.Backpressure))
             return
         }
-        val inner = if (event != null) encodeEvent(effect, event) else message?.let { encodeMessage(effect.id, it) }
+        val payload = event?.payload
+        val inner = when {
+            payload != null -> encodeEvent(effect, payload, photo = event.kind == KIND_PHOTO_PART)
+            message != null -> if (takesMessage) encodeMessage(effect.id, message) else park(effect)
+            else -> null
+        }
         if (inner === NOT_NOW) return
         if (inner == null) {
             offer(DeliveryEvent.Transmitted(effect.id, SessionSendResult.NoRoute))
@@ -125,27 +138,53 @@ class DeliveryEngine(
         offer(DeliveryEvent.Transmitted(effect.id, result))
     }
 
-    private fun encodeMessage(id: MessageId, row: OutgoingForSend): ByteArray = InnerPayload.encode(
-        InnerPayload.PrivateMessage(
+    /** Null: a photo's message without its photo. It is never sent as a text. */
+    private fun encodeMessage(id: MessageId, row: OutgoingForSend): ByteArray? {
+        val message = if (row.mime != null) photoMessage(id, row) else InnerPayload.PrivateMessage(
             messageId = id,
             senderSeq = row.sender_seq,
             sentAtMs = row.sent_at,
             text = row.body,
             replyTo = row.reply_to?.let(MessageId::of),
-        ),
-    )
+        )
+        return message?.let(InnerPayload::encode)
+    }
+
+    private fun photoMessage(id: MessageId, row: OutgoingForSend): InnerPayload? {
+        val photo = InnerPayload.Photo(
+            width = row.width?.toInt() ?: return null,
+            height = row.height?.toInt() ?: return null,
+            blurhash = row.blurhash ?: return null,
+            caption = row.body.ifEmpty { null },
+            album = row.album_id?.let { InnerPayload.Album(it, row.album_index?.toInt() ?: 0, row.album_count?.toInt() ?: 1) },
+        )
+        return InnerPayload.MediaMessage(
+            messageId = id,
+            senderSeq = row.sender_seq,
+            sentAtMs = row.sent_at,
+            mime = row.mime ?: return null,
+            size = row.size?.toInt() ?: return null,
+            parts = row.parts?.toInt() ?: return null,
+            sha256 = row.sha256 ?: return null,
+            replyTo = row.reply_to?.let(MessageId::of),
+            photo = photo,
+        )
+    }
+
+    private fun peerHas(peer: PeerId, feature: Int): Boolean = session.capabilities.value[peer]?.has(feature) == true
+
+    private fun park(effect: DeliveryEffect.Transmit): ByteArray {
+        offer(DeliveryEvent.Parked(effect.id))
+        return NOT_NOW
+    }
 
     /**
-     * An event entry (a reaction set, a delete, an edit, a read mark, a voice note and its parts): its stored payload, sent only to a peer that announced
+     * An event entry (a reaction set, a delete, an edit, a read mark, a voice note and its parts, the parts of a photo): its stored payload, sent only to a peer that announced
      * the feature in its handshake. For any other peer it is parked until the peer's next session.
      */
-    private fun encodeEvent(effect: DeliveryEffect.Transmit, payload: ByteArray): ByteArray? {
-        val feature = InnerPayload.featureOf(payload) ?: return null
-        if (session.capabilities.value[effect.to]?.has(feature) != true) {
-            offer(DeliveryEvent.Parked(effect.id))
-            return NOT_NOW
-        }
-        return payload
+    private fun encodeEvent(effect: DeliveryEffect.Transmit, payload: ByteArray, photo: Boolean): ByteArray? {
+        val feature = InnerPayload.featureOf(payload, photo) ?: return null
+        return if (peerHas(effect.to, feature)) payload else park(effect)
     }
 
     private suspend fun persist(effect: DeliveryEffect.Persist, atMs: Long) {

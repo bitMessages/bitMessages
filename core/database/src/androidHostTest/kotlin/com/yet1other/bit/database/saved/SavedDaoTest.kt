@@ -173,11 +173,11 @@ class SavedDaoTest {
         assertEquals(1, chats.chatSummaries().first().size)
     }
 
-    /** ADR-052 amendment 1: no query outside Saved.sq names the table, so none of the mesh can read it. */
+    /** ADR-052 amendment 1, ADR-049: no query outside Saved.sq names these tables, so none of the mesh can read them. */
     @Test
-    fun onlySavedQueriesNameSavedVoice() {
+    fun onlySavedQueriesNameSavedVoiceAndSavedPhoto() {
         val queries = java.io.File("src/commonMain/sqldelight").walkTopDown().filter { it.extension == "sq" }.toList()
         assertTrue(queries.size > 5, "the .sq files were found")
-        assertEquals(listOf("Saved.sq"), queries.filter { "saved_voice" in it.readText() }.map { it.name })
+        for (table in listOf("saved_voice", "saved_photo")) assertEquals(listOf("Saved.sq"), queries.filter { table in it.readText() }.map { it.name }, table)
     }
 }

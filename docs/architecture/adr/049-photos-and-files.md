@@ -27,11 +27,14 @@ original sends it as a file.
 
 ### 2. A photo
 - **Encoding.** The longest side is at most 1 280 px, orientation applied, sRGB, JPEG. Quality goes down from 80 to 50 until it fits
-  in 128 KiB, then the side goes to 1 024 and 800 px. HEIC, PNG and WebP become JPEG; transparent parts become white.
+  in 128 KiB, then the side goes to 1 024 and 800 px. HEIC, PNG and WebP become JPEG; transparent parts become white. What does not
+  fit even then, or has more than 220 megapixels, is not sent. A file that is cut off is refused on Android; iOS reads it as a picture
+  without its rest, and the user sees that before sending.
 - **No metadata.** The re-encoded file is checked before it is sent by our own reader of JPEG segments with a **list of what
   may be there** (tables, frame, scan, the plain JFIF header). Anything else, EXIF, XMP, IPTC, comments, a colour profile, a second picture
   after the end: it is not sent. This replaces the Kim library of ADR-014: a list of what is allowed is stricter than a
-  search for what is known, and it is one small file without a dependency. A CI test runs it with real metadata.
+  search for what is known, and it is one small file without a dependency. At most 32 scans, because a decoder goes over the
+  whole picture once for each. A CI test runs it with real metadata.
 - **On the wire.** MEDIA_MESSAGE with mime `image/jpeg` and new optional fields: 0x0B width(2) height(2), 0x0C blurhash (6..40 B
   ASCII), 0x0D caption (UTF-8, 1..1 024 B), 0x0E album id(8) index(1) count(1). A bubble with the right shape, the blur
   and the caption is there before the first part. Up to **10** photos make an album; each is a message of its own, so one that is
@@ -77,7 +80,8 @@ test with a slow simulated link proves it before the UI is built.
 Private: both. Saved: both, without sending. Live: neither; a picture to everybody near is not wanted. Groups (M6) decide for themselves.
 
 ### 7. Storage (after schema 15)
-Schema 16: photo columns for `media_message`, and `saved_photo` beside `saved_voice`. Schema 17: `file_message` (name, size, key, state, next
+Schema 16: `media_photo` beside `media_message` (a table of its own: SQLDelight does not check a CHECK on an added column, and half a
+photo is impossible this way), and `saved_photo` beside `saved_voice`. Schema 17: `file_message` (name, size, key, state, next
 chunk) for private chats and Saved. Each a migration with a test.
 
 ## Order of work

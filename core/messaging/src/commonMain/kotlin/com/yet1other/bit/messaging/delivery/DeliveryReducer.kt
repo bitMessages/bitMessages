@@ -25,6 +25,8 @@ data class Delivery(
     val id: MessageId,
     val to: PeerId,
     val status: DeliveryStatus,
+    /** A part of a voice note or a photo: it goes after every message and event, a few at once ([DeliveryLimits.PART_WINDOW]). */
+    val part: Boolean = false,
     /** A Transmit effect is out and its result has not come back. */
     val transmitting: Boolean = false,
     /** It just failed: wait for the retry timer (or a reachability change) before the next transmit. */
@@ -46,8 +48,8 @@ data class Delivery(
     /** DELIVERY_ACK timeouts with a path, since the last reachability change or new session: the backoff. */
     val ackTimeouts: Int = 0,
     /**
-     * It had such a timeout: it shares [DeliveryLimits.OVERDUE_WINDOW] slots with the other overdue entries until it is
-     * acked, so entries the peer never acks cannot keep newer ones out. A reachability change does not clear it.
+     * It had such a timeout: it shares [DeliveryLimits.OVERDUE_WINDOW] slots ([DeliveryLimits.OVERDUE_PART_WINDOW] for a part) with
+     * the other overdue entries until it is acked, so entries the peer never acks cannot keep newer ones out. A reachability change does not clear it.
      */
     val overdue: Boolean = false,
     /** The session the written attempt was sealed in; only hop acks of this epoch count (ADR-028). */
@@ -234,7 +236,7 @@ data class HopAckLatency(
 }
 
 /** An open Outbox entry at start: [sent] = the message had its hop ack (status SENT) before the restart. */
-class RestoredEntry(val id: MessageId, val to: PeerId, val sent: Boolean)
+class RestoredEntry(val id: MessageId, val to: PeerId, val sent: Boolean, val part: Boolean = false)
 
 sealed interface DeliveryTimer {
     data class HopAckTimeout(val id: MessageId) : DeliveryTimer
@@ -247,13 +249,13 @@ sealed interface DeliveryEvent {
     class Restored(val entries: List<RestoredEntry>) : DeliveryEvent
 
     /** The message and its Outbox entry are committed. */
-    data class Enqueued(val id: MessageId, val to: PeerId) : DeliveryEvent
+    data class Enqueued(val id: MessageId, val to: PeerId, val part: Boolean = false) : DeliveryEvent
 
     /**
      * The user asks for these to go now. One that is not here (it had failed) starts as new; one that waits loses its backoff and
-     * its place among the overdue; one being written stays. One for a peer that does not take it stays parked.
+     * its place among the overdue; one being written stays. One for a peer that does not take it stays parked. [parts]: which of them are parts.
      */
-    data class SendNow(val ids: List<MessageId>, val to: PeerId) : DeliveryEvent
+    data class SendNow(val ids: List<MessageId>, val to: PeerId, val parts: Set<MessageId> = emptySet()) : DeliveryEvent
 
     /** [relays]: relays on the route to each of [peers] that the directory shows over hops (the retry times grow). */
     data class Reachable(val peers: Set<PeerId>, val relays: Map<PeerId, Int> = emptyMap()) : DeliveryEvent
@@ -333,6 +335,16 @@ object DeliveryLimits {
 
     /** Of [WINDOW], the most that entries with a missed DELIVERY_ACK ([Delivery.overdue]) take together. */
     const val OVERDUE_WINDOW = 4
+
+    /**
+     * Of [WINDOW], the most that parts of media take, so that an album never fills it and a text written after goes at once. Under the
+     * link's queue for large packets (5), so parts do not come back from a full queue each second. A part is 8 KiB: four are on the
+     * way for longer than an ack takes, and more at once would not be faster.
+     */
+    const val PART_WINDOW = 4
+
+    /** Of [PART_WINDOW], the most that overdue parts take. */
+    const val OVERDUE_PART_WINDOW = 2
     const val HOP_ACK_TIMEOUT_MS = 5_000L
 
     /** 5 s, then 10 s, then 20 s for a message whose hop ack keeps not coming (ADR-028). */
@@ -398,11 +410,11 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
             next = if (entry.sent) {
                 // Hop-acked before the restart: the next phone has it; restart the end-to-end ack timer (ADR-028).
                 effects += DeliveryEffect.StartTimer(DeliveryTimer.AckTimeout(entry.id), DeliveryLimits.ACK_TIMEOUT_MS)
-                next.put(Delivery(entry.id, entry.to, DeliveryStatus.Sent, attempts = 1))
+                next.put(Delivery(entry.id, entry.to, DeliveryStatus.Sent, entry.part, attempts = 1))
             } else {
                 // Not written, or written without a hop ack: send again (the receiver dedups by message id).
                 effects += DeliveryEffect.Persist(entry.id, DeliveryStatus.Queued)
-                next.put(Delivery(entry.id, entry.to, DeliveryStatus.Queued))
+                next.put(Delivery(entry.id, entry.to, DeliveryStatus.Queued, entry.part))
             }
         }
         return next.peers().fold(next) { s, peer -> settle(s, peer, effects) }
@@ -410,7 +422,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
 
     private fun enqueued(state: DeliveryState, event: DeliveryEvent.Enqueued, effects: MutableList<DeliveryEffect>): DeliveryState? {
         if (event.id in state.entries) return null
-        val added = state.put(Delivery(event.id, event.to, DeliveryStatus.Queued))
+        val added = state.put(Delivery(event.id, event.to, DeliveryStatus.Queued, event.part))
         val settled = settle(added, event.to, effects)
         // The enqueue transaction already wrote a status; write the settled one if it differs from Queued.
         if (settled.entries.getValue(event.id).status == DeliveryStatus.Queued) {
@@ -424,7 +436,7 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
         for (id in event.ids) {
             val entry = next.entries[id]
             if (entry == null) {
-                next = next.put(Delivery(id, event.to, DeliveryStatus.Queued))
+                next = next.put(Delivery(id, event.to, DeliveryStatus.Queued, id in event.parts))
                 continue
             }
             if (entry.transmitting || entry.written) continue
@@ -645,7 +657,8 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
      * waits for its hop ack, a link drop or the hop-ack timeout). A held entry (it just failed) waits for its
      * retry timer unless [releaseHeld] (reachability changed), so a NoRoute that races a link loss cannot spin.
      * [releaseHeld] also starts the ack backoff of every entry again. Overdue entries get at most
-     * [DeliveryLimits.OVERDUE_WINDOW] slots, those with the fewest attempts first; the others go in enqueue order.
+     * [DeliveryLimits.OVERDUE_WINDOW] slots, those with the fewest attempts first; the others go in enqueue order. Parts of media go
+     * after all of them, the same way, within limits of their own.
      */
     private fun settle(
         state: DeliveryState,
@@ -661,10 +674,12 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
         val entries = next.entries.values
         val inWindow = entries.filter { it.to == peer && (it.status == DeliveryStatus.Sent || it.transmitting || it.written) }
         var window = inWindow.size
-        var overdue = inWindow.count { it.overdue }
+        var parts = inWindow.count { it.part }
+        var overdue = inWindow.count { it.overdue && !it.part }
+        var overdueParts = inWindow.count { it.overdue && it.part }
         // Overdue entries first, up to their share, the one tried least first: entries that are never acked cannot keep
         // out one the peer would ack. A stable sort, so first attempts keep their order.
-        for (entry in entries.sortedBy { if (it.overdue) it.attempts else Int.MAX_VALUE }) {
+        for (entry in entries.sortedWith(SEND_ORDER)) {
             if (entry.to != peer || entry.transmitting || entry.written || entry.status == DeliveryStatus.Sent) continue
             if (entry.parked) continue
             if (!path) {
@@ -682,11 +697,17 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
                 updated = updated.copy(status = DeliveryStatus.Sending)
             }
             updated = updated.copy(held = false, waitsForRoute = false)
-            if (window < DeliveryLimits.WINDOW && (!entry.overdue || overdue < DeliveryLimits.OVERDUE_WINDOW)) {
+            val room = if (entry.part) {
+                parts < DeliveryLimits.PART_WINDOW && (!entry.overdue || overdueParts < DeliveryLimits.OVERDUE_PART_WINDOW)
+            } else {
+                !entry.overdue || overdue < DeliveryLimits.OVERDUE_WINDOW
+            }
+            if (window < DeliveryLimits.WINDOW && room) {
                 effects += DeliveryEffect.Transmit(entry.id, entry.to)
                 updated = updated.copy(transmitting = true)
                 window++
-                if (entry.overdue) overdue++
+                if (entry.part) parts++
+                if (entry.overdue) if (entry.part) overdueParts++ else overdue++
             }
             next = next.put(updated)
         }
@@ -698,4 +719,8 @@ class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {
     private fun DeliveryState.relaysTo(peer: PeerId): Int = relays[peer] ?: 0
 
     private fun DeliveryState.peers(): Set<PeerId> = entries.values.map { it.to }.toSet()
+
+    private companion object {
+        val SEND_ORDER = compareBy<Delivery>({ it.part }, { if (it.overdue) it.attempts else Int.MAX_VALUE })
+    }
 }
