@@ -53,7 +53,7 @@ class LockedStartTest {
 
     /** The rows are written when the start has read the Outbox already, but the send began before there was a stack to tell. */
     private fun writtenRightAfterTheOutboxWasRead(seed: Long, send: suspend SimNode.(chat: Long) -> Unit) = runTest(timeout = 5.minutes) {
-        val takesPhotos = PeerCapabilities(PeerCapabilities.SUPPORTED.features or PeerCapabilities.PHOTO)
+        val takesPhotos = PeerCapabilities.SUPPORTED
         var write: CompletableDeferred<Unit>? = null
         val held = { dao: MessageDao ->
             object : MessageDao by dao {
