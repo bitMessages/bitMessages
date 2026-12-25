@@ -9,6 +9,10 @@ local.properties
 # Signing keys and release output
 *.jks
 *.keystore
+*.p8
+*.p12
+*.cer
+*.mobileprovision
 /app/androidApp/release/
 
 .idea
