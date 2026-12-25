@@ -1993,7 +1993,7 @@ class ChatComponentTest {
         assertEquals(3, selection.count)
         assertEquals("Camp", selection.copyText)
         assertFalse(ChatComponent.SelectionAction.Edit in selection.actions, "the composer cannot edit a caption yet")
-        assertFalse(ChatComponent.SelectionAction.Forward in selection.actions)
+        assertTrue(ChatComponent.SelectionAction.Forward in selection.actions)
 
         chat.onPhotoClicked(MessageKey("p2"))
         assertNull(chat.model.value.selection)
@@ -2002,6 +2002,19 @@ class ChatComponentTest {
         chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Delete)
         chat.deleteDialog().onDeleteClicked()
         assertEquals(listOf("p0", "p1", "p2"), deleted.single().first.map { it.value })
+    }
+
+    @Test
+    fun forwardInTheMenuOfAnAlbumTakesAllItsPhotosButNoCoveredOne() {
+        photos = album(mine = false, covered = true)
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("p0"))
+        assertFalse(MessageMenuComponent.MessageAction.Forward in chat.messageMenu().model.value.actions)
+
+        chat.onPhotoClicked(MessageKey("p1"))
+        chat.onMessageClicked(MessageKey("p0"))
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Forward)
+        assertEquals(3, assertIs<ChatComponent.Sheet.Forward>(chat.sheetSlot.value.child?.instance).component.model.value.count)
     }
 
     @Test

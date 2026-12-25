@@ -614,7 +614,7 @@ interface ChatComponent : BackHandlerOwner {
 
     data class Selection(
         val count: Int,
-        /** The selection bar's actions; Default: Copy, Edit (exactly one, that can be edited), Forward (texts only) and Delete. */
+        /** The selection bar's actions; Default: Copy, Edit (exactly one, that can be edited), Forward (texts, and photos that are here) and Delete. */
         val actions: List<SelectionAction>,
         /** The selected texts in list order, one per line: what Copy puts on the clipboard. */
         val copyText: String,

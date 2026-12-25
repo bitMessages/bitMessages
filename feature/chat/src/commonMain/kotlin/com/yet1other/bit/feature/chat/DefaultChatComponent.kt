@@ -63,6 +63,7 @@ import com.yet1other.bit.feature.chat.store.covered
 import com.yet1other.bit.feature.chat.store.editable
 import com.yet1other.bit.feature.chat.store.reacted
 import com.yet1other.bit.feature.chat.store.failed
+import com.yet1other.bit.feature.chat.store.forwardable
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import dev.zacsweers.metro.Inject
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
@@ -81,7 +82,7 @@ import kotlin.time.Instant
 /**
  * The chat as M2 can do it: text, the composer, selection with Copy, Forward and Delete, search in the chat, and the
  * overlays that have a Default (the message menu, the chat menu, message info, the emoji picker, who reacted, the delete
- * and clear history dialogs, Forward of texts), and voice messages where the chat takes them: the
+ * and clear history dialogs, Forward), and voice messages where the chat takes them: the
  * recorder in [recorderSlot], sending and playing.
  * Intents for what the Model does not offer do nothing.
  */
@@ -311,7 +312,7 @@ internal class DefaultChatComponent(
                 val bubble = MessageMenuComponent.Bubble(body, config.time, config.mine)
                 Menu.Message(
                     messageMenu(
-                        context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live), config.notSent, config.canRetry, config.canEdit,
+                        context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live).let { if (config.canForward) it else it.copy(canForward = false) }, config.notSent, config.canRetry, config.canEdit,
                     ) { onMessageMenuOutput(key, it) },
                 )
             }
@@ -368,12 +369,12 @@ internal class DefaultChatComponent(
     /** In the chat's list order; a selected one can be out of the window. */
     private fun messages(keys: Collection<MessageKey>): List<ChatMessage> = keys.mapNotNull(store.state::message).sortedBy { it.at }
 
-    /** Texts only (handoff task 5), in the chat's list order. */
+    /** Texts and photos, in the chat's list order. */
     private fun openForward(keys: Collection<MessageKey>) {
         if (!can { it.canForward }) return
-        val texts = messages(keys).filter { it.voice == null && !it.needsUpdate && it.photo == null && it.text.isNotEmpty() }
-        if (texts.isEmpty()) return
-        sheetNavigation.activate(SheetConfig.Forward(texts.map { it.key.value }))
+        val messages = messages(keys).filter(store.state::forwardable)
+        if (messages.isEmpty()) return
+        sheetNavigation.activate(SheetConfig.Forward(messages.map { it.key.value }))
     }
 
     /** Removing stays in the sheet (its rows follow the message) unless it was the last reaction. */
@@ -458,7 +459,7 @@ internal class DefaultChatComponent(
             MessageMenuComponent.MessageAction.Reply -> onMessageSwiped(key)
             MessageMenuComponent.MessageAction.SendAgain -> onSendAgainClicked(key)
             MessageMenuComponent.MessageAction.Delete -> openDelete(store.state.albumKeys(key))
-            MessageMenuComponent.MessageAction.Forward -> openForward(listOf(key))
+            MessageMenuComponent.MessageAction.Forward -> openForward(store.state.albumKeys(key))
             MessageMenuComponent.MessageAction.Edit -> edit(setOf(key))
             // Copy: the UI has put the text on the clipboard.
             MessageMenuComponent.MessageAction.Copy -> ownNotices.tryEmit(Notice.Copied)
@@ -549,6 +550,7 @@ internal class DefaultChatComponent(
                 needsUpdate = message.needsUpdate,
                 canEdit = recorderSlot.value.child == null && store.state.editable(setOf(key))?.canBeEdited(kind, now()) == true,
                 photo = message.photo != null,
+                canForward = album.any(store.state::forwardable),
             ),
         )
     }
@@ -719,6 +721,8 @@ internal class DefaultChatComponent(
             val canEdit: Boolean = false,
             /** A photo or an album; [text] is the caption. */
             val photo: Boolean = false,
+            /** False for photos that are not here yet or covered. */
+            val canForward: Boolean = true,
         ) : MenuConfig
 
         @Serializable

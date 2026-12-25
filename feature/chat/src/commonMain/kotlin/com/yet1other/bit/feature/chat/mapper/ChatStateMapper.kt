@@ -39,6 +39,7 @@ import com.yet1other.bit.feature.chat.store.Greeting
 import com.yet1other.bit.feature.chat.store.covered
 import com.yet1other.bit.feature.chat.store.editable
 import com.yet1other.bit.feature.chat.store.failed
+import com.yet1other.bit.feature.chat.store.forwardable
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -95,7 +96,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
             blocked = false,
             nobodyNear = nobodyNear,
         ),
-        selection = header?.kind?.let { selectionOf(selected, editable(selection), it, now) },
+        selection = header?.kind?.let { selectionOf(selected, editable(selection), canForward = selected.all(::forwardable), it, now) },
         search = search?.let(::searchOf),
     )
 }
@@ -301,18 +302,17 @@ private fun DomainPeer.toAuthor(): Author =
 
 private fun ChatMessage.isQueued(): Boolean = mine && status == DeliveryStatus.Queued
 
-private fun selectionOf(selected: List<ChatMessage>, editable: ChatMessage?, kind: ChatKind, now: Instant): Selection? {
+private fun selectionOf(selected: List<ChatMessage>, editable: ChatMessage?, canForward: Boolean, kind: ChatKind, now: Instant): Selection? {
     if (selected.isEmpty()) return null
     val can = kind.capabilities
-    // Forward sends texts only; Copy also takes captions.
-    val texts = selected.filter { it.voice == null && !it.needsUpdate && it.photo == null }
+    // Copy also takes captions.
     val words = selected.filter { it.text.isNotEmpty() }
     return Selection(
         count = selected.size,
         actions = listOfNotNull(
             SelectionAction.Copy.takeIf { words.isNotEmpty() },
             SelectionAction.Edit.takeIf { editable?.canBeEdited(kind, now) == true },
-            SelectionAction.Forward.takeIf { can.canForward && texts.size == selected.size },
+            SelectionAction.Forward.takeIf { can.canForward && canForward },
             SelectionAction.Delete.takeIf { can.canDeleteMessages },
         ),
         copyText = words.joinToString("\n") { it.text },

@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.chat.store
 import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.photo.PhotoLimits
 
 /**
@@ -51,6 +52,12 @@ internal fun ChatStore.State.reacted(key: MessageKey, emoji: String? = null): Ch
 /** From a peer you never wrote to, and not tapped in this visit: only the blurred shape shows. */
 internal fun ChatStore.State.covered(album: List<ChatMessage>): Boolean =
     album.any { it.photo?.covered == true } && album.none { it.key in uncovered }
+
+/** Forward takes texts, and photos that are all here and not covered. */
+internal fun ChatStore.State.forwardable(message: ChatMessage): Boolean {
+    val photo = message.photo ?: return message.voice == null && !message.needsUpdate && message.text.isNotEmpty()
+    return photo.state == PhotoState.Complete && !covered(album(message.key))
+}
 
 internal fun ChatStore.State.albumKeys(key: MessageKey): Set<MessageKey> = album(key).mapTo(LinkedHashSet()) { it.key }
 

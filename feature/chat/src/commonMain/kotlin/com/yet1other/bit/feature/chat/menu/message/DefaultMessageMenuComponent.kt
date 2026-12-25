@@ -39,7 +39,7 @@ internal class DefaultMessageMenuComponent(
                 MessageAction.Reply.takeIf { can.canReply && !notSent },
                 MessageAction.Copy.takeIf { bubble.body.words != null },
                 MessageAction.SelectText.takeIf { bubble.body.words != null },
-                MessageAction.Forward.takeIf { can.canForward && bubble.body is ChatComponent.Body.Text },
+                MessageAction.Forward.takeIf { can.canForward && (bubble.body is ChatComponent.Body.Text || bubble.body is ChatComponent.Body.Photos) },
                 MessageAction.Edit.takeIf { canEdit },
                 MessageAction.Info.takeIf { can.hasDeliveryInfo },
                 MessageAction.Select.takeIf { can.canSelect },
