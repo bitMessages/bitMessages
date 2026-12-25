@@ -1,8 +1,8 @@
 package com.yet1other.bit.feature.chat.photos
 
 /**
- * The picked pictures on their way through the encoder: files in one folder of the app's cache, so an emergency wipe takes them with
- * the cache. A copy lives until it is encoded; one that is there when the app starts was left by a crash or a kill. Only a photo of the
+ * The picked pictures on their way through the encoder, and the picked file while its page is open: files in one folder of the app's cache, so an emergency wipe takes them with
+ * the cache. A copy lives until it is encoded or stored; one that is there when the app starts was left by a crash or a kill. Only a photo of the
  * camera may still be waited for then: the system can end the app while the camera is open, and gives it the photo after its next start.
  */
 interface PhotoCopies {

@@ -17,7 +17,7 @@ class MessageMenuCapabilitiesTest {
     private val everything = ChatKind.Private("3F2A").capabilities
     private val outputs = mutableListOf<MessageMenuComponent.Output>()
 
-    private fun menu(can: ChatCapabilities, notSent: Boolean = false, canEdit: Boolean = true) = DefaultMessageMenuComponent(
+    private fun menu(can: ChatCapabilities, notSent: Boolean = false, canEdit: Boolean = true, hasFile: Boolean = true) = DefaultMessageMenuComponent(
         DefaultComponentContext(LifecycleRegistry()),
         MessageMenuComponent.Bubble(ChatComponent.Body.Text("hi"), "14:03", mine = true),
         mine = emptySet(),
@@ -25,6 +25,7 @@ class MessageMenuCapabilitiesTest {
         notSent = notSent,
         canRetry = false,
         canEdit = canEdit,
+        hasFile = hasFile,
         onOutput = outputs::add,
     )
 
@@ -42,6 +43,7 @@ class MessageMenuCapabilitiesTest {
         assertEquals(all - MessageAction.Info, noInfo.actions.sorted())
 
         assertEquals(all - MessageAction.Edit, menu(everything, canEdit = false).model.value.actions.sorted())
+        assertEquals(all - setOf(MessageAction.Share, MessageAction.Save), menu(everything, hasFile = false).model.value.actions.sorted())
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.FileState
 import com.yet1other.bit.domain.chat.ChatPlace
 import com.yet1other.bit.domain.chat.HistoryWindow
 import com.yet1other.bit.domain.chat.MessageKey
@@ -115,8 +116,14 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
          */
         data class SendVoice(val draft: String) : Intent
 
-        /** Photos were stored as a reply to [replyTo]: the reply is used up, and the list goes to them. */
-        data class PhotosSent(val replyTo: MessageKey?) : Intent
+        /** Asks for the peer's file [key]. */
+        data class AcceptFile(val key: MessageKey) : Intent
+
+        /** Stops the file [key] on both phones. */
+        data class CancelFile(val key: MessageKey) : Intent
+
+        /** Photos or a file were stored as a reply to [replyTo]: the reply is used up, and the list goes to them. */
+        data class AttachmentSent(val replyTo: MessageKey?) : Intent
 
         /**
          * Plays the voice note [key], pauses it while it plays, or plays on from where it was paused. A note still
@@ -333,6 +340,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
 /** Yours, and its Outbox time limit ended. It stays until you send it again or delete it. */
 internal val ChatMessage.failed: Boolean get() = mine && status == DeliveryStatus.Failed
+
+/** Yours, and Send again offers it once more: it [failed], or its offer was stopped or ended. */
+internal val ChatMessage.canGoAgain: Boolean get() = failed || mine && file?.state in setOf(FileState.Cancelled, FileState.Expired)
 
 /** What the wave of an empty chat sends: an ordinary text message. */
 internal const val Greeting: String = "\uD83D\uDC4B"

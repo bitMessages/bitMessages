@@ -35,7 +35,7 @@ interface MessageMenuComponent {
         val reactions: List<QuickChoice>,
         /** The "+" at the end of the row. Only with a row. */
         val moreReactions: Boolean,
-        /** In design order: Send again, Reply, Copy, Select text, Forward, Edit, Info, Delete on this phone (error colour), Select. */
+        /** In design order: Send again, Reply, Copy, Select text, Forward, Share, Save, Edit, Info, Delete on this phone (error colour), Select. */
         val actions: List<MessageAction>,
     )
 
@@ -60,6 +60,12 @@ interface MessageMenuComponent {
 
         /** forward (M4). */
         Forward,
+
+        /** share: a file that is here whole, with another app. */
+        Share,
+
+        /** download: such a file, to a place the user picks. */
+        Save,
 
         /** edit: your own text while it can be changed. */
         Edit,
@@ -100,6 +106,8 @@ interface MessageMenuComponent {
             canRetry: Boolean,
             /** It can still be edited ([com.yet1other.bit.domain.chat.ChatMessage.canBeEdited]): Edit. */
             canEdit: Boolean,
+            /** A file that is here whole: Share and Save. */
+            hasFile: Boolean,
             onOutput: (Output) -> Unit,
         ): MessageMenuComponent
     }

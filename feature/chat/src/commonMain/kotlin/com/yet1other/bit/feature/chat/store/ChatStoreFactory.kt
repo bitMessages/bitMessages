@@ -254,7 +254,9 @@ internal class ChatStoreFactory(
                     if (visible) markSeen() else leave()
                 }
                 is ChatStore.Intent.SendVoice -> sendVoice(intent.draft)
-                is ChatStore.Intent.PhotosSent -> {
+                is ChatStore.Intent.AcceptFile -> scope.launch { saving { chats.acceptFile(chat, intent.key) } }
+                is ChatStore.Intent.CancelFile -> scope.launch { saving { chats.cancelFile(chat, intent.key) } }
+                is ChatStore.Intent.AttachmentSent -> {
                     if (state().replyTo == intent.replyTo) changeReply(null)
                     scope.launch { goToEnd() }
                 }
@@ -642,7 +644,7 @@ internal class ChatStoreFactory(
             val message = state().messages.firstOrNull { it.key == key } ?: return
             when {
                 message.notSent -> sendAgainNow(key)
-                message.failed -> queueAgain(key)
+                message.canGoAgain -> queueAgain(key)
             }
         }
 

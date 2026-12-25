@@ -6,6 +6,9 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.FileState
+import com.yet1other.bit.domain.chat.MessageFile
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.MessageText
@@ -39,6 +42,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.dialog.delete.PreviewDeleteMessagesComponent
 import com.yet1other.bit.feature.chat.mapper.counterOf
+import com.yet1other.bit.feature.chat.mapper.fileBody
 import com.yet1other.bit.feature.chat.mapper.firstLineOf
 import com.yet1other.bit.feature.chat.mapper.hasMenu
 import com.yet1other.bit.feature.chat.mapper.joinRuns
@@ -52,12 +56,15 @@ import com.yet1other.bit.feature.chat.menu.link.PreviewLinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.PreviewMessageMenuComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
+import com.yet1other.bit.feature.chat.files.FilePlace
 import com.yet1other.bit.feature.chat.panel.attach.AttachPanelComponent
 import com.yet1other.bit.feature.chat.panel.attach.PreviewAttachPanelComponent
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
 import com.yet1other.bit.feature.chat.panel.emoji.PreviewEmojiPanelComponent
 import com.yet1other.bit.feature.chat.photos.PickedPhoto
 import com.yet1other.bit.feature.chat.photos.PreviewPhotosComponent
+import com.yet1other.bit.feature.chat.sendfile.PickedFile
+import com.yet1other.bit.feature.chat.sendfile.PreviewSendFileComponent
 import com.yet1other.bit.feature.chat.sheet.attach.AttachComponent
 import com.yet1other.bit.feature.chat.sheet.attach.PreviewAttachComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
@@ -72,9 +79,11 @@ import com.yet1other.bit.feature.chat.sheet.text.PreviewSelectTextComponent
 import com.yet1other.bit.feature.chat.store.Greeting
 import com.yet1other.bit.feature.chat.voice.PreviewVoiceRecorderComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
+import kotlin.time.Instant
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * For Compose previews and UI tests: the chat with Sam K. from Chat.dc.html. [state] picks a frame of the Chat,
@@ -110,6 +119,8 @@ class PreviewChatComponent(
 
         /** The mic is on with a received and a playing voice message. */
         Voice,
+        /** A file in each of its states: those of the peer, and yours. */
+        FilesOfPeer, FilesOfYours,
         Albums, AlbumTiles, AlbumQueued, QueuedMedia, MediaTransfer, MediaPaused,
 
         /** Saved messages (C16): your note, a forwarded copy and a reply to it. */
@@ -266,6 +277,7 @@ class PreviewChatComponent(
                     MessageMenuComponent.MessageAction.Copy -> message.body.words != null
                     MessageMenuComponent.MessageAction.SelectText -> message.body.words != null
                     MessageMenuComponent.MessageAction.Forward -> can.canForward
+                    MessageMenuComponent.MessageAction.Share, MessageMenuComponent.MessageAction.Save -> (message.body as? Body.File)?.state == FileState.Complete
                     MessageMenuComponent.MessageAction.Edit -> can.canEdit && message.mine && message.body is Body.Text
                     MessageMenuComponent.MessageAction.Info -> can.hasDeliveryInfo
                     MessageMenuComponent.MessageAction.Select -> can.canSelect
@@ -350,6 +362,26 @@ class PreviewChatComponent(
     }
 
     override suspend fun photo(key: MessageKey): ByteArray? = null
+
+    override val fileRequests: Flow<ChatComponent.FileRequest> = emptyFlow()
+
+    /** Nothing is on the way in the preview. */
+    override fun onFileClicked(key: MessageKey) = Unit
+
+    override fun onFileCancelClicked(key: MessageKey) = Unit
+
+    override fun onFileNotOpened(key: MessageKey) {
+        noticeEvents.tryEmit(Notice.NoAppForFile(key))
+    }
+
+    override fun onFileShareClicked(key: MessageKey) = Unit
+
+    override fun onFilePlaceChosen(key: MessageKey, place: FilePlace) = Unit
+
+    override fun onFilePicked(file: PickedFile) {
+        panels.value = ChildSlot()
+        pages.value = previewSlot(Page.File(PreviewSendFileComponent { pages.value = ChildSlot() }))
+    }
 
     override fun onTextChanged(text: String, edited: MessageKey?) {
         if (edited != editing) return
@@ -544,6 +576,7 @@ class PreviewChatComponent(
             is MessageMenuComponent.Output.ActionClicked -> when (output.action) {
                 MessageMenuComponent.MessageAction.SendAgain -> onSendAgainClicked(key)
                 MessageMenuComponent.MessageAction.Reply -> onMessageSwiped(key)
+                MessageMenuComponent.MessageAction.Share, MessageMenuComponent.MessageAction.Save -> Unit
                 MessageMenuComponent.MessageAction.Copy -> noticeEvents.tryEmit(Notice.Copied)
                 MessageMenuComponent.MessageAction.SelectText -> (messageOf(key)?.body as? Body.Text)?.let {
                     sheets.value = previewSlot(Sheet.SelectText(PreviewSelectTextComponent(it.text, ::closeSheet)))
@@ -945,6 +978,14 @@ private fun photos(key: String, count: Int, caption: String = "", covered: Boole
 private fun album(key: String, mine: Boolean, count: Int, time: String, status: MessageStatus?, caption: String = "") =
     PreviewEntry.Message(key = MessageKey(key), mine = mine, body = photos(key, count, caption), time = time, status = status)
 
+private fun file(state: FileState, mine: Boolean, askAgain: Boolean = false): PreviewEntry.Message {
+    val key = MessageKey("file-$state-$askAgain")
+    val file = MessageFile("trail-map.pdf", size = 840_000, state, bytesHere = 320_000, canAskAgain = askAgain)
+    val message = ChatMessage(key, text = if (state == FileState.Complete) "Water points are marked" else "", mine, status = null, at = Instant.fromEpochMilliseconds(0), file = file)
+    val status = if (!mine) null else if (state == FileState.Complete) MessageStatus.Read else MessageStatus.Delivered
+    return PreviewEntry.Message(key, mine, fileBody(message, file), time = "14:10", status = status)
+}
+
 private fun photoFile(note: Note?, transfer: Transfer?) = PreviewEntry.Message(
     key = MessageKey("img"),
     mine = false,
@@ -1065,6 +1106,10 @@ private fun entriesOf(state: PreviewChatComponent.State): List<PreviewEntry> {
                 cancellable = true,
             ),
         )
+        PreviewChatComponent.State.FilesOfPeer -> FileState.entries.map { file(it, mine = false) } +
+            file(FileState.Cancelled, mine = false, askAgain = true) + file(FileState.Broken, mine = false, askAgain = true)
+        PreviewChatComponent.State.FilesOfYours ->
+            (FileState.entries - setOf(FileState.NoSpace, FileState.Broken)).map { file(it, mine = true) }
         PreviewChatComponent.State.Saved -> listOf(
             text("s1", mine = true, "Meet at the north gate at 18:00", "14:02").copy(forwardedFrom = "3F2A"),
             text("s2", mine = true, "Bring the map", "14:05").copy(quote = MessageKey("s1")),

@@ -23,6 +23,7 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
+import com.yet1other.bit.feature.chat.ChatComponent.FileTap
 import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.Note
 import com.yet1other.bit.feature.chat.ChatComponent.Quote
@@ -495,7 +496,7 @@ class ChatStateMapperTest {
         val state = state(messages = listOf(message("a").copy(text = "", file = map), message("b").copy(text = "Water point", file = map)))
         val (bare, captioned) = state.toModel(TimeZone.UTC, NOW).items.filterIsInstance<Item.Message>().map { it.body }
 
-        assertEquals(Body.File("trail-map.pdf", 840_000, photo = false, transport = null, transfer = null), bare)
+        assertEquals(Body.File("trail-map.pdf", 840_000, photo = false, transport = null, transfer = null, state = FileState.Offered), bare)
         assertNull(bare.words)
         assertEquals("Water point", captioned.words)
 
@@ -503,6 +504,46 @@ class ChatStateMapperTest {
         assertEquals(listOf(ChatComponent.SelectionAction.Delete), selection("a").actions)
         assertEquals(listOf(ChatComponent.SelectionAction.Copy, ChatComponent.SelectionAction.Delete), selection("a", "b").actions)
         assertEquals("Water point", selection("a", "b").copyText)
+    }
+
+    private fun body(file: MessageFile, mine: Boolean) =
+        assertIs<Body.File>(rows(message("a", mine = mine).copy(file = file)).single().body)
+
+    @Test
+    fun aTapDownloadsOrOpensAFileOnlyWhenThatCanBeDone() {
+        fun peers(state: FileState, again: Boolean = false) = body(map.copy(state = state, canAskAgain = again), mine = false).tap
+        assertEquals(FileTap.Download, peers(FileState.Offered))
+        assertEquals(FileTap.Open, peers(FileState.Complete))
+        assertEquals(listOf(FileTap.Download, FileTap.Download), listOf(peers(FileState.Cancelled, again = true), peers(FileState.Broken, again = true)))
+        for (state in FileState.entries - setOf(FileState.Offered, FileState.Complete)) assertNull(peers(state), "$state")
+
+        for (state in FileState.entries) assertEquals(FileTap.Open.takeIf { state == FileState.Complete }, body(map.copy(state = state), mine = true).tap, "$state")
+        assertNull(body(map.copy(name = "Game.APK", state = FileState.Complete), mine = false).tap, "it is only saved or shared")
+    }
+
+    @Test
+    fun aFileOnItsWayHasCancelAndAnOwnOneNeverSaysThatThisPhoneIsFull() {
+        val moving = body(map.copy(state = FileState.Transferring, bytesHere = 210_000), mine = false)
+        assertEquals(ChatComponent.Transfer(0.25f, 210_000, 840_000, transport = null, waiting = false, cancellable = true), moving.transfer)
+
+        val underWay = setOf(FileState.Transferring, FileState.WaitingNearby, FileState.NoSpace)
+        for (state in FileState.entries) for (mine in listOf(true, false)) {
+            assertEquals(state in underWay, body(map.copy(state = state), mine).transfer?.cancellable == true, "$state")
+        }
+        assertEquals(FileState.WaitingNearby, body(map.copy(state = FileState.NoSpace), mine = true).state)
+        assertEquals(FileState.NoSpace, body(map.copy(state = FileState.NoSpace), mine = false).state)
+    }
+
+    @Test
+    fun anOwnFileThatWasStoppedOrRanOutCanBeSentAgain() {
+        fun row(state: FileState, mine: Boolean = true, status: DeliveryStatus = DeliveryStatus.Delivered) =
+            rows(message("a", mine = mine, status = status).copy(file = map.copy(state = state))).single()
+        assertTrue(row(FileState.Cancelled).sendAgain)
+        assertTrue(row(FileState.Expired).sendAgain)
+        assertFalse(row(FileState.Offered).sendAgain)
+        assertFalse(row(FileState.Cancelled, mine = false).sendAgain)
+        assertNull(row(FileState.Cancelled, status = DeliveryStatus.Failed).note, "no time limit ended")
+        assertEquals(Note.Failed, row(FileState.Expired, status = DeliveryStatus.Failed).note)
     }
 
     @Test

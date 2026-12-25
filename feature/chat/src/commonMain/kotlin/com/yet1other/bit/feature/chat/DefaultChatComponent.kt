@@ -22,6 +22,7 @@ import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatPlace
 import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.chat.FileState
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.outbox.canSendAgain
@@ -29,6 +30,8 @@ import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.chat.ChatComponent.Dialog
+import com.yet1other.bit.feature.chat.ChatComponent.FileRequest
+import com.yet1other.bit.feature.chat.ChatComponent.FileTap
 import com.yet1other.bit.feature.chat.ChatComponent.Menu
 import com.yet1other.bit.feature.chat.ChatComponent.Notice
 import com.yet1other.bit.feature.chat.ChatComponent.Output
@@ -39,6 +42,8 @@ import com.yet1other.bit.feature.chat.ChatComponent.Sheet
 import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
+import com.yet1other.bit.feature.chat.files.ChatFiles
+import com.yet1other.bit.feature.chat.files.FilePlace
 import com.yet1other.bit.feature.chat.mapper.fileBody
 import com.yet1other.bit.feature.chat.mapper.clockOf
 import com.yet1other.bit.feature.chat.mapper.hasMenu
@@ -52,6 +57,8 @@ import com.yet1other.bit.feature.chat.panel.attach.AttachPanelComponent
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
 import com.yet1other.bit.feature.chat.photos.PhotosComponent
 import com.yet1other.bit.feature.chat.photos.PickedPhoto
+import com.yet1other.bit.feature.chat.sendfile.PickedFile
+import com.yet1other.bit.feature.chat.sendfile.SendFileComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
@@ -61,11 +68,11 @@ import com.yet1other.bit.feature.chat.store.ChatStore
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
 import com.yet1other.bit.feature.chat.store.album
 import com.yet1other.bit.feature.chat.store.albumKeys
+import com.yet1other.bit.feature.chat.store.canGoAgain
 import com.yet1other.bit.feature.chat.store.captioned
 import com.yet1other.bit.feature.chat.store.covered
 import com.yet1other.bit.feature.chat.store.editable
 import com.yet1other.bit.feature.chat.store.reacted
-import com.yet1other.bit.feature.chat.store.failed
 import com.yet1other.bit.feature.chat.store.forwardable
 import com.yet1other.bit.feature.chat.store.leastFar
 import com.yet1other.bit.feature.chat.viewer.PhotoViewerComponent
@@ -112,6 +119,8 @@ internal class DefaultChatComponent(
     private val recorder: VoiceRecorderComponent.Factory,
     private val photos: PhotosComponent.Factory,
     private val viewer: PhotoViewerComponent.Factory,
+    private val sendFile: SendFileComponent.Factory,
+    private val files: ChatFiles,
     private val chat: ChatId,
     private val onOutput: (Output) -> Unit,
 ) : ChatComponent, ComponentContext by componentContext {
@@ -198,6 +207,12 @@ internal class DefaultChatComponent(
         ownNotices,
     )
 
+    private val _fileRequests = MutableSharedFlow<FileRequest>(extraBufferCapacity = 1)
+    override val fileRequests: Flow<FileRequest> = _fileRequests
+
+    /** One system screen at a time; it goes on for a moment, until that screen is up. */
+    private var requesting: Job? = null
+
     /**
      * The recorder replaces the composer row. Back deletes the note and keeps the chat open. Not saved: a recorder made
      * again would start recording by itself, so after a restore the composer comes back and the draft goes with the
@@ -269,14 +284,18 @@ internal class DefaultChatComponent(
 
     /** Came before the header, so before it is known what this chat takes: the app may have been ended while the camera was open. */
     private var early = emptyList<PickedPhoto>()
+    private var earlyFile: PickedFile? = null
 
     init {
         // After the page's slot, which it opens.
         val watch = store.asValue().subscribe { state ->
-            if (state.header == null || early.isEmpty()) return@subscribe
+            if (state.header == null) return@subscribe
             val photos = early
             early = emptyList()
             onPhotosPicked(photos)
+            val file = earlyFile
+            earlyFile = null
+            file?.let(::onFilePicked)
         }
         lifecycle.doOnDestroy {
             watch.cancel()
@@ -287,6 +306,7 @@ internal class DefaultChatComponent(
     private fun page(config: PageConfig, context: ComponentContext): Page =
         when (config) {
             is PageConfig.Photos -> Page.Photos(photos(context, chat, config.picked, config.replyTo) { onPhotosOutput(config, it) })
+            is PageConfig.File -> Page.File(sendFile(context, chat, config.picked, config.replyTo) { onSendFileOutput(config, it) })
             is PageConfig.Viewer -> {
                 val state = store.state
                 val peer = model.value.peer.name
@@ -300,7 +320,15 @@ internal class DefaultChatComponent(
         pageNavigation.dismiss()
         when (output) {
             PhotosComponent.Output.Closed -> Unit
-            PhotosComponent.Output.Sent -> store.accept(ChatStore.Intent.PhotosSent(config.replyTo))
+            PhotosComponent.Output.Sent -> store.accept(ChatStore.Intent.AttachmentSent(config.replyTo))
+        }
+    }
+
+    private fun onSendFileOutput(config: PageConfig.File, output: SendFileComponent.Output) {
+        pageNavigation.dismiss()
+        when (output) {
+            SendFileComponent.Output.Closed -> Unit
+            SendFileComponent.Output.Sent -> store.accept(ChatStore.Intent.AttachmentSent(config.replyTo))
         }
     }
 
@@ -349,7 +377,7 @@ internal class DefaultChatComponent(
                 val bubble = MessageMenuComponent.Bubble(body, config.time, config.mine)
                 Menu.Message(
                     messageMenu(
-                        context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live).let { if (config.canForward) it else it.copy(canForward = false) }, config.notSent, config.canRetry, config.canEdit,
+                        context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live).let { if (config.canForward) it else it.copy(canForward = false) }, config.notSent, config.canRetry, config.canEdit, config.fileHere,
                     ) { onMessageMenuOutput(key, it) },
                 )
             }
@@ -499,6 +527,10 @@ internal class DefaultChatComponent(
             MessageMenuComponent.MessageAction.SendAgain -> onSendAgainClicked(key)
             MessageMenuComponent.MessageAction.Delete -> openDelete(store.state.albumKeys(key))
             MessageMenuComponent.MessageAction.Forward -> openForward(store.state.albumKeys(key))
+            MessageMenuComponent.MessageAction.Share -> onFileShareClicked(key)
+            MessageMenuComponent.MessageAction.Save -> store.state.message(key)?.file?.let { file ->
+                request(key) { FileRequest.Save(key, it, file.name) }
+            }
             MessageMenuComponent.MessageAction.Edit -> edit(setOf(key))
             // Copy: the UI has put the text on the clipboard.
             MessageMenuComponent.MessageAction.Copy -> ownNotices.tryEmit(Notice.Copied)
@@ -583,7 +615,7 @@ internal class DefaultChatComponent(
                 saved = kind == ChatKind.Saved,
                 live = kind == ChatKind.Live,
                 notSent = message.notSent,
-                canRetry = album.any { it.failed && canSendAgain(it.at, now()) },
+                canRetry = album.any { it.canGoAgain && canSendAgain(it.at, now()) },
                 voiceMs = message.voice?.duration?.inWholeMilliseconds,
                 voiceLevels = message.voice?.waveform?.map { it / 255f }.orEmpty(),
                 needsUpdate = message.needsUpdate,
@@ -591,6 +623,7 @@ internal class DefaultChatComponent(
                 photo = message.photo != null,
                 fileName = message.file?.name,
                 fileBytes = message.file?.size,
+                fileHere = message.file?.state == FileState.Complete,
                 canForward = album.any(store.state::forwardable),
             ),
         )
@@ -667,13 +700,28 @@ internal class DefaultChatComponent(
             early = photos
             return
         }
-        // An open page keeps its photos and its caption.
-        if (!can { it.canAttach } || store.state.editing != null || pageSlot.value.child?.instance is Page.Photos) {
+        if (!takesAttachment()) {
             photos.forEach(PickedPhoto::discard)
             return
         }
         panelNavigation.dismiss()
         pageNavigation.activate(PageConfig.Photos(photos, store.state.replyTo))
+    }
+
+    /** An open page keeps what it has, and its caption. */
+    private fun takesAttachment(): Boolean {
+        val page = pageSlot.value.child?.instance
+        return can { it.canAttach } && store.state.editing == null && page !is Page.Photos && page !is Page.File
+    }
+
+    override fun onFilePicked(file: PickedFile) {
+        if (store.state.header == null) {
+            earlyFile = file
+            return
+        }
+        if (!takesAttachment()) return
+        panelNavigation.dismiss()
+        pageNavigation.activate(PageConfig.File(file, store.state.replyTo))
     }
 
     override fun onMicPressed() = openRecorder(handsFree = false)
@@ -718,6 +766,48 @@ internal class DefaultChatComponent(
                 pageNavigation.activate(PageConfig.Viewer(key))
             }
         }
+    }
+
+    override fun onFileClicked(key: MessageKey) {
+        if (selecting()) {
+            store.accept(ChatStore.Intent.ToggleSelection(key))
+            return
+        }
+        when (tapOn(key)) {
+            FileTap.Download -> store.accept(ChatStore.Intent.AcceptFile(key))
+            FileTap.Open -> request(key) { FileRequest.Open(key, it) }
+            null -> Unit
+        }
+    }
+
+    private fun tapOn(key: MessageKey): FileTap? {
+        val message = store.state.message(key) ?: return null
+        return fileBody(message, message.file ?: return null).tap
+    }
+
+    override fun onFileCancelClicked(key: MessageKey) {
+        if (!selecting()) store.accept(ChatStore.Intent.CancelFile(key))
+    }
+
+    override fun onFileNotOpened(key: MessageKey) {
+        ownNotices.tryEmit(Notice.NoAppForFile(key))
+    }
+
+    override fun onFileShareClicked(key: MessageKey) = request(key) { FileRequest.Share(key, it) }
+
+    /** Makes the readable copy, then asks the UI. A second tap while that runs would open a second screen. */
+    private fun request(key: MessageKey, make: (path: String) -> FileRequest) {
+        if (requesting?.isActive == true) return
+        requesting = scope.launch {
+            val path = files.copy(chat, key)
+            if (path == null) ownNotices.emit(Notice.FileUnreadable) else _fileRequests.emit(make(path))
+            delay(SCREEN_PAUSE_MS)
+        }
+    }
+
+    override fun onFilePlaceChosen(key: MessageKey, place: FilePlace) {
+        val saving = files.save(chat, key, place)
+        scope.launch { ownNotices.emit(if (saving.await()) Notice.FileSaved else Notice.FileNotSaved) }
     }
 
     override suspend fun photo(key: MessageKey): ByteArray? {
@@ -790,6 +880,8 @@ internal class DefaultChatComponent(
             /** A file's; [text] is the caption. */
             val fileName: String? = null,
             val fileBytes: Long? = null,
+            /** It is here whole: Share and Save. */
+            val fileHere: Boolean = false,
             /** False for photos that are not here yet or covered, and for files. */
             val canForward: Boolean = true,
         ) : MenuConfig
@@ -809,6 +901,8 @@ internal class DefaultChatComponent(
 
     private sealed interface PageConfig {
         class Photos(val picked: List<PickedPhoto>, val replyTo: MessageKey?) : PageConfig
+
+        class File(val picked: PickedFile, val replyTo: MessageKey?) : PageConfig
 
         data class Viewer(val first: MessageKey) : PageConfig
     }
@@ -857,6 +951,9 @@ internal class DefaultChatComponent(
 /** Two taps in a row are over by then, and somebody who means to send does not wait for it. */
 private const val SEND_PAUSE_MS = 500L
 
+/** The app is behind the system's screen by then. */
+private const val SCREEN_PAUSE_MS = 700L
+
 @Inject
 internal class DefaultChatComponentFactory(
     private val storeFactory: ChatStoreFactory,
@@ -878,11 +975,13 @@ internal class DefaultChatComponentFactory(
     private val recorder: VoiceRecorderComponent.Factory,
     private val photos: PhotosComponent.Factory,
     private val viewer: PhotoViewerComponent.Factory,
+    private val sendFile: SendFileComponent.Factory,
+    private val files: ChatFiles,
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
             componentContext, storeFactory, chats, wallClock, messageMenu, chatMenu, authorMenu, linkMenu, messageInfo, selectText, emojiPicker, emojiPanel, attachPanel, reactions,
-            deleteMessages, clearHistory, forward, recorder, photos, viewer,
+            deleteMessages, clearHistory, forward, recorder, photos, viewer, sendFile, files,
             chat,
             onOutput,
         )

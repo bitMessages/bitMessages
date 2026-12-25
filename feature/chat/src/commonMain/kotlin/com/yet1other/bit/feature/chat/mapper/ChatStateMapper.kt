@@ -6,11 +6,14 @@ import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatNote
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.FileState
+import com.yet1other.bit.domain.chat.MessageFile
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.chat.MessageVoice
 import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.VoiceState
+import com.yet1other.bit.domain.file.FileName
 import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.peer.Peer as DomainPeer
 import com.yet1other.bit.domain.peer.PeerName
@@ -21,6 +24,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Author
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
+import com.yet1other.bit.feature.chat.ChatComponent.FileTap
 import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.Model
 import com.yet1other.bit.feature.chat.ChatComponent.Note
@@ -36,6 +40,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.feature.chat.store.ChatStore
 import com.yet1other.bit.feature.chat.store.Greeting
+import com.yet1other.bit.feature.chat.store.canGoAgain
 import com.yet1other.bit.feature.chat.store.covered
 import com.yet1other.bit.feature.chat.store.inOrder
 import com.yet1other.bit.feature.chat.store.leastFar
@@ -150,6 +155,30 @@ internal fun ChatMessage.quotedBody(): Body = when {
 
 internal fun fileBody(name: String, size: Long?, caption: String) = Body.File(name, size, photo = false, transport = null, transfer = null, caption)
 
+/** A file of the list: how far it is and what a tap does. */
+internal fun fileBody(message: ChatMessage, file: MessageFile): Body.File {
+    // Only a file on its way to this phone lacks room here; at the peer it is one more reason to wait for that phone.
+    val state = if (message.mine && file.state == FileState.NoSpace) FileState.WaitingNearby else file.state
+    val underWay = state == FileState.Transferring || state == FileState.WaitingNearby || state == FileState.NoSpace
+    return fileBody(file.name, file.size, message.text).copy(
+        state = state,
+        tap = when {
+            state == FileState.Complete -> FileTap.Open.takeIf { FileName.canBeOpened(file.name) }
+            message.mine -> null
+            state == FileState.Offered || file.canAskAgain -> FileTap.Download
+            else -> null
+        },
+        transfer = if (!underWay) null else ChatComponent.Transfer(
+            progress = if (file.size > 0) (file.bytesHere.toFloat() / file.size).coerceIn(0f, 1f) else 0f,
+            doneBytes = file.bytesHere,
+            totalBytes = file.size,
+            transport = null,
+            waiting = state != FileState.Transferring,
+            cancellable = true,
+        ),
+    )
+}
+
 /** The photos of [album] with its caption. */
 private fun ChatStore.State.photosBody(album: List<ChatMessage>) = Body.Photos(
     photos = album.mapNotNull { message ->
@@ -256,7 +285,7 @@ private fun itemsOf(
         val album = row.filterIsInstance<ChatMessage>().inOrder()
         val next = rows.getOrNull(index + 1)?.first() as? ChatMessage
         val failed = album.filter { it.failed }
-        val canRetry = failed.any { canSendAgain(it.at, now) }
+        val canRetry = album.any { it.canGoAgain && canSendAgain(it.at, now) }
         val status = album.leastFar()?.status
         val matched = album.any { it.key == match }
         val quote = album.firstNotNullOfOrNull { it.replyTo }?.let { quoted ->
@@ -272,12 +301,14 @@ private fun itemsOf(
             mine = message.mine,
             body = if (message.needsUpdate) Body.NeedsUpdate else if (message.photo != null) state.photosBody(album) else message.voice?.let {
                 voiceBody(it, message.mine, played = message.key in voices.played, playback = voices.playback?.takeIf { p -> p.key == message.key })
-            } ?: message.file?.let { fileBody(it.name, it.size, message.text) } ?: Body.Text(message.text, bigEmoji = if (quote == null && message.forwardedFrom == null) EmojiText.bigEmoji(message.text) else emptyList()),
+            } ?: message.file?.let { fileBody(message, it) } ?: Body.Text(message.text, bigEmoji = if (quote == null && message.forwardedFrom == null) EmojiText.bigEmoji(message.text) else emptyList()),
             time = clockOf(at),
             status = if (message.mine) status?.toStatus() else null,
             // Under the last of a run of queued messages (Chat.dc.html "out-of-range", "no-peers").
             note = when {
                 message.notSent -> Note.NotSent
+                // Its bubble says so; that no answer came in time is not why.
+                message.file?.state == FileState.Cancelled -> null
                 failed.isNotEmpty() -> if (canRetry) Note.Failed else Note.TooOldToSendAgain
                 else -> Note.Queued(failsInHours = null).takeIf { message.mine && status == DeliveryStatus.Queued && next?.isQueued() != true }
             },

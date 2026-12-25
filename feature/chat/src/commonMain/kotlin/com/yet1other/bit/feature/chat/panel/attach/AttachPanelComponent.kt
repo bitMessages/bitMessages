@@ -7,8 +7,8 @@ import kotlinx.serialization.Serializable
 /**
  * The attach section of the composer: what can be sent besides text, in the keyboard's place under the text field, as the emoji section.
  *
- * The system's screens (the photo picker, the camera) belong to the UI, which opens them from here; what comes back goes to
- * [com.yet1other.bit.feature.chat.ChatComponent.onPhotosPicked], and only that closes the section: after a cancelled one it is still open.
+ * The system's screens (the photo picker, the camera, the file picker) belong to the UI, which opens them from here; what comes back goes to
+ * [com.yet1other.bit.feature.chat.ChatComponent.onPhotosPicked] or onFilePicked, and only that closes the section: after a cancelled one it is still open.
  * It lives in [com.yet1other.bit.feature.chat.ChatComponent.panelSlot]; the chat owns whether it is open.
  */
 interface AttachPanelComponent {
@@ -24,7 +24,7 @@ interface AttachPanelComponent {
 
     /** In the order they are shown. */
     @Serializable
-    enum class Item { Photos, Camera, Paste }
+    enum class Item { Photos, Camera, File, Paste }
 
     fun interface Factory {
         operator fun invoke(componentContext: ComponentContext, items: List<Item>, onClosed: () -> Unit): AttachPanelComponent
