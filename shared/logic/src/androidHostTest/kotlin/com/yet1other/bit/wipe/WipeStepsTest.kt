@@ -30,6 +30,7 @@ import com.yet1other.bit.media.di.AndroidFileBindings
 import com.yet1other.bit.media.di.AndroidMediaBindings
 import com.yet1other.bit.media.di.MediaBindings
 import com.yet1other.bit.media.file.FileDisk
+import com.yet1other.bit.media.file.StoredFile
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.device.NotificationAccess
@@ -213,6 +214,87 @@ class WipeStepsTest {
             Dispatchers.resetMain()
             main.close()
         }
+    }
+
+    /** A file of a chat and a readable copy of it, over [graph]'s store. */
+    private suspend fun keptFile(graph: WipeTestGraph): StoredFile {
+        // Makes the database.
+        graph.savedMessages.chat()
+        fileDisk.contents["/tmp/route.pdf"] = ByteArray(20_000) { it.toByte() }
+        val file = graph.fileStore.keep("/tmp/route.pdf", maxBytes = 1_000_000)!!.file
+        graph.fileStore.copy(file, "route.pdf")!!
+        assertEquals(1, fileDisk.list(fileDisk.files).size)
+        assertEquals(1, fileDisk.list(fileDisk.copies).size)
+        return file
+    }
+
+    private fun assertFilesGone() {
+        assertEquals(emptyList(), fileDisk.list(fileDisk.files) + fileDisk.list(fileDisk.copies))
+    }
+
+    @Test
+    fun the_files_go_before_the_database_and_the_wiped_graph_makes_no_more() = runTest {
+        val graph = graph()
+        val file = keptFile(graph)
+        val waiting = graph.fileStore.reserve(9_000)
+        val writer = graph.fileStore.write(waiting)!!
+        val databaseWasThere = mutableListOf<Boolean>()
+        fileDisk.onDelete = { databaseWasThere += database.exists() }
+
+        val files = FileSwitch(fileDisk).also { it.attach(graph.fileStore) }
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep, files).resumeIfMarked() })
+
+        assertEquals(listOf(true, true), databaseWasThere, "the files and the copies, both before the database")
+        assertFalse(database.exists())
+        // A transfer that runs on in the old graph, as on iOS.
+        assertEquals(false, writer.append(ByteArray(9_000)))
+        assertEquals(null, graph.fileStore.keep("/tmp/route.pdf", maxBytes = 1_000_000))
+        assertEquals(null, graph.fileStore.copy(file, "route.pdf"))
+        assertFilesGone()
+    }
+
+    @Test
+    fun killed_after_the_marker_the_resumed_wipe_deletes_the_files_without_a_graph() = runTest {
+        keptFile(graph())
+
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep(secrets)).resumeIfMarked() })
+
+        assertFilesGone()
+        assertFalse(database.exists())
+    }
+
+    @Test
+    fun killed_between_the_files_and_the_database_the_resumed_wipe_finishes_and_the_kept_notes_come_back() = runTest {
+        val before = graph()
+        before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null)))
+        before.savedMessages.setEraseOnWipe(false)
+        keptFile(before)
+        FileSwitch(fileDisk).wipe()
+        assertFilesGone()
+        assertTrue(database.exists())
+
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep(secrets)).resumeIfMarked() })
+
+        assertFalse(database.exists())
+        assertRestored("Gate code 4417")
+    }
+
+    @Test
+    fun a_file_that_cannot_be_deleted_fails_the_wipe_but_its_key_goes_with_the_database() = runTest {
+        keptFile(graph())
+        fileDisk.onDelete = { if (it == fileDisk.files) error("not deleted") }
+
+        val wipe = wipe(keep)
+        assertEquals(false, withContext(Dispatchers.Default) { wipe.resumeIfMarked() })
+        assertEquals(WipeState.Failed(WipeStep.Database), wipe.state.value)
+        assertTrue(marker.exists())
+        assertFalse(database.exists())
+        assertEquals(1, fileDisk.list(fileDisk.files).size)
+
+        fileDisk.onDelete = {}
+        assertEquals(true, withContext(Dispatchers.Default) { wipe.resumeIfMarked() })
+        assertFilesGone()
+        assertFalse(marker.exists())
     }
 
     private suspend fun eventually(check: suspend () -> Boolean) =
@@ -590,8 +672,8 @@ class WipeStepsTest {
         SavedKeep(store, CoroutineScope(SupervisorJob() + Dispatchers.Default), wipePending = marker::exists)
 
     /** A wipe that a kill interrupted after the marker. */
-    private fun TestScope.wipe(keep: SavedKeep) =
-        DefaultWipeService(marker.also { it.write() }, steps(keep), backgroundScope, MonotonicClock { testScheduler.currentTime }) {}
+    private fun TestScope.wipe(keep: SavedKeep, files: FileSwitch = FileSwitch(fileDisk)) =
+        DefaultWipeService(marker.also { it.write() }, steps(keep, files), backgroundScope, MonotonicClock { testScheduler.currentTime }) {}
 
     /** The launch after the wipe: no copy, no notes, and the switch at its default. */
     private suspend fun assertNothingRestored() {
@@ -619,7 +701,7 @@ class WipeStepsTest {
 
     private suspend fun savedTexts(graph: WipeTestGraph) = saved(graph).first().map { it.text }
 
-    private fun steps(keep: SavedKeep = this.keep) = AppWipeSteps(
+    private fun steps(keep: SavedKeep = this.keep, files: FileSwitch = FileSwitch(fileDisk)) = AppWipeSteps(
         secrets,
         RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
         databases,
@@ -652,6 +734,7 @@ class WipeStepsTest {
             override fun clearSystemTraces() = Unit
         },
         AudioSwitch(),
+        files,
     )
 
     private fun graph(): WipeTestGraph = createGraphFactory<WipeTestGraph.Factory>().create(

@@ -3,6 +3,7 @@ package com.yet1other.bit.wipe
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.SystemClocks
 import com.yet1other.bit.database.saved.SavedToKeep
+import com.yet1other.bit.di.MemoryFileDisk
 import com.yet1other.bit.domain.audio.AudioShutdown
 import com.yet1other.bit.domain.wipe.WipeState
 import kotlinx.coroutines.CoroutineScope
@@ -143,6 +144,7 @@ class WipeStopsVoiceTest {
             override fun clearSystemTraces() = Unit
         },
         audio,
+        FileSwitch(MemoryFileDisk()),
     )
 
     /** The graph's player and recorder behind the wipe's stop, as core:audio's AudioGate. */

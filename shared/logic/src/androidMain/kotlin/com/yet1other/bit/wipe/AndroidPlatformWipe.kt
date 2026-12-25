@@ -37,11 +37,12 @@ internal class AndroidPlatformWipe(
 
 /**
  * Architecture §6.6, step 4: the folders the wipe empties. Under filesDir what later milestones keep (media, partial,
- * avatar); under noBackupFilesDir the voice drafts (ADR-040), but not the folder itself, which holds the wipe marker;
+ * avatar); under noBackupFilesDir the voice drafts (ADR-040) and the
+ * files of the chats (ADR-049, gone before the database already), but not the folder itself, which holds the wipe marker;
  * and the caches.
  */
 internal fun androidWipeFolders(files: File, noBackup: File, cache: File, codeCache: File): List<File> =
-    listOf("media", "partial", "avatar").map { File(files, it) } + File(noBackup, VoiceDrafts.FOLDER) + cache + codeCache
+    listOf("media", "partial", "avatar").map { File(files, it) } + listOf(VoiceDrafts.FOLDER, "files").map { File(noBackup, it) } + cache + codeCache
 
 /** Removes what is inside [folder] (the folder itself may stay); true when nothing is left in it. */
 internal fun emptyOrGone(folder: File): Boolean {
