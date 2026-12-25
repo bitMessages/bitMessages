@@ -55,10 +55,10 @@ internal class FileOffers(
     @Volatile
     private var transfer: FileTransfer = NothingMoves
 
-    /** The runtime runs: what was on its way goes on. */
+    /** The runtime runs: what was on its way here goes on. A file of this phone does when its peer asks again, which it does on a new link. */
     suspend fun attach(transfer: FileTransfer) = outboxLock.withLock {
         this.transfer = transfer
-        rows.onTheirWay().forEach { move(it) }
+        rows.onTheirWay().filter { it.sender != null }.forEach { move(it) }
     }
 
     /** Takes the file and offers it; the caller has checked the chat. */

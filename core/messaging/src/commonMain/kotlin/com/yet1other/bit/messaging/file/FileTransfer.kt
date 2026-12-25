@@ -27,7 +27,7 @@ interface FileTransfer {
     /** The files whose bytes come or go now. */
     val moving: StateFlow<Set<MessageId>>
 
-    /** The peer asked for this phone's file, from [FileJob.nextChunk] on; for one that goes already: on from there. */
+    /** The peer asked for this phone's file just now, from [FileJob.nextChunk] on; for one that goes already: on from there. */
     fun send(job: FileJob)
 
     /** This phone asked for the peer's file, or did before a restart. */
@@ -51,7 +51,7 @@ interface FileProgress {
     suspend fun askForTheRest(job: FileJob)
 }
 
-/** Until the chunks are there: every file waits. No peer offers one, because this build does not announce files. */
+/** Before the runtime runs: every file waits. */
 internal object NothingMoves : FileTransfer {
     override val moving: StateFlow<Set<MessageId>> = MutableStateFlow(emptySet())
     override fun send(job: FileJob) = Unit

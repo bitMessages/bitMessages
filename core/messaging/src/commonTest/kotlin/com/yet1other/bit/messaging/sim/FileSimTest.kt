@@ -191,12 +191,14 @@ class FileSimTest {
         p.b.kill()
         p.a.start()
         p.b.start()
-        awaitUntil("both know it", maxMs = 60_000) { id in p.a.transfer.sending && id in p.b.transfer.receiving }
+        awaitUntil("B knows it", maxMs = 60_000) { id in p.b.transfer.receiving }
         val job = p.b.transfer.receiving.getValue(id)
         assertEquals(32, job.nextChunk)
 
+        advanceTimeBy(60_000)
+        assertTrue(p.a.transfer.sending.isEmpty(), "A waits until it is asked")
         p.b.transfer.progress.askForTheRest(job)
-        awaitUntil("A goes on from there", maxMs = 60_000) { p.a.transfer.sending.getValue(id).nextChunk == 32L }
+        awaitUntil("A goes on from there", maxMs = 60_000) { p.a.transfer.sending[id]?.nextChunk == 32L }
         assertContentEquals(key, p.a.transfer.sending.getValue(id).key)
         p.a.bring(id, p.b)
         awaitUntil("whole") { p.a.state(id) == "COMPLETE" }

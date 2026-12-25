@@ -69,7 +69,8 @@ import com.yet1other.bit.messaging.file.FileCleaner
 import com.yet1other.bit.messaging.file.FileOffers
 import com.yet1other.bit.messaging.file.FileProgress
 import com.yet1other.bit.messaging.file.FileTransfer
-import com.yet1other.bit.messaging.file.NothingMoves
+import com.yet1other.bit.messaging.file.BulkFileTransfer
+import com.yet1other.bit.messaging.file.TransferCounters
 import com.yet1other.bit.messaging.inbox.Inbox
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.messaging.inbox.InboxCounters
@@ -150,6 +151,9 @@ data class Diagnostics(
     /** Announces not looked at for the `peer` rows, and writes to those that failed (ADR-055 §7). */
     val peerAnnouncesDropped: Long = 0,
     val peerWritesFailed: Long = 0,
+    /** The chunks of files (ADR-049): what was dropped, and frames beyond what the neighbor was granted. */
+    val files: TransferCounters = TransferCounters(),
+    val bulkFramesOverCredit: Long = 0,
     val timeline: List<Timeline.Entry> = emptyList(),
 )
 
@@ -187,8 +191,8 @@ class DefaultMessaging(
     /** Room for so many more bytes, 0 for one more part of a photo ([com.yet1other.bit.media.space.FreeSpace.isEnough]). */
     private val hasRoom: (bytes: Long) -> Boolean,
     private val fileStore: FileStore,
-    /** What moves the chunks of files in each run. */
-    private val transfers: (FileProgress) -> FileTransfer = { NothingMoves },
+    /** What moves the chunks of files in each run; null = [BulkFileTransfer]. A test can give its own. */
+    private val transfers: ((FileProgress) -> FileTransfer)? = null,
 ) : Messaging, OutboxControl, MeshRuntime, DeliveryProgress {
 
     private class Stack(
@@ -238,6 +242,7 @@ class DefaultMessaging(
 
     private val mutableMovingFiles = MutableStateFlow<Set<MessageId>>(emptySet())
     override val movingFiles: StateFlow<Set<MessageId>> = mutableMovingFiles.asStateFlow()
+    @kotlin.concurrent.Volatile private var chunks: BulkFileTransfer? = null
     private val offers = FileOffers(files, fileStore, hasRoom, wall, random, outboxLock) { events ->
         deliveryNow()?.let { delivery -> events.forEach { delivery.offerUntilTaken(it) } }
     }
@@ -288,6 +293,8 @@ class DefaultMessaging(
             announcesFailed = s.announces.failed,
             peerAnnouncesDropped = s.peers.dropped,
             peerWritesFailed = s.peers.failed,
+            files = chunks?.counters ?: TransferCounters(),
+            bulkFramesOverCredit = s.links.bulkFramesOverCredit,
             timeline = timeline.snapshot(),
         )
     }
@@ -460,7 +467,7 @@ class DefaultMessaging(
         writer.start(mesh.broadcasts, mesh.neighbors)
         announces.start(CoroutineScope(scope.coroutineContext + ownerDispatcher()))
         scope.launch { FileCleaner(files, fileStore).run() }
-        val transfer = transfers(offers)
+        val transfer = transfers?.invoke(offers) ?: bulkTransfer(links, mesh, session)
         scope.launch { transfer.moving.collect { mutableMovingFiles.value = it } }
         scope.launch { databaseCallUntilDone("read the files on their way") { offers.attach(transfer) } }
         scope.launch { databaseCallUntilDone("read the known peers") { known.load() } }
@@ -471,6 +478,17 @@ class DefaultMessaging(
             }
         }
         links.start()
+    }
+
+    private fun bulkTransfer(links: LinkManager, mesh: MeshRouter, session: SessionLayer): FileTransfer {
+        val transfer = BulkFileTransfer(CoroutineScope(scope.coroutineContext + ownerDispatcher()), links, offers, fileStore, hasRoom, clock)
+        chunks = transfer
+        transfer.start(
+            combine(mesh.neighborLinks, session.established, session.capabilities) { near, established, capabilities ->
+                near.filterKeys { it in established && capabilities[it]?.has(PeerCapabilities.FILE) == true }
+            },
+        )
+        return transfer
     }
 
     private suspend fun restoreOutbox(delivery: DeliveryEngine) {

@@ -103,6 +103,8 @@ class SimNode(
     wrapPeers: (PeerDao) -> PeerDao = { it },
     /** Wraps the message rows of this phone, to make a write fail. */
     wrapMessages: (MessageDao) -> MessageDao = { it },
+    /** The chunks of files go over the links; false: a test moves them with [transfer]. */
+    private val movesFiles: Boolean = false,
 ) {
     private val dispatcher = StandardTestDispatcher(test.testScheduler)
     private val store = MemorySecretStore()
@@ -134,7 +136,7 @@ class SimNode(
 
     internal val fileStore = DefaultFileStore(files, bytes, wall, dispatcher)
 
-    /** The chunks of files in this run: a test moves them. */
+    /** The chunks of files in this run, unless this phone [movesFiles] itself. */
     internal lateinit var transfer: FakeTransfer
         private set
 
@@ -143,6 +145,9 @@ class SimNode(
 
     /** This phone has free space for photos and files. */
     var hasRoom = true
+
+    /** The most bytes at once that this phone has room for. */
+    var roomFor = Long.MAX_VALUE
 
     private val vault = DefaultKeyVault(store)
 
@@ -197,9 +202,9 @@ class SimNode(
             scope = scope,
             ownerDispatcher = { dispatcher },
             directories = directory,
-            hasRoom = { hasRoom },
+            hasRoom = { hasRoom && it <= roomFor },
             fileStore = fileStore,
-            transfers = { progress -> FakeTransfer(progress).also { transfer = it } },
+            transfers = if (movesFiles) null else { progress -> FakeTransfer(progress).also { transfer = it } },
         )
         live.clear()
         val events = runtime.live.events
