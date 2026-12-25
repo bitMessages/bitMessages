@@ -625,6 +625,8 @@ class Inbox(
                 }
                 is InnerPayload.MediaPart -> storing { part(payload, inner) }
                 is InnerPayload.Edit -> storing { edit(payload, inner) }
+                // No peer sends them before this build announces files.
+                is InnerPayload.FileOffer, is InnerPayload.FileEvent -> Unit
             }
         }
     }
