@@ -42,7 +42,7 @@ jobs:
             17
             21
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: '3.4'
           bundler-cache: true
@@ -60,10 +60,19 @@ jobs:
           PLAY_STORE_JSON_KEY: ${{ secrets.PLAY_STORE_JSON_KEY }}
         run: bundle exec fastlane android release
       - name: Upload APK to GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: app/androidApp/build/outputs/apk/release/*.apk
           generate_release_notes: true
+      # Kept also when the upload fails: Play takes the very first bundle of an app only by hand, in Play Console.
+      - name: Retain AAB
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-${{ needs.version.outputs.version_name }}
+          path: app/androidApp/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 14
 
   # iOS: signed IPA -> App Store Connect/TestFlight (not distributed, not submitted)
   ios:
@@ -85,7 +94,7 @@ jobs:
             17
             21
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: '3.4'
           bundler-cache: true
@@ -106,14 +115,21 @@ jobs:
           IOS_KEYCHAIN_PASSWORD=$(openssl rand -hex 32)
           printf '%s' "$IOS_DIST_CERT_P12" | base64 -D > "$CERTIFICATE_PATH"
           printf '%s' "$IOS_PROVISIONING_PROFILE" | base64 -D > "$PROFILE_PATH"
+          # The log and the artifacts are public: the name of the Apple account must not be in them.
+          security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"
+          TEAM_NAME=$(/usr/libexec/PlistBuddy -c "Print TeamName" "$PROFILE_PLIST")
+          echo "::add-mask::$TEAM_NAME"
           security create-keychain -p "$IOS_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 7200 "$KEYCHAIN_PATH"
           security unlock-keychain -p "$IOS_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security import "$CERTIFICATE_PATH" -P "$IOS_DIST_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$IOS_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$IOS_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH" > /dev/null
+          security find-identity -v -p codesigning "$KEYCHAIN_PATH" | sed -n 's/.*"\(.*\)".*/\1/p' | while IFS= read -r identity; do
+            name=${identity#*: }
+            echo "::add-mask::${name% (*}"
+          done
           security list-keychains -d user -s "$KEYCHAIN_PATH"
           security default-keychain -s "$KEYCHAIN_PATH"
-          security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"
           PROFILE_UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" "$PROFILE_PLIST")
           PROFILE_DESTINATION="$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
           echo "IOS_PROFILE_PATH=$PROFILE_DESTINATION" >> "$GITHUB_ENV"
@@ -127,13 +143,12 @@ jobs:
           APP_STORE_CONNECT_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_KEY_CONTENT }}
           IOS_PROVISIONING_PROFILE_NAME: ${{ secrets.IOS_PROVISIONING_PROFILE_NAME }}
         run: bundle exec fastlane ios release
-      - name: Retain IPA and dSYM
+      # Not the IPA: anybody can download an artifact of a public repository, and its profile names the Apple account.
+      - name: Retain dSYM
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-${{ needs.version.outputs.version_name }}
-          path: |
-            build/ios/*.ipa
-            build/ios/*.dSYM.zip
+          name: ios-dsym-${{ needs.version.outputs.version_name }}
+          path: build/ios/*.dSYM.zip
           if-no-files-found: error
           retention-days: 14
       - name: Remove temporary signing material
@@ -141,3 +156,29 @@ jobs:
         run: |
           if [ -n "${IOS_KEYCHAIN_PATH:-}" ]; then security delete-keychain "$IOS_KEYCHAIN_PATH" || true; fi
           if [ -n "${IOS_PROFILE_PATH:-}" ]; then rm -f "$IOS_PROFILE_PATH"; fi
+
+  # iOS "What's New" -> the draft of this version in App Store Connect. A job of its own: it can be run again alone,
+  # while a second run of the job above would upload the same build number. Play gets its text with the AAB.
+  ios-release-notes:
+    needs: [version, ios]
+    runs-on: macos-26
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      APP_VERSION_NAME: ${{ needs.version.outputs.version_name }}
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      LC_ALL: en_US.UTF-8
+      LANG: en_US.UTF-8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+      - name: Upload What's New as a draft
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_KEY_CONTENT }}
+        run: bundle exec fastlane ios publish_app_store_release_notes_draft
