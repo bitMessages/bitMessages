@@ -115,14 +115,21 @@ jobs:
           IOS_KEYCHAIN_PASSWORD=$(openssl rand -hex 32)
           printf '%s' "$IOS_DIST_CERT_P12" | base64 -D > "$CERTIFICATE_PATH"
           printf '%s' "$IOS_PROVISIONING_PROFILE" | base64 -D > "$PROFILE_PATH"
+          # The log and the artifacts are public: the name of the Apple account must not be in them.
+          security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"
+          TEAM_NAME=$(/usr/libexec/PlistBuddy -c "Print TeamName" "$PROFILE_PLIST")
+          echo "::add-mask::$TEAM_NAME"
           security create-keychain -p "$IOS_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 7200 "$KEYCHAIN_PATH"
           security unlock-keychain -p "$IOS_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security import "$CERTIFICATE_PATH" -P "$IOS_DIST_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$IOS_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$IOS_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH" > /dev/null
+          security find-identity -v -p codesigning "$KEYCHAIN_PATH" | sed -n 's/.*"\(.*\)".*/\1/p' | while IFS= read -r identity; do
+            name=${identity#*: }
+            echo "::add-mask::${name% (*}"
+          done
           security list-keychains -d user -s "$KEYCHAIN_PATH"
           security default-keychain -s "$KEYCHAIN_PATH"
-          security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"
           PROFILE_UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" "$PROFILE_PLIST")
           PROFILE_DESTINATION="$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
           echo "IOS_PROFILE_PATH=$PROFILE_DESTINATION" >> "$GITHUB_ENV"
@@ -136,13 +143,12 @@ jobs:
           APP_STORE_CONNECT_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_KEY_CONTENT }}
           IOS_PROVISIONING_PROFILE_NAME: ${{ secrets.IOS_PROVISIONING_PROFILE_NAME }}
         run: bundle exec fastlane ios release
-      - name: Retain IPA and dSYM
+      # Not the IPA: anybody can download an artifact of a public repository, and its profile names the Apple account.
+      - name: Retain dSYM
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-${{ needs.version.outputs.version_name }}
-          path: |
-            build/ios/*.ipa
-            build/ios/*.dSYM.zip
+          name: ios-dsym-${{ needs.version.outputs.version_name }}
+          path: build/ios/*.dSYM.zip
           if-no-files-found: error
           retention-days: 14
       - name: Remove temporary signing material
