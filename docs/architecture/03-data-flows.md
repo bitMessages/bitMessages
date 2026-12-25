@@ -121,7 +121,7 @@ sequenceDiagram
     R->>R: write at offset, persist bitmap every 16 chunks
   end
   Note over FT,R: link lost → both Paused ("Paused: peer out of range")
-  R->>FT: FILE_RESUME{bitmap}  (when reachable again)
+  R->>FT: FILE_ACCEPT{the next chunk it lacks}  (when reachable again)
   FT->>R: missing chunks only
   R->>R: sha256(file) == offer.sha256 ?
   R->>FT: FILE_COMPLETE{sha256} → sender "Delivered"; receiver shows the photo
