@@ -20,6 +20,9 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 | `deleted_message` | (message_id, sender) | deleted_at: tombstones of deleted messages, purged after 96 h | ADR-035 |
 | `chat_draft` | chat_id | what the user left in a chat: body, reply_to, written_at (the draft); place, place_offset (where the list stood). Schema 14; goes with its chat, never sent | order 3 |
 | `media_photo` | message_id | width, height, blurhash, album_id, album_index, album_count of a photo that goes or comes in parts (`media_message`). Schema 16; goes with its message | ADR-049 |
+| `file_message` | message_id | name, size, sha256, file_key, chunk_size, the offer (number, event id, expires_at), state (OFFERED, WANTED, COMPLETE, CANCELLED, EXPIRED, BROKEN), next_chunk, versions of our events and the peer's, stored_name and stored_key of the file on disk. Schema 17; goes with its message | ADR-049 |
+| `saved_file` | message_id | name, size, stored_name, stored_key of a file in Saved messages. Schema 17 | ADR-049 |
+| `file_left` | stored_name | files on disk that no row needs any more, written by triggers; deleted from the disk, then from here. Schema 17 | ADR-049 |
 | `saved_photo` | message_id | the same, and data: the JPEG whole (≤ 128 KiB), in Saved messages. Schema 16 | ADR-049 |
 | `outbox` | outbox_id | message_id, recipient (peer or group), kind, state (PENDING, IN_FLIGHT, DONE, EXPIRED, CANCELLED; WAITING: an edit until its message is Delivered, schema 15), attempts, next_attempt_at, expires_at, last_packet_id, last_error, payload (REACTIONS and DELETE entries; message_id is then the event id) | M1 (basic), M4 |
 | `outbox_member` | (outbox_id, peer_id) | state (WAITING, DELIVERED, FAILED), delivered_at | M6 |
@@ -75,9 +78,12 @@ One sweep job runs at start and every 6 h while running; each rule is one `DELET
 
 ## 6.5 Files
 
-`<app data>/db/app.db`, `<app data>/media/<sha256>`, `<app data>/partial/<transfer_id>`, `<app data>/avatar/`.
-- iOS: all four directories `NSFileProtectionCompleteUntilFirstUserAuthentication` and `isExcludedFromBackup`
-  ([ADR-007](adr/007-ios-file-protection.md)). Android: `noBackupFilesDir` for all four, plus
+`<app data>/db/app.db`, `<app data>/media/<sha256>`, `<app data>/partial/<transfer_id>`, `<app data>/avatar/`,
+`<app data>/files/<random name>`.
+- `files/` holds the files of the chats (ADR-049 §4), each encrypted with a key of its own that is only in its row. A readable copy, to open
+  or share one, is in `open-files/` of the caches; it goes at the next start or when the app was away for 10 minutes.
+- iOS: all five directories `NSFileProtectionCompleteUntilFirstUserAuthentication` and `isExcludedFromBackup`
+  ([ADR-007](adr/007-ios-file-protection.md)). Android: `noBackupFilesDir` for all five, plus
   `android:allowBackup="false"` and data extraction rules that exclude everything.
 - KSafe's own DataStore file is in backups on iOS (KSafe does not set the exclusion; its keys are
   `…ThisDeviceOnly`) — source: KSafe `docs/SECURITY_MODEL.md`, iOS section. Recorded as a risk.
@@ -90,7 +96,7 @@ One sweep job runs at start and every 6 h while running; each rule is one `DELET
 | 1 | stop runtime: advertising, scanning, links, FGS; clear any kept copy of Saved messages, then copy them if the user chose to keep them ([ADR-052](adr/052-saved-messages.md)) | no new writes, no new packets; the copy needs the database still open |
 | 2 | `KeyVault.wipeAll()` (not the `saved-keep` store, ADR-052) | identity and group keys gone first: no impersonation, encrypted data unreadable |
 | 3 | close driver, delete `app.db` first, then `-wal`, `-shm`, `-journal` | while `app.db` exists a resumed wipe can repeat step 1 |
-| 4 | delete `media/`, `partial/`, `avatar/`, caches, KSafe settings store | |
+| 4 | delete `media/`, `partial/`, `avatar/`, `files/`, caches, KSafe settings store | |
 | 5 | cancel notifications; Android: remove dynamic shortcuts | |
 | 6 | delete `wipe.marker`, restart to C1 | no sign of a wipe |
 

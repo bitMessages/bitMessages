@@ -230,7 +230,8 @@ interface MeshRuntime {
 
 ## 2.6 Media (`:core:media`)
 
-The interfaces are in `core:domain/photo`; `:core:media` has the platform encoders and our own check of the JPEG segments (ADR-049 §2).
+The interfaces are in `core:domain/photo`; `:core:media` has the platform encoders and our own check of the JPEG segments (ADR-049 §2). `FileStore` in
+`core:media/file` keeps the files of the chats on disk, encrypted (§4).
 
 ```kotlin
 interface PhotoEncoder { suspend fun encode(path: String): PhotoResult }   // upright, sRGB, nothing but the picture

@@ -61,7 +61,7 @@ original sends it as a file.
 - **Honest before sending.** The notice of ADR-014, "Files are sent as they are, including any information saved inside them",
   the size and the expected time from the speed of this link in the last minutes, or no time when nothing is known.
 - **Opening.** Never by itself. Only through the system (Quick Look, a viewer of the phone), with the type taken from the name; an
-  installer (.apk) or a script is offered for saving only.
+  installer (.apk), a script, a web page or a certificate is only saved or shared, never opened from the chat (`FileName.canBeOpened`).
 
 ### 4. Where it is kept
 - **Photos** in the database as parts, as voice notes are: small, one place, gone with the message.
