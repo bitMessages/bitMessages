@@ -38,10 +38,6 @@
     <string name="chatsheet_size_mb_whole">%1$d MB</string>
     <string name="chatsheet_quote">“%1$s”</string>
     <string name="chatsheet_body_photo">Photo</string>
-    <plurals name="chatsheet_body_photos">
-        <item quantity="one">%1$d photo</item>
-        <item quantity="other">%1$d photos</item>
-    </plurals>
     <string name="chatsheet_body_voice">Voice message</string>
     <!-- 1: what ("Photo"), 2: size ("800 KB"). -->
     <string name="chatsheet_body_with_size">%1$s · %2$s</string>

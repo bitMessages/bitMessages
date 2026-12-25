@@ -16,6 +16,8 @@ import com.yet1other.bit.feature.chat.menu.message.DefaultMessageMenuComponentFa
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.panel.emoji.DefaultEmojiPanelComponentFactory
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
+import com.yet1other.bit.feature.chat.photos.DefaultPhotosComponentFactory
+import com.yet1other.bit.feature.chat.photos.PhotosComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.DefaultEmojiPickerComponentFactory
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
 import com.yet1other.bit.feature.chat.sheet.forward.DefaultForwardComponentFactory
@@ -78,6 +80,9 @@ abstract class ChatBindings {
 
     @Binds
     internal abstract val DefaultForwardComponentFactory.bindForwardComponentFactory: ForwardComponent.Factory
+
+    @Binds
+    internal abstract val DefaultPhotosComponentFactory.bindPhotosComponentFactory: PhotosComponent.Factory
 
     @Binds
     internal abstract val DefaultVoiceRecorderComponentFactory.bindVoiceRecorderComponentFactory: VoiceRecorderComponent.Factory

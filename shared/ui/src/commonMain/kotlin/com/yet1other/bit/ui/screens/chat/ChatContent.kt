@@ -49,6 +49,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -87,6 +88,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.Menu
 import com.yet1other.bit.feature.chat.ChatComponent.Model
 import com.yet1other.bit.feature.chat.ChatComponent.Notice
+import com.yet1other.bit.feature.chat.ChatComponent.Page
 import com.yet1other.bit.feature.chat.ChatComponent.Panel
 import com.yet1other.bit.feature.chat.ChatComponent.Reach
 import com.yet1other.bit.feature.chat.ChatComponent.Search
@@ -97,6 +99,10 @@ import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.PreviewChatComponent
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.AppMotion
+import com.yet1other.bit.ui.common.AppPageSlot
+import com.yet1other.bit.ui.common.rememberPhotoPicker
+import com.yet1other.bit.ui.screens.chat.photos.PhotosContent
+import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.ui.common.ChatWallpaper
 import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.FloatingBarDefaults
@@ -145,6 +151,8 @@ import com.yet1other.bit.ui.screens.chat.voice.voiceHoldStart
 import com.yet1other.bit.ui.screens.chat.voice.voiceHoldTracking
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import com.yet1other.bit.ui.screens.chat.photo.LocalPhotoPictures
+import com.yet1other.bit.ui.screens.chat.photo.PhotoPictures
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -174,6 +182,10 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val emojiPanel = panelSlot.child?.instance as? Panel.Emoji
     val belowComposer = remember { BelowComposerState() }
 
+    val pickPhotos = rememberPhotoPicker(PhotoLimits.MAX_ALBUM, component::onPhotosPicked)
+    val focusManager = LocalFocusManager.current
+    val pictures = remember(component) { PhotoPictures(read = component::photo) }
+
     val motion = rememberAppMotion()
     val listState = rememberChatListState(remember(model.items) { model.items.asReversed() }, typingLead(model), model.hasNewer)
     val holdState = rememberVoiceHoldState()
@@ -202,192 +214,214 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val snackbarHostState = remember { SnackbarHostState() }
     NoticeEffect(component, snackbarHostState)
 
-    Box(modifier.fillMaxSize().onGloballyPositioned { root.coordinates = it }) {
-        Scaffold(
-            // Under the message menu the screen is hidden from screen readers: the menu is the whole screen.
-            modifier = if (messageMenu != null) Modifier.clearAndSetSemantics { } else Modifier,
-            containerColor = MaterialTheme.colorScheme.surface,
-            // The floating bars pad for the system bars, cutouts and keyboard themselves.
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            snackbarHost = {
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-                    snackbar = { data -> ChatSnackbar(data) },
-                )
-            },
-            topBar = {
-                Column(Modifier.fillMaxWidth().frostedBar(hazeState, barColor)) {
-                    // Selection mode wins over the search, which wins over the top bar.
-                    AnimatedContent(
-                        targetState = model.selection ?: model.search,
-                        contentKey = { bar -> bar?.let { it::class } },
-                        transitionSpec = { motion.fadeEnter() togetherWith motion.fadeExit() },
-                    ) { bar ->
-                        when (bar) {
-                            is Selection -> SelectionBar(
-                                selection = bar,
-                                onCancelClick = component::onSelectionCancelled,
-                                onActionClick = { action ->
-                                    if (action == SelectionAction.Copy) clipboard.setText(AnnotatedString(bar.copyText))
-                                    component.onSelectionActionClicked(action)
-                                },
-                            )
-                            is Search -> ChatSearchBar(
-                                search = bar,
-                                onQueryChange = component::onSearchQueryChanged,
-                                onOlderClick = component::onSearchOlderClicked,
-                                onNewerClick = component::onSearchNewerClicked,
-                                onCloseClick = component::onSearchClosed,
-                            )
-                            else -> ChatTopBar(
-                                peer = model.peer,
-                                reach = model.reach,
-                                typing = model.typing,
-                                transport = model.transport,
-                                place = chatPlace(model),
-                                showMore = model.hasMenu,
-                                showBack = showBack,
-                                onBackClick = component::onBackClicked,
-                                onTitleClick = component::onTitleClicked,
-                                onMoreClick = component::onMoreClicked,
-                                // U3's chat menu is a dropdown: it anchors to the More button.
-                                moreMenu = {
-                                    (menuSlot.child?.instance as? Menu.Chat)?.let { chatMenu ->
-                                        key(chatMenu) { ChatMenu(chatMenu.component) }
-                                    }
-                                },
-                            )
-                        }
-                    }
-                    AnimatedVisibility(
-                        visible = model.noPeers,
-                        enter = motion.fadeEnter(),
-                        exit = motion.fadeExit(),
-                    ) {
-                        NoPeersBanner(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)))
-                    }
-                }
-            },
-            bottomBar = {
-                // The mic marks the finger; this box keeps following it after the recorder replaces the composer.
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .frostedBar(hazeState, barColor)
-                        .voiceHoldTracking(holdState, haptics, rtl) { component.recorderSlot.value.child?.instance },
-                ) {
-                    val recorder = recorderSlot.child?.instance
-                    val words = composerWords(model.kind, model.composer, peerName)
-                    when {
-                        model.composer.blocked -> BlockedComposer(peerName, component::onUnblockClicked)
-                        recorder != null -> key(recorder) { VoiceRecorder(recorder, words.sendVoice, words.reviewVoice, holdState = holdState) }
-                        else -> Column {
-                            ChatComposer(
-                                composer = model.composer,
-                                words = words,
-                                peerName = peerName,
-                                onTextChange = component::onTextChanged,
-                                onSendClick = component::onSendClicked,
-                                onAttachClick = component::onAttachClicked,
-                                onMicClick = component::onMicClicked,
-                                onReplyCancel = component::onReplyCancelled,
-                                onEditCancel = component::onEditCancelled,
-                                onEditedClick = component::onEditedMessageClicked,
-                                micModifier = Modifier.voiceHoldStart(holdState, component::onMicPressed),
-                                emojiOpen = emojiPanel != null,
-                                // The section's room waits for the keyboard that replaces it.
-                                onEmojiClick = {
-                                    if (component.panelSlot.value.child != null) belowComposer.awaitKeyboard()
-                                    component.onEmojiPanelClicked()
-                                },
-                                onFocused = {
-                                    if (component.panelSlot.value.child != null) belowComposer.awaitKeyboard()
-                                    component.onComposerFocused()
-                                },
-                                onCursorChange = component::onCursorChanged,
-                                // BelowComposer takes the bottom insets.
-                                windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
-                            )
-                            BelowComposer(
-                                state = belowComposer,
-                                motion = motion,
-                                panel = emojiPanel?.let { panel -> { key(panel) { EmojiPanel(panel.component) } } },
-                            )
-                        }
-                    }
-                }
-            },
-        ) { padding ->
-            val background = LocalChatBackground.current
-            if (model.items.isEmpty()) {
-                Box(Modifier.fillMaxSize()) {
-                    ChatWallpaper(background, Modifier.matchParentSize())
-                    if (model.loaded) ChatEmpty(
-                        words = emptyWords(model),
-                        greeting = model.greeting,
-                        onGreetingClick = component::onGreetingClicked,
-                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
+    AppPageSlot(
+        slot = component.pageSlot,
+        backHandler = component.backHandler,
+        onBack = { page ->
+            when (page) {
+                is Page.Photos -> page.component.onCloseClicked()
+            }
+        },
+        page = { page ->
+            when (page) {
+                is Page.Photos -> PhotosContent(page.component)
+            }
+        },
+        modifier = modifier.fillMaxSize(),
+    ) {
+        Box(Modifier.fillMaxSize().onGloballyPositioned { root.coordinates = it }) {
+            Scaffold(
+                // Under the message menu the screen is hidden from screen readers: the menu is the whole screen.
+                modifier = if (messageMenu != null) Modifier.clearAndSetSemantics { } else Modifier,
+                containerColor = MaterialTheme.colorScheme.surface,
+                // The floating bars pad for the system bars, cutouts and keyboard themselves.
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                snackbarHost = {
+                    SnackbarHost(
+                        hostState = snackbarHostState,
+                        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                        snackbar = { data -> ChatSnackbar(data) },
                     )
-                }
-            } else {
-                Box(Modifier.fillMaxSize()) {
-                    // The bars frost the background with the messages.
-                    Box(Modifier.matchParentSize().hazeSource(hazeState)) {
+                },
+                topBar = {
+                    Column(Modifier.fillMaxWidth().frostedBar(hazeState, barColor)) {
+                        // Selection mode wins over the search, which wins over the top bar.
+                        AnimatedContent(
+                            targetState = model.selection ?: model.search,
+                            contentKey = { bar -> bar?.let { it::class } },
+                            transitionSpec = { motion.fadeEnter() togetherWith motion.fadeExit() },
+                        ) { bar ->
+                            when (bar) {
+                                is Selection -> SelectionBar(
+                                    selection = bar,
+                                    onCancelClick = component::onSelectionCancelled,
+                                    onActionClick = { action ->
+                                        if (action == SelectionAction.Copy) clipboard.setText(AnnotatedString(bar.copyText))
+                                        component.onSelectionActionClicked(action)
+                                    },
+                                )
+                                is Search -> ChatSearchBar(
+                                    search = bar,
+                                    onQueryChange = component::onSearchQueryChanged,
+                                    onOlderClick = component::onSearchOlderClicked,
+                                    onNewerClick = component::onSearchNewerClicked,
+                                    onCloseClick = component::onSearchClosed,
+                                )
+                                else -> ChatTopBar(
+                                    peer = model.peer,
+                                    reach = model.reach,
+                                    typing = model.typing,
+                                    transport = model.transport,
+                                    place = chatPlace(model),
+                                    showMore = model.hasMenu,
+                                    showBack = showBack,
+                                    onBackClick = component::onBackClicked,
+                                    onTitleClick = component::onTitleClicked,
+                                    onMoreClick = component::onMoreClicked,
+                                    // U3's chat menu is a dropdown: it anchors to the More button.
+                                    moreMenu = {
+                                        (menuSlot.child?.instance as? Menu.Chat)?.let { chatMenu ->
+                                            key(chatMenu) { ChatMenu(chatMenu.component) }
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                        AnimatedVisibility(
+                            visible = model.noPeers,
+                            enter = motion.fadeEnter(),
+                            exit = motion.fadeExit(),
+                        ) {
+                            NoPeersBanner(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)))
+                        }
+                    }
+                },
+                bottomBar = {
+                    // The mic marks the finger; this box keeps following it after the recorder replaces the composer.
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .frostedBar(hazeState, barColor)
+                            .voiceHoldTracking(holdState, haptics, rtl) { component.recorderSlot.value.child?.instance },
+                    ) {
+                        val recorder = recorderSlot.child?.instance
+                        val words = composerWords(model.kind, model.composer, peerName)
+                        when {
+                            model.composer.blocked -> BlockedComposer(peerName, component::onUnblockClicked)
+                            recorder != null -> key(recorder) { VoiceRecorder(recorder, words.sendVoice, words.reviewVoice, holdState = holdState) }
+                            else -> Column {
+                                ChatComposer(
+                                    composer = model.composer,
+                                    words = words,
+                                    peerName = peerName,
+                                    onTextChange = component::onTextChanged,
+                                    onSendClick = component::onSendClicked,
+                                    onAttachClick = {
+                                    // The keyboard would come back over the page.
+                                    focusManager.clearFocus()
+                                    pickPhotos()
+                                },
+                                    onMicClick = component::onMicClicked,
+                                    onReplyCancel = component::onReplyCancelled,
+                                    onEditCancel = component::onEditCancelled,
+                                    onEditedClick = component::onEditedMessageClicked,
+                                    micModifier = Modifier.voiceHoldStart(holdState, component::onMicPressed),
+                                    emojiOpen = emojiPanel != null,
+                                    // The section's room waits for the keyboard that replaces it.
+                                    onEmojiClick = {
+                                        if (component.panelSlot.value.child != null) belowComposer.awaitKeyboard()
+                                        component.onEmojiPanelClicked()
+                                    },
+                                    onFocused = {
+                                        if (component.panelSlot.value.child != null) belowComposer.awaitKeyboard()
+                                        component.onComposerFocused()
+                                    },
+                                    onCursorChange = component::onCursorChanged,
+                                    // BelowComposer takes the bottom insets.
+                                    windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
+                                )
+                                BelowComposer(
+                                    state = belowComposer,
+                                    motion = motion,
+                                    panel = emojiPanel?.let { panel -> { key(panel) { EmojiPanel(panel.component) } } },
+                                )
+                            }
+                        }
+                    }
+                },
+            ) { padding ->
+                val background = LocalChatBackground.current
+                if (model.items.isEmpty()) {
+                    Box(Modifier.fillMaxSize()) {
                         ChatWallpaper(background, Modifier.matchParentSize())
-                        MessageList(
-                            model = model,
-                            peerName = peerName,
-                            listState = listState,
-                            barPadding = padding,
-                            motion = motion,
-                            component = component,
-                            authorMenu = authorMenu,
-                            linkMenu = linkMenu,
-                            onMessageTap = { key, coordinates, tap ->
-                                val screen = root.coordinates
-                                if (coordinates != null && coordinates.isAttached && screen != null && screen.isAttached) {
-                                    menuAnchor = screen.localBoundingBoxOf(coordinates, clipBounds = false)
-                                    menuTap = tap?.let { screen.localPositionOf(coordinates, it) }
-                                } else {
-                                    menuAnchor = null
-                                    menuTap = null
-                                }
-                                menuAnchorJoined = model.items.any { it is Item.Message && it.key == key && it.joined }
-                                component.onMessageClicked(key)
-                            },
+                        if (model.loaded) ChatEmpty(
+                            words = emptyWords(model),
+                            greeting = model.greeting,
+                            onGreetingClick = component::onGreetingClicked,
+                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
                         )
                     }
-                    FloatingDay(
-                        listState = listState,
-                        items = model.items,
-                        lead = typingLead(model),
-                        motion = motion,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(BarPadding(padding, bottom = null))
-                            .padding(top = 8.dp),
-                    )
-                    ScrollDown(
-                        listState = listState,
-                        hasNewer = model.hasNewer,
-                        unread = model.unreadBelow,
-                        onClick = component::onDownClicked,
-                        lead = typingLead(model),
-                        motion = motion,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(BarPadding(padding, top = null))
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                            .padding(FloatingBarDefaults.BarPadding),
-                    )
+                } else {
+                    Box(Modifier.fillMaxSize()) {
+                        // The bars frost the background with the messages.
+                        Box(Modifier.matchParentSize().hazeSource(hazeState)) {
+                            ChatWallpaper(background, Modifier.matchParentSize())
+                            CompositionLocalProvider(LocalPhotoPictures provides pictures) {
+                                MessageList(
+                                    model = model,
+                                    peerName = peerName,
+                                    listState = listState,
+                                    barPadding = padding,
+                                    motion = motion,
+                                    component = component,
+                                    authorMenu = authorMenu,
+                                    linkMenu = linkMenu,
+                                    onMessageTap = { key, coordinates, tap ->
+                                        val screen = root.coordinates
+                                        if (coordinates != null && coordinates.isAttached && screen != null && screen.isAttached) {
+                                            menuAnchor = screen.localBoundingBoxOf(coordinates, clipBounds = false)
+                                            menuTap = tap?.let { screen.localPositionOf(coordinates, it) }
+                                        } else {
+                                            menuAnchor = null
+                                            menuTap = null
+                                        }
+                                        menuAnchorJoined = model.items.any { it is Item.Message && it.key == key && it.joined }
+                                        component.onMessageClicked(key)
+                                    },
+                                )
+                            }
+                        }
+                        FloatingDay(
+                            listState = listState,
+                            items = model.items,
+                            lead = typingLead(model),
+                            motion = motion,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(BarPadding(padding, bottom = null))
+                                .padding(top = 8.dp),
+                        )
+                        ScrollDown(
+                            listState = listState,
+                            hasNewer = model.hasNewer,
+                            unread = model.unreadBelow,
+                            onClick = component::onDownClicked,
+                            lead = typingLead(model),
+                            motion = motion,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(BarPadding(padding, top = null))
+                                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                                .padding(FloatingBarDefaults.BarPadding),
+                        )
+                    }
                 }
             }
-        }
 
-        messageMenu?.let { menu ->
-            key(menu) { MessageMenu(menu.component, anchor = menuAnchor, anchorJoined = menuAnchorJoined, tap = menuTap) }
-        }
+            messageMenu?.let { menu ->
+                key(menu) { MessageMenu(menu.component, anchor = menuAnchor, anchorJoined = menuAnchorJoined, tap = menuTap) }
+            }
+    }
     }
 
     // Sheets and the dialog open their own windows; a new child gets a fresh sheet state.
@@ -619,6 +653,7 @@ private fun MessageList(
                         onMoreReactionsClick = { component.onMoreReactionsClicked(item.key) },
                         onSendAgainClick = { component.onSendAgainClicked(item.key) },
                         onVoiceClick = { component.onVoiceClicked(item.key) },
+                        onPhotoClick = component::onPhotoClicked,
                         searchQuery = model.search?.query,
                         canSelect = model.canSelect,
                         endsRun = (reversed.getOrNull(index - 1) as? Item.Message)?.joined != true,

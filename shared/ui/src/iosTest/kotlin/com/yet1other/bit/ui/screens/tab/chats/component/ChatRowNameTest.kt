@@ -30,6 +30,7 @@ import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chat_body_needs_update
 import com.yet1other.bit.resources.chat_typing
+import com.yet1other.bit.resources.home_preview_photo
 import com.yet1other.bit.resources.home_preview_voice
 import com.yet1other.bit.resources.live_nickname_fingerprint
 import com.yet1other.bit.resources.you_prefix
@@ -127,10 +128,12 @@ class ChatRowNameTest {
         val saved = row(nickname = null).copy(kind = ChatKind.Saved, reach = ChatsComponent.Reach.OnThisPhone, peer = null)
         val voice = runBlocking { getString(Res.string.home_preview_voice, "0:12") }
         val update = runBlocking { getString(Res.string.chat_body_needs_update) }
+        val photo = runBlocking { getString(Res.string.home_preview_photo, "Water point") }
         for ((row, words) in listOf(
             row("Nino").copy(preview = note) to voice,
             saved.copy(preview = note.copy(status = null)) to voice,
             row("Nino").copy(preview = note.copy(voice = null, needsUpdate = true)) to update,
+            row("Nino").copy(preview = note.copy(text = "Water point", voice = null, photo = true)) to photo,
         )) runComposeUiTest {
             setContent { AppTheme(darkTheme = false) { ChatRow(row, onClick = {}) } }
             waitForIdle()

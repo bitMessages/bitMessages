@@ -9,6 +9,7 @@ import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.chat.MessageVoice
+import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.peer.Peer as DomainPeer
@@ -35,6 +36,8 @@ import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.feature.chat.store.ChatStore
 import com.yet1other.bit.feature.chat.store.Greeting
+import com.yet1other.bit.feature.chat.store.covered
+import com.yet1other.bit.feature.chat.store.editable
 import com.yet1other.bit.feature.chat.store.failed
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -73,7 +76,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
         canSelect = can?.canSelect == true,
         canReply = can?.canReply == true,
         items = if (lines.isEmpty()) lines else listOfNotNull(firstLineOf(header?.kind).takeIf { !hasOlder }) + lines,
-        place = place?.let { ChatComponent.ListPlace(it.move, item = it.at?.let { at -> if (at == line?.before) NEW_MESSAGES_ID else at.value }, below = it.offset) },
+        place = place?.let { ChatComponent.ListPlace(it.move, item = it.at?.let(::itemOf), below = it.offset) },
         hasNewer = hasNewer,
         unreadBelow = unread,
         composer = editComposer() ?: Composer(
@@ -83,7 +86,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
             reply = replyQuote(),
             // What has a delivery waits in the Outbox for its peer.
             toOutbox = can?.hasDeliveryInfo == true && !nearby,
-            canAttach = false,
+            canAttach = can?.canAttach == true,
             voice = when {
                 can?.sendsVoice == true -> Voice.Available
                 can?.canAttach == false -> Voice.None
@@ -92,9 +95,16 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
             blocked = false,
             nobodyNear = nobodyNear,
         ),
-        selection = header?.kind?.let { selectionOf(selected, it, now) },
+        selection = header?.kind?.let { selectionOf(selected, editable(selection), it, now) },
         search = search?.let(::searchOf),
     )
+}
+
+/** The line of the list that has the entry [at]: an album goes by its first photo, and the "new messages" line stands above its message. */
+private fun ChatStore.State.itemOf(at: MessageKey): String {
+    if (at == line?.before) return NEW_MESSAGES_ID
+    val row = rows.firstOrNull { row -> row.any { it.key == at } }
+    return (row?.first()?.key ?: at).value
 }
 
 /** Of a message that is edited, in place of the draft. */
@@ -127,11 +137,34 @@ private fun ChatStore.State.replyQuote(): Quote? =
         Quote(it.key, mine = it.mine && it.forwardedFrom == null, it.quotedBody(), from = it.forwardedFrom, author = it.author?.name ?: header?.peer?.name.takeUnless { _ -> it.mine }, avatar = it.author?.avatar)
     }
 
-/** What a quote of this message shows: its text, or that it is a voice note or content this build cannot open. */
+/** What a quote of this message shows: its text, or that it is a voice note, a photo or content this build cannot open. */
 private fun ChatMessage.quotedBody(): Body = when {
     needsUpdate -> Body.NeedsUpdate
+    photo != null -> Body.Photos(emptyList(), caption = text)
     else -> voice?.let { voiceBody(it, mine, played = true, playback = null) } ?: Body.Text(text)
 }
+
+/** The photos of [album] in the order they were chosen, with its caption. */
+private fun ChatStore.State.photosBody(album: List<ChatMessage>) = Body.Photos(
+    photos = album.sortedBy { it.photo?.album?.index ?: 0 }.mapNotNull { message ->
+        message.photo?.let {
+            ChatComponent.Photo(
+                message.key, it.width, it.height, it.blurhash,
+                arrival = if (message.mine) null else when (it.state) {
+                    PhotoState.Complete -> null
+                    PhotoState.Receiving -> ChatComponent.Arrival.Partly(it.partsHere, it.parts)
+                    PhotoState.NoSpace -> ChatComponent.Arrival.NoSpace
+                    PhotoState.Broken -> ChatComponent.Arrival.NotReceived
+                },
+            )
+        }
+    },
+    caption = album.captions(),
+    covered = covered(album),
+)
+
+/** A sender puts the caption on the first photo; whatever else has one is shown too. */
+internal fun List<ChatMessage>.captions(): String = mapNotNull { it.text.ifEmpty { null } }.joinToString("\n")
 
 /** What the list needs to draw voice notes: the one that plays, and those played. */
 private class VoiceView(val playback: ChatStore.Playback?, val played: Set<MessageKey>)
@@ -151,8 +184,8 @@ internal fun voiceBody(voice: MessageVoice, mine: Boolean, played: Boolean, play
         playing = playback?.playing == true,
         arrival = if (mine) null else when (voice.state) {
             VoiceState.Complete -> null
-            VoiceState.Receiving -> ChatComponent.VoiceArrival.Partly(voice.partsHere, voice.parts)
-            VoiceState.Broken -> ChatComponent.VoiceArrival.NotReceived
+            VoiceState.Receiving -> ChatComponent.Arrival.Partly(voice.partsHere, voice.parts)
+            VoiceState.Broken -> ChatComponent.Arrival.NotReceived
         },
     )
 }
@@ -186,21 +219,22 @@ private fun itemsOf(
     zone: TimeZone,
     now: Instant,
 ): List<Item> {
-    val entries: List<ChatEntry> = state.entries
+    val rows: List<List<ChatEntry>> = state.rows
     val showsMissingQuotes = state.can?.showsAuthors == true
     val today = now.toLocalDateTime(zone).date
-    val items = ArrayList<Item>(entries.size + 4)
-    // A quote carries only the text, which is empty for a voice note and for content this build cannot open: what it is
+    val items = ArrayList<Item>(rows.size + 4)
+    // A quote carries the text and whether it is a photo. The text is empty for a voice note and for content this build cannot open: what it is
     // comes from the original, in the window or kept beside it.
     val withoutText = (state.messages + state.kept).filter { it.voice != null || it.needsUpdate }.associateBy { it.key }
     var day: LocalDate? = null
-    for ((index, entry) in entries.withIndex()) {
+    for ((index, row) in rows.withIndex()) {
+        val entry = row.first()
         val at = entry.at.toLocalDateTime(zone)
         if (at.date != day) {
             day = at.date
             items += Item.Day(dayLabelOf(at.date, today))
         }
-        if (entry.key == state.line?.before) items += Item.NewMessages(state.line.count)
+        if (state.line != null && row.any { it.key == state.line.before }) items += Item.NewMessages(state.line.count)
         val message = when (entry) {
             is ChatMessage -> entry
             is ChatNote.Joined -> {
@@ -212,12 +246,17 @@ private fun itemsOf(
                 continue
             }
         }
-        val next = entries.getOrNull(index + 1) as? ChatMessage
-        val canRetry = message.failed && canSendAgain(message.at, now)
-        val quote = message.replyTo?.let { quoted ->
+        // One message, or an album: one row with one of everything.
+        val album = row.filterIsInstance<ChatMessage>()
+        val next = rows.getOrNull(index + 1)?.first() as? ChatMessage
+        val failed = album.filter { it.failed }
+        val canRetry = failed.any { canSendAgain(it.at, now) }
+        val status = album.mapNotNull { it.status }.minByOrNull(LEAST_FIRST::indexOf)
+        val matched = album.any { it.key == match }
+        val quote = album.firstNotNullOfOrNull { it.replyTo }?.let { quoted ->
             // A message this phone never got, or that is gone: said in the Live area (ADR-046 §6), no quote elsewhere.
             quoted.text?.let { text ->
-                val body = withoutText[quoted.key]?.quotedBody() ?: Body.Text(text)
+                val body = if (quoted.photo) Body.Photos(emptyList(), text) else withoutText[quoted.key]?.quotedBody() ?: Body.Text(text)
                 Quote(quoted.key, quoted.mine == true, body, quoted.from, quoted.author?.name ?: peer.takeUnless { quoted.mine == true }, avatar = quoted.author?.avatar)
             }
                 ?: Quote(quoted.key, mine = false, Body.Text(""), isHere = false).takeIf { showsMissingQuotes }
@@ -225,52 +264,58 @@ private fun itemsOf(
         items += Item.Message(
             key = message.key,
             mine = message.mine,
-            body = if (message.needsUpdate) Body.NeedsUpdate else message.voice?.let {
+            body = if (message.needsUpdate) Body.NeedsUpdate else if (message.photo != null) state.photosBody(album) else message.voice?.let {
                 voiceBody(it, message.mine, played = message.key in voices.played, playback = voices.playback?.takeIf { p -> p.key == message.key })
             } ?: Body.Text(message.text, bigEmoji = if (quote == null && message.forwardedFrom == null) EmojiText.bigEmoji(message.text) else emptyList()),
             time = clockOf(at),
-            status = if (message.mine) message.status?.toStatus() else null,
+            status = if (message.mine) status?.toStatus() else null,
             // Under the last of a run of queued messages (Chat.dc.html "out-of-range", "no-peers").
             note = when {
                 message.notSent -> Note.NotSent
-                message.failed -> if (canRetry) Note.Failed else Note.TooOldToSendAgain
-                else -> Note.Queued(failsInHours = null).takeIf { message.isQueued() && next?.isQueued() != true }
+                failed.isNotEmpty() -> if (canRetry) Note.Failed else Note.TooOldToSendAgain
+                else -> Note.Queued(failsInHours = null).takeIf { message.mine && status == DeliveryStatus.Queued && next?.isQueued() != true }
             },
             sendAgain = message.notSent || canRetry,
             canReply = !message.notSent,
             quote = quote,
-            reactions = message.reactions.let { reactionsOf(it.peer, it.mine, it.pending) },
+            reactions = album.map { it.reactions }.let { all -> reactionsOf(all.flatMap { it.peer }, all.flatMap { it.mine }, all.flatMapTo(HashSet()) { it.pending }) },
             forwardedFrom = message.forwardedFrom,
             author = message.author?.toAuthor(),
-            edited = message.edited,
-            selected = message.key in state.selection,
+            edited = album.any { it.edited },
+            selected = album.any { it.key in state.selection },
             // The current search match or a quote's original: outlined, and the list scrolls to it.
-            highlighted = message.key == match,
-            highlight = if (message.key == match) state.originalShown else 0,
+            highlighted = matched,
+            highlight = if (matched) state.originalShown else 0,
         )
     }
     return joinRuns(items)
 }
+
+/** An album is as far as the last of its photos. */
+private val LEAST_FIRST = listOf(
+    DeliveryStatus.Failed, DeliveryStatus.Queued, DeliveryStatus.Sending, DeliveryStatus.Sent, DeliveryStatus.Delivered, DeliveryStatus.Read,
+)
 
 private fun DomainPeer.toAuthor(): Author =
     Author(id, name, name.initial, avatar, verified)
 
 private fun ChatMessage.isQueued(): Boolean = mine && status == DeliveryStatus.Queued
 
-private fun selectionOf(selected: List<ChatMessage>, kind: ChatKind, now: Instant): Selection? {
+private fun selectionOf(selected: List<ChatMessage>, editable: ChatMessage?, kind: ChatKind, now: Instant): Selection? {
     if (selected.isEmpty()) return null
     val can = kind.capabilities
-    // A voice note has no text to copy, and Forward sends texts only.
-    val texts = selected.filter { it.voice == null && !it.needsUpdate }
+    // Forward sends texts only; Copy also takes captions.
+    val texts = selected.filter { it.voice == null && !it.needsUpdate && it.photo == null }
+    val words = selected.filter { it.text.isNotEmpty() }
     return Selection(
         count = selected.size,
         actions = listOfNotNull(
-            SelectionAction.Copy.takeIf { texts.isNotEmpty() },
-            SelectionAction.Edit.takeIf { selected.singleOrNull()?.canBeEdited(kind, now) == true },
+            SelectionAction.Copy.takeIf { words.isNotEmpty() },
+            SelectionAction.Edit.takeIf { editable?.canBeEdited(kind, now) == true },
             SelectionAction.Forward.takeIf { can.canForward && texts.size == selected.size },
             SelectionAction.Delete.takeIf { can.canDeleteMessages },
         ),
-        copyText = texts.joinToString("\n") { it.text },
+        copyText = words.joinToString("\n") { it.text },
     )
 }
 
@@ -304,8 +349,8 @@ private fun lastCharBytes(text: String): Int {
 
 /**
  * Bubble runs (Chat.dc.html grouping pass): a message joins the previous one when both are bubbles from the same
- * side, it has no quote, and the previous one has no reactions, note, Send again or transfer with Cancel. Albums are
- * not bubbles. Recomputes [Item.Message.joined] for every message.
+ * side, it has no quote, and the previous one has no reactions, note, Send again or transfer with Cancel. Photos
+ * stand apart. Recomputes [Item.Message.joined] for every message.
  */
 internal fun joinRuns(items: List<Item>): List<Item> =
     items.mapIndexed { index, item ->
@@ -318,8 +363,8 @@ internal fun joinRuns(items: List<Item>): List<Item> =
 private fun joins(previous: Item.Message, current: Item.Message): Boolean =
     previous.mine == current.mine &&
         previous.author?.id == current.author?.id &&
-        previous.body !is Body.Album &&
-        current.body !is Body.Album &&
+        previous.body !is Body.Photos &&
+        current.body !is Body.Photos &&
         current.quote == null &&
         previous.reactions == null &&
         previous.note == null &&

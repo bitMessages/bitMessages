@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.chat
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageKey
@@ -12,6 +13,7 @@ import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent.Author
+import com.yet1other.bit.feature.chat.ChatComponent.Arrival
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Dialog
@@ -21,6 +23,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Model
 import com.yet1other.bit.feature.chat.ChatComponent.Note
 import com.yet1other.bit.feature.chat.ChatComponent.Notice
 import com.yet1other.bit.feature.chat.ChatComponent.Output
+import com.yet1other.bit.feature.chat.ChatComponent.Page
 import com.yet1other.bit.feature.chat.ChatComponent.Panel
 import com.yet1other.bit.feature.chat.ChatComponent.Peer
 import com.yet1other.bit.feature.chat.ChatComponent.Quote
@@ -29,8 +32,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.Selection
 import com.yet1other.bit.feature.chat.ChatComponent.SelectionAction
 import com.yet1other.bit.feature.chat.ChatComponent.Sheet
 import com.yet1other.bit.feature.chat.ChatComponent.SystemEvent
-import com.yet1other.bit.feature.chat.ChatComponent.Tile
-import com.yet1other.bit.feature.chat.ChatComponent.TileState
+import com.yet1other.bit.feature.chat.ChatComponent.Photo
 import com.yet1other.bit.feature.chat.ChatComponent.Transfer
 import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.ChatComponent.Voice
@@ -52,6 +54,8 @@ import com.yet1other.bit.feature.chat.menu.message.PreviewMessageMenuComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
 import com.yet1other.bit.feature.chat.panel.emoji.PreviewEmojiPanelComponent
+import com.yet1other.bit.feature.chat.photos.PickedPhoto
+import com.yet1other.bit.feature.chat.photos.PreviewPhotosComponent
 import com.yet1other.bit.feature.chat.sheet.attach.AttachComponent
 import com.yet1other.bit.feature.chat.sheet.attach.PreviewAttachComponent
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
@@ -175,6 +179,11 @@ class PreviewChatComponent(
     private val panels = MutableValue<ChildSlot<Any, Panel>>(ChildSlot())
     override val panelSlot: Value<ChildSlot<*, Panel>> = panels
 
+    private val pages = MutableValue<ChildSlot<Any, Page>>(ChildSlot())
+    override val pageSlot: Value<ChildSlot<*, Page>> = pages
+
+    override val backHandler: BackDispatcher = BackDispatcher()
+
     private val noticeEvents = MutableSharedFlow<Notice>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val notices: Flow<Notice> = noticeEvents
 
@@ -251,8 +260,8 @@ class PreviewChatComponent(
                 when (action) {
                     MessageMenuComponent.MessageAction.SendAgain -> message.note == Note.NotSent
                     MessageMenuComponent.MessageAction.Reply -> can.canReply && message.note != Note.NotSent
-                    MessageMenuComponent.MessageAction.Copy -> true
-                    MessageMenuComponent.MessageAction.SelectText -> message.body is Body.Text
+                    MessageMenuComponent.MessageAction.Copy -> message.body.words != null
+                    MessageMenuComponent.MessageAction.SelectText -> message.body.words != null
                     MessageMenuComponent.MessageAction.Forward -> can.canForward
                     MessageMenuComponent.MessageAction.Edit -> can.canEdit && message.mine && message.body is Body.Text
                     MessageMenuComponent.MessageAction.Info -> can.hasDeliveryInfo
@@ -329,6 +338,16 @@ class PreviewChatComponent(
     /** The preview does not play; the circle does nothing. */
     override fun onVoiceClicked(key: MessageKey) = Unit
 
+    /** [key] is a photo's; its message shows. */
+    override fun onPhotoClicked(key: MessageKey) {
+        val message = entries.filterIsInstance<PreviewEntry.Message>().firstOrNull { entry -> (entry.body as? Body.Photos)?.photos?.any { it.key == key } == true }
+        val body = message?.body as? Body.Photos ?: return
+        if (body.covered) updateMessage(message.key) { it.copy(body = body.copy(covered = false)) }
+        render()
+    }
+
+    override suspend fun photo(key: MessageKey): ByteArray? = null
+
     override fun onTextChanged(text: String, edited: MessageKey?) {
         if (edited != editing) return
         this.text = text
@@ -400,7 +419,10 @@ class PreviewChatComponent(
         )
     }
 
-    override fun onAttachClicked() = openAttach(PreviewAttachComponent.Mode.Full)
+    override fun onPhotosPicked(photos: List<PickedPhoto>) {
+        if (photos.isEmpty()) return
+        pages.value = previewSlot(Page.Photos(PreviewPhotosComponent(onOutput = { pages.value = ChildSlot() })))
+    }
 
     override fun onMicPressed() {
         if (voice == Voice.Available && !blocked) openRecorder(VoiceRecorderComponent.Phase.Holding)
@@ -596,7 +618,7 @@ class PreviewChatComponent(
                 val album = PreviewEntry.Message(
                     key = MessageKey("p${nextKey++}"),
                     mine = true,
-                    body = albumOf(output.count, output.bytes, List(output.count) { TileState.Done }),
+                    body = photos("p$nextKey", output.count),
                     time = nextTime(),
                     status = MessageStatus.Sending,
                 )
@@ -890,31 +912,23 @@ private fun more(): List<PreviewEntry.Message> = listOf(
 private fun quoteReply() =
     text("7", mine = true, "I bring the power bank", "14:09", MessageStatus.Sent).copy(quote = BATTERY)
 
-private fun albumOf(count: Int, bytes: Long, states: List<TileState>, ratio: Float? = null): Body.Album =
-    Body.Album(
-        count = count,
-        bytes = bytes,
-        tiles = states.take(4).mapIndexed { index, state ->
-            Tile(
-                state = state,
-                placeholder = (index * 3 + 1) % 8,
-                bytes = bytes / count,
-                doneBytes = if (state == TileState.Loading) bytes / count / 3 else null,
-                progress = if (state == TileState.Loading) 0.3f else null,
-            )
-        },
-        ratio = if (count == 1) ratio ?: (4f / 3f) else null,
-        downloaded = states.count { it == TileState.Done },
+/** Shapes and blurred pictures of photos that are not here; the UI shows them as covered or arriving ones. */
+private val SAMPLES = listOf(
+    Photo(MessageKey(""), 1280, 960, "LEHV6nWB2yk8pyo0adR*.7kCMdnj"),
+    Photo(MessageKey(""), 960, 1280, "LGF5]+Yk^6#M@-5c,1J5@[or[Q6."),
+    Photo(MessageKey(""), 1280, 720, "L6PZfSi_.AyE_3t7t7R**0o#DgR4"),
+    Photo(MessageKey(""), 1000, 1000, "LKO2:N%2Tw=w]~RBVZRi};RPxuwH"),
+)
+
+private fun photos(key: String, count: Int, caption: String = "", covered: Boolean = false, arrivals: List<Arrival?> = emptyList()): Body.Photos =
+    Body.Photos(
+        photos = List(count) { SAMPLES[it % SAMPLES.size].copy(key = MessageKey("$key-$it"), arrival = arrivals.getOrNull(it)) },
+        caption = caption,
+        covered = covered,
     )
 
-private fun album(key: String, mine: Boolean, count: Int, time: String, status: MessageStatus?, ratio: Float? = null) =
-    PreviewEntry.Message(
-        key = MessageKey(key),
-        mine = mine,
-        body = albumOf(count, count * 4_000_000L, List(count) { TileState.Done }, ratio),
-        time = time,
-        status = status,
-    )
+private fun album(key: String, mine: Boolean, count: Int, time: String, status: MessageStatus?, caption: String = "") =
+    PreviewEntry.Message(key = MessageKey(key), mine = mine, body = photos(key, count, caption), time = time, status = status)
 
 private fun photoFile(note: Note?, transfer: Transfer?) = PreviewEntry.Message(
     key = MessageKey("img"),
@@ -994,45 +1008,28 @@ private fun entriesOf(state: PreviewChatComponent.State): List<PreviewEntry> {
             ),
         )
         PreviewChatComponent.State.Albums -> listOf(
-            album("a1", mine = true, 1, "14:10", MessageStatus.Delivered, ratio = 4f / 3f),
-            album("a2", mine = false, 2, "14:12", null),
+            album("a1", mine = true, 1, "14:10", MessageStatus.Delivered),
+            album("a2", mine = false, 2, "14:12", null, caption = "The water point is behind the red tent"),
             album("a3", mine = true, 3, "14:14", MessageStatus.Sent),
             album("a4", mine = false, 4, "14:16", null),
-            album("a6", mine = true, 6, "14:18", MessageStatus.Delivered),
+            album("a6", mine = true, 6, "14:18", MessageStatus.Delivered, caption = "From the trail"),
         )
         PreviewChatComponent.State.AlbumTiles -> listOf(
             text("t1", mine = false, "Photos from the trail", "14:20"),
             PreviewEntry.Message(
                 key = MessageKey("t2"),
                 mine = false,
-                body = albumOf(
-                    count = 4,
-                    bytes = 14_000_000,
-                    states = listOf(TileState.Preview, TileState.Loading, TileState.Failed, TileState.Done),
-                ),
+                body = photos("t2", 4, arrivals = listOf(Arrival.Partly(0, 34), Arrival.Partly(12, 34), Arrival.NotReceived, null)),
                 time = "14:20",
             ),
+            PreviewEntry.Message(key = MessageKey("t3"), mine = false, body = photos("t3", 1, covered = true), time = "14:21"),
         )
         PreviewChatComponent.State.AlbumQueued -> base.take(2) + listOf(
             line("out", SystemEvent.WentOutOfRange, "14:20"),
-            PreviewEntry.Message(
-                key = MessageKey("q1"),
-                mine = true,
-                body = albumOf(2, 8_000_000, listOf(TileState.Queued, TileState.Queued)),
-                time = "14:24",
-                status = MessageStatus.Queued,
-                note = Note.Queued(failsInHours = 47),
-            ),
+            album("q1", mine = true, 2, "14:24", MessageStatus.Queued).copy(note = Note.Queued(failsInHours = 47)),
         )
         PreviewChatComponent.State.QueuedMedia -> base.take(2) + listOf(
-            PreviewEntry.Message(
-                key = MessageKey("q1"),
-                mine = true,
-                body = albumOf(1, 800_000, listOf(TileState.Queued), ratio = 4f / 3f),
-                time = "14:24",
-                status = MessageStatus.Queued,
-                note = Note.WaitsForNearby,
-            ),
+            album("q1", mine = true, 1, "14:24", MessageStatus.Queued),
             PreviewEntry.Message(
                 key = MessageKey("q2"),
                 mine = true,

@@ -34,12 +34,6 @@
     <string name="chatsheet_size_mb_whole">%1$d МБ</string>
     <string name="chatsheet_quote">«%1$s»</string>
     <string name="chatsheet_body_photo">Фото</string>
-    <plurals name="chatsheet_body_photos">
-        <item quantity="one">%1$d фото</item>
-        <item quantity="few">%1$d фото</item>
-        <item quantity="many">%1$d фото</item>
-        <item quantity="other">%1$d фото</item>
-    </plurals>
     <string name="chatsheet_body_voice">Голосовое сообщение</string>
     <string name="chatsheet_body_with_size">%1$s · %2$s</string>
     <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>

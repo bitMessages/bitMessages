@@ -43,6 +43,8 @@ kotlin {
             implementation(projects.core.wipe)
             // The voice-note recorder, player and Opus codec, in every build.
             implementation(projects.core.audio)
+            // The photo encoder.
+            implementation(projects.core.media)
             // Bluetooth permissions from common code (ADR-056).
             implementation(libs.grant.core)
             implementation(libs.grant.bluetooth)

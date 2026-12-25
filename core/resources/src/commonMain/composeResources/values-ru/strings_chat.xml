@@ -137,19 +137,29 @@
         <item quantity="many">%1$d фото</item>
         <item quantity="other">%1$d фото</item>
     </plurals>
-    <plurals name="chat_album_sent">
-        <item quantity="one">Вы отправили %1$d фото, %2$s</item>
-        <item quantity="few">Вы отправили %1$d фото, %2$s</item>
-        <item quantity="many">Вы отправили %1$d фото, %2$s</item>
-        <item quantity="other">Вы отправили %1$d фото, %2$s</item>
+    <string name="chat_photo_show">Показать фото</string>
+    <string name="chat_photos_show">Показать фото</string>
+    <string name="chat_photos_received">Получено: %1$d</string>
+    <string name="chat_photo_hidden">Скрыто: вы ещё не писали этому собеседнику</string>
+    <!-- Фото ждёт у отправителя: на этом телефоне почти нет места. -->
+    <string name="chat_no_space">Недостаточно места</string>
+    <string name="photos_caption">Добавьте подпись</string>
+    <string name="photos_caption_too_long">Слишком длинно. Сократите подпись.</string>
+    <string name="photos_send">Отправить фото</string>
+    <string name="photos_not_sent">Не отправлено. Попробуйте ещё раз.</string>
+    <!-- 1: сколько фото помещается в альбом. Выбрано больше. -->
+    <plurals name="photos_left_out">
+        <item quantity="one">Здесь только первое %1$d фото.</item>
+        <item quantity="few">Здесь только первые %1$d фото.</item>
+        <item quantity="many">Здесь только первые %1$d фото.</item>
+        <item quantity="other">Здесь только первые %1$d фото.</item>
     </plurals>
-    <plurals name="chat_album_from">
-        <item quantity="one">%1$d фото от %2$s, %3$s</item>
-        <item quantity="few">%1$d фото от %2$s, %3$s</item>
-        <item quantity="many">%1$d фото от %2$s, %3$s</item>
-        <item quantity="other">%1$d фото от %2$s, %3$s</item>
-    </plurals>
-    <string name="chat_album_downloaded">Загружено: %1$d</string>
+    <string name="photos_unreadable">Нельзя отправить</string>
+    <!-- 1: номер фото, 2: сколько их всего. -->
+    <string name="photos_tile">Фото %1$d из %2$d</string>
+    <string name="photos_tile_preparing">Фото %1$d из %2$d, готовится</string>
+    <string name="photos_tile_unreadable">Фото %1$d из %2$d, нельзя отправить</string>
+    <string name="photos_remove">Убрать фото %1$d</string>
     <string name="chat_album_more">+%1$d</string>
     <string name="chat_voice_label">Голосовое сообщение, %1$s</string>
     <string name="chat_voice_unplayed">Не прослушано</string>
@@ -163,7 +173,7 @@
     <string name="chat_voice_position">%1$s / %2$s</string>
 
     <!-- Поле ввода -->
-    <string name="chat_attach">Прикрепить фото или файл</string>
+    <string name="chat_attach">Прикрепить фото</string>
     <string name="chat_emoji_open">Эмодзи</string>
     <string name="chat_emoji_keyboard">Показать клавиатуру</string>
     <string name="chat_emoji_panel">Эмодзи</string>

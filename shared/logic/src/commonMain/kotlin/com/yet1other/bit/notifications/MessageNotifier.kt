@@ -26,7 +26,7 @@ import kotlin.time.Duration
  * the system hides the text itself. [newMessage] reads the label "New message" in the language of the phone,
  * [voiceMessage] the text of a voice note ("Voice message, 0:12", as the chat list shows it) for its length ("0:12"),
  * [needsUpdate] the text of content this build cannot open ("Update bitMessages to open this", as the chat list and the
- * chat show it).
+ * chat show it), [photoMessage] the text of a photo ("Photo", or "Photo · Water point") for its caption.
  */
 fun AppGraph.notifyAboutMessages(
     presenter: MessageNotificationPresenter,
@@ -34,6 +34,7 @@ fun AppGraph.notifyAboutMessages(
     locked: Flow<Boolean>,
     voiceMessage: suspend (length: String) -> String,
     needsUpdate: suspend () -> String,
+    photoMessage: suspend (caption: String) -> String,
     newMessage: suspend () -> String,
 ) {
     MessageNotifier(
@@ -50,6 +51,7 @@ fun AppGraph.notifyAboutMessages(
         newMessage = newMessage,
         voiceMessage = voiceMessage,
         needsUpdate = needsUpdate,
+        photoMessage = photoMessage,
         scope = MainScope(),
     ).start()
 }
@@ -93,6 +95,7 @@ internal class MessageNotifier(
     private val newMessage: suspend () -> String,
     private val voiceMessage: suspend (length: String) -> String,
     private val needsUpdate: suspend () -> String,
+    private val photoMessage: suspend (caption: String) -> String,
     private val scope: CoroutineScope,
 ) {
     data class Inputs(
@@ -121,26 +124,32 @@ internal class MessageNotifier(
                 // Before anything suspends: the app may leave the front meanwhile, and these must not count as new then.
                 if (now.inFront) before = now.unread()
                 val label = newMessage()
-                val voices = now.voiceTexts()
+                val media = now.mediaTexts()
                 val shown = presenter.shown()
-                if (wipe.value.mayNotify()) update(now, label, voices, shown)
+                if (wipe.value.mayNotify()) update(now, label, media, shown)
             }
         }
     }
 
     /**
-     * The text of each chat whose newest message has no text of its own: a voice note, or content this build cannot
+     * The text of each chat whose newest message is not only its text: a voice note, a photo, or content this build cannot
      * open.
      */
-    private suspend fun Inputs.voiceTexts(): Map<ChatId, String> =
+    private suspend fun Inputs.mediaTexts(): Map<ChatId, String> =
         chats.filter { it.unread > 0 }
             .mapNotNull { chat ->
                 val last = chat.lastMessage ?: return@mapNotNull null
-                if (last.needsUpdate) chat.id to needsUpdate() else last.voice?.let { chat.id to voiceMessage(voiceLength(it)) }
+                val voice = last.voice
+                when {
+                    last.needsUpdate -> chat.id to needsUpdate()
+                    last.photo -> chat.id to photoMessage(last.text)
+                    voice != null -> chat.id to voiceMessage(voiceLength(voice))
+                    else -> null
+                }
             }
             .toMap()
 
-    private fun update(now: Inputs, label: String, voices: Map<ChatId, String>, shown: Set<ChatId>) {
+    private fun update(now: Inputs, label: String, media: Map<ChatId, String>, shown: Set<ChatId>) {
         val previous = before
         before = now.unread()
 
@@ -151,7 +160,7 @@ internal class MessageNotifier(
         }
         for (chat in wanted) {
             val isNew = !now.inFront && previous != null && chat.unread > (previous[chat.id] ?: 0)
-            val notification = now.notification(chat, label, voices[chat.id])
+            val notification = now.notification(chat, label, media[chat.id])
             if (isNew || (chat.id in shown && notification != drawn[chat.id])) {
                 drawn[chat.id] = notification
                 presenter.show(notification.copy(alert = isNew))
@@ -161,13 +170,13 @@ internal class MessageNotifier(
 
     private fun Inputs.unread(): Map<ChatId, Int> = chats.associate { it.id to it.unread }
 
-    private fun Inputs.notification(chat: ChatSummary, label: String, voice: String?): MessageNotification {
+    private fun Inputs.notification(chat: ChatSummary, label: String, media: String?): MessageNotification {
         // After your own answer the last message is yours, and what is still unread is not known here.
         val last = chat.lastMessage?.takeUnless { it.mine }
         return MessageNotification(
             chat = chat.id,
             name = notificationName(chat.peer?.name ?: PeerName(nickname = null, code = chat.peerCode)),
-            text = (if (last?.voice != null || last?.needsUpdate == true) voice else last?.text)
+            text = last?.let { media ?: it.text }
                 ?.takeIf { !locked || textOnLockScreen },
             label = label,
             textOnLockScreen = textOnLockScreen,

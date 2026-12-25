@@ -1,0 +1,61 @@
+package com.yet1other.bit.feature.chat.store
+
+import com.yet1other.bit.domain.chat.ChatEntry
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.photo.PhotoLimits
+
+/**
+ * The entries as the list shows them: one in a row, or the photos of an album together (ADR-049 §2). A peer that puts more photos into
+ * an album than it can hold gets another row for them.
+ */
+internal fun List<ChatEntry>.inRows(): List<List<ChatEntry>> {
+    val rows = ArrayList<MutableList<ChatEntry>>(size)
+    for (entry in this) {
+        val row = rows.lastOrNull()
+        if (row != null && row.size < PhotoLimits.MAX_ALBUM && sameAlbum(row.last(), entry)) row += entry else rows += mutableListOf(entry)
+    }
+    return rows
+}
+
+private fun sameAlbum(one: ChatEntry, next: ChatEntry): Boolean {
+    if (one !is ChatMessage || next !is ChatMessage) return false
+    val album = one.photo?.album?.id ?: return false
+    return next.photo?.album?.id == album && next.mine == one.mine && next.author?.id == one.author?.id && next.forwardedFrom == one.forwardedFrom
+}
+
+/** The message [key] with the rest of its album: whatever is done to one photo in the list is done to all of them. Empty when it is gone. */
+internal fun ChatStore.State.album(key: MessageKey): List<ChatMessage> =
+    rows.firstOrNull { row -> row.any { it.key == key } }?.filterIsInstance<ChatMessage>() ?: listOfNotNull(message(key))
+
+/** The one of an album that has the caption, else the first: an edit is for it. */
+internal fun List<ChatMessage>.captioned(): ChatMessage? = firstOrNull { it.text.isNotEmpty() } ?: firstOrNull()
+
+/** What an edit of the messages [keys] is for. Null for several, and for photos: the composer cannot edit a caption yet. */
+internal fun ChatStore.State.editable(keys: Set<MessageKey>): ChatMessage? {
+    val album = album(keys.firstOrNull() ?: return null)
+    return album.captioned()?.takeIf { it.photo == null && album.mapTo(HashSet()) { message -> message.key }.containsAll(keys) }
+}
+
+/**
+ * The message of the album of [key] that has [emoji], else any reaction, else the first: the same emoji on two photos of one album would
+ * look like one that cannot be taken back.
+ */
+internal fun ChatStore.State.reacted(key: MessageKey, emoji: String? = null): ChatMessage? = album(key).let { album ->
+    album.firstOrNull { emoji in it.reactions.mine }
+        ?: album.firstOrNull { emoji in it.reactions.peer }
+        ?: album.firstOrNull { it.reactions.mine.isNotEmpty() || it.reactions.peer.isNotEmpty() }
+        ?: album.firstOrNull()
+}
+
+/** From a peer you never wrote to, and not tapped in this visit: only the blurred shape shows. */
+internal fun ChatStore.State.covered(album: List<ChatMessage>): Boolean =
+    album.any { it.photo?.covered == true } && album.none { it.key in uncovered }
+
+internal fun ChatStore.State.albumKeys(key: MessageKey): Set<MessageKey> = album(key).mapTo(LinkedHashSet()) { it.key }
+
+/** Where the row of [key] ends in [ChatStore.State.entries]; -1 when it is gone. The list knows an album by its first photo. */
+internal fun ChatStore.State.lastOfRow(key: MessageKey): Int {
+    val row = rows.firstOrNull { row -> row.any { it.key == key } } ?: return -1
+    return entries.indexOfFirst { it.key == row.last().key }
+}

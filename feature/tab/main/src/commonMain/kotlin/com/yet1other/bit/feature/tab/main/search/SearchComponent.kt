@@ -102,6 +102,8 @@ interface SearchComponent {
         val voice: String? = null,
         /** The last message is content this build cannot open (Chats only). */
         val needsUpdate: Boolean = false,
+        /** The last message is a photo, [line] its caption, often empty (Chats only). */
+        val photo: Boolean = false,
     )
 
     sealed interface Output {

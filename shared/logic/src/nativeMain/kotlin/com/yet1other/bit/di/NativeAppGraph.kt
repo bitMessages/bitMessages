@@ -5,6 +5,7 @@ import com.yet1other.bit.domain.audio.VoiceDrafts
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.settings.AppVersion
+import com.yet1other.bit.feature.chat.photos.PhotoCopies
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.SecretStore
@@ -23,6 +24,9 @@ internal interface NativeAppGraph : AppGraph {
      * mid-recording (ADR-040), so it goes before anything can record.
      */
     val voiceDrafts: VoiceDrafts
+
+    /** Cleaned with [voiceDrafts]: a copy still there was left in the middle of the encoding. */
+    val photoCopies: PhotoCopies
 
     @Provides
     fun appVersion(): AppVersion =
@@ -55,4 +59,7 @@ internal fun createNativeAppGraph(
     wipe: WipeService,
 ): AppGraph =
     createGraphFactory<NativeAppGraph.Factory>().create(radio, bluetooth, notifications, database, secrets, wipe)
-        .also { it.voiceDrafts.clean() }
+        .also {
+            it.voiceDrafts.clean()
+            it.photoCopies.clean()
+        }

@@ -75,6 +75,8 @@
     <!-- Before the text that was not sent, in the error colour. -->
     <string name="home_preview_draft">Draft:</string>
     <string name="home_preview_voice">Voice message, %1$s</string>
+    <string name="home_preview_photo">Photo · %1$s</string>
+    <string name="home_preview_photo_label">Photo, %1$s</string>
     <string name="home_preview_reaction">%1$s reacted %2$s to “%3$s”</string>
     <string name="home_status_failed">Failed</string>
 

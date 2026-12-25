@@ -70,6 +70,11 @@ sealed interface OutboxContent {
     }
 
     data class Voice(val duration: Duration) : OutboxContent
+
+    /** [caption] is often empty. */
+    data class Photo(val caption: String) : OutboxContent {
+        override fun toString(): String = "Photo(***)"
+    }
 }
 
 enum class SendAgainResult {

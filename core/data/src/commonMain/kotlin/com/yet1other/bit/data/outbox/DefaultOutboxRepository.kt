@@ -54,7 +54,7 @@ private fun OutboxItems.toDomain(nearby: Set<PeerId>): OutboxItem? {
         chat = ChatId(chat_id),
         peer = peer.toDomain(),
         nearby = peer in nearby,
-        content = duration_ms?.let { OutboxContent.Voice(it.milliseconds) } ?: OutboxContent.Text(body),
+        content = if (is_photo) OutboxContent.Photo(body) else duration_ms?.let { OutboxContent.Voice(it.milliseconds) } ?: OutboxContent.Text(body),
         status = status.toDeliveryStatus(),
         sentAt = Instant.fromEpochMilliseconds(sent_at),
         expiresAt = Instant.fromEpochMilliseconds(expires_at ?: sent_at),

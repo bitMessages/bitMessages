@@ -21,14 +21,17 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatPlace
+import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.chat.ChatComponent.Dialog
 import com.yet1other.bit.feature.chat.ChatComponent.Menu
 import com.yet1other.bit.feature.chat.ChatComponent.Notice
 import com.yet1other.bit.feature.chat.ChatComponent.Output
+import com.yet1other.bit.feature.chat.ChatComponent.Page
 import com.yet1other.bit.feature.chat.ChatComponent.Panel
 import com.yet1other.bit.feature.chat.ChatComponent.SelectionAction
 import com.yet1other.bit.feature.chat.ChatComponent.Sheet
@@ -44,12 +47,21 @@ import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.panel.emoji.EmojiPanelComponent
+import com.yet1other.bit.feature.chat.photos.PhotosComponent
+import com.yet1other.bit.feature.chat.photos.PickedPhoto
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.text.SelectTextComponent
+import com.yet1other.bit.feature.chat.mapper.captions
 import com.yet1other.bit.feature.chat.store.ChatStore
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
+import com.yet1other.bit.feature.chat.store.album
+import com.yet1other.bit.feature.chat.store.albumKeys
+import com.yet1other.bit.feature.chat.store.captioned
+import com.yet1other.bit.feature.chat.store.covered
+import com.yet1other.bit.feature.chat.store.editable
+import com.yet1other.bit.feature.chat.store.reacted
 import com.yet1other.bit.feature.chat.store.failed
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import dev.zacsweers.metro.Inject
@@ -76,6 +88,7 @@ import kotlin.time.Instant
 internal class DefaultChatComponent(
     componentContext: ComponentContext,
     storeFactory: ChatStoreFactory,
+    private val chats: ChatRepository,
     private val wallClock: WallClock,
     private val messageMenu: MessageMenuComponent.Factory,
     private val chatMenu: ChatMenuComponent.Factory,
@@ -90,6 +103,7 @@ internal class DefaultChatComponent(
     private val clearHistory: ClearHistoryComponent.Factory,
     private val forward: ForwardComponent.Factory,
     private val recorder: VoiceRecorderComponent.Factory,
+    private val photos: PhotosComponent.Factory,
     private val chat: ChatId,
     private val onOutput: (Output) -> Unit,
 ) : ChatComponent, ComponentContext by componentContext {
@@ -101,6 +115,7 @@ internal class DefaultChatComponent(
     private val dialogNavigation = SlotNavigation<DialogConfig>()
     private val panelNavigation = SlotNavigation<PanelConfig>()
     private val recorderNavigation = SlotNavigation<RecorderConfig>()
+    private val pageNavigation = SlotNavigation<PageConfig>()
 
     override val model: Value<ChatComponent.Model> = store.asValue().map { it.toModel(zone, now()) }
 
@@ -231,6 +246,31 @@ internal class DefaultChatComponent(
     }
 
     /**
+     * Created last: Back goes to the newest one first, and a page covers everything. Never saved: the system gives what was picked
+     * for this run of the app only, and no picture goes to saved state.
+     */
+    override val pageSlot: Value<ChildSlot<*, Page>> = childSlot(
+        source = pageNavigation,
+        serializer = null,
+        key = "PageSlot",
+        handleBackButton = true,
+        childFactory = ::page,
+    )
+
+    private fun page(config: PageConfig, context: ComponentContext): Page =
+        when (config) {
+            is PageConfig.Photos -> Page.Photos(photos(context, chat, config.picked, config.replyTo) { onPhotosOutput(config, it) })
+        }
+
+    private fun onPhotosOutput(config: PageConfig.Photos, output: PhotosComponent.Output) {
+        pageNavigation.dismiss()
+        when (output) {
+            PhotosComponent.Output.Closed -> Unit
+            PhotosComponent.Output.Sent -> store.accept(ChatStore.Intent.PhotosSent(config.replyTo))
+        }
+    }
+
+    /**
      * The author and link menus are drawn at their message: without it nothing is on screen, and Back would close nothing
      * visible. A message out of the window has no row either.
      */
@@ -267,7 +307,7 @@ internal class DefaultChatComponent(
                 val key = MessageKey(config.key)
                 val body = if (config.needsUpdate) ChatComponent.Body.NeedsUpdate else config.voiceMs?.let { ms ->
                     ChatComponent.Body.Voice(voiceClock(ms), config.voiceLevels, played = true, position = null, progress = null)
-                } ?: ChatComponent.Body.Text(config.text)
+                } ?: if (config.photo) ChatComponent.Body.Photos(emptyList(), config.text) else ChatComponent.Body.Text(config.text)
                 val bubble = MessageMenuComponent.Bubble(body, config.time, config.mine)
                 Menu.Message(
                     messageMenu(
@@ -296,7 +336,7 @@ internal class DefaultChatComponent(
             is SheetConfig.SelectText -> Sheet.SelectText(selectText(context, chat, MessageKey(config.key), config.text, sheetNavigation::dismiss))
             is SheetConfig.EmojiPicker -> {
                 val key = MessageKey(config.key)
-                val mine = store.state.message(key)?.reactions?.mine.orEmpty().toSet()
+                val mine = store.state.album(key).flatMapTo(HashSet()) { it.reactions.mine }
                 Sheet.EmojiPicker(
                     emojiPicker(context, mine) { output ->
                         sheetNavigation.dismiss()
@@ -331,7 +371,7 @@ internal class DefaultChatComponent(
     /** Texts only (handoff task 5), in the chat's list order. */
     private fun openForward(keys: Collection<MessageKey>) {
         if (!can { it.canForward }) return
-        val texts = messages(keys).filter { it.voice == null && !it.needsUpdate && it.text.isNotEmpty() }
+        val texts = messages(keys).filter { it.voice == null && !it.needsUpdate && it.photo == null && it.text.isNotEmpty() }
         if (texts.isEmpty()) return
         sheetNavigation.activate(SheetConfig.Forward(texts.map { it.key.value }))
     }
@@ -411,27 +451,27 @@ internal class DefaultChatComponent(
         when (output.action) {
             MessageMenuComponent.MessageAction.Info ->
                 if (can { it.hasDeliveryInfo }) sheetNavigation.activate(SheetConfig.Info(key.value))
-            MessageMenuComponent.MessageAction.SelectText -> store.state.messages.firstOrNull { it.key == key }?.let {
-                sheetNavigation.activate(SheetConfig.SelectText(key.value, it.text))
+            MessageMenuComponent.MessageAction.SelectText -> store.state.album(key).captioned()?.let {
+                sheetNavigation.activate(SheetConfig.SelectText(it.key.value, it.text))
             }
             MessageMenuComponent.MessageAction.Select -> onMessageLongPressed(key)
             MessageMenuComponent.MessageAction.Reply -> onMessageSwiped(key)
             MessageMenuComponent.MessageAction.SendAgain -> onSendAgainClicked(key)
-            MessageMenuComponent.MessageAction.Delete -> openDelete(listOf(key))
+            MessageMenuComponent.MessageAction.Delete -> openDelete(store.state.albumKeys(key))
             MessageMenuComponent.MessageAction.Forward -> openForward(listOf(key))
-            MessageMenuComponent.MessageAction.Edit -> edit(key)
+            MessageMenuComponent.MessageAction.Edit -> edit(setOf(key))
             // Copy: the UI has put the text on the clipboard.
             MessageMenuComponent.MessageAction.Copy -> ownNotices.tryEmit(Notice.Copied)
         }
     }
 
     /** Asked again here: the menu and the selection may have been open for long. */
-    private fun edit(key: MessageKey) {
+    private fun edit(keys: Set<MessageKey>) {
         // The recorder has the composer's place, and its note would end up over the edit.
         if (recorderSlot.value.child != null) return
         val kind = kind() ?: return
-        val message = store.state.message(key) ?: return
-        if (message.canBeEdited(kind, now())) store.accept(ChatStore.Intent.StartEdit(key)) else ownNotices.tryEmit(Notice.TooOldToEdit)
+        val message = store.state.editable(keys) ?: return
+        if (message.canBeEdited(kind, now())) store.accept(ChatStore.Intent.StartEdit(message.key)) else ownNotices.tryEmit(Notice.TooOldToEdit)
     }
 
     private fun onAuthorMenuOutput(peer: PeerId, output: AuthorMenuComponent.Output) {
@@ -490,22 +530,25 @@ internal class DefaultChatComponent(
             return
         }
         val kind = kind() ?: return
-        val message = store.state.messages.firstOrNull { it.key == key } ?: return
+        if (store.state.messages.none { it.key == key }) return
+        val album = store.state.album(key)
+        val message = album.first()
         menuNavigation.activate(
             MenuConfig.Message(
                 key = key.value,
-                text = message.text,
+                text = album.captions(),
                 time = clockOf(message.at, zone),
                 mine = message.mine,
-                reactions = message.reactions.mine,
+                reactions = album.flatMap { it.reactions.mine }.distinct(),
                 saved = kind == ChatKind.Saved,
                 live = kind == ChatKind.Live,
                 notSent = message.notSent,
-                canRetry = message.failed && canSendAgain(message.at, now()),
+                canRetry = album.any { it.failed && canSendAgain(it.at, now()) },
                 voiceMs = message.voice?.duration?.inWholeMilliseconds,
                 voiceLevels = message.voice?.waveform?.map { it / 255f }.orEmpty(),
                 needsUpdate = message.needsUpdate,
-                canEdit = recorderSlot.value.child == null && message.canBeEdited(kind, now()),
+                canEdit = recorderSlot.value.child == null && store.state.editable(setOf(key))?.canBeEdited(kind, now()) == true,
+                photo = message.photo != null,
             ),
         )
     }
@@ -525,7 +568,7 @@ internal class DefaultChatComponent(
 
     /** [key] is the reply; its quote names the original. */
     override fun onQuoteClicked(key: MessageKey) {
-        val original = store.state.messages.firstOrNull { it.key == key }?.replyTo?.key ?: return
+        val original = store.state.album(key).firstNotNullOfOrNull { it.replyTo }?.key ?: return
         store.accept(ChatStore.Intent.ShowOriginal(reply = key, original))
     }
 
@@ -533,11 +576,11 @@ internal class DefaultChatComponent(
     override fun onReactionClicked(key: MessageKey, emoji: String) = store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
 
     override fun onMoreReactionsClicked(key: MessageKey) {
-        if (!selecting() && can { it.canReact }) sheetNavigation.activate(SheetConfig.Reactions(key.value))
+        if (!selecting() && can { it.canReact }) sheetNavigation.activate(SheetConfig.Reactions((store.state.reacted(key)?.key ?: key).value))
     }
 
     override fun onSendAgainClicked(key: MessageKey) {
-        if (!selecting()) store.accept(ChatStore.Intent.SendAgain(key))
+        if (!selecting()) store.state.albumKeys(key).forEach { store.accept(ChatStore.Intent.SendAgain(it)) }
     }
 
     override fun onTextChanged(text: String, edited: MessageKey?) {
@@ -562,7 +605,12 @@ internal class DefaultChatComponent(
 
     override fun onGreetingClicked() = store.accept(ChatStore.Intent.Greet)
 
-    override fun onAttachClicked() = Unit
+    /** Asked again here: the picker may have been open for long. */
+    override fun onPhotosPicked(photos: List<PickedPhoto>) {
+        if (photos.isEmpty() || !can { it.canAttach } || store.state.editing != null) return
+        panelNavigation.dismiss()
+        pageNavigation.activate(PageConfig.Photos(photos, store.state.replyTo))
+    }
 
     override fun onMicPressed() = openRecorder(handsFree = false)
 
@@ -597,6 +645,19 @@ internal class DefaultChatComponent(
         store.accept(ChatStore.Intent.ToggleVoice(key))
     }
 
+    override fun onPhotoClicked(key: MessageKey) {
+        when {
+            selecting() -> store.accept(ChatStore.Intent.ToggleSelection(key))
+            store.state.covered(store.state.album(key)) -> store.accept(ChatStore.Intent.Uncover(key))
+        }
+    }
+
+    override suspend fun photo(key: MessageKey): ByteArray? {
+        if (store.state.covered(store.state.album(key))) return null
+        storing(onNotStored = { return null }) { return chats.photoContent(chat, key) }
+        return null
+    }
+
     override fun onReplyCancelled() = store.accept(ChatStore.Intent.CancelReply)
 
     override fun onEditCancelled() = store.accept(ChatStore.Intent.CancelEdit)
@@ -614,7 +675,7 @@ internal class DefaultChatComponent(
                 store.accept(ChatStore.Intent.ClearSelection)
                 ownNotices.tryEmit(Notice.Copied)
             }
-            SelectionAction.Edit -> store.state.selection.singleOrNull()?.let(::edit)
+            SelectionAction.Edit -> edit(store.state.selection)
             SelectionAction.Delete -> openDelete(store.state.selection)
             SelectionAction.Forward -> openForward(store.state.selection)
         }
@@ -656,6 +717,8 @@ internal class DefaultChatComponent(
             val needsUpdate: Boolean = false,
             /** Yours and not too old when the menu opened. */
             val canEdit: Boolean = false,
+            /** A photo or an album; [text] is the caption. */
+            val photo: Boolean = false,
         ) : MenuConfig
 
         @Serializable
@@ -669,6 +732,10 @@ internal class DefaultChatComponent(
         /** A link in the message [key]. */
         @Serializable
         data class Link(val key: String, val text: String, val url: String) : MenuConfig
+    }
+
+    private sealed interface PageConfig {
+        class Photos(val picked: List<PickedPhoto>, val replyTo: MessageKey?) : PageConfig
     }
 
     private data class RecorderConfig(val handsFree: Boolean)
@@ -715,6 +782,7 @@ private const val SEND_PAUSE_MS = 500L
 @Inject
 internal class DefaultChatComponentFactory(
     private val storeFactory: ChatStoreFactory,
+    private val chats: ChatRepository,
     private val wallClock: WallClock,
     private val messageMenu: MessageMenuComponent.Factory,
     private val chatMenu: ChatMenuComponent.Factory,
@@ -729,11 +797,12 @@ internal class DefaultChatComponentFactory(
     private val clearHistory: ClearHistoryComponent.Factory,
     private val forward: ForwardComponent.Factory,
     private val recorder: VoiceRecorderComponent.Factory,
+    private val photos: PhotosComponent.Factory,
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
-            componentContext, storeFactory, wallClock, messageMenu, chatMenu, authorMenu, linkMenu, messageInfo, selectText, emojiPicker, emojiPanel, reactions,
-            deleteMessages, clearHistory, forward, recorder,
+            componentContext, storeFactory, chats, wallClock, messageMenu, chatMenu, authorMenu, linkMenu, messageInfo, selectText, emojiPicker, emojiPanel, reactions,
+            deleteMessages, clearHistory, forward, recorder, photos,
             chat,
             onOutput,
         )

@@ -163,6 +163,16 @@ class OutboxComponentTest {
     }
 
     @Test
+    fun aPhotoIsAPhotoWithItsCaptionNotAText() {
+        stored.value = listOf(
+            item("a", LEVAN).copy(content = OutboxContent.Photo("Water point")),
+            item("b", LEVAN).copy(content = OutboxContent.Photo("")),
+        )
+
+        assertEquals(listOf(Preview.Photo("Water point"), Preview.Photo("")), cards.map { it.preview })
+    }
+
+    @Test
     fun aFailedMessageIsACardOfItsOwnKindAndIsCounted() {
         stored.value = listOf(item("a", LEVAN, status = DeliveryStatus.Failed, age = 80.hours), item("b", LEVAN))
 

@@ -51,6 +51,7 @@ class MessageNotifierTest {
             newMessage = { label.await() },
             voiceMessage = { length -> "Voice message, $length" },
             needsUpdate = { "Update bitMessages to open this" },
+            photoMessage = { caption -> "Photo:$caption" },
             scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()),
         ).start()
     }
@@ -63,12 +64,13 @@ class MessageNotifierTest {
         muted: Boolean = false,
         voice: Duration? = null,
         needsUpdate: Boolean = false,
+        photo: Boolean = false,
         peer: Peer? = null,
     ) = ChatSummary(
         id = id,
         peerCode = "3F2A",
         nearby = true,
-        lastMessage = LastMessage(text = text, mine = mine, status = null, at = AT, voice = voice, needsUpdate = needsUpdate),
+        lastMessage = LastMessage(text = text, mine = mine, status = null, at = AT, voice = voice, needsUpdate = needsUpdate, photo = photo),
         lastActivity = AT,
         muted = muted,
         unread = unread,
@@ -398,6 +400,17 @@ class MessageNotifierTest {
         inputs.update { it.copy(locked = true) }
 
         assertEquals(listOf("Update bitMessages to open this", null), presenter.log.map { it.text })
+    }
+
+    @Test
+    fun aPhotoIsNamedWithItsCaptionAndHiddenWhenLocked() = runTest {
+        start(chat())
+
+        chats(chat(unread = 1, text = "", photo = true))
+        chats(chat(unread = 2, text = "Water point", photo = true))
+        inputs.update { it.copy(locked = true) }
+
+        assertEquals(listOf("Photo:", "Photo:Water point", null), presenter.log.map { it.text })
     }
 
     @Test

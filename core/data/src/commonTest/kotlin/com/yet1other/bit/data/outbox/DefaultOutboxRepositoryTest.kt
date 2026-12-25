@@ -6,10 +6,13 @@ import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.message.AlbumPlace
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.database.message.NewMedia
 import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.message.NewOwnPhoto
 import com.yet1other.bit.database.message.NewPart
+import com.yet1other.bit.database.message.NewPhoto
 import com.yet1other.bit.data.peer.toDomain
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.DeliveryStatus
@@ -98,6 +101,31 @@ class DefaultOutboxRepositoryTest {
             assertEquals(listOf(DeliveryStatus.Failed, DeliveryStatus.Sending), awaitItem().map { it.status })
             daos.messages.markDelivered(id(2), 40)
             assertEquals(listOf("Text(***)"), awaitItem().map { it.content.toString() })
+        }
+    }
+
+    @Test
+    fun aPhotoIsAPhotoWithAndWithoutACaption() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
+        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver), dispatchers)
+        val chat = daos.chats.ensurePrivateChat(peer.toBytes(), 1)
+        val album = listOf("the sea", "").mapIndexed { n, caption ->
+            NewOwnPhoto(
+                NewOutgoing(id(1 + n), chat, peer.toBytes(), caption, 10, 1_000, MessageStatus.QUEUED),
+                NewMedia("image/jpeg", 1, 1, ByteArray(32), photo = NewPhoto(24, 16, "LEHV6nWB2yk8", AlbumPlace(5, n, 2))),
+                listOf(NewPart(0, id(11 + n), byteArrayOf(1))),
+            )
+        }
+        daos.messages.insertOutgoingPhotos(album) { _, _ -> byteArrayOf(1) }
+        DefaultOutboxRepository(daos.messages, messaging, control, dispatchers).items.test {
+            assertEquals(listOf(OutboxContent.Photo("the sea"), OutboxContent.Photo("")), awaitItem().map { it.content })
+
+            daos.messages.markDelivered(id(12), 30) // the part of the second, whose message still waits
+            daos.messages.expireOwn(1_000)
+            val failed = awaitItem()
+            assertEquals(List(2) { DeliveryStatus.Failed }, failed.map { it.status })
+            assertEquals(OutboxContent.Photo(""), failed.last().content)
         }
     }
 

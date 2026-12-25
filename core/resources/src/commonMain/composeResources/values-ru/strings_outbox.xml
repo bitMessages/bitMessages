@@ -19,11 +19,6 @@
     <string name="outbox_line_ios">Когда приложение не открыто, доставка идёт медленнее.</string>
     <string name="outbox_line_empty">Здесь ждут сообщения собеседникам вне зоны и участникам групп.</string>
 
-    <string name="outbox_photo">Фото · %1$s</string>
-    <string name="outbox_photo_label">Фото, %1$s</string>
-    <string name="outbox_size_kb">%1$d КБ</string>
-    <string name="outbox_size_mb">%1$d,%2$d МБ</string>
-
     <string name="outbox_reason_out_of_range">Собеседник вне зоны с %1$s</string>
     <string name="outbox_reason_out_of_range_now">Собеседник вне зоны</string>
     <string name="outbox_reason_sending">Отправляется</string>
