@@ -227,6 +227,7 @@ private fun itemsOf(
             reactions = message.reactions.let { reactionsOf(it.peer, it.mine, it.pending) },
             forwardedFrom = message.forwardedFrom,
             author = message.author?.toAuthor(),
+            edited = message.edited,
             selected = message.key in state.selection,
             // The current search match or a quote's original: outlined, and the list scrolls to it.
             highlighted = message.key == match,

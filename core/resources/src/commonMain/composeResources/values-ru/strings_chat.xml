@@ -202,6 +202,8 @@
     <string name="chat_blocked_body">%1$s не может писать вам и не видит ваше фото.</string>
     <string name="chat_unblock">Разблокировать</string>
     <string name="chat_scroll_latest">Вниз</string>
+    <!-- In a bubble before the time, in small letters. -->
+    <string name="chat_edited">изменено</string>
     <string name="chat_message_gone">Этого сообщения больше нет</string>
 
     <!-- Меню сообщения -->

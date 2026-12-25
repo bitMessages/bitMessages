@@ -363,6 +363,8 @@ interface ChatComponent {
             val forwardedFrom: String? = null,
             /** Who wrote it, where several people write; null for your own and in a chat of two. */
             val author: Author? = null,
+            /** "edited" before the time: its text was changed after it was sent. */
+            val edited: Boolean = false,
         ) : Item {
             override val id: String get() = key.value
         }
