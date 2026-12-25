@@ -17,6 +17,7 @@ internal class DefaultAboutComponent(
         AboutComponent.Model(
             version = settings.about.version,
             protocolVersion = settings.about.protocolVersion,
+            privacyPolicyUrl = PRIVACY_POLICY_URL,
             hasLicenses = true,
             sourceCodeUrl = SOURCE_CODE_URL,
         ),
@@ -28,7 +29,10 @@ internal class DefaultAboutComponent(
 }
 
 /** The public repository, GPL-3.0. The UI opens it in the browser, so the app needs no network permission for it. */
-internal const val SOURCE_CODE_URL = "https://github.com/yet1other/bitMessage"
+internal const val SOURCE_CODE_URL = "https://github.com/bitMessages/bitMessages"
+
+/** The privacy policy in the public repository, the same page the stores link to. Opened like [SOURCE_CODE_URL]. */
+internal const val PRIVACY_POLICY_URL = "$SOURCE_CODE_URL/blob/main/PRIVACY.md"
 
 @Inject
 internal class DefaultAboutComponentFactory(

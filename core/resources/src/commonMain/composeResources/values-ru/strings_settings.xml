@@ -171,6 +171,7 @@
     <string name="settings_auto_photos_summary">Фото от избранных и подтверждённых собеседников</string>
 
     <!-- About -->
+    <string name="settings_privacy_policy">Политика конфиденциальности</string>
     <string name="settings_licenses">Лицензии открытого ПО</string>
     <string name="settings_source_code">Исходный код</string>
 
