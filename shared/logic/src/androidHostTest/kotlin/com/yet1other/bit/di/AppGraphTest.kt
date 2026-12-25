@@ -12,6 +12,9 @@ import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.feature.chat.di.AndroidChatBindings
+import com.yet1other.bit.media.di.AndroidMediaBindings
+import com.yet1other.bit.media.di.MediaBindings
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.device.NotificationAccess
@@ -58,8 +61,8 @@ private object SilentRadio : BleRadio {
 }
 
 /** The real graph with every module's contributions, over in-memory platform parts. */
-@DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class])
-internal interface TestAppGraph : AppGraph, HostAudio {
+@DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class, AndroidChatBindings::class, AndroidMediaBindings::class, MediaBindings::class])
+internal interface TestAppGraph : AppGraph, HostAudio, HostPhotos {
     val chatHistory: ChatHistoryRepository
 
     @Provides

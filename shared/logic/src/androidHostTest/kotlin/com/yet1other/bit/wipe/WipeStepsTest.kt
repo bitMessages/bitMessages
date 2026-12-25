@@ -25,6 +25,9 @@ import com.yet1other.bit.database.saved.savedToKeep
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.feature.chat.di.AndroidChatBindings
+import com.yet1other.bit.media.di.AndroidMediaBindings
+import com.yet1other.bit.media.di.MediaBindings
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.device.NotificationAccess
@@ -49,6 +52,7 @@ import com.yet1other.bit.vault.SecretStore
 import dev.zacsweers.metro.AppScope
 import com.yet1other.bit.audio.di.AndroidAudioBindings
 import com.yet1other.bit.di.HostAudio
+import com.yet1other.bit.di.HostPhotos
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraphFactory
@@ -656,8 +660,8 @@ class WipeStepsTest {
     )
 }
 
-@DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class])
-internal interface WipeTestGraph : AppGraph, HostAudio {
+@DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class, AndroidChatBindings::class, AndroidMediaBindings::class, MediaBindings::class])
+internal interface WipeTestGraph : AppGraph, HostAudio, HostPhotos {
     val savedMessages: SavedMessagesRepository
     val chatHistory: ChatHistoryRepository
     val chatDrafts: ChatDraftRepository
