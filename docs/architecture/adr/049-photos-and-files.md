@@ -80,7 +80,8 @@ test with a slow simulated link proves it before the UI is built.
 Private: both. Saved: both, without sending. Live: neither; a picture to everybody near is not wanted. Groups (M6) decide for themselves.
 
 ### 7. Storage (after schema 15)
-Schema 16: photo columns for `media_message`, and `saved_photo` beside `saved_voice`. Schema 17: `file_message` (name, size, key, state, next
+Schema 16: `media_photo` beside `media_message` (a table of its own: SQLDelight does not check a CHECK on an added column, and half a
+photo is impossible this way), and `saved_photo` beside `saved_voice`. Schema 17: `file_message` (name, size, key, state, next
 chunk) for private chats and Saved. Each a migration with a test.
 
 ## Order of work
