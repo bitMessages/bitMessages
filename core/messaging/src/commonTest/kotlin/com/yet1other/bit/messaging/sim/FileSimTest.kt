@@ -142,7 +142,7 @@ class FileSimTest {
         awaitUntil("the decline") { p.a.state(id) == "CANCELLED" }
         assertEquals("CANCELLED", p.b.state(id))
         wanted(p, id)
-        p.a.bring(id, p.b, chunks = 8)
+        p.a.bring(id, p.b, chunks = 32)
         assertEquals(1, p.b.stored())
 
         p.a.runtime.cancelFile(p.chatA, id)
@@ -163,7 +163,7 @@ class FileSimTest {
         val p = linked(165)
         val id = offered(p)
         wanted(p, id)
-        p.a.bring(id, p.b, chunks = 8)
+        p.a.bring(id, p.b, chunks = 32)
         val first = p.b.transfer.receiving.getValue(id)
 
         p.b.runtime.cancelFile(p.chatB, id)
@@ -172,7 +172,7 @@ class FileSimTest {
 
         wanted(p, id)
         // What the first try still says is not of this one.
-        p.b.transfer.progress.arrived(first, 20)
+        p.b.transfer.progress.arrived(first, 80)
         p.b.transfer.progress.allArrived(first)
         assertEquals("WANTED" to 0L, p.b.file(id)?.let { it.state to it.next_chunk })
         p.a.bring(id, p.b)
@@ -185,7 +185,7 @@ class FileSimTest {
         val p = linked(166)
         val id = offered(p)
         wanted(p, id)
-        p.a.bring(id, p.b, chunks = 8)
+        p.a.bring(id, p.b, chunks = 32)
         val key = p.a.transfer.sending.getValue(id).key
         p.a.kill()
         p.b.kill()
@@ -193,10 +193,10 @@ class FileSimTest {
         p.b.start()
         awaitUntil("both know it", maxMs = 60_000) { id in p.a.transfer.sending && id in p.b.transfer.receiving }
         val job = p.b.transfer.receiving.getValue(id)
-        assertEquals(8, job.nextChunk)
+        assertEquals(32, job.nextChunk)
 
         p.b.transfer.progress.askForTheRest(job)
-        awaitUntil("A goes on from there", maxMs = 60_000) { p.a.transfer.sending.getValue(id).nextChunk == 8L }
+        awaitUntil("A goes on from there", maxMs = 60_000) { p.a.transfer.sending.getValue(id).nextChunk == 32L }
         assertContentEquals(key, p.a.transfer.sending.getValue(id).key)
         p.a.bring(id, p.b)
         awaitUntil("whole") { p.a.state(id) == "COMPLETE" }
@@ -226,7 +226,7 @@ class FileSimTest {
         val p = linked(168)
         val id = offered(p, caption = "read this")
         wanted(p, id)
-        p.a.bring(id, p.b, chunks = 8)
+        p.a.bring(id, p.b, chunks = 32)
         val old = p.a.transfer.sending.getValue(id)
         check(!p.a.sendAgain(p.chatA, id)) { "its offer stands" }
 
@@ -321,7 +321,7 @@ class FileSimTest {
         val p = linked(172)
         val (offered, going, taken, gone) = List(4) { offered(p) }
         for (id in listOf(going, taken, gone)) wanted(p, id)
-        p.a.bring(going, p.b, chunks = 8)
+        p.a.bring(going, p.b, chunks = 32)
 
         p.a.runtime.deleteMessages(listOf(offered, going), forEveryone = false)
         p.b.runtime.deleteMessages(listOf(taken), forEveryone = false)

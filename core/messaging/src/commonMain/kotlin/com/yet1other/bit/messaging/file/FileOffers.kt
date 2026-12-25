@@ -227,8 +227,8 @@ internal class FileOffers(
         /** Each phone counts them on its own clock. */
         val PERIOD_MS = OutboxTimeLimit.inWholeMilliseconds
 
-        /** A power of two, up to the block of the store. */
-        const val CHUNK_BYTES = 4_096
+        /** One frame on the link holds one. A power of two, so that a block of the store ends at a chunk. */
+        const val CHUNK_BYTES = FileChunk.MAX_BYTES
         private const val TAG = "Files"
     }
 }
