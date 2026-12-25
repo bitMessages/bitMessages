@@ -630,7 +630,7 @@ class LiveChatTest {
             val ids = mutableListOf<Long>()
             val ask: suspend () -> Unit = { ids += checkNotNull(chats.privateChat(peerId(whole))).value }
             val handshake: suspend () -> Unit = {
-                ids += daos.chats.recordPeer(ProvenPeer(whole.copyOf(8), whole, ByteArray(32), ByteArray(32)), nowMs = now)
+                ids += checkNotNull(daos.chats.recordPeer(ProvenPeer(whole.copyOf(8), whole, ByteArray(32), ByteArray(32)), nowMs = now))
             }
             val both = if (askFirst) listOf(ask, handshake) else listOf(handshake, ask)
             both.map { step -> scope.launch { step() } }.joinAll()
@@ -642,7 +642,7 @@ class LiveChatTest {
     @Test
     fun aChatThatAHandshakeMadeStaysOnChats() = live {
         val whole = ByteArray(32) { 12 }
-        val chat = ChatId(daos.chats.recordPeer(ProvenPeer(whole.copyOf(8), whole, ByteArray(32), ByteArray(32)), nowMs = 5))
+        val chat = ChatId(checkNotNull(daos.chats.recordPeer(ProvenPeer(whole.copyOf(8), whole, ByteArray(32), ByteArray(32)), nowMs = 5)))
         assertEquals(chat, chats.privateChat(peerId(whole)))
         assertEquals(listOf(chat), chats.chats().first().map { it.id })
     }
@@ -668,7 +668,7 @@ class LiveChatTest {
     /** ADR-055 §7.6, by the sweep that runs in the app. */
     @Test
     fun aStrangerGoesAfterThirtyDaysAndAnOpenedChatStays() = live {
-        suspend fun met(n: Int) = ByteArray(32) { n.toByte() }.let { ChatId(daos.chats.recordPeer(ProvenPeer(it.copyOf(8), it, ByteArray(32), ByteArray(32)), now)) }
+        suspend fun met(n: Int) = ByteArray(32) { n.toByte() }.let { ChatId(checkNotNull(daos.chats.recordPeer(ProvenPeer(it.copyOf(8), it, ByteArray(32), ByteArray(32)), now))) }
         val stranger = met(12)
         val tapped = met(13)
         chats.markOpened(tapped)

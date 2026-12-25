@@ -393,6 +393,9 @@ class SimNode(
     suspend fun reactions(chat: Long): List<String> = daos.reactionsOf(chat)
         .map { (if (it.mine) "me" else "peer") + ":" + it.emoji + if (it.pending) "?" else "" }
 
+    /** How many rows Chats and People have. */
+    suspend fun listed(): Pair<Int, Int> = daos.chats.chatSummaries().first().size to daos.peers.people().first().size
+
     /** The messages of [chat] as the chat screen reads them. */
     suspend fun chatRows(chat: Long) = daos.messagesOf(chat)
 

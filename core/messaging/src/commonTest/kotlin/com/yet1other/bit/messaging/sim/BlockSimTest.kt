@@ -112,6 +112,28 @@ class BlockSimTest {
         }
     }
 
+    /** Somebody only read in the Live area has no row; they come near during the block. */
+    @Test
+    fun somebodyBlockedWhoComesNearGetsNoRowBeforeTheUnblock() = runTest(timeout = 10.minutes) {
+        val air = SimAir(backgroundScope, 318) { testScheduler.currentTime }
+        air.setInRange("A", "B", false)
+        val a = SimNode("A", air, this, 318 * 31 + 1).also { it.start() }
+        val b = SimNode("B", air, this, 318 * 31 + 2).also { it.start() }
+        runCurrent()
+        assertTrue(b.runtime.block(a.self))
+        air.setInRange("A", "B", true)
+        awaitUntil("a session", maxMs = 120_000) { b.self in a.runtime.nearby.value }
+        a.send(a.chatWith(b), "hi")
+        advanceTimeBy(60_000)
+        suspend fun rows() = b.listed()
+        assertEquals(0 to 0, rows())
+
+        assertTrue(b.runtime.unblock(a.self))
+        assertEquals(1 to 1, rows(), "the session is still the same one")
+        awaitUntil("what A repeats") { b.received() == listOf("hi") }
+        assertEquals(1 to 1, rows())
+    }
+
     @Test
     fun whatTheirPhoneNoLongerRepeatsIsGone() = runTest(timeout = 10.minutes) {
         val p = linked(310)

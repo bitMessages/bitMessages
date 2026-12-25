@@ -91,6 +91,7 @@ import com.yet1other.bit.protocol.IdentityPacketVerifier
 import com.yet1other.bit.protocol.PinningAnnounceGate
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionCounters
+import com.yet1other.bit.protocol.EstablishedPeer
 import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.protocol.SessionLayerFactory
 import com.yet1other.bit.transport.LinkId
@@ -210,6 +211,8 @@ class DefaultMessaging(
         val inbox: Inbox,
         val announces: AnnounceSchedule,
         val peers: PeerWriter,
+        /** The row and the chat of a peer: a session is told once, and without them nobody can write to the peer. */
+        val proven: UntilStored<PeerId, Pair<ProvenPeer, Long>>,
     )
 
     private val mutableMode = MutableStateFlow(RuntimeMode.Stopped)
@@ -385,7 +388,8 @@ class DefaultMessaging(
         // one that is also in the snapshot is skipped by the reducer.
         val announces = AnnounceSchedule(keys, mesh, links.links, identities.own(), AnnounceSequence(settings, wall))
         val writer = PeerWriter(CoroutineScope(scope.coroutineContext + ownerDispatcher()), peers, clock, wall)
-        stack = Stack(self, links, mesh, session, delivery, inbox, announces, writer)
+        val proven = UntilStored<PeerId, Pair<ProvenPeer, Long>>(scope, "store a proven peer") { _, (peer, seenAt) -> chats.recordPeer(peer, seenAt) }
+        stack = Stack(self, links, mesh, session, delivery, inbox, announces, writer, proven)
         // Failed: the next start does it.
         databaseCall("purge the deleted ids") { messages.purgeDeleted(beforeMs = wall.nowEpochMs() - DELETED_KEPT_MS) }
         // Before the Outbox is read, so a message that expired while the app was closed is not sent again.
@@ -402,15 +406,13 @@ class DefaultMessaging(
         }
         scope.launch { delivery.state.collect { mutableDelivering.value = it.delivering } }
 
-        // The row and the chat of a peer: a session is told once, and without them nobody can write to the peer.
-        val proven = UntilStored<PeerId, Pair<ProvenPeer, Long>>(scope, "store a proven peer") { _, (peer, seenAt) -> chats.recordPeer(peer, seenAt) }
         scope.launch {
             session.peers.collect { peer ->
                 delivery.offer(DeliveryEvent.SessionEstablished(peer.peer, peer.epoch))
                 // A new session may replace one in place (the peer never left the reachable set): the acks it is
                 // owed may have been lost with the old one, so they go out again now.
                 inbox.sessionEstablished(peer.peer, peer.epoch)
-                proven.put(peer.peer, ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey) to wall.nowEpochMs())
+                proven.put(peer)
             }
         }
         scope.launch {
@@ -559,8 +561,14 @@ class DefaultMessaging(
     }
 
     override suspend fun unblock(peer: PeerId): Boolean = withContext(NonCancellable) {
-        outboxLock.withLock { databaseCall("unblock a peer") { blocks.unblock(peer) }.isSuccess }
+        if (outboxLock.withLock { databaseCall("unblock a peer") { blocks.unblock(peer) }.isFailure }) return@withContext false
+        // A session that began during the block made no chat, and it is not told again.
+        stack?.let { on -> if (peer in on.session.established.value) on.session.establishedPeer(peer)?.let { on.proven.put(it) } }
+        true
     }
+
+    private suspend fun UntilStored<PeerId, Pair<ProvenPeer, Long>>.put(peer: EstablishedPeer) =
+        put(peer.peer, ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey) to wall.nowEpochMs())
 
     /** The rows and the event of a [send], in its turn with a block: that finds either no row, or one that delivery knows. [blocked]: the peer is. */
     private suspend fun <T> sending(blocked: T, send: suspend () -> T): T = outboxLock.withLock {

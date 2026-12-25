@@ -6,6 +6,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.file.FileEventSource
 import com.yet1other.bit.database.file.FileRowState
@@ -316,6 +317,26 @@ class BlockDaoTest {
         assertEquals(listOf<Any?>(100L, "New", null, false), blocked[1].let { listOf(it.since, it.nickname, it.last_seen, it.user_wrote) })
         assertEquals(emptyList(), daos.peers.peers(listOf(stranger)).first(), "a block makes no peer row")
         assertEquals(setOf(sam.toList(), stranger.toList()), blocks.ids().map { it.toList() }.toSet())
+    }
+
+    @Test
+    fun aSessionWithABlockedPeerMakesAndRaisesNoChat() = test {
+        fun proven(n: Int) = ProvenPeer(ByteArray(8) { n.toByte() }, ByteArray(32) { n.toByte() }, ByteArray(32), ByteArray(32))
+        val (stranger, opened) = proven(3) to proven(4)
+        val chatOpened = daos.chats.openPrivateChat(opened.peerId, 1)
+        for (peer in listOf(stranger, opened)) blocks.block(peer.peerId, 100)
+
+        assertNull(daos.chats.recordPeer(stranger, 200))
+        assertEquals(chatOpened, daos.chats.recordPeer(opened, 200))
+        assertFailsWith<PeerBlocked> { daos.chats.ensurePrivateChat(stranger.peerId, 200) }
+        assertEquals(setOf(chat, other), daos.chats.chatSummaries().first().map { it.chat_id }.toSet())
+        assertEquals(emptyList(), daos.peers.people().first())
+
+        for (peer in listOf(stranger, opened)) blocks.unblock(peer.peerId)
+        val made = assertNotNull(daos.chats.recordPeer(stranger, 300))
+        assertEquals(chatOpened, daos.chats.recordPeer(opened, 300))
+        assertEquals(setOf(chat, other, made, chatOpened), daos.chats.chatSummaries().first().map { it.chat_id }.toSet())
+        assertEquals(setOf(made, chatOpened), daos.peers.people().first().map { it.chat_id }.toSet())
     }
 
     @Test
