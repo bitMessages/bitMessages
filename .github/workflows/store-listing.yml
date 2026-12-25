@@ -1,0 +1,59 @@
+name: Store listing
+
+# Uploads the texts and pictures from fastlane/ to both stores as a draft: Actions > Store listing > Run workflow, or
+#   gh workflow run store-listing.yml -f store=all
+# Nothing is sent for review. Secrets: see fastlane/README.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      store:
+        description: Which store
+        type: choice
+        options: [all, google-play, app-store]
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-listing
+
+jobs:
+  google-play:
+    if: ${{ github.ref == 'refs/heads/main' && inputs.store != 'app-store' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+      - name: Upload the Google Play listing as a draft
+        env:
+          PLAY_STORE_JSON_KEY: ${{ secrets.PLAY_STORE_JSON_KEY }}
+        run: bundle exec fastlane android publish_store_listing_draft
+
+  app-store:
+    if: ${{ github.ref == 'refs/heads/main' && inputs.store != 'google-play' }}
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      LC_ALL: en_US.UTF-8
+      LANG: en_US.UTF-8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+      - name: Upload the App Store listing as a draft
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_KEY_CONTENT }}
+        run: bundle exec fastlane ios publish_app_store_listing_draft
