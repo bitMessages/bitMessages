@@ -48,10 +48,31 @@ Every store change stays a draft until a human submits it for review.
   (at most 8, sorted by file name). `supply` has no folder for foldables: upload those in Play Console by hand.
 - The listing lanes upload everything in these folders, so only finished pictures belong here.
 
+## Store listing from GitHub (`.github/workflows/store-listing.yml`)
+
+`gh workflow run store-listing.yml -f store=all` (or Actions > Store listing > Run workflow; `google-play`, `app-store`
+or `all`) runs the two listing lanes on `main`. Google Play takes a listing only after the app's first bundle is there.
+
+## Which keys can be shared
+
+The App Store Connect key, the Apple Distribution certificate and the Google service account are the account's, so
+they can be the ones another app uses; the service account needs access to this app in Play Console. The provisioning
+profile and the upload key belong to this app.
+
 ## Tag-driven releases (`.github/workflows/release.yml`)
 
 `git tag v1.2.3 && git push origin v1.2.3` starts the Android and iOS jobs. The tag gives the version name, the
 run number the version code / build number.
+
+The first bundle of the app goes up by hand: Play has no app to upload to before it, so the Android job of the first tag
+fails at the upload. Download the AAB from the run's artifacts and upload it in Play Console > Internal testing. From the
+next tag on the job uploads by itself. Do not re-run a job that has uploaded: the run number, and with it the version
+code, stays the same.
+
+The signed APK goes to the GitHub release of the tag, for people who install without Google Play. It is attached after
+the Play upload, so the first tag has none. The APK is signed with the key in `KEYSTORE_BASE64`. For the APK and the Play
+version to update each other, give Play the same key as the app signing key (Play Console > Play app signing > Change key)
+before the first open testing or production release.
 
 Android secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, `PLAY_STORE_JSON_KEY`.
 
