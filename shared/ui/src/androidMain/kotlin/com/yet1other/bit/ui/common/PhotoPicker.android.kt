@@ -8,6 +8,10 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.yet1other.bit.feature.chat.photos.PickedPhoto
 import java.io.File
@@ -18,14 +22,21 @@ import kotlin.coroutines.cancellation.CancellationException
 @Composable
 internal actual fun rememberPhotoPicker(most: Int, onPicked: (List<PickedPhoto>) -> Unit): () -> Unit {
     val resolver = LocalContext.current.applicationContext.contentResolver
+    // The activity may be made again while the picker is open.
+    var picking by rememberSaveable { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(PickMultipleVisualMedia(most)) { uris ->
+        picking = false
         onPicked(uris.map { UriPhoto(resolver, it) })
     }
-    return {
+    return open@{
+        // A second tap while the picker comes up would open two.
+        if (picking) return@open
+        picking = true
         try {
             launcher.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
         } catch (_: ActivityNotFoundException) {
             // Without the photo picker it asks for the file picker, and a phone may have neither.
+            picking = false
             onPicked(emptyList())
         }
     }

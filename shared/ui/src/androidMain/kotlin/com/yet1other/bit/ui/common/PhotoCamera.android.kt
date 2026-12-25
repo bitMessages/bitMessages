@@ -43,7 +43,9 @@ internal actual fun rememberPhotoCamera(onTaken: (PickedPhoto) -> Unit, onUnavai
         }
     }
     if (!hasCamera) return null
-    return {
+    return open@{
+        // A second tap while the camera comes up: its result would be taken for the first one's.
+        if (taking != null) return@open
         // Whatever is there now, nobody waits for.
         context.cameraFolder().listFiles()?.forEach { it.delete() }
         // The time: a photo from before the start of the app may still be on its way.
