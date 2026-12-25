@@ -4,7 +4,6 @@ import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.messaging.SendFileResult
 import com.yet1other.bit.messaging.file.TransferCounters
-import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.testing.Impairment
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.BulkSendResult
@@ -28,7 +27,6 @@ import kotlin.time.Duration.Companion.minutes
 /** The bytes of files over the real link layer (ADR-049, amendment 1, part 4). [FileSimTest] has the offers and their answers. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FileTransferSimTest {
-    private val takesFiles = PeerCapabilities(PeerCapabilities.SUPPORTED.features or PeerCapabilities.FILE or PeerCapabilities.PHOTO)
     private val megabyte = Random(2).nextBytes(1_048_576)
 
     /** Counts the Bulk frames a phone put on its links, and can change the n-th. */
@@ -42,10 +40,11 @@ class FileTransferSimTest {
 
     private class Pair(val air: SimAir, val a: SimNode, val b: SimNode, val chatA: Long, val chatB: Long)
 
+    /** No phone here is told what to announce: these tests fail when the build stops announcing files. */
     private suspend fun TestScope.linked(seed: Long, change: (Int, ByteArray) -> ByteArray = { _, frame -> frame }): Pair {
         val air = SimAir(backgroundScope, seed) { testScheduler.currentTime }
-        val nodeA = SimNode("A", air, this, seed * 31 + 1, capabilities = takesFiles, movesFiles = true, wrapLinks = { Tap(it, change) })
-        val nodeB = SimNode("B", air, this, seed * 31 + 2, capabilities = takesFiles, movesFiles = true, wrapLinks = { Tap(it) { _, frame -> frame } })
+        val nodeA = SimNode("A", air, this, seed * 31 + 1, movesFiles = true, wrapLinks = { Tap(it, change) })
+        val nodeB = SimNode("B", air, this, seed * 31 + 2, movesFiles = true, wrapLinks = { Tap(it) { _, frame -> frame } })
         listOf(nodeA, nodeB).forEach { it.start() }
         awaitUntil("a session both ways", maxMs = 60_000) { nodeA.runtime.nearby.value.isNotEmpty() && nodeB.runtime.nearby.value.isNotEmpty() }
         return Pair(air, nodeA, nodeB, nodeA.chatWith(nodeB), nodeB.chatWith(nodeA))

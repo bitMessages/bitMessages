@@ -37,7 +37,7 @@ class PhotoSimTest {
     private val takesPhotos = PeerCapabilities.SUPPORTED
 
     /** A build from before photos. */
-    private val noPhotos = PeerCapabilities(PeerCapabilities.SUPPORTED.features and PeerCapabilities.PHOTO.inv())
+    private val noPhotos = PeerCapabilities(PeerCapabilities.SUPPORTED.features and (PeerCapabilities.PHOTO or PeerCapabilities.FILE).inv())
 
     private suspend fun TestScope.linked(seed: Long, b: PeerCapabilities = takesPhotos, wrapB: (MeshRouter) -> MeshRouter = { it }): Pair<SimNode, SimNode> {
         val air = SimAir(backgroundScope, seed) { testScheduler.currentTime }

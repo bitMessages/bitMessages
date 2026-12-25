@@ -31,8 +31,11 @@ import kotlin.time.Duration.Companion.minutes
 /** Files over the simulated mesh (ADR-049 §3): who asks, stops, waits and ends. The chunks are moved by hand ([bring]). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FileSimTest {
-    /** Nobody announces files yet. */
-    private val takesFiles = PeerCapabilities(PeerCapabilities.SUPPORTED.features or PeerCapabilities.FILE)
+    /** What this build announces by itself. */
+    private val takesFiles = PeerCapabilities.SUPPORTED
+
+    /** A build from before files. */
+    private val noFiles = PeerCapabilities(PeerCapabilities.SUPPORTED.features and PeerCapabilities.FILE.inv())
     private val content = Random(1).nextBytes(100_000)
 
     private class Pair(val air: SimAir, val a: SimNode, val b: SimNode, val chatA: Long, val chatB: Long)
@@ -107,7 +110,7 @@ class FileSimTest {
 
     @Test
     fun anOfferWaitsForAPeerThatTakesNoFiles() = runTest(timeout = 10.minutes) {
-        val p = linked(162, b = PeerCapabilities.SUPPORTED)
+        val p = linked(162, b = noFiles)
         val id = p.a.sendFile(p.chatA)
         p.a.send(p.chatA, "a text goes")
         awaitUntil("the text") { "a text goes" in p.b.received() }
@@ -433,9 +436,9 @@ class FileSimTest {
     }
 
     @Test
-    fun anOfferAndItsAnswersGoOverARelay() = runTest(timeout = 10.minutes) {
+    fun anOfferAndItsAnswersGoOverARelayThatTakesNoFilesItself() = runTest(timeout = 10.minutes) {
         val p = linked(174)
-        val relay = SimNode("C", p.air, this, 174 * 31 + 3)
+        val relay = SimNode("C", p.air, this, 174 * 31 + 3, capabilities = noFiles)
         relay.start()
         awaitUntil("C knows both", maxMs = 60_000) { relay.runtime.nearby.value.size == 2 }
         p.air.setInRange("A", "B", false)
