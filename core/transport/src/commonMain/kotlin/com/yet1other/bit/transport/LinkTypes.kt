@@ -10,7 +10,7 @@ enum class LinkRole { Central, Peripheral }
 
 enum class Bearer { Gatt, L2cap, WifiAware, Hotspot }
 
-/** Multiplexer channels, highest priority first (architecture §5.2). M1 uses Control and Mesh. */
+/** Multiplexer channels, highest priority first (architecture §5.2). */
 enum class Channel(val code: Int) {
     Control(0),
     Mesh(1),
@@ -25,9 +25,10 @@ enum class Channel(val code: Int) {
 /**
  * [Directed]: ours, to the neighbor on that link. [Flooded]: ours, for a peer the neighbor relays to; its own queue,
  * so it never delays [Directed]. [Relay]: other phones' packets, behind those. [RelayedParts]: other phones' fragments of
- * a large packet, last ([LinkManager.sendWhole] is the way for our own).
+ * a large packet, last ([LinkManager.sendWhole] is the way for our own). Bulk frames have their own way,
+ * [LinkManager.sendBulk].
  */
-enum class TrafficClass { Control, Directed, Broadcast, Flooded, Relay, RelayedParts, Bulk }
+enum class TrafficClass { Control, Directed, Broadcast, Flooded, Relay, RelayedParts }
 
 sealed interface SendResult {
     data object Queued : SendResult
@@ -35,6 +36,18 @@ sealed interface SendResult {
     /** The caller decides: drop (relay) or keep in the Outbox (own message). */
     data object QueueFull : SendResult
     data object LinkGone : SendResult
+}
+
+/** The answer of [LinkManager.sendBulk]. */
+enum class BulkSendResult {
+    Queued,
+
+    /** Four frames wait already, for credit or for other traffic. There is room when one of them was written. */
+    QueueFull,
+    LinkGone,
+
+    /** Over 2 048 B, what one link frame holds. It never fits, on any link. */
+    TooLarge,
 }
 
 /** A Ready link (architecture §2.1). [neighborHint] comes from LINK_HELLO and is not authenticated in M1. */

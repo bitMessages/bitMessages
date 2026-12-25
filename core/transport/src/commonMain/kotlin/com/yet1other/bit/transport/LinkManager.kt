@@ -13,12 +13,13 @@ interface LinkManager : StateOwner<LinkManagerState, LinkEvent> {
     /** Ready links only. Each has its own bounded queues; a slow link never blocks another. */
     val links: StateFlow<Map<LinkId, LinkInfo>>
 
-    /** Whole frames from Ready links, Control frames excluded (the manager consumes them). */
+    /** Whole Mesh frames from Ready links. The manager consumes Control frames; Bulk frames are in [bulk]. */
     val inbound: Flow<InboundFrame>
 
     /**
      * Never suspends. [TrafficClass] picks the queue and its bound (architecture §8.5). [onWritten] runs when
-     * the frame left the queue and went to the radio (the hop-ack timer starts then, ADR-028).
+     * the frame left the queue and went to the radio (the hop-ack timer starts then, ADR-028). Not for
+     * [Channel.Bulk]: those need credit, see [sendBulk].
      */
     fun send(link: LinkId, channel: Channel, frame: ByteArray, cls: TrafficClass, onWritten: (() -> Unit)? = null): SendResult
 
@@ -49,6 +50,49 @@ interface LinkManager : StateOwner<LinkManagerState, LinkEvent> {
         }
         return SendResult.Queued
     }
+
+    /**
+     * Queues one opaque Bulk frame, a piece of a file, on a queue of 4 frames per link (ADR-049). Never suspends. Bulk
+     * goes behind everything else; only other phones' relayed traffic lets one Bulk frame pass after each 4 KiB.
+     *
+     * A frame leaves the queue only within the total the neighbor granted with [grantBulk], and never with more than
+     * [BULK_CREDIT_WINDOW_BYTES] sent that no credit has come back for, whatever was granted. Only the bytes of [frame]
+     * count, on both sides. Without a grant frames wait for as long as the link lives.
+     *
+     * [onWritten] runs when the frame went to the radio: there is room for the next one. It never runs for a frame that
+     * was still queued when the link ended; nothing of a link, neither frames nor credit, goes over to the next one.
+     * [frame] must not be empty. The default (for test doubles of other modules) has no link.
+     */
+    fun sendBulk(link: LinkId, frame: ByteArray, onWritten: (() -> Unit)? = null): BulkSendResult = BulkSendResult.LinkGone
+
+    /**
+     * Lets the neighbor on [link] send [bytes] more of Bulk frames, and tells it the new total with LINK_CREDIT. False:
+     * the link is not Ready, so nothing was granted and a new link needs a new grant. Never suspends. Only for a
+     * neighbor that announced files: an older build drops the frame as malformed (its link stays).
+     *
+     * A grant cannot be lost here: the writer has no queue of credits but sends the newest total as soon as it can write.
+     * One lost on the air is healed by the next, since each carries the total. If no other follows, the last total goes
+     * out again in place of the LINK_KEEPALIVE of an idle link (after 20 s without a write of ours). On a link that is
+     * never idle the caller heals it: a file that stands still is asked for again, with a new grant.
+     *
+     * [bytes] is 0 or more. A link grants at most 4 GiB in its life. The default (for test doubles of other modules)
+     * grants nothing.
+     */
+    fun grantBulk(link: LinkId, bytes: Int): Boolean = false
+
+    /**
+     * Bulk frames from Ready links, within what [grantBulk] allowed, in order per link. Apart from [inbound]: a slow
+     * collector holds up neither messages nor the reading of any link. What it has not taken yet waits in memory, and
+     * the grants are the bound of that: whoever grants more only after it has stored a frame never has more than its
+     * first grant there. With no collector the frames wait in the same way for the next one.
+     *
+     * For one collector: two would share the frames between them. Frames of a link that has ended meanwhile still come,
+     * under its old id. The default (for test doubles of other modules) is empty.
+     */
+    val bulk: Flow<InboundFrame> get() = emptyFlow()
+
+    /** Bulk frames from neighbors beyond what was granted (or empty), dropped; the link stays. For diagnostics. */
+    val bulkFramesOverCredit: Long get() = 0
 
     /** Hop acks received: the neighbor on [HopAck.link] has custody of these packets (ADR-028). */
     val hopAcks: Flow<HopAck>
