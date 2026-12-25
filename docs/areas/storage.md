@@ -147,3 +147,8 @@ Older notes on schemas 6 to 8 are in `app.md`.
   the window, and with blocks of 16 KiB the 16th, which would end the block and bring credit, could never come. Keep the block at half the window or less.
 - 2026-12-25 (files): `next_chunk` is written each 16 KiB (64 times for 1 MB), since each write wakes the chat, the Chats list and the Outbox. After a crash
   the row may be behind the disk or ahead of it; what counts is what `FileStore.write` finds, and the peer is asked again from there.
+- 2026-12-25 (files): the Outbox entry of an own file is `file_message.offer_event`, not the message's id, and Send again gives it a new one. A query or a
+  call that goes from an Outbox id to a message must know it (`messageOfOffer`), as for the parts of a photo. It is null for a peer's file.
+- 2026-12-25 (files): every `IN ?` goes in portions of `MAX_BOUND_IDS` (999, Android 10 and 11).
+- 2026-12-25 (files): `FileStore.wipe` needs neither the vault nor the database: `DefaultFileStore(disk, random, wall, dispatcher).wipe()` with
+  `NativeFileDisk()` or `AndroidFileDisk(context)`. While the graph lives, wipe the graph's own store: only that one stops its uses first.
