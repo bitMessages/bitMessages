@@ -2057,6 +2057,16 @@ class ChatComponentTest {
     }
 
     @Test
+    fun infoOfAnAlbumIsAboutThePhotoWhoseStatusTheBubbleShows() {
+        photos = album().mapIndexed { i, it -> it.copy(status = listOf(DeliveryStatus.Delivered, DeliveryStatus.Read, DeliveryStatus.Failed)[i]) }
+        val chat = chat()
+        chat.onMessageClicked(MessageKey("p0"))
+        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Info)
+
+        assertEquals(MessageStatus.Failed, assertIs<ChatComponent.Sheet.Info>(chat.sheetSlot.value.child?.instance).component.model.value.status)
+    }
+
+    @Test
     fun theMenuOfAPhotoCopiesItsCaptionOnlyWhenItHasOne() {
         photos = album()
         val chat = chat()

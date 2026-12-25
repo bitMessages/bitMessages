@@ -66,6 +66,7 @@ import com.yet1other.bit.feature.chat.store.editable
 import com.yet1other.bit.feature.chat.store.reacted
 import com.yet1other.bit.feature.chat.store.failed
 import com.yet1other.bit.feature.chat.store.forwardable
+import com.yet1other.bit.feature.chat.store.leastFar
 import com.yet1other.bit.feature.chat.viewer.PhotoViewerComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import dev.zacsweers.metro.Inject
@@ -486,7 +487,8 @@ internal class DefaultChatComponent(
         if (output !is MessageMenuComponent.Output.ActionClicked) return
         when (output.action) {
             MessageMenuComponent.MessageAction.Info ->
-                if (can { it.hasDeliveryInfo }) sheetNavigation.activate(SheetConfig.Info(key.value))
+                // Of an album, the photo whose status the bubble shows.
+                if (can { it.hasDeliveryInfo }) sheetNavigation.activate(SheetConfig.Info((store.state.album(key).leastFar()?.key ?: key).value))
             MessageMenuComponent.MessageAction.SelectText -> store.state.album(key).captioned()?.let {
                 sheetNavigation.activate(SheetConfig.SelectText(it.key.value, it.text))
             }

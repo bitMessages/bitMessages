@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.chat.store
 
 import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.photo.PhotoLimits
@@ -31,6 +32,13 @@ private fun sameAlbum(one: ChatEntry, next: ChatEntry): Boolean {
 /** The message [key] with the rest of its album, in [inOrder]: whatever is done to one photo in the list is done to all of them. Empty when it is gone. */
 internal fun ChatStore.State.album(key: MessageKey): List<ChatMessage> =
     rows.firstOrNull { row -> row.any { it.key == key } }?.filterIsInstance<ChatMessage>()?.inOrder() ?: listOfNotNull(message(key))
+
+/** An album is as far as the last of its photos: the one whose status stands on its bubble. Null when none has a status, as in a peer's. */
+internal fun List<ChatMessage>.leastFar(): ChatMessage? = filter { it.status != null }.minByOrNull { LEAST_FIRST.indexOf(it.status) }
+
+private val LEAST_FIRST = listOf(
+    DeliveryStatus.Failed, DeliveryStatus.Queued, DeliveryStatus.Sending, DeliveryStatus.Sent, DeliveryStatus.Delivered, DeliveryStatus.Read,
+)
 
 /** The one of an album that has the caption, else the first: an edit is for it. */
 internal fun List<ChatMessage>.captioned(): ChatMessage? = firstOrNull { it.text.isNotEmpty() } ?: firstOrNull()
