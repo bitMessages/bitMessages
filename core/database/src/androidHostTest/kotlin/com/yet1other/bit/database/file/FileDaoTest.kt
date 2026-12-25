@@ -7,6 +7,7 @@ import app.cash.sqldelight.db.SqlPreparedStatement
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.FileOf
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.message.DeleteResult
@@ -178,8 +179,26 @@ class FileDaoTest {
         val whole = assertIs<PeerOffer.Again>(offered(file(version = 7))).change
         assertEquals("COMPLETE 7 10 0", payload(whole))
         assertEquals("COMPLETE 0 0 s2", state(theirs))
-        assertIs<PeerOffer.Again>(offered(file(version = 8, sha = 3)))
-        assertEquals("OFFERED 0 0 null", state(theirs), "another content")
+    }
+
+    /** Whatever its sender offers under the same message: the user has it, may have opened it, and knows it by its name. */
+    @Test
+    fun aFileThatIsWholeHereNeverChanges() = test {
+        files.accept(chat, theirs, at("s1"), room = true, source())
+        assertNotNull(files.came(theirs, 5, "s1", matches = true, source()))
+        fun shown(file: FileOf?) = listOf(file?.name, file?.size, file?.sha256?.toList(), file?.state, file?.stored_name)
+        val before = shown(files.file(theirs))
+
+        val renamed = NewFile(event(6), "b.exe", 100, ByteArray(32), ByteArray(32) { 6 }, 10, 6, 1_000)
+        assertEquals("COMPLETE 6 10 0", payload(assertIs<PeerOffer.Again>(offered(renamed)).change))
+        assertEquals(before, shown(files.file(theirs)))
+
+        assertIs<PeerOffer.Known>(offered(file(version = 7, sha = 3)), "another content")
+        assertIs<PeerOffer.Known>(offered(file(version = 8, size = 101)), "another size")
+        assertEquals(before, shown(files.file(theirs)))
+        assertEquals(emptyList(), left())
+        val owed = daos.messages.pendingAcks(peer).map { it.toList() }
+        assertTrue(event(7).toList() in owed && event(8).toList() in owed, "acked all the same")
     }
 
     /** Android 10 and 11 bind 999 values at most. */

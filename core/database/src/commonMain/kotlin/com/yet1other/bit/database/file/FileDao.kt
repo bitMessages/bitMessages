@@ -69,7 +69,7 @@ sealed interface PeerOffer {
     /** The message was here; this is a later offer of its file. */
     class Again(val change: FileChange) : PeerOffer
 
-    /** This offer or a later one is here, or the message was deleted. Nothing changed. */
+    /** This offer or a later one is here, another content is whole here, or the message was deleted. Nothing changed. */
     data object Known : PeerOffer
 }
 
@@ -98,7 +98,10 @@ interface FileDao {
      */
     suspend fun offerAgain(chatId: Long, messageId: ByteArray, status: (recipient: ByteArray) -> String, again: (FileOf) -> NewOffer?): FileChange?
 
-    /** A peer's offer, with its ack owed. A file that is whole here already stays so, and the peer is told with [events]. */
+    /**
+     * A peer's offer, with its ack owed. A file that is whole here never changes: a later offer of the same content is answered with [events], under
+     * the name the file has, and one of another content is as good as [PeerOffer.Known].
+     */
     suspend fun offered(message: NewIncoming, file: NewFile, events: FileEventSource, sortKey: (previousMax: Long?) -> Long): PeerOffer
 
     /** The user asks for the peer's file. With no [room] the peer is not asked yet: [ask] does it later. Null when it cannot be asked for (any more). */
@@ -175,8 +178,8 @@ internal class DefaultFileDao(
         )
     }
 
-    private suspend fun offerAnew(messageId: ByteArray, file: NewFile, own: Boolean) = files.newOffer(
-        name = file.name,
+    private suspend fun offerAnew(messageId: ByteArray, file: NewFile, own: Boolean, name: String = file.name) = files.newOffer(
+        name = name,
         size = file.size,
         sha256 = file.sha256,
         file_key = file.fileKey,
@@ -218,9 +221,11 @@ internal class DefaultFileDao(
             return@transaction PeerOffer.Inserted(checkNotNull(rows.of(message.messageId)))
         }
         val known = rows.of(message.messageId)?.takeIf { it.isFrom(message.sender) && file.version > it.offer } ?: return@transaction PeerOffer.Known
+        val whole = known.state == FileRowState.COMPLETE
+        if (whole && (known.size != file.size || !known.sha256.contentEquals(file.sha256))) return@transaction PeerOffer.Known
         val closed = listOfNotNull(rows.close(known))
-        offerAnew(message.messageId, file, own = false)
-        if (known.state == FileRowState.COMPLETE && known.size == file.size && known.sha256.contentEquals(file.sha256)) {
+        offerAnew(message.messageId, file, own = false, name = if (whole) known.name else file.name)
+        if (whole) {
             val said = rows.say(checkNotNull(rows.of(message.messageId)), FileSays.COMPLETE, events)
             return@transaction PeerOffer.Again(changed(message.messageId, said, closed))
         }
