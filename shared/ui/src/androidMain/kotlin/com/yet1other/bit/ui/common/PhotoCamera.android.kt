@@ -67,12 +67,19 @@ internal actual fun rememberPhotoClipboard(): PhotoClipboard {
 private class SystemPhotoClipboard(private val context: Context) : PhotoClipboard {
     private val clipboard = context.getSystemService(ClipboardManager::class.java)
 
-    override fun hasPhotos(): Boolean = clipboard.primaryClipDescription?.hasPhoto() == true
+    override fun hasPhotos(): Boolean = orNull { clipboard.primaryClipDescription?.hasPhoto() } == true
 
     override fun photos(): List<PickedPhoto> {
-        val clip = clipboard.primaryClip?.takeIf { it.description.hasPhoto() } ?: return emptyList()
+        val clip = orNull { clipboard.primaryClip?.takeIf { it.description.hasPhoto() } } ?: return emptyList()
         return (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }.map { UriPhoto(context.contentResolver, it) }
     }
 
     private fun ClipDescription.hasPhoto() = hasMimeType("image/*")
+
+    /** The system's service throws when the app has lost the focus meanwhile or the clip is too large: nothing to paste then. */
+    private inline fun <T> orNull(read: () -> T?): T? = try {
+        read()
+    } catch (_: RuntimeException) {
+        null
+    }
 }

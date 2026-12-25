@@ -12,6 +12,8 @@ import androidx.compose.ui.platform.LocalContext
 import com.yet1other.bit.feature.chat.photos.PickedPhoto
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import kotlin.coroutines.cancellation.CancellationException
 
 @Composable
 internal actual fun rememberPhotoPicker(most: Int, onPicked: (List<PickedPhoto>) -> Unit): () -> Unit {
@@ -29,13 +31,18 @@ internal actual fun rememberPhotoPicker(most: Int, onPicked: (List<PickedPhoto>)
     }
 }
 
-internal class UriPhoto(private val resolver: ContentResolver, private val uri: Uri) : PickedPhoto {
+/** What [open] gives, or null when there is nothing. Any app can be behind it, with any exception: then the picture cannot be read. */
+internal class UriPhoto(private val open: () -> InputStream?) : PickedPhoto {
+    constructor(resolver: ContentResolver, uri: Uri) : this({ resolver.openInputStream(uri) })
+
     override suspend fun copyTo(path: String): Boolean = try {
-        resolver.openInputStream(uri)?.use { from -> File(path).outputStream().use { from.copyTo(it) } } != null
+        open()?.use { from -> File(path).outputStream().use { from.copyTo(it) } } != null
+    } catch (e: CancellationException) {
+        throw e
     } catch (_: IOException) {
         false
-    } catch (_: SecurityException) {
-        // The right to read it ends with the task that picked it.
+    } catch (_: RuntimeException) {
+        // SecurityException too: the right to read it ends with the task that picked it.
         false
     }
 }
