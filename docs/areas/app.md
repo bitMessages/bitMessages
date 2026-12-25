@@ -116,6 +116,14 @@
 - 2026-12-25 (ADR-048, order 3 C1): While a message is edited, `ChatStore.State.editing` holds the typed text and `text`/`reply` stay the draft, so the edit reaches neither ChatDrafts nor the typing signal. ChatEditor (app scope) saves; leaving the chat drops an unsaved edit. The field's `rememberSaveable` has the edited key as its input, or the cursor of the draft would stand in the edited text.
 - 2026-12-25: The back callback of the edit mode is registered before the slots, so a sheet or the emoji panel closes first. On Android the first back also closes the keyboard.
 - 2026-12-25: A fourth action leaves the selection pill about 60 dp at 360 dp: look at Russian at 320 and 360 dp before adding one to a bar.
+- 2026-12-25 (ADR-049): PhotoViewer reads the chat through a ChatHistory of its own. A swipe to the first or last photo it knows loads one step more, so a long stretch without photos ends the swipe; a query for the photos of a chat (asked for) would end that.
+- 2026-12-25 (ADR-049): FileProvider (`<applicationId>.files`) serves `cache/shared-photos` (to read) and `cache/picked-photos/camera` (the camera app writes). Both are emptied at the start and by the wipe. A new path needs both too.
+- 2026-12-25: Android's camera app needs no permission only while the manifest does not declare CAMERA. When pairing by QR code adds it, `rememberPhotoCamera` has to ask first, or the launch throws SecurityException and the chat says "The camera is not available".
+- 2026-12-25: A sheet over a screen that is always dark must be inside its AppTheme: the sheet's window picks the colour of the system's icons from the theme.
+- 2026-12-25: `Composer.editing.caption` is set for a photo: empty is allowed, and the limit is PhotoLimits.MAX_CAPTION_BYTES (`ChatStore.State.maxEditBytes`).
+- 2026-12-25 (Ruslan): The attach button opens a section in the keyboard's place (`Panel.Attach` beside `Panel.Emoji`), not a menu. A new thing to attach is an entry of `AttachPanelComponent.Item`. Only what came back closes the section. With Photos alone the picker opens at once.
+- 2026-12-25: The attach section closes by itself when an edit starts, before the keyboard comes; ChatContent calls `BelowComposerState.awaitKeyboard` for it, or the composer would drop and rise.
+- 2026-12-25: The iOS simulator opens the camera but takes no picture; the emulator does both.
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.
