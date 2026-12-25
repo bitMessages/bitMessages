@@ -19,14 +19,20 @@ ORDER BY sort_key, sender_seq, message_id LIMIT :count;
 
 -- From one place to another, both in. reply_body is null (and reply_mine false) when the quoted message is not on this phone (never
 -- received or deleted). The media_ columns are null for a message without content in parts (Media.sq); media_arrived counts its parts here.
+-- The photo_ columns are null for what is no photo; user_wrote is 0 until this user writes to the peer (its photos stay covered).
 messagesBetween:
 SELECT m.message_id, m.sender IS NULL AS mine, m.body, m.edited_at, m.status, m.sort_key, m.sender_seq,
        m.reply_to, q.body AS reply_body, q.message_id IS NOT NULL AND q.sender IS NULL AS reply_mine,
+       EXISTS (SELECT 1 FROM media_photo qp WHERE qp.message_id = q.message_id) AS reply_photo,
        mm.mime AS media_mime, mm.parts AS media_parts, mm.state AS media_state, mm.duration_ms AS media_duration_ms,
        mm.waveform AS media_waveform, mm.codec AS media_codec,
-       (SELECT count(*) FROM media_part p WHERE p.message_id = m.message_id) AS media_arrived
+       (SELECT count(*) FROM media_part p WHERE p.message_id = m.message_id) AS media_arrived,
+       ph.width AS photo_width, ph.height AS photo_height, ph.blurhash AS photo_blurhash,
+       ph.album_id AS photo_album, ph.album_index AS photo_index, ph.album_count AS photo_count,
+       (SELECT c.user_wrote FROM chat c WHERE c.chat_id = :chat_id) AS user_wrote
 FROM private_message m LEFT JOIN private_message q ON q.message_id = m.reply_to AND q.chat_id = m.chat_id
      LEFT JOIN media_message mm ON mm.message_id = m.message_id
+     LEFT JOIN media_photo ph ON ph.message_id = m.message_id
 WHERE m.chat_id = :chat_id AND m.sort_key >= :from_key AND m.sort_key <= :to_key
   AND (m.sort_key > :from_key OR m.sender_seq > :from_seq OR (m.sender_seq = :from_seq AND m.message_id >= :from_id))
   AND (m.sort_key < :to_key OR m.sender_seq < :to_seq OR (m.sender_seq = :to_seq AND m.message_id <= :to_id))
@@ -52,7 +58,7 @@ SELECT count(*) FROM private_message
 WHERE chat_id = :chat_id AND unread = 1 AND sort_key >= :sort_key
   AND (sort_key > :sort_key OR sender_seq > :sender_seq OR (sender_seq = :sender_seq AND message_id > :message_id));
 
--- For a search: the texts from a place on.
+-- For a search: the texts and captions from a place on.
 textsAfter:
 SELECT sort_key, sender_seq, message_id, body FROM private_message
 WHERE chat_id = :chat_id AND sort_key >= :sort_key

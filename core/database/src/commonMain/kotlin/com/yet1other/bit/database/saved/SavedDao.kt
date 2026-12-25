@@ -11,6 +11,7 @@ import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.SavedMessages
 import com.yet1other.bit.database.SavedReactions
 import com.yet1other.bit.database.SavedSummary
+import com.yet1other.bit.database.message.NewPhoto
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -32,8 +33,11 @@ class NewSavedVoice(val codec: Long, val durationMs: Long, val waveform: ByteArr
     }
 }
 
-/** The outcome of [SavedDao.edit]. [Done]: also when the note already has that text; nothing is written then. */
-enum class SavedEdit { Done, NotAllowed, NoSuchMessage }
+/** A photo in Saved (ADR-049): [jpeg] whole, at most 128 KiB; the row's body is its caption. An emergency wipe always erases it. */
+class NewSavedPhoto(val row: NewSaved, val shape: NewPhoto, val jpeg: ByteArray)
+
+/** The outcome of [SavedDao.edit]. [Done]: also when the note already has that text; nothing is written then. [Invalid]: no text, or no caption, that it can have. */
+enum class SavedEdit { Done, NotAllowed, NoSuchMessage, Invalid }
 
 /** Saved messages (Saved.sq): the one SAVED chat and its rows, all on this phone only. */
 interface SavedDao {
@@ -68,10 +72,19 @@ interface SavedDao {
     /** The frames of the voice note [messageId]; null when it is no Saved voice note. */
     suspend fun voiceData(messageId: ByteArray): ByteArray?
 
-    /** Replaces the text of your own note; a voice note or a forwarded copy is [SavedEdit.NotAllowed]. The row keeps its place. */
-    suspend fun edit(messageId: ByteArray, text: String, nowMs: Long): SavedEdit
+    /** Makes the chat if needed and stores [photos] in order, all in one transaction or none. */
+    suspend fun insertPhotos(photos: List<NewSavedPhoto>)
 
-    /** Deletes the rows of the SAVED chat among [messageIds], their voice with them; ids of other chats are not touched. Returns how many. */
+    /** The JPEG of the photo [messageId]; null when it is no Saved photo. */
+    suspend fun photoData(messageId: ByteArray): ByteArray?
+
+    /**
+     * Replaces the text of your own note with [text], or the caption of your photo with [caption] ("" takes it away); null is what the
+     * user wrote when it is not valid as that. A voice note or a forwarded copy is [SavedEdit.NotAllowed]. The row keeps its place.
+     */
+    suspend fun edit(messageId: ByteArray, text: String?, nowMs: Long, caption: String? = null): SavedEdit
+
+    /** Deletes the rows of the SAVED chat among [messageIds], their voice or photo with them; ids of other chats are not touched. Returns how many. */
     suspend fun delete(messageIds: List<ByteArray>): Int
 
     /** Your reactions on Saved rows, in the order chosen. */
@@ -154,12 +167,41 @@ internal class DefaultSavedDao(
         saved.savedVoiceData(messageId).awaitAsOneOrNull()
     }
 
-    override suspend fun edit(messageId: ByteArray, text: String, nowMs: Long): SavedEdit = withContext(dispatchers.io) {
+    override suspend fun insertPhotos(photos: List<NewSavedPhoto>) = withContext(dispatchers.io) {
+        database.transaction {
+            store(photos.map { it.row })
+            for (photo in photos) {
+                val album = photo.shape.album
+                saved.insertSavedPhoto(
+                    message_id = photo.row.messageId,
+                    width = photo.shape.width.toLong(),
+                    height = photo.shape.height.toLong(),
+                    blurhash = photo.shape.blurhash,
+                    album_id = album?.albumId,
+                    album_index = album?.index?.toLong(),
+                    album_count = album?.count?.toLong(),
+                    data_ = photo.jpeg,
+                )
+            }
+        }
+    }
+
+    override suspend fun photoData(messageId: ByteArray): ByteArray? = withContext(dispatchers.io) {
+        saved.savedPhotoData(messageId).awaitAsOneOrNull()
+    }
+
+    override suspend fun edit(messageId: ByteArray, text: String?, nowMs: Long, caption: String?): SavedEdit = withContext(dispatchers.io) {
         database.transactionWithResult {
             // The write first: with the JDBC driver (host tests only) a transaction that starts with a read can fail at its first write.
-            if (saved.replaceSavedText(body = text, at = nowMs, message_id = messageId) > 0) return@transactionWithResult SavedEdit.Done
+            val replaced = (text != null && saved.replaceSavedText(body = text, at = nowMs, message_id = messageId) > 0) ||
+                (caption != null && saved.replaceSavedCaption(caption = caption, at = nowMs, message_id = messageId) > 0)
+            if (replaced) return@transactionWithResult SavedEdit.Done
             val row = saved.savedTextToEdit(messageId).awaitAsOneOrNull() ?: return@transactionWithResult SavedEdit.NoSuchMessage
-            if (row.editable) SavedEdit.Done else SavedEdit.NotAllowed
+            when {
+                !row.editable -> SavedEdit.NotAllowed
+                (if (row.is_photo) caption else text) == null -> SavedEdit.Invalid
+                else -> SavedEdit.Done
+            }
         }
     }
 

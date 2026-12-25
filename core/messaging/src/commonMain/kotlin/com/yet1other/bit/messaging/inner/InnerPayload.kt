@@ -8,6 +8,7 @@ import com.yet1other.bit.common.bytes.toBytes
 import com.yet1other.bit.common.bytes.u8
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.ReactionEmoji
+import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.mesh.wire.Tlv.readAll
 import com.yet1other.bit.messaging.MessageId
@@ -34,8 +35,12 @@ import kotlinx.io.readByteArray
  * waveform (1..64 B), then 0x05 replyTo and 0x06 readUpTo as in PRIVATE_MESSAGE; MEDIA_PART 0x81 partId(16), 0x82
  * messageId(16), 0x83 index(1), 0x84 data (1..8 192 B).
  *
+ * A photo (ADR-049 §2) is a MEDIA_MESSAGE of [PHOTO_MIME], sent only to a peer with [PeerCapabilities.PHOTO], with optional fields that an
+ * older build skips: 0x0B width(2) height(2), 0x0C blurhash (6..40 B ASCII), 0x0D caption (UTF-8, 1..1 024 B), 0x0E album id(8) index(1)
+ * count(1).
+ *
  * Editing (ADR-048 §2), sent only to a peer with [PeerCapabilities.EDIT]: EDIT 0x81 eventId(16), 0x82 target(16), 0x83
- * version(8), 0x84 text (UTF-8, 1..4 096 B).
+ * version(8), 0x84 text (UTF-8, 0..4 096 B; for a photo the caption, where empty means none, ADR-049 §2).
  */
 sealed interface InnerPayload {
     data class PrivateMessage(
@@ -88,19 +93,21 @@ sealed interface InnerPayload {
     }
 
     /**
-     * The new [text] of [target], a text the sender wrote in this chat. The receiver keeps the one with the highest [version]
+     * The new [text] of [target], a text the sender wrote in this chat, or the new caption of its photo. An empty one is
+     * valid only for a photo, one over [PhotoLimits.MAX_CAPTION_BYTES] only for a text: what the target is, the database of the receiver knows. The receiver keeps the one with the highest [version]
      * and acks the others too. The edit time it shows is its own.
      */
     data class Edit(val eventId: MessageId, val target: MessageId, val version: Long, val text: String) : InnerPayload {
         init {
-            require(text.encodeToByteArray().size in 1..MAX_TEXT_BYTES) { "text of 1..$MAX_TEXT_BYTES B" }
+            require(text.encodeToByteArray().size <= MAX_TEXT_BYTES) { "text of at most $MAX_TEXT_BYTES B" }
         }
     }
 
     /**
      * The message of a voice note (later a picture or a small file): what the bubble needs at once, before any of its
      * [parts] arrive. Acked by its [messageId] like a [PrivateMessage]. [sha256] is of the whole content, checked when
-     * the last part is in. [voice] is set for an `audio/` [mime] and only then.
+     * the last part is in. [voice] is set for an `audio/` [mime] and only then. [photo] is set only for [PHOTO_MIME]; a picture without
+     * it is content this build does not show.
      */
     class MediaMessage(
         val messageId: MessageId,
@@ -113,6 +120,7 @@ sealed interface InnerPayload {
         val voice: Voice? = null,
         val replyTo: MessageId? = null,
         val readUpTo: MessageId? = null,
+        val photo: Photo? = null,
     ) : InnerPayload {
         init {
             require(mime.encodeToByteArray().size in 1..MAX_MIME_BYTES) { "mime of 1..$MAX_MIME_BYTES B" }
@@ -120,12 +128,13 @@ sealed interface InnerPayload {
             require(size in parts..parts * MAX_PART_BYTES) { "size does not fit the parts" }
             require(sha256.size == SHA256_SIZE) { "sha256 of 32 B" }
             require((voice != null) == mime.startsWith(AUDIO)) { "voice fields go with an audio mime only" }
+            require(photo == null || mime == PHOTO_MIME) { "photo fields go with $PHOTO_MIME only" }
         }
 
         override fun equals(other: Any?): Boolean = other is MediaMessage && messageId == other.messageId &&
             senderSeq == other.senderSeq && sentAtMs == other.sentAtMs && mime == other.mime && size == other.size &&
             parts == other.parts && sha256.contentEquals(other.sha256) && voice == other.voice &&
-            replyTo == other.replyTo && readUpTo == other.readUpTo
+            replyTo == other.replyTo && readUpTo == other.readUpTo && photo == other.photo
 
         override fun hashCode(): Int = messageId.hashCode() * 31 + sha256.contentHashCode()
 
@@ -142,6 +151,26 @@ sealed interface InnerPayload {
             require(durationMs in 1..MAX_VOICE_MS) { "duration 1..$MAX_VOICE_MS ms" }
             require(waveform.size in 1..MAX_WAVEFORM) { "1..$MAX_WAVEFORM bars" }
             require(waveform.all { it in 0..0xFF }) { "a bar is 0..255" }
+        }
+    }
+
+    /** What a photo adds: its sides, its blur, and maybe a [caption] and a place in an album. The sender's claims, within the limits. */
+    data class Photo(val width: Int, val height: Int, val blurhash: String, val caption: String? = null, val album: Album? = null) {
+        init {
+            require(width in 1..PhotoLimits.MAX_SIDE && height in 1..PhotoLimits.MAX_SIDE) { "sides 1..${PhotoLimits.MAX_SIDE}" }
+            require(width * height <= PhotoLimits.MAX_PIXELS) { "at most ${PhotoLimits.MAX_PIXELS} pixels" }
+            require(blurhash.length in BLURHASH && blurhash.all { it in '!'..'~' }) { "blurhash" }
+            require(caption == null || caption.encodeToByteArray().size in 1..PhotoLimits.MAX_CAPTION_BYTES) { "caption" }
+        }
+
+        /** The caption is what somebody wrote: never in a log. */
+        override fun toString(): String = "Photo($width x $height, album=$album)"
+    }
+
+    /** The [index]th of [count] photos sent together under [id], which is random and names nothing else. */
+    data class Album(val id: Long, val index: Int, val count: Int) {
+        init {
+            require(count in 1..PhotoLimits.MAX_ALBUM && index in 0 until count) { "album place" }
         }
     }
 
@@ -199,6 +228,8 @@ sealed interface InnerPayload {
 
         /** The mime of a voice note in Opus frames (codec 2). */
         const val VOICE_MIME = "audio/opus"
+        const val PHOTO_MIME = "image/jpeg"
+        private val BLURHASH = 6..40
 
         private const val T_ID = 0x81
         private const val T_SEQ = 0x82
@@ -220,6 +251,10 @@ sealed interface InnerPayload {
         private const val T_CODEC = 0x88
         private const val T_DURATION = 0x89
         private const val T_WAVEFORM = 0x8A
+        private const val T_SIDES = 0x0B
+        private const val T_BLURHASH = 0x0C
+        private const val T_CAPTION = 0x0D
+        private const val T_ALBUM = 0x0E
         private const val T_PART_ID = 0x81
         private const val T_PART_OF = 0x82
         private const val T_INDEX = 0x83
@@ -240,20 +275,20 @@ sealed interface InnerPayload {
         private val mediaLimits = mapOf(
             T_ID to 16, T_SEQ to 4, T_SENT_AT to 8, T_MIME to MAX_MIME_BYTES, T_SIZE to 4, T_PARTS to 1,
             T_SHA256 to SHA256_SIZE, T_CODEC to 1, T_DURATION to 4, T_WAVEFORM to MAX_WAVEFORM, T_REPLY_TO to 16,
-            T_READ_UP_TO to 16,
+            T_READ_UP_TO to 16, T_SIDES to 4, T_BLURHASH to BLURHASH.last, T_CAPTION to PhotoLimits.MAX_CAPTION_BYTES, T_ALBUM to 10,
         )
         private val partLimits = mapOf(T_PART_ID to 16, T_PART_OF to 16, T_INDEX to 1, T_DATA to MAX_PART_BYTES)
 
         /**
          * The peer capability (handshake CAPABILITIES) an encoded payload needs before it may be sent, or null for one
-         * every peer understands or this build does not send as an event.
+         * every peer understands or this build does not send as an event. [photo]: it is of a photo; a part does not say so itself.
          */
-        fun featureOf(encoded: ByteArray): Int? = when (encoded.firstOrNull()?.toInt()?.and(0xFF)) {
+        fun featureOf(encoded: ByteArray, photo: Boolean = false): Int? = when (encoded.firstOrNull()?.toInt()?.and(0xFF)) {
             REACTIONS -> PeerCapabilities.REACTIONS
             DELETE -> PeerCapabilities.DELETE
             READ -> PeerCapabilities.READ
             TYPING -> PeerCapabilities.TYPING
-            MEDIA_MESSAGE, MEDIA_PART -> PeerCapabilities.VOICE
+            MEDIA_MESSAGE, MEDIA_PART -> if (photo) PeerCapabilities.PHOTO else PeerCapabilities.VOICE
             EDIT -> PeerCapabilities.EDIT
             else -> null
         }
@@ -322,6 +357,11 @@ sealed interface InnerPayload {
                     tlv.put(T_CODEC, byteArrayOf(voice.codec.toByte()))
                         .put(T_DURATION, u32(voice.durationMs.toInt()))
                         .put(T_WAVEFORM, ByteArray(voice.waveform.size) { voice.waveform[it].toByte() })
+                }
+                payload.photo?.let { photo ->
+                    tlv.put(T_SIDES, u32((photo.width shl 16) or photo.height)).put(T_BLURHASH, photo.blurhash.encodeToByteArray())
+                    photo.caption?.let { tlv.put(T_CAPTION, it.encodeToByteArray()) }
+                    photo.album?.let { tlv.put(T_ALBUM, it.id.toBytes() + byteArrayOf(it.index.toByte(), it.count.toByte())) }
                 }
                 payload.replyTo?.let { tlv.put(T_REPLY_TO, it.toBytes()) }
                 payload.readUpTo?.let { tlv.put(T_READ_UP_TO, it.toBytes()) }
@@ -395,7 +435,6 @@ sealed interface InnerPayload {
                 EDIT -> {
                     val fields = readAll(editLimits)
                     val text = fields[T_TEXT] ?: malformed("no text")
-                    if (text.isEmpty()) malformed("empty text")
                     Edit(
                         MessageId.of(fields.exact(T_EVENT, 16)),
                         MessageId.of(fields.exact(T_TARGET, 16)),
@@ -455,8 +494,30 @@ sealed interface InnerPayload {
                 voice = voice,
                 replyTo = replyTo?.let(MessageId::of),
                 readUpTo = readUpTo?.let(MessageId::of),
+                photo = if (mime == PHOTO_MIME) photo(fields) else null,
             )
         }
+
+        /** Null without its fields: a picture of a build that says less, or more. One without the other, or out of the limits, is malformed. */
+        private fun photo(fields: Map<Int, ByteArray>): Photo? {
+            if (fields[T_SIDES] == null && fields[T_BLURHASH] == null) return null
+            val sides = fields.exact(T_SIDES, 4)
+            val width = u16At(sides, 0)
+            val height = u16At(sides, 2)
+            if (width !in 1..PhotoLimits.MAX_SIDE || height !in 1..PhotoLimits.MAX_SIDE || width * height > PhotoLimits.MAX_PIXELS) malformed("sides")
+            val hash = fields[T_BLURHASH]?.takeIf { it.size in BLURHASH && it.all { byte -> byte in 0x21..0x7E } } ?: malformed("blurhash")
+            val caption = fields[T_CAPTION]?.let { if (it.isEmpty()) malformed("empty caption") else utf8(it) }
+            val album = fields[T_ALBUM]?.let {
+                if (it.size != 10) malformed("album size")
+                val index = it[8].toInt() and 0xFF
+                val count = it[9].toInt() and 0xFF
+                if (count !in 1..PhotoLimits.MAX_ALBUM || index >= count) malformed("album place")
+                Album(it.readLongAt(0), index, count)
+            }
+            return Photo(width, height, hash.decodeToString(), caption, album)
+        }
+
+        private fun u16At(bytes: ByteArray, at: Int): Int = ((bytes[at].toInt() and 0xFF) shl 8) or (bytes[at + 1].toInt() and 0xFF)
 
         private fun u32(value: Int): ByteArray =
             byteArrayOf((value ushr 24).toByte(), (value ushr 16).toByte(), (value ushr 8).toByte(), value.toByte())

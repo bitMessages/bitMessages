@@ -2,6 +2,8 @@ package com.yet1other.bit.domain.chat
 
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.photo.Photo
+import com.yet1other.bit.domain.photo.PhotoLimits
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
@@ -51,6 +53,20 @@ interface ChatRepository {
     suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? = null
 
     /**
+     * Sends [photos], 1..[PhotoLimits.MAX_ALBUM], as one album with [caption] on the first (blank: none; ADR-049 §2). Each becomes a message of its own and
+     * goes through the Outbox as a voice note does; all are committed together, or none. In Saved messages they stay on this phone.
+     * [SendResult.NotAllowed] where [ChatCapabilities.canAttach] is off, [SendResult.Invalid] for no photos, too many, a caption over
+     * [PhotoLimits.MAX_CAPTION_BYTES], or a photo that is not clean: the JPEG is checked again here.
+     */
+    suspend fun sendPhotos(chat: ChatId, photos: List<Photo>, caption: String = "", replyTo: MessageKey? = null): SendResult = SendResult.NotAllowed
+
+    /**
+     * The JPEG of the photo [key] of [chat], checked: nothing but a picture of the size it claims. Null until it is
+     * [PhotoState.Complete], when it is [PhotoState.Broken], or when [key] is no photo.
+     */
+    suspend fun photoContent(chat: ChatId, key: MessageKey): ByteArray? = null
+
+    /**
      * Sends your [ChatMessage.notSent] message once more, the same one with a new time, and moves it to the end. Only when
      * the user asks: a public message must not go out by itself later, in another place. [SendResult.OutOfArea]: still
      * nobody, nothing changed. [SendResult.NotAllowed]: [key] is no such message.
@@ -67,7 +83,8 @@ interface ChatRepository {
     /**
      * Replaces the text of your own message [key] of [chat] (ADR-048); committed when this returns, sent to the peer in the
      * background. Only where [ChatCapabilities.canEdit], see [ChatMessage.canBeEdited]. The peer's phone keeps the earlier text
-     * until it is reached: [MessageDetails.editWaiting].
+     * until it is reached: [MessageDetails.editWaiting]. For a photo it is the caption: at most [PhotoLimits.MAX_CAPTION_BYTES], and
+     * empty takes it away.
      */
     suspend fun editText(chat: ChatId, key: MessageKey, text: String): EditResult = EditResult.NotAllowed
 
@@ -145,7 +162,7 @@ enum class EditResult {
     /** The text is empty or too long: nothing changed. */
     Invalid,
 
-    /** Not your text message, too old ([ChatMessage.EDIT_TIME]), or a chat without edits. */
+    /** Not your text message or photo, too old ([ChatMessage.EDIT_TIME]), or a chat without edits. */
     NotAllowed,
 
     /** The message is not there any more. */

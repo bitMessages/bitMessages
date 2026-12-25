@@ -16,6 +16,8 @@ kotlin {
             implementation(projects.core.messaging)
             implementation(projects.core.vault)
             implementation(projects.core.crypto)
+            // The free space a photo waits for (ADR-049 §4).
+            implementation(projects.core.media)
             implementation(projects.core.common)
         }
         commonTest.dependencies {

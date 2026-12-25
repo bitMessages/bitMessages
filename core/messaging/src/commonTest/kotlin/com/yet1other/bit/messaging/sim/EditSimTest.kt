@@ -223,7 +223,8 @@ class EditSimTest {
         var gate: CompletableDeferred<Unit>? = null
         val p = two(813, messages = { dao ->
             object : MessageDao by dao {
-                override suspend fun outgoingForSend(messageId: ByteArray) = dao.outgoingForSend(messageId).also { gate?.await() }
+                override suspend fun outgoingForSend(messageId: ByteArray, takes: (photo: Boolean) -> Boolean) =
+                    dao.outgoingForSend(messageId, takes).also { gate?.await() }
             }
         })
         gate = CompletableDeferred()

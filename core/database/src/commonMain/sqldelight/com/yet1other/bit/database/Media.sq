@@ -1,8 +1,9 @@
--- Content that comes in parts (draft ADR-040 amendment 1): a voice note now, a picture later. One row per private
--- message that has it; the message's body is empty. Schema 10 (9.sqm).
+-- Content that comes in parts: a voice note (ADR-040 amendment 1, schema 10) or a photo (ADR-049, schema 16). One row per private
+-- message that has it; the message's body is empty for a voice note and the caption for a photo.
 -- state: RECEIVING (parts missing), COMPLETE (every part in, sizes and SHA-256 match), BROKEN (they did not, or parts
--- were still missing 72 h after the message came: parts gone, until the sender sends the note again).
--- codec, duration_ms and waveform are set for audio only, all three or none.
+-- were still missing 72 h after the message came, or a photo is no clean JPEG: parts gone, until the sender sends it again).
+-- codec, duration_ms and waveform are set for audio only, all three or none. A photo has a row in media_photo; a picture without one is
+-- content this build does not show.
 CREATE TABLE media_message (
     message_id BLOB NOT NULL PRIMARY KEY REFERENCES private_message(message_id) ON DELETE CASCADE,
     mime TEXT NOT NULL,
@@ -20,6 +21,21 @@ CREATE TABLE media_message (
     CHECK ((codec IS NULL) = (duration_ms IS NULL) AND (codec IS NULL) = (waveform IS NULL))
 );
 
+-- What a photo adds to its media_message (ADR-049, schema 16): the shape and the blur of its bubble, and the album_ columns when it was sent
+-- with others. A table of its own, so that no message can have half of it.
+CREATE TABLE media_photo (
+    message_id BLOB NOT NULL PRIMARY KEY REFERENCES media_message(message_id) ON DELETE CASCADE,
+    width INTEGER NOT NULL,
+    height INTEGER NOT NULL,
+    blurhash TEXT NOT NULL,
+    album_id INTEGER,
+    album_index INTEGER,
+    album_count INTEGER,
+    CHECK (width BETWEEN 1 AND 4096 AND height BETWEEN 1 AND 4096),
+    CHECK ((album_count IS NULL) = (album_id IS NULL) AND (album_count IS NULL) = (album_index IS NULL)),
+    CHECK (album_count IS NULL OR (album_count BETWEEN 1 AND 10 AND album_index >= 0 AND album_index < album_count))
+);
+
 -- One part of the content, cut on a frame border; joined in part_index order they are the content. part_id is the
 -- part's Outbox event: on the sender, so a delete closes it; on the receiver, the id it came with, which is the
 -- peer's and never names an entry of this phone's Outbox.
@@ -33,18 +49,31 @@ CREATE TABLE media_part (
     CHECK (length(data) BETWEEN 1 AND 8192)
 );
 
+-- The part of an ack or of an entry to send (ownMessageOfPart). Without it every ack reads every part, 8 KiB each.
+CREATE INDEX media_part_id ON media_part(part_id);
+
 insertMedia:
 INSERT INTO media_message(message_id, mime, size, parts, sha256, codec, duration_ms, waveform, state)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 
+insertPhoto:
+INSERT INTO media_photo(message_id, width, height, blurhash, album_id, album_index, album_count) VALUES (?, ?, ?, ?, ?, ?, ?);
+
+photoOf:
+SELECT width, height, blurhash, album_id, album_index, album_count FROM media_photo WHERE message_id = ?;
+
 insertPart:
 INSERT OR IGNORE INTO media_part(message_id, part_index, part_id, data) VALUES (?, ?, ?, ?);
 
--- The media of a message, who sent it (null: this phone) and when it came, with the peer of its chat.
+hasPart:
+SELECT count(*) FROM media_part WHERE message_id = ? AND part_index = ?;
+
+-- The media of a message, who sent it (null: this phone) and when it came, with the peer of its chat. width and height: of a photo.
 mediaOf:
 SELECT mm.message_id, mm.mime, mm.size, mm.parts, mm.sha256, mm.codec, mm.duration_ms, mm.waveform, mm.state,
-       m.sender, c.peer_id, m.received_at
+       m.sender, c.peer_id, m.received_at, p.width, p.height
 FROM media_message mm JOIN private_message m ON m.message_id = mm.message_id JOIN chat c ON c.chat_id = m.chat_id
+    LEFT JOIN media_photo p ON p.message_id = mm.message_id
 WHERE mm.message_id = ?;
 
 partCount:
@@ -73,7 +102,7 @@ unackedEntriesOf:
 SELECT count(*) FROM outbox
 WHERE state <> 'DONE' AND (message_id = :id OR message_id IN (SELECT part_id FROM media_part WHERE message_id = :id));
 
--- Own voice notes with an entry (the message or a part) still open at its expiry.
+-- Own voice notes and photos with an entry (the message or a part) still open at its expiry.
 expiredOwnMedia:
 SELECT mm.message_id FROM media_message mm JOIN private_message m ON m.message_id = mm.message_id
 WHERE m.sender IS NULL AND EXISTS (

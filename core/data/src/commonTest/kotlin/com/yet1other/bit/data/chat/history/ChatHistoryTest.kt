@@ -1,5 +1,14 @@
 package com.yet1other.bit.data.chat.history
 
+import com.yet1other.bit.data.space
+import com.yet1other.bit.domain.chat.PhotoState
+import com.yet1other.bit.domain.chat.PhotoAlbum
+import com.yet1other.bit.domain.chat.MessagePhoto
+import com.yet1other.bit.database.message.PeerPart
+import com.yet1other.bit.database.message.NewMedia
+import com.yet1other.bit.database.message.NewPhoto
+import com.yet1other.bit.database.message.AlbumPlace
+import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.data.FailingDriver
@@ -62,6 +71,8 @@ class ChatHistoryTest {
         override suspend fun note(text: String, replyTo: MessageKey?) = error("not asked")
         override suspend fun voice(voice: EncodedVoice, replyTo: MessageKey?) = error("not asked")
         override suspend fun voiceContent(key: MessageKey) = error("not asked")
+        override suspend fun photos(photos: List<Photo>, caption: String, replyTo: MessageKey?) = error("not asked")
+        override suspend fun photoContent(key: MessageKey) = error("not asked")
         override suspend fun edit(key: MessageKey, text: String) = error("not asked")
         override suspend fun setReactions(key: MessageKey, emoji: List<String>) = error("not asked")
         override suspend fun delete(keys: List<MessageKey>) = error("not asked")
@@ -84,9 +95,11 @@ class ChatHistoryTest {
         val told = Told(daos)
         val peer = ByteArray(8) { 7 }
         val settings = FakeSettingsRepository()
-        val repository = DefaultChatHistoryRepository(daos.history, daos.messages, told, settings, NoSaved, NoLiveChat, dispatchers)
+        var free = Long.MAX_VALUE
+        val space = space(dispatchers.io) { free }
+        val repository = DefaultChatHistoryRepository(daos.history, daos.messages, told, settings, NoSaved, NoLiveChat, space, dispatchers)
         var chat = ChatId(0)
-        val rows get() = PrivateRows(chat, daos.history, settings)
+        val rows get() = PrivateRows(chat, daos.history, settings, space)
 
         fun id(n: Int) = ByteArray(16).also { it[14] = (n shr 8).toByte(); it[15] = n.toByte() }
 
@@ -482,6 +495,74 @@ class ChatHistoryTest {
         assertEquals(listOf(emptyList()), none)
     }
 
+    /** Photo [n] of the peer, two parts of which none is here. */
+    private suspend fun Fixture.theirPhoto(n: Int, caption: String, album: AlbumPlace? = null) = daos.messages.insertIncomingMedia(
+        NewIncoming(id(n), chat.value, peer, n.toLong(), n.toLong(), n.toLong(), caption, 0),
+        NewMedia("image/jpeg", size = 3, parts = 2, sha256 = ByteArray(32), photo = NewPhoto(640, 480, "LEHV6n", album)),
+    ) { n.toLong() }
+
+    @Test
+    fun aPhotoIsInTheWindowWithItsPartsAndCoveredUntilIWroteToThePeer() = chat {
+        theirPhoto(1, "the sea", AlbumPlace(-7, 0, 2))
+        theirPhoto(2, "")
+        val screen = open(history())
+        fun photos() = screen.now.entries.mapNotNull { (it as ChatMessage).photo }
+
+        val first = MessagePhoto(640, 480, "LEHV6n", PhotoState.Receiving, partsHere = 0, parts = 2, album = PhotoAlbum("-7", 0, 2), covered = true)
+        assertEquals(listOf(first, first.copy(album = null)), photos())
+        assertEquals(listOf("the sea", ""), screen.shown)
+        assertTrue(screen.now.entries.none { (it as ChatMessage).needsUpdate })
+
+        suspend fun part(index: Int, vararg data: Byte) =
+            daos.messages.applyPeerPart(PeerPart(id(0x100 + index), id(1), peer, index, data, 5), { ByteArray(32) }, { _, _, _ -> true }, staleUpToMs = 0)
+        part(0, 1)
+        assertEquals(PhotoState.Receiving to 1, photos().first().let { it.state to it.partsHere })
+        part(1, 2, 3)
+        assertEquals(PhotoState.Complete to 2, photos().first().let { it.state to it.partsHere })
+
+        daos.messages.insertOutgoing(NewOutgoing(id(3), chat.value, peer, "nice", 3, 9_999, MessageStatus.SENDING, replyTo = id(1)))
+        assertEquals(listOf(false, false), photos().map { it.covered }, "I wrote to this peer")
+        val quote = (screen.now.entries.last() as ChatMessage).replyTo
+        assertEquals("the sea" to true, quote?.let { it.text to it.photo })
+    }
+
+    @Test
+    fun aPhotoWithoutRoomSaysSoUntilThereIsRoomAgain() = chat {
+        theirPhoto(1, "")
+        daos.messages.applyPeerPart(PeerPart(id(0x100), id(1), peer, 0, byteArrayOf(1), 5), { ByteArray(32) }, { _, _, _ -> true }, staleUpToMs = 0)
+        val screen = open(history())
+        val message = mutableListOf<PhotoState?>()
+        test.backgroundScope.launch { repository.message(chat, key(1)).collect { message += it?.photo?.state } }
+        fun state() = (screen.now.entries.single() as ChatMessage).photo?.state
+        assertEquals(PhotoState.Receiving, state())
+
+        free = 0
+        test.advanceTimeBy(10_001)
+        assertEquals(PhotoState.NoSpace, state())
+        free = Long.MAX_VALUE
+        test.advanceTimeBy(10_001)
+        assertEquals(PhotoState.Receiving, state())
+        assertEquals<List<PhotoState?>>(listOf(PhotoState.Receiving, PhotoState.NoSpace, PhotoState.Receiving), message)
+
+        daos.messages.applyPeerPart(PeerPart(id(0x101), id(1), peer, 1, byteArrayOf(2, 3), 5), { ByteArray(32) }, { _, _, _ -> true }, staleUpToMs = 0)
+        free = 0
+        test.advanceTimeBy(10_001)
+        assertEquals(PhotoState.Complete, state(), "a whole one needs no room")
+    }
+
+    @Test
+    fun searchFindsACaptionAndItsEdit() = chat(1..3) {
+        theirPhoto(4, "the sea")
+        val seen = mutableListOf<List<MessageKey>>()
+        test.backgroundScope.launch { repository.search(chat, "SEA").collect { seen += it } }
+        test.runCurrent()
+        assertEquals(listOf(key(4)), seen.last())
+
+        daos.messages.applyPeerEdit(PeerEdit(id(50), id(4), peer, version = 7, text = null, receivedAtMs = 9, caption = ""))
+        test.runCurrent()
+        assertEquals(emptyList(), seen.last())
+    }
+
     /** The new message takes the rowid of the deleted one, and their number stays. */
     @Test
     fun searchSeesAnEditedText() = chat(1..5) {
@@ -492,7 +573,7 @@ class ChatHistoryTest {
         suspend fun theirs(event: Int, version: Long, text: String) =
             assertTrue(daos.messages.applyPeerEdit(PeerEdit(id(event), id(3), peer, version, text, receivedAtMs = 9)))
         suspend fun mine(event: Int, version: Long, text: String) =
-            daos.messages.editOwn(OwnEdit(chat.value, id(6), text, id(event), 9, 9_999), { true }, { version }) { ByteArray(1) }
+            daos.messages.editOwn(OwnEdit(chat.value, id(6), text, id(event), 9, 9_999), { true }, { version }) { _, _ -> ByteArray(1) }
 
         theirs(50, version = 7, "at the bakery")
         test.runCurrent()

@@ -126,3 +126,15 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-24: Simulator: an unsigned build installed over a signed one gives OSStatus -34018 on the old keys. Uninstall between them.
 - 2026-12-24 (schema 15): A text can change. What keeps something read from the texts must follow `edit_version`, also for a text that never went out (it has a
   version and no `edited_at`). `contentOf` adds the versions for the search in a chat; joined queries (quote, chat row, Outbox) follow by themselves.
+- 2026-12-24 (photos): `JpegStrip` rewrites what the platform encoder wrote through the allow list, and `JpegCheck` decides alone. The check reads segments, not
+  pixels: it does not see bytes a decoder skips inside a scan. At most 32 scans, because each scan of a progressive file costs a pass over all pixels.
+- 2026-12-24 (photos): ImageIO calls a cut-off file complete, by URL, by data and incremental, and draws what is there. There is no status to ask; Android's
+  ImageDecoder is written to refuse such a file (not yet seen on a device). Android host tests have no codec, so `AndroidPictureReader` needs a device check.
+- 2026-12-24 (schema 16): A photo is a `media_message` with a row in `media_photo`; `image/jpeg` without that row is content this build does not show. SQLDelight
+  refuses a CHECK in `ALTER TABLE ADD COLUMN` that names the new column, so new columns with rules get a table of their own. A copy of Saved that a wipe keeps
+  must leave out every new table with content in Saved: `SavedToKeep.kt` has a query per schema.
+- 2026-12-24 (photos): The Outbox entry of a photo's message (PHOTO_MESSAGE) has no payload: `outgoingForSend` builds it from the row, as a text, so a new caption
+  goes with the next try. `attempts` counts a try only when the peer takes photos; without that a caption changed while the photo waits would show as edited.
+- 2026-12-25 (free space): `FreeSpace` (core:media) decides whether photos and files are received. `applyPeerPart` asks it only for a NEW part of a photo: a copy
+  must be acked also on a full phone. The NoSpace of a photo is no state in the database, it is worked out when the window is read. Android asks the
+  data volume without a Context, because the test graphs of `sharedLogic` have none.
