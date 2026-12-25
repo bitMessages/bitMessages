@@ -32,7 +32,7 @@ interface SavedMessagesRepository {
 
 /**
  * The Chats row of Saved messages. [lastVoice] is the length of the newest note when it is a voice note; [lastPhoto]: it is a photo, and
- * [lastText] its caption, often empty.
+ * [lastText] its caption, often empty. [lastFile]: the name of a file, and [lastText] its caption in the same way.
  */
 data class SavedSummary(
     val id: ChatId,
@@ -40,6 +40,7 @@ data class SavedSummary(
     val lastActivity: Instant,
     val lastVoice: Duration? = null,
     val lastPhoto: Boolean = false,
+    val lastFile: String? = null,
 )
 
 /** One message to keep: its text and, for someone else's message, the author's label ("3F2A"). */
