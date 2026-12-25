@@ -380,6 +380,43 @@ class ChatStoreTest {
     /** What the composer of the chat would have now. */
     private fun draftOf(chat: ChatId): String = runBlocking { drafts.load(chat).text }
 
+    @Test
+    fun aTextFromOutsideTheChatGoesAfterTheDraftAndIntoAnOpenComposer() {
+        store.type("half a sentence")
+        store.accept(ChatStore.Intent.StartReply(MessageKey("a")))
+
+        assertTrue(runBlocking { drafts.add(ChatId(1), "from a notification") })
+        assertTrue(runBlocking { drafts.add(ChatId(2), "alone") })
+
+        assertEquals("half a sentence\nfrom a notification", store.state.text)
+        assertEquals("half a sentence\nfrom a notification", stored.drafts.value.getValue(ChatId(1)).text)
+        assertEquals("alone", stored.drafts.value.getValue(ChatId(2)).text)
+        assertEquals(store.state.replyTo, stored.drafts.value.getValue(ChatId(1)).replyTo)
+    }
+
+    @Test
+    fun aTextFromOutsideTheChatIsNotStoredOnAFullPhoneAndLeavesTheDraft() {
+        val before = ChatDraft("half a sentence", null, NOW)
+        stored.drafts.value = mapOf(ChatId(2) to before)
+        stored.full = true
+
+        assertFalse(runBlocking { drafts.add(ChatId(2), "from a notification") })
+        stored.full = false
+        assertTrue(runBlocking { drafts.add(ChatId(2), "again") })
+
+        assertEquals("half a sentence\nagain", stored.drafts.value.getValue(ChatId(2)).text, "what could not be read was not replaced")
+    }
+
+    @Test
+    fun aTextFromOutsideTheChatThatCouldOnlyBeReadIsNotStored() {
+        store.type("half")
+        stored.full = true
+
+        assertFalse(runBlocking { drafts.add(ChatId(1), "a reply") })
+
+        assertEquals("half\na reply", store.state.text)
+    }
+
     /** The process ends, and the next one has only what was stored. */
     private fun restart() {
         store.dispose()

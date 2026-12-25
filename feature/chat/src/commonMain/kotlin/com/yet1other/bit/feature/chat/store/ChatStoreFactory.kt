@@ -122,6 +122,7 @@ internal class ChatStoreFactory(
                 ChatStore.Action.Observe -> {
                     sender.sending(chat)?.let(::follow)
                     scope.launch { restoreDraft() }
+                    scope.launch { drafts.added(chat).collect { dispatch(ChatStore.Msg.TextChanged(it.text)) } }
                     scope.launch { chats.chat(chat).collect { dispatch(ChatStore.Msg.HeaderLoaded(it)) } }
                     scope.launch { for (typing in typingChanges) silently("typing") { chats.setTyping(chat, typing) } }
                     scope.launch {
