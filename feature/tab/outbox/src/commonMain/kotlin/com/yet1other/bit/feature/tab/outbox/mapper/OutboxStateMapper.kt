@@ -35,6 +35,7 @@ private fun OutboxItem.toCard(recipient: Peer?, now: Instant): OutboxComponent.I
         preview = when (val content = content) {
             is OutboxContent.Text -> Preview.Text(content.text)
             is OutboxContent.Voice -> Preview.Voice(voiceLength(content.duration))
+            is OutboxContent.Photo -> Preview.Photo(content.caption)
         },
         reason = reason(),
         progress = null,

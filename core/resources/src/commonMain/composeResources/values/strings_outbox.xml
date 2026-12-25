@@ -16,13 +16,6 @@
     <string name="outbox_line_ios">Delivery is slower when the app is not open.</string>
     <string name="outbox_line_empty">Messages to out-of-range peers and group members wait here.</string>
 
-    <!-- 1: the size ("800 KB"). -->
-    <string name="outbox_photo">Photo · %1$s</string>
-    <string name="outbox_photo_label">Photo, %1$s</string>
-    <string name="outbox_size_kb">%1$d KB</string>
-    <!-- 1: whole megabytes, 2: tenths ("1.4 MB"). -->
-    <string name="outbox_size_mb">%1$d.%2$d MB</string>
-
     <!-- Why it waits; 1: the clock ("13:05") or the name. -->
     <string name="outbox_reason_out_of_range">Peer out of range since %1$s</string>
     <!-- Until the app records when the peer left, and while a message is on its way or waits to be tried again. -->

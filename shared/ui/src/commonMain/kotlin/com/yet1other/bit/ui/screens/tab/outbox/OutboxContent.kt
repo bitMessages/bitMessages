@@ -79,8 +79,6 @@ import com.yet1other.bit.resources.outbox_not_delivered_after
 import com.yet1other.bit.resources.outbox_not_delivered_after_label
 import com.yet1other.bit.resources.outbox_nothing
 import com.yet1other.bit.resources.outbox_partly_delivered
-import com.yet1other.bit.resources.outbox_photo
-import com.yet1other.bit.resources.outbox_photo_label
 import com.yet1other.bit.resources.outbox_reason_delivered
 import com.yet1other.bit.resources.outbox_reason_in_range_not_sent
 import com.yet1other.bit.resources.outbox_reason_no_peers
@@ -99,8 +97,6 @@ import com.yet1other.bit.resources.outbox_send_again_failed
 import com.yet1other.bit.resources.outbox_send_again_group_label
 import com.yet1other.bit.resources.outbox_send_again_label
 import com.yet1other.bit.resources.outbox_send_again_too_old
-import com.yet1other.bit.resources.outbox_size_kb
-import com.yet1other.bit.resources.outbox_size_mb
 import com.yet1other.bit.resources.outbox_summary
 import com.yet1other.bit.resources.outbox_summary_label
 import com.yet1other.bit.resources.outbox_too_old
@@ -116,6 +112,8 @@ import com.yet1other.bit.ui.common.isApplePlatform
 import com.yet1other.bit.ui.common.isLargeText
 import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.common.peerNameText
+import com.yet1other.bit.ui.common.photoSpoken
+import com.yet1other.bit.ui.common.photoText
 import com.yet1other.bit.ui.screens.tab.chats.component.rowAnimation
 import com.yet1other.bit.ui.screens.tab.main.TabHeading
 import kotlinx.coroutines.flow.collectLatest
@@ -127,7 +125,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * C9 Outbox: "Nothing waiting" in the middle of the screen, or the summary ("2 waiting · 1 failed") with one line under it, then an outlined
- * card per message that waits, oldest first: who it goes to, the text or "Photo · 800 KB", why it waits (with the
+ * card per message that waits, oldest first: who it goes to, the text or "Photo · Water point", why it waits (with the
  * group's progress), the time left, and Cancel / Retry now, or Delete / Send again once it failed. Each card is
  * one stop for screen readers, then its two buttons. What went wrong shows in a snackbar.
  */
@@ -386,29 +384,20 @@ private fun CardButtons(item: OutboxComponent.Item, name: String, onCancel: () -
     }
 }
 
-/** The message text, "Voice message, 0:12" or "Photo · 800 KB". */
+/** The message text, "Voice message, 0:12" or "Photo · Water point". */
 @Composable
 private fun OutboxComponent.Preview.text(): String = when (this) {
     is OutboxComponent.Preview.Text -> text
     is OutboxComponent.Preview.Voice -> stringResource(Res.string.home_preview_voice, length)
-    is OutboxComponent.Preview.Photo -> stringResource(Res.string.outbox_photo, sizeText(bytes))
+    is OutboxComponent.Preview.Photo -> photoText(caption)
 }
 
-/** As [text], read "Photo, 800 KB". */
+/** As [text], read "Photo, Water point". */
 @Composable
 private fun OutboxComponent.Preview.label(): String = when (this) {
     is OutboxComponent.Preview.Text -> text
     is OutboxComponent.Preview.Voice -> stringResource(Res.string.home_preview_voice, length)
-    is OutboxComponent.Preview.Photo -> stringResource(Res.string.outbox_photo_label, sizeText(bytes))
-}
-
-/** "800 KB" below a megabyte, "1.4 MB" from there (decimal units, as the photo limits are written). */
-@Composable
-private fun sizeText(bytes: Long): String {
-    val kilobytes = ((bytes + 500) / 1_000).coerceAtLeast(1)
-    if (kilobytes < 1_000) return stringResource(Res.string.outbox_size_kb, kilobytes.toInt())
-    val tenths = (bytes + 50_000) / 100_000
-    return stringResource(Res.string.outbox_size_mb, (tenths / 10).toInt(), (tenths % 10).toInt())
+    is OutboxComponent.Preview.Photo -> photoSpoken(caption)
 }
 
 /** "Peer out of range since 13:05", "Delivered to 3 of 7", "Failed: the Outbox time limit ended"… */

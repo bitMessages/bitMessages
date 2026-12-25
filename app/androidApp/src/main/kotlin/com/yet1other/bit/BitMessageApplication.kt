@@ -11,6 +11,7 @@ import com.yet1other.bit.permissions.androidNotificationAccess
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chat_body_needs_update
 import com.yet1other.bit.resources.home_preview_voice
+import com.yet1other.bit.ui.common.photoMessage
 import com.yet1other.bit.resources.notification_new_message
 import org.jetbrains.compose.resources.getString
 
@@ -44,6 +45,7 @@ class BitMessageApplication : Application() {
                         locked = phoneLocked(),
                         voiceMessage = { length -> getString(Res.string.home_preview_voice, length) },
                         needsUpdate = { getString(Res.string.chat_body_needs_update) },
+                        photoMessage = ::photoMessage,
                     ) {
                         getString(Res.string.notification_new_message)
                     }
