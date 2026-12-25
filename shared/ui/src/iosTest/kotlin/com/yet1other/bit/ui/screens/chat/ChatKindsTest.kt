@@ -148,7 +148,7 @@ class ChatKindsTest {
         val shown = object : ChatComponent by chat {
             override val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>> = recorder
         }
-        chat.onTextChanged("Gate code")
+        chat.onTextChanged("Gate code", edited = null)
         setContent { AppTheme(darkTheme = false, reduceMotion = true) { ChatContent(shown) } }
         waitForIdle()
         onNodeWithContentDescription(words(text)).assertIsEnabled()

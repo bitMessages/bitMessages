@@ -42,10 +42,14 @@ internal class TestHistory(
     /** Deleted between the look for its place and the read of the window: in no window, and [entries] have it still. */
     var goneInRead: MessageKey? = null
 
+    /** Deleted before the move, and the window does not know it yet. */
+    var goneInMove: MessageKey? = null
+
     /** Run before the call does something: to hold it or to fail it. */
     var onMark: suspend () -> Unit = {}
     var onClear: suspend () -> Unit = {}
     var onMove: suspend () -> Unit = {}
+    var onMessages: suspend () -> Unit = {}
 
     /** The last one an open chat asked for. */
     var opened: ChatHistory? = null
@@ -100,6 +104,7 @@ internal class TestHistory(
         override suspend fun goTo(place: HistoryPlace): GoTo {
             moves += place
             onMove()
+            if (place is HistoryPlace.Message && place.key == goneInMove) return GoTo.Gone
             val next = around(place, (view.value?.move ?: 0) + 1) ?: return GoTo.Gone
             view.value = next
             return GoTo.Shown
@@ -113,8 +118,10 @@ internal class TestHistory(
     override fun message(chat: ChatId, key: MessageKey): Flow<ChatMessage?> =
         entries(chat).map { list -> list.firstOrNull { it.key == key } as? ChatMessage }
 
-    override suspend fun messages(chat: ChatId, keys: Set<MessageKey>): List<ChatMessage> =
-        entries(chat).first().filterIsInstance<ChatMessage>().filter { it.key in keys }
+    override suspend fun messages(chat: ChatId, keys: Set<MessageKey>): List<ChatMessage> {
+        onMessages()
+        return entries(chat).first().filterIsInstance<ChatMessage>().filter { it.key in keys }
+    }
 
     override fun search(chat: ChatId, query: String): Flow<List<MessageKey>> {
         queries += query

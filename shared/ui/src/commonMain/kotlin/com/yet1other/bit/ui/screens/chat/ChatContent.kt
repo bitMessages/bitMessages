@@ -292,6 +292,8 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                 onAttachClick = component::onAttachClicked,
                                 onMicClick = component::onMicClicked,
                                 onReplyCancel = component::onReplyCancelled,
+                                onEditCancel = component::onEditCancelled,
+                                onEditedClick = component::onEditedMessageClicked,
                                 micModifier = Modifier.voiceHoldStart(holdState, component::onMicPressed),
                                 emojiOpen = emojiPanel != null,
                                 // The section's room waits for the keyboard that replaces it.
@@ -419,7 +421,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
             if (showing?.isActive == true) {
                 if (notice !is Notice.NotSaved && notice !is Notice.ForwardFailed && notice !is Notice.DeleteFailed && notice !is Notice.SendFailed && notice !is Notice.GreetingFailed &&
                     notice !is Notice.SendAgainFailed && notice !is Notice.TooOldToSendAgain && notice !is Notice.NoPrivateChat && notice !is Notice.VoiceSendFailed && notice !is Notice.VoiceUnavailable &&
-                    notice !is Notice.HoldToRecord
+                    notice !is Notice.HoldToRecord && notice !is Notice.TooOldToEdit && notice !is Notice.MessageGone
                 ) return@collect
                 showing?.cancel()
             }
@@ -449,6 +451,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                 )
                 Notice.Copied -> getString(Res.string.chat_copied)
                 Notice.VoiceSendFailed -> getString(voiceFailedWords(component.model.value.kind))
+                Notice.TooOldToEdit -> getString(Res.string.chat_edit_too_old)
                 Notice.MessageGone -> getString(Res.string.chat_message_gone)
                 Notice.VoiceNotHereYet -> getString(Res.string.chat_voice_not_here)
                 Notice.VoiceNotPlayable -> getString(Res.string.chat_voice_not_playable)

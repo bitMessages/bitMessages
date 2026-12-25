@@ -41,6 +41,7 @@ internal fun BigEmoji(
     status: MessageStatus?,
     modifier: Modifier = Modifier,
     playback: EmojiPlayback? = null,
+    edited: Boolean = false,
 ) {
     val size = bigEmojiSize(body.bigEmoji.size)
     Column(
@@ -66,6 +67,7 @@ internal fun BigEmoji(
             BubbleTimeRow(
                 time = time,
                 status = status,
+                edited = edited,
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)

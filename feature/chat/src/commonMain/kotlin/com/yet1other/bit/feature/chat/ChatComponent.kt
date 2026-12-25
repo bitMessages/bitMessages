@@ -153,14 +153,17 @@ interface ChatComponent {
     /** The play circle of a voice message: plays it, or pauses it while it plays ([Body.Voice.playing]). */
     fun onVoiceClicked(key: MessageKey)
 
-    /** The whole text after typing. The cursor counts as at its end until [onCursorChanged] says otherwise. */
-    fun onTextChanged(text: String)
+    /**
+     * The whole text after typing. The cursor counts as at its end until [onCursorChanged] says otherwise. [edited] is the message
+     * whose text it is ([Composer.editing] of the field that was typed in), null for the draft; ignored when that is not the present one.
+     */
+    fun onTextChanged(text: String, edited: MessageKey?)
 
     /**
      * Where the field's cursor is (UTF-16 offsets; [start] is less than [end] for a selection). The emoji section types
-     * and deletes there.
+     * and deletes there. [edited] as in [onTextChanged].
      */
-    fun onCursorChanged(start: Int, end: Int)
+    fun onCursorChanged(start: Int, end: Int, edited: MessageKey?)
 
     /** The emoji button in the composer: opens the emoji section ([panelSlot]), or closes it for the keyboard. */
     fun onEmojiPanelClicked()
@@ -190,6 +193,12 @@ interface ChatComponent {
     fun onMicClicked()
 
     fun onReplyCancelled()
+
+    /** The cross of the strip over an edit ([Composer.editing]), as Back does: nothing changes, and the draft is in the field again. */
+    fun onEditCancelled()
+
+    /** The strip itself: the list goes to the message that is edited. */
+    fun onEditedMessageClicked()
 
     /** Unblock in place of the composer ([Composer.blocked]). */
     fun onUnblockClicked()
@@ -363,6 +372,8 @@ interface ChatComponent {
             val forwardedFrom: String? = null,
             /** Who wrote it, where several people write; null for your own and in a chat of two. */
             val author: Author? = null,
+            /** "edited" before the time: its text was changed after it was sent. */
+            val edited: Boolean = false,
         ) : Item {
             override val id: String get() = key.value
         }
@@ -561,7 +572,15 @@ interface ChatComponent {
         val blocked: Boolean,
         /** Nobody is in the Live area: said above the field, which stays on. */
         val nobodyNear: Boolean = false,
+        /**
+         * One of your messages is edited: [text] is its text, a check mark stands for Send, and there is no mic and no [reply]. The
+         * draft waits behind it. Null: the composer is for a new message.
+         */
+        val editing: Editing? = null,
     )
+
+    /** The strip "Edit message" above the field: the message [key] as it still is in the chat. */
+    data class Editing(val key: MessageKey, val before: String)
 
     /**
      * Characters you can still type: bytes left ÷ bytes of the last character (Latin 1, Cyrillic 2, emoji 4).
@@ -583,13 +602,13 @@ interface ChatComponent {
 
     data class Selection(
         val count: Int,
-        /** The selection bar's actions; Default: Copy, Forward (texts only) and Delete. */
+        /** The selection bar's actions; Default: Copy, Edit (exactly one, that can be edited), Forward (texts only) and Delete. */
         val actions: List<SelectionAction>,
         /** The selected texts in list order, one per line: what Copy puts on the clipboard. */
         val copyText: String,
     )
 
-    enum class SelectionAction { Copy, Forward, Delete }
+    enum class SelectionAction { Copy, Edit, Forward, Delete }
 
     sealed interface Menu {
         class Message(val component: MessageMenuComponent) : Menu
@@ -671,7 +690,10 @@ interface ChatComponent {
         /** The recorded voice message could not be sent, or in Saved messages not stored; the recording is gone. */
         data object VoiceSendFailed : Notice
 
-        /** The original of a tapped quote does not exist any more. */
+        /** The message is too old by now to be edited. What was typed is still in the field. */
+        data object TooOldToEdit : Notice
+
+        /** The original of a tapped quote, or the message that was edited, does not exist any more. */
         data object MessageGone : Notice
 
         /** Nothing of this voice message has arrived yet. */

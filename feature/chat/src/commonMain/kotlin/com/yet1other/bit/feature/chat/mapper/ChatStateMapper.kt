@@ -76,7 +76,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
         place = place?.let { ChatComponent.ListPlace(it.move, item = it.at?.let { at -> if (at == line?.before) NEW_MESSAGES_ID else at.value }, below = it.offset) },
         hasNewer = hasNewer,
         unreadBelow = unread,
-        composer = Composer(
+        composer = editComposer() ?: Composer(
             text = text,
             canSend = canSend,
             counter = can?.let { counterOf(text, it.maxTextBytes) },
@@ -92,8 +92,23 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
             blocked = false,
             nobodyNear = nobodyNear,
         ),
-        selection = can?.let { selectionOf(selected, it) },
+        selection = header?.kind?.let { selectionOf(selected, it, now) },
         search = search?.let(::searchOf),
+    )
+}
+
+/** Of a message that is edited, in place of the draft. */
+private fun ChatStore.State.editComposer(): Composer? = editing?.let { edit ->
+    Composer(
+        text = edit.text,
+        canSend = canSaveEdit,
+        counter = can?.let { counterOf(edit.text, it.maxTextBytes) },
+        reply = null,
+        toOutbox = false,
+        canAttach = false,
+        voice = Voice.None,
+        blocked = false,
+        editing = ChatComponent.Editing(edit.key, before = message(edit.key)?.text.orEmpty()),
     )
 }
 
@@ -227,6 +242,7 @@ private fun itemsOf(
             reactions = message.reactions.let { reactionsOf(it.peer, it.mine, it.pending) },
             forwardedFrom = message.forwardedFrom,
             author = message.author?.toAuthor(),
+            edited = message.edited,
             selected = message.key in state.selection,
             // The current search match or a quote's original: outlined, and the list scrolls to it.
             highlighted = message.key == match,
@@ -241,14 +257,16 @@ private fun DomainPeer.toAuthor(): Author =
 
 private fun ChatMessage.isQueued(): Boolean = mine && status == DeliveryStatus.Queued
 
-private fun selectionOf(selected: List<ChatMessage>, can: ChatCapabilities): Selection? {
+private fun selectionOf(selected: List<ChatMessage>, kind: ChatKind, now: Instant): Selection? {
     if (selected.isEmpty()) return null
+    val can = kind.capabilities
     // A voice note has no text to copy, and Forward sends texts only.
     val texts = selected.filter { it.voice == null && !it.needsUpdate }
     return Selection(
         count = selected.size,
         actions = listOfNotNull(
             SelectionAction.Copy.takeIf { texts.isNotEmpty() },
+            SelectionAction.Edit.takeIf { selected.singleOrNull()?.canBeEdited(kind, now) == true },
             SelectionAction.Forward.takeIf { can.canForward && texts.size == selected.size },
             SelectionAction.Delete.takeIf { can.canDeleteMessages },
         ),

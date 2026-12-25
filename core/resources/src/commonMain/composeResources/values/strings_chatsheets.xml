@@ -52,6 +52,8 @@
     <string name="chatsheet_info_read">Read</string>
     <string name="chatsheet_info_failed">Not delivered</string>
     <string name="chatsheet_info_received">Received</string>
+    <string name="chatsheet_info_edited">Edited</string>
+    <string name="chatsheet_info_edit_waiting">The other person has not received the change yet</string>
     <string name="chatsheet_info_transport">Transport</string>
     <string name="chatsheet_info_fast_transfer">Fast transfer</string>
     <string name="chatsheet_info_path">Path</string>

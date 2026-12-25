@@ -12,7 +12,7 @@ import dev.zacsweers.metro.Inject
 
 /**
  * What the domain can do today: the quick reaction row (yours pressed) with its "+" for the emoji picker, Reply, Copy
- * (text), Forward (text), Info, Select and Delete. The chat's kind decides all but Copy (its capabilities, `can`).
+ * (text), Forward (text), Edit, Info, Select and Delete. The chat's kind decides all but Copy (its capabilities, `can`).
  */
 internal class DefaultMessageMenuComponent(
     componentContext: ComponentContext,
@@ -21,6 +21,7 @@ internal class DefaultMessageMenuComponent(
     can: ChatCapabilities,
     notSent: Boolean,
     canRetry: Boolean,
+    canEdit: Boolean,
     private val onOutput: (Output) -> Unit,
 ) : MessageMenuComponent, ComponentContext by componentContext {
 
@@ -39,6 +40,7 @@ internal class DefaultMessageMenuComponent(
                 MessageAction.Copy.takeIf { bubble.body is ChatComponent.Body.Text },
                 MessageAction.SelectText.takeIf { bubble.body is ChatComponent.Body.Text },
                 MessageAction.Forward.takeIf { can.canForward && bubble.body is ChatComponent.Body.Text },
+                MessageAction.Edit.takeIf { canEdit },
                 MessageAction.Info.takeIf { can.hasDeliveryInfo },
                 MessageAction.Select.takeIf { can.canSelect },
                 MessageAction.Delete.takeIf { can.canDeleteMessages },
@@ -70,6 +72,7 @@ internal class DefaultMessageMenuComponentFactory : MessageMenuComponent.Factory
         can: ChatCapabilities,
         notSent: Boolean,
         canRetry: Boolean,
+        canEdit: Boolean,
         onOutput: (Output) -> Unit,
-    ): MessageMenuComponent = DefaultMessageMenuComponent(componentContext, bubble, mine, can, notSent, canRetry, onOutput)
+    ): MessageMenuComponent = DefaultMessageMenuComponent(componentContext, bubble, mine, can, notSent, canRetry, canEdit, onOutput)
 }

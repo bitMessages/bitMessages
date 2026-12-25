@@ -44,6 +44,10 @@ interface MessageInfoComponent {
          * it, so it is shown and never used to decide. Null: no row (own messages keep no count).
          */
         val path: Path?,
+        /** "Edited" row: when its text was last changed. Null: no row (never edited, or the time is not stored, as in Saved messages). */
+        val editedAt: Moment? = null,
+        /** "The other person has not received the change yet". */
+        val editWaiting: Boolean = false,
     )
 
     data class Step(val kind: StepKind, val at: Moment)

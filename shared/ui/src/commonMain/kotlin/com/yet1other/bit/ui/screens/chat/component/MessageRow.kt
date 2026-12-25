@@ -210,6 +210,7 @@ internal fun MessageRow(
                     header = message.forwardedFrom?.let { stringResource(Res.string.saved_forwarded_from, it) },
                     playback = playback,
                     onVoiceClick = onVoiceClick,
+                    edited = message.edited,
                     modifier = Modifier
                         // onPlaced, not onGloballyPositioned: the menu only needs the node, and global position callbacks
                         // would run for every visible bubble on every scroll frame.
@@ -378,7 +379,8 @@ private fun messageLabel(message: Item.Message, peerName: String): String {
     }
     val selected = if (message.selected) stringResource(Res.string.chat_selected_state) else null
     val forwarded = message.forwardedFrom?.let { stringResource(Res.string.saved_forwarded_from, it) }
-    return spokenLine(selected, forwarded, main, message.time, status, noteText, reactions)
+    val edited = if (message.edited) stringResource(Res.string.chat_edited) else null
+    return spokenLine(selected, forwarded, main, edited, message.time, status, noteText, reactions)
 }
 
 /** What a body says to a screen reader: the text, "File trail-map.pdf, 840 KB, Fast transfer", the album line. */

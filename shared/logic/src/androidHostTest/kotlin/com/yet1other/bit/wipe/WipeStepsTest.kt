@@ -173,7 +173,7 @@ class WipeStepsTest {
             eventually { withContext(main) { open.model.value.place != null } }
             withContext(main) {
                 open.onListPlaced(open.model.value.place!!.move)
-                open.onTextChanged("Meet at the")
+                open.onTextChanged("Meet at the", edited = null)
                 lifecycle.pause()
             }
             // One after the other: this driver has a connection per thread, and refuses two writers at once (SQLITE_BUSY).
@@ -186,7 +186,7 @@ class WipeStepsTest {
             eventually { before.chatDrafts.place(chat) == place }
             withContext(main) {
                 lifecycle.resume()
-                open.onTextChanged("Meet at the tent")
+                open.onTextChanged("Meet at the tent", edited = null)
             }
 
             assertEquals(true, wipe(keep).resumeIfMarked())

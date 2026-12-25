@@ -113,6 +113,9 @@
 - 2026-12-24 (order 3, B4): The list tells where it stands (onListStands) at every scroll step, and only ChatStore's leave() stores it, through ChatPlaces. setPlace wakes the drafts query of every chat, so never store a place while the list scrolls. The first window is held back while the chat goes to its stored place; unread messages come first.
 - 2026-12-24: A LazyListState that was saved comes back by index, and rows that came under a covered list shift it. The chat uses rememberChatListState, which saves the key of the row.
 - 2026-12-24: On the host each thread has its own JDBC connection: two writes at once can end in SQLITE_BUSY (NotStoredException), which Android and iOS do not do. A host test with a real graph also needs a real single thread as Main; UnconfinedTestDispatcher resumes on the database's threads.
+- 2026-12-25 (ADR-048, order 3 C1): While a message is edited, `ChatStore.State.editing` holds the typed text and `text`/`reply` stay the draft, so the edit reaches neither ChatDrafts nor the typing signal. ChatEditor (app scope) saves; leaving the chat drops an unsaved edit. The field's `rememberSaveable` has the edited key as its input, or the cursor of the draft would stand in the edited text.
+- 2026-12-25: The back callback of the edit mode is registered before the slots, so a sheet or the emoji panel closes first. On Android the first back also closes the keyboard.
+- 2026-12-25: A fourth action leaves the selection pill about 60 dp at 360 dp: look at Russian at 320 and 360 dp before adding one to a bar.
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.

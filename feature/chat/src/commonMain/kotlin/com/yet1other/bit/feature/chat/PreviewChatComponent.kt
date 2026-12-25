@@ -91,7 +91,13 @@ class PreviewChatComponent(
 
         /** 4 120 B typed: "−24", Send off. */
         LimitOver,
-        Replying, ReplySent, QuoteJump, Reactions, ReactionPending, ReactionsMany, Unread, Select, Blocked, Muted,
+        Replying,
+
+        /** Your last text is edited. */
+        Editing,
+
+        /** Your last text says "edited". */
+        Edited, ReplySent, QuoteJump, Reactions, ReactionPending, ReactionsMany, Unread, Select, Blocked, Muted,
 
         /** Search in the chat for "the": 4 matches, the newest current. */
         Search,
@@ -137,6 +143,8 @@ class PreviewChatComponent(
     private val noPeers: Boolean = state == State.NoPeers
     private var text: String = textOf(state)
     private var reply: MessageKey? = if (state == State.Replying) BATTERY else null
+    private var editing: MessageKey? = null
+    private var draft: String = ""
     private var selection: Set<MessageKey> = if (state == State.Select) setOf(BATTERY, MessageKey("5")) else emptySet()
     private var highlighted: MessageKey? = if (state == State.QuoteJump) BATTERY else null
     private var searchQuery: String? = if (state == State.Search) "the" else null
@@ -171,6 +179,7 @@ class PreviewChatComponent(
     override val notices: Flow<Notice> = noticeEvents
 
     init {
+        if (state == State.Editing) edit(MessageKey("5"))
         when (overlay) {
             null -> Unit
             Overlay.MessageMenu -> onMessageClicked(BATTERY)
@@ -245,6 +254,7 @@ class PreviewChatComponent(
                     MessageMenuComponent.MessageAction.Copy -> true
                     MessageMenuComponent.MessageAction.SelectText -> message.body is Body.Text
                     MessageMenuComponent.MessageAction.Forward -> can.canForward
+                    MessageMenuComponent.MessageAction.Edit -> can.canEdit && message.mine && message.body is Body.Text
                     MessageMenuComponent.MessageAction.Info -> can.hasDeliveryInfo
                     MessageMenuComponent.MessageAction.Select -> can.canSelect
                     MessageMenuComponent.MessageAction.Delete -> can.canDeleteMessages
@@ -319,12 +329,13 @@ class PreviewChatComponent(
     /** The preview does not play; the circle does nothing. */
     override fun onVoiceClicked(key: MessageKey) = Unit
 
-    override fun onTextChanged(text: String) {
+    override fun onTextChanged(text: String, edited: MessageKey?) {
+        if (edited != editing) return
         this.text = text
         render()
     }
 
-    override fun onCursorChanged(start: Int, end: Int) = Unit
+    override fun onCursorChanged(start: Int, end: Int, edited: MessageKey?) = Unit
 
     override fun onEmojiPanelClicked() {
         if (panels.value.child != null) {
@@ -347,6 +358,12 @@ class PreviewChatComponent(
 
     override fun onSendClicked() {
         if (!current.value.composer.canSend) return
+        editing?.let { key ->
+            val after = text.trim()
+            updateMessage(key) { it.copy(body = Body.Text(after, bigEmoji = EmojiText.bigEmoji(after)), edited = true) }
+            onEditCancelled()
+            return
+        }
         val sent = ownMessage(text.trim(), reply)
         entries = entries + sent
         goTo(null)
@@ -395,6 +412,28 @@ class PreviewChatComponent(
 
     override fun onReplyCancelled() {
         reply = null
+        render()
+    }
+
+    private fun edit(key: MessageKey) {
+        val before = (messageOf(key)?.body as? Body.Text)?.text ?: return
+        if (editing == null) draft = text
+        editing = key
+        text = before
+        selection = emptySet()
+        render()
+    }
+
+    override fun onEditCancelled() {
+        if (editing == null) return
+        editing = null
+        text = draft
+        render()
+    }
+
+    override fun onEditedMessageClicked() {
+        highlighted = editing ?: return
+        goTo(highlighted)
         render()
     }
 
@@ -453,6 +492,7 @@ class PreviewChatComponent(
                 onSelectionCancelled()
                 noticeEvents.tryEmit(Notice.Copied)
             }
+            SelectionAction.Edit -> keys.singleOrNull()?.let(::edit)
             SelectionAction.Forward -> openForward(keys, photo = false)
             SelectionAction.Delete -> openDelete(keys)
         }
@@ -473,6 +513,7 @@ class PreviewChatComponent(
                 }
                 MessageMenuComponent.MessageAction.Forward ->
                     openForward(listOf(key), photo = messageOf(key)?.body !is Body.Text)
+                MessageMenuComponent.MessageAction.Edit -> edit(key)
                 MessageMenuComponent.MessageAction.Info -> openInfo(key)
                 MessageMenuComponent.MessageAction.Delete -> openDelete(listOf(key))
                 MessageMenuComponent.MessageAction.Select -> toggleSelection(key)
@@ -673,19 +714,20 @@ class PreviewChatComponent(
                 text = text,
                 canSend = !blocked && MessageText.normalize(text, can.maxTextBytes) != null,
                 counter = counterOf(text, can.maxTextBytes),
-                reply = reply?.let { key -> messages.firstOrNull { it.key == key }?.toQuote() },
-                toOutbox = can.hasDeliveryInfo && reach is Reach.OutOfRange,
-                canAttach = can.canAttach,
-                voice = if (kind == ChatKind.Live) Voice.None else voice,
+                reply = reply.takeIf { editing == null }?.let { key -> messages.firstOrNull { it.key == key }?.toQuote() },
+                toOutbox = editing == null && can.hasDeliveryInfo && reach is Reach.OutOfRange,
+                canAttach = editing == null && can.canAttach,
+                voice = if (kind == ChatKind.Live || editing != null) Voice.None else voice,
                 blocked = blocked,
                 nobodyNear = inArea == 0,
+                editing = editing?.let { key -> ChatComponent.Editing(key, (messageOf(key)?.body as? Body.Text)?.text.orEmpty()) },
             ),
             selection = if (selected.isEmpty()) {
                 null
             } else {
                 Selection(
                     count = selected.size,
-                    actions = SelectionAction.entries,
+                    actions = SelectionAction.entries.filter { it != SelectionAction.Edit || can.canEdit && selected.singleOrNull()?.mine == true },
                     copyText = selected.mapNotNull { (it.body as? Body.Text)?.text }.joinToString("\n"),
                 )
             },
@@ -729,6 +771,7 @@ class PreviewChatComponent(
                     canReply = entry.note != Note.NotSent,
                     forwardedFrom = entry.forwardedFrom,
                     author = entry.author,
+                    edited = entry.edited,
                 )
             }
         }
@@ -760,6 +803,7 @@ private sealed interface PreviewEntry {
         val sendAgain: Boolean = false,
         val forwardedFrom: String? = null,
         val author: Author? = null,
+        val edited: Boolean = false,
     ) : PreviewEntry {
         fun toQuote() = Quote(key, mine && forwardedFrom == null, body, forwardedFrom, author?.name, avatar = author?.avatar)
     }
@@ -889,8 +933,10 @@ private fun entriesOf(state: PreviewChatComponent.State): List<PreviewEntry> {
         PreviewChatComponent.State.Typing,
         PreviewChatComponent.State.TypingLong,
         PreviewChatComponent.State.Replying,
+        PreviewChatComponent.State.Editing,
         PreviewChatComponent.State.Muted,
         -> base + more
+        PreviewChatComponent.State.Edited -> base + more.dropLast(1) + text("6", mine = true, "OK", "14:08", MessageStatus.Read).copy(edited = true)
         PreviewChatComponent.State.Empty -> emptyList()
         PreviewChatComponent.State.NoPeers -> base +
             text("8", mine = true, "Meet at the north gate at 18:00", "14:07", MessageStatus.Queued)

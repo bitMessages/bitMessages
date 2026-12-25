@@ -16,7 +16,13 @@ import com.yet1other.bit.domain.peer.PeerId
 internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> {
 
     sealed interface Intent {
-        data class ChangeText(val text: String) : Intent
+        /**
+         * The new text of the edit of [edited], or of the draft when null. Dropped when the composer has another one by now: a key
+         * typed just before a save or a cancel can come after it, and would replace the draft.
+         */
+        data class ChangeText(val text: String, val edited: MessageKey?) : Intent
+
+        /** Sends the draft; while [State.editing], stores the changed text. */
         data object Send : Intent
 
         /** Sends [Greeting] as a message, past the draft and the reply. Only while [State.canGreet]. */
@@ -46,6 +52,21 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data class StartReply(val key: MessageKey) : Intent
 
         data object CancelReply : Intent
+
+        /**
+         * The composer changes the text of [key] now ([State.editing]); the draft waits. Leaves the selection and the search. Only in
+         * a chat that can edit ([ChatCapabilities.canEdit]); whether it may be changed still is asked before ([ChatMessage.canBeEdited]).
+         */
+        data class StartEdit(val key: MessageKey) : Intent
+
+        /**
+         * Leaves the edit; the draft is back. A text that is being stored already ([Editing.saving]) still is, and when it cannot be, the
+         * chat is told so.
+         */
+        data object CancelEdit : Intent
+
+        /** The list goes to the message that is edited. */
+        data object ShowEdited : Intent
 
         /** A tap on the quote in [reply]: the list goes to [original] and highlights it; [Label.MessageGone] when there is none. */
         data class ShowOriginal(val reply: MessageKey, val original: MessageKey) : Intent
@@ -140,6 +161,8 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         val search: Search? = null,
         /** The message the draft replies to; null when it is not a reply. */
         val replyTo: MessageKey? = null,
+        /** A message of yours is edited in the composer; [text] and [replyTo] stay the draft's. */
+        val editing: Editing? = null,
         /** The original of the last tapped quote. */
         val original: MessageKey? = null,
         /** Counts the taps on quotes, so that a second one highlights the same original again. */
@@ -165,10 +188,22 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         val nobodyNear: Boolean get() = header?.inArea == 0
 
         val canSend: Boolean
-            get() = can.let { it != null && !committing && MessageText.normalize(text, it.maxTextBytes) != null }
+            get() = editing == null && !committing && normalized(text) != null
+
+        /** The edited text can be stored; also when it is the old one, which only ends the edit. */
+        val canSaveEdit: Boolean
+            get() = editing.let { it != null && !it.saving && normalized(it.text) != null }
+
+        /** [text] as it is stored; null when it is empty, too long, or before the kind is known. */
+        fun normalized(text: String): String? = can?.let { MessageText.normalize(text, it.maxTextBytes) }
 
         /** The chat has no line yet, and its kind greets. */
         val canGreet: Boolean get() = can?.hasGreeting == true && loaded && entries.isEmpty()
+    }
+
+    /** [text]: what stands in the composer for the message [key]. [saving]: it is being stored. In no draft and in no log. */
+    data class Editing(val key: MessageKey, val text: String, val saving: Boolean = false) {
+        override fun toString(): String = "Editing(***)"
     }
 
     /** [positionMs] into the note [key]; [playing] false while paused. */
@@ -211,6 +246,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** The text was not stored and not sent; it is still in the field. */
         data object SendRefused : Label
 
+        /** The message may not be changed any more (too old by now); what was typed is still in the composer. */
+        data object EditRefused : Label
+
         /** The wave was not stored and not sent; it can be tapped again. */
         data object GreetingRefused : Label
 
@@ -231,7 +269,7 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** The recorded note did not encode or was not stored; the draft is gone. */
         data object VoiceSendRefused : Label
 
-        /** The original of a tapped quote does not exist any more. */
+        /** The original of a tapped quote, or the message that was edited, does not exist any more. */
         data object MessageGone : Label
 
         /** Nothing of the note can be played yet: its first part has not arrived. */
@@ -260,6 +298,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data object SelectionCleared : Msg
         data class SearchChanged(val search: Search?) : Msg
         data class ReplyChanged(val key: MessageKey?) : Msg
+
+        /** Null: the composer is the draft's again. */
+        data class EditChanged(val editing: Editing?) : Msg
         data class OriginalShown(val key: MessageKey?) : Msg
         data class PlaybackChanged(val playback: Playback?) : Msg
         data class Played(val keys: Set<MessageKey>) : Msg

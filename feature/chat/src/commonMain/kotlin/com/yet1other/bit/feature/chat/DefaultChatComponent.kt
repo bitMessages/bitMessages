@@ -55,6 +55,8 @@ import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import dev.zacsweers.metro.Inject
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardResult
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.mapNotNull
@@ -101,6 +103,14 @@ internal class DefaultChatComponent(
     private val recorderNavigation = SlotNavigation<RecorderConfig>()
 
     override val model: Value<ChatComponent.Model> = store.asValue().map { it.toModel(zone, now()) }
+
+    /** Back leaves the edit before the chat, and after everything that opens over it. */
+    private val editBack = BackCallback(isEnabled = false) { store.accept(ChatStore.Intent.CancelEdit) }
+
+    init {
+        // Registered before the slots and the callbacks below: Back goes to the newest one first.
+        backHandler.register(editBack)
+    }
 
     /** Created before the other slots: Back goes to the newest one first, and they all open over the section. */
     override val panelSlot: Value<ChildSlot<*, Panel>> = childSlot(
@@ -156,6 +166,7 @@ internal class DefaultChatComponent(
                 ChatStore.Label.NoPrivateChat -> Notice.NoPrivateChat
                 ChatStore.Label.VoiceSendRefused -> Notice.VoiceSendFailed
                 ChatStore.Label.MessageGone -> Notice.MessageGone
+                ChatStore.Label.EditRefused -> Notice.TooOldToEdit
                 ChatStore.Label.VoiceNotHereYet -> Notice.VoiceNotHereYet
                 ChatStore.Label.VoiceNotPlayable -> Notice.VoiceNotPlayable
                 is ChatStore.Label.OpenChat -> null
@@ -177,6 +188,15 @@ internal class DefaultChatComponent(
         childFactory = { config, context -> recorder(context, chat, config.handsFree, ::onRecorderOutput) },
     )
 
+    /** The field's cursor or selection, as the UI last told it; null is the end of the text (a restored draft). */
+    private var cursor: IntRange? = null
+
+    /** The message whose text the field has; null for the draft. */
+    private var edited: MessageKey? = null
+
+    /** Runs for [SEND_PAUSE_MS] after an edit ends, and Send does nothing meanwhile. */
+    private var sendPause: Job? = null
+
     /** Back closes the search before it leaves the chat. */
     private val searchBack = BackCallback(isEnabled = false) { store.accept(ChatStore.Intent.CloseSearch) }
 
@@ -188,9 +208,18 @@ internal class DefaultChatComponent(
         backHandler.register(searchBack)
         backHandler.register(selectionBack)
         val watch = store.asValue().subscribe {
+            editBack.isEnabled = it.editing != null
             searchBack.isEnabled = it.search != null
             selectionBack.isEnabled = it.selection.isNotEmpty()
             closeWithoutMessage(it)
+            if (it.editing?.key != edited) {
+                // Another text is in the field now, and the cursor was in the one before.
+                val ended = it.editing == null
+                edited = it.editing?.key
+                cursor = null
+                sendPause?.cancel()
+                sendPause = if (ended) scope.launch { delay(SEND_PAUSE_MS) } else null
+            }
         }
         lifecycle.doOnDestroy(watch::cancel)
         scope.launch { store.labels.collect { if (it is ChatStore.Label.OpenChat) onOutput(Output.OpenChat(it.chat)) } }
@@ -214,9 +243,6 @@ internal class DefaultChatComponent(
         }
         if (state.messages.none { it.key.value == at }) menuNavigation.dismiss()
     }
-
-    /** The field's cursor or selection, as the UI last told it; null is the end of the text (a restored draft). */
-    private var cursor: IntRange? = null
 
     private fun now(): Instant = Instant.fromEpochMilliseconds(wallClock.nowEpochMs())
 
@@ -245,7 +271,7 @@ internal class DefaultChatComponent(
                 val bubble = MessageMenuComponent.Bubble(body, config.time, config.mine)
                 Menu.Message(
                     messageMenu(
-                        context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live), config.notSent, config.canRetry,
+                        context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live), config.notSent, config.canRetry, config.canEdit,
                     ) { onMessageMenuOutput(key, it) },
                 )
             }
@@ -330,12 +356,13 @@ internal class DefaultChatComponent(
 
     /** The text goes through the store like typing, so the draft, the byte counter and typing follow it. */
     private fun onEmojiPanelOutput(output: EmojiPanelComponent.Output) {
-        val before = EmojiText.Edit(store.state.text, cursor)
+        val editing = store.state.editing
+        val before = EmojiText.Edit(editing?.text ?: store.state.text, cursor)
         val after = when (output) {
             is EmojiPanelComponent.Output.Picked -> before.insert(output.emoji)
             EmojiPanelComponent.Output.Backspace -> before.deleteBackwards()
         }
-        if (after.text != before.text) store.accept(ChatStore.Intent.ChangeText(after.text))
+        if (after.text != before.text) store.accept(ChatStore.Intent.ChangeText(after.text, editing?.key))
         cursor = after.cursor
     }
 
@@ -392,9 +419,19 @@ internal class DefaultChatComponent(
             MessageMenuComponent.MessageAction.SendAgain -> onSendAgainClicked(key)
             MessageMenuComponent.MessageAction.Delete -> openDelete(listOf(key))
             MessageMenuComponent.MessageAction.Forward -> openForward(listOf(key))
+            MessageMenuComponent.MessageAction.Edit -> edit(key)
             // Copy: the UI has put the text on the clipboard.
             MessageMenuComponent.MessageAction.Copy -> ownNotices.tryEmit(Notice.Copied)
         }
+    }
+
+    /** Asked again here: the menu and the selection may have been open for long. */
+    private fun edit(key: MessageKey) {
+        // The recorder has the composer's place, and its note would end up over the edit.
+        if (recorderSlot.value.child != null) return
+        val kind = kind() ?: return
+        val message = store.state.message(key) ?: return
+        if (message.canBeEdited(kind, now())) store.accept(ChatStore.Intent.StartEdit(key)) else ownNotices.tryEmit(Notice.TooOldToEdit)
     }
 
     private fun onAuthorMenuOutput(peer: PeerId, output: AuthorMenuComponent.Output) {
@@ -468,6 +505,7 @@ internal class DefaultChatComponent(
                 voiceMs = message.voice?.duration?.inWholeMilliseconds,
                 voiceLevels = message.voice?.waveform?.map { it / 255f }.orEmpty(),
                 needsUpdate = message.needsUpdate,
+                canEdit = recorderSlot.value.child == null && message.canBeEdited(kind, now()),
             ),
         )
     }
@@ -502,13 +540,13 @@ internal class DefaultChatComponent(
         if (!selecting()) store.accept(ChatStore.Intent.SendAgain(key))
     }
 
-    override fun onTextChanged(text: String) {
-        cursor = null
-        store.accept(ChatStore.Intent.ChangeText(text))
+    override fun onTextChanged(text: String, edited: MessageKey?) {
+        if (edited == store.state.editing?.key) cursor = null
+        store.accept(ChatStore.Intent.ChangeText(text, edited))
     }
 
-    override fun onCursorChanged(start: Int, end: Int) {
-        cursor = start..end
+    override fun onCursorChanged(start: Int, end: Int, edited: MessageKey?) {
+        if (edited == store.state.editing?.key) cursor = start..end
     }
 
     override fun onEmojiPanelClicked() {
@@ -517,7 +555,10 @@ internal class DefaultChatComponent(
 
     override fun onComposerFocused() = panelNavigation.dismiss()
 
-    override fun onSendClicked() = store.accept(ChatStore.Intent.Send)
+    override fun onSendClicked() {
+        // Send comes where the check mark was: a second tap on that would send a draft that may not be finished.
+        if (sendPause?.isActive != true) store.accept(ChatStore.Intent.Send)
+    }
 
     override fun onGreetingClicked() = store.accept(ChatStore.Intent.Greet)
 
@@ -529,7 +570,7 @@ internal class DefaultChatComponent(
 
     /** Only where the chat sends voice: a playing note stops, and the recorder takes the composer row. */
     private fun openRecorder(handsFree: Boolean) {
-        if (selecting() || !can { it.sendsVoice } || recorderSlot.value.child != null) return
+        if (selecting() || store.state.editing != null || !can { it.sendsVoice } || recorderSlot.value.child != null) return
         store.accept(ChatStore.Intent.StopVoice)
         panelNavigation.dismiss()
         recorderNavigation.activate(RecorderConfig(handsFree))
@@ -558,6 +599,10 @@ internal class DefaultChatComponent(
 
     override fun onReplyCancelled() = store.accept(ChatStore.Intent.CancelReply)
 
+    override fun onEditCancelled() = store.accept(ChatStore.Intent.CancelEdit)
+
+    override fun onEditedMessageClicked() = store.accept(ChatStore.Intent.ShowEdited)
+
     override fun onUnblockClicked() = Unit
 
     override fun onSelectionCancelled() = store.accept(ChatStore.Intent.ClearSelection)
@@ -569,6 +614,7 @@ internal class DefaultChatComponent(
                 store.accept(ChatStore.Intent.ClearSelection)
                 ownNotices.tryEmit(Notice.Copied)
             }
+            SelectionAction.Edit -> store.state.selection.singleOrNull()?.let(::edit)
             SelectionAction.Delete -> openDelete(store.state.selection)
             SelectionAction.Forward -> openForward(store.state.selection)
         }
@@ -608,6 +654,8 @@ internal class DefaultChatComponent(
             val voiceLevels: List<Float> = emptyList(),
             /** Content this build cannot open: the menu shows "Update bitMessages", with no Copy or Forward. */
             val needsUpdate: Boolean = false,
+            /** Yours and not too old when the menu opened. */
+            val canEdit: Boolean = false,
         ) : MenuConfig
 
         @Serializable
@@ -660,6 +708,9 @@ internal class DefaultChatComponent(
         data class Forward(val keys: List<String>) : SheetConfig
     }
 }
+
+/** Two taps in a row are over by then, and somebody who means to send does not wait for it. */
+private const val SEND_PAUSE_MS = 500L
 
 @Inject
 internal class DefaultChatComponentFactory(

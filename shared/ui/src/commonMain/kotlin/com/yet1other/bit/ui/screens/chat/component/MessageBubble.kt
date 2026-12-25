@@ -106,11 +106,13 @@ internal fun MessageBubble(
     playback: EmojiPlayback? = null,
     /** The play circle of a voice message; null draws it without a click (the message menu). */
     onVoiceClick: (() -> Unit)? = null,
+    /** "edited" before the time. */
+    edited: Boolean = false,
 ) {
     val shape = BubbleDefaults.shape(mine, joined)
     when {
         body is Body.Album -> AlbumGrid(body, mine, time, status, shape, modifier)
-        body is Body.Text && body.bigEmoji.isNotEmpty() && header == null -> BigEmoji(body, mine, time, status, modifier, playback)
+        body is Body.Text && body.bigEmoji.isNotEmpty() && header == null -> BigEmoji(body, mine, time, status, modifier, playback, edited)
         else -> Column(
             modifier = modifier
                 .widthIn(max = if (body is Body.Voice) BubbleDefaults.VoiceWidth else BubbleDefaults.MaxWidth)
@@ -144,7 +146,7 @@ internal fun MessageBubble(
                             onTextLayout = { links?.layout = it },
                             modifier = Modifier.onPlaced { links?.place = it }.clearAndSetSemantics { },
                         )
-                        BubbleTimeRow(time, status, Modifier.align(Alignment.End))
+                        BubbleTimeRow(time, status, Modifier.align(Alignment.End), edited = edited)
                     }
                     is Body.File -> {
                         FileBody(body, mine)
@@ -167,7 +169,7 @@ internal fun MessageBubble(
     }
 }
 
-/** "14:03" and the status icon, end-aligned under the content. */
+/** "14:03" and the status icon, end-aligned under the content; "edited 14:03" once the text was changed. */
 @Composable
 internal fun BubbleTimeRow(
     time: String,
@@ -175,12 +177,14 @@ internal fun BubbleTimeRow(
     modifier: Modifier = Modifier,
     iconSize: Dp = AppTokens.Size.iconMedium,
     readTint: Color = MaterialTheme.colorScheme.primary,
+    edited: Boolean = false,
 ) {
     Row(
         modifier = modifier.clearAndSetSemantics { },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (edited) Text(stringResource(Res.string.chat_edited), style = MaterialTheme.typography.labelSmall, maxLines = 1)
         Text(time, style = MaterialTheme.typography.labelSmall, maxLines = 1)
         if (status != null) MessageStatusIcon(status, size = iconSize, readTint = readTint)
     }

@@ -28,6 +28,7 @@ internal class TestDrafts : ChatDraftRepository {
     /** Run before a call reads or writes: to hold it. */
     var onRead: suspend () -> Unit = {}
     var onWrite: suspend () -> Unit = {}
+    var onPlace: suspend () -> Unit = {}
 
     private fun room() {
         if (full) throw NotStoredException(IllegalStateException())
@@ -48,6 +49,7 @@ internal class TestDrafts : ChatDraftRepository {
     }
 
     override suspend fun place(chat: ChatId): ChatPlace? {
+        onPlace()
         room()
         return places[chat]
     }
