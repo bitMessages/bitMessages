@@ -37,7 +37,7 @@ internal class DefaultPeerRepository(
         }.toShow()
 
     /** Also those without a row: an author of the Live area. */
-    private fun blocked(): Flow<Set<PeerId>> = blocks.blocked().map { rows -> rows.mapTo(HashSet()) { TransportPeerId.of(it.peer_id).toDomain() } }
+    private fun blocked(): Flow<Set<PeerId>> = blocks.blockedIds().map { ids -> ids.mapTo(HashSet()) { TransportPeerId.of(it).toDomain() } }
 
     private fun <T> Flow<T>.toShow(): Flow<T> = distinctUntilChanged().flowOn(dispatchers.default).shown("read a peer")
 }

@@ -21,6 +21,9 @@ interface BlockDao {
     /** The newest first, each with what is known of the peer now. Emits again after every write to a peer or a chat. */
     fun blocked(): Flow<List<BlockedPeers>>
 
+    /** Emits again only when somebody is blocked or unblocked. */
+    fun blockedIds(): Flow<List<ByteArray>>
+
     suspend fun ids(): List<ByteArray>
 
     /**
@@ -44,6 +47,8 @@ internal class DefaultBlockDao(
     private val files get() = database.fileQueries
 
     override fun blocked(): Flow<List<BlockedPeers>> = rows.blockedPeers().asFlow().mapToList(dispatchers.io)
+
+    override fun blockedIds(): Flow<List<ByteArray>> = rows.blockedIds().asFlow().mapToList(dispatchers.io)
 
     override suspend fun ids(): List<ByteArray> = withContext(dispatchers.io) { rows.blockedIds().awaitAsList() }
 
