@@ -68,10 +68,13 @@ An inline reply was forbidden together with the shortcuts. It needs none, so the
   `authenticationRequired`; Android `setAuthenticationRequired` from API 31, and on every version the receiver does nothing while the phone is
   locked.
 - **Up to the message shown** (`LastMessage.key`), never "all": what came meanwhile stays unread. The receipt follows the user's setting.
+  Older messages of the same chat are read with it, also those of a burst that no notification showed: opening the chat does the same.
 - **Reply** is an ordinary text without a quote, then the chat is read up to the same message. It is never cut. One that is too long or was not
   stored goes to the chat's draft, after what is there, and the notification says "Not sent" and opens the chat.
 - The system gets no suggestions of replies to make, and the sent text is not put into the notification again.
 - During a wipe, or for a chat that is gone or blocked, an action does nothing and stores nothing.
+- **Accepted:** an app that the user gave access to notifications (a watch, a car, an automation tool) can use both actions while the phone is
+  unlocked, as with every messenger. It could read the notification before too.
 
 ### Emergency wipe
 - Delivered and pending notifications are already cleared by `PlatformWipe.clearSystemTraces()` (architecture §7.5). New: the

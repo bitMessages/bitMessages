@@ -29,7 +29,7 @@ class NativeMessageNotifications : MessageNotificationPresenter {
     private val center = UNUserNotificationCenter.currentNotificationCenter()
     private var registered: Pair<String, ActionLabels>? = null
 
-    override fun show(notification: MessageNotification) {
+    override fun show(notification: MessageNotification, done: () -> Unit) {
         register(notification.label, notification.actions)
         val content = UNMutableNotificationContent().apply {
             setTitle(notification.name)
@@ -53,7 +53,7 @@ class NativeMessageNotifications : MessageNotificationPresenter {
         // The same identifier replaces the notification of this chat.
         center.addNotificationRequest(
             UNNotificationRequest.requestWithIdentifier(notification.chat.identifier, content, trigger = null),
-            withCompletionHandler = null,
+            withCompletionHandler = { _ -> done() },
         )
     }
 

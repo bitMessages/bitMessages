@@ -19,11 +19,11 @@ internal interface AnsweredNotifications {
     /** A reply is stored in [chat]. */
     fun sent(chat: ChatId)
 
-    /** A reply to [chat] was not sent. [kept]: its text is in the composer. */
-    fun notSent(chat: ChatId, kept: Boolean)
+    /** A reply to [chat] was not sent. [kept]: its text is in the composer. Returns when the notification says so, or after a while. */
+    suspend fun notSent(chat: ChatId, kept: Boolean)
 
-    /** Nothing changed: the notification of [chat] has to stand as it was. */
-    fun drawAgain(chat: ChatId)
+    /** Nothing changed: the notification of [chat] has to stand as it was. Returns when it does, or after a while. */
+    suspend fun drawAgain(chat: ChatId)
 }
 
 /**
@@ -31,7 +31,8 @@ internal interface AnsweredNotifications {
  * notification showed: what came after it stays unread. During a wipe, its hold and its countdown, and for a chat that is gone or
  * whose peer is blocked, nothing is sent and nothing is stored.
  *
- * Main thread. `done` runs once, when everything is stored: the system may stop the app right after it.
+ * Main thread. `done` runs once, when everything is stored and what the user has to know is drawn: the system may stop the app right
+ * after it.
  */
 class MessageActions internal constructor(
     private val chats: ChatRepository,
@@ -61,6 +62,19 @@ class MessageActions internal constructor(
             // Empty, too long, or no room on the phone.
             SendResult.Invalid, SendResult.NotAllowed, null ->
                 notifications.notSent(chat, kept = text.isNotBlank() && unsent.add(chat, text))
+        }
+    }
+
+    /**
+     * The phone stayed locked: nothing is sent or stored, not even in the composer, and the notification says so for a [reply].
+     */
+    fun refuseLocked(chat: ChatId, reply: Boolean, done: () -> Unit) {
+        scope.launch {
+            try {
+                if (reply) notifications.notSent(chat, kept = false) else notifications.drawAgain(chat)
+            } finally {
+                done()
+            }
         }
     }
 

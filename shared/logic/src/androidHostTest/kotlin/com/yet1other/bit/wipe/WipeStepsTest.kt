@@ -730,7 +730,7 @@ class WipeStepsTest {
                 listOf("-wal", "-shm", "-journal").forEach { File(database.path + it).delete() }
             }
             override fun deleteFiles() = onFiles()
-            override fun clearSystemTraces() = Unit
+            override suspend fun clearSystemTraces() = Unit
         },
         AudioSwitch(),
         files,
