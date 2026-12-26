@@ -88,6 +88,6 @@ internal class PeerRetention(
 /**
  * The peers that are never swept, whatever happened or did not happen in their chat: a key the user compared, a contact, and a
  * blocked peer, whose block would else end after 30 days. A handshake is not "verified": nearly everybody made one. The mapper
- * fills these fields from M5 on; whoever adds another mark of the user to [Peer] decides here too.
+ * fills the first two with the rest of M5; whoever adds another mark of the user to [Peer] decides here too.
  */
 internal fun Peer.staysForGood(): Boolean = verified || favorite || blocked

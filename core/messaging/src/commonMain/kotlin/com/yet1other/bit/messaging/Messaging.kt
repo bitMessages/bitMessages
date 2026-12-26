@@ -103,6 +103,18 @@ interface Messaging {
     suspend fun chatWith(peer: PeerId): Long
 }
 
+/** Whom this phone blocks (ADR-060). */
+interface PeerBlocks {
+    /**
+     * From now on nothing private of [peer] is stored or acked and nothing goes to it; what waits for it is cancelled, files on their way too. It is not told.
+     * Blocked already: nothing changes. False when it was not stored, or [peer] is this phone: then it is not blocked.
+     */
+    suspend fun block(peer: PeerId): Boolean
+
+    /** What the block cancelled does not start again. False when it was not stored: then [peer] is still blocked. */
+    suspend fun unblock(peer: PeerId): Boolean
+}
+
 /** The Outbox: what the user does with a message that waits or failed. */
 interface OutboxControl {
     /**
@@ -115,6 +127,8 @@ interface OutboxControl {
 sealed interface SendTextResult {
     data class Committed(val id: MessageId) : SendTextResult
     data object NoSuchChat : SendTextResult
+    /** This user blocks the peer of the chat. */
+    data object Blocked : SendTextResult
     data object Invalid : SendTextResult
 }
 
@@ -127,6 +141,7 @@ class VoiceNote(val frames: ByteArray, val durationMs: Long, val waveform: List<
 sealed interface SendVoiceResult {
     data class Committed(val id: MessageId) : SendVoiceResult
     data object NoSuchChat : SendVoiceResult
+    data object Blocked : SendVoiceResult
 
     /** Not whole frames, longer than 60 s or 16 parts, or a waveform out of range. */
     data object Invalid : SendVoiceResult
@@ -136,6 +151,7 @@ sealed interface SendPhotosResult {
     /** In the order of the photos. */
     data class Committed(val ids: List<MessageId>) : SendPhotosResult
     data object NoSuchChat : SendPhotosResult
+    data object Blocked : SendPhotosResult
 
     /** None or too many, a caption that is too long, or a photo that is not a clean JPEG of its size. */
     data object Invalid : SendPhotosResult
@@ -144,6 +160,7 @@ sealed interface SendPhotosResult {
 sealed interface SendFileResult {
     data class Committed(val id: MessageId) : SendFileResult
     data object NoSuchChat : SendFileResult
+    data object Blocked : SendFileResult
 
     /** An empty, too big or unreadable file, no name, a caption that is too long, or no room for the copy. */
     data object Invalid : SendFileResult
@@ -154,7 +171,7 @@ sealed interface SetReactionsResult {
     /** The same set as stored: nothing sent. */
     data object Unchanged : SetReactionsResult
     data object NoSuchMessage : SetReactionsResult
-    /** More than [com.yet1other.bit.domain.chat.MessageReactions.MAX_PER_PERSON], a duplicate, or not an emoji. */
+    /** More than [com.yet1other.bit.domain.chat.MessageReactions.MAX_PER_PERSON], a duplicate, or not an emoji; or the peer is blocked. */
     data object Invalid : SetReactionsResult
 }
 
@@ -165,7 +182,7 @@ enum class EditTextResult {
     /** Empty or over [com.yet1other.bit.domain.chat.MessageText.MAX_BYTES]; for a photo only over [PhotoLimits.MAX_CAPTION_BYTES]. */
     Invalid,
 
-    /** Not this phone's own text or photo, or too old. */
+    /** Not this phone's own text or photo, too old, or in a chat with a blocked peer. */
     NotAllowed,
     NoSuchMessage,
 }
@@ -192,6 +209,6 @@ sealed interface DeleteMessagesResult {
     /** [deleted] messages were removed from this phone (ids already gone are not counted). */
     data class Committed(val deleted: Int) : DeleteMessagesResult
 
-    /** Delete for everyone named a message that is not this phone's own, or messages of more than one chat. */
+    /** Delete for everyone named a message that is not this phone's own, messages of more than one chat, or some for a blocked peer. */
     data object NotOwn : DeleteMessagesResult
 }

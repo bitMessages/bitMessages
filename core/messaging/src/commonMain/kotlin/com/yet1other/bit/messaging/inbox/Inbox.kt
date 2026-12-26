@@ -4,6 +4,7 @@ import com.yet1other.bit.common.Log
 import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.crypto.Sha256
+import com.yet1other.bit.database.block.PeerBlocked
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.failure.UntilStored
 import com.yet1other.bit.database.failure.databaseCall
@@ -98,6 +99,8 @@ data class InboxCounters(
     val payloadsNotStored: Long = 0,
     /** Every database call that failed here, those payloads and tries again included. Nothing else counts as one. */
     val databaseFailures: Long = 0,
+    /** Payloads of blocked peers (ADR-060): not stored, not acked. */
+    val payloadsOfBlocked: Long = 0,
 )
 
 /**
@@ -141,6 +144,8 @@ class Inbox internal constructor(
     private val applyRead: suspend (PeerId, MessageId, Long) -> Unit,
     /** This phone has room for one more part of a photo ([com.yet1other.bit.media.space.FreeSpace]). Texts and voice notes are not asked about. */
     private val hasRoom: () -> Boolean = { true },
+    /** The user blocks this peer. The transactions decide for themselves: a block may come while a payload is handled. */
+    private val isBlocked: (PeerId) -> Boolean = { false },
     /** What peers say about files. */
     private val files: FileOffers,
     /** To delivery: an ack received, or this phone's own entries a peer's delete made pointless. */
@@ -239,7 +244,12 @@ class Inbox internal constructor(
 
     /** Early reaction sets whose message is here now. They were acked when they came. */
     private val earlyApplied = UntilStored<Pair<MessageId, PeerId>, PeerReactions>(scope, "store an early reaction", ::countFailure) { _, set ->
-        if (messages.applyPeerReactions(set, oweAck = false) == PeerReactionsResult.Applied) {
+        val result = try {
+            messages.applyPeerReactions(set, oweAck = false)
+        } catch (_: PeerBlocked) {
+            null // Not again: it is no refusal of the database.
+        }
+        if (result == PeerReactionsResult.Applied) {
             mutableCounters.update { it.copy(earlyReactionsApplied = it.earlyReactionsApplied + 1) }
         }
     }
@@ -308,9 +318,18 @@ class Inbox internal constructor(
 
     private fun countFailure() = mutableCounters.update { it.copy(databaseFailures = it.databaseFailures + 1) }
 
+    private fun countBlocked() = mutableCounters.update { it.copy(payloadsOfBlocked = it.payloadsOfBlocked + 1) }
+
     /** Stores what a payload carries and owes its ack; the ack comes last, so nothing that is not stored is acked. */
     private suspend fun storing(store: suspend () -> Unit) {
-        if (databaseCall("store a payload", ::countFailure, store).isFailure) {
+        val stored = databaseCall("store a payload", ::countFailure) {
+            try {
+                store()
+            } catch (_: PeerBlocked) {
+                countBlocked()
+            }
+        }
+        if (stored.isFailure) {
             mutableCounters.update { it.copy(payloadsNotStored = it.payloadsNotStored + 1) }
         }
     }
@@ -602,6 +621,7 @@ class Inbox internal constructor(
     }
 
     private suspend fun receive(payload: InboundPayload) {
+        if (isBlocked(payload.from)) return countBlocked()
         when (val decoded = InnerPayload.decode(payload.inner)) {
             is Decoded.Malformed -> {
                 mutableCounters.update { it.copy(malformedPayloads = it.malformedPayloads + 1) }

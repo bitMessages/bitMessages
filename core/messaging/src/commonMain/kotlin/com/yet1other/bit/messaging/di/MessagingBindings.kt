@@ -3,6 +3,7 @@ package com.yet1other.bit.messaging.di
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.database.block.BlockDao
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.file.FileDao
 import com.yet1other.bit.database.identity.IdentityDao
@@ -17,6 +18,7 @@ import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.OutboxControl
+import com.yet1other.bit.messaging.PeerBlocks
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
 import com.yet1other.bit.protocol.SessionLayerFactory
 import com.yet1other.bit.transport.LinkManagerFactory
@@ -40,6 +42,7 @@ object MessagingBindings {
         peers: PeerDao,
         messages: MessageDao,
         files: FileDao,
+        blocks: BlockDao,
         settings: SettingDao,
         linkManagers: LinkManagerFactory,
         routers: MeshRouterFactory,
@@ -50,7 +53,7 @@ object MessagingBindings {
         space: FreeSpace,
         fileStore: FileStore,
     ): DefaultMessaging = DefaultMessaging(
-        vault, identities, chats, peers, messages, files, settings, linkManagers, routers, sessions, clock, wall, random, hasRoom = space::isEnough,
+        vault, identities, chats, peers, messages, files, blocks, settings, linkManagers, routers, sessions, clock, wall, random, hasRoom = space::isEnough,
         fileStore = fileStore,
     )
 
@@ -59,6 +62,9 @@ object MessagingBindings {
 
     @Provides
     fun provideOutboxControl(messaging: DefaultMessaging): OutboxControl = messaging
+
+    @Provides
+    fun providePeerBlocks(messaging: DefaultMessaging): PeerBlocks = messaging
 
     @Provides
     fun provideMeshRuntime(messaging: DefaultMessaging): MeshRuntime = messaging

@@ -44,7 +44,7 @@ class DefaultPeopleRepositoryTest {
     private fun id(n: Int) = PeerId.of(key(n).copyOf(8))
 
     private suspend fun DatabaseDaos.session(n: Int, at: Long) =
-        ChatId(chats.recordPeer(ProvenPeer(key(n).copyOf(8), key(n), ByteArray(32), ByteArray(32)), nowMs = at))
+        ChatId(checkNotNull(chats.recordPeer(ProvenPeer(key(n).copyOf(8), key(n), ByteArray(32), ByteArray(32)), nowMs = at)))
 
     private fun people(block: suspend TestScope.(DatabaseDaos, DefaultPeopleRepository) -> Unit) = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
@@ -95,6 +95,9 @@ class DefaultPeopleRepositoryTest {
 
             daos.messages.insertOutgoing(NewOutgoing(ByteArray(16), chat.value, key(1).copyOf(8), "hi", 10, 999, MessageStatus.QUEUED))
             assertEquals(true, awaitItem().single().peer.known, "the user wrote to them")
+
+            daos.blocks.block(key(1).copyOf(8), nowMs = 11)
+            assertEquals(true, awaitItem().single().peer.blocked)
         }
     }
 }

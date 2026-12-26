@@ -152,3 +152,6 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-25 (files): every `IN ?` goes in portions of `MAX_BOUND_IDS` (999, Android 10 and 11).
 - 2026-12-25 (files): `FileStore.wipe` needs neither the vault nor the database: `DefaultFileStore(disk, random, wall, dispatcher).wipe()` with
   `NativeFileDisk()` or `AndroidFileDisk(context)`. While the graph lives, wipe the graph's own store: only that one stops its uses first.
+- 2026-12-25 (schema 18, ADR-060): `blocked_peer` is matched by `peer_id` and has no reference to `peer`: an author of the Live area may have no row there. A
+  transaction that stores something from a peer, or makes something for one, calls `refuseBlocked` and throws `PeerBlocked`: rolled back, and the
+  caller owes no ack. A new kind of content must do the same, and a new query that makes a `Peer` or lists Live rows must ask the table.

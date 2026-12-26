@@ -57,6 +57,7 @@ SELECT ?, chat_id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM chat WHERE kind = 'LIVE';
 
 -- Oldest first; ties by id (a burst in one millisecond keeps a stable order). peer_*: what this phone knows of the author,
 -- NULL for a stranger. A peer_id is only the first 8 bytes of a fingerprint, so a row that knows the whole one must match it.
+-- Not the lines of somebody who is blocked (ADR-060): the rows stay and are back after an unblock.
 liveEntries:
 SELECT m.message_id, m.sender, m.sender_name, m.avatar_seed, m.kind, m.body, m.reply_to, m.sort_key, m.status,
        p.nickname AS peer_nickname, p.avatar_seed AS peer_avatar_seed, p.last_seen AS peer_last_seen,
@@ -65,6 +66,7 @@ FROM live_message m
 LEFT JOIN peer p ON p.peer_id = substr(m.sender, 1, 8)
     AND (p.fingerprint IS NULL OR substr(p.fingerprint, 1, 16) = m.sender)
 LEFT JOIN chat c ON c.peer_id = p.peer_id
+WHERE m.sender IS NULL OR substr(m.sender, 1, 8) NOT IN (SELECT peer_id FROM blocked_peer)
 ORDER BY m.sort_key, m.message_id;
 
 -- One message, not a system line.

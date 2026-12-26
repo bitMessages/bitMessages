@@ -182,7 +182,7 @@ class PeerDaoTest {
 
     private suspend fun TestScope.met(n: Long): Long {
         val id = n.toBytes()
-        return chats().recordPeer(ProvenPeer(id, id.copyOf(32), ByteArray(32), ByteArray(32)), nowMs = 100)
+        return checkNotNull(chats().recordPeer(ProvenPeer(id, id.copyOf(32), ByteArray(32), ByteArray(32)), nowMs = 100))
     }
 
     private suspend fun TestScope.swept(seenBefore: Long = 101, stays: (PeersByIds) -> Boolean = { false }): List<Long> {
@@ -334,7 +334,7 @@ class PeerDaoTest {
             met(1)
             var chat = 0L
             val sweep: suspend () -> Unit = { dao().deleteUntouched(seenBeforeMs = 500) { false } }
-            val session: suspend () -> Unit = { chat = chats().recordPeer(ProvenPeer(alex, whole, ByteArray(32), ByteArray(32)), nowMs = 1_000) }
+            val session: suspend () -> Unit = { chat = checkNotNull(chats().recordPeer(ProvenPeer(alex, whole, ByteArray(32), ByteArray(32)), nowMs = 1_000)) }
             (if (sweepFirst) listOf(sweep, session) else listOf(session, sweep)).map { launch { it() } }.joinAll()
 
             assertEquals(1_000L, dao().peer(alex).first()?.last_seen, "$sweepFirst")

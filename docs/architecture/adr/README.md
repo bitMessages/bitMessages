@@ -63,3 +63,4 @@ developer's other agents (Claude Duet) propose ADRs from 050 up, so two branches
 | [057](057-link-to-a-chat.md) | A link opens a chat (`bitmessage://chat/<id>`): the root is kept and told; only the app itself makes such links | Proposed 2026-12-22, host-tested, not device-verified |
 | [058](058-message-notifications.md) | Message notifications: one common notifier over the chat list, two thin platform presenters, no library; text off the lock screen by default | Proposed 2026-12-22, host-tested, not device-verified |
 | [059](059-ios-background.md) | The iPhone in the background: both CoreBluetooth modes, restoration identifiers, links that stay; no scheduler, no location | Draft 2026-12-22, plan only; radio steps wait for PR 38 |
+| [060](060-block.md) | Block a person: a rule of this phone, they are not told | Accepted 2026-12-25 |

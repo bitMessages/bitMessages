@@ -200,7 +200,7 @@ internal class MessageNotifier(
         val previous = before
         before = now.unread()
 
-        val wanted = now.chats.filter { now.messagesOn && it.unread > 0 && !it.muted }
+        val wanted = now.chats.filter { now.messagesOn && it.unread > 0 && !it.muted && it.peer?.blocked != true }
         ((shown + drawn.keys) - wanted.mapTo(HashSet()) { it.id }).forEach { chat ->
             drawn.remove(chat)
             presenter.clear(chat)
@@ -235,7 +235,7 @@ internal class MessageNotifier(
             label = words.label,
             textOnLockScreen = textOnLockScreen,
             // Nobody answers or confirms what they cannot see (ADR-058).
-            answers = last?.takeIf { text != null && words.textShows && !it.needsUpdate && chat.peer?.blocked != true }?.key,
+            answers = last?.takeIf { text != null && words.textShows && !it.needsUpdate }?.key,
             actions = words.actions,
             notSent = notSent[chat.id]?.let { kept -> if (kept) words.notSentKept else words.notSent },
             unread = chat.unread,

@@ -100,7 +100,7 @@ class LiveTwoPhonesTest {
         daos.identities.create(nickname, avatarSeed = null, nowMs = 0)
         val radio = air.radio(name)
         val messaging = DefaultMessaging(
-            vault, daos.identities, daos.chats, daos.peers, daos.messages, daos.files, daos.settings,
+            vault, daos.identities, daos.chats, daos.peers, daos.messages, daos.files, daos.blocks, daos.settings,
             linkManagers = LinkManagerFactory { self, scope -> DefaultLinkManager(self, radio, scope, clock, random) },
             routers = object : MeshRouterFactory {
                 override fun create(self: PeerId, links: LinkManager, scope: CoroutineScope): MeshRouter = error("the runtime signs")
@@ -298,6 +298,42 @@ class LiveTwoPhonesTest {
             advanceTimeBy(60_000)
             runCurrent()
             assertEquals(1, b.messages(atB).count { it.text == "lost?" })
+        } finally {
+            a.repository.close()
+            b.repository.close()
+        }
+    }
+
+    /** ADR-060: what is here is not shown while its author is blocked, and nothing new of them is stored. */
+    @Test
+    fun aBlockedAuthorIsNotShownAndTheirNewTextsAreNotStored() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, seed = 8) { testScheduler.currentTime }
+        val a = phone("A", "Alex", air, seed = 41)
+        val b = phone("B", "Nino", air, seed = 42)
+        try {
+            val (atA, atB) = (a.repository as LiveAreaRepository).chat() to (b.repository as LiveAreaRepository).chat()
+            suspend fun shown() = b.history.messagesOf(atB).map { it.text }
+            suspend fun found(text: String) = b.history.search(atB, text).first().size
+            await("both in the area") { a.inArea() == 1 && b.inArea() == 1 }
+            assertEquals(SendResult.Committed, b.chats.sendText(atB, "mine"))
+            await("on A") { a.texts().size == 1 }
+            assertEquals(SendResult.Committed, a.chats.sendText(atA, "before"))
+            await("on B") { shown() == listOf("mine", "before") }
+            assertEquals(1, found("before"))
+
+            val alex = TransportPeerId.of(a.fingerprint.copyOf(8))
+            b.daos.blocks.block(alex.toBytes(), nowMs = 1)
+            assertEquals(listOf("mine"), shown())
+            assertEquals(0, found("before"))
+            assertTrue(b.history.entriesOf(atB).none { it is ChatNote.Joined })
+            assertEquals(SendResult.Committed, a.chats.sendText(atA, "during"))
+            advanceTimeBy(30_000)
+            runCurrent()
+
+            b.daos.blocks.unblock(alex.toBytes())
+            assertEquals(listOf("mine", "before"), shown(), "what came during the block was not stored")
+            assertEquals(SendResult.Committed, a.chats.sendText(atA, "after"))
+            await("the next one") { shown() == listOf("mine", "before", "after") }
         } finally {
             a.repository.close()
             b.repository.close()

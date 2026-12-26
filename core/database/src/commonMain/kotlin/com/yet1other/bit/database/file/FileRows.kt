@@ -3,6 +3,7 @@ package com.yet1other.bit.database.file
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.FileOf
+import com.yet1other.bit.database.block.isBlocked
 import com.yet1other.bit.database.message.EventEntry
 
 /** What this phone tells the peer about a file (ADR-049 §3). [OVER]: a cancel because the offer ended, not by the user. */
@@ -20,15 +21,15 @@ class FileEventSource(
 class QueuedFileEvent(val event: EventEntry, val replaced: ByteArray?)
 
 /** The changes of file_message that more than one DAO makes. Each function runs inside a transaction. */
-internal class FileRows(database: AppDatabase) {
+internal class FileRows(private val database: AppDatabase) {
     private val files = database.fileQueries
     private val outbox = database.outboxQueries
 
     suspend fun of(messageId: ByteArray): FileOf? = files.fileOf(messageId).awaitAsOneOrNull()
 
-    /** [file]'s event takes the place of the one before it. Null when the chat has no peer. */
+    /** [file]'s event takes the place of the one before it. Null when there is nobody to tell: no peer, or a blocked one. */
     suspend fun say(file: FileOf, says: FileSays, source: FileEventSource): QueuedFileEvent? {
-        val peer = file.peer_id ?: return null
+        val peer = file.peer_id?.takeUnless { database.isBlocked(it) } ?: return null
         val replaced = close(file)
         val event = source.newId()
         val version = maxOf(source.nowMs, file.event_version + 1)

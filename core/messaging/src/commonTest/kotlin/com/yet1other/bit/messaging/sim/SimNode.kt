@@ -194,6 +194,7 @@ class SimNode(
             peers = peers,
             messages = messageRows,
             files = daos.files,
+            blockRows = daos.blocks,
             settings = daos.settings,
             linkManagers = LinkManagerFactory { self, s ->
                 wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, bytes)).also { links = it }
@@ -391,6 +392,9 @@ class SimNode(
     /** The reactions in [chat] as "who:emoji" ("me" for this phone), with a trailing "?" while unacked. */
     suspend fun reactions(chat: Long): List<String> = daos.reactionsOf(chat)
         .map { (if (it.mine) "me" else "peer") + ":" + it.emoji + if (it.pending) "?" else "" }
+
+    /** How many rows Chats and People have. */
+    suspend fun listed(): Pair<Int, Int> = daos.chats.chatSummaries().first().size to daos.peers.people().first().size
 
     /** The messages of [chat] as the chat screen reads them. */
     suspend fun chatRows(chat: Long) = daos.messagesOf(chat)
