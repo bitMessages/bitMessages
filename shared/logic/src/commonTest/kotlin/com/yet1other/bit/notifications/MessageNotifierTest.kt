@@ -426,12 +426,24 @@ class MessageNotifierTest {
     }
 
     @Test
+    fun aBlockTakesTheNotificationAwayAndAnUnblockDoesNotBringItBack() = runTest {
+        start(chat())
+        chats(chat(unread = 1, peer = peer("Alex")))
+        assertEquals(setOf(SAM), presenter.onPhone.keys)
+
+        chats(chat(unread = 1, peer = peer("Alex", blocked = true)))
+        assertEquals(emptySet(), presenter.onPhone.keys)
+
+        chats(chat(unread = 1, peer = peer("Alex")))
+        assertEquals(1, presenter.log.size)
+    }
+
+    @Test
     fun whatShowsNoMessageOfThePeerOffersNoActions() = runTest {
         start(chat(), chat(ALEX))
         val none = listOf(
             "your own" to chat(unread = 1, text = "mine", mine = true),
             "cannot be opened" to chat(unread = 2, text = "", needsUpdate = true),
-            "blocked" to chat(unread = 3, peer = peer("Alex", blocked = true)),
         )
         for ((why, chat) in none) {
             chats(chat)
