@@ -13,16 +13,17 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.PowerManager
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.notifications.MessageNotification
 import com.yet1other.bit.notifications.MessageNotificationPresenter
+import com.yet1other.bit.notifications.RepliedNotifications
+import com.yet1other.bit.notifications.keptAfterReply
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.notification_messages_channel
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -37,13 +38,26 @@ import org.jetbrains.compose.resources.getString
 internal class AndroidMessageNotifications(private val context: Context) : MessageNotificationPresenter {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
-    private val main = Handler(Looper.getMainLooper())
+    private val replied = RepliedNotifications(
+        MainScope(),
+        object : RepliedNotifications.Shade {
+            override fun kept(chat: ChatId) = posted(chat)?.keptAfterReply
 
-    /** Asked to go, and maybe still there. */
-    private val clearing = HashSet<ChatId>()
+            override fun postAnswered(chat: ChatId) {
+                val left = posted(chat) ?: return
+                val answered = Notification.Builder.recoverBuilder(context, left).setOnlyAlertOnce(true).build().apply { actions = null }
+                manager.notify(tag(chat), NOTIFICATION_ID, answered)
+            }
+
+            override fun cancel(chat: ChatId) = manager.cancel(tag(chat), NOTIFICATION_ID)
+        },
+    )
+
+    private fun posted(chat: ChatId): Notification? =
+        manager.activeNotifications.firstOrNull { it.id == NOTIFICATION_ID && it.tag == tag(chat) }?.notification
 
     override fun show(notification: MessageNotification, done: () -> Unit) {
-        clearing -= notification.chat
+        replied.shown(notification.chat)
         // Blocking: one string of the app's own assets, as MeshService does. An existing channel only gets its name.
         val channel = runBlocking { getString(Res.string.notification_messages_channel) }
         manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, channel, NotificationManager.IMPORTANCE_HIGH))
@@ -51,34 +65,9 @@ internal class AndroidMessageNotifications(private val context: Context) : Messa
         done()
     }
 
-    override fun clear(chat: ChatId) {
-        manager.cancel(tag(chat), NOTIFICATION_ID)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
-        clearing += chat
-        main.postDelayed({ clearAnswered(chat, tries = 5) }, SETTLE_MS)
-    }
+    override fun clear(chat: ChatId) = replied.clear(chat)
 
-    /**
-     * Since Android 15 the system does not cancel a notification that was just replied to: it stays with the text that was sent, until
-     * the app posts it once more. The system marks it a moment after our receiver ran, so this looks again after [clear].
-     */
-    private fun clearAnswered(chat: ChatId, tries: Int) {
-        val left = manager.activeNotifications.firstOrNull { it.id == NOTIFICATION_ID && it.tag == tag(chat) }?.notification
-        // A new message came, or it is gone.
-        if (chat !in clearing || left == null || tries == 0) {
-            clearing -= chat
-            return
-        }
-        if (left.flags and FLAG_LIFETIME_EXTENDED_BY_DIRECT_REPLY != 0) {
-            // An open shade shows it until it closes, so without the actions: it is answered.
-            val answered = Notification.Builder.recoverBuilder(context, left).setOnlyAlertOnce(true).build()
-                .apply { actions = null }
-            manager.notify(tag(chat), NOTIFICATION_ID, answered)
-        } else {
-            manager.cancel(tag(chat), NOTIFICATION_ID)
-        }
-        main.postDelayed({ clearAnswered(chat, tries - 1) }, SETTLE_MS)
-    }
+    override fun stop() = replied.stop()
 
     override suspend fun shown(): Set<ChatId> = manager.activeNotifications
         .filter { it.id == NOTIFICATION_ID }
@@ -160,12 +149,6 @@ internal class AndroidMessageNotifications(private val context: Context) : Messa
 
         /** [MeshService] has 1. */
         const val NOTIFICATION_ID = 2
-
-        /** What the system needs to post, cancel or mark one. */
-        const val SETTLE_MS = 300L
-
-        /** `Notification.FLAG_LIFETIME_EXTENDED_BY_DIRECT_REPLY`, in [Notification.flags] since Android 15 but not in the SDK. */
-        const val FLAG_LIFETIME_EXTENDED_BY_DIRECT_REPLY = 0x00010000
     }
 }
 

@@ -125,6 +125,7 @@ internal class MessageNotifier(
         scope.launch {
             // Never again in this graph: after a failed wipe the keys may be gone and the data half there.
             wipe.first { it is WipeState.Erasing || it is WipeState.Failed }
+            presenter.stop()
             scope.cancel()
         }
         scope.launch {

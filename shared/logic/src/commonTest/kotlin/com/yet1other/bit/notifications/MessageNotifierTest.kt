@@ -527,6 +527,7 @@ class MessageNotifierTest {
 
         assertEquals(1, presenter.log.size)
         assertEquals(0, testScheduler.currentTime)
+        assertTrue(presenter.stopped)
     }
 
     /** Android shows a spinner until the notification is there again. */
@@ -715,6 +716,12 @@ private class FakePresenter : MessageNotificationPresenter {
 
     override fun clear(chat: ChatId) {
         onPhone.remove(chat)
+    }
+
+    var stopped = false
+
+    override fun stop() {
+        stopped = true
     }
 
     override suspend fun shown(): Set<ChatId> = onPhone.keys.toSet()

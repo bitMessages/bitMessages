@@ -40,6 +40,9 @@ interface MessageNotificationPresenter {
 
     fun clear(chat: ChatId)
 
+    /** The erasing of a wipe has started: nothing is posted any more by an earlier [clear]. */
+    fun stop() = Unit
+
     /** The chats with a notification on the phone now, also from an earlier process. One the user swiped away is not there. */
     suspend fun shown(): Set<ChatId>
 
