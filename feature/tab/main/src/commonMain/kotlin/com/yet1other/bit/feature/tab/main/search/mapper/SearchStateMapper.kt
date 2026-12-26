@@ -116,7 +116,7 @@ private fun ChatSummary.toHit(
     name = name,
     initials = name.initial,
     colorIndex = peerColorIndex(peerCode),
-    nearby = nearby,
+    nearby = nearby && peer?.blocked != true,
     nicknameMatch = nicknameMatch,
     codeMatch = codeMatch,
     line = last?.text,

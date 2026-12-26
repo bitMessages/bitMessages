@@ -61,6 +61,7 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -190,6 +191,22 @@ class ChatsStoreTest {
     private fun peer(code: String, nickname: String?, avatar: Avatar = Avatar.Shape(index = 3, color = 9)) = Peer(
         PeerId(code.toLong(16) shl 48), nickname, avatar, verified = false, favorite = false, blocked = false, lastSeen = null, known = true,
     )
+
+    @Test
+    fun aBlockedPeerIsNeitherNearbyNorTypingAndTheRowSaysBlocked() {
+        val nino = peer("3F2A", "nino")
+        chats.value = listOf(summary(1, "3F2A", "hi", peer = nino, nearby = true))
+        typing.value = setOf(ChatId(1))
+        assertEquals(listOf(1L), typingRows())
+
+        chats.value = listOf(summary(1, "3F2A", "hi", peer = nino.copy(blocked = true), nearby = true))
+
+        val model = store.state.toModel(TimeZone.UTC, now)
+        assertTrue(model.rows.single { it.id == ChatId(1) }.blocked)
+        assertEquals(ChatsComponent.Reach.OutOfRange, model.rows.single { it.id == ChatId(1) }.reach)
+        assertEquals(emptyList(), typingRows())
+        assertTrue((model.network.inArea ?: 0) == 0)
+    }
 
     @Test
     fun aRowHasTheNicknameTheCodeAndTheAvatarOfItsPeerAndFollowsThem() {
