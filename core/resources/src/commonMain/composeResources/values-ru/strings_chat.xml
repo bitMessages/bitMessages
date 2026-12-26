@@ -100,6 +100,9 @@
     <string name="chat_reaction_peer">%1$s: %2$s. Дважды коснитесь, чтобы добавить такую же</string>
     <string name="chat_reaction_mine">Ваша реакция: %1$s. Дважды коснитесь, чтобы убрать</string>
     <string name="chat_reaction_mine_pending">Ваша реакция: %1$s, ждёт доставки. Дважды коснитесь, чтобы убрать</string>
+    <string name="chat_reaction_both_shown">Вы и %1$s: %2$s</string>
+    <string name="chat_reaction_peer_shown">%1$s: %2$s</string>
+    <string name="chat_reaction_mine_shown">Ваша реакция: %1$s</string>
     <plurals name="chat_reaction_limit">
         <item quantity="one">Можно поставить не больше %1$d реакции на сообщение.</item>
         <item quantity="few">Можно поставить не больше %1$d реакций на сообщение.</item>
