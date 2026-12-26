@@ -116,6 +116,9 @@ internal class MessageNotifier(
      * the system has it, or when there is nothing to draw.
      */
     private val redraws = HashMap<ChatId, CompletableDeferred<Unit>>()
+
+    /** "Not sent" is new there: it answers what the user just did, so it is said aloud, once. */
+    private val aloud = HashSet<ChatId>()
     private val looks = MutableStateFlow(0)
 
     fun start() {
@@ -150,6 +153,7 @@ internal class MessageNotifier(
 
     override suspend fun notSent(chat: ChatId, kept: Boolean) {
         notSent[chat] = kept
+        aloud += chat
         drawAgain(chat)
     }
 
@@ -207,10 +211,11 @@ internal class MessageNotifier(
             val redraw = redraws.remove(chat.id)
             if (isNew || redraw != null || (chat.id in shown && notification != drawn[chat.id])) {
                 drawn[chat.id] = notification
-                // "Not sent" answers what the user just did, so it is said aloud, once.
-                presenter.show(notification.copy(alert = isNew || (redraw != null && notification.notSent != null))) { redraw?.complete(Unit) }
+                val alert = isNew || (!now.inFront && chat.id in aloud)
+                presenter.show(notification.copy(alert = alert)) { redraw?.complete(Unit) }
             }
         }
+        aloud.clear()
         // Their chats have no notification.
         redraws.values.forEach { it.complete(Unit) }
         redraws.clear()

@@ -463,6 +463,23 @@ class MessageNotifierTest {
     }
 
     @Test
+    fun notSentSoundsOnceAndNotWhileTheAppIsInFront() = runTest {
+        start(chat())
+        chats(chat(unread = 1, text = "one"))
+        notifier.notSent(SAM, kept = true)
+
+        notifier.drawAgain(SAM)
+        assertEquals("Not sent, kept" to false, presenter.log.last().let { it.notSent to it.alert }, "a Mark as read that was refused")
+
+        inFront(true)
+        notifier.notSent(SAM, kept = false)
+        assertEquals("Not sent" to false, presenter.log.last().let { it.notSent to it.alert }, "in front")
+        inFront(false)
+        notifier.drawAgain(SAM)
+        assertEquals(false, presenter.log.last().alert, "nor later")
+    }
+
+    @Test
     fun aReplyThatGoesTakesNotSentAway() = runTest {
         start(chat())
         chats(chat(unread = 1, text = "one"))
