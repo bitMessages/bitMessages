@@ -147,7 +147,10 @@
 - 2026-12-26: to see a wipe on the emulator without losing its data, start it with `-read-only`.
 - 2026-12-26: Blocking (ADR-060). `feature:block` is a shared module like `feature:avatar`: whoever opens the dialog keeps it in its own `ChildSlot` and says "Not saved". `ChatStore.State.can` is `withoutPeer()` while blocked; a new thing that goes to a peer must ask `can` or `blocked`.
 - 2026-12-26: `Person.nearby` and `ChatSummary.nearby` stay true for a blocked peer who is near. Every place that shows or counts nearby people checks `peer.blocked` itself.
-- 2026-12-26: a snackbar of a page is under the page's dialog. The blocked list keeps an unblocked row with Undo instead.
+- 2026-12-26: a snackbar of a page is under the page's sheet or dialog. A sheet that needs one has its own `SnackbarHost` (`BlockedPeersSheet`).
+
+- 2026-12-26: a text with a button beside it uses `TextBesideButton` (`ui/common`): the button goes under the text by the room there is, not by the font scale. "Разблокировать" on a narrow screen broke the text at font scale 1. A minimum width in sp does not grow on Android: large sp values are hardly scaled.
+- 2026-12-26 (Ruslan): the look of shared Compose UI is checked on the Android emulator only. On iOS look at platform code: system screens, keyboard, insets, notifications, back gesture. The iOS tests and compile stay.
 
 ## Open items
 - 2026-12-26: Open: `settings_photo_note` ("Blocked peers never get it") is not true under ADR-060. The sheet has only a preview; change the text before it is real.
