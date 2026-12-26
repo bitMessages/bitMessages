@@ -27,8 +27,8 @@ internal class MessageActionReceiver : BroadcastReceiver() {
         val app = context.applicationContext as BitMessageApplication
         val keyguard = context.getSystemService(KeyguardManager::class.java)
         ActionBroadcast(MainScope(), locked = { keyguard.isDeviceLocked }, finish = goAsync()::finish).answer(
-            unlockLimit = WAIT_FOR_UNLOCK,
-            refused = { done -> done() },
+            unlockLimit = if (intent.action == REPLY) REPLY_WAITS_FOR_UNLOCK else WAIT_FOR_UNLOCK,
+            refused = { done -> app.actions()?.refuseLocked(chat, reply = intent.action == REPLY, done) ?: done() },
             work = listOf(
                 { done ->
                     val actions = app.actions()
@@ -60,6 +60,9 @@ internal class MessageActionReceiver : BroadcastReceiver() {
         private const val MARK_READ = "com.yet1other.bit.action.MARK_READ"
         private const val UP_TO = "upTo"
         private val WAIT_FOR_UNLOCK = 2.seconds
+
+        /** Somebody typed it. What is left of the 8 s is for "Not sent". */
+        private val REPLY_WAITS_FOR_UNLOCK = 5.seconds
 
         fun reply(context: Context, chat: ChatId, upTo: MessageKey): Intent = intent(context, REPLY, chat, upTo)
 

@@ -65,6 +65,19 @@ class MessageActions internal constructor(
         }
     }
 
+    /**
+     * The phone stayed locked: nothing is sent or stored, not even in the composer, and the notification says so for a [reply].
+     */
+    fun refuseLocked(chat: ChatId, reply: Boolean, done: () -> Unit) {
+        scope.launch {
+            try {
+                if (reply) notifications.notSent(chat, kept = false) else notifications.drawAgain(chat)
+            } finally {
+                done()
+            }
+        }
+    }
+
     private suspend fun read(chat: ChatId, upTo: MessageKey) =
         storing(onNotStored = { notifications.drawAgain(chat) }) { history.markRead(chat, upTo) }
 

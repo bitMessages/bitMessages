@@ -207,6 +207,14 @@ class MessageActionsTest {
     }
 
     @Test
+    fun aPhoneThatStaysLockedSaysThatTheReplyWasNotSentAndStoresNothing() = runTest {
+        actions().refuseLocked(SAM, reply = true) { log += "done" }
+        actions().refuseLocked(SAM, reply = false) { log += "done" }
+
+        assertEquals(listOf("not sent, kept false", "done", "again", "done"), log)
+    }
+
+    @Test
     fun aChatDeletedWhileTheReplyWasWrittenGetsNoDraft() = runTest {
         result = SendResult.NoSuchChat
 
