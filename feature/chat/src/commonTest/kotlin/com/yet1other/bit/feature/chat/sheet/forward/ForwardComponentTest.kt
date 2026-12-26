@@ -183,6 +183,9 @@ class ForwardComponentTest {
         assertEquals("N" to "0", first.initials to second.initials)
         assertEquals(PeerName(null, "0D44") to null, second.peer to second.avatar)
 
+        summaries.value = listOf(named.copy(peer = peer.copy(blocked = true)))
+        assertEquals(emptyList(), found(""), "nothing goes to somebody who is blocked")
+
         summaries.value = listOf(named.copy(peer = peer.copy(nickname = "Nina")))
         assertEquals(PeerName("Nina", "62A4"), forward.model.value.targets.last().peer)
     }

@@ -130,7 +130,8 @@ internal class DefaultForwardComponent(
             Target(it.id, TargetKind.Saved, name = "", initials = "", colorIndex = null, TargetReach.OnThisPhone,
                 available = true, checked = it.id in checked)
         }
-        val people = chats
+        // Nothing goes to somebody who is blocked.
+        val people = chats.filter { it.peer?.blocked != true }
             .map { it to (it.peer?.name ?: PeerName(nickname = null, code = it.peerCode)) }
             .filter { (_, name) -> name.matches(needle) }
             .map { (it, name) ->

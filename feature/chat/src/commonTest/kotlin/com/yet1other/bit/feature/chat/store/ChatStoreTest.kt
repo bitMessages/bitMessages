@@ -1,16 +1,11 @@
 package com.yet1other.bit.feature.chat.store
 
-import com.yet1other.bit.domain.chat.MessagePhoto
-import com.yet1other.bit.domain.chat.PhotoAlbum
-import com.yet1other.bit.domain.chat.PhotoState
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
-import com.yet1other.bit.domain.chat.ChatDraft
-import com.yet1other.bit.feature.chat.TestDrafts
-import com.yet1other.bit.feature.chat.testChatPlaces
-import com.yet1other.bit.feature.chat.testChatDrafts
 import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.domain.audio.EncodedVoice
+import com.yet1other.bit.domain.chat.ChatDraft
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
@@ -22,21 +17,29 @@ import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.EditResult
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessagePhoto
 import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.MessageVoice
-import com.yet1other.bit.domain.chat.VoiceState
-import com.yet1other.bit.domain.audio.EncodedVoice
+import com.yet1other.bit.domain.chat.PhotoAlbum
+import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.outbox.OutboxItem
 import com.yet1other.bit.domain.outbox.OutboxRepository
 import com.yet1other.bit.domain.outbox.SendAgainResult
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.chat.ChatComponent
-import com.yet1other.bit.feature.chat.TestHistory
 import com.yet1other.bit.feature.chat.MessageStatus
+import com.yet1other.bit.feature.chat.TestBlocks
+import com.yet1other.bit.feature.chat.TestDrafts
+import com.yet1other.bit.feature.chat.TestHistory
 import com.yet1other.bit.feature.chat.mapper.toModel
+import com.yet1other.bit.feature.chat.testChatDrafts
+import com.yet1other.bit.feature.chat.testChatPlaces
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -46,8 +49,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -113,7 +116,7 @@ class ChatStoreTest {
 
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
-        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(ChatHeader(id, kind, nearby = true))
+        override fun chat(id: ChatId): Flow<ChatHeader?> = header.also { it.value = ChatHeader(id, kind, nearby = true, peer = peer) }
         override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult {
             sent += text
             sentReplyTo += replyTo
@@ -190,6 +193,15 @@ class ChatStoreTest {
             return SendAgainResult.Queued
         }
     }
+    private val header = MutableStateFlow<ChatHeader?>(null)
+
+    /** Known only where a test needs them. */
+    private var peer: Peer? = null
+    private val sam = Peer(
+        PeerId(0x3F2A_0000_0000_0001), "Sam", Avatar.Shape(0, 0),
+        verified = false, favorite = false, blocked = false, lastSeen = null, known = true,
+    )
+    private val blocks = TestBlocks { _, on -> header.value = header.value?.copy(peer = sam.copy(blocked = on)) }
     private val stored = TestDrafts()
     private var drafts = testChatDrafts(stored)
     private lateinit var sender: ChatSender
@@ -214,6 +226,51 @@ class ChatStoreTest {
         store.dispose()
         Dispatchers.resetMain()
         isAssertOnMainThreadEnabled = true
+    }
+
+    @Test
+    fun aBlockStopsWhatGoesToThePeerAndKeepsTheDraft() {
+        messages.value = listOf(message("a", "hi"), message("b", "yo"))
+        store.accept(ChatStore.Intent.StartReply(MessageKey("a")))
+        store.type("half a th")
+        store.accept(ChatStore.Intent.StartEdit(MessageKey("b")))
+        header.value = header.value?.copy(peer = sam.copy(blocked = true), typing = true)
+
+        val model = store.state.toModel(TimeZone.UTC, NOW)
+        assertTrue(model.composer.blocked)
+        assertFalse(model.composer.canSend || model.composer.canAttach || model.canReply || model.typing)
+        assertEquals(ChatComponent.Voice.None, model.composer.voice)
+        assertEquals(ChatComponent.Reach.OutOfRange(lastSeen = null), model.reach)
+        assertNull(store.state.editing)
+        assertEquals(false, typingSent.last())
+
+        val labels = labelsOf(store)
+        store.accept(ChatStore.Intent.Send)
+        store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "\uD83D\uDC4D"))
+        store.accept(ChatStore.Intent.StartEdit(MessageKey("b")))
+        store.accept(ChatStore.Intent.SendAgain(MessageKey("b")))
+        store.accept(ChatStore.Intent.Delete(listOf(MessageKey("b")), forEveryone = true))
+        assertEquals(listOf<ChatStore.Label>(ChatStore.Label.DeleteRefused), labels)
+        assertEquals(0, sent.size + reacted.size + againAsked + deleted.size)
+        assertNull(store.state.editing)
+
+        store.accept(ChatStore.Intent.Delete(listOf(MessageKey("b")), forEveryone = false))
+        assertEquals(listOf(listOf(MessageKey("b")) to false), deleted, "on this phone it still can")
+
+        store.accept(ChatStore.Intent.Unblock(sam.id))
+        assertFalse(store.state.toModel(TimeZone.UTC, NOW).composer.blocked)
+        assertEquals("half a th" to MessageKey("a"), store.state.text to store.state.replyTo)
+        assertTrue(store.state.canSend)
+    }
+
+    @Test
+    fun anUnblockThatWasNotStoredSaysSo() {
+        val labels = labelsOf(store)
+        blocks.stores = false
+
+        store.accept(ChatStore.Intent.Unblock(sam.id))
+
+        assertEquals(listOf<ChatStore.Label>(ChatStore.Label.NotSaved), labels)
     }
 
     @Test
@@ -886,7 +943,7 @@ class ChatStoreTest {
         store.accept(ChatStore.Intent.Shown(MessageKey(key), MessageKey(key)))
     }
 
-    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, history, drafts, sender, voices, ChatClearer(history, AppDispatchers()), ChatEditor(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, testChatPlaces()).create(chat)
+    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, history, drafts, sender, voices, ChatClearer(history, AppDispatchers()), ChatEditor(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, testChatPlaces(), blocks).create(chat)
 
     @Test
     fun typingFollowsTheComposerAndStopsWhenTheChatLeaves() {
