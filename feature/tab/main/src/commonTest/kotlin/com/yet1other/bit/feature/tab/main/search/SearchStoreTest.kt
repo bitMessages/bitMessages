@@ -432,7 +432,7 @@ class SearchStoreTest {
         id = ChatId(id),
         peerCode = name.takeLast(4),
         nearby = nearby,
-        lastMessage = text?.let { LastMessage(it, mine = false, status = null, at = at) },
+        lastMessage = text?.let { LastMessage(MessageKey("m"), it, mine = false, status = null, at = at) },
         lastActivity = at,
         peer = Peer(
             PeerId(name.takeLast(4).toLong(16) shl 48), name.dropLast(7).ifEmpty { null }, FOX,

@@ -178,7 +178,7 @@ class ChatsStoreTest {
         ChatId(id),
         code,
         nearby,
-        text?.let { LastMessage(it, mine = false, status = null, at = at) },
+        text?.let { LastMessage(MessageKey("m"), it, mine = false, status = null, at = at) },
         lastActivity = at,
         pinned = pinned,
         archived = archived,
@@ -242,7 +242,7 @@ class ChatsStoreTest {
     fun rowsFollowTheRepositoryWithTheOwnStatusAndTime() {
         val at = Instant.parse("2026-11-27T14:04:00Z")
         chats.value = listOf(
-            ChatSummary(ChatId(1), "3F2A", nearby = true, LastMessage("hi", mine = true, DeliveryStatus.Sent, at), at),
+            ChatSummary(ChatId(1), "3F2A", nearby = true, LastMessage(MessageKey("m"), "hi", mine = true, DeliveryStatus.Sent, at), at),
             ChatSummary(ChatId(2), "91C0", nearby = false, lastMessage = null, lastActivity = at),
         )
 

@@ -137,6 +137,14 @@
 - 2026-12-25 (files): Never give Android `*/*` for a file to open (`typeOf`): every app would be offered, the package installer too. An unknown ending is octet-stream; on a phone with Google's apps even that has takers, so "No app can open it" is rare there.
 - 2026-12-25 (files): NSFileCoordinator does not answer in the standalone simulator of the Gradle tests (NSCocoaErrorDomain 256): test the copy under it, and the picker in the app. Files copied into "On My iPhone" from the Mac can be picked only after the simulator restarted.
 - 2026-12-25 (files): `media_share` says "Share photo"; a file has `chat_action_share`.
+- 2026-12-25 (ADR-058, actions): `MessageActions` (shared/logic) is the one rule for Reply and Mark as read. The actions are on a notification only while it shows the text of the peer's newest message. A reply that was not stored goes to the composer through `UnsentTexts` (feature:chat).
+- 2026-12-25 (Android 15+): `cancel` does nothing to a notification that was just replied to (flag 0x10000, not in the SDK): it must be posted once more and then cancelled (`AndroidMessageNotifications.clearAnswered`).
+- 2026-12-25 (Android): `setAuthenticationRequired` sends the action in the middle of the unlock, while `isDeviceLocked` still says true. The receiver waits up to 2 s.
+- 2026-12-25 (iOS): On the Duo simulator a tap or a long press on a notification in the Notification Center does nothing. Swipe it left and press View; the banner may come 10 s late.
+- 2026-12-25 (iOS): In a test process `UIApplication.sharedApplication` is nil though its type says never. Ask `uiApplication()` (`ui/common`). Any other UIKit singleton can do the same: a crash with signal 11 in the first Kotlin call on it.
+- 2026-12-26: notification actions. `AnsweredNotifications.notSent/drawAgain` return when the system has the redraw (3 s at most), so `done` comes after it. `ActionBroadcast` holds the Android broadcast until the store and `startFromSystem` are over (8 s).
+- 2026-12-26: `cancelAll()` skips a replied-to notification since Android 15. The wipe uses `clearForWipe` (empty one first, then cancel, then look again); `MessageNotificationPresenter.stop()` ends every later post.
+- 2026-12-26: to see a wipe on the emulator without losing its data, start it with `-read-only`.
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.
