@@ -145,8 +145,11 @@
 - 2026-12-26: notification actions. `AnsweredNotifications.notSent/drawAgain` return when the system has the redraw (3 s at most), so `done` comes after it. `ActionBroadcast` holds the Android broadcast until the store and `startFromSystem` are over (8 s).
 - 2026-12-26: `cancelAll()` skips a replied-to notification since Android 15. The wipe uses `clearForWipe` (empty one first, then cancel, then look again); `MessageNotificationPresenter.stop()` ends every later post.
 - 2026-12-26: to see a wipe on the emulator without losing its data, start it with `-read-only`.
+- 2026-12-26: Blocking (ADR-060). `feature:block` is a shared module like `feature:avatar`: whoever opens the dialog keeps it in its own `ChildSlot` and says "Not saved". `ChatStore.State.can` is `withoutPeer()` while blocked; a new thing that goes to a peer must ask `can` or `blocked`.
+- 2026-12-26: `Person.nearby` and `ChatSummary.nearby` stay true for a blocked peer who is near. Every place that shows or counts nearby people checks `peer.blocked` itself.
+- 2026-12-26: a snackbar of a page is under the page's dialog. The blocked list keeps an unblocked row with Undo instead.
 
 ## Open items
+- 2026-12-26: Open: `settings_photo_note` ("Blocked peers never get it") is not true under ADR-060. The sheet has only a preview; change the text before it is real.
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.
-- 2026-12-11: Open: Block in the Live nickname menu needs PeerRepository.block (M5). Message privately works since 2026-12-22 (ChatRepository.privateChat).
 - 2026-12-04: Open: architecture tests (Konsist) for the component-tree rules in .claude/agents/app-engineer.md. Needs a lead decision to add the dependency.
