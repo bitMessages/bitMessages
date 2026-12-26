@@ -6,6 +6,7 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.wipe.WipeState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -16,8 +17,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Notifies about new messages for as long as [this] graph lives (ADR-058): until the process ends or an emergency wipe
@@ -107,8 +111,11 @@ internal class MessageNotifier(
     /** The last reply of the chat was not sent; true: its text is in the composer. Until the chat is read or a reply goes. */
     private val notSent = HashMap<ChatId, Boolean>()
 
-    /** Drawn once more even if nothing changed: an action waits for it (Android), or took the notification away (iOS). */
-    private val stale = HashSet<ChatId>()
+    /**
+     * Drawn once more even if nothing changed: an action waits for it (Android), or took the notification away (iOS). Completed when
+     * the system has it, or when there is nothing to draw.
+     */
+    private val redraws = HashMap<ChatId, CompletableDeferred<Unit>>()
     private val looks = MutableStateFlow(0)
 
     fun start() {
@@ -141,14 +148,17 @@ internal class MessageNotifier(
         notSent -= chat
     }
 
-    override fun notSent(chat: ChatId, kept: Boolean) {
+    override suspend fun notSent(chat: ChatId, kept: Boolean) {
         notSent[chat] = kept
         drawAgain(chat)
     }
 
-    override fun drawAgain(chat: ChatId) {
-        stale += chat
+    override suspend fun drawAgain(chat: ChatId) {
+        // Nothing is drawn during a wipe.
+        if (!scope.isActive) return
+        val redraw = redraws.getOrPut(chat) { CompletableDeferred() }
         looks.value++
+        withTimeoutOrNull(REDRAW_LIMIT) { redraw.await() }
     }
 
     /** Everything an update needs that is read before it. [textShows]: see [MessageNotificationPresenter.showsText]. */
@@ -194,14 +204,16 @@ internal class MessageNotifier(
         for (chat in wanted) {
             val isNew = !now.inFront && previous != null && chat.unread > (previous[chat.id] ?: 0)
             val notification = now.notification(chat, words)
-            val again = chat.id in stale
-            if (isNew || again || (chat.id in shown && notification != drawn[chat.id])) {
+            val redraw = redraws.remove(chat.id)
+            if (isNew || redraw != null || (chat.id in shown && notification != drawn[chat.id])) {
                 drawn[chat.id] = notification
                 // "Not sent" answers what the user just did, so it is said aloud, once.
-                presenter.show(notification.copy(alert = isNew || (again && notification.notSent != null)))
+                presenter.show(notification.copy(alert = isNew || (redraw != null && notification.notSent != null))) { redraw?.complete(Unit) }
             }
         }
-        stale.clear()
+        // Their chats have no notification.
+        redraws.values.forEach { it.complete(Unit) }
+        redraws.clear()
     }
 
     private fun Inputs.unread(): Map<ChatId, Int> = chats.associate { it.id to it.unread }
@@ -230,6 +242,11 @@ internal class MessageNotifier(
     private fun WipeState.mayNotify() = when (this) {
         WipeState.Idle, is WipeState.Holding, is WipeState.CountingDown, WipeState.Done -> true
         is WipeState.Erasing, is WipeState.Failed -> false
+    }
+
+    private companion object {
+        /** An action waits no longer for its redraw: the system wants its answer (Android 8 s in all, iOS its background time). */
+        val REDRAW_LIMIT = 3.seconds
     }
 }
 

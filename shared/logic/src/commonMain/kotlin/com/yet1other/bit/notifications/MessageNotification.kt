@@ -35,7 +35,8 @@ data class MessageNotification(
 
 /** Draws notifications: `NotificationManager` on Android, `UNUserNotificationCenter` on iOS. Decides nothing. */
 interface MessageNotificationPresenter {
-    fun show(notification: MessageNotification)
+    /** [done]: the system has it. On any thread. */
+    fun show(notification: MessageNotification, done: () -> Unit = {})
 
     fun clear(chat: ChatId)
 

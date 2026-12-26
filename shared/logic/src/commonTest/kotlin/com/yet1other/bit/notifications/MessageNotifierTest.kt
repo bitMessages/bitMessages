@@ -17,15 +17,20 @@ import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -35,6 +40,7 @@ private val SAM = ChatId(1)
 private val ALEX = ChatId(2)
 private val AT = Instant.fromEpochSeconds(1_000)
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class MessageNotifierTest {
     private val inputs = MutableStateFlow(
         MessageNotifier.Inputs(chats = emptyList(), messagesOn = true, textOnLockScreen = false, inFront = false, locked = false),
@@ -468,6 +474,44 @@ class MessageNotifierTest {
         assertNull(presenter.log.last().notSent)
     }
 
+    /** The system gets its answer after it, and may suspend the app then. */
+    @Test
+    fun anActionWaitsUntilTheSystemHasTheNotificationButNotForLong() = runTest {
+        start(chat(), chat(ALEX))
+        chats(chat(unread = 1, text = "one"), chat(ALEX))
+        presenter.quick = false
+        label = CompletableDeferred()
+
+        val drawn = launch { notifier.notSent(SAM, kept = true) }
+        runCurrent()
+        assertEquals(1, presenter.log.size, "the texts are not read yet")
+        label.complete("New message")
+        runCurrent()
+        assertEquals("Not sent, kept", presenter.log.last().notSent)
+        assertFalse(drawn.isCompleted)
+        presenter.takes()
+        runCurrent()
+        assertTrue(drawn.isCompleted)
+
+        // One the system never takes, and a chat without a notification.
+        notifier.drawAgain(SAM)
+        assertEquals(3.seconds, testScheduler.currentTime.milliseconds)
+        notifier.drawAgain(ALEX)
+        assertEquals(3.seconds, testScheduler.currentTime.milliseconds)
+    }
+
+    @Test
+    fun noActionWaitsForADrawingOnceTheErasingHasStarted() = runTest {
+        start(chat())
+        chats(chat(unread = 1))
+        wipe.value = WipeState.Erasing(WipeStep.Marker)
+
+        notifier.drawAgain(SAM)
+
+        assertEquals(1, presenter.log.size)
+        assertEquals(0, testScheduler.currentTime)
+    }
+
     /** Android shows a spinner until the notification is there again. */
     @Test
     fun oneIsDrawnAgainSilentlyThoughNothingChanged() = runTest {
@@ -642,9 +686,14 @@ private class FakePresenter : MessageNotificationPresenter {
     val log = ArrayList<MessageNotification>()
     var showsText = true
 
-    override fun show(notification: MessageNotification) {
+    /** False: the system takes its time, and [takes] says when it has it. */
+    var quick = true
+    var takes: () -> Unit = {}
+
+    override fun show(notification: MessageNotification, done: () -> Unit) {
         onPhone[notification.chat] = notification
         log += notification
+        if (quick) done() else takes = done
     }
 
     override fun clear(chat: ChatId) {

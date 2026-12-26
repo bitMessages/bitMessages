@@ -42,12 +42,13 @@ internal class AndroidMessageNotifications(private val context: Context) : Messa
     /** Asked to go, and maybe still there. */
     private val clearing = HashSet<ChatId>()
 
-    override fun show(notification: MessageNotification) {
+    override fun show(notification: MessageNotification, done: () -> Unit) {
         clearing -= notification.chat
         // Blocking: one string of the app's own assets, as MeshService does. An existing channel only gets its name.
         val channel = runBlocking { getString(Res.string.notification_messages_channel) }
         manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, channel, NotificationManager.IMPORTANCE_HIGH))
         manager.notify(tag(notification.chat), NOTIFICATION_ID, notification.build())
+        done()
     }
 
     override fun clear(chat: ChatId) {

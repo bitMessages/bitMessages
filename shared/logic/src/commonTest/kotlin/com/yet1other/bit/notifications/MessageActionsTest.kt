@@ -48,6 +48,7 @@ class MessageActionsTest {
     private var readFull = false
     private var draftFull = false
     private var sending = CompletableDeferred(Unit)
+    private var drawing = CompletableDeferred(Unit)
 
     private fun peer(blocked: Boolean) = Peer(
         id = PeerId(0x3F2A_0000_0000_0001),
@@ -100,11 +101,13 @@ class MessageActionsTest {
             log += "sent"
         }
 
-        override fun notSent(chat: ChatId, kept: Boolean) {
+        override suspend fun notSent(chat: ChatId, kept: Boolean) {
+            drawing.await()
             log += "not sent, kept $kept"
         }
 
-        override fun drawAgain(chat: ChatId) {
+        override suspend fun drawAgain(chat: ChatId) {
+            drawing.await()
             log += "again"
         }
     }
@@ -143,6 +146,18 @@ class MessageActionsTest {
         sending.complete(Unit)
 
         assertEquals("done", log.last())
+    }
+
+    /** iOS may suspend the app right after its answer, and the user would never see that the reply was not sent. */
+    @Test
+    fun theSystemGetsItsAnswerOnlyWhenTheNotificationIsDrawn() = runTest {
+        result = SendResult.Invalid
+        drawing = CompletableDeferred()
+        assertEquals(listOf("send long quoting null", "draft long"), reply("long"))
+
+        drawing.complete(Unit)
+
+        assertEquals(listOf("not sent, kept true", "done"), log.takeLast(2))
     }
 
     @Test
