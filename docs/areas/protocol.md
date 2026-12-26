@@ -303,6 +303,10 @@
 - 2026-12-26: In a simulation lost acks alone never let a message wait for its second backoff: each ack timeout calls `doubt`, the new session releases what waits. Lose the
   handshakes too. A test that hangs on a link that stays up must wait for the link, not pick a seed; `SimNode` gives the link manager a random source of its own.
 - 2026-12-26: `stop()` ends only when the link manager is down (it asks again every 2.1 s); a start behind it waits. `VoiceClock` is one per process.
+- 2026-12-26 (ADR-061): `GroupSim` models the traffic of a group, `GroupSimTest` is its small case (3 s on the JVM; 34 s on the simulator, so all of it is in `androidHostTest`), `GroupSimRun` the full table (off, `GROUP_SIM`, 20 seeds take
+  1 to 12 min for a case). What it showed with 50 members: no share of the relays refuses anything; the hop limit does. `DENSE_TTL` 5 cuts a broadcast in a chain of three
+  clusters (89 % arrive, 99.6 % with 7), and with one own link per phone the tree is deeper than 7 hops. A repeat of the author goes the same way and ends at the same place.
+- 2026-12-26 (ADR-061): `GroupSim` has no contention between phones on the radio and no time for cryptography. "slow" (all links of a phone share 5 kB/s) is the careful bound.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps
