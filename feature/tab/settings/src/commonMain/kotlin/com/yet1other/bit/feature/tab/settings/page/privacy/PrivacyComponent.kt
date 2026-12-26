@@ -12,8 +12,7 @@ import kotlinx.coroutines.flow.Flow
  * C10 Privacy and security: Read receipts and Typing indicator (switches, both ways), Blocked peers (opens the list
  * dialog), Verified peers (each opens the profile), and in the Emergency wipe group "Also erase Saved messages" (C16).
  *
- * The Default has the two switches; blocking and verification come with M5, so it leaves [Model.blocked] null and
- * [Model.verified] empty. [PreviewPrivacyComponent] draws the whole design.
+ * The Default has no Verified peers yet: [Model.verified] is empty. [PreviewPrivacyComponent] draws the whole design.
  */
 interface PrivacyComponent {
     val model: Value<Model>
@@ -43,7 +42,7 @@ interface PrivacyComponent {
         val typingIndicator: Boolean,
         /** On by default (C16). */
         val eraseSaved: Boolean,
-        /** The Blocked peers row: "1 peer" or "None"; null: no row (blocking comes with M5). */
+        /** The Blocked peers row: "1 peer" or "None"; null until it is known: no row. */
         val blocked: Int?,
         val verified: List<PeerItem>,
     )

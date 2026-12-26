@@ -2,24 +2,32 @@ package com.yet1other.bit.feature.tab.settings.page.privacy
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
-import com.arkivanov.decompose.value.MutableValue
+import com.arkivanov.decompose.router.slot.SlotNavigation
+import com.arkivanov.decompose.router.slot.activate
+import com.arkivanov.decompose.router.slot.childSlot
+import com.arkivanov.decompose.router.slot.dismiss
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.BlockedPeersComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.mapper.toModel
 import com.yet1other.bit.feature.tab.settings.page.privacy.store.PrivacyStore
 import com.yet1other.bit.feature.tab.settings.page.privacy.store.PrivacyStoreFactory
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.serialization.Serializable
 
-/** The switches. The Blocked row and the Verified peers are not shown (M5), so their intents do nothing. */
+/** The Verified peers are not shown yet, so their intent does nothing. */
 internal class DefaultPrivacyComponent(
     componentContext: ComponentContext,
     storeFactory: PrivacyStoreFactory,
+    private val blockedPeers: BlockedPeersComponent.Factory,
     private val onOutput: (PrivacyComponent.Output) -> Unit,
 ) : PrivacyComponent, ComponentContext by componentContext {
 
@@ -27,14 +35,41 @@ internal class DefaultPrivacyComponent(
 
     override val model: Value<PrivacyComponent.Model> = store.asValue().map { it.toModel() }
 
-    override val notSaved: Flow<Unit> = store.labels.map { label ->
-        when (label) {
-            PrivacyStore.Label.NotSaved -> Unit
-        }
-    }
+    /** From the dialog, which closes. */
+    private val notSavedInDialog = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    override val notSaved: Flow<Unit> = merge(
+        store.labels.map { label ->
+            when (label) {
+                PrivacyStore.Label.NotSaved -> Unit
+            }
+        },
+        notSavedInDialog,
+    )
+
+    private val dialogNavigation = SlotNavigation<DialogConfig>()
 
     override val dialogSlot: Value<ChildSlot<*, PrivacyComponent.Dialog>> =
-        MutableValue(ChildSlot<Nothing, PrivacyComponent.Dialog>())
+        childSlot(
+            source = dialogNavigation,
+            serializer = DialogConfig.serializer(),
+            key = "dialog",
+            handleBackButton = true,
+            childFactory = ::dialog,
+        )
+
+    private fun dialog(config: DialogConfig, context: ComponentContext): PrivacyComponent.Dialog =
+        when (config) {
+            DialogConfig.Blocked -> PrivacyComponent.Dialog.Blocked(blockedPeers(context, ::onBlockedPeersOutput))
+        }
+
+    private fun onBlockedPeersOutput(output: BlockedPeersComponent.Output) {
+        dialogNavigation.dismiss()
+        when (output) {
+            BlockedPeersComponent.Output.Done -> Unit
+            BlockedPeersComponent.Output.NotSaved -> notSavedInDialog.tryEmit(Unit)
+        }
+    }
 
     override fun onReadReceiptsToggled() = store.accept(PrivacyStore.Intent.ToggleReadReceipts)
 
@@ -42,21 +77,28 @@ internal class DefaultPrivacyComponent(
 
     override fun onEraseSavedToggled() = store.accept(PrivacyStore.Intent.ToggleEraseSaved)
 
-    override fun onBlockedClicked() = Unit
+    override fun onBlockedClicked() = dialogNavigation.activate(DialogConfig.Blocked)
 
     override fun onVerifiedPeerClicked(chat: ChatId) = Unit
 
     override fun onBackClicked() = onOutput(PrivacyComponent.Output.Back)
 
-    override fun onDialogDismissed() = Unit
+    override fun onDialogDismissed() = dialogNavigation.dismiss()
+
+    @Serializable
+    private sealed interface DialogConfig {
+        @Serializable
+        data object Blocked : DialogConfig
+    }
 }
 
 @Inject
 internal class DefaultPrivacyComponentFactory(
     private val storeFactory: PrivacyStoreFactory,
+    private val blockedPeers: BlockedPeersComponent.Factory,
 ) : PrivacyComponent.Factory {
     override fun invoke(
         componentContext: ComponentContext,
         onOutput: (PrivacyComponent.Output) -> Unit,
-    ): PrivacyComponent = DefaultPrivacyComponent(componentContext, storeFactory, onOutput)
+    ): PrivacyComponent = DefaultPrivacyComponent(componentContext, storeFactory, blockedPeers, onOutput)
 }

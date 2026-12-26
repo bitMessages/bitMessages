@@ -81,6 +81,8 @@
     <string name="settings_blocked_since">Blocked %1$s</string>
     <string name="settings_unblock">Unblock</string>
     <string name="settings_unblock_label">Unblock %1$s</string>
+    <string name="settings_unblocked">Unblocked</string>
+    <string name="settings_block_again_label">Undo: block %1$s again</string>
     <string name="settings_blocked_empty">No blocked peers.</string>
     <string name="settings_done">Done</string>
 

@@ -1,0 +1,131 @@
+package com.yet1other.bit.feature.tab.settings.page.privacy
+
+import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.saved.SavedItem
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
+import com.yet1other.bit.domain.saved.SavedSummary
+import com.yet1other.bit.domain.settings.AboutInfo
+import com.yet1other.bit.domain.settings.LiveHistory
+import com.yet1other.bit.domain.settings.SettingsRepository
+import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.feature.tab.settings.FakeBlocks
+import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.DefaultBlockedPeersComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.store.BlockedPeersStoreFactory
+import com.yet1other.bit.feature.tab.settings.page.privacy.store.PrivacyStoreFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PrivacyBlockedTest {
+    private val main = UnconfinedTestDispatcher()
+    private val blocks = FakeBlocks(ALEX to "Alex", SAM to "Sam")
+    private val lifecycle = LifecycleRegistry()
+
+    private val settings = object : SettingsRepository {
+        override val theme = MutableStateFlow(ThemeMode.System)
+        override suspend fun setTheme(mode: ThemeMode) = Unit
+        override val readReceipts = MutableStateFlow(true)
+        override suspend fun setReadReceipts(on: Boolean) = Unit
+        override val typingIndicator = MutableStateFlow(true)
+        override suspend fun setTypingIndicator(on: Boolean) = Unit
+        override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
+        override suspend fun setLiveHistory(history: LiveHistory) = Unit
+        override val meshOn = MutableStateFlow(true)
+        override suspend fun setMeshOn(on: Boolean) = Unit
+        override val about = AboutInfo(version = "1.0", protocolVersion = 1)
+    }
+
+    private val saved = object : SavedMessagesRepository {
+        override suspend fun chat() = ChatId(1)
+        override val summary = emptyFlow<SavedSummary>()
+        override suspend fun save(items: List<SavedItem>) = true
+        override val eraseOnWipe = MutableStateFlow(true)
+        override suspend fun setEraseOnWipe(erase: Boolean) = Unit
+    }
+
+    @BeforeTest
+    fun setUp() {
+        isAssertOnMainThreadEnabled = false
+        Dispatchers.setMain(main)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+        isAssertOnMainThreadEnabled = true
+    }
+
+    private fun page(): PrivacyComponent {
+        lifecycle.resume()
+        return DefaultPrivacyComponentFactory(
+            PrivacyStoreFactory(DefaultStoreFactory(), settings, saved, blocks),
+            DefaultBlockedPeersComponentFactory(BlockedPeersStoreFactory(DefaultStoreFactory(), blocks)),
+        )(DefaultComponentContext(lifecycle)) {}
+    }
+
+    private fun PrivacyComponent.list() = assertIs<PrivacyComponent.Dialog.Blocked>(dialogSlot.value.child?.instance).component
+
+    @Test
+    fun somebodyUnblockedKeepsTheRowWithUndoUntilTheListCloses() {
+        val page = page()
+        page.onBlockedClicked()
+        val list = page.list()
+        assertEquals(listOf(PeerName("Alex", "371C"), PeerName("Sam", "7C41")), list.model.value.peers?.map { it.name })
+        val since = list.model.value.peers?.first()?.since
+        assertEquals("2026-12-25", since.toString())
+
+        list.onUnblockClicked(PeerId(SAM shl 48))
+        assertEquals(listOf(since, null), list.model.value.peers?.map { it.since })
+        assertEquals(1, page.model.value.blocked)
+
+        list.onUndoClicked(PeerId(SAM shl 48))
+        assertEquals(listOf("Alex", "Sam"), list.model.value.peers?.map { it.name.nickname }, "the row stays where it was")
+        assertEquals(2, page.model.value.blocked)
+
+        list.onUnblockClicked(PeerId(SAM shl 48))
+        list.onDoneClicked()
+        assertNull(page.dialogSlot.value.child)
+        page.onBlockedClicked()
+        assertEquals(listOf("Alex"), page.list().model.value.peers?.map { it.name.nickname })
+    }
+
+    @Test
+    fun anUnblockThatWasNotStoredClosesTheListAndSaysSo() = runTest(main) {
+        blocks.full = true
+        val page = page()
+        var told = 0
+        backgroundScope.launch { page.notSaved.collect { told++ } }
+        page.onBlockedClicked()
+
+        page.list().onUnblockClicked(PeerId(SAM shl 48))
+
+        assertNull(page.dialogSlot.value.child)
+        assertEquals(1, told)
+        assertEquals(2, page.model.value.blocked)
+    }
+
+    private companion object {
+        const val ALEX = 0x371CL
+        const val SAM = 0x7C41L
+    }
+}

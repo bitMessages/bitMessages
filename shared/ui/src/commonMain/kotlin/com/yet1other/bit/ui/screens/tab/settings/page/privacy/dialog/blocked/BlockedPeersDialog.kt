@@ -20,11 +20,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.feature.tab.settings.page.PeerItem
 import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.BlockedPeersComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.PreviewBlockedPeersComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.home_snackbar_undo
+import com.yet1other.bit.resources.settings_block_again_label
 import com.yet1other.bit.resources.settings_blocked
 import com.yet1other.bit.resources.settings_blocked_body
 import com.yet1other.bit.resources.settings_blocked_empty
@@ -32,15 +33,18 @@ import com.yet1other.bit.resources.settings_blocked_since
 import com.yet1other.bit.resources.settings_done
 import com.yet1other.bit.resources.settings_unblock
 import com.yet1other.bit.resources.settings_unblock_label
+import com.yet1other.bit.resources.settings_unblocked
 import com.yet1other.bit.ui.common.AvatarSize
-import com.yet1other.bit.ui.common.IdentityAvatar
+import com.yet1other.bit.ui.common.PeerAvatar
+import com.yet1other.bit.ui.common.PeerNameLine
+import com.yet1other.bit.ui.common.peerNameText
 import com.yet1other.bit.ui.screens.tab.settings.component.settingsButtonShapes
 import com.yet1other.bit.ui.screens.tab.settings.component.settingsDate
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Blocked peers dialog: "Blocked peers cannot send you messages.", each peer with the date and Unblock
- * ("Unblock Alex" for screen readers), "No blocked peers." when empty, and Done. A tap outside or Back is Done.
+ * ("Unblock Alex" for screen readers), or "Unblocked" and Undo, "No blocked peers." when empty, and Done. A tap outside or Back is Done.
  */
 @Composable
 internal fun BlockedPeersDialog(component: BlockedPeersComponent, modifier: Modifier = Modifier) {
@@ -56,15 +60,22 @@ internal fun BlockedPeersDialog(component: BlockedPeersComponent, modifier: Modi
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(stringResource(Res.string.settings_blocked_body), style = MaterialTheme.typography.bodyMedium)
-                if (model.peers.isEmpty()) {
+                val peers = model.peers
+                if (peers == null) {
+                    Unit
+                } else if (peers.isEmpty()) {
                     Text(
                         text = stringResource(Res.string.settings_blocked_empty),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                 } else {
-                    model.peers.forEach { peer ->
-                        BlockedPeerRow(peer, onUnblock = { component.onUnblockClicked(peer.chat) })
+                    peers.forEach { item ->
+                        BlockedPeerRow(
+                            item = item,
+                            onUnblock = { component.onUnblockClicked(item.peer) },
+                            onUndo = { component.onUndoClicked(item.peer) },
+                        )
                     }
                 }
             }
@@ -77,28 +88,34 @@ internal fun BlockedPeersDialog(component: BlockedPeersComponent, modifier: Modi
     )
 }
 
-/** At least 56 dp: avatar 40, name and "Blocked 10 Nov", Unblock. */
+/** At least 56 dp: avatar 40, name and "Blocked 10 Nov", Unblock; or "Unblocked", Undo. */
 @Composable
-private fun BlockedPeerRow(peer: PeerItem, onUnblock: () -> Unit) {
-    val unblockLabel = stringResource(Res.string.settings_unblock_label, peer.name)
+private fun BlockedPeerRow(item: BlockedPeersComponent.Item, onUnblock: () -> Unit, onUndo: () -> Unit) {
+    val name = peerNameText(item.name)
+    val since = item.since
+    val actionLabel = stringResource(if (since != null) Res.string.settings_unblock_label else Res.string.settings_block_again_label, name)
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IdentityAvatar(peer.initial, peer.colorIndex, AvatarSize.Medium)
+        PeerAvatar(item.avatar, item.initial, AvatarSize.Medium)
         Column(Modifier.weight(1f)) {
-            Text(peer.name, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            PeerNameLine(item.name, MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             Text(
-                text = stringResource(Res.string.settings_blocked_since, settingsDate(peer.since)),
+                text = if (since != null) {
+                    stringResource(Res.string.settings_blocked_since, settingsDate(since))
+                } else {
+                    stringResource(Res.string.settings_unblocked)
+                },
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
         TextButton(
-            onClick = onUnblock,
+            onClick = if (since != null) onUnblock else onUndo,
             shapes = settingsButtonShapes(),
-            modifier = Modifier.semantics { contentDescription = unblockLabel },
-        ) { Text(stringResource(Res.string.settings_unblock)) }
+            modifier = Modifier.semantics { contentDescription = actionLabel },
+        ) { Text(stringResource(if (since != null) Res.string.settings_unblock else Res.string.home_snackbar_undo)) }
     }
 }
 

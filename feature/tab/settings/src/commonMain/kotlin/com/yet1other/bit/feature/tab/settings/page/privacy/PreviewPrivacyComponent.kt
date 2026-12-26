@@ -58,7 +58,7 @@ class PreviewPrivacyComponent(blockedOpen: Boolean = false) : PrivacyComponent {
     private fun blockedDialog(): ChildSlot<Any, PrivacyComponent.Dialog> = ChildSlot(
         Child.Created(
             configuration = "blocked",
-            instance = PrivacyComponent.Dialog.Blocked(PreviewBlockedPeersComponent()),
+            instance = PrivacyComponent.Dialog.Blocked(PreviewBlockedPeersComponent { onDialogDismissed() }),
         ),
     )
 }
