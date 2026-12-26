@@ -204,7 +204,7 @@
     <string name="chat_replying_to">Replying to %1$s: %2$s</string>
     <string name="chat_cancel_reply">Cancel reply</string>
     <string name="chat_blocked_title">You blocked %1$s</string>
-    <string name="chat_blocked_body">%1$s cannot send you messages or get your photo.</string>
+    <string name="chat_blocked_body">%1$s cannot write to you.</string>
     <string name="chat_unblock">Unblock</string>
     <string name="chat_scroll_latest">Scroll down</string>
     <string name="chat_edit">Edit</string>

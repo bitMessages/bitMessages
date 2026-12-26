@@ -218,7 +218,7 @@
     <string name="chat_replying_to">Ответ для %1$s: %2$s</string>
     <string name="chat_cancel_reply">Отменить ответ</string>
     <string name="chat_blocked_title">Вы заблокировали %1$s</string>
-    <string name="chat_blocked_body">%1$s не может писать вам и не видит ваше фото.</string>
+    <string name="chat_blocked_body">%1$s не может писать вам.</string>
     <string name="chat_unblock">Разблокировать</string>
     <string name="chat_scroll_latest">Вниз</string>
     <string name="chat_edit">Изменить</string>
