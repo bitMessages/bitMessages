@@ -35,9 +35,13 @@ data class MessageNotification(
 
 /** Draws notifications: `NotificationManager` on Android, `UNUserNotificationCenter` on iOS. Decides nothing. */
 interface MessageNotificationPresenter {
-    fun show(notification: MessageNotification)
+    /** [done]: the system has it. On any thread. */
+    fun show(notification: MessageNotification, done: () -> Unit = {})
 
     fun clear(chat: ChatId)
+
+    /** The erasing of a wipe has started: nothing is posted any more by an earlier [clear]. */
+    fun stop() = Unit
 
     /** The chats with a notification on the phone now, also from an earlier process. One the user swiped away is not there. */
     suspend fun shown(): Set<ChatId>

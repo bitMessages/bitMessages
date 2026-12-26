@@ -142,6 +142,9 @@
 - 2026-12-25 (Android): `setAuthenticationRequired` sends the action in the middle of the unlock, while `isDeviceLocked` still says true. The receiver waits up to 2 s.
 - 2026-12-25 (iOS): On the Duo simulator a tap or a long press on a notification in the Notification Center does nothing. Swipe it left and press View; the banner may come 10 s late.
 - 2026-12-25 (iOS): In a test process `UIApplication.sharedApplication` is nil though its type says never. Ask `uiApplication()` (`ui/common`). Any other UIKit singleton can do the same: a crash with signal 11 in the first Kotlin call on it.
+- 2026-12-26: notification actions. `AnsweredNotifications.notSent/drawAgain` return when the system has the redraw (3 s at most), so `done` comes after it. `ActionBroadcast` holds the Android broadcast until the store and `startFromSystem` are over (8 s).
+- 2026-12-26: `cancelAll()` skips a replied-to notification since Android 15. The wipe uses `clearForWipe` (empty one first, then cancel, then look again); `MessageNotificationPresenter.stop()` ends every later post.
+- 2026-12-26: to see a wipe on the emulator without losing its data, start it with `-read-only`.
 
 ## Open items
 - 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.
