@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked
+package com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
@@ -6,14 +6,15 @@ import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
-import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.BlockedPeersComponent.Output
-import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.mapper.toModel
-import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.store.BlockedPeersStore
-import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.store.BlockedPeersStoreFactory
+import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.BlockedPeersComponent.Notice
+import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.BlockedPeersComponent.Output
+import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.mapper.toModel
+import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.store.BlockedPeersStore
+import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.store.BlockedPeersStoreFactory
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 
 internal class DefaultBlockedPeersComponent(
@@ -26,13 +27,10 @@ internal class DefaultBlockedPeersComponent(
 
     override val model: Value<BlockedPeersComponent.Model> = store.asValue().map { it.toModel(TimeZone.currentSystemDefault()) }
 
-    init {
-        coroutineScope().launch {
-            store.labels.collect { label ->
-                when (label) {
-                    BlockedPeersStore.Label.NotSaved -> onOutput(Output.NotSaved)
-                }
-            }
+    override val notices: Flow<Notice> = store.labels.map { label ->
+        when (label) {
+            is BlockedPeersStore.Label.Unblocked -> Notice.Unblocked(label.peer.id, label.peer.name)
+            BlockedPeersStore.Label.NotSaved -> Notice.NotSaved
         }
     }
 
@@ -40,7 +38,7 @@ internal class DefaultBlockedPeersComponent(
 
     override fun onUndoClicked(peer: PeerId) = store.accept(BlockedPeersStore.Intent.BlockAgain(peer))
 
-    override fun onDoneClicked() = onOutput(Output.Done)
+    override fun onDismissed() = onOutput(Output.Dismissed)
 }
 
 @Inject

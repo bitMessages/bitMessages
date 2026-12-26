@@ -12,15 +12,13 @@ import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.BlockedPeersComponent
+import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.BlockedPeersComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.mapper.toModel
 import com.yet1other.bit.feature.tab.settings.page.privacy.store.PrivacyStore
 import com.yet1other.bit.feature.tab.settings.page.privacy.store.PrivacyStoreFactory
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
 import kotlinx.serialization.Serializable
 
 /** The Verified peers are not shown yet, so their intent does nothing. */
@@ -35,39 +33,31 @@ internal class DefaultPrivacyComponent(
 
     override val model: Value<PrivacyComponent.Model> = store.asValue().map { it.toModel() }
 
-    /** From the dialog, which closes. */
-    private val notSavedInDialog = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override val notSaved: Flow<Unit> = store.labels.map { label ->
+        when (label) {
+            PrivacyStore.Label.NotSaved -> Unit
+        }
+    }
 
-    override val notSaved: Flow<Unit> = merge(
-        store.labels.map { label ->
-            when (label) {
-                PrivacyStore.Label.NotSaved -> Unit
-            }
-        },
-        notSavedInDialog,
-    )
+    private val sheetNavigation = SlotNavigation<SheetConfig>()
 
-    private val dialogNavigation = SlotNavigation<DialogConfig>()
-
-    override val dialogSlot: Value<ChildSlot<*, PrivacyComponent.Dialog>> =
+    override val sheetSlot: Value<ChildSlot<*, PrivacyComponent.Sheet>> =
         childSlot(
-            source = dialogNavigation,
-            serializer = DialogConfig.serializer(),
-            key = "dialog",
+            source = sheetNavigation,
+            serializer = SheetConfig.serializer(),
+            key = "sheet",
             handleBackButton = true,
-            childFactory = ::dialog,
+            childFactory = ::sheet,
         )
 
-    private fun dialog(config: DialogConfig, context: ComponentContext): PrivacyComponent.Dialog =
+    private fun sheet(config: SheetConfig, context: ComponentContext): PrivacyComponent.Sheet =
         when (config) {
-            DialogConfig.Blocked -> PrivacyComponent.Dialog.Blocked(blockedPeers(context, ::onBlockedPeersOutput))
+            SheetConfig.Blocked -> PrivacyComponent.Sheet.Blocked(blockedPeers(context, ::onBlockedPeersOutput))
         }
 
     private fun onBlockedPeersOutput(output: BlockedPeersComponent.Output) {
-        dialogNavigation.dismiss()
         when (output) {
-            BlockedPeersComponent.Output.Done -> Unit
-            BlockedPeersComponent.Output.NotSaved -> notSavedInDialog.tryEmit(Unit)
+            BlockedPeersComponent.Output.Dismissed -> sheetNavigation.dismiss()
         }
     }
 
@@ -77,18 +67,18 @@ internal class DefaultPrivacyComponent(
 
     override fun onEraseSavedToggled() = store.accept(PrivacyStore.Intent.ToggleEraseSaved)
 
-    override fun onBlockedClicked() = dialogNavigation.activate(DialogConfig.Blocked)
+    override fun onBlockedClicked() = sheetNavigation.activate(SheetConfig.Blocked)
 
     override fun onVerifiedPeerClicked(chat: ChatId) = Unit
 
     override fun onBackClicked() = onOutput(PrivacyComponent.Output.Back)
 
-    override fun onDialogDismissed() = dialogNavigation.dismiss()
+    override fun onSheetDismissed() = sheetNavigation.dismiss()
 
     @Serializable
-    private sealed interface DialogConfig {
+    private sealed interface SheetConfig {
         @Serializable
-        data object Blocked : DialogConfig
+        data object Blocked : SheetConfig
     }
 }
 

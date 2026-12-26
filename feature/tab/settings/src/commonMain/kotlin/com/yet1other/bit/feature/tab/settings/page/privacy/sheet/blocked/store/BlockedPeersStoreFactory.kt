@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.store
+package com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.store
 
 import com.arkivanov.mvikotlin.core.store.Reducer
 import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
@@ -6,11 +6,11 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.peer.BlockRepository
-import com.yet1other.bit.domain.peer.BlockedPeer
+import com.yet1other.bit.domain.peer.PeerId
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
-/** The rows follow what is stored, so one never shows a change that was not saved. */
+/** The list follows what is stored, so it never shows a change that was not saved. */
 @Inject
 internal class BlockedPeersStoreFactory(
     private val storeFactory: StoreFactory,
@@ -36,28 +36,26 @@ internal class BlockedPeersStoreFactory(
 
         override fun executeIntent(intent: BlockedPeersStore.Intent) {
             when (intent) {
-                is BlockedPeersStore.Intent.Unblock -> save { blocks.unblock(intent.peer) }
-                is BlockedPeersStore.Intent.BlockAgain -> save { blocks.block(intent.peer) }
+                is BlockedPeersStore.Intent.Unblock -> unblock(intent.peer)
+                is BlockedPeersStore.Intent.BlockAgain -> scope.launch {
+                    if (!blocks.block(intent.peer)) publish(BlockedPeersStore.Label.NotSaved)
+                }
             }
         }
 
-        private fun save(write: suspend () -> Boolean) {
-            scope.launch { if (!write()) publish(BlockedPeersStore.Label.NotSaved) }
+        private fun unblock(id: PeerId) {
+            // A second tap while the row leaves.
+            val peer = state().blocked?.firstOrNull { it.peer.id == id }?.peer ?: return
+            scope.launch {
+                publish(if (blocks.unblock(id)) BlockedPeersStore.Label.Unblocked(peer) else BlockedPeersStore.Label.NotSaved)
+            }
         }
     }
 
     private object ReducerImpl : Reducer<BlockedPeersStore.State, BlockedPeersStore.Msg> {
         override fun BlockedPeersStore.State.reduce(msg: BlockedPeersStore.Msg): BlockedPeersStore.State =
             when (msg) {
-                is BlockedPeersStore.Msg.Loaded -> copy(rows = merged(rows.orEmpty(), msg.blocked))
+                is BlockedPeersStore.Msg.Loaded -> copy(blocked = msg.blocked)
             }
-
-        /** Whoever was here keeps the place, so a row does not move under the finger; others come first. */
-        private fun merged(rows: List<BlockedPeersStore.Row>, blocked: List<BlockedPeer>): List<BlockedPeersStore.Row> {
-            val now = blocked.associateBy { it.peer.id }
-            val here = rows.map { row -> now[row.peer.peer.id]?.let { BlockedPeersStore.Row(it, blocked = true) } ?: row.copy(blocked = false) }
-            val known = rows.mapTo(HashSet()) { it.peer.peer.id }
-            return blocked.filter { it.peer.id !in known }.map { BlockedPeersStore.Row(it, blocked = true) } + here
-        }
     }
 }

@@ -16,8 +16,9 @@ import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.tab.settings.FakeBlocks
-import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.DefaultBlockedPeersComponentFactory
-import com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked.store.BlockedPeersStoreFactory
+import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.BlockedPeersComponent
+import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.DefaultBlockedPeersComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.store.BlockedPeersStoreFactory
 import com.yet1other.bit.feature.tab.settings.page.privacy.store.PrivacyStoreFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -83,45 +84,45 @@ class PrivacyBlockedTest {
         )(DefaultComponentContext(lifecycle)) {}
     }
 
-    private fun PrivacyComponent.list() = assertIs<PrivacyComponent.Dialog.Blocked>(dialogSlot.value.child?.instance).component
+    private fun PrivacyComponent.list() = assertIs<PrivacyComponent.Sheet.Blocked>(sheetSlot.value.child?.instance).component
 
     @Test
-    fun somebodyUnblockedKeepsTheRowWithUndoUntilTheListCloses() {
+    fun somebodyUnblockedLeavesTheListAndUndoBlocksThemAgain() = runTest(main) {
         val page = page()
         page.onBlockedClicked()
         val list = page.list()
+        val notices = mutableListOf<BlockedPeersComponent.Notice>()
+        backgroundScope.launch { list.notices.collect { notices += it } }
         assertEquals(listOf(PeerName("Alex", "371C"), PeerName("Sam", "7C41")), list.model.value.peers?.map { it.name })
-        val since = list.model.value.peers?.first()?.since
-        assertEquals("2026-12-25", since.toString())
+        assertEquals("2026-12-25", list.model.value.peers?.first()?.since.toString())
 
         list.onUnblockClicked(PeerId(SAM shl 48))
-        assertEquals(listOf(since, null), list.model.value.peers?.map { it.since })
+        list.onUnblockClicked(PeerId(SAM shl 48))
+        assertEquals(listOf("Alex"), list.model.value.peers?.map { it.name.nickname })
         assertEquals(1, page.model.value.blocked)
+        val unblocked = BlockedPeersComponent.Notice.Unblocked(PeerId(SAM shl 48), PeerName("Sam", "7C41"))
+        assertEquals(listOf<BlockedPeersComponent.Notice>(unblocked), notices)
 
         list.onUndoClicked(PeerId(SAM shl 48))
-        assertEquals(listOf("Alex", "Sam"), list.model.value.peers?.map { it.name.nickname }, "the row stays where it was")
         assertEquals(2, page.model.value.blocked)
 
-        list.onUnblockClicked(PeerId(SAM shl 48))
-        list.onDoneClicked()
-        assertNull(page.dialogSlot.value.child)
-        page.onBlockedClicked()
-        assertEquals(listOf("Alex"), page.list().model.value.peers?.map { it.name.nickname })
+        list.onDismissed()
+        assertNull(page.sheetSlot.value.child)
     }
 
     @Test
-    fun anUnblockThatWasNotStoredClosesTheListAndSaysSo() = runTest(main) {
+    fun anUnblockThatWasNotStoredKeepsTheRowAndSaysSo() = runTest(main) {
         blocks.full = true
         val page = page()
-        var told = 0
-        backgroundScope.launch { page.notSaved.collect { told++ } }
         page.onBlockedClicked()
+        val list = page.list()
+        val notices = mutableListOf<BlockedPeersComponent.Notice>()
+        backgroundScope.launch { list.notices.collect { notices += it } }
 
-        page.list().onUnblockClicked(PeerId(SAM shl 48))
+        list.onUnblockClicked(PeerId(SAM shl 48))
 
-        assertNull(page.dialogSlot.value.child)
-        assertEquals(1, told)
-        assertEquals(2, page.model.value.blocked)
+        assertEquals(listOf<BlockedPeersComponent.Notice>(BlockedPeersComponent.Notice.NotSaved), notices)
+        assertEquals(2, list.model.value.peers?.size)
     }
 
     private companion object {

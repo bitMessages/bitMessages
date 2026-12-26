@@ -1,26 +1,29 @@
-package com.yet1other.bit.feature.tab.settings.page.privacy.dialog.blocked
+package com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
+import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 
 /**
- * The Blocked peers dialog (ADR-060): "Blocked peers cannot send you messages.", each peer with the day of the block and Unblock,
- * "No blocked peers." when empty, and Done. Somebody unblocked here keeps the row, with Undo, until the dialog closes.
+ * The Blocked peers sheet (ADR-060): each peer with the day of the block and Unblock, or "No blocked peers." Somebody unblocked leaves
+ * the list, and [notices] offers Undo.
  */
 interface BlockedPeersComponent {
     /** The newest block first. */
     val model: Value<Model>
 
+    val notices: Flow<Notice>
+
     fun onUnblockClicked(peer: PeerId)
 
-    /** Blocks them again. */
+    /** Of [Notice.Unblocked]: blocks them again. */
     fun onUndoClicked(peer: PeerId)
 
-    fun onDoneClicked()
+    fun onDismissed()
 
     /** [peers] is null until they are loaded. */
     data class Model(val peers: List<Item>?)
@@ -30,15 +33,21 @@ interface BlockedPeersComponent {
         val name: PeerName,
         val initial: String,
         val avatar: Avatar,
-        /** "Blocked 25 Dec"; null: unblocked just now, with Undo. */
-        val since: LocalDate?,
+        /** "Blocked 25 Dec". */
+        val since: LocalDate,
     )
 
-    sealed interface Output {
-        data object Done : Output
+    /** A snackbar over the sheet. */
+    sealed interface Notice {
+        /** "Alex unblocked", with Undo ([onUndoClicked]). */
+        data class Unblocked(val peer: PeerId, val name: PeerName) : Notice
 
         /** The change could not be stored. */
-        data object NotSaved : Output
+        data object NotSaved : Notice
+    }
+
+    sealed interface Output {
+        data object Dismissed : Output
     }
 
     fun interface Factory {
