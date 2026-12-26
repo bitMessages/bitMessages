@@ -605,7 +605,7 @@ interface ChatComponent : BackHandlerOwner {
         /** "This photo goes when Sam is nearby." / "This file goes …" by the body (M7, ADR-023). */
         data object WaitsForNearby : Note
 
-        /** "Not delivered. The Outbox time limit ended." in the error colour (M4). */
+        /** "Not delivered." in the error colour: its time in the Outbox ended (M4), or a block cancelled it (ADR-060). */
         data object Failed : Note
 
         /** "Not delivered. Too old to send again." in the error colour: failed, and past the limit for Send again. */
