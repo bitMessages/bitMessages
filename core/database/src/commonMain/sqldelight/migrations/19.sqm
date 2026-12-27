@@ -12,6 +12,7 @@ CREATE TABLE group_chat (
     list_hash BLOB NOT NULL,
     key_check BLOB NOT NULL,
     asked_epoch INTEGER,
+    unseen INTEGER NOT NULL DEFAULT 0,
     CHECK (membership IN ('INVITED', 'MEMBER', 'REMOVED')),
     CHECK (length(group_id) = 16),
     CHECK (length(nonce) = 16)

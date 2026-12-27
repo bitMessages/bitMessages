@@ -4,6 +4,7 @@
 -- nonce: with the creator's fingerprint it gives the group_id. revision, epoch, list_hash and key_check: of the newest list this phone took.
 -- membership INVITED: the question is open, no message shows. REMOVED: the creator took this phone out; what is here stays to read.
 -- asked_epoch: this phone was in the group before the open question, which began with this epoch; Decline goes back to what was before it.
+-- unseen: the question counts as one unread message until the chat was opened.
 CREATE TABLE group_chat (
     chat_id INTEGER NOT NULL PRIMARY KEY REFERENCES chat(chat_id) ON DELETE CASCADE,
     group_id BLOB NOT NULL UNIQUE,
@@ -15,6 +16,7 @@ CREATE TABLE group_chat (
     list_hash BLOB NOT NULL,
     key_check BLOB NOT NULL,
     asked_epoch INTEGER,
+    unseen INTEGER NOT NULL DEFAULT 0,
     CHECK (membership IN ('INVITED', 'MEMBER', 'REMOVED')),
     CHECK (length(group_id) = 16),
     CHECK (length(nonce) = 16)
@@ -168,7 +170,7 @@ lastChatId:
 SELECT chat_id FROM chat ORDER BY chat_id DESC LIMIT 1;
 
 insertGroup:
-INSERT INTO group_chat(chat_id, group_id, nonce, membership, name, revision, epoch, list_hash, key_check) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO group_chat(chat_id, group_id, nonce, membership, name, revision, epoch, list_hash, key_check, unseen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 groupOf:
 SELECT * FROM group_chat WHERE chat_id = ?;
@@ -190,7 +192,7 @@ UPDATE group_chat SET membership = ? WHERE chat_id = ?;
 
 -- Taken out and added again. Of two questions in a row the first says what was before.
 askAgain:
-UPDATE group_chat SET asked_epoch = CASE WHEN membership = 'INVITED' THEN asked_epoch ELSE :epoch END, membership = 'INVITED' WHERE chat_id = :chat_id;
+UPDATE group_chat SET asked_epoch = CASE WHEN membership = 'INVITED' THEN asked_epoch ELSE :epoch END, membership = 'INVITED', unseen = 1 WHERE chat_id = :chat_id;
 
 setRevision:
 UPDATE group_chat SET revision = max(revision, ?) WHERE chat_id = ?;
@@ -198,6 +200,13 @@ UPDATE group_chat SET revision = max(revision, ?) WHERE chat_id = ?;
 -- With its messages, members, epochs and packets.
 deleteGroup:
 DELETE FROM chat WHERE chat_id = ? AND kind = 'GROUP';
+
+-- Asked before seeInvitation: an UPDATE of no row still tells every list to read again.
+isUnseen:
+SELECT EXISTS (SELECT 1 FROM group_chat WHERE chat_id = ? AND unseen = 1);
+
+seeInvitation:
+UPDATE group_chat SET unseen = 0 WHERE chat_id = ?;
 
 openInvitations:
 SELECT g.chat_id, m.peer_id AS creator FROM group_chat g JOIN group_member m ON m.chat_id = g.chat_id AND m.idx = 0 AND m.epoch_to IS NULL WHERE g.membership = 'INVITED';
@@ -331,7 +340,8 @@ WHERE m.epoch_to IS NULL AND m.left_epoch IS NULL AND m.idx <> e.me;
 groupSummaries:
 SELECT c.chat_id, c.last_activity, c.pinned, c.archived, c.muted, g.group_id, g.name, g.membership,
        (SELECT count(*) FROM group_member n WHERE n.chat_id = c.chat_id AND n.epoch_to IS NULL AND n.left_epoch IS NULL) AS members,
-       (SELECT count(*) FROM group_message u WHERE u.chat_id = c.chat_id AND u.unread = 1 AND (u.sender IS NULL OR substr(u.sender, 1, 8) NOT IN (SELECT peer_id FROM blocked_peer))) AS unread,
+       CASE WHEN g.membership = 'INVITED' THEN g.unseen ELSE
+       (SELECT count(*) FROM group_message u WHERE u.chat_id = c.chat_id AND u.unread = 1 AND (u.sender IS NULL OR substr(u.sender, 1, 8) NOT IN (SELECT peer_id FROM blocked_peer))) END AS unread,
        m.message_id AS last_id, m.body AS last_body, m.kind AS last_kind, m.sender AS last_sender, m.sender_name AS last_sender_name, m.status AS last_status, m.sort_key AS last_at,
        (SELECT count(*) FROM group_epoch e JOIN group_member r ON r.chat_id = e.chat_id AND r.idx <> e.me
         WHERE e.chat_id = m.chat_id AND e.epoch = m.epoch AND m.sender IS NULL AND m.kind = 'TEXT'

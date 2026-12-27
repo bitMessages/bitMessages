@@ -208,7 +208,7 @@ internal class DefaultGroupDao(
         rows.forgetGone(groupId)
         rows.insertGroupChatRow(nowMs)
         val chatId = rows.lastChatId().awaitAsOne()
-        rows.insertGroup(chatId, groupId, nonce, membership, list.name, list.revision, list.epoch, list.listHash, list.keyCheck)
+        rows.insertGroup(chatId, groupId, nonce, membership, list.name, list.revision, list.epoch, list.listHash, list.keyCheck, if (membership == GroupState.INVITED) 1 else 0)
         rows.insertEpoch(chatId, list.epoch, list.me.toLong(), list.revision, nowMs)
         list.people.forEach { insert(chatId, it, list.epoch) }
         joined.forEach { rows.setJoined(list.epoch, 0, chatId, it.toLong()) }

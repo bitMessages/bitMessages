@@ -248,7 +248,7 @@ class GroupChatTest {
         val row = chats.chats().first().single()
         assertEquals(GroupMembership.Invited, row.group?.membership)
         assertNull(row.lastMessage)
-        assertEquals(0, row.unread)
+        assertEquals(1, row.unread)
     }
 
     /** NoMessaging fails the test when a call for a group reaches the private side. */
@@ -271,6 +271,25 @@ class GroupChatTest {
         chats.setTyping(group, true)
         chats.markOpened(group)
         assertEquals(1, window(group).entries.size)
+    }
+
+    @Test
+    fun anOpenInvitationIsUnreadUntilTheChatIsOpened() = groups {
+        val group = group(membership = GroupState.INVITED)
+        suspend fun unread() = chats.chats().first().single().unread
+        assertEquals(1, unread())
+        chats.markOpened(group)
+        assertEquals(0, unread())
+        // Taken out, and added again.
+        val you = listOf<Int?>(null)
+        daos.groups.removed(group.value, 2, line(80, GroupMessageKind.REMOVED, by = 1, at = 5, people = you), 5)
+        val people = (0 until 3).map { GroupPerson(it, if (it == 0) 3 else 1, fingerprint(it), ByteArray(32), ByteArray(32), "P$it") }
+        val anew = GroupListRow("Hike", 3, 2, ByteArray(32), ByteArray(8), people, me = 0)
+        assertTrue(daos.groups.change(group.value, anew, emptySet(), listOf(line(81, GroupMessageKind.INVITED, by = 1, at = 6, people = you)), 6, GroupState.INVITED))
+        assertEquals(1, unread())
+        // Join without opening it: from here on the texts count.
+        assertTrue(daos.groups.join(group.value, line(82, GroupMessageKind.JOINED, by = null, at = 7), NewGroupPacket(2, 0, 1, ByteArray(1), 7)))
+        assertEquals(0, unread())
     }
 
     @Test

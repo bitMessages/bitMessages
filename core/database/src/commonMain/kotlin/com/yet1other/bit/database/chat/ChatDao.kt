@@ -109,7 +109,10 @@ internal class DefaultChatDao(
     }
 
     override suspend fun markOpened(chatId: Long) = withContext(dispatchers.io) {
-        database.transaction { database.chatQueries.touch(chatId) }
+        database.transaction {
+            database.chatQueries.touch(chatId)
+            if (database.groupQueries.isUnseen(chatId).awaitAsOne()) database.groupQueries.seeInvitation(chatId)
+        }
     }
 
     override fun chatSummaries(): Flow<List<ChatSummaries>> =

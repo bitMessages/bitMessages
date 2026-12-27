@@ -63,7 +63,7 @@ internal fun GroupSummaries.toDomain(reachable: Int): ChatSummary {
         pinned = pinned == 1L,
         archived = archived == 1L,
         muted = muted == 1L,
-        unread = if (invited) 0 else unread.toInt(),
+        unread = unread.toInt(),
         group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership), colorOf(group_id)),
     )
 }
