@@ -35,6 +35,7 @@ import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.group.GroupReceipt
 import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.transport.PeerId
 import kotlin.time.Instant
 
@@ -90,15 +91,18 @@ internal fun groupOf(header: GroupHeader, members: List<MembersShown>, near: Set
     )
 }
 
-internal fun Candidates.toDomain(near: Set<PeerId>, able: Set<PeerId>, members: Set<PeerId>): GroupCandidate {
+/** As their app said in the last session. */
+internal val Candidates.knowsGroups: Boolean
+    get() = capabilities?.let { PeerCapabilities(it.toInt()).has(PeerCapabilities.GROUPS) } == true
+
+internal fun Candidates.toDomain(near: Set<PeerId>, members: Set<PeerId>): GroupCandidate {
     val id = PeerId.of(peer_id)
     return GroupCandidate(
         peerOf(id.toDomain(), nickname, avatar_seed, last_seen, known = user_wrote == 1L, blocked = false, verified = verified),
         reachable = id in near,
         obstacle = when (id) {
             in members -> GroupCandidate.Obstacle.AlreadyIn
-            !in able -> GroupCandidate.Obstacle.NeedsUpdate
-            else -> null
+            else -> if (knowsGroups) null else GroupCandidate.Obstacle.NeedsUpdate
         },
     )
 }

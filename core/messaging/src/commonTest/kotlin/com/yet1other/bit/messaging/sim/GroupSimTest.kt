@@ -26,7 +26,7 @@ class GroupSimTest {
     }
 
     private suspend fun TestScope.meet(nodes: List<SimNode>) = awaitUntil("everybody has a session with the first") {
-        nodes.first().runtime.groups.able.value.containsAll(nodes.drop(1).map { it.self })
+        nodes.first().invitable().containsAll(nodes.drop(1).map { it.self })
     }
 
     /** A group of all of them, joined. */
@@ -173,9 +173,29 @@ class GroupSimTest {
 
         // Nor does an invitation of theirs come through.
         blocked.send(blocked.chatWith(a), "hello?")
-        awaitUntil("they can ask") { a.self in blocked.runtime.groups.able.value }
+        awaitUntil("they can ask") { a.self in blocked.invitable() }
         blocked.createGroup("Again", a)
         testScheduler.advanceTimeBy(60_000)
         assertEquals("Trip", a.group()?.name)
+    }
+
+    /** Two phones that hear each other over a third one, after a start: what the app of the other one knows is stored, and else a session is begun to hear it. */
+    @Test
+    fun whatAnAppKnowsIsRememberedAndAskedFor() = runTest(timeout = 5.minutes) {
+        val air = SimAir(backgroundScope, 68) { testScheduler.currentTime }
+        air.setInRange("P0", "P2", false)
+        val nodes = phones(air, 3, 68)
+        val (a, between, b) = nodes
+        nodes.forEach { it.kill() }
+        a.start()
+        assertEquals(setOf(between.self, b.self), a.invitable(), "after a start, and with nobody there")
+        a.sql("UPDATE peer SET capabilities = NULL")
+        between.start()
+        b.start()
+        awaitUntil("in reach") { b.self in a.runtime.groups.reachable.value }
+        testScheduler.advanceTimeBy(60_000)
+        assertEquals(setOf(between.self), a.invitable(), "a session with the neighbor only")
+        a.runtime.groups.meet(setOf(b.self))
+        awaitUntil("it said so") { b.self in a.invitable() }
     }
 }

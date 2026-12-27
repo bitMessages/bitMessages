@@ -19,13 +19,16 @@ import com.yet1other.bit.vault.GroupKeyStore
 import com.yet1other.bit.vault.KeyVault
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -72,9 +75,6 @@ internal class Groups(
     private val incoming = Channel<Incoming>(MAILBOX)
 
     val counters: StateFlow<GroupCounters> get() = on.counters
-
-    private val mutableAble = MutableStateFlow<Set<PeerId>>(emptySet())
-    override val able: StateFlow<Set<PeerId>> = mutableAble.asStateFlow()
 
     // --- the plan ----------------------------------------------------------------------------------------
 
@@ -166,11 +166,10 @@ internal class Groups(
         var before = emptySet<PeerId>()
         combine(run.session.established, run.session.capabilities, run.mesh.neighbors) { established, capabilities, neighbors ->
             val able = established.filterTo(HashSet()) { capabilities[it]?.has(PeerCapabilities.GROUPS) == true }
-            Triple(able, neighbors.intersect(able), established.filterTo(HashSet()) { it in capabilities } - able)
-        }.collect { (able, near, older) ->
+            able to neighbors.intersect(able)
+        }.collect { (able, near) ->
             on.able = able
             on.near = near
-            mutableAble.update { it + able - older }
             val new = able - before
             before = able
             on.tryTurn("meet neighbors") {
@@ -215,17 +214,25 @@ internal class Groups(
 
     // --- what the user does ------------------------------------------------------------------------------
 
+    override suspend fun meet(peers: Set<PeerId>) {
+        val run = on.run ?: return
+        val room = Semaphore(MEET_AT_ONCE)
+        coroutineScope {
+            for (peer in peers) launch {
+                room.withPermit {
+                    if (peer in run.session.established.value) return@withPermit
+                    on.meet(peer)
+                    withTimeoutOrNull(MEET_MS) { run.session.established.first { peer in it } }
+                }
+            }
+        }
+    }
+
     override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendResult = on.turn { texts.send(chatId, text, replyTo?.toBytes()) }
 
-    override suspend fun create(name: String, members: Set<PeerId>): CreateGroupResult = on.turn {
-        lists.heardAble = able.value
-        lists.create(name, members)
-    }
+    override suspend fun create(name: String, members: Set<PeerId>): CreateGroupResult = on.turn { lists.create(name, members) }
 
-    override suspend fun add(chatId: Long, members: Set<PeerId>): GroupChangeResult = on.turn {
-        lists.heardAble = able.value
-        lists.add(chatId, members)
-    }
+    override suspend fun add(chatId: Long, members: Set<PeerId>): GroupChangeResult = on.turn { lists.add(chatId, members) }
 
     override suspend fun remove(chatId: Long, member: PeerId): GroupChangeResult = on.turn { lists.remove(chatId, member) }
 
@@ -257,6 +264,8 @@ internal class Groups(
 
     private companion object {
         const val MAILBOX = 256
+        const val MEET_AT_ONCE = 3
+        const val MEET_MS = 10_000L
         const val FULL_PAUSE_MS = 50L
         const val AGAIN_MS = 30_000L
         const val SWEEP_EVERY_MS = 3_600_000L

@@ -41,6 +41,8 @@ A signed broadcast (header 30 B, signature 64 B). Payload:
   message the id of another one's, which would make phones that lack the other one drop it.
 - **HAVE** speaks only of the epoch it is encrypted in. The counter is the one up to which nothing is missing. Up to 24 authors fit 256 B, 75 fit 512 B, 177 fit 1 024 B; with more authors
   the ones that changed go first. Of two HAVEs of one member the higher state counter wins. A counter in it never goes down.
+- **A HAVE is a flood and ends after 7 relays**, while texts go on from neighbor to neighbor (§5): "Delivered to N" can stay lower than the truth. Not healed in this version; later a phone could hand on the last HAVE packet
+  of each member in SYNC_DATA, without a new layout.
 
 ## 2. Keys
 
@@ -106,7 +108,7 @@ Taken only from the creator's own session: 0x30, 0x31. From a joined member of t
 - Sizes: an entry is at most 102 B, 50 members 5.1 KB in 6 fragments. A change with one person is one packet of 512 B.
 - SYNC_DATA goes in the order of the counters. A packet in it is checked as one from the air, except for the 15 min; older than 72 h is dropped. Not acked: what is missing shows in the next inventory.
 
-**moreFeatures bit 10** (`PeerCapabilities.GROUPS = 0x40000`): "0x20 as here and 0x30 to 0x34". Only people whose last handshake had it can be invited. GROUP_ACK 0x21 is not used and stays reserved.
+**moreFeatures bit 10** (`PeerCapabilities.GROUPS = 0x40000`): "0x20 as here and 0x30 to 0x34". Only people whose last handshake had it can be invited; the bits of it are stored with the peer. GROUP_ACK 0x21 is not used and stays reserved.
 
 ## 6. What stops
 

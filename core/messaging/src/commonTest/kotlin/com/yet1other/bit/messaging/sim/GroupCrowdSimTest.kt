@@ -29,7 +29,7 @@ class GroupCrowdSimTest {
         val creator = nodes[5]
         val others = nodes - creator
         others.forEach { creator.send(creator.chatWith(it), "hello") }
-        awaitUntil("the creator met everybody", 60 * 60_000L) { creator.runtime.groups.able.value.size == count - 1 }
+        awaitUntil("the creator met everybody", 60 * 60_000L) { creator.invitable().size == count - 1 }
         creator.createGroup("Trip", *others.toTypedArray())
         awaitUntil("everybody is asked", 60 * 60_000L) { nodes.all { it.group() != null } }
         others.forEach { it.join() }
@@ -56,7 +56,7 @@ class GroupCrowdSimTest {
         nodes.forEach { it.start() }
         val creator = nodes.first()
         nodes.drop(1).forEach { creator.send(creator.chatWith(it), "hello") }
-        awaitUntil("the creator met everybody", 60 * 60_000L) { creator.runtime.groups.able.value.size == count - 1 }
+        awaitUntil("the creator met everybody", 60 * 60_000L) { creator.invitable().size == count - 1 }
         val met = testScheduler.currentTime
         creator.createGroup("Trip", *nodes.drop(1).toTypedArray())
         awaitUntil("everybody is asked", 60 * 60_000L, stepMs = 2_000) { nodes.all { it.group() != null } }

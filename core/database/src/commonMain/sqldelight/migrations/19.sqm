@@ -1,4 +1,6 @@
--- Schema 19 -> 20: groups (ADR-061). New tables only; what each holds is said in Group.sq.
+-- Schema 19 -> 20: groups (ADR-061). What each new table holds is said in Group.sq, the column of peer in Chat.sq.
+ALTER TABLE peer ADD COLUMN capabilities INTEGER;
+
 CREATE TABLE group_chat (
     chat_id INTEGER NOT NULL PRIMARY KEY REFERENCES chat(chat_id) ON DELETE CASCADE,
     group_id BLOB NOT NULL UNIQUE,

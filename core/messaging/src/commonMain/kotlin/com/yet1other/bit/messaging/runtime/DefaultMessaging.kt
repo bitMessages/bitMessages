@@ -762,7 +762,7 @@ class DefaultMessaging(
     }
 
     private suspend fun UntilStored<PeerId, Pair<ProvenPeer, Long>>.put(peer: EstablishedPeer) =
-        put(peer.peer, ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey) to wall.nowEpochMs())
+        put(peer.peer, ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey, peer.capabilities.features) to wall.nowEpochMs())
 
     /** The rows and the event of a [send], in its turn with a block: that finds either no row, or one that delivery knows. [blocked]: the peer is. */
     private suspend fun <T> sending(blocked: T, send: suspend () -> T): T = outboxLock.withLock {

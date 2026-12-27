@@ -20,6 +20,7 @@ import com.yet1other.bit.domain.outbox.OutboxTimeLimit
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionSendResult
 import com.yet1other.bit.transport.PeerId
 import kotlin.concurrent.Volatile
@@ -106,7 +107,7 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
     private suspend fun newPeople(members: Set<PeerId>, since: Long, free: Iterable<Int>): List<GroupPerson>? {
         if (members.isEmpty()) return emptyList()
         val rows = on.rows.peopleWithKeys(members.map { it.toBytes() })
-        if (rows.size != members.size || epochs.self in members || members.any { it !in heardAble }) return null
+        if (rows.size != members.size || epochs.self in members || rows.any { !knowsGroups(it.capabilities) }) return null
         return rows.zip(free) { row, index ->
             val noiseKey = checkNotNull(row.noise_key)
             val signingKey = checkNotNull(row.signing_key)
@@ -115,9 +116,7 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
         }
     }
 
-    /** Peers that said once, since the app started, that they know groups. */
-    @Volatile
-    var heardAble: Set<PeerId> = emptySet()
+    private fun knowsGroups(capabilities: Long?) = capabilities != null && PeerCapabilities(capabilities.toInt()).has(PeerCapabilities.GROUPS)
 
     private suspend fun takeOut(group: GroupNow, gone: List<Group_member>) {
         // Who left has a line of that, and an invitation nobody answered goes in silence.

@@ -17,10 +17,13 @@ import com.yet1other.bit.messaging.GroupMessaging
 import com.yet1other.bit.transport.PeerId as TransportPeerId
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
 
 /** The groups beside their chats: lists from the tables, changes through the engine of the groups (ADR-061). It keeps no state. */
 @Inject
@@ -37,13 +40,23 @@ internal class DefaultGroupRepository(
             if (header == null || own == null) null else groupOf(header, members, near, own)
         }.distinctUntilChanged().flowOn(dispatchers.default).shown("read a group")
 
-    override fun candidates(chat: ChatId?): Flow<List<GroupCandidate>> = combine(
-        groups.candidates(), chat?.let { groups.members(it.value) } ?: flowOf(emptyList()), messaging.reachable, messaging.able,
-    ) { people, members, near, able ->
-        val here = members.mapTo(HashSet()) { TransportPeerId.of(it.peer_id) }
-        people.map { it.toDomain(near, able, here) }
-            .sortedWith(compareByDescending<GroupCandidate> { it.reachable }.thenBy { it.peer.nickname.orEmpty().lowercase() }.thenBy { it.peer.id.value })
+    /** While somebody looks at it, this phone asks those in reach whose app did not know groups, or did not say, for a session. */
+    override fun candidates(chat: ChatId?): Flow<List<GroupCandidate>> = channelFlow {
+        launch {
+            combine(groups.candidates(), messaging.reachable) { people, near ->
+                people.filterNot { it.knowsGroups }.mapTo(HashSet()) { TransportPeerId.of(it.peer_id) }.apply { retainAll(near) }
+            }.distinctUntilChanged().conflate().collect { if (it.isNotEmpty()) messaging.meet(it) }
+        }
+        shownTo(chat).collect(::send)
     }.distinctUntilChanged().flowOn(dispatchers.default).shown("read who can be in a group")
+
+    private fun shownTo(chat: ChatId?) = combine(
+        groups.candidates(), chat?.let { groups.members(it.value) } ?: flowOf(emptyList()), messaging.reachable,
+    ) { people, members, near ->
+        val here = members.mapTo(HashSet()) { TransportPeerId.of(it.peer_id) }
+        people.map { it.toDomain(near, here) }
+            .sortedWith(compareByDescending<GroupCandidate> { it.reachable }.thenBy { it.peer.nickname.orEmpty().lowercase() }.thenBy { it.peer.id.value })
+    }
 
     override suspend fun create(name: String, members: Set<PeerId>): CreateGroupResult =
         orElse(CreateGroupResult.NotStored) { messaging.create(name, members.toTransport()) }

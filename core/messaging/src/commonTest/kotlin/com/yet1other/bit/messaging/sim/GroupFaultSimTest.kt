@@ -39,7 +39,7 @@ class GroupFaultSimTest {
         nodes.forEach { it.start() }
         // Two phones that hear each other over a third one have a session only when somebody writes.
         nodes.drop(1).forEach { nodes[0].send(nodes[0].chatWith(it), "hello") }
-        awaitUntil("everybody has a session with the first") { nodes[0].runtime.groups.able.value.containsAll(nodes.drop(1).map { it.self }) }
+        awaitUntil("everybody has a session with the first") { nodes[0].invitable().containsAll(nodes.drop(1).map { it.self }) }
         nodes[0].createGroup("Trip", *nodes.drop(1).toTypedArray())
         awaitUntil("asked") { nodes.all { it.group() != null } }
         nodes.drop(1).forEach { it.join() }
@@ -121,7 +121,7 @@ class GroupFaultSimTest {
             val b = SimNode("B$n", air, this, 722)
             a.start()
             b.start()
-            awaitUntil("they met") { b.self in a.runtime.groups.able.value }
+            awaitUntil("they met") { b.self in a.invitable() }
             val died = dieAt(b, n)
             a.createGroup("Trip", b)
             testScheduler.advanceTimeBy(3_000)
@@ -336,7 +336,7 @@ class GroupFaultSimTest {
         val b = SimNode("B", air, this, 782)
         a.start()
         b.start()
-        awaitUntil("met") { b.self in a.runtime.groups.able.value }
+        awaitUntil("met") { b.self in a.invitable() }
         assertEquals(CreateGroupResult.Invalid, a.runtime.groups.create(" ", setOf(b.self)))
         assertEquals(CreateGroupResult.Invalid, a.runtime.groups.create("x".repeat(49), setOf(b.self)))
         assertEquals(CreateGroupResult.Invalid, a.runtime.groups.create("Trip", setOf(a.self)))

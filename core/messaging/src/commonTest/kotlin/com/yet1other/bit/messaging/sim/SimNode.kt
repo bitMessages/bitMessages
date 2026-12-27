@@ -469,6 +469,10 @@ class SimNode(
 
     internal val groups get() = daos.groups
 
+    /** Who can be invited: their app said in a session, once, that it knows groups. */
+    suspend fun invitable(): Set<PeerId> = daos.groups.candidates().first()
+        .filter { it.capabilities?.let { bits -> PeerCapabilities(bits.toInt()).has(PeerCapabilities.GROUPS) } == true }.mapTo(HashSet()) { PeerId.of(it.peer_id) }
+
     suspend fun createGroup(name: String, vararg members: SimNode): Long {
         val result = runtime.groups.create(name, members.mapTo(HashSet()) { it.self })
         check(result is CreateGroupResult.Created) { "$name: $result" }

@@ -11,11 +11,14 @@ import kotlinx.coroutines.flow.StateFlow
  * store refuses: then nothing changed. The rules are those of [com.yet1other.bit.domain.group.GroupRepository].
  */
 interface GroupMessaging {
-    /** Whose app knows groups, as far as this process heard. */
-    val able: StateFlow<Set<PeerId>>
-
     /** Who this phone can reach now, over any number of hops. */
     val reachable: StateFlow<Set<PeerId>>
+
+    /**
+     * Begins a session with each of [peers] that has none, a few at a time, so that this phone hears what their apps know (it is stored with their keys). Returns
+     * when each has one or did not answer; cancelled, it begins no more. Nothing while the mesh is off.
+     */
+    suspend fun meet(peers: Set<PeerId>)
 
     suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendResult
 

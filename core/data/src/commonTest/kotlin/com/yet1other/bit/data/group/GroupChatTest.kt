@@ -49,13 +49,16 @@ import com.yet1other.bit.domain.group.GroupDelivery
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.peer.PeerId as DomainPeerId
 import com.yet1other.bit.domain.storage.NotStoredException
+import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -76,7 +79,7 @@ class GroupChatTest {
         override suspend fun createIdentity(): KeyVaultResult<IdentityKeys> = error("not asked")
     }
 
-    private class Fixture(val daos: DatabaseDaos, val messaging: NoMessaging, dispatchers: AppDispatchers) {
+    private class Fixture(val daos: DatabaseDaos, val messaging: NoMessaging, dispatchers: AppDispatchers, val scope: TestScope) {
         val wall = WallClock { 1_000 }
         val engine = FakeGroupMessaging()
         private val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, RandomBytes { ByteArray(it) }, NoFiles)
@@ -103,8 +106,8 @@ class GroupChatTest {
         )
 
         /** Somebody this phone had a session with, who announced [name]. */
-        suspend fun peer(person: Int, name: String) {
-            daos.chats.recordPeer(ProvenPeer(peerId(person).toBytes(), fingerprint(person), ByteArray(32), ByteArray(32)), 1)
+        suspend fun peer(person: Int, name: String, capabilities: Int? = null) {
+            daos.chats.recordPeer(ProvenPeer(peerId(person).toBytes(), fingerprint(person), ByteArray(32), ByteArray(32), capabilities), 1)
             daos.peers.setAnnounced(AnnouncedPeer(fingerprint(person), name, null, 1))
         }
 
@@ -125,7 +128,7 @@ class GroupChatTest {
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
         val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver), dispatchers)
         daos.identities.create("Me", null, 1)
-        Fixture(daos, NoMessaging(), dispatchers).block()
+        Fixture(daos, NoMessaging(), dispatchers, this).block()
     }
 
     @Test
@@ -300,16 +303,38 @@ class GroupChatTest {
     @Test
     fun theCandidatesAreThoseWithKeysAndThoseInReachStandFirst() = groups {
         val group = group()
-        listOf(1 to "In", 4 to "Bob", 5 to "Ann", 6 to "Old", 7 to "Blocked").forEach { (n, name) -> peer(n, name) }
+        listOf(1 to "In", 4 to "Bob", 5 to "Ann", 7 to "Blocked").forEach { (n, name) -> peer(n, name, PeerCapabilities.GROUPS) }
+        peer(6, "Old", PeerCapabilities.FILE)
+        peer(9, "Unheard")
         daos.chats.ensurePrivateChat(peerId(8).toBytes(), 1) // no keys yet
         daos.blocks.block(peerId(7).toBytes(), 1)
-        engine.able.value = setOf(peerId(1), peerId(4), peerId(5), peerId(7))
         engine.reachable.value = setOf(peerId(4))
         val new = repository.candidates(null).first()
-        assertEquals(listOf("Bob", "Ann", "In", "Old"), new.map { it.peer.nickname })
-        assertEquals(listOf(null, null, null, GroupCandidate.Obstacle.NeedsUpdate), new.map { it.obstacle })
-        assertEquals(listOf(true, false, false, false), new.map { it.reachable })
+        assertEquals(listOf("Bob", "Ann", "In", "Old", "Unheard"), new.map { it.peer.nickname })
+        assertEquals(listOf(null, null, null, GroupCandidate.Obstacle.NeedsUpdate, GroupCandidate.Obstacle.NeedsUpdate), new.map { it.obstacle })
+        assertEquals(listOf(true, false, false, false, false), new.map { it.reachable })
         assertEquals(GroupCandidate.Obstacle.AlreadyIn, repository.candidates(group).first().single { it.peer.nickname == "In" }.obstacle)
+    }
+
+    @Test
+    fun whileThePickerIsOpenThoseInReachWhoNeverSaidAreAsked() = groups {
+        peer(4, "Bob", PeerCapabilities.GROUPS)
+        peer(6, "Old", PeerCapabilities.FILE)
+        peer(9, "Unheard")
+        engine.reachable.value = setOf(peerId(4))
+        val picker = scope.launch { repository.candidates(null).collect {} }
+        scope.testScheduler.runCurrent()
+        assertEquals(emptyList(), engine.asked, "nobody in reach needs it")
+        engine.reachable.value = setOf(peerId(4), peerId(6), peerId(9))
+        scope.testScheduler.runCurrent()
+        assertEquals(listOf("meet 2"), engine.asked)
+        picker.cancel()
+        engine.reachable.value = setOf(peerId(9))
+        scope.testScheduler.runCurrent()
+        assertEquals(1, engine.asked.size, "only while it is open")
+        // A later session says it, and it stays.
+        peer(9, "Unheard", PeerCapabilities.GROUPS)
+        assertNull(repository.candidates(null).first().single { it.peer.nickname == "Unheard" }.obstacle)
     }
 
     @Test
