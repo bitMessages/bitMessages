@@ -1,0 +1,161 @@
+package com.yet1other.bit.data.group
+
+import com.yet1other.bit.common.bytes.toHex
+import com.yet1other.bit.data.peer.peerOf
+import com.yet1other.bit.data.peer.toDomain
+import com.yet1other.bit.database.GroupDetails
+import com.yet1other.bit.database.GroupHeader
+import com.yet1other.bit.database.GroupMessagesBetween
+import com.yet1other.bit.database.GroupSummaries
+import com.yet1other.bit.database.LinePeopleBetween
+import com.yet1other.bit.database.ReceiptsOf
+import com.yet1other.bit.database.group.GroupMessageKind
+import com.yet1other.bit.database.group.GroupMessageStatus
+import com.yet1other.bit.database.group.GroupState
+import com.yet1other.bit.domain.chat.ChatEntry
+import com.yet1other.bit.domain.chat.ChatHeader
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.ChatNote
+import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.GroupEvent
+import com.yet1other.bit.domain.chat.LastMessage
+import com.yet1other.bit.domain.chat.MessageDetails
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.QuotedMessage
+import com.yet1other.bit.domain.group.GroupDelivery
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.GroupReceipt
+import com.yet1other.bit.domain.group.GroupSummary
+import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.transport.PeerId
+import kotlin.time.Instant
+
+internal fun GroupSummaries.toDomain(reachable: Int): ChatSummary {
+    val invited = membership == GroupState.INVITED
+    return ChatSummary(
+        id = ChatId(chat_id),
+        peerCode = "",
+        nearby = reachable > 0,
+        // From before a removal, when this phone is asked anew: it shows again after Join.
+        lastMessage = last_id?.takeIf { !invited }?.let { id ->
+            LastMessage(
+                key = MessageKey(id.toHex()),
+                text = last_body.orEmpty(),
+                mine = last_sender == null,
+                status = if (last_sender == null) statusOf(last_status, last_delivered, last_members) else null,
+                at = Instant.fromEpochMilliseconds(last_at ?: last_activity),
+                needsUpdate = last_kind == GroupMessageKind.UNKNOWN,
+                author = last_sender?.let {
+                    memberOf(it, last_sender_name, peer_nickname, peer_avatar_seed, peer_last_seen, peer_verified, peer_user_wrote)
+                },
+            )
+        },
+        lastActivity = Instant.fromEpochMilliseconds(last_activity),
+        pinned = pinned == 1L,
+        archived = archived == 1L,
+        muted = muted == 1L,
+        unread = if (invited) 0 else unread.toInt(),
+        group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership)),
+    )
+}
+
+internal fun GroupHeader.toDomain(reachable: Int) = ChatHeader(
+    id = ChatId(chat_id),
+    kind = ChatKind.Group,
+    nearby = reachable > 0,
+    muted = muted == 1L,
+    group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership)),
+)
+
+private fun membershipOf(state: String): GroupMembership = when (state) {
+    GroupState.INVITED -> GroupMembership.Invited
+    GroupState.MEMBER -> GroupMembership.Member
+    else -> GroupMembership.Removed
+}
+
+/** [people]: those of this line, in their order. [own]: this phone. Null: a line that says nothing to this version. */
+internal fun GroupMessagesBetween.toDomain(people: List<LinePeopleBetween>, own: Peer?): ChatEntry? {
+    val key = MessageKey(message_id.toHex())
+    val at = Instant.fromEpochMilliseconds(sort_key)
+    val author = sender?.let { memberOf(it, sender_name, peer_nickname, peer_avatar_seed, peer_last_seen, peer_verified, peer_user_wrote) }
+    if (kind == GroupMessageKind.TEXT || kind == GroupMessageKind.UNKNOWN) {
+        return ChatMessage(
+            key = key,
+            text = body,
+            mine = sender == null,
+            status = if (sender == null) statusOf(status, delivered, members) else null,
+            at = at,
+            replyTo = reply_to?.let { id ->
+                QuotedMessage(
+                    key = MessageKey(id.toHex()),
+                    text = reply_body,
+                    mine = if (reply_body == null) null else reply_sender == null,
+                    author = reply_sender?.let {
+                        memberOf(it, reply_sender_name, reply_peer_nickname, reply_peer_avatar_seed, reply_peer_last_seen, reply_peer_verified, reply_peer_user_wrote)
+                    },
+                )
+            },
+            author = author,
+            needsUpdate = kind == GroupMessageKind.UNKNOWN,
+            groupDelivery = if (sender == null) GroupDelivery(delivered.toInt(), members.toInt()) else null,
+        )
+    }
+    val what = when (kind) {
+        GroupMessageKind.CREATED -> GroupEvent.Created(body)
+        GroupMessageKind.RENAMED -> GroupEvent.Renamed(body)
+        GroupMessageKind.JOINED -> GroupEvent.Joined
+        GroupMessageKind.LEFT -> GroupEvent.Left
+        GroupMessageKind.INVITED -> GroupEvent.Invited(people.mapNotNull { it.toPeer() ?: own })
+        GroupMessageKind.REMOVED -> people.firstOrNull()?.let { row -> (row.toPeer() ?: own)?.let { GroupEvent.Removed(it, you = row.person == null) } }
+        else -> null
+    } ?: return null
+    return ChatNote.InGroup(key, at, by = author, what)
+}
+
+/** Null: this phone. */
+private fun LinePeopleBetween.toPeer(): Peer? =
+    person?.let { memberOf(it, name, peer_nickname, peer_avatar_seed, peer_last_seen, peer_verified, peer_user_wrote, blocked) }
+
+internal fun GroupDetails.toDomain(receipts: List<ReceiptsOf>) = MessageDetails(
+    sentAt = Instant.fromEpochMilliseconds(sent_at),
+    receivedAt = received_at?.let(Instant::fromEpochMilliseconds),
+    receipts = receipts.map {
+        GroupReceipt(
+            memberOf(it.peer_id, it.nickname, it.peer_nickname, it.peer_avatar_seed, it.peer_last_seen, it.peer_verified, it.peer_user_wrote, it.blocked),
+            it.delivered,
+        )
+    },
+)
+
+/**
+ * A member as this phone knows them now, else under the name in the list or beside the text (ADR-055 §7). [fingerprint] or its start.
+ * [blocked]: a text of somebody blocked is in no row.
+ */
+internal fun memberOf(
+    fingerprint: ByteArray,
+    listed: String?,
+    announced: String?,
+    seed: Long?,
+    lastSeen: Long?,
+    verified: Boolean,
+    userWrote: Long?,
+    blocked: Boolean = false,
+): Peer = peerOf(
+    id = PeerId.of(fingerprint.copyOf(PeerId.SIZE)).toDomain(),
+    received = announced ?: listed,
+    seed = seed,
+    lastSeen = lastSeen,
+    known = userWrote == 1L,
+    blocked = blocked,
+    verified = verified,
+)
+
+private fun statusOf(stored: String?, delivered: Long, members: Long): DeliveryStatus = when {
+    members > 0 && delivered >= members -> DeliveryStatus.Delivered
+    // Somebody has it, so a link took it, whatever the row says yet.
+    stored == GroupMessageStatus.SENT || delivered > 0 -> DeliveryStatus.Sent
+    else -> DeliveryStatus.Queued
+}

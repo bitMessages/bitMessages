@@ -2,6 +2,7 @@ package com.yet1other.bit.data.chat.history
 
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.data.chat.toMessageId
+import com.yet1other.bit.data.group.GroupChat
 import com.yet1other.bit.data.live.LiveChat
 import com.yet1other.bit.data.saved.SavedChat
 import com.yet1other.bit.data.storage.now
@@ -40,6 +41,7 @@ internal class DefaultChatHistoryRepository(
     private val settings: SettingsRepository,
     private val saved: SavedChat,
     private val live: LiveChat,
+    private val groups: GroupChat,
     private val space: FreeSpace,
     private val dispatchers: AppDispatchers,
 ) : ChatHistoryRepository {
@@ -47,6 +49,7 @@ internal class DefaultChatHistoryRepository(
     private suspend fun rowsOf(chat: ChatId): HistoryRows = when {
         saved.isSaved(chat) -> ListRows(saved.messages())
         live.isLive(chat) -> ListRows(live.lines())
+        groups.isGroup(chat) -> groups.rows(chat)
         else -> PrivateRows(chat, dao, settings, space, messaging.movingFiles)
     }
 
@@ -75,6 +78,8 @@ internal class DefaultChatHistoryRepository(
 
     override suspend fun markRead(chat: ChatId, upTo: MessageKey) = stored {
         if (saved.isSaved(chat) || live.isLive(chat)) return@stored
+        // Nobody is told: a group has no read receipts (ADR-061).
+        if (groups.isGroup(chat)) return@stored groups.markRead(chat, upTo)
         val id = upTo.toMessageId() ?: return@stored
         if (settings.readReceipts.now()) messaging.markReadUpTo(chat.value, id) else {
             messages.markReadUpTo(chat.value, id.toBytes(), tellPeer = false)
@@ -86,6 +91,7 @@ internal class DefaultChatHistoryRepository(
         if (live.isLive(chat)) return@stored DeleteMessagesResult.Committed(0)
         val all = rowsOf(chat).after(MessagePlace.FIRST, Int.MAX_VALUE)
         if (saved.isSaved(chat)) return@stored DeleteMessagesResult.Committed(saved.delete(all.map { it.key }))
+        if (groups.isGroup(chat)) return@stored DeleteMessagesResult.Committed(groups.delete(chat, all.map { it.key }))
         if (all.isEmpty()) return@stored DeleteMessagesResult.Committed(0)
         when (val result = messaging.deleteMessages(all.map { MessageId.of(it.messageId) }, forEveryone = false)) {
             is MessagingDeleteResult.Committed -> DeleteMessagesResult.Committed(result.deleted)

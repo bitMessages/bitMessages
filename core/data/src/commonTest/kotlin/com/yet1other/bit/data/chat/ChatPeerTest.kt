@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.chat
 
+import com.yet1other.bit.data.live.NoGroups
 import com.yet1other.bit.data.NoFiles
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toBytes
@@ -78,7 +79,7 @@ class ChatPeerTest {
         val live = DefaultLiveAreaRepository(
             daos.live, QuietLive, LiveRetention(daos.live, daos.settings), PeerRetention(daos.peers, messaging, daos.settings), wall, random, dispatchers,
         )
-        val repository = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, live, NoVault, dispatchers, wall)
+        val repository = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, live, NoGroups, NoVault, dispatchers, wall)
         Fixture(this, daos, repository, messaging, dispatchers).block()
     }
 

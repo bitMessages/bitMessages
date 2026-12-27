@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.chat
 
+import com.yet1other.bit.data.live.NoGroups
 import com.yet1other.bit.data.NoFiles
 import com.yet1other.bit.data.live.NoVault
 import com.yet1other.bit.data.live.NoLiveChat
@@ -62,6 +63,7 @@ class ChatRepositoryPrivacyTest {
             files = NoFiles,
         ),
         live = NoLiveChat,
+        groups = NoGroups,
         vault = NoVault,
         dispatchers = AppDispatchers(),
         wall = WallClock { 0 },

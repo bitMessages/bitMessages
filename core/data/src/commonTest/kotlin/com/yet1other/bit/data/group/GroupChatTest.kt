@@ -1,0 +1,256 @@
+package com.yet1other.bit.data.group
+
+import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.common.bytes.toHex
+import com.yet1other.bit.common.state.RandomBytes
+import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.data.chat.DefaultChatDraftRepository
+import com.yet1other.bit.data.chat.DefaultChatRepository
+import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
+import com.yet1other.bit.data.live.NoLiveChat
+import com.yet1other.bit.data.live.NoMessaging
+import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
+import com.yet1other.bit.data.NoFiles
+import com.yet1other.bit.data.settings.FakeSettingsRepository
+import com.yet1other.bit.data.space
+import com.yet1other.bit.crypto.KeyPair
+import com.yet1other.bit.database.peer.AnnouncedPeer
+import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.di.DatabaseDaos
+import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.group.GroupContent
+import com.yet1other.bit.database.group.GroupListRow
+import com.yet1other.bit.database.group.GroupMessageKind
+import com.yet1other.bit.database.group.GroupPerson
+import com.yet1other.bit.database.group.GroupState
+import com.yet1other.bit.database.group.LinePerson
+import com.yet1other.bit.database.group.NewGroupLine
+import com.yet1other.bit.database.group.NewGroupPacket
+import com.yet1other.bit.database.group.NewGroupText
+import com.yet1other.bit.domain.audio.EncodedVoice
+import com.yet1other.bit.domain.chat.ChatDraft
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.ChatNote
+import com.yet1other.bit.domain.chat.DeleteMessagesResult
+import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.EditResult
+import com.yet1other.bit.domain.chat.GroupEvent
+import com.yet1other.bit.domain.chat.HistoryPlace
+import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.group.GroupDelivery
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
+import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.vault.IdentityKeys
+import com.yet1other.bit.vault.KeyVault
+import com.yet1other.bit.vault.KeyVaultResult
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+/** A group as one more kind of chat, over a real database: every source that a private chat uses. This phone is index 0, "Me". */
+class GroupChatTest {
+
+    private object OwnVault : KeyVault {
+        private val keys = IdentityKeys(KeyPair(ByteArray(32) { 9 }, ByteArray(32) { 9 }), KeyPair(ByteArray(32) { 8 }, ByteArray(32) { 8 }))
+        override suspend fun identity(): KeyVaultResult<IdentityKeys> = KeyVaultResult.Present(keys)
+        override suspend fun createIdentity(): KeyVaultResult<IdentityKeys> = error("not asked")
+    }
+
+    private class Fixture(val daos: DatabaseDaos, val messaging: NoMessaging, dispatchers: AppDispatchers) {
+        val wall = WallClock { 1_000 }
+        private val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, RandomBytes { ByteArray(it) }, NoFiles)
+        private val groups = DefaultGroupChat(daos.groups, daos.groupHistory, messaging, OwnPeer(OwnVault, daos.identities))
+        val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, groups, OwnVault, dispatchers, wall)
+        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, groups, space(), dispatchers)
+        val drafts = DefaultChatDraftRepository(daos.drafts, dispatchers)
+
+        fun id(n: Int) = ByteArray(16) { n.toByte() }
+        fun key(n: Int) = MessageKey(id(n).toHex())
+        fun fingerprint(person: Int) = ByteArray(32) { (person * 16 + 1).toByte() }
+        fun peerId(person: Int) = PeerId.of(fingerprint(person).copyOf(8))
+
+        suspend fun group(size: Int = 3, membership: String = GroupState.MEMBER, lines: List<NewGroupLine> = emptyList()): ChatId {
+            val people = (0 until size).map { GroupPerson(it, 1, fingerprint(it), ByteArray(32), ByteArray(32), "P$it") }
+            val list = GroupListRow("Hike", 1, 1, ByteArray(32), ByteArray(8), people, me = 0)
+            return ChatId(assertNotNull(daos.groups.create(id(200), id(201), membership, list, (0 until size).toSet(), lines, nowMs = 1)))
+        }
+
+        fun line(n: Int, kind: String, by: Int?, at: Long, body: String = "", people: List<Int?> = emptyList()) = NewGroupLine(
+            id(n), kind, by?.let { fingerprint(it).copyOf(16) }, by?.let { "P$it" }, at, body,
+            people.map { who -> LinePerson(who?.let { fingerprint(it).copyOf(16) }, who?.let { "P$it" }) },
+        )
+
+        suspend fun hear(chat: ChatId, n: Int, author: Int, counter: Long, at: Long, body: String = "text $n", replyTo: Int? = null, kind: String = GroupMessageKind.TEXT) =
+            daos.groups.received(
+                chat.value, NewGroupPacket(1, author, counter, ByteArray(1), at),
+                GroupContent.Text(NewGroupText(id(n), fingerprint(author).copyOf(16), "P$author", counter, body, replyTo?.let(::id), at, at, kind = kind)),
+            )
+
+        suspend fun say(chat: ChatId, n: Int, counter: Long, at: Long, replyTo: Int? = null) =
+            daos.groups.sent(chat.value, listOf(NewGroupPacket(1, 0, counter, ByteArray(1), at)), NewGroupText(id(n), null, null, counter, "mine $n", replyTo?.let(::id), at, null), at)
+
+        suspend fun window(chat: ChatId) = history.history(chat, HistoryPlace.Newest).window.first()
+    }
+
+    private fun groups(block: suspend Fixture.() -> Unit) = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
+        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver), dispatchers)
+        daos.identities.create("Me", null, 1)
+        Fixture(daos, NoMessaging(), dispatchers).block()
+    }
+
+    @Test
+    fun aGroupStandsAmongTheChatsByItsTime() = groups {
+        val private = daos.chats.ensurePrivateChat(ByteArray(8) { 7 }, 50)
+        val group = group()
+        assertEquals(listOf(private, group.value), chats.chats().first().map { it.id.value })
+        messaging.nearby.value = setOf(peerId(1), peerId(0), PeerId.of(ByteArray(8) { 7 }))
+        hear(group, 1, author = 2, counter = 1, at = 60)
+
+        val row = chats.chats().first().first()
+        assertEquals(group, row.id)
+        assertNull(row.peer)
+        assertTrue(row.nearby)
+        assertEquals(1, row.unread)
+        val summary = assertNotNull(row.group)
+        assertEquals(listOf<Any>("Hike", 3, 1, GroupMembership.Member), listOf(summary.name, summary.members, summary.reachable, summary.membership))
+        assertEquals("P2" to "text 1", row.lastMessage?.author?.nickname to row.lastMessage?.text)
+        assertFalse(row.lastMessage!!.mine)
+
+        val header = assertNotNull(chats.chat(group).first())
+        assertEquals(ChatKind.Group, header.kind)
+        assertEquals(summary, header.group)
+    }
+
+    @Test
+    fun theNameAPhoneAnnouncedStandsBeforeTheOneInTheList() = groups {
+        val group = group()
+        daos.peers.setAnnounced(AnnouncedPeer(fingerprint(1), "Alex", 0x100501, 1))
+        hear(group, 1, author = 1, counter = 1, at = 60)
+        assertEquals("P1", chats.chats().first().single().lastMessage?.author?.nickname, "no row for them")
+        daos.chats.ensurePrivateChat(fingerprint(1).copyOf(8), 5)
+        daos.peers.setAnnounced(AnnouncedPeer(fingerprint(1), "Alex", 0x100501, 1))
+        assertEquals("Alex", chats.chats().first().first { it.id == group }.lastMessage?.author?.nickname)
+        assertEquals("Alex", (window(group).entries.single() as ChatMessage).author?.nickname)
+    }
+
+    @Test
+    fun theHistoryHasAuthorsQuotesTicksAndLines() = groups {
+        val group = group(
+            lines = listOf(
+                line(90, GroupMessageKind.CREATED, null, at = 1, body = "Hike"),
+                line(91, GroupMessageKind.INVITED, null, at = 2, people = listOf(1, 2)),
+            ),
+        )
+        hear(group, 1, author = 1, counter = 1, at = 10)
+        say(group, 2, counter = 1, at = 20, replyTo = 1)
+        hear(group, 3, author = 2, counter = 1, at = 30, replyTo = 2)
+        hear(group, 4, author = 2, counter = 2, at = 40, body = "", kind = GroupMessageKind.UNKNOWN)
+        daos.groups.has(group.value, 1, member = 1, mapOf(0 to 1))
+        daos.groups.removed(group.value, line(92, GroupMessageKind.REMOVED, by = 1, at = 50, people = listOf(null)), 50)
+
+        val entries = window(group).entries
+        assertEquals(GroupEvent.Created("Hike"), assertIs<ChatNote.InGroup>(entries[0]).what)
+        assertNull(assertIs<ChatNote.InGroup>(entries[0]).by, "you")
+        assertEquals(listOf("P1", "P2"), assertIs<GroupEvent.Invited>(assertIs<ChatNote.InGroup>(entries[1]).what).people.map { it.nickname })
+        val theirs = assertIs<ChatMessage>(entries[2])
+        assertEquals("P1" to null, theirs.author?.nickname to theirs.status)
+        assertNull(theirs.groupDelivery)
+        val mine = assertIs<ChatMessage>(entries[3])
+        assertTrue(mine.mine)
+        assertEquals(DeliveryStatus.Sent to GroupDelivery(1, 2), mine.status to mine.groupDelivery)
+        assertEquals("text 1" to "P1", mine.replyTo?.text to mine.replyTo?.author?.nickname)
+        assertEquals(true, assertIs<ChatMessage>(entries[4]).replyTo?.mine)
+        assertTrue(assertIs<ChatMessage>(entries[5]).needsUpdate)
+        val removed = assertIs<GroupEvent.Removed>(assertIs<ChatNote.InGroup>(entries[6]).what)
+        assertEquals(true to "Me", removed.you to removed.person.nickname)
+        assertEquals("P1", assertIs<ChatNote.InGroup>(entries[6]).by?.nickname)
+        assertEquals(GroupMembership.Removed, chats.chat(group).first()?.group?.membership)
+
+        daos.groups.has(group.value, 1, member = 2, mapOf(0 to 1))
+        assertEquals(DeliveryStatus.Delivered, history.message(group, key(2)).first()?.status)
+    }
+
+    @Test
+    fun messageInfoSaysWhoHasIt() = groups {
+        val group = group()
+        say(group, 1, counter = 1, at = 20)
+        daos.groups.has(group.value, 1, member = 1, mapOf(0 to 1))
+        val details = assertNotNull(chats.messageDetails(group, key(1)))
+        assertEquals(listOf("P2" to false, "P1" to true), details.receipts.map { it.peer.nickname to it.delivered })
+        hear(group, 2, author = 1, counter = 1, at = 30)
+        val theirs = assertNotNull(chats.messageDetails(group, key(2)))
+        assertEquals(30L to 0, theirs.receivedAt?.toEpochMilliseconds() to theirs.receipts.size)
+        assertNull(chats.messageDetails(group, key(3)))
+        assertNull(chats.messageDetails(group, MessageKey("no id")))
+    }
+
+    @Test
+    fun searchReadingAndDraftsWorkAsInAPrivateChat() = groups {
+        val group = group(lines = listOf(line(90, GroupMessageKind.CREATED, null, at = 1, body = "Hike")))
+        hear(group, 1, author = 1, counter = 1, at = 10, body = "Привет всем")
+        hear(group, 2, author = 2, counter = 1, at = 20, body = "hike at 9")
+        assertEquals(listOf(key(1)), history.search(group, "ПРИВЕТ").first())
+        assertEquals(listOf(key(2)), history.search(group, "Hike").first(), "a line is not searched")
+
+        assertEquals(key(1), history.history(group, HistoryPlace.FirstUnread).window.first().unread?.first)
+        history.markRead(group, key(1))
+        assertEquals(1, window(group).unreadNow)
+        history.markRead(group, key(2))
+        assertEquals(0, chats.chats().first().single().unread)
+
+        drafts.setDraft(group, ChatDraft("half", key(2), Instant.fromEpochMilliseconds(5)))
+        assertEquals(key(2), drafts.drafts.first()[group]?.replyTo)
+        assertEquals(DeleteMessagesResult.Committed(1), chats.deleteMessages(group, listOf(key(2), key(2), key(7)), forEveryone = false))
+        assertEquals("half" to null, drafts.drafts.first()[group]?.let { it.text to it.replyTo }, "the quoted text went")
+        assertEquals(DeleteMessagesResult.Committed(2), history.clear(group), "the line too")
+        assertEquals(emptyList(), window(group).entries)
+        assertNotNull(chats.chat(group).first(), "the group stays")
+    }
+
+    @Test
+    fun anInvitationShowsNoMessage() = groups {
+        val group = group(membership = GroupState.INVITED)
+        hear(group, 1, author = 1, counter = 1, at = 10)
+        val row = chats.chats().first().single()
+        assertEquals(GroupMembership.Invited, row.group?.membership)
+        assertNull(row.lastMessage)
+        assertEquals(0, row.unread)
+    }
+
+    /** NoMessaging fails the test when a call for a group reaches the private side. */
+    @Test
+    fun whatAGroupCannotDoIsRefusedHere() = groups {
+        val group = group()
+        say(group, 1, counter = 1, at = 20)
+        assertEquals(DeleteMessagesResult.NotOwn, chats.deleteMessages(group, listOf(key(1)), forEveryone = true))
+        assertEquals(EditResult.NotAllowed, chats.editText(group, key(1), "x"))
+        assertEquals(SetReactionsResult.Invalid, chats.setReactions(group, key(1), listOf("A")))
+        assertEquals(SendResult.NotAllowed, chats.sendVoice(group, EncodedVoice(ByteArray(3), 20, listOf(1)), null))
+        assertEquals(SendResult.NotAllowed, chats.sendPhotos(group, emptyList(), "", null))
+        assertEquals(SendResult.NotAllowed, chats.sendFile(group, "/x", "x", "", null))
+        assertEquals(SendResult.NotAllowed, chats.sendAgain(group, key(1)))
+        assertNull(chats.voiceContent(group, key(1)))
+        assertNull(chats.photoContent(group, key(1)))
+        assertNull(chats.openableFile(group, key(1)))
+        chats.acceptFile(group, key(1))
+        chats.cancelFile(group, key(1))
+        chats.setTyping(group, true)
+        chats.markOpened(group)
+        assertEquals(1, window(group).entries.size)
+    }
+}

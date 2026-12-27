@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.saved
 
+import com.yet1other.bit.data.live.NoGroups
 import com.yet1other.bit.data.NoFiles
 import com.yet1other.bit.domain.chat.FileState
 import com.yet1other.bit.domain.chat.MessageFile
@@ -102,6 +103,7 @@ class SavedMessagesRepositoryTest {
         settings = forbidden<SettingsRepository>(),
         saved = saved,
         live = NoLiveChat,
+        groups = NoGroups,
         vault = NoVault,
         dispatchers = AppDispatchers(),
         wall = WallClock { 0 },
@@ -114,6 +116,7 @@ class SavedMessagesRepositoryTest {
         settings = forbidden<SettingsRepository>(),
         saved = saved,
         live = NoLiveChat,
+        groups = NoGroups,
         space = space(),
         dispatchers = AppDispatchers(),
     )

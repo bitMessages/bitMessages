@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.chat.history
 
+import com.yet1other.bit.data.live.NoGroups
 import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.data.space
 import com.yet1other.bit.domain.chat.PhotoState
@@ -108,7 +109,7 @@ class ChatHistoryTest {
         val settings = FakeSettingsRepository()
         var free = Long.MAX_VALUE
         val space = space(dispatchers.io) { free }
-        val repository = DefaultChatHistoryRepository(daos.history, daos.messages, told, settings, NoSaved, NoLiveChat, space, dispatchers)
+        val repository = DefaultChatHistoryRepository(daos.history, daos.messages, told, settings, NoSaved, NoLiveChat, NoGroups, space, dispatchers)
         var chat = ChatId(0)
         val rows get() = PrivateRows(chat, daos.history, settings, space, told.movingFiles)
 
