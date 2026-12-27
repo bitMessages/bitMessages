@@ -175,6 +175,8 @@ data class Diagnostics(
     val bulkFramesOverCredit: Long = 0,
     /** Requests to verify from a neighbor over its share ([com.yet1other.bit.messaging.verify.VerifyReducer.MAX_QUESTIONS]). */
     val verifyRequestsLimited: Long = 0,
+    /** Requests and replies to verify that a full mailbox lost; the phone that scans asks again. */
+    val verifyEventsDropped: Long = 0,
     val timeline: List<Timeline.Entry> = emptyList(),
 )
 
@@ -260,7 +262,7 @@ class DefaultMessaging(
     /** Peers with a session, near or over hops: a message to one of them goes out now. */
     private val reachable = MutableStateFlow<Set<PeerId>>(emptySet())
     private val timeline = Timeline(clock)
-    private val known = KnownPeers(chats, verifiedRows)
+    private val known = KnownPeers(chats)
     private val blocks = Blocks(blockRows)
 
     /** One for the process: a wall clock that is set ahead between two runs must not fail what waits. */
@@ -367,6 +369,7 @@ class DefaultMessaging(
             files = chunks?.counters ?: TransferCounters(),
             bulkFramesOverCredit = s.links.bulkFramesOverCredit,
             verifyRequestsLimited = verifier.limited,
+            verifyEventsDropped = verifier.dropped,
             timeline = timeline.snapshot(),
         )
     }
@@ -583,6 +586,7 @@ class DefaultMessaging(
         scope.launch { transfer.moving.collect { mutableMovingFiles.value = it } }
         scope.launch { databaseCallUntilDone("read the files on their way") { offers.attach(transfer) } }
         scope.launch { databaseCallUntilDone("read the known peers") { known.load() } }
+        scope.launch { databaseCallUntilDone("read the verified peers") { verifier.marked(known::setVerified) } }
         scope.launch {
             while (true) {
                 delay(VoiceParts.EXPIRY_CHECK_MS)

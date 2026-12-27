@@ -2,6 +2,7 @@ package com.yet1other.bit.messaging.verify
 
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.Decoded
+import com.yet1other.bit.common.state.ActorStateOwner
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
@@ -12,6 +13,7 @@ import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.verify.VerifyDao
 import com.yet1other.bit.messaging.ScanProgress
 import com.yet1other.bit.messaging.block.Blocks
 import com.yet1other.bit.messaging.block.SessionPastBlocks
@@ -28,13 +30,16 @@ import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.IdentityKeys
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -72,19 +77,23 @@ class VerifierTest {
     private lateinit var daos: DatabaseDaos
     private lateinit var known: KnownPeers
 
-    private suspend fun TestScope.verifier(session: SessionLayer): Verifier {
+    private suspend fun TestScope.verifier(
+        session: SessionLayer,
+        scope: CoroutineScope = backgroundScope,
+        rows: (VerifyDao) -> VerifyDao = { it },
+    ): Verifier {
         val dispatcher = StandardTestDispatcher(testScheduler)
         daos = DatabaseDaos.create(
             AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver),
             AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
         )
-        known = KnownPeers(daos.chats, daos.verified)
+        known = KnownPeers(daos.chats)
         val random = Random(1)
         val vault = DefaultKeyVault(MemorySecretStore()).also { it.createIdentity() }
         return Verifier(
-            backgroundScope, vault, daos.verified, isBlocked = { false }, onVerified = known::setVerified,
+            scope, vault, rows(daos.verified), isBlocked = { false }, onVerified = known::setVerified,
             MonotonicClock { testScheduler.currentTime }, WallClock { 1 }, RandomBytes { random.nextBytes(it) },
-        ).also { it.attach(session, backgroundScope) }
+        ).also { it.attach(session, scope) }
     }
 
     @Test
@@ -137,6 +146,23 @@ class VerifierTest {
         }
     }
 
+    /** A new run reads the marks while the user takes one back. */
+    @Test
+    fun aMarkTakenBackDuringTheReadIsNotKnownAfterIt() = runTest {
+        val verifier = verifier(FakeSession()) { real ->
+            object : VerifyDao by real {
+                override suspend fun ids() = real.ids().also { delay(100) }
+            }
+        }
+        daos.chats.recordPeer(ProvenPeer(peer.toBytes(), them.fingerprint, them.noiseStatic.publicKey, them.signing.publicKey), 0)
+        assertTrue(verifier.confirm(peer, them.fingerprint))
+        backgroundScope.launch { verifier.marked(known::setVerified) }
+        runCurrent()
+        assertTrue(verifier.unverify(peer))
+        advanceTimeBy(1_000)
+        assertFalse(peer in known)
+    }
+
     @Test
     fun whoLeavesTheScanStopsAsking() = runTest {
         val session = FakeSession()
@@ -149,6 +175,33 @@ class VerifierTest {
         scan.cancel()
         advanceTimeBy(60_000)
         assertEquals(3, session.sent.size)
+    }
+
+    @Test
+    fun whatAFullMailboxLosesIsCounted() = runTest {
+        val verifier = verifier(FakeSession())
+        runCurrent()
+        val value = InnerPayload.OneTimeValue(ByteArray(16))
+        // And one that the waiting owner has in its hand.
+        repeat(ActorStateOwner.DEFAULT_INBOX + 1) { verifier.received(peer, InnerPayload.VerifyRequest(value)) }
+        assertEquals(0, verifier.dropped)
+        verifier.received(peer, InnerPayload.VerifyRequest(value))
+        verifier.received(peer, InnerPayload.VerifyConfirm(value))
+        assertEquals(2, verifier.dropped)
+        runCurrent()
+        verifier.received(peer, InnerPayload.VerifyRequest(value))
+        assertEquals(2, verifier.dropped)
+    }
+
+    /** The verifier has a thread of its own, as in the app. */
+    @Test
+    fun theRequestGoesBeforeTheSlowCheckCodeIsMade() = runTest {
+        val session = FakeSession()
+        val verifier = verifier(session, CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)))
+        var sentBefore = -1
+        backgroundScope.launch { verifier.scan(text, null).collect { if (it is ScanProgress.Waiting) sentBefore = session.sent.size } }
+        runCurrent()
+        assertEquals(1, sentBefore)
     }
 
     @Test

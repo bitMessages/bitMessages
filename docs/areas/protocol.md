@@ -126,7 +126,8 @@
 - The return of `stop()` does not mean a silent radio (the scan and the GATT server end a little later): the wipe cuts the radio first. A sealed database
   neither holds a stop nor lets a start reach the radio (`StopStartMediaSimTest`).
 - 2026-12-26 (ADR-054 amendment): `DefaultIdentityRepository` starts and stops the mesh by `meshWish` (core:data/identity). Three answers, not two: what cannot be
-  read is Keep, so a failed read neither starts nor stops. Refused keys and location off (Android 10 and 11) are Keep too.
+  read is Keep, so a failed read neither starts nor stops. Refused keys, location off (Android 10 and 11) and the 30 s after
+  the app left the screen are Keep too: nothing starts then that would have to stop at once.
 - A process suspended in the 30 s wakes with the wait over, before the screen is told: a wait that ended late gives the screen 5 s more.
 - `AreaChanged.stopped` names a peer that our own stop took out of the count: no "You left the area", and no "joined" when it is back within 5 min (memory only), but `markLeft` is written, so the next entry clears after 5 min away as always.
 - Where we are the peripheral a stop has no drain and no goodbye (`docs/areas/radio.md`). Queued texts lose nothing but time (`StopStartSimTest`).

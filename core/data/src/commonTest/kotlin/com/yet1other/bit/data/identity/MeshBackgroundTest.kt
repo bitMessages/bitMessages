@@ -38,21 +38,26 @@ import kotlin.test.assertEquals
 class MeshBackgroundTest {
     private val calls = mutableListOf<String>()
     private var stopTakesMs = 0L
+    private var running = false
+
+    /** As the real one: a start does nothing while it runs. */
     private val runtime = object : MeshRuntime {
         override val mode = MutableStateFlow(RuntimeMode.Stopped)
         override fun start() {
-            calls += "start"
+            if (!running) calls += "start"
+            running = true
         }
 
         override suspend fun stop() {
             calls += "stop"
             delay(stopTakesMs)
             calls += "stopped"
+            running = false
         }
     }
     private val live = object : LiveRecording {
         override fun start() {
-            calls += "record"
+            if (!running) calls += "record"
         }
     }
     private val profile = MutableStateFlow<OwnProfile?>(OwnProfile("Me", null))
@@ -149,6 +154,21 @@ class MeshBackgroundTest {
         show(false)
         after(AWAY_MS)
         assertEquals(stopped, told())
+    }
+
+    @Test
+    fun nothingStartsInTheThirtySecondsAfterALeave() = runTest {
+        val settings = FakeSettingsRepository(backgroundMesh = false)
+        settings.setMeshOn(false)
+        app(settings)
+        show(true)
+        show(false)
+        settings.setMeshOn(true)
+        after(AWAY_MS)
+        assertEquals(emptyList(), told())
+
+        show(true)
+        assertEquals(started, told())
     }
 
     @Test
@@ -268,6 +288,7 @@ class MeshBackgroundTest {
         for (with in listOf(IllegalStateException("cannot be read"), CancellationException("sealed"))) {
             for ((mesh, background) in listOf(true to false, false to true)) {
                 presence.onScreen.value = false
+                running = false // another process
                 val later = Failing(with, mesh, background)
                 app(later)
                 assertEquals(started, told())
@@ -275,6 +296,7 @@ class MeshBackgroundTest {
                 after(60_000)
                 assertEquals(emptyList(), told(), "it runs on")
 
+                running = false
                 app(Failing(with, mesh, background).also { it.failing.value = true })
                 after(60 * 60_000)
                 assertEquals(emptyList(), told(), "a possible off")
