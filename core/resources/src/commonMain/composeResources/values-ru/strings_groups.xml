@@ -17,7 +17,7 @@
     <!-- 1: selected, 2: how many can be. -->
     <string name="groups_selected">Выбрано %1$d из %2$d</string>
     <string name="groups_nobody">Пока некого пригласить. Здесь появятся люди, которых вы встретите рядом.</string>
-    <string name="groups_obstacle_update">Нужна более новая версия BitMessage</string>
+    <string name="groups_obstacle_update">Нужна более новая версия bitMessages</string>
     <string name="groups_obstacle_in">Уже в группе</string>
     <string name="groups_not_possible">Не получилось. Кто-то из выбранных сейчас не может быть в группе.</string>
 
@@ -35,4 +35,54 @@
     <string name="groups_delete_title">Удалить чат %1$s?</string>
     <string name="groups_delete_body">Он удалится с этого телефона.</string>
     <string name="groups_delete_confirm">Удалить</string>
+
+    <!-- The chat -->
+    <plurals name="groups_members">
+        <item quantity="one">%1$d участник</item>
+        <item quantity="few">%1$d участника</item>
+        <item quantity="many">%1$d участников</item>
+        <item quantity="other">%1$d участника</item>
+    </plurals>
+    <string name="groups_in_reach">на связи: %1$d</string>
+    <string name="groups_open_info">Открыть сведения о группе</string>
+    <string name="groups_info">О группе</string>
+    <string name="groups_delivered_to">Доставлено: %1$d из %2$d</string>
+    <string name="groups_removed_title">Вы больше не в этой группе</string>
+    <string name="groups_removed_body">Всё, что здесь есть, останется на телефоне, пока вы не удалите чат.</string>
+    <string name="groups_delete_one_body">Оно останется на телефонах остальных. Отменить это нельзя.</string>
+    <string name="groups_delete_many_body">Они останутся на телефонах остальных. Отменить это нельзя.</string>
+
+    <!-- What happened -->
+    <string name="groups_event_created">%1$s создаёт группу</string>
+    <string name="groups_event_you_created">Вы создали группу</string>
+    <string name="groups_event_invited">%1$s приглашает: %2$s</string>
+    <string name="groups_event_you_invited">Вы пригласили: %1$s</string>
+    <plurals name="groups_event_people">
+        <item quantity="one">%1$s, %2$s и ещё %3$d</item>
+        <item quantity="few">%1$s, %2$s и ещё %3$d</item>
+        <item quantity="many">%1$s, %2$s и ещё %3$d</item>
+        <item quantity="other">%1$s, %2$s и ещё %3$d</item>
+    </plurals>
+    <string name="groups_event_removed">%1$s удаляет из группы: %2$s</string>
+    <string name="groups_event_you_removed">Вы удалили из группы: %1$s</string>
+    <string name="groups_event_removed_you">%1$s удаляет вас из группы</string>
+    <string name="groups_event_renamed">%1$s меняет название группы на «%2$s»</string>
+    <string name="groups_event_you_renamed">Вы изменили название группы на «%1$s»</string>
+    <string name="groups_event_joined">%1$s теперь в группе</string>
+    <string name="groups_event_you_joined">Вы вступили в группу</string>
+    <string name="groups_event_left">%1$s выходит из группы</string>
+
+    <!-- Message info of your text -->
+    <string name="groups_receipts_missing">Ещё не получили</string>
+    <string name="groups_receipts_delivered">Получили</string>
+
+    <!-- The invitation -->
+    <string name="groups_invitation_from">Приглашает вас</string>
+    <string name="groups_invitation_note">Участники видят ваше имя и то, что вы пишете.</string>
+    <string name="groups_join">Вступить</string>
+    <string name="groups_decline">Отклонить</string>
+    <string name="groups_members_title">Участники</string>
+    <string name="groups_member_invited">Ждёт ответа</string>
+    <string name="groups_invitation_gone_title">Приглашение отозвано</string>
+    <string name="groups_invitation_gone_body">Сейчас вступить в эту группу нельзя. Вас могут пригласить снова.</string>
 </resources>

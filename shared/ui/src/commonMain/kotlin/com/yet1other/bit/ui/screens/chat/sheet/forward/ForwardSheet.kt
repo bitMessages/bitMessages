@@ -39,10 +39,10 @@ import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Target
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetReach
 import com.yet1other.bit.feature.chat.sheet.forward.PreviewForwardComponent
+import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
-import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.AppModalBottomSheet
 import com.yet1other.bit.ui.common.AppSearchBar
 import com.yet1other.bit.ui.common.AvatarSize
@@ -52,6 +52,7 @@ import com.yet1other.bit.ui.common.SavedAvatar
 import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.screens.chat.sheet.SheetQuote
 import com.yet1other.bit.ui.screens.chat.sheet.sheetButtonShapes
+import com.yet1other.bit.ui.screens.groups.GroupAvatar
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -167,6 +168,8 @@ private fun TargetRow(target: Target, onClick: () -> Unit) {
     ) {
         if (saved) {
             SavedAvatar(size = AvatarSize.Medium, modifier = Modifier.alpha(contentAlpha))
+        } else if (target.kind == ForwardComponent.TargetKind.Group) {
+            GroupAvatar(target.name, target.colorIndex, AvatarSize.Medium, Modifier.alpha(contentAlpha))
         } else {
             PeerAvatar(
                 avatar = target.avatar,

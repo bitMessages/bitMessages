@@ -5,13 +5,14 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.common.Log
 import com.yet1other.bit.common.decompose.coroutineScope
+import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.domain.saved.SavedItem
@@ -20,6 +21,7 @@ import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.mapper.captions
+import com.yet1other.bit.feature.chat.mapper.groupColorOf
 import com.yet1other.bit.feature.chat.mapper.identityColorOf
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Output
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Target
@@ -28,12 +30,13 @@ import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetReach
 import com.yet1other.bit.feature.chat.store.captioned
 import com.yet1other.bit.feature.chat.store.inOrder
 import com.yet1other.bit.feature.chat.store.inRows
+import com.yet1other.bit.feature.chat.store.isOutside
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
 /**
  * Forward of texts and photos (handoff task 5, ADR-049): Saved messages first, then the private chats of `ChatRepository.chats()`
- * (Nearby, or out of range and waiting in the Outbox). Saved messages stays first whatever the search, as its name
+ * (Nearby, or out of range and waiting in the Outbox) and the groups you are in (texts only). Saved messages stays first whatever the search, as its name
  * is the UI's. Several messages go in list order; they are read when the sheet opens, and again to be sent, so
  * one deleted while the sheet is open is skipped. Send works once:
  * [ForwardSender] owns the sending, so a double tap or a closed sheet changes nothing.
@@ -70,7 +73,7 @@ internal class DefaultForwardComponent(
         val scope = coroutineScope()
         scope.launch {
             chats.chats().collect { list ->
-                val blocked = list.filter { it.peer?.blocked == true }.map { it.id }
+                val blocked = list.filter { it.peer?.blocked == true || isOutside(it.group?.membership) }.map { it.id }
                 update { copy(chats = list, checked = checked - blocked.toSet()) }
             }
         }
@@ -120,7 +123,7 @@ internal class DefaultForwardComponent(
         if (first.photo != null) {
             ForwardItem.Photos(messages, messages.caption())
         } else {
-            ForwardItem.Text(SavedItem(first.text, from = if (first.mine) first.forwardedFrom else sourceCode))
+            ForwardItem.Text(SavedItem(first.text, from = if (first.mine) first.forwardedFrom else first.author?.id?.code ?: sourceCode))
         }
     }
 
@@ -135,8 +138,21 @@ internal class DefaultForwardComponent(
             Target(it.id, TargetKind.Saved, name = "", initials = "", colorIndex = null, TargetReach.OnThisPhone,
                 available = true, checked = it.id in checked)
         }
+        val groups = chats.mapNotNull { row ->
+            val group = row.group?.takeIf { it.membership == GroupMembership.Member && it.name.contains(needle, ignoreCase = true) } ?: return@mapNotNull null
+            row.id to Target(
+                chat = row.id,
+                kind = TargetKind.Group,
+                name = group.name,
+                initials = "",
+                colorIndex = groupColorOf(row.id),
+                reach = TargetReach.Members(group.members),
+                available = messages.all { it.photo == null } || ChatKind.Group.capabilities.canAttach,
+                checked = row.id in checked,
+            )
+        }.toMap()
         // Nothing goes to somebody who is blocked.
-        val people = chats.filter { it.peer?.blocked != true }
+        val people = chats.filter { it.group == null && it.peer?.blocked != true }
             .map { it to (it.peer?.name ?: PeerName(nickname = null, code = it.peerCode)) }
             .filter { (_, name) -> name.matches(needle) }
             .map { (it, name) ->
@@ -153,7 +169,9 @@ internal class DefaultForwardComponent(
                     avatar = it.peer?.avatar,
                 )
             }
-        return listOfNotNull(savedTarget) + people
+        // In the order of Chats.
+        val byChat = people.associateBy { it.chat } + groups
+        return listOfNotNull(savedTarget) + chats.mapNotNull { byChat[it.id] }
     }
 
     /** By nickname or code, the code also as the screen shows it ("#3F2A"). */

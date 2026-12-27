@@ -7,7 +7,9 @@ import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.FileState
+import com.yet1other.bit.domain.chat.GroupEvent
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
@@ -15,6 +17,7 @@ import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.files.FilePlace
+import com.yet1other.bit.feature.chat.invitation.InvitationComponent
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
@@ -79,6 +82,12 @@ interface ChatComponent : BackHandlerOwner {
 
     val dialogSlot: Value<ChildSlot<*, Dialog>>
 
+    /**
+     * An open invitation (ADR-061): it stands in place of the list and the composer, and nothing of the chat shows behind it. It stays when
+     * the invitation is taken back, to say so; joining or being removed closes it.
+     */
+    val invitationSlot: Value<ChildSlot<*, InvitationComponent>>
+
     val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>>
 
     /** What shows under the composer in place of the keyboard: the emoji section, or nothing. Back closes it. */
@@ -120,7 +129,7 @@ interface ChatComponent : BackHandlerOwner {
      */
     fun onDownClicked()
 
-    /** The title pill (avatar and name): the profile ([Output.OpenProfile]). */
+    /** The title pill (avatar and name): the profile ([Output.OpenProfile]), or the page of a group you are in ([Output.OpenGroup]). */
     fun onTitleClicked()
 
     /** More options: the chat menu. Only when [Model.hasMenu]. */
@@ -260,6 +269,9 @@ interface ChatComponent : BackHandlerOwner {
     /** Unblock in place of the composer ([Composer.blocked]). */
     fun onUnblockClicked()
 
+    /** "Delete chat" in place of the composer ([Composer.removed]): the parent asks ([Output.LeaveGroup]). */
+    fun onDeleteChatClicked()
+
     /** Undo of [Notice.Blocked]. */
     fun onUndoBlockClicked(peer: PeerId)
 
@@ -306,6 +318,8 @@ interface ChatComponent : BackHandlerOwner {
         val noPeers: Boolean,
         /** The Live area: other phones in it now, 0 = nobody. Null in every other chat. */
         val inArea: Int? = null,
+        /** A group: its header. Null in every other chat. */
+        val group: GroupHeader? = null,
         /** More options has something to offer. */
         val hasMenu: Boolean = true,
         /** A long press selects; without it, it opens the message menu as a tap does. */
@@ -370,6 +384,9 @@ interface ChatComponent : BackHandlerOwner {
         val avatar: Avatar? = null,
     )
 
+    /** "8 members · 4 in reach". */
+    data class GroupHeader(val name: String, val colorIndex: Int?, val members: Int, val reachable: Int, val membership: GroupMembership)
+
     /** Reach of the peer (status icon map: radar, route, link_off). */
     sealed interface Reach {
         data object Nearby : Reach
@@ -405,6 +422,9 @@ interface ChatComponent : BackHandlerOwner {
             /** Whom [event] is about, where it is not the peer of the chat. */
             val name: PeerName? = null,
         ) : Item
+
+        /** What happened to a group: [what] was done by [by], null for you. */
+        data class InGroup(override val id: String, val by: PeerName?, val what: GroupEvent) : Item
 
         data class Message(
             /** Of an album: its first photo's. What is done with it is done to all of them. */
@@ -616,6 +636,9 @@ interface ChatComponent : BackHandlerOwner {
         /** "Not sent" in the error colour: nobody in the Live area took it. */
         data object NotSent : Note
 
+        /** "Delivered to 3 of 7", in a group. */
+        data class DeliveredTo(val delivered: Int, val members: Int) : Note
+
         /** "Paused: Sam is out of range. Resumes when Sam is back." (M7). */
         data object Paused : Note
     }
@@ -663,6 +686,8 @@ interface ChatComponent : BackHandlerOwner {
         val voice: Voice,
         /** You blocked the peer: "You blocked Sam" and Unblock replace the composer. */
         val blocked: Boolean,
+        /** The group is over for you: "You are no longer in this group" and Delete chat replace the composer. */
+        val removed: Boolean = false,
         /** Nobody is in the Live area: said above the field, which stays on. */
         val nobodyNear: Boolean = false,
         /**
@@ -860,6 +885,12 @@ interface ChatComponent : BackHandlerOwner {
 
         /** Message privately: the private chat of somebody who writes here. */
         data class OpenChat(val chat: ChatId) : Output
+
+        /** The page of the group [chat]. */
+        data class OpenGroup(val chat: ChatId) : Output
+
+        /** "Leave Camp B?", or "Delete chat?" after you were removed. */
+        data class LeaveGroup(val chat: ChatId) : Output
     }
 
     fun interface Factory {

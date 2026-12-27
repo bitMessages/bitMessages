@@ -1,7 +1,5 @@
 package com.yet1other.bit.ui.screens.chat.component
 
-import com.yet1other.bit.resources.saved_system_line
-import com.yet1other.bit.resources.ic_smartphone
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -26,14 +24,39 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.yet1other.bit.domain.chat.GroupEvent
+import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.SystemEvent
 import com.yet1other.bit.feature.chat.DayLabel
-import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.resources.*
+import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.groups_event_created
+import com.yet1other.bit.resources.groups_event_invited
+import com.yet1other.bit.resources.groups_event_joined
+import com.yet1other.bit.resources.groups_event_left
+import com.yet1other.bit.resources.groups_event_people
+import com.yet1other.bit.resources.groups_event_removed
+import com.yet1other.bit.resources.groups_event_removed_you
+import com.yet1other.bit.resources.groups_event_renamed
+import com.yet1other.bit.resources.groups_event_you_created
+import com.yet1other.bit.resources.groups_event_you_invited
+import com.yet1other.bit.resources.groups_event_you_joined
+import com.yet1other.bit.resources.groups_event_you_removed
+import com.yet1other.bit.resources.groups_event_you_renamed
+import com.yet1other.bit.resources.ic_edit
+import com.yet1other.bit.resources.ic_group
+import com.yet1other.bit.resources.ic_group_add
+import com.yet1other.bit.resources.ic_logout
+import com.yet1other.bit.resources.ic_person_add
+import com.yet1other.bit.resources.ic_person_remove
+import com.yet1other.bit.resources.ic_smartphone
+import com.yet1other.bit.resources.saved_system_line
 import com.yet1other.bit.ui.common.PeerCode
 import com.yet1other.bit.ui.common.peerNameText
-import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** "Today": a centred label-medium heading between days. */
@@ -102,9 +125,57 @@ internal fun SystemRow(event: SystemEvent, time: String?, peerName: String, modi
         SystemEvent.JoinedArea -> Res.drawable.ic_radar
         SystemEvent.LeftArea -> Res.drawable.ic_link_off
     }
+    SystemLine(icon, text, code, modifier)
+}
+
+/** "Sam invited Alex and Nino", "Sam removed you from the group": what happened to a group, by [Item.InGroup.by] or you. */
+@Composable
+internal fun GroupEventRow(event: Item.InGroup, modifier: Modifier = Modifier) {
+    val by = event.by?.let { peerNameText(it) }
+    val (icon, text) = when (val what = event.what) {
+        is GroupEvent.Created -> Res.drawable.ic_group to
+            (by?.let { stringResource(Res.string.groups_event_created, it) } ?: stringResource(Res.string.groups_event_you_created))
+        is GroupEvent.Invited -> {
+            val people = peopleText(what.people.map { it.name })
+            Res.drawable.ic_group_add to
+                (by?.let { stringResource(Res.string.groups_event_invited, it, people) } ?: stringResource(Res.string.groups_event_you_invited, people))
+        }
+        is GroupEvent.Removed -> Res.drawable.ic_person_remove to when {
+            what.you -> stringResource(Res.string.groups_event_removed_you, by.orEmpty())
+            by != null -> stringResource(Res.string.groups_event_removed, by, peerNameText(what.person.name))
+            else -> stringResource(Res.string.groups_event_you_removed, peerNameText(what.person.name))
+        }
+        is GroupEvent.Renamed -> {
+            val name = "\u2068${what.name}\u2069"
+            Res.drawable.ic_edit to
+                (by?.let { stringResource(Res.string.groups_event_renamed, it, name) } ?: stringResource(Res.string.groups_event_you_renamed, name))
+        }
+        GroupEvent.Joined -> Res.drawable.ic_person_add to
+            (by?.let { stringResource(Res.string.groups_event_joined, it) } ?: stringResource(Res.string.groups_event_you_joined))
+        GroupEvent.Left -> Res.drawable.ic_logout to stringResource(Res.string.groups_event_left, by.orEmpty())
+    }
+    // Whose word it is counts most when somebody says it about themselves: two members may have one nickname.
+    val code = event.by?.takeIf { it.nickname != null && (event.what == GroupEvent.Joined || event.what == GroupEvent.Left) }?.code
+    SystemLine(icon, text, code, modifier)
+}
+
+/** "Alex, Nino" up to three people, then "Alex, Nino and 7 more". */
+@Composable
+private fun peopleText(people: List<PeerName>): String {
+    val names = people.take(NamesInLine).map { peerNameText(it) }
+    if (people.size <= NamesInLine) return names.joinToString(", ")
+    val more = people.size - 2
+    return pluralStringResource(Res.plurals.groups_event_people, more, names[0], names[1], more)
+}
+
+private const val NamesInLine = 3
+
+@Composable
+private fun SystemLine(icon: DrawableResource, text: String, code: String?, modifier: Modifier) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Surface(
-            shape = CircleShape,
+            // A pill for one line; a long name takes more.
+            shape = MaterialTheme.shapes.medium,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.clearAndSetSemantics {

@@ -45,6 +45,7 @@ import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.dialog.delete.PreviewDeleteMessagesComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.files.FilePlace
+import com.yet1other.bit.feature.chat.invitation.InvitationComponent
 import com.yet1other.bit.feature.chat.mapper.counterOf
 import com.yet1other.bit.feature.chat.mapper.fileBody
 import com.yet1other.bit.feature.chat.mapper.firstLineOf
@@ -197,6 +198,8 @@ class PreviewChatComponent(
     private val pages = MutableValue<ChildSlot<Any, Page>>(ChildSlot())
     override val pageSlot: Value<ChildSlot<*, Page>> = pages
 
+    override val invitationSlot: Value<ChildSlot<*, InvitationComponent>> = MutableValue(ChildSlot<Any, InvitationComponent>())
+
     override val backHandler: BackDispatcher = BackDispatcher()
 
     private val noticeEvents = MutableSharedFlow<Notice>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -302,6 +305,7 @@ class PreviewChatComponent(
         val menu = PreviewAuthorMenuComponent(author.name) { output ->
             closeMenu()
             when (output) {
+                AuthorMenuComponent.Output.ViewProfile -> onOutput(Output.OpenProfile(CHAT))
                 AuthorMenuComponent.Output.MessagePrivately -> onOutput(Output.OpenChat(CHAT))
                 AuthorMenuComponent.Output.Block -> openBlock(author.name) { noticeEvents.tryEmit(Notice.Blocked(author.id, author.name)) }
                 AuthorMenuComponent.Output.Dismissed -> Unit
@@ -519,6 +523,8 @@ class PreviewChatComponent(
         render()
     }
 
+    override fun onDeleteChatClicked() = onOutput(Output.LeaveGroup(CHAT))
+
     override fun onUndoBlockClicked(peer: PeerId) = Unit
 
     private fun openBlock(name: PeerName, onBlocked: () -> Unit) {
@@ -617,6 +623,8 @@ class PreviewChatComponent(
         if (output !is ChatMenuComponent.Output.ItemClicked) return
         when (output.item) {
             ChatMenuComponent.ChatMenuItem.ViewProfile -> onOutput(Output.OpenProfile(CHAT))
+            ChatMenuComponent.ChatMenuItem.GroupInfo -> onOutput(Output.OpenGroup(CHAT))
+            ChatMenuComponent.ChatMenuItem.LeaveGroup, ChatMenuComponent.ChatMenuItem.DeleteChat -> onDeleteChatClicked()
             ChatMenuComponent.ChatMenuItem.Search -> {
                 selection = emptySet()
                 if (searchQuery == null) searchQuery = ""

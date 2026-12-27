@@ -117,6 +117,8 @@ internal class DefaultChatsPanelComponent(
             is ChatComponent.Output.OpenProfile -> openProfile(output.chat)
             // Message privately: the peer's chat takes the Live area's place.
             is ChatComponent.Output.OpenChat -> openChat(output.chat)
+            is ChatComponent.Output.OpenGroup -> Unit
+            is ChatComponent.Output.LeaveGroup -> askToLeave(output.chat)
         }
     }
 

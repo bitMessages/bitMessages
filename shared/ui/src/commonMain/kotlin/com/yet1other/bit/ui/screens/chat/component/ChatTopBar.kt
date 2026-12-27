@@ -1,11 +1,7 @@
 package com.yet1other.bit.ui.screens.chat.component
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
 import com.yet1other.bit.ui.common.PeerAvatar
-import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -58,7 +54,7 @@ import org.jetbrains.compose.resources.stringResource
  * hear the pill as one button: "Sam K., verified, favorite. Nearby. Fast transfer. End-to-end encrypted."
  * [moreMenu] is drawn in the Box that holds More, so a DropdownMenu there (ChatMenu) opens under the button.
  * While the peer is [typing], "typing…" stands in place of the reach text. For a [place] (Saved messages, the Live
- * area) the pill has its icon, title and status, and it opens nothing. More is there when it has something to offer ([showMore]).
+ * area, a group) the pill has its avatar, title and status, and it opens what [ChatPlace.opens] says. More is there when it has something to offer ([showMore]).
  */
 @Composable
 internal fun ChatTopBar(
@@ -85,7 +81,7 @@ internal fun ChatTopBar(
         if (peer.favorite) stringResource(Res.string.chat_header_favorite) else null,
     ).joinToString(", ")
     val muted = if (peer.muted) stringResource(Res.string.chat_header_muted) else null
-    val label = if (place != null) spokenLine(place.title, place.statusSpoken) else spokenLine(nameLine, muted, reachLine, transportLine, encrypted)
+    val label = if (place != null) spokenLine(place.title, stringResource(Res.string.chat_header_muted).takeIf { place.muted }, place.statusSpoken) else spokenLine(nameLine, muted, reachLine, transportLine, encrypted)
     val hugeText = isHugeText
     FloatingTopBar(
         modifier = modifier,
@@ -116,7 +112,10 @@ internal fun ChatTopBar(
                     title = place.title,
                     modifier = Modifier.semantics { heading() },
                     contentDescription = label,
-                    avatar = { PlaceAvatar(place.icon) },
+                    avatar = place.avatar,
+                    onClick = onTitleClick.takeIf { place.opens != null },
+                    onClickLabel = place.opens,
+                    titleIcons = if (place.muted) ({ FloatingTitlePillDefaults.TitleIcon(painterResource(Res.drawable.ic_notifications_off)) }) else null,
                     status = {
                         FloatingTitlePillDefaults.StatusIcon(
                             painterResource(place.statusIcon),
@@ -163,18 +162,6 @@ internal fun ChatTopBar(
             )
         },
     )
-}
-
-/** The title's avatar of a place: a 32 dp circle with its icon. */
-@Composable
-private fun PlaceAvatar(icon: DrawableResource) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier.size(32.dp).clip(CircleShape).background(colors.surfaceContainerHighest),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(painterResource(icon), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(AppTokens.Size.iconMedium))
-    }
 }
 
 /**

@@ -7,6 +7,8 @@ import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.clear.DefaultClearHistoryComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DefaultDeleteMessagesComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
+import com.yet1other.bit.feature.chat.invitation.DefaultInvitationComponentFactory
+import com.yet1other.bit.feature.chat.invitation.InvitationComponent
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.author.DefaultAuthorMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
@@ -106,4 +108,7 @@ abstract class ChatBindings {
 
     @Binds
     internal abstract val DefaultVoiceRecorderComponentFactory.bindVoiceRecorderComponentFactory: VoiceRecorderComponent.Factory
+
+    @Binds
+    internal abstract val DefaultInvitationComponentFactory.bindInvitationComponentFactory: InvitationComponent.Factory
 }

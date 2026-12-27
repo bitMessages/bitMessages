@@ -13,11 +13,15 @@ import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
-import com.yet1other.bit.feature.chat.TestHistory
+import com.yet1other.bit.domain.group.GroupReceipt
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.Moment
+import com.yet1other.bit.feature.chat.TestHistory
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.info.mapper.toModel
 import kotlinx.coroutines.Dispatchers
@@ -107,6 +111,18 @@ class MessageInfoStoreTest {
 
         assertNull(model.status)
         assertEquals(false, model.mine)
+    }
+
+    @Test
+    fun yourTextInAGroupSaysWhoHasIt() {
+        fun peer(id: Long, nickname: String) =
+            Peer(PeerId(id), nickname, Avatar.Shape(0, 0), verified = false, favorite = false, blocked = false, lastSeen = null, known = true)
+        val receipts = listOf(GroupReceipt(peer(0x371C_0000_0000_0001, "Alex"), false), GroupReceipt(peer(0x7C41_0000_0000_0002, "Sam"), true))
+        details["b"] = MessageDetails(sentAt = at, receipts = receipts)
+        details["a"] = MessageDetails(sentAt = at, receipts = receipts)
+
+        assertEquals(listOf("Alex" to false, "Sam" to true), store("b").state.toModel(TimeZone.UTC, NOW).receipts.map { it.name.nickname to it.delivered })
+        assertEquals(emptyList(), store("a").state.toModel(TimeZone.UTC, NOW).receipts)
     }
 
     @Test

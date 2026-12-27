@@ -15,8 +15,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -29,11 +32,18 @@ import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.Path
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.StepKind
 import com.yet1other.bit.feature.chat.sheet.info.PreviewMessageInfoComponent
+import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
-import com.yet1other.bit.resources.*
+import com.yet1other.bit.resources.groups_receipts_delivered
+import com.yet1other.bit.resources.groups_receipts_missing
 import com.yet1other.bit.ui.common.AppModalBottomSheet
+import com.yet1other.bit.ui.common.AvatarSize
+import com.yet1other.bit.ui.common.PeerAvatar
+import com.yet1other.bit.ui.common.PeerNameLine
+import com.yet1other.bit.ui.common.VerifiedIcon
+import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.screens.chat.sheet.SheetQuote
 import com.yet1other.bit.ui.screens.chat.sheet.sheetMoment
 import org.jetbrains.compose.resources.DrawableResource
@@ -97,6 +107,42 @@ private fun MessageInfoBody(model: MessageInfoComponent.Model) {
                 },
             )
         }
+        // Those who do not have it come first.
+        listOf(false, true).forEach { delivered ->
+            val people = model.receipts.filter { it.delivered == delivered }
+            if (people.isNotEmpty()) {
+                ReceiptsHeader(stringResource(if (delivered) Res.string.groups_receipts_delivered else Res.string.groups_receipts_missing), people.size)
+                people.forEach { key(it.id) { ReceiptRow(it) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReceiptsHeader(text: String, count: Int) {
+    Text(
+        text = "$text · $count",
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 4.dp).semantics { heading() },
+    )
+}
+
+@Composable
+private fun ReceiptRow(receipt: MessageInfoComponent.Receipt) {
+    val label = peerNameSpoken(receipt.name, receipt.verified)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clearAndSetSemantics { contentDescription = label }
+            .padding(horizontal = 24.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PeerAvatar(receipt.avatar, receipt.name.initial, AvatarSize.Small)
+        PeerNameLine(receipt.name, MaterialTheme.typography.bodyLarge, Modifier.weight(1f, fill = false))
+        if (receipt.verified) VerifiedIcon()
     }
 }
 

@@ -17,7 +17,7 @@
     <!-- 1: selected, 2: how many can be. -->
     <string name="groups_selected">%1$d of %2$d selected</string>
     <string name="groups_nobody">Nobody to invite yet. People you meet in the area show up here.</string>
-    <string name="groups_obstacle_update">Needs a newer version of BitMessage</string>
+    <string name="groups_obstacle_update">Needs a newer version of bitMessages</string>
     <string name="groups_obstacle_in">Already in the group</string>
     <string name="groups_not_possible">Could not do that. Somebody you selected cannot be in the group now.</string>
 
@@ -35,4 +35,53 @@
     <string name="groups_delete_title">Delete the chat %1$s?</string>
     <string name="groups_delete_body">It is deleted from this phone.</string>
     <string name="groups_delete_confirm">Delete</string>
+
+    <!-- The chat -->
+    <plurals name="groups_members">
+        <item quantity="one">%1$d member</item>
+        <item quantity="other">%1$d members</item>
+    </plurals>
+    <!-- Other members this phone reaches now. -->
+    <string name="groups_in_reach">%1$d in reach</string>
+    <string name="groups_open_info">Open group info</string>
+    <string name="groups_info">Group info</string>
+    <!-- 1: how many have the message, 2: how many it is for. -->
+    <string name="groups_delivered_to">Delivered to %1$d of %2$d</string>
+    <string name="groups_removed_title">You are no longer in this group</string>
+    <string name="groups_removed_body">What is here stays on this phone until you delete the chat.</string>
+    <string name="groups_delete_one_body">It stays on the phones of the others. You cannot undo this.</string>
+    <string name="groups_delete_many_body">They stay on the phones of the others. You cannot undo this.</string>
+
+    <!-- What happened. 1: who did it, or the name or person when it was you. -->
+    <string name="groups_event_created">%1$s created the group</string>
+    <string name="groups_event_you_created">You created the group</string>
+    <string name="groups_event_invited">%1$s invited %2$s</string>
+    <string name="groups_event_you_invited">You invited %1$s</string>
+    <!-- The names of a longer list. 1 and 2: names, 3: how many more. -->
+    <plurals name="groups_event_people">
+        <item quantity="one">%1$s, %2$s and %3$d more</item>
+        <item quantity="other">%1$s, %2$s and %3$d more</item>
+    </plurals>
+    <string name="groups_event_removed">%1$s removed %2$s</string>
+    <string name="groups_event_you_removed">You removed %1$s</string>
+    <string name="groups_event_removed_you">%1$s removed you from the group</string>
+    <string name="groups_event_renamed">%1$s renamed the group to “%2$s”</string>
+    <string name="groups_event_you_renamed">You renamed the group to “%1$s”</string>
+    <string name="groups_event_joined">%1$s joined the group</string>
+    <string name="groups_event_you_joined">You joined the group</string>
+    <string name="groups_event_left">%1$s left the group</string>
+
+    <!-- Message info of your text -->
+    <string name="groups_receipts_missing">Does not have it yet</string>
+    <string name="groups_receipts_delivered">Has it</string>
+
+    <!-- The invitation -->
+    <string name="groups_invitation_from">Invites you</string>
+    <string name="groups_invitation_note">Members see your name and what you write.</string>
+    <string name="groups_join">Join</string>
+    <string name="groups_decline">Decline</string>
+    <string name="groups_members_title">Members</string>
+    <string name="groups_member_invited">Invited</string>
+    <string name="groups_invitation_gone_title">The invitation was taken back</string>
+    <string name="groups_invitation_gone_body">You cannot join this group now. You can be invited again.</string>
 </resources>

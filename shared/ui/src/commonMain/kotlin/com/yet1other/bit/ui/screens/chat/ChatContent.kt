@@ -130,19 +130,23 @@ import com.yet1other.bit.ui.screens.chat.component.ComposerPlace
 import com.yet1other.bit.ui.screens.chat.component.DaySeparator
 import com.yet1other.bit.ui.screens.chat.component.EmojiPanel
 import com.yet1other.bit.ui.screens.chat.component.FloatingDayPill
+import com.yet1other.bit.ui.screens.chat.component.GroupEventRow
 import com.yet1other.bit.ui.screens.chat.component.MessageRow
 import com.yet1other.bit.ui.screens.chat.component.NewMessagesDivider
 import com.yet1other.bit.ui.screens.chat.component.NoPeersBanner
+import com.yet1other.bit.ui.screens.chat.component.RemovedComposer
 import com.yet1other.bit.ui.screens.chat.component.SelectionBar
 import com.yet1other.bit.ui.screens.chat.component.SystemRow
 import com.yet1other.bit.ui.screens.chat.component.TypingBubble
 import com.yet1other.bit.ui.screens.chat.component.chatPlace
 import com.yet1other.bit.ui.screens.chat.component.composerWords
 import com.yet1other.bit.ui.screens.chat.component.emptyWords
+import com.yet1other.bit.ui.screens.chat.component.invitationPlace
 import com.yet1other.bit.ui.screens.chat.component.textFailedWords
 import com.yet1other.bit.ui.screens.chat.component.voiceFailedWords
 import com.yet1other.bit.ui.screens.chat.dialog.clear.ClearHistoryDialog
 import com.yet1other.bit.ui.screens.chat.dialog.delete.DeleteMessagesDialog
+import com.yet1other.bit.ui.screens.chat.invitation.InvitationContent
 import com.yet1other.bit.ui.screens.chat.menu.author.AuthorMenu
 import com.yet1other.bit.ui.screens.chat.menu.chat.ChatMenu
 import com.yet1other.bit.ui.screens.chat.menu.link.LinkMenu
@@ -192,6 +196,8 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val recorderSlot by component.recorderSlot.subscribeAsState()
     val panelSlot by component.panelSlot.subscribeAsState()
     val panel = panelSlot.child?.instance
+    val invitationSlot by component.invitationSlot.subscribeAsState()
+    val invitation = invitationSlot.child?.instance
     val belowComposer = remember { BelowComposerState() }
 
     val pickPhotos = rememberPhotoPicker(PhotoLimits.MAX_ALBUM, component::onPhotosPicked)
@@ -216,7 +222,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
 
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
-    val peerName = peerNameText(model.peer.name)
+    val peerName = model.group?.let { "\u2068${it.name}\u2069" } ?: peerNameText(model.peer.name)
     val authorMenu = menuSlot.child?.instance as? Menu.Author
     val linkMenu = menuSlot.child?.instance as? Menu.Link
 
@@ -299,8 +305,8 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                     reach = model.reach,
                                     typing = model.typing,
                                     transport = model.transport,
-                                    place = chatPlace(model),
-                                    showMore = model.hasMenu,
+                                    place = invitation?.let { invitationPlace(it.model.subscribeAsState().value) } ?: chatPlace(model),
+                                    showMore = model.hasMenu && invitation == null,
                                     showBack = showBack,
                                     onBackClick = component::onBackClicked,
                                     onTitleClick = component::onTitleClicked,
@@ -323,7 +329,8 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                         }
                     }
                 },
-                bottomBar = {
+                bottomBar = bottomBar@{
+                    if (invitation != null) return@bottomBar
                     // The mic marks the finger; this box keeps following it after the recorder replaces the composer.
                     Box(
                         Modifier
@@ -335,6 +342,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                         val words = composerWords(model.kind, model.composer, peerName)
                         when {
                             model.composer.blocked -> BlockedComposer(peerName, component::onUnblockClicked)
+                            model.composer.removed -> RemovedComposer(component::onDeleteChatClicked)
                             recorder != null -> key(recorder) { VoiceRecorder(recorder, words.sendVoice, words.reviewVoice, holdState = holdState) }
                             else -> Column {
                                 // An edit closes the attach section by itself, and its keyboard is on the way: the composer waits there.
@@ -401,7 +409,9 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                 },
             ) { padding ->
                 val background = LocalChatBackground.current
-                if (model.items.isEmpty()) {
+                if (invitation != null) {
+                    key(invitation) { InvitationContent(invitation, Modifier.fillMaxSize(), padding) }
+                } else if (model.items.isEmpty()) {
                     Box(Modifier.fillMaxSize()) {
                         ChatWallpaper(background, Modifier.matchParentSize())
                         if (model.loaded) ChatEmpty(
@@ -700,7 +710,7 @@ private fun MessageList(
                 when (item) {
                     is Item.Day -> ROW_DAY
                     is Item.NewMessages -> ROW_NEW_MESSAGES
-                    is Item.System -> ROW_SYSTEM
+                    is Item.System, is Item.InGroup -> ROW_SYSTEM
                     is Item.Message -> ROW_MESSAGE
                 }
             },
@@ -727,6 +737,7 @@ private fun MessageList(
                     is Item.Day -> DaySeparator(item.day, Modifier.padding(horizontal = 16.dp))
                     is Item.NewMessages -> NewMessagesDivider(item.count, Modifier.padding(horizontal = 16.dp))
                     is Item.System -> SystemRow(item.event, item.time, peerName, Modifier.padding(horizontal = 16.dp), item.name)
+                    is Item.InGroup -> GroupEventRow(item, Modifier.padding(horizontal = 16.dp))
                     is Item.Message -> MessageRow(
                         message = item,
                         peerName = peerName,
