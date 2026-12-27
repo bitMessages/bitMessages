@@ -320,7 +320,7 @@ WHERE m.epoch_to IS NULL AND m.left_epoch IS NULL AND m.idx <> e.me;
 -- Rows of Chats and the header
 
 groupSummaries:
-SELECT c.chat_id, c.last_activity, c.pinned, c.archived, c.muted, g.name, g.membership,
+SELECT c.chat_id, c.last_activity, c.pinned, c.archived, c.muted, g.group_id, g.name, g.membership,
        (SELECT count(*) FROM group_member n WHERE n.chat_id = c.chat_id AND n.epoch_to IS NULL AND n.left_epoch IS NULL) AS members,
        (SELECT count(*) FROM group_message u WHERE u.chat_id = c.chat_id AND u.unread = 1 AND (u.sender IS NULL OR substr(u.sender, 1, 8) NOT IN (SELECT peer_id FROM blocked_peer))) AS unread,
        m.message_id AS last_id, m.body AS last_body, m.kind AS last_kind, m.sender AS last_sender, m.sender_name AS last_sender_name, m.status AS last_status, m.sort_key AS last_at,
@@ -348,7 +348,7 @@ LEFT JOIN chat pc ON pc.peer_id = p.peer_id
 ORDER BY c.last_activity DESC, c.chat_id DESC;
 
 groupHeader:
-SELECT c.chat_id, c.muted, g.name, g.membership,
+SELECT c.chat_id, c.muted, g.group_id, g.name, g.membership,
        (SELECT count(*) FROM group_member n WHERE n.chat_id = c.chat_id AND n.epoch_to IS NULL AND n.left_epoch IS NULL) AS members
 FROM group_chat g JOIN chat c ON c.chat_id = g.chat_id WHERE g.chat_id = ?;
 

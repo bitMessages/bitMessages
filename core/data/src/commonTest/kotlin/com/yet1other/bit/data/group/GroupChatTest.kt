@@ -97,7 +97,7 @@ class GroupChatTest {
         suspend fun group(size: Int = 3, membership: String = GroupState.MEMBER, lines: List<NewGroupLine> = emptyList()): ChatId {
             val people = (0 until size).map { GroupPerson(it, 1, fingerprint(it), ByteArray(32), ByteArray(32), "P$it") }
             val list = GroupListRow("Hike", 1, 1, ByteArray(32), ByteArray(8), people, me = 0)
-            return ChatId(assertNotNull(daos.groups.create(id(200), id(201), membership, list, (0 until size).toSet(), lines, nowMs = 1)))
+            return ChatId(assertNotNull(daos.groups.create(id(203), id(201), membership, list, (0 until size).toSet(), lines, nowMs = 1)))
         }
 
         fun line(n: Int, kind: String, by: Int?, at: Long, body: String = "", people: List<Int?> = emptyList()) = NewGroupLine(
@@ -146,6 +146,7 @@ class GroupChatTest {
         assertEquals(1, row.unread)
         val summary = assertNotNull(row.group)
         assertEquals(listOf<Any>("Hike", 3, 1, GroupMembership.Member), listOf(summary.name, summary.members, summary.reachable, summary.membership))
+        assertEquals(3, summary.colorIndex, "203 mod 8")
         assertEquals("P2" to "text 1", row.lastMessage?.author?.nickname to row.lastMessage?.text)
         assertFalse(row.lastMessage!!.mine)
 

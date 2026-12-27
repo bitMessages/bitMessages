@@ -64,7 +64,7 @@ internal fun GroupSummaries.toDomain(reachable: Int): ChatSummary {
         archived = archived == 1L,
         muted = muted == 1L,
         unread = if (invited) 0 else unread.toInt(),
-        group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership)),
+        group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership), colorOf(group_id)),
     )
 }
 
@@ -73,7 +73,7 @@ internal fun GroupHeader.toDomain(reachable: Int) = ChatHeader(
     kind = ChatKind.Group,
     nearby = reachable > 0,
     muted = muted == 1L,
-    group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership)),
+    group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership), colorOf(group_id)),
 )
 
 /** The creator first, then by name. [own]: this phone; without it the list waits. */
@@ -85,7 +85,7 @@ internal fun groupOf(header: GroupHeader, members: List<MembersShown>, near: Set
         GroupMember(peer, you = row.you, creator = row.idx == 0L, joined = row.joined, reachable = row.you || PeerId.of(row.peer_id) in near)
     }
     return Group(
-        summary = GroupSummary(header.name, header.members.toInt(), shown.count { it.reachable && !it.you }, membershipOf(header.membership)),
+        summary = GroupSummary(header.name, header.members.toInt(), shown.count { it.reachable && !it.you }, membershipOf(header.membership), colorOf(header.group_id)),
         yours = shown.any { it.you && it.creator },
         members = shown.sortedWith(compareByDescending<GroupMember> { it.creator }.thenBy { it.peer.nickname.orEmpty().lowercase() }.thenBy { it.peer.id.value }),
     )
@@ -106,6 +106,9 @@ internal fun Candidates.toDomain(near: Set<PeerId>, members: Set<PeerId>): Group
         },
     )
 }
+
+/** [Peer.colorIndex] is made the same way. */
+private fun colorOf(groupId: ByteArray): Int = groupId[0].toInt() and 7
 
 private fun membershipOf(state: String): GroupMembership = when (state) {
     GroupState.INVITED -> GroupMembership.Invited
