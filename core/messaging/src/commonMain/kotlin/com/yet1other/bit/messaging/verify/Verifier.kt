@@ -65,7 +65,10 @@ internal class Verifier(
     private val scans = HashMap<Long, CompletableDeferred<ScanResult>>()
     private var lastScan = 0L
 
-    /** Around every write of a mark, with [toForget]: a mark that the database did not take back yet, unless the user verified the peer anew since. */
+    /**
+     * Around every write of a mark, with [toForget]: a mark that the database did not take back yet, unless the user verified the peer anew since.
+     * Only in memory: a process that ends while the database refuses has the old mark again. There is no other place to write it, and it needs both failures.
+     */
     private val marks = Mutex()
     private val toForget = HashSet<PeerId>()
     private val forgets = UntilStored<PeerId, Unit>(scope, "unverify a peer") { peer, _ ->
