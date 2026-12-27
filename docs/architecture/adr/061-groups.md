@@ -1,6 +1,6 @@
 # ADR-061: Groups: the group key in detail, and up to 50 members
 
-Status: Accepted 2026-12-26 (developer: the group key stays, 50 members if the simulation carries them). The group key of [ADR-012](012-group-keys.md) stays (developer, 2026-12-26); this fills in what it left open and corrects
+Status: Accepted 2026-12-26 (developer: the group key stays, 50 members if the simulation carries them; it does, with the two changes under Size). The group key of [ADR-012](012-group-keys.md) stays (developer, 2026-12-26); this fills in what it left open and corrects
 three points. Replaces the number of [ADR-024](024-group-size.md).
 
 ## Context
@@ -20,11 +20,25 @@ inside Noise. Read against the code of today:
 ## Decision
 
 **Size.** 50 members, the creator included. The packets can name 255, and a phone takes any list up to 255, so that a later version can raise the number
-alone. A simulation with 16, 32 and 50 decides before the screens: if the relays do not carry 50, the number is 32.
+alone. The simulation (`core/mesh/src/androidHostTest`, 20 seeds, 2026-12-26; the share of texts that reach a member with a path to the author):
+
+| Members | One place, 1 own link (today) | One place, 3 own links | Three clusters, 3 links, 5 hops (today) | The same, 7 hops | 7 hops, asking and calm acks |
+|---|---|---|---|---|---|
+| 16 | 99.9 % | 100 % | 99.9 % | | |
+| 32 | 96.5 % | 100 % | 94.3 % | 100 % | |
+| 50 | 84.7 % | **100 %** | 88.6 % | 99.6 % | **99.9 %** |
+
+The shares of the relays refuse nothing: the busiest relay carries 6 packets/s, 9 in its peaks. Texts are lost where a chain is longer than the hops
+allow, and a repeat stops at the same place. So 50 needs both:
+1. **Three own links per phone** instead of one. The first thing measured in the big device test. If the phones do not hold three, groups start with 16.
+2. **7 hops also in dense places** (`DENSE_TTL`, today 5), for all broadcasts if the Live area carries it, else for group messages.
+
+Not in the simulation: 50 radios that share the air in one place, and the time of the cryptography.
 
 **Acks are one broadcast for all authors.** A member says "what I have": for each author the counter up to which nothing is missing, 5 B each, at most
 250 B. It is a group message of its own kind, encrypted and padded as every other, so relays see no difference. It goes 2 to 4 s after something new in a
-group of up to 8, 5 to 15 s in a larger one, by chance within that time, and at most one is on its way. So 50 members cost about 5 packets a second (one neighbor may hand us 10) while
+group of up to 8, 5 to 15 s up to 16 members, 10 to 30 s above, by chance within that time, and at most one is on its way. It has a **counter and a chain of its own**: one that is
+lost must leave no gap among the texts. Up to 25 authors fit the 256 B packet, more the 512 B one. So 50 members cost about 5 packets a second (one neighbor may hand us 10) while
 people write and none in silence, however many texts and authors there are. "Delivered to 12 of 49" comes from these.
 
 **Keys**
@@ -46,13 +60,24 @@ people write and none in silence, however many texts and authors there are. "Del
   only in an invitation; a change goes as "added these, removed those" with the signature over the whole new list, one or two packets.
 - New number: `moreFeatures` bit 10, only then somebody can be invited.
 
-**Somebody was away.** The author sends the same packet again while a member in reach lacks it, with growing pauses. Members keep the packets as received
-for 72 h and give each other what is missing when they have a session (SYNC_INVENTORY is the same "what I have"). A gap older than 72 h is skipped.
+**Somebody was away.**
+- The author repeats a text while a member in reach lacks it: after 20, 40, 80, 160 and 300 s (above 16 members the first after 40 s), from the start again
+  when a member comes back, at most one repeat a second for all texts. The repeat names up to 7 members who lack it, one byte each, encrypted.
+- **A repeat is a new outer packet** (id, time, signature) around the same counter and ciphertext: relays drop a packet they have seen for 30 min, and one
+  whose time is over 15 min old. The author's signature of a packet covers tag, epoch, author, counter and ciphertext, so members need no second one inside,
+  and a copy that another member hands over proves its author as well.
+- Who gets a copy of something it has says "what I have" once more: its last one was lost, and the author would go on for ever.
+- Members keep the ciphertexts for 72 h and give each other what is missing over a session (SYNC_INVENTORY is the same "what I have"): when the session is new,
+  and when a member hears that a neighbor with a session has more. What comes this way is not checked for its age.
+- A gap older than 72 h is skipped.
 
 **Members**
 - Only the creator adds, removes and renames.
-- An invitation is a question, Join or Decline. Before Join only the list is stored. From somebody blocked it is dropped. Declined is remembered.
-- A new member sees what is written from then on.
+- An invitation is a question, Join or Decline. It brings the list **and** the epoch key, else every Join would be a new epoch: 49 of them for a full group.
+  Until Join, packets of the group wait unopened, 72 h at most, and this phone says nothing in the group; Join opens them. Decline deletes all of it, is
+  remembered, and tells the creator, whose phone then makes a new epoch. From somebody blocked an invitation is dropped.
+- A new member sees what is written from the invitation on.
+- Join, leave and "what I have" are group messages of their own kinds, so relays see no difference. Who has not joined does not count in "Delivered to N of M".
 - A removed member reads nothing of the new epoch. A phone that has not got the new key yet still writes with the old one, and they can read that.
 - Who leaves says so; the others hide them at once, the creator's phone then makes a new epoch.
 - **If the creator leaves or loses the phone, the group stays as it is:** everybody can write, nobody can be added or removed.
@@ -63,7 +88,7 @@ still see what I write in the group; the dialog says so when we share one.
 **Storage.** `group_chat`, `group_member`, `group_message` (own table, ADR-045), `group_packet` (72 h), `group_seen(group, member, author, counter)`. Keys only
 in the key store. Counter and text are stored before anything is sent.
 
-**Screen.** The one chat screen with `ChatKind.Group(id)` (ADR-044). `feature:groupchat` gives its drawings of the members, dialogs and system lines and is
+**Screen.** The one chat screen with `ChatKind.Group` (ADR-044); the chat's id is enough, the group's own id never leaves the core. `feature:groupchat` gives its drawings of the members, dialogs and system lines and is
 then deleted.
 
 ## Options for the size
@@ -83,6 +108,6 @@ then deleted.
 
 ## Order of work
 
-1. Simulation of the traffic with 16, 32 and 50, half of them away: delivered, packets per second, time to all. 2. Domain types, tables, migration.
+1. Simulation (done). 2. Domain types, tables, migration.
 3. Keys and packets, relaying of GROUP_MESSAGE. 4. Invite, join, leave, remove. 5. Screens. Steps 1 to 5 are the first version: texts and replies.
 6. Reactions, edit, delete. 7. Photos and files.
