@@ -2,6 +2,7 @@ package com.yet1other.bit.messaging.verify
 
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.Decoded
+import com.yet1other.bit.common.state.ActorStateOwner
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
@@ -174,6 +175,22 @@ class VerifierTest {
         scan.cancel()
         advanceTimeBy(60_000)
         assertEquals(3, session.sent.size)
+    }
+
+    @Test
+    fun whatAFullMailboxLosesIsCounted() = runTest {
+        val verifier = verifier(FakeSession())
+        runCurrent()
+        val value = InnerPayload.OneTimeValue(ByteArray(16))
+        // And one that the waiting owner has in its hand.
+        repeat(ActorStateOwner.DEFAULT_INBOX + 1) { verifier.received(peer, InnerPayload.VerifyRequest(value)) }
+        assertEquals(0, verifier.dropped)
+        verifier.received(peer, InnerPayload.VerifyRequest(value))
+        verifier.received(peer, InnerPayload.VerifyConfirm(value))
+        assertEquals(2, verifier.dropped)
+        runCurrent()
+        verifier.received(peer, InnerPayload.VerifyRequest(value))
+        assertEquals(2, verifier.dropped)
     }
 
     /** The verifier has a thread of its own, as in the app. */

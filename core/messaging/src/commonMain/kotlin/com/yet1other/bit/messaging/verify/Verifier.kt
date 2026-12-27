@@ -84,6 +84,11 @@ internal class Verifier(
     /** Requests over a neighbor's share, for the counters. */
     val limited: Long get() = owner.state.value.limited
 
+    /** Requests and replies of neighbors lost to a full mailbox. Not every refused offer: [take] asks again. */
+    @Volatile
+    var dropped = 0L
+        private set
+
     fun attach(session: SessionLayer, scope: CoroutineScope) {
         run = Run(session, scope)
     }
@@ -100,13 +105,18 @@ internal class Verifier(
         when (payload) {
             is InnerPayload.VerifyRequest -> {
                 val keys = run?.session?.establishedPeer(from) ?: return
-                owner.offer(VerifyEvent.Request(from, payload.value, keys.fingerprint, clock.nowMs()))
+                heard(VerifyEvent.Request(from, payload.value, keys.fingerprint, clock.nowMs()))
             }
-            is InnerPayload.VerifyConfirm -> owner.offer(VerifyEvent.Reply(from, payload.value, ScanResult.Confirmed))
+            is InnerPayload.VerifyConfirm -> heard(VerifyEvent.Reply(from, payload.value, ScanResult.Confirmed))
             is InnerPayload.VerifyReject ->
-                owner.offer(VerifyEvent.Reply(from, payload.value, if (payload.different) ScanResult.Different else ScanResult.TooOld))
+                heard(VerifyEvent.Reply(from, payload.value, if (payload.different) ScanResult.Different else ScanResult.TooOld))
             else -> Unit
         }
+    }
+
+    /** Called by the inbox only, one at a time. */
+    private fun heard(event: VerifyEvent) {
+        if (!owner.offer(event)) dropped++
     }
 
     /** For an event with no second chance: a full mailbox is asked again until it takes it. */

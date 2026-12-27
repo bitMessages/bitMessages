@@ -175,6 +175,8 @@ data class Diagnostics(
     val bulkFramesOverCredit: Long = 0,
     /** Requests to verify from a neighbor over its share ([com.yet1other.bit.messaging.verify.VerifyReducer.MAX_QUESTIONS]). */
     val verifyRequestsLimited: Long = 0,
+    /** Requests and replies to verify that a full mailbox lost; the phone that scans asks again. */
+    val verifyEventsDropped: Long = 0,
     val timeline: List<Timeline.Entry> = emptyList(),
 )
 
@@ -367,6 +369,7 @@ class DefaultMessaging(
             files = chunks?.counters ?: TransferCounters(),
             bulkFramesOverCredit = s.links.bulkFramesOverCredit,
             verifyRequestsLimited = verifier.limited,
+            verifyEventsDropped = verifier.dropped,
             timeline = timeline.snapshot(),
         )
     }
