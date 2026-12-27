@@ -10,6 +10,7 @@ import com.yet1other.bit.mesh.wire.BroadcastSeenSet
 import com.yet1other.bit.mesh.wire.FragmentAssembler
 import com.yet1other.bit.mesh.wire.FragmentPayload
 import com.yet1other.bit.mesh.wire.Fragments
+import com.yet1other.bit.mesh.wire.GroupMessage
 import com.yet1other.bit.mesh.wire.LiveMessage
 import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.mesh.wire.PacketCodec
@@ -79,15 +80,16 @@ class DefaultMeshRouter(
     private val assembler = FragmentAssembler()
     private val receivedFlow = MutableSharedFlow<ReceivedPacket>(extraBufferCapacity = 64)
     private val broadcastFlow = MutableSharedFlow<ReceivedBroadcast>(extraBufferCapacity = 64)
+    private val groupFlow = MutableSharedFlow<ReceivedGroupPacket>(extraBufferCapacity = GroupPackets.WAITING)
 
     /**
-     * The accepted ANNOUNCE per sender, whose signing key checks its LIVE_MESSAGEs: pinned neighbours apart from a
+     * The accepted ANNOUNCE per sender, whose signing key checks its LIVE_MESSAGEs and GROUP_MESSAGEs: pinned neighbours apart from a
      * 256-sender LRU of others (ADR-033 §4). Confined to the router's coroutine.
      */
     private val announced = AnnounceCache()
     private val sequences = AnnounceSequences()
 
-    /** Live messages waiting for their sender's announce (ADR-033 §6), and their count. Router coroutine only. */
+    /** Live and group messages waiting for their sender's announce (ADR-033 §6), and their count. Router coroutine only. */
     private val held = LinkedHashMap<PeerId, MutableList<Held>>()
     private var heldCount = 0
     /**
@@ -129,6 +131,7 @@ class DefaultMeshRouter(
     override val written: Flow<Long> = writtenFlow.asSharedFlow()
     override val received: Flow<ReceivedPacket> = receivedFlow.asSharedFlow()
     override val broadcasts: Flow<ReceivedBroadcast> = broadcastFlow.asSharedFlow()
+    override val groupPackets: Flow<ReceivedGroupPacket> = groupFlow.asSharedFlow()
     override val hopAcks: Flow<HopAck> = links.hopAcks.onEach { ack ->
         count { copy(hopAcksReceived = hopAcksReceived + ack.packetIds.size) }
     }
@@ -242,8 +245,11 @@ class DefaultMeshRouter(
 
     override fun broadcast(payload: SignedBroadcast): BroadcastResult {
         if (payload is Announce) setAnnounce(payload)
-        return sendSigned(payload, links.links.value.keys)
+        return sendSigned(payload.type, links.links.value.keys) { payload.encode() }
     }
+
+    override fun broadcastGroup(payload: (GroupStamp) -> GroupMessage): BroadcastResult =
+        sendSigned(PacketType.GroupMessage, links.links.value.keys, padded = true) { payload(it).encode() }
 
     override fun setAnnounce(announce: Announce) {
         checkNotNull(signer) { "this router was made without a PacketSigner" }
@@ -253,24 +259,25 @@ class DefaultMeshRouter(
 
     override fun announceOn(link: LinkId): BroadcastResult {
         val announce = checkNotNull(currentAnnounce.value) { "no announce set: call setAnnounce first" }
-        return sendSigned(announce, listOf(link).filter { it in links.links.value })
+        return sendSigned(announce.type, listOf(link).filter { it in links.links.value }) { announce.encode() }
     }
 
-    /** Signs [payload] once and queues the packet on each of [targets] (Ready links). */
-    private fun sendSigned(payload: SignedBroadcast, targets: Collection<LinkId>): BroadcastResult {
+    /** Signs what [payload] makes once and queues the packet on each of [targets] (Ready links). */
+    private fun sendSigned(type: PacketType, targets: Collection<LinkId>, padded: Boolean = false, payload: (GroupStamp) -> ByteArray): BroadcastResult {
         val signer = checkNotNull(signer) { "this router was made without a PacketSigner" }
         if (targets.isEmpty()) return BroadcastResult.NoNeighbors
+        val stamp = GroupStamp(self, wall.nowEpochMs(), PacketId(newId()))
         val unsigned = MeshPacket(
-            type = payload.type,
+            type = type,
             initialTtl = MeshPacket.MAX_TTL,
             hops = 0,
-            padded = false,
+            padded = padded,
             fragmentOfSigned = false,
-            timestampMs = wall.nowEpochMs(),
-            packetId = PacketId(newId()),
+            timestampMs = stamp.timestampMs,
+            packetId = stamp.packetId,
             sender = self,
             recipient = null,
-            payload = payload.encode(),
+            payload = payload(stamp),
             signature = null,
         )
         val packet = unsigned.withSignature(signer.sign(PacketCodec.signedBytes(unsigned)))
@@ -377,8 +384,8 @@ class DefaultMeshRouter(
      * signature check.
      */
     private suspend fun onBroadcast(packet: MeshPacket, bytes: ByteArray, ingress: LinkId, now: Long) {
-        if (packet.type != PacketType.Announce && packet.type != PacketType.LiveMessage) {
-            // LEAVE, GROUP_MESSAGE and unknown types: their signature is not checked here, so they are not relayed either.
+        if (packet.type !in SIGNED_TYPES) {
+            // LEAVE and unknown types: their signature is not checked here, so they are not relayed either.
             count { copy(notForMeDrops = notForMeDrops + 1) }
             return
         }
@@ -404,6 +411,9 @@ class DefaultMeshRouter(
             count { copy(badSignatureDrops = badSignatureDrops + 1) }
             return
         }
+        if (packet.type == PacketType.GroupMessage && !GroupMessage.isShape(packet)) {
+            return count { copy(malformedDrops = malformedDrops + 1) }
+        }
         val verifier = verifier
         val gate = gate
         if (verifier == null || gate == null) {
@@ -411,17 +421,16 @@ class DefaultMeshRouter(
             return
         }
         if (packet.type == PacketType.Announce) {
-            onAnnounce(packet, bytes, signature, ingress, now, near, verifier, gate)
+            onAnnounce(packet, bytes, ingress, now, near, verifier, gate)
         } else {
             val author = announced[packet.sender]
-            if (author == null) hold(packet, bytes, ingress, now) else deliverLive(packet, bytes, signature, ingress, author, now, near, verifier)
+            if (author == null) hold(packet, bytes, ingress, now) else deliverMessage(packet, bytes, ingress, author, now, near, verifier)
         }
     }
 
     private suspend fun onAnnounce(
         packet: MeshPacket,
         bytes: ByteArray,
-        signature: ByteArray,
         ingress: LinkId,
         now: Long,
         near: Boolean,
@@ -433,7 +442,7 @@ class DefaultMeshRouter(
             is Decoded.Malformed -> return count { copy(malformedDrops = malformedDrops + 1) }
         }
         if (verifier.peerIdOf(announce.noiseStaticKey, announce.signingKey) != packet.sender ||
-            !verifier.verify(announce.signingKey, PacketCodec.signedBytes(packet), signature)
+            !verifier.isSignedBy(announce.signingKey, packet)
         ) {
             return count { copy(badSignatureDrops = badSignatureDrops + 1) }
         }
@@ -466,8 +475,10 @@ class DefaultMeshRouter(
         announceFrames.remove(packet.sender)
         announceFrames[packet.sender] = KeptAnnounce(packet, now)
         if (announceFrames.size > MAX_KEPT_ANNOUNCES) announceFrames.remove(announceFrames.keys.first())
-        deliver(packet, bytes, now, near, ReceivedBroadcast.AnnounceReceived(packet.sender, packet.packetId, packet.hops, ingress, packet.timestampMs, announce))
-        // ADR-033 §6: live messages held for this sender are checked with the key just accepted.
+        deliver(packet, bytes, ingress, now, near) {
+            broadcastFlow.emit(ReceivedBroadcast.AnnounceReceived(packet.sender, packet.packetId, packet.hops, ingress, packet.timestampMs, announce))
+        }
+        // ADR-033 §6: messages held for this sender are checked with the key just accepted.
         val waiting = held.remove(packet.sender) ?: return
         heldCount -= waiting.size
         for (h in waiting) {
@@ -481,29 +492,36 @@ class DefaultMeshRouter(
             } else if (!broadcastSeen.canMakeRoom(h.packet.sender, nearNow, now, ::isKnownPeer)) {
                 budgetDrop(nearNow, now)
             } else {
-                deliverLive(h.packet, h.bytes, h.packet.signature!!, h.ingress, announce, now, nearNow, verifier)
+                deliverMessage(h.packet, h.bytes, h.ingress, announce, now, nearNow, verifier)
             }
         }
     }
 
-    private suspend fun deliverLive(
+    /** A LIVE_MESSAGE or a GROUP_MESSAGE of [author]. */
+    private suspend fun deliverMessage(
         packet: MeshPacket,
         bytes: ByteArray,
-        signature: ByteArray,
         ingress: LinkId,
         author: Announce,
         now: Long,
         near: Boolean,
         verifier: PacketVerifier,
     ) {
-        if (!verifier.verify(author.signingKey, PacketCodec.signedBytes(packet), signature)) {
+        if (!verifier.isSignedBy(author.signingKey, packet)) {
             return count { copy(badSignatureDrops = badSignatureDrops + 1) }
+        }
+        if (packet.type == PacketType.GroupMessage) {
+            return deliver(packet, bytes, ingress, now, near) {
+                if (!groupFlow.tryEmit(ReceivedGroupPacket(packet, bytes, ingress))) count { copy(groupPacketsDropped = groupPacketsDropped + 1) }
+            }
         }
         val message = when (val decoded = LiveMessage.decode(packet.payload)) {
             is Decoded.Ok -> decoded.value
             is Decoded.Malformed -> return count { copy(malformedDrops = malformedDrops + 1) }
         }
-        deliver(packet, bytes, now, near, ReceivedBroadcast.LiveReceived(packet.sender, packet.packetId, packet.hops, ingress, packet.timestampMs, message, author))
+        deliver(packet, bytes, ingress, now, near) {
+            broadcastFlow.emit(ReceivedBroadcast.LiveReceived(packet.sender, packet.packetId, packet.hops, ingress, packet.timestampMs, message, author))
+        }
     }
 
     /**
@@ -534,16 +552,16 @@ class DefaultMeshRouter(
     }
 
     /** [near]: the sender was in range when the packet was received, computed once per packet (review 1.2, S2). */
-    private suspend fun deliver(packet: MeshPacket, bytes: ByteArray, now: Long, near: Boolean, received: ReceivedBroadcast) {
+    private suspend fun deliver(packet: MeshPacket, bytes: ByteArray, ingress: LinkId, now: Long, near: Boolean, emit: suspend () -> Unit) {
         if (!admit(packet, near, now)) return
         count { copy(packetsIn = packetsIn + 1) }
         // The one place a broadcast goes on from: verified and recorded. Before the emit, which can suspend.
-        broadcastRelay.onNew(packet, bytes, received.ingress)
-        broadcastFlow.emit(received)
+        broadcastRelay.onNew(packet, bytes, ingress)
+        emit()
     }
 
     /**
-     * ADR-033 §6: a LIVE_MESSAGE from a sender with no accepted announce waits [AnnounceTiming.UNKNOWN_SIGNER_HOLD_MS]
+     * ADR-033 §6: a LIVE_MESSAGE or GROUP_MESSAGE from a sender with no accepted announce waits [AnnounceTiming.UNKNOWN_SIGNER_HOLD_MS]
      * (at most [AnnounceTiming.MAX_HELD] in all, [AnnounceTiming.MAX_HELD_PER_SENDER] per sender) and we ask the
      * link it came on for the announce (once per sender and link). It changes no state until verified: not recorded,
      * not counted as received.
@@ -561,7 +579,7 @@ class DefaultMeshRouter(
         // asked, so the loss lasts one request's round trip, not until the sender's next scheduled announce.
         askOnce(packet.sender, ingress, now)
         if (heldCount >= AnnounceTiming.MAX_HELD || (waiting?.size ?: 0) >= AnnounceTiming.MAX_HELD_PER_SENDER) {
-            // Over the cap the message is lost (Live has no retry); only the held ones wait for the announce.
+            // Over the cap the message is lost (Live has no retry, a group has its repeats); only the held ones wait for the announce.
             return count { copy(unknownSignerDrops = unknownSignerDrops + 1) }
         }
         val entry = Held(packet, bytes, ingress)
@@ -687,6 +705,9 @@ class DefaultMeshRouter(
 
         /** ANNOUNCE, LEAVE, LIVE_MESSAGE, GROUP_MESSAGE: §5.5 routes them as broadcasts only. */
         val BROADCAST_ONLY_TYPES = setOf(0x01, 0x02, 0x03, 0x20)
+
+        /** The broadcasts whose signature we can check, and so take and relay. */
+        val SIGNED_TYPES = setOf(PacketType.Announce, PacketType.LiveMessage, PacketType.GroupMessage)
 
         /** Opened packet ids remembered for re-acking duplicates (well over a window of in-flight packets). */
         const val OPENED_MEMORY = 4_096
