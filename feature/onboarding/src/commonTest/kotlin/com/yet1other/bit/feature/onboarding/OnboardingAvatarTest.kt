@@ -122,7 +122,7 @@ class OnboardingAvatarTest {
 
     private val identity = object : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(IdentityState.NeedsOnboarding)
-        override suspend fun prepare() = IdentityKeysView("3F2A 9C1E", colorIndex = 5, qrText = "qr", defaultAvatar = fromKey)
+        override suspend fun prepare() = IdentityKeysView("3F2A 9C1E", colorIndex = 5, defaultAvatar = fromKey)
         override suspend fun finish(nickname: String, avatar: Avatar?) = true
         override suspend fun rename(nickname: String) = true
         override suspend fun setAvatar(avatar: Avatar) = true

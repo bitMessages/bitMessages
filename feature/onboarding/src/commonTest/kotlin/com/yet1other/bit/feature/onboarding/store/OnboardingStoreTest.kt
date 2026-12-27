@@ -73,7 +73,7 @@ class OnboardingStoreTest {
             prepared++
             if (vaultFull) return null
             if (full) throw NotStoredException(IllegalStateException())
-            return IdentityKeysView("3F2A 9C1E", colorIndex = 5, qrText = "qr", defaultAvatar = fromKey)
+            return IdentityKeysView("3F2A 9C1E", colorIndex = 5, defaultAvatar = fromKey)
         }
         override suspend fun finish(nickname: String, avatar: Avatar?): Boolean {
             if (full) throw NotStoredException(IllegalStateException())

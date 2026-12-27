@@ -35,7 +35,7 @@ import kotlin.test.assertTrue
 class SettingsStoreTest {
 
     private val identityState = MutableStateFlow<IdentityState>(
-        IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A 9C1E 77B0 D45A", 4, "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0))),
+        IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A 9C1E 77B0 D45A", 4, Avatar.Shape(0, 0)), Avatar.Shape(0, 0))),
     )
     private val theme = MutableStateFlow(ThemeMode.System)
 
@@ -102,7 +102,7 @@ class SettingsStoreTest {
         assertEquals(Avatar.Shape(0, 0), model.avatar)
         assertEquals(Avatar.Shape(0, 0), store.state.toQrIdentity().avatar)
 
-        identityState.value = IdentityState.Ready(MyIdentity("Sam", IdentityKeysView("3F2A 9C1E 77B0 D45A", 4, "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
+        identityState.value = IdentityState.Ready(MyIdentity("Sam", IdentityKeysView("3F2A 9C1E 77B0 D45A", 4, Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
         assertEquals("Sam", store.state.toModel(settings.about, controlsLockScreenText = true, choosesBackground = false).nickname)
     }
 

@@ -170,15 +170,11 @@ internal class DefaultIdentityRepository(
     private fun view(keys: IdentityKeys) = IdentityKeysView(
         fingerprint = Fingerprint.display(keys.fingerprint),
         colorIndex = (keys.fingerprint[0].toInt() and 0xFF) % IDENTITY_COLORS,
-        // Placeholder until verification (M5) defines the rotating one-time QR payload (ADR-013). It carries
-        // nothing of the identity: no PeerId, no fingerprint, no key.
-        qrText = QR_PLACEHOLDER,
         defaultAvatar = avatar(keys, seed = null, nickname = null),
     )
 
     private companion object {
         const val IDENTITY_COLORS = 8
         const val READ = "read the own profile"
-        const val QR_PLACEHOLDER = "bitmessage:verify-in-a-later-version"
     }
 }

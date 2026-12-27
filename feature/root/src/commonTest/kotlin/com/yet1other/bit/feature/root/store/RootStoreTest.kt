@@ -60,7 +60,7 @@ class RootStoreTest {
     private val wipe = FakeWipe()
 
     private val ready =
-        IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr", Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
+        IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
 
     private lateinit var collecting: CoroutineScope
 
