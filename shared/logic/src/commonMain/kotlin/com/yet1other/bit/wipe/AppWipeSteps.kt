@@ -3,6 +3,7 @@ package com.yet1other.bit.wipe
 import com.yet1other.bit.database.saved.SavedToKeep
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.vault.SecretStore
+import com.yet1other.bit.vault.eraseKeys
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -50,11 +51,10 @@ internal class AppWipeSteps(
     }
 
     /**
-     * Interim until `KeyVault.wipeAll()` (ADR-005: clearAll on the stores): the identity entry is overwritten with
-     * nothing, which `DefaultKeyVault` reads as Absent. The store's only other entry is [SavedKeep.ENTRY], which step 1 has
-     * already cleared, or filled for a user who keeps Saved messages (ADR-052).
+     * The identity and the keys of every group (ADR-061), after the seal and the end of the mesh: nothing makes a new one. What else is in the store
+     * stays: [SavedKeep.ENTRY], which step 1 has already cleared, or filled for a user who keeps Saved messages (ADR-052).
      */
-    override suspend fun eraseKeys() = secrets.put(IDENTITY_ENTRY, "")
+    override suspend fun eraseKeys() = secrets.eraseKeys()
 
     /**
      * The files of the chats before the database that knows them (ADR-049 §4). One that cannot be deleted fails the step, but the database, which
@@ -73,11 +73,6 @@ internal class AppWipeSteps(
     override suspend fun eraseFiles() = withContext(Dispatchers.Default) { platform.deleteFiles() }
 
     override suspend fun clearSystemTraces() = platform.clearSystemTraces()
-
-    companion object {
-        /** `DefaultKeyVault`'s entry (private there); `WipeStepsTest` fails if the two drift apart. */
-        internal const val IDENTITY_ENTRY = "identity.keys.v2"
-    }
 }
 
 /** The platform's part of the wipe. Each throws when it could not finish; erasing what is gone succeeds. */
