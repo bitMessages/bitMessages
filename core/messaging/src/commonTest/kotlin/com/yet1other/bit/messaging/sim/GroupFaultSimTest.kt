@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
@@ -344,5 +345,35 @@ class GroupFaultSimTest {
         assertEquals(CreateGroupResult.Invalid, a.runtime.groups.create("Trip", setOf(b.self)))
         assertEquals(null, a.group())
         assertTrue(a.store.copy().keys.none { it.startsWith("group") }, "no key of a group that is not there")
+    }
+
+    /** The wipe seals the database, then the mesh ends, then the keys go: the end of the mesh must not bring one back. */
+    @Test
+    fun afterTheSealOfAWipeNoKeyIsWritten() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, 79) { testScheduler.currentTime }
+        val a = SimNode("A", air, this, 791)
+        val b = SimNode("B", air, this, 792)
+        group(a, b)
+        b.say("one")
+        awaitUntil("A has it") { a.groupTexts() == listOf("one") }
+        var writes = 0
+        a.wipeGate.seal()
+        a.store.restore(emptyMap())
+        a.store.onWrite = { writes++ }
+        val chat = b.group()!!.chat_id
+        for (call in listOf<suspend () -> Unit>(
+            { a.runtime.groups.sendText(chat, "late", null) },
+            { a.runtime.groups.create("Late", setOf(b.self)) },
+            { a.runtime.groups.remove(chat, b.self) },
+        )) {
+            // Nobody sees it: the scope of the caller is gone in a wipe.
+            assertFailsWith<CancellationException> { call() }
+        }
+        b.say("two")
+        testScheduler.advanceTimeBy(5_000)
+        a.runtime.stop()
+        testScheduler.advanceTimeBy(5_000)
+        assertEquals(0, writes)
+        assertEquals(emptyMap(), a.store.copy())
     }
 }

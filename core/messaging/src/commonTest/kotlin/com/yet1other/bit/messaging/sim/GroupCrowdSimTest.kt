@@ -16,7 +16,7 @@ import kotlin.time.Duration.Companion.minutes
 class GroupCrowdSimTest {
 
     @Test
-    fun aGroupOfSixteenOverSeveralHops() = runTest(timeout = 10.minutes) { crowd(columns = 4, rows = 4, seed = 161) }
+    fun aGroupOfSixteenOverSeveralHops() = runTest(timeout = 10.minutes) { crowd(columns = 4, rows = 4, range = 1, seed = 161) }
 
     /** Texts go on from neighbor to neighbor over any distance; the word of having them is a flood, and ends after 7 relays. */
     @Test
@@ -43,12 +43,13 @@ class GroupCrowdSimTest {
         assertEquals("8/9", end.receipt("from the one end"))
     }
 
-    private suspend fun TestScope.crowd(columns: Int, rows: Int, seed: Long) {
+    /** With 10 columns, 5 rows and range 3, the largest group, it takes half a minute on the JVM: docs/areas/protocol.md has what it measured. */
+    private suspend fun TestScope.crowd(columns: Int, rows: Int, range: Int, seed: Long) {
         val air = SimAir(backgroundScope, seed) { testScheduler.currentTime }
         val count = columns * rows
-        // A grid: everybody hears the eight around them, and the first one is in a corner. The links make fewer ways than that.
+        // A grid: everybody hears who is up to [range] places away, and the first one is in a corner. The links make fewer ways than that.
         for (i in 0 until count) for (j in i + 1 until count) {
-            val near = abs(i % columns - j % columns) <= 1 && abs(i / columns - j / columns) <= 1
+            val near = abs(i % columns - j % columns) <= range && abs(i / columns - j / columns) <= range
             if (!near) air.setInRange("P$i", "P$j", false)
         }
         val nodes = List(count) { SimNode("P$it", air, this, seed * 31 + it) }
