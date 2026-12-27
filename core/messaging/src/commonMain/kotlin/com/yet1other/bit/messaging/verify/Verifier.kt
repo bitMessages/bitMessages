@@ -197,17 +197,18 @@ internal class Verifier(
         // The id is only 8 bytes of it.
         if (!proven.fingerprint.contentEquals(code.fingerprint)) return@flow emit(ScanProgress.OtherPerson(peer))
         if (peer !in session.bound.value) return@flow emit(ScanProgress.Failed.NotNear)
-        emit(ScanProgress.Waiting(peer, VerifyNumbers.checkCode(code.oneTimeValue, own.fingerprint, code.fingerprint)))
-        result(peer, code)
+        result(peer, code, own)
     }
 
-    private suspend fun FlowCollector<ScanProgress>.result(peer: PeerId, code: VerifyCode) {
+    private suspend fun FlowCollector<ScanProgress>.result(peer: PeerId, code: VerifyCode, own: IdentityKeys) {
         val answer = CompletableDeferred<ScanResult>()
         var id = 0L
         val over = try {
             // Set in there: whoever leaves on the way back is taken out again too.
             withContext(scope.coroutineContext.minusKey(Job)) { id = (++lastScan).also { scans[it] = answer } }
             take(VerifyEvent.ScanBegins(id, peer, OneTimeValue(code.oneTimeValue), clock.nowMs()))
+            // After the request: the check code is slow, and somebody else who saw the code could name it first meanwhile.
+            emit(ScanProgress.Waiting(peer, VerifyNumbers.checkCode(code.oneTimeValue, own.fingerprint, code.fingerprint)))
             when (answer.await()) {
                 // The other phone has stored it: this one does too, also when the user leaves right now.
                 ScanResult.Confirmed -> withContext(NonCancellable) {

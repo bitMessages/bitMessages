@@ -29,6 +29,7 @@ import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.IdentityKeys
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -74,7 +76,11 @@ class VerifierTest {
     private lateinit var daos: DatabaseDaos
     private lateinit var known: KnownPeers
 
-    private suspend fun TestScope.verifier(session: SessionLayer, rows: (VerifyDao) -> VerifyDao = { it }): Verifier {
+    private suspend fun TestScope.verifier(
+        session: SessionLayer,
+        scope: CoroutineScope = backgroundScope,
+        rows: (VerifyDao) -> VerifyDao = { it },
+    ): Verifier {
         val dispatcher = StandardTestDispatcher(testScheduler)
         daos = DatabaseDaos.create(
             AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver),
@@ -84,9 +90,9 @@ class VerifierTest {
         val random = Random(1)
         val vault = DefaultKeyVault(MemorySecretStore()).also { it.createIdentity() }
         return Verifier(
-            backgroundScope, vault, rows(daos.verified), isBlocked = { false }, onVerified = known::setVerified,
+            scope, vault, rows(daos.verified), isBlocked = { false }, onVerified = known::setVerified,
             MonotonicClock { testScheduler.currentTime }, WallClock { 1 }, RandomBytes { random.nextBytes(it) },
-        ).also { it.attach(session, backgroundScope) }
+        ).also { it.attach(session, scope) }
     }
 
     @Test
@@ -168,6 +174,17 @@ class VerifierTest {
         scan.cancel()
         advanceTimeBy(60_000)
         assertEquals(3, session.sent.size)
+    }
+
+    /** The verifier has a thread of its own, as in the app. */
+    @Test
+    fun theRequestGoesBeforeTheSlowCheckCodeIsMade() = runTest {
+        val session = FakeSession()
+        val verifier = verifier(session, CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)))
+        var sentBefore = -1
+        backgroundScope.launch { verifier.scan(text, null).collect { if (it is ScanProgress.Waiting) sentBefore = session.sent.size } }
+        runCurrent()
+        assertEquals(1, sentBefore)
     }
 
     @Test
