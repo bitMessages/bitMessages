@@ -124,7 +124,7 @@ Taken only from the creator's own session: 0x30, 0x31. From a joined member of t
 | Garbage list | at most 255 entries; the size is checked before anything is read; nothing is stored before the signature holds |
 | Many invitations | at most 20 open ones, 3 of one creator; from a blocked person none |
 | Declined and asked again | the answer is kept with your `since`: a later list with the same `since` does not ask, being added anew does |
-| Huge counters, floods | 1 024 steps, the sender's share, at most 2 000 waiting packets and 1 MB for a group (the oldest go) |
+| Huge counters, floods | 1 024 steps, the sender's share, at most 10 000 stored packets of a group (about 10 MB, the oldest go), 1 000 before Join |
 | A wrong "what I have" | it can only hurt the liar: others stop repeating to it. It says nothing about third persons |
 
 **Not stopped, as in ADR-012:** a member can hand on what it reads; a creator can give two members different keys or lists (they then do not read each other; `keyCheck` shows it only if they compare).

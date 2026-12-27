@@ -308,6 +308,17 @@
   1 to 12 min for a case). What it showed with 50 members: no share of the relays refuses anything; the hop limit does. `DENSE_TTL` 5 cuts a broadcast in a chain of three
   clusters (89 % arrive, 99.6 % with 7), and with one own link per phone the tree is deeper than 7 hops. A repeat of the author goes the same way and ends at the same place.
 - 2026-12-26 (ADR-061): `GroupSim` has no contention between phones on the radio and no time for cryptography. "slow" (all links of a phone share 5 kB/s) is the careful bound.
+- 2026-12-27 (ADR-061): `Groups` lives as long as the process; `attach` and `detach` give it the run. All it does is a turn of `GroupContext`, one at a time. After a change that
+  failed half way only the tables and the key store are right: `GroupEpochs.whole` makes the next turn read them again. Never change its memory outside `whole`.
+- 2026-12-27 (groups): every write to the key store goes through `writing`, which reads the database first. A wipe seals the database, ends the mesh and then erases the keys, and
+  the end of the mesh stores the chains of the others. A write already past that read can still land after the erase; a key without a row goes at the next `load`.
+- 2026-12-27 (groups): own counters are reserved 16 ahead in the key store, so a restart leaves a gap in the counters of STATE. The next counter of content comes from the
+  database as well, and from what the others say they have of us: `GroupFaultSimTest` counts every key that `SimNode.groupSaid` used, look there when a send changes.
+- 2026-12-27 (groups): the texts go on from neighbor to neighbor in sessions, over any distance. "What I have" is a flood, and ends after 7 relays: from further away no tick comes, while
+  the text is there. The links make fewer ways than the ranges: a grid of 4 x 4 phones that each hear 4 others became a comb with 9 links between two corners.
+- 2026-12-27 (groups): two phones that hear each other over a third have no session until somebody writes, so `able` lacks them, and "New group" says that they need an update.
+- 2026-12-27 (groups): measured with the real packets in the simulated air (`GroupCrowdSimTest.crowd`; no time for cryptography, no contention on the radio), 16 and 50 members: everybody
+  asked after 4 and 28 s, 10 texts everywhere after 3 and 3 s, all ticks after 14 and 8 s more with 31 and 60 packets, a new epoch everywhere after 4 and 12 s.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps
