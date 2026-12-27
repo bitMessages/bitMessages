@@ -69,6 +69,8 @@ A signed broadcast (header 30 B, signature 64 B). Payload:
   A message in a gap is opened by hashing from there. 36 B for each author instead of up to 2 048 keys in the key store.
 - **For the crypto review:** with one chain key at the gap, a key store taken within the 72 h of a gap opens everything of that author after the gap, not only the missing texts. We take that: the phone it is
   taken from has the ciphertexts for 72 h and the texts themselves in its database.
+- **No turn of the engine hashes more than 1 024 steps** of the chains of others: a packet handed over in a session, what waited for Join and the way behind a gap that was given up each go on in the next
+  turn. A counter counts only once its packet was opened: before Join one over 1 024 is dropped, and what is thrown away unopened moves nothing.
 - **At most 1 024 steps** from that place. A counter beyond it is dropped and counted; it comes again by sync, which goes in the order of the counters. Hashing starts only after the signature
   held, and nothing is stored before the AEAD opens. A member that lies costs 1 024 HMACs for each packet, and its share is 2 packets a second.
 - A gap older than 72 h is given up: the chain moves behind it, to the oldest packet of that author that is here.

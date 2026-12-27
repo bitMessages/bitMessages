@@ -586,10 +586,11 @@ countPackets:
 SELECT count(*) FROM group_packet WHERE chat_id = ?;
 
 oldestPackets:
-SELECT epoch, author, counter FROM group_packet WHERE chat_id = ? ORDER BY at, epoch, author, counter LIMIT ?;
+SELECT epoch, author, counter, opened FROM group_packet WHERE chat_id = ? ORDER BY at, epoch, author, counter LIMIT ?;
 
+-- counter: of the opened ones, 0 without any. What was not opened proves nothing: anybody could have written its counter.
 packetsBefore:
-SELECT chat_id, epoch, author, max(counter) AS counter FROM group_packet WHERE at < ? GROUP BY chat_id, epoch, author;
+SELECT chat_id, epoch, author, max(CASE WHEN opened = 1 THEN counter ELSE 0 END) AS counter FROM group_packet WHERE at < ? GROUP BY chat_id, epoch, author;
 
 deletePacket:
 DELETE FROM group_packet WHERE chat_id = ? AND epoch = ? AND author = ? AND counter = ?;

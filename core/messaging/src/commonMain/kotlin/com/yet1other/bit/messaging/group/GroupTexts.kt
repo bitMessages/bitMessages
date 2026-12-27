@@ -264,6 +264,9 @@ internal class GroupTexts(
         if (epochs.group(job.chatId)?.isMember != true || on.run == null) return
         val counters = epoch.counters().entries.sortedByDescending { it.value }.take(GroupInner.MAX_HAVE).sortedBy { it.key }.associate { it.toPair() }
         if (counters.isEmpty()) return
+        // Not in the turn that moved the other chain: that is enough of hashing for one.
+        if (epoch.isStateBehind) epochs.skipTo(epoch, GroupChain.State, epoch.own.state.counter + MAX_RAISE)
+        epoch.isStateBehind = false
         val key = epochs.take(epoch, GroupChain.State, 1).single()
         val ciphertext = epoch.people.getValue(epoch.me).sender.seal(GroupChain.State, key, GroupPadding.pad(GroupInner.encode(GroupInner.Have(counters))))
         if (on.say(epoch.tagKey, epoch.headKey, GroupChain.State, key.counter, ciphertext) is BroadcastResult.Sent) on.count { it.copy(haves = it.haves + 1) }
@@ -276,7 +279,7 @@ internal class GroupTexts(
             // An older self wrote these, before this phone's data was restored from an older state (§3).
             epoch.wasRaised = true
             epochs.skipTo(epoch, GroupChain.Content, minOf(mine + 1, epoch.own.content.counter + MAX_RAISE))
-            epochs.skipTo(epoch, GroupChain.State, epoch.own.state.counter + MAX_RAISE)
+            epoch.isStateBehind = true
         }
         val real = minOf(mine, epoch.lastSaid)
         if (real > 0) on.rows.has(epoch.chatId, epoch.epoch, index, mapOf(epoch.me to real))
@@ -302,6 +305,8 @@ internal class GroupTexts(
         val head = GroupHead.decode(GroupOuter.mask(epoch.headKey, packet.sender.toBytes(), packet.timestampMs, packet.packetId.value.toBytes(), message.head))
             ?: return none { it.copy(unreadable = it.unreadable + 1) }
         if (!group.isMember) {
+            // Nothing of it was opened: its counter is only what somebody says.
+            if (head.counter > MAX_STEPS) return none { it.copy(tooFar = it.tooFar + 1) }
             return head.chain == GroupChain.Content && on.rows.keep(epoch.chatId, NewGroupPacket(epoch.epoch, index, head.counter, frame, packet.timestampMs))
         }
         on.speaks(epoch.chatId, packet.sender)
@@ -338,7 +343,8 @@ internal class GroupTexts(
             }
             is GroupReceived.Stored -> {
                 val next = received.upTo + 1
-                if (next > chain.counter) epochs.move(epoch, index, GroupChain.Content, if (next >= key.counter) key.at(next) else chain.at(next))
+                if (next >= key.counter) epochs.move(epoch, index, GroupChain.Content, key.at(next))
+                if (received.trimmed || next in chain.counter + 1..<key.counter) epochs.isBehind = true
                 on.count { it.copy(received = it.received + 1, farJumps = it.farJumps + if (jumped != null) 1 else 0) }
                 on.soon(GroupJob.Store, STORE_AFTER_MS)
                 planHave(epoch)
@@ -420,12 +426,17 @@ internal class GroupTexts(
         }
     }
 
-    /** After Join: opens what came since the invitation. */
+    /** After Join: opens what came since the invitation, as much as one turn may hash. */
     suspend fun openWaiting(chatId: Long) {
+        var room = MAX_STEPS
         while (true) {
             val waiting = on.rows.waiting(chatId, 64)
             if (waiting.isEmpty()) return
             for (row in waiting) {
+                // One that is further ahead than that is not hashed at all.
+                val steps = epochs.epoch(chatId, row.epoch)?.others?.get(row.author.toInt())?.let { row.counter - it.content.counter }?.takeIf { it in 1..MAX_STEPS } ?: 0
+                if (steps > room) return on.soon(GroupJob.Open(chatId), 0)
+                room -= steps
                 val packet = (PacketCodec.decode(row.packet) as? Decoded.Ok)?.value
                 // Its signature was checked before it was kept.
                 if (packet == null || !take(packet, row.packet, isSynced = true)) {

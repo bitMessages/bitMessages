@@ -17,16 +17,18 @@ import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.protocol.SessionSendResult
 import com.yet1other.bit.transport.PeerId
+import kotlin.concurrent.Volatile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import kotlin.concurrent.Volatile
 
 /** What the groups did, without a name (architecture §9.3). */
 data class GroupCounters(
@@ -58,6 +60,8 @@ internal class GroupRun(val session: SessionLayer, val mesh: MeshRouter, val rea
 
 /** What the parts of the engine share. Everything of [epochs] and of the parts is read and changed in a [turn] only. */
 internal class GroupContext(
+    /** Of the process: a turn runs in it to its end, also when the mesh stops. */
+    private val scope: CoroutineScope,
     val epochs: GroupEpochs,
     val rows: GroupDao,
     val clock: MonotonicClock,
@@ -81,15 +85,20 @@ internal class GroupContext(
     private val speaking = HashSet<Pair<Long, PeerId>>()
 
     /**
-     * One change of keys and tables at a time, and each to its end: a stop in the middle would leave them apart. Throws when the database or the key store refuses.
-     * A send of the runtime takes it inside its lock of the Outbox, never the other way round.
+     * One change of keys and tables at a time, and each to its end: a stop in the middle would leave them apart. Whoever is cancelled does not wait for it, so the stop of the mesh never
+     * does. Throws when the database or the key store refuses. It may take the lock of the Outbox for a transaction; who holds that never waits for a turn: a private message must not.
+     * No turn hashes more than [GroupTexts.MAX_STEPS] steps of the chains of others.
      */
-    suspend fun <T> turn(work: suspend () -> T): T = withContext(NonCancellable) {
+    suspend fun <T> turn(work: suspend () -> T): T = scope.async {
         lock.withLock {
             epochs.load()
-            work()
+            try {
+                work()
+            } finally {
+                if (epochs.isBehind) soon(GroupJob.CatchUp, 0)
+            }
         }
-    }
+    }.await()
 
     /** A [turn] nobody waits for. False: it was refused, and logged. */
     suspend fun tryTurn(operation: String, work: suspend () -> Unit): Boolean =
@@ -136,13 +145,22 @@ internal class GroupContext(
     /** Begins a session with [peer], for what is to be said in it. */
     suspend fun meet(peer: PeerId) {
         // Of an id that nobody has: when there is a session after all, it says nothing.
-        run?.session?.send(peer, InnerPayload.encode(InnerPayload.DeliveryAck(listOf(MessageId.of(random.next(MessageId.SIZE))))))
+        run?.let { send(it, peer, InnerPayload.encode(InnerPayload.DeliveryAck(listOf(MessageId.of(random.next(MessageId.SIZE)))))) }
+    }
+
+    /** In the run: the session layer of a run that ended answers nobody, and a turn must not wait for it. */
+    private suspend fun send(run: GroupRun, peer: PeerId, payload: ByteArray): SessionSendResult = try {
+        run.scope.async { run.session.send(peer, payload) }.await()
+    } catch (_: CancellationException) {
+        currentCoroutineContext().ensureActive()
+        SessionSendResult.NoSession
     }
 
     suspend fun tell(peer: PeerId, payload: InnerPayload): SessionSendResult {
-        val session = run?.session ?: return SessionSendResult.NoSession
+        val run = run ?: return SessionSendResult.NoSession
+        val session = run.session
         // An older app would drop it, and ask for nothing.
         if (payload is GroupPayload && peer in session.established.value && peer !in able) return SessionSendResult.NoRoute
-        return session.send(peer, InnerPayload.encode(payload))
+        return send(run, peer, InnerPayload.encode(payload))
     }
 }

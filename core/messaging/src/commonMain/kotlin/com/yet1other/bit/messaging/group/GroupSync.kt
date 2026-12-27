@@ -112,24 +112,28 @@ internal class GroupSync(private val on: GroupContext, private val texts: () -> 
         for ((epoch, counter) in own) on.rows.markSent(group.chatId, epoch, counter)
     }
 
-    suspend fun received(from: PeerId, data: GroupPayload.Data) {
-        val neighbor = near[from] ?: return refused()
+    /** False: [from] is no neighbor. */
+    fun mayGive(from: PeerId): Boolean = (from in near).also { if (!it) refused() }
+
+    /** One packet of what [from] gave; each has a turn of its own, as each can cost all the hashing that a turn may do. True when it was new. */
+    suspend fun received(from: PeerId, frame: ByteArray): Boolean {
         val now = on.wall.nowEpochMs()
-        var isNew = false
-        for (frame in data.packets) {
-            val packet = IdentityPacketVerifier.groupPacket(frame) { packet ->
-                on.epochs.of(packet)
-                    ?.takeIf { epoch -> from in epoch.byPeer && on.epochs.group(epoch.chatId)?.let { on.isIn(it, from) } == true }
-                    ?.let { epoch -> epoch.byPeer[packet.sender]?.let(epoch.people::get)?.signingKey }
-            }
-            if (packet == null) {
-                on.count { it.copy(badSignatures = it.badSignatures + 1) }
-                continue
-            }
-            if (packet.timestampMs !in now - GroupTexts.KEPT_MS..now + GroupTexts.CLOCKS_DIFFER_MS) continue
-            if (texts().take(packet, frame, isSynced = true)) isNew = true
+        val packet = IdentityPacketVerifier.groupPacket(frame) { packet ->
+            on.epochs.of(packet)
+                ?.takeIf { epoch -> from in epoch.byPeer && on.epochs.group(epoch.chatId)?.let { on.isIn(it, from) } == true }
+                ?.let { epoch -> epoch.byPeer[packet.sender]?.let(epoch.people::get)?.signingKey }
         }
-        if (!isNew) return
+        if (packet == null) {
+            on.count { it.copy(badSignatures = it.badSignatures + 1) }
+            return false
+        }
+        if (packet.timestampMs !in now - GroupTexts.KEPT_MS..now + GroupTexts.CLOCKS_DIFFER_MS) return false
+        return texts().take(packet, frame, isSynced = true)
+    }
+
+    /** Something of what [from] gave was new: ask for more. */
+    suspend fun gave(from: PeerId) {
+        val neighbor = near[from] ?: return
         neighbor.tries = 0
         if (shared(from).any { group -> epochsWith(group.chatId, from).any { hasMore(neighbor, it) } }) {
             on.at(GroupJob.Sync(from, answer = false), NEXT_MS)

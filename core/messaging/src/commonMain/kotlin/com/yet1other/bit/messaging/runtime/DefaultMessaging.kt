@@ -324,7 +324,8 @@ class DefaultMessaging(
     private val outboxLock = Mutex()
 
     private val groupEngine = Groups(
-        CoroutineScope(scope.coroutineContext + ownerDispatcher()), groupRows, groupKeys, vault,
+        // A turn that fails is the matter of whoever asked for it.
+        CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]) + ownerDispatcher()), groupRows, groupKeys, vault,
         nickname = { identities.own().first()?.nickname.orEmpty() },
         isBlocked = blocks::contains, clock, wall, random, outboxLock, reachable.asStateFlow(),
         enqueued = { id, peer -> deliveryNow()?.offer(DeliveryEvent.Enqueued(id, peer)) },

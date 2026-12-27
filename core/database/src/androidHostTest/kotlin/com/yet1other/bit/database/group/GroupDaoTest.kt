@@ -265,13 +265,15 @@ class GroupDaoTest {
     }
 
     @Test
-    fun theOldestPacketsGoFirstAndTheirGapIsGivenUp() = runTest {
+    fun beforeJoinTheOldestPacketsGoFirstAndTheirCountersSayNothing() = runTest {
         val daos = daos()
         val chat = daos.group(membership = GroupState.INVITED)
         repeat(GroupDao.MAX_WAITING + 5) { daos.groups.keep(chat, packet(1, it + 1L, at = it.toLong())) }
         assertEquals(GroupDao.MAX_WAITING.toLong(), count("group_packet"))
-        assertEquals(5, daos.here(chat, 1), "nobody waits for them")
-        assertFalse(daos.groups.keep(chat, packet(1, 3)), "and they do not come back")
+        assertEquals(0, daos.here(chat, 1), "nothing was opened")
+        daos.groups.keep(chat, packet(1, 0xFFFF_FFF0, at = 1))
+        daos.groups.sweep(packetsBeforeMs = Long.MAX_VALUE, epochsBeforeMs = 0)
+        assertEquals(0 to 0L, daos.here(chat, 1).toInt() to count("group_packet"))
     }
 
     @Test

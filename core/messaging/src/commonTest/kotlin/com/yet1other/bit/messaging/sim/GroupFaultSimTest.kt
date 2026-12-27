@@ -10,24 +10,33 @@ import com.yet1other.bit.database.group.GroupState
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.group.CreateGroupResult
 import com.yet1other.bit.mesh.wire.GroupMessage
+import com.yet1other.bit.mesh.wire.MeshPacket
+import com.yet1other.bit.mesh.wire.PacketCodec
+import com.yet1other.bit.mesh.wire.PacketId
+import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.group.GroupEpoch
 import com.yet1other.bit.messaging.group.GroupHead
 import com.yet1other.bit.messaging.group.GroupInner
 import com.yet1other.bit.messaging.group.GroupList
 import com.yet1other.bit.messaging.group.GroupPadding
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.protocol.IdentityPacketSigner
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.PeerId
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 
 /** Groups when a phone dies in the middle, comes back with an older state, or lies. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -476,5 +485,101 @@ class GroupFaultSimTest {
             n++
         }
         assertTrue(n > 5, "$n places to die at")
+    }
+
+    /** A content packet that [this] signs, as it is kept and handed on, whatever its counter and time. */
+    private suspend fun SimNode.frame(epoch: GroupEpoch, counter: Long, atMs: Long, ciphertext: ByteArray): ByteArray {
+        val id = Random(counter + atMs).nextBytes(8)
+        val head = GroupOuter.mask(epoch.headKey, self.toBytes(), atMs, id, GroupHead(GroupChain.Content, counter).encode())
+        val packet = MeshPacket(
+            type = PacketType.GroupMessage, initialTtl = MeshPacket.MAX_TTL, hops = 0, padded = true, fragmentOfSigned = false, timestampMs = atMs,
+            packetId = PacketId(PeerId.of(id).value), sender = self, recipient = null,
+            payload = GroupMessage(GroupOuter.tag(epoch.tagKey, atMs), head, ciphertext).encode(), signature = null,
+        )
+        return PacketCodec.encode(packet.withSignature(IdentityPacketSigner(epochs().own).sign(PacketCodec.signedBytes(packet))))
+    }
+
+    private suspend fun SimNode.hand(to: SimNode, vararg frames: ByteArray) = sessions.send(to.self, InnerPayload.encode(GroupPayload.Data(frames.toList())))
+
+    /** Who invites is a member and joined, so what they hand over is kept until Join; the counter in it proves nothing. */
+    @Test
+    fun aCounterFromTheEndOfTheWorldCostsNothingBeforeJoinAndAfterIt() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, 90) { testScheduler.currentTime }
+        val liar = SimNode("L", air, this, 901)
+        val b = SimNode("B", air, this, 902)
+        liar.start()
+        b.start()
+        awaitUntil("met") { b.self in liar.invitable() }
+        liar.createGroup("Trip", b)
+        awaitUntil("asked") { b.group() != null }
+        testScheduler.advanceTimeBy(5_000)
+        val epoch = liar.epochs().open.single()
+        val old = liar.now() - 72 * 3_600_000L + 30 * 60_000L
+        val noise = ByteArray(GroupMessage.CIPHERTEXTS[0])
+        val tooFar = b.runtime.diagnostics().groups.tooFar
+        // Far, and as far as is kept.
+        liar.hand(b, liar.frame(epoch, 0xFFFF_FFF0, old, noise), liar.frame(epoch, 1_024, old, noise))
+        testScheduler.advanceTimeBy(5_000)
+        assertEquals(tooFar + 1, b.runtime.diagnostics().groups.tooFar)
+        val chat = b.group()!!.chat_id
+        assertEquals(1, b.groups.waiting(chat, 9).size)
+        // They are 72 h old at the next sweep.
+        testScheduler.advanceTimeBy(2 * 3_600_000L)
+        assertEquals(0, b.groups.waiting(chat, 9).size)
+        assertEquals(emptyMap(), b.groups.seenOfMember(chat, 1, 1))
+        b.join()
+        awaitUntil("the other one knows") { liar.groups.peopleNow(liar.group()!!.chat_id).all { it.joined_epoch != null } }
+        liar.hand(b, liar.frame(epoch, 0xFFFF_FFF0, liar.now(), noise))
+        liar.say("true")
+        awaitUntil("it goes on") { b.groupTexts() == listOf("true") && liar.receipt("true") == "1/1" }
+        assertEquals(1, b.groups.seenOfMember(chat, 1, 1)[0])
+    }
+
+    /** Whatever the database says, one turn hashes a bounded part of it, and the chain gets there all the same. */
+    @Test
+    fun aChainFarBehindTheDatabaseCatchesUpInSteps() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, 91) { testScheduler.currentTime }
+        val a = SimNode("A", air, this, 911)
+        val b = SimNode("B", air, this, 912)
+        group(a, b)
+        b.say("one")
+        awaitUntil("A has it") { a.groupTexts() == listOf("one") }
+        val chat = a.group()!!.chat_id
+        a.groups.has(chat, 1, member = 0, mapOf(1 to 5_000L))
+        val epochs = a.epochs()
+        val chain = { epochs.open.single().others.getValue(1).content.counter }
+        val from = chain()
+        val steps = ArrayList<Long>()
+        while (epochs.isBehind) {
+            epochs.catchUp()
+            steps += chain() - from
+        }
+        assertEquals(listOf(1_024L, 2_048L, 3_072L, 4_096L, 5_001L - from), steps)
+    }
+
+    /** What the groups do can take long. A private message and the stop of the mesh wait for none of it. */
+    @Test
+    fun aTurnThatHangsHoldsUpNeitherPrivateMessagesNorTheStop() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, 92) { testScheduler.currentTime }
+        val a = SimNode("A", air, this, 921)
+        val b = SimNode("B", air, this, 922)
+        group(a, b)
+        val chat = a.group()!!.chat_id
+        val gate = CompletableDeferred<Unit>()
+        a.store.onWrite = { gate.await() }
+        val sending = launch { a.runtime.groups.sendText(chat, "slow", null) }
+        val leaving = launch { a.runtime.groups.leave(chat) }
+        testScheduler.advanceTimeBy(1_000)
+        assertTrue(sending.isActive && leaving.isActive)
+        val private = a.send(a.chatWith(b), "quick")
+        awaitUntil("delivered") { a.status(private) == "DELIVERED" }
+        val stop = launch { a.runtime.stop() }
+        testScheduler.advanceTimeBy(10_000)
+        assertTrue(stop.isCompleted, "the mesh stops")
+        assertTrue(sending.isActive)
+        gate.complete(Unit)
+        testScheduler.advanceTimeBy(1_000)
+        assertTrue(sending.isCompleted && leaving.isCompleted)
+        assertEquals(null, a.group())
     }
 }

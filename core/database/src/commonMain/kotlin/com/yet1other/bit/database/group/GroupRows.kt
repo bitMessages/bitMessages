@@ -129,7 +129,7 @@ sealed interface GroupReceived {
     data object NoEpoch : GroupReceived
 
     /** [upTo]: nothing of this author is missing up to there now. [text]: a new text is in the chat, [hidden] when its author is blocked. */
-    class Stored(val upTo: Long, val text: NewGroupText?, val hidden: Boolean) : GroupReceived
+    class Stored(val upTo: Long, val text: NewGroupText?, val hidden: Boolean, val trimmed: Boolean) : GroupReceived
 }
 
 /** What this phone answers to the creator of a group (GROUP_ANSWER): it waits in the Outbox. */

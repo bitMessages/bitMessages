@@ -373,8 +373,7 @@ internal class DefaultGroupDao(
         }
         val hidden = text?.sender?.let { database.isBlocked(it.copyOf(PEER_ID_SIZE)) } == true
         val stored = text != null && incoming(chatId, packet.epoch, text, hidden)
-        trim(chatId, GroupDao.MAX_PACKETS)
-        GroupReceived.Stored(upTo, text.takeIf { stored }, hidden)
+        GroupReceived.Stored(upTo, text.takeIf { stored }, hidden, trimmed = trim(chatId, GroupDao.MAX_PACKETS))
     }
 
     private suspend fun joinParts(chatId: Long, packet: NewGroupPacket, part: GroupContent.Part): NewGroupText? {
@@ -478,7 +477,7 @@ internal class DefaultGroupDao(
         val old = rows.packetsBefore(packetsBeforeMs).awaitAsList()
         if (old.isNotEmpty()) {
             rows.deletePacketsBefore(packetsBeforeMs)
-            for (row in old) giveUp(row.chat_id, row.epoch, row.author, checkNotNull(row.counter))
+            for (row in old) row.counter?.takeIf { it > 0 }?.let { giveUp(row.chat_id, row.epoch, row.author, it) }
         }
         val closed = rows.epochsWithKeys().awaitAsList().groupBy { it.chat_id }.values.flatMap { epochs ->
             epochs.filterIndexed { i, epoch -> epoch.replaced_at.let { it != null && (it < epochsBeforeMs || i >= maxEpochs) } }
@@ -529,13 +528,15 @@ internal class DefaultGroupDao(
         extend(chatId, epoch, author, maxOf(here, counter))
     }
 
-    private suspend fun trim(chatId: Long, max: Int) {
+    /** True when some went. */
+    private suspend fun trim(chatId: Long, max: Int): Boolean {
         val over = rows.countPackets(chatId).awaitAsOne() - max
-        if (over <= 0) return
+        if (over <= 0) return false
         for (row in rows.oldestPackets(chatId, over).awaitAsList()) {
             rows.deletePacket(chatId, row.epoch, row.author, row.counter)
-            giveUp(chatId, row.epoch, row.author, row.counter)
+            if (row.opened == 1L) giveUp(chatId, row.epoch, row.author, row.counter)
         }
+        return true
     }
 
     private suspend fun insert(chatId: Long, packet: NewGroupPacket, opened: Boolean, part: GroupContent.Part?) {

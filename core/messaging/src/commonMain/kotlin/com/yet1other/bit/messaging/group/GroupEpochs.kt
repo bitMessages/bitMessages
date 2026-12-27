@@ -80,8 +80,9 @@ internal class GroupEpoch(
     /** [others] moved since they were written. */
     var isDirty = false
 
-    /** A member said once that we wrote more than we know (§3). */
+    /** A member said once that we wrote more than we know (§3). [isStateBehind]: the state chain has not moved for it yet. */
     var wasRaised = false
+    var isStateBehind = false
 
     /** When a far jump was tried last, by author and chain. */
     val jumps = HashMap<Pair<Int, GroupChain>, Long>()
@@ -111,6 +112,9 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
     var isLoaded = false
         private set
     private var isStale = false
+
+    /** Some chain is behind what the database counts as had: [catchUp] is to run. */
+    var isBehind = false
     private val groups = LinkedHashMap<Long, GroupNow>()
     private val epochs = LinkedHashMap<Pair<Long, Long>, GroupEpoch>()
 
@@ -272,17 +276,28 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         close(of(chatId).map { ClosedEpoch(chatId, it.epoch) })
     }
 
-    /** Moves the chains behind what the database counts as had: a gap was given up. */
+    /**
+     * Moves the chains behind what the database counts as had: a gap was given up, or the key store is older. At most [GroupTexts.MAX_STEPS] steps for one turn, whatever the database
+     * says; [isBehind] stays when there is more.
+     */
     suspend fun catchUp() {
-        for (epoch in epochs.values) catchUp(epoch)
-    }
-
-    private suspend fun catchUp(epoch: GroupEpoch) {
-        for ((author, counter) in rows.seenOfMember(epoch.chatId, epoch.epoch, epoch.me)) {
-            val chain = epoch.others[author]?.content ?: continue
-            if (counter + 1 > chain.counter) move(epoch, author, GroupChain.Content, chain.at(counter + 1))
+        isBehind = false
+        var room = GroupTexts.MAX_STEPS
+        for (epoch in epochs.values) for ((author, chain, to) in behind(epoch)) {
+            val step = minOf(to, chain.counter + room)
+            if (step > chain.counter) move(epoch, author, GroupChain.Content, chain.at(step))
+            room -= step - chain.counter
+            if (step < to) {
+                isBehind = true
+                return
+            }
         }
     }
+
+    private suspend fun behind(epoch: GroupEpoch): List<Triple<Int, ChainKey, Long>> =
+        rows.seenOfMember(epoch.chatId, epoch.epoch, epoch.me).mapNotNull { (author, counter) ->
+            epoch.others[author]?.content?.takeIf { counter + 1 > it.counter }?.let { Triple(author, it, counter + 1) }
+        }
 
     private suspend fun put(row: Group_epoch, id: GroupEpochId, keys: StoredGroupKeys) {
         val groupId = groups.getValue(row.chat_id).row.group_id
@@ -298,7 +313,7 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         val epoch = GroupEpoch(row, id, people, keys.tagKey, keys.headKey, keys.others.toMutableMap(), own, stored, last, row.skip_from, keys.own.epochKey)
         epochs[row.chat_id to row.epoch] = epoch
         tags.clear()
-        catchUp(epoch)
+        if (behind(epoch).isNotEmpty()) isBehind = true
     }
 
     private fun ChainKey.notBefore(counter: Long) = if (counter > this.counter) at(counter) else this

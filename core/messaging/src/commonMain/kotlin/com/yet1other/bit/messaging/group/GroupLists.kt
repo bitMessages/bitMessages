@@ -4,6 +4,7 @@ import com.yet1other.bit.crypto.Fingerprint
 import com.yet1other.bit.crypto.group.GroupEpochKeys
 import com.yet1other.bit.crypto.group.GroupIds
 import com.yet1other.bit.database.Group_member
+import com.yet1other.bit.database.group.ClosedEpoch
 import com.yet1other.bit.database.group.GroupAnswerEvent
 import com.yet1other.bit.database.group.GroupListRow
 import com.yet1other.bit.database.group.GroupMessageKind
@@ -29,7 +30,13 @@ import kotlin.concurrent.Volatile
  * The lists of the groups and their keys (docs/drafts/2026-12-27-group-packets.md §4 to §6): what the creator changes and tells each member, and what a member takes from
  * the creator. Called in the turn of the engine.
  */
-internal class GroupLists(private val on: GroupContext, private val texts: GroupTexts, private val nickname: suspend () -> String) {
+internal class GroupLists(
+    private val on: GroupContext,
+    private val texts: GroupTexts,
+    private val nickname: suspend () -> String,
+    /** Runs a transaction that puts the event, if any, into the Outbox, and tells delivery of it. */
+    private val enqueueing: suspend (GroupAnswerEvent?, suspend () -> Unit) -> Unit,
+) {
 
     private val epochs get() = on.epochs
 
@@ -457,9 +464,9 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
         return true
     }
 
-    /** Decline too. Returns what the creator is to hear, when it is stored in the Outbox. */
-    suspend fun leave(chatId: Long): GroupAnswerEvent? {
-        val group = epochs.group(chatId) ?: return null
+    /** Decline too. */
+    suspend fun leave(chatId: Long) {
+        val group = epochs.group(chatId) ?: return
         val now = on.wall.nowEpochMs()
         val answer = if (group.isMine || group.row.membership == GroupState.REMOVED || on.isBlocked(group.creator)) null else {
             val id = MessageId.of(on.random.next(MessageId.SIZE))
@@ -467,20 +474,20 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
             GroupAnswerEvent(id.toBytes(), group.creator.toBytes(), payload, now + OutboxTimeLimit.inWholeMilliseconds)
         }
         end(group, answer, group.row.revision)
-        return answer
     }
 
     /** The group goes from this phone; an open question of one it was in before goes back to that. */
     private suspend fun end(group: GroupNow, answer: GroupAnswerEvent?, revision: Long) {
         val now = on.wall.nowEpochMs()
-        val closed = on.rows.goBack(group.chatId, revision, answer, now)
-        if (closed != null) {
-            epochs.refresh(group.chatId)
-            epochs.close(closed)
-        } else {
-            on.rows.leave(group.chatId, answer, now)
-            epochs.forget(group.chatId)
+        var closed: List<ClosedEpoch>? = null
+        enqueueing(answer) {
+            closed = on.rows.goBack(group.chatId, revision, answer, now)
+            if (closed == null) on.rows.leave(group.chatId, answer, now)
         }
+        closed?.let {
+            epochs.refresh(group.chatId)
+            epochs.close(it)
+        } ?: epochs.forget(group.chatId)
         forget(group.chatId)
     }
 
