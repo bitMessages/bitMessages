@@ -4,6 +4,7 @@ import com.yet1other.bit.database.group.GroupState
 import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.testing.Impairment
 import com.yet1other.bit.testing.SimAir
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -12,11 +13,14 @@ import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
 
 /** Groups over the whole stack: real packets, sessions, tables and key stores. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class GroupSimTest {
 
     private suspend fun TestScope.phones(air: SimAir, count: Int, seed: Long): List<SimNode> {
         val nodes = List(count) { SimNode("P$it", air, this, seed * 31 + it) }
         nodes.forEach { it.start() }
+        // Two phones that hear each other over a third one have a session only when somebody writes.
+        nodes.drop(1).forEach { nodes[0].send(nodes[0].chatWith(it), "hello") }
         meet(nodes)
         return nodes
     }

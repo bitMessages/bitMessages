@@ -10,7 +10,9 @@ import com.yet1other.bit.database.PeersByIds
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.LinkNonces
 
+import com.yet1other.bit.mesh.wire.GroupMessage
 import com.yet1other.bit.mesh.wire.PacketType
+import com.yet1other.bit.messaging.group.GroupEpochs
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
@@ -28,6 +30,7 @@ import com.yet1other.bit.database.message.OwnReactions
 import com.yet1other.bit.database.message.OwnReactionsResult
 import com.yet1other.bit.mesh.AnnounceGate
 import com.yet1other.bit.mesh.DefaultMeshRouter
+import com.yet1other.bit.mesh.GroupStamp
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshRouterFactory
 import com.yet1other.bit.mesh.PacketSigner
@@ -57,7 +60,6 @@ import com.yet1other.bit.messaging.runtime.DefaultMessaging
 import com.yet1other.bit.protocol.SessionLayerFactory
 import com.yet1other.bit.protocol.SessionManager
 import com.yet1other.bit.testing.FakeRadio
-import com.yet1other.bit.testing.MemorySecretStore
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.LinkManager
@@ -116,7 +118,7 @@ class SimNode(
 ) {
     private val dispatcher = StandardTestDispatcher(test.testScheduler)
     /** The key store: it outlives a [kill]. */
-    internal val store = MemorySecretStore()
+    internal val store = SimSecrets()
     private val driver = (inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver
 
     /** The disk of this phone; [onDisk] does not feel it. */
@@ -284,9 +286,12 @@ class SimNode(
                 },
                 gate = gate,
             )
+            mesh = router
             return wrapRouter(
                 object : MeshRouter by router {
                     override val received = router.received.map { tamper(it) }
+                    override fun broadcastGroup(payload: (GroupStamp) -> GroupMessage) =
+                        router.broadcastGroup { stamp -> payload(stamp).also { groupSaid += stamp to it } }
                     override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId?) =
                         router.sendDirected(to, type, payload, padded, via)
                 },
@@ -449,6 +454,18 @@ class SimNode(
     suspend fun statusOnDisk(text: String): String? = onDisk.messageQueries.allMessages().awaitAsList().find { it.body == text }?.status
 
     // --- groups ---
+
+    /** Every group packet of this phone, repeats included. */
+    internal val groupSaid = ArrayList<Pair<GroupStamp, GroupMessage>>()
+
+    /** The router of this run, past [wrapRouter]. */
+    internal lateinit var mesh: MeshRouter
+        private set
+
+    /** The groups as the engine of this phone reads them at a start: to look inside, or to say what the engine never would. */
+    internal suspend fun epochs() = GroupEpochs(daos.groups, DefaultGroupKeyStore(store), vault).also { it.load() }
+
+    internal fun sql(statement: String) = driver.execute(null, statement, 0).value
 
     internal val groups get() = daos.groups
 
