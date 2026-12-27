@@ -22,14 +22,14 @@ import kotlinx.coroutines.flow.transformLatest
 internal enum class MeshWish {
     Stop,
 
-    /** Something could not be read. It may say no, so the mesh does not start; it may say yes, so one that runs goes on. */
+    /** One that runs goes on, none starts: something could not be read, or the app left the screen a moment ago. */
     Keep,
     Run,
 }
 
 /**
  * The rule of ADR-054 (amendment 2026-12-25): the identity is Ready, Bluetooth is allowed, [SettingsRepository.meshOn], and either
- * [SettingsRepository.backgroundMesh] or the app is on screen or left it less than [AWAY_MS] ago.
+ * [SettingsRepository.backgroundMesh] or the app is on screen. A mesh that runs goes on for [AWAY_MS] after the app left it.
  */
 internal fun meshWish(
     identity: Flow<IdentityState>,
@@ -43,7 +43,7 @@ internal fun meshWish(
     settings.meshOn.wish(),
     settings.backgroundMesh.wish(),
     presence.here(clock),
-) { ready, permitted, on, background, here -> minOf(ready, permitted, on, maxOf(background, if (here) MeshWish.Run else MeshWish.Stop)) }
+) { ready, permitted, on, background, here -> minOf(ready, permitted, on, maxOf(background, here)) }
     .distinctUntilChanged()
 
 private fun wishOf(identity: IdentityState): MeshWish = when (identity) {
@@ -68,19 +68,20 @@ private fun Flow<Boolean>.wish(): Flow<MeshWish> =
     map { if (it) MeshWish.Run else MeshWish.Stop }.onStart { emit(MeshWish.Keep) }.catch { emit(MeshWish.Keep) }
 
 /**
- * On screen, or left less than [AWAY_MS] ago. A process that never showed a screen is not here.
+ * Run on screen, Keep for [AWAY_MS] after it: nothing starts that would have to stop at once. A process that never showed a screen is not here.
  *
  * The system can suspend a process out of sight, and the wait then ends when it goes on, which can be because the user comes back: the screen is
  * told a moment later. So after a wait that ended too late the screen gets [BACK_MS] first, or the mesh would stop and start again.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-private fun AppPresence.here(clock: MonotonicClock): Flow<Boolean> = flow {
+private fun AppPresence.here(clock: MonotonicClock): Flow<MeshWish> = flow {
     var seen = false
     emitAll(
         onScreen.transformLatest { onScreen ->
             if (onScreen) {
                 seen = true
             } else if (seen) {
+                emit(MeshWish.Keep)
                 var wait = AWAY_MS
                 while (true) {
                     val from = clock.nowMs()
@@ -89,7 +90,7 @@ private fun AppPresence.here(clock: MonotonicClock): Flow<Boolean> = flow {
                     wait = BACK_MS
                 }
             }
-            emit(onScreen)
+            emit(if (onScreen) MeshWish.Run else MeshWish.Stop)
         },
     )
 }
