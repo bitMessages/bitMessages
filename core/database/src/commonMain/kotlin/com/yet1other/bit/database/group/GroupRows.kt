@@ -116,9 +116,12 @@ sealed interface GroupReceived {
     /** The epoch or the group went meanwhile. */
     data object NoEpoch : GroupReceived
 
-    /** [text]: a new text is in the chat, [hidden] when its author is blocked. */
-    class Stored(val text: NewGroupText?, val hidden: Boolean) : GroupReceived
+    /** [upTo]: nothing of this author is missing up to there now. [text]: a new text is in the chat, [hidden] when its author is blocked. */
+    class Stored(val upTo: Long, val text: NewGroupText?, val hidden: Boolean) : GroupReceived
 }
+
+/** What this phone answers to the creator of a group (GROUP_ANSWER): it waits in the Outbox. */
+class GroupAnswerEvent(val eventId: ByteArray, val creator: ByteArray, val payload: ByteArray, val expiresAtMs: Long)
 
 /** An epoch whose keys must go. */
 data class ClosedEpoch(val chatId: Long, val epoch: Long)

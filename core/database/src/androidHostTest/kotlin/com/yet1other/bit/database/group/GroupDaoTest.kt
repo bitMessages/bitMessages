@@ -132,7 +132,9 @@ class GroupDaoTest {
         assertEquals(3, daos.groups.members(chat).first().size, "hidden at once")
         daos.say(chat, 3, counter = 3, at = 30)
         assertEquals("0 of 2", daos.tick(chat))
-        daos.groups.markSent(id(3))
+        daos.groups.markSent(chat, 1, counter = 4)
+        assertEquals(GroupMessageStatus.QUEUED, daos.groups.summaries().first().single().last_status, "of another packet")
+        daos.groups.markSent(chat, 1, counter = 3)
         assertEquals(GroupMessageStatus.SENT, daos.groups.summaries().first().single().last_status)
     }
 
@@ -246,8 +248,11 @@ class GroupDaoTest {
         assertTrue(daos.groups.keep(chat, packet(1, 2)))
         assertFalse(daos.groups.keep(chat, packet(1, 2)))
         assertEquals(0, daos.here(chat, 1), "not opened, so not had")
-        assertTrue(daos.groups.join(chat, line(60, GroupMessageKind.JOINED)))
-        assertFalse(daos.groups.join(chat, line(61, GroupMessageKind.JOINED)))
+        assertTrue(daos.groups.join(chat, line(60, GroupMessageKind.JOINED), packet(0, 1)))
+        assertFalse(daos.groups.join(chat, line(61, GroupMessageKind.JOINED), packet(0, 2)))
+        assertEquals(mapOf(0 to 1L), daos.groups.seenOfAuthor(chat, 1, 0), "what tells the others is ours to repeat")
+        daos.groups.keep(chat, packet(1, 3))
+        daos.groups.discard(chat, 1, 1, 3)
 
         val waiting = daos.groups.waiting(chat, 10)
         assertEquals(listOf<Long>(1, 2), waiting.map { it.counter })
@@ -309,8 +314,29 @@ class GroupDaoTest {
         daos.groups.delete(chat, listOf(id(1)))
         daos.groups.sweep(0, 3000)
         assertEquals(1, count("group_epoch"))
+        assertEquals(listOf(2L), daos.groups.untold(chat).map { it.out_revision }, "we made the group, and who is out does not know it")
+        daos.groups.confirmed(chat, 2, since = 1, revision = 2)
+        assertEquals(emptyList(), daos.groups.untold(chat))
+        assertEquals(0, daos.groups.peopleNow(chat).single { it.idx == 2L }.has_revision, "the next one with this index")
+        daos.groups.sweep(0, 3000)
         assertEquals(3, count("group_member"), "the one who went is forgotten")
         assertEquals(listOf("text 2"), daos.bodies(chat), "and their text is not")
+    }
+
+    @Test
+    fun theListOfAnOldRevisionIsKnown() = runTest {
+        val daos = daos()
+        val chat = daos.group(size = 3)
+        val second = listOf(person(0), person(2), person(3, since = 2))
+        daos.groups.change(chat, list(second, revision = 2, epoch = 2), emptySet(), emptyList(), nowMs = 10)
+        daos.groups.change(chat, list(second, revision = 3, epoch = 2, name = "Walk"), emptySet(), emptyList(), nowMs = 11)
+        daos.groups.change(chat, list(second + person(4, since = 4), revision = 4, epoch = 3), emptySet(), emptyList(), nowMs = 12)
+        suspend fun at(revision: Long) = daos.groups.peopleAt(chat, revision).map { it.idx.toInt() }
+        assertEquals(listOf(listOf(0, 1, 2), listOf(0, 2, 3), listOf(0, 2, 3), listOf(0, 2, 3, 4)), (1L..4L).map { at(it) })
+        assertEquals(listOf(1L to 1L, 2L to 2L, 3L to 4L), daos.groups.epochsWithKeys().map { it.epoch to it.revision }.sortedBy { it.first })
+        daos.groups.confirmed(chat, 2, since = 1, revision = 3)
+        daos.groups.confirmed(chat, 2, since = 1, revision = 1)
+        assertEquals(listOf(0L, 3L, 0L, 0L), daos.groups.peopleNow(chat).map { it.has_revision })
     }
 
     @Test
@@ -328,14 +354,17 @@ class GroupDaoTest {
         val chat = daos.group(size = 3)
         daos.hear(chat, 1, author = 1, counter = 1)
         daos.drafts.keepADraft(chat)
-        assertTrue(daos.groups.removed(chat, line(70, GroupMessageKind.REMOVED, sender = 1, people = listOf(LinePerson(null, null)), at = 90), nowMs = 90))
-        assertFalse(daos.groups.removed(chat, line(71, GroupMessageKind.REMOVED, sender = 1), nowMs = 91))
+        assertTrue(daos.groups.removed(chat, 4, line(70, GroupMessageKind.REMOVED, sender = 1, people = listOf(LinePerson(null, null)), at = 90), nowMs = 90))
+        assertFalse(daos.groups.removed(chat, 5, line(71, GroupMessageKind.REMOVED, sender = 1), nowMs = 91))
         assertEquals(GroupState.REMOVED, daos.groups.summaries().first().single().membership)
         assertEquals(listOf("text 1", ""), daos.bodies(chat))
         assertEquals(1, daos.groups.sweep(0, epochsBeforeMs = 91).size, "the keys go 72 h later")
         assertEquals(3, daos.groups.members(chat).first().size, "the list can still be shown")
 
-        daos.groups.leave(chat, nowMs = 100)
+        assertEquals(4, daos.groups.byId(id(200))?.revision)
+        daos.groups.leave(chat, GroupAnswerEvent(id(90), ByteArray(8) { 4 }, byteArrayOf(5), 1_000), nowMs = 100)
+        assertEquals(1, daos.groups.goneSince(id(200)))
+        assertContentEquals(byteArrayOf(5), daos.messages.eventToSend(id(90))?.payload)
         for (table in listOf("chat", "group_chat", "group_epoch", "group_member", "group_message", "group_line_person", "group_packet", "group_seen", "chat_draft")) {
             assertEquals(0, count(table), table)
         }

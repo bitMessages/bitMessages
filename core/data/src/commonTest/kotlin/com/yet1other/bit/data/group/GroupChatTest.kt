@@ -161,7 +161,7 @@ class GroupChatTest {
         hear(group, 3, author = 2, counter = 1, at = 30, replyTo = 2)
         hear(group, 4, author = 2, counter = 2, at = 40, body = "", kind = GroupMessageKind.UNKNOWN)
         daos.groups.has(group.value, 1, member = 1, mapOf(0 to 1))
-        daos.groups.removed(group.value, line(92, GroupMessageKind.REMOVED, by = 1, at = 50, people = listOf(null)), 50)
+        daos.groups.removed(group.value, 2, line(92, GroupMessageKind.REMOVED, by = 1, at = 50, people = listOf(null)), 50)
 
         val entries = window(group).entries
         assertEquals(GroupEvent.Created("Hike"), assertIs<ChatNote.InGroup>(entries[0]).what)

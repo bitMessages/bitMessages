@@ -18,6 +18,8 @@ CREATE TABLE group_epoch (
     chat_id INTEGER NOT NULL REFERENCES group_chat(chat_id) ON DELETE CASCADE,
     epoch INTEGER NOT NULL,
     me INTEGER NOT NULL,
+    revision INTEGER NOT NULL,
+    at INTEGER NOT NULL,
     state_counter INTEGER NOT NULL DEFAULT 0,
     replaced_at INTEGER,
     has_keys INTEGER NOT NULL DEFAULT 1,
@@ -40,12 +42,14 @@ CREATE TABLE group_member (
     joined_counter INTEGER,
     left_epoch INTEGER,
     left_counter INTEGER,
+    out_revision INTEGER,
     has_revision INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (chat_id, idx, since),
     CHECK (idx BETWEEN 0 AND 254),
     CHECK (length(peer_id) = 8),
     CHECK (length(fingerprint) = 32),
     CHECK (length(noise_key) = 32 AND length(signing_key) = 32),
+    CHECK ((epoch_to IS NULL) = (out_revision IS NULL)),
     CHECK ((joined_epoch IS NULL) = (joined_counter IS NULL)),
     CHECK ((left_epoch IS NULL) = (left_counter IS NULL))
 );

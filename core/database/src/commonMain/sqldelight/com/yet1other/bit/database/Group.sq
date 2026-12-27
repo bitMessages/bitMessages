@@ -20,11 +20,13 @@ CREATE TABLE group_chat (
 
 -- An epoch this phone had the key of. me: this phone's index in it. state_counter: the last own counter of the state chain, so that a key
 -- store older than the database never uses one twice (the last one of the content chain is in group_seen, author = member = me).
--- replaced_at: when a newer one came. has_keys 0: 72 h after that; the row stays while an own message counts its receivers by it.
+-- revision: the one that began it; a member who confirmed less does not have its key. at: when this phone took it. replaced_at: when a newer one came. has_keys 0: 72 h after that; the row stays while an own message counts its receivers by it.
 CREATE TABLE group_epoch (
     chat_id INTEGER NOT NULL REFERENCES group_chat(chat_id) ON DELETE CASCADE,
     epoch INTEGER NOT NULL,
     me INTEGER NOT NULL,
+    revision INTEGER NOT NULL,
+    at INTEGER NOT NULL,
     state_counter INTEGER NOT NULL DEFAULT 0,
     replaced_at INTEGER,
     has_keys INTEGER NOT NULL DEFAULT 1,
@@ -35,7 +37,7 @@ CREATE TABLE group_epoch (
 -- One stay of a person in the group: an index may be used again, so `since` (the revision that added them) is in the key. In the list of an
 -- epoch from epoch_from to epoch_to; epoch_to NULL: in the list now. joined_* and left_*: the epoch and this phone's own last
 -- counter of texts when it heard that; an own message counts who had joined before it and had not left. No clock in it. joined_epoch NULL: invited.
--- has_revision: the creator's phone only, the revision this person confirmed.
+-- out_revision: the one that took them out. has_revision: the creator's phone only, the revision this person confirmed.
 -- No reference to `peer`: a member may be somebody this phone never met. nickname: as in the list.
 CREATE TABLE group_member (
     chat_id INTEGER NOT NULL REFERENCES group_chat(chat_id) ON DELETE CASCADE,
@@ -52,12 +54,14 @@ CREATE TABLE group_member (
     joined_counter INTEGER,
     left_epoch INTEGER,
     left_counter INTEGER,
+    out_revision INTEGER,
     has_revision INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (chat_id, idx, since),
     CHECK (idx BETWEEN 0 AND 254),
     CHECK (length(peer_id) = 8),
     CHECK (length(fingerprint) = 32),
     CHECK (length(noise_key) = 32 AND length(signing_key) = 32),
+    CHECK ((epoch_to IS NULL) = (out_revision IS NULL)),
     CHECK ((joined_epoch IS NULL) = (joined_counter IS NULL)),
     CHECK ((left_epoch IS NULL) = (left_counter IS NULL))
 );
@@ -178,6 +182,9 @@ UPDATE group_chat SET name = ?, revision = ?, epoch = ?, list_hash = ?, key_chec
 setMembership:
 UPDATE group_chat SET membership = ? WHERE chat_id = ?;
 
+setRevision:
+UPDATE group_chat SET revision = max(revision, ?) WHERE chat_id = ?;
+
 -- With its messages, members, epochs and packets.
 deleteGroup:
 DELETE FROM chat WHERE chat_id = ? AND kind = 'GROUP';
@@ -197,7 +204,7 @@ DELETE FROM group_gone WHERE group_id = ?;
 -- Epochs
 
 insertEpoch:
-INSERT INTO group_epoch(chat_id, epoch, me) VALUES (?, ?, ?);
+INSERT INTO group_epoch(chat_id, epoch, me, revision, at) VALUES (?, ?, ?, ?, ?);
 
 replaceEpochs:
 UPDATE group_epoch SET replaced_at = :at WHERE chat_id = :chat_id AND epoch < :epoch AND replaced_at IS NULL;
@@ -231,14 +238,16 @@ DELETE FROM group_epoch WHERE has_keys = 0
     AND NOT EXISTS (SELECT 1 FROM group_message m WHERE m.chat_id = group_epoch.chat_id AND m.sender IS NULL AND m.epoch = group_epoch.epoch AND m.kind = 'TEXT')
     AND NOT EXISTS (SELECT 1 FROM group_chat g WHERE g.chat_id = group_epoch.chat_id AND g.epoch = group_epoch.epoch);
 
--- Former members whom no epoch needs any more. A text keeps the name of its author itself.
+-- Former members whom no epoch needs any more. A text keeps the name of its author itself. The creator's phone keeps who was not told yet.
 formerMembersAreThere:
 SELECT EXISTS (SELECT 1 FROM group_member WHERE epoch_to IS NOT NULL
-    AND NOT EXISTS (SELECT 1 FROM group_epoch e WHERE e.chat_id = group_member.chat_id AND e.epoch BETWEEN group_member.epoch_from AND group_member.epoch_to));
+    AND NOT EXISTS (SELECT 1 FROM group_epoch e WHERE e.chat_id = group_member.chat_id AND e.epoch BETWEEN group_member.epoch_from AND group_member.epoch_to)
+    AND (has_revision >= out_revision OR NOT EXISTS (SELECT 1 FROM group_epoch o WHERE o.chat_id = group_member.chat_id AND o.me = 0)));
 
 deleteFormerMembers:
 DELETE FROM group_member WHERE epoch_to IS NOT NULL
-    AND NOT EXISTS (SELECT 1 FROM group_epoch e WHERE e.chat_id = group_member.chat_id AND e.epoch BETWEEN group_member.epoch_from AND group_member.epoch_to);
+    AND NOT EXISTS (SELECT 1 FROM group_epoch e WHERE e.chat_id = group_member.chat_id AND e.epoch BETWEEN group_member.epoch_from AND group_member.epoch_to)
+    AND (has_revision >= out_revision OR NOT EXISTS (SELECT 1 FROM group_epoch o WHERE o.chat_id = group_member.chat_id AND o.me = 0));
 
 -- Members
 
@@ -246,7 +255,7 @@ insertMember:
 INSERT INTO group_member(chat_id, idx, since, peer_id, fingerprint, noise_key, signing_key, nickname, epoch_from) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 endMember:
-UPDATE group_member SET epoch_to = :epoch_to WHERE chat_id = :chat_id AND idx = :idx AND since = :since;
+UPDATE group_member SET epoch_to = :epoch_to, out_revision = :out_revision WHERE chat_id = :chat_id AND idx = :idx AND since = :since;
 
 setJoined:
 UPDATE group_member SET joined_epoch = :epoch, joined_counter = :counter
@@ -257,11 +266,19 @@ UPDATE group_member SET left_epoch = :epoch, left_counter = :counter
 WHERE chat_id = :chat_id AND idx = :idx AND epoch_to IS NULL AND left_epoch IS NULL;
 
 setHasRevision:
-UPDATE group_member SET has_revision = :revision WHERE chat_id = :chat_id AND idx = :idx AND epoch_to IS NULL AND has_revision < :revision;
+UPDATE group_member SET has_revision = :revision WHERE chat_id = :chat_id AND idx = :idx AND since = :since AND has_revision < :revision;
 
 -- The list now, by index.
 membersNow:
 SELECT * FROM group_member WHERE chat_id = ? AND epoch_to IS NULL ORDER BY idx;
+
+-- The list as it was at a revision, for the difference to it.
+membersAtRevision:
+SELECT * FROM group_member WHERE chat_id = :chat_id AND since <= :revision AND (out_revision IS NULL OR out_revision > :revision) ORDER BY idx;
+
+-- Who was taken out and does not know it yet.
+untoldMembers:
+SELECT * FROM group_member WHERE chat_id = ? AND has_revision < coalesce(out_revision, 0) ORDER BY out_revision, idx;
 
 membersOfEpoch:
 SELECT * FROM group_member WHERE chat_id = :chat_id AND epoch_from <= :epoch AND (epoch_to IS NULL OR epoch_to >= :epoch) ORDER BY idx;
@@ -330,6 +347,11 @@ INSERT OR IGNORE INTO group_line_person(message_id, position, person, name) VALU
 sortKeyBefore:
 SELECT max(sort_key) AS max_key FROM group_message
 WHERE chat_id = :chat_id AND sender = :sender AND (epoch < :epoch OR (epoch = :epoch AND counter < :counter));
+
+-- The own text that has this counter, while no link took it yet. Asked before markSent: an UPDATE of no row still tells every open chat to read again.
+queuedAt:
+SELECT message_id FROM group_message
+WHERE chat_id = :chat_id AND sender IS NULL AND epoch = :epoch AND counter <= :counter AND counter + parts > :counter AND kind = 'TEXT' AND status = 'QUEUED';
 
 markSent:
 UPDATE group_message SET status = 'SENT' WHERE message_id = ? AND status = 'QUEUED';

@@ -61,23 +61,35 @@ interface GroupDao {
     /** Takes a newer list; [membership] null leaves it as it is. False when this phone has this revision or a higher one. */
     suspend fun change(chatId: Long, list: GroupListRow, joined: Set<Int>, lines: List<NewGroupLine>, nowMs: Long, membership: String? = null): Boolean
 
-    /** The creator took this phone out. False when it is out already. */
-    suspend fun removed(chatId: Long, line: NewGroupLine, nowMs: Long): Boolean
+    /** The creator took this phone out with [revision]. False when it is out already. */
+    suspend fun removed(chatId: Long, revision: Long, line: NewGroupLine, nowMs: Long): Boolean
 
-    /** False when no question is open. */
-    suspend fun join(chatId: Long, line: NewGroupLine): Boolean
+    /** [packet]: the own one that tells the others. False when no question is open. */
+    suspend fun join(chatId: Long, line: NewGroupLine, packet: NewGroupPacket): Boolean
 
-    /** The group goes from this phone, and an invitation of the same revision does not come back. */
-    suspend fun leave(chatId: Long, nowMs: Long)
+    /** The group goes from this phone, and an invitation of the same revision does not come back. [answer] waits for the creator. */
+    suspend fun leave(chatId: Long, answer: GroupAnswerEvent?, nowMs: Long)
 
-    /** Who of the group confirmed [revision] to its creator, this phone. */
-    suspend fun confirmed(chatId: Long, index: Int, revision: Long)
+    /** Since when this phone, which declined or left the group, was in its list; null when it did not. */
+    suspend fun goneSince(groupId: ByteArray): Long?
+
+    /** The open questions, by creator. */
+    suspend fun openInvitations(): Map<Long, ByteArray>
+
+    /** The person who came with revision [since], in the list or taken out of it, confirmed [revision] to the creator, this phone. */
+    suspend fun confirmed(chatId: Long, index: Int, since: Long, revision: Long)
+
+    /** The list as it was at [revision]. */
+    suspend fun peopleAt(chatId: Long, revision: Long): List<Group_member>
+
+    /** Who was taken out and did not confirm it. */
+    suspend fun untold(chatId: Long): List<Group_member>
 
     /** Own content: the packets, with the text or the line they carry. False when the group or the epoch went. */
     suspend fun sent(chatId: Long, packets: List<NewGroupPacket>, text: NewGroupText?, nowMs: Long): Boolean
 
-    /** A link took a packet of the text. */
-    suspend fun markSent(messageId: ByteArray)
+    /** A link took the own packet with [counter]. */
+    suspend fun markSent(chatId: Long, epoch: Long, counter: Long)
 
     suspend fun received(chatId: Long, packet: NewGroupPacket, content: GroupContent): GroupReceived
 
@@ -85,6 +97,9 @@ interface GroupDao {
     suspend fun keep(chatId: Long, packet: NewGroupPacket): Boolean
 
     suspend fun waiting(chatId: Long, count: Int): List<WaitingPackets>
+
+    /** One of [waiting] does not open. */
+    suspend fun discard(chatId: Long, epoch: Long, author: Int, counter: Long)
 
     /** [member] says that it has [counters] (author to counter). True when that is news. */
     suspend fun has(chatId: Long, epoch: Long, member: Int, counters: Map<Int, Long>): Boolean
@@ -168,7 +183,7 @@ internal class DefaultGroupDao(
         rows.insertGroupChatRow(nowMs)
         val chatId = rows.lastChatId().awaitAsOne()
         rows.insertGroup(chatId, groupId, nonce, membership, list.name, list.revision, list.epoch, list.listHash, list.keyCheck)
-        rows.insertEpoch(chatId, list.epoch, list.me.toLong())
+        rows.insertEpoch(chatId, list.epoch, list.me.toLong(), list.revision, nowMs)
         list.people.forEach { insert(chatId, it, list.epoch) }
         joined.forEach { rows.setJoined(list.epoch, 0, chatId, it.toLong()) }
         lines.forEach { insert(chatId, it, list.epoch, 0) }
@@ -191,10 +206,10 @@ internal class DefaultGroupDao(
         val known = before.mapTo(HashSet()) { it.idx to it.since }
         // The list of an epoch never changes (ADR-061), so another list is of a later one.
         if (list.epoch == group.epoch && stay != known) return@write false
-        for (gone in before) if ((gone.idx to gone.since) !in stay) rows.endMember(epoch_to = group.epoch, chat_id = chatId, idx = gone.idx, since = gone.since)
+        for (gone in before) if ((gone.idx to gone.since) !in stay) rows.endMember(epoch_to = group.epoch, out_revision = list.revision, chat_id = chatId, idx = gone.idx, since = gone.since)
         for (person in list.people) if ((person.index.toLong() to person.since) !in known) insert(chatId, person, list.epoch)
         if (list.epoch > group.epoch) {
-            rows.insertEpoch(chatId, list.epoch, list.me.toLong())
+            rows.insertEpoch(chatId, list.epoch, list.me.toLong(), list.revision, nowMs)
             rows.replaceEpochs(at = nowMs, chat_id = chatId, epoch = list.epoch)
         }
         rows.setList(list.name, list.revision, list.epoch, list.listHash, list.keyCheck, chatId)
@@ -206,38 +221,51 @@ internal class DefaultGroupDao(
         true
     }
 
-    override suspend fun removed(chatId: Long, line: NewGroupLine, nowMs: Long): Boolean = write {
+    override suspend fun removed(chatId: Long, revision: Long, line: NewGroupLine, nowMs: Long): Boolean = write {
         val group = rows.groupOf(chatId).awaitAsOneOrNull() ?: return@write false
         if (group.membership == GroupState.REMOVED) return@write false
         rows.setMembership(GroupState.REMOVED, chatId)
+        rows.setRevision(revision, chatId)
         rows.replaceEpochs(at = nowMs, chat_id = chatId, epoch = group.epoch + 1)
         insert(chatId, line, group.epoch, ownCounter(chatId, group.epoch))
         chats.touchChat(nowMs, chatId)
         true
     }
 
-    override suspend fun join(chatId: Long, line: NewGroupLine): Boolean = write {
+    override suspend fun join(chatId: Long, line: NewGroupLine, packet: NewGroupPacket): Boolean = write {
         val group = rows.groupOf(chatId).awaitAsOneOrNull()?.takeIf { it.membership == GroupState.INVITED } ?: return@write false
         val me = rows.epochsOf(chatId).awaitAsList().first { it.epoch == group.epoch }.me
+        check(packet.epoch == group.epoch && packet.author.toLong() == me)
         rows.setMembership(GroupState.MEMBER, chatId)
         rows.setJoined(group.epoch, 0, chatId, me)
         insert(chatId, line, group.epoch, 0)
+        insert(chatId, packet, opened = true, part = null)
+        raise(chatId, group.epoch, packet.author, packet.author, packet.counter)
         true
     }
 
-    override suspend fun leave(chatId: Long, nowMs: Long) = write {
+    override suspend fun leave(chatId: Long, answer: GroupAnswerEvent?, nowMs: Long) = write {
         val group = rows.groupOf(chatId).awaitAsOneOrNull() ?: return@write
         val me = rows.epochsOf(chatId).awaitAsList().first().me
         val since = rows.membersOfEpoch(chatId, group.epoch).awaitAsList().first { it.idx == me }.since
         rows.insertGone(group.group_id, since, nowMs)
         rows.deleteGroup(chatId)
+        if (answer != null) database.outboxQueries.insertEvent(answer.eventId, answer.creator, KIND_GROUP_ANSWER, answer.expiresAtMs, answer.payload)
         Unit
     }
 
-    override suspend fun confirmed(chatId: Long, index: Int, revision: Long) = io {
-        rows.setHasRevision(revision, chatId, index.toLong())
+    override suspend fun goneSince(groupId: ByteArray) = io { rows.goneSince(groupId).awaitAsOneOrNull() }
+
+    override suspend fun openInvitations() = io { rows.openInvitations().awaitAsList().associate { it.chat_id to it.creator } }
+
+    override suspend fun confirmed(chatId: Long, index: Int, since: Long, revision: Long) = io {
+        rows.setHasRevision(revision = revision, chat_id = chatId, idx = index.toLong(), since = since)
         Unit
     }
+
+    override suspend fun peopleAt(chatId: Long, revision: Long) = io { rows.membersAtRevision(chatId, revision).awaitAsList() }
+
+    override suspend fun untold(chatId: Long) = io { rows.untoldMembers(chatId).awaitAsList() }
 
     override suspend fun sent(chatId: Long, packets: List<NewGroupPacket>, text: NewGroupText?, nowMs: Long): Boolean = write {
         val epoch = packets.first().epoch
@@ -255,8 +283,8 @@ internal class DefaultGroupDao(
         true
     }
 
-    override suspend fun markSent(messageId: ByteArray) = io {
-        rows.markSent(messageId)
+    override suspend fun markSent(chatId: Long, epoch: Long, counter: Long) = io {
+        rows.queuedAt(chatId, epoch, counter).awaitAsOneOrNull()?.let { rows.markSent(it) }
         Unit
     }
 
@@ -274,7 +302,7 @@ internal class DefaultGroupDao(
         } else {
             insert(chatId, packet, opened = true, part)
         }
-        extend(chatId, epoch, author, here)
+        val upTo = extend(chatId, epoch, author, here)
         val ownLast = ownCounter(chatId, packet.epoch)
         val text = when (content) {
             is GroupContent.Text -> content.text
@@ -292,7 +320,7 @@ internal class DefaultGroupDao(
         val hidden = text?.sender?.let { database.isBlocked(it.copyOf(PEER_ID_SIZE)) } == true
         val stored = text != null && incoming(chatId, packet.epoch, text, hidden)
         trim(chatId, GroupDao.MAX_PACKETS)
-        GroupReceived.Stored(text.takeIf { stored }, hidden)
+        GroupReceived.Stored(upTo, text.takeIf { stored }, hidden)
     }
 
     private suspend fun joinParts(chatId: Long, packet: NewGroupPacket, part: GroupContent.Part): NewGroupText? {
@@ -330,6 +358,11 @@ internal class DefaultGroupDao(
     }
 
     override suspend fun waiting(chatId: Long, count: Int) = io { rows.waitingPackets(chatId, count.toLong()).awaitAsList() }
+
+    override suspend fun discard(chatId: Long, epoch: Long, author: Int, counter: Long) = io {
+        rows.deletePacket(chatId, epoch, author.toLong(), counter)
+        Unit
+    }
 
     override suspend fun has(chatId: Long, epoch: Long, member: Int, counters: Map<Int, Long>): Boolean = write {
         if (epochOf(chatId, epoch) == null) return@write false
@@ -402,7 +435,7 @@ internal class DefaultGroupDao(
     }
 
     /** What this phone has of [author] without a gap, from [here] on. */
-    private suspend fun extend(chatId: Long, epoch: Group_epoch, author: Long, here: Long) {
+    private suspend fun extend(chatId: Long, epoch: Group_epoch, author: Long, here: Long): Long {
         var end = here
         while (true) {
             val next = rows.coveredAfter(chatId, epoch.epoch, author, end, EXTEND_STEP).awaitAsList()
@@ -411,6 +444,7 @@ internal class DefaultGroupDao(
             if (end == from || next.last().counter != end || next.size < EXTEND_STEP) break
         }
         if (end > 0) raise(chatId, epoch.epoch, author.toInt(), epoch.me.toInt(), end)
+        return end
     }
 
     /** The packets of [author] up to [counter] went: what is missing before it is not waited for any more. */
@@ -467,5 +501,6 @@ internal class DefaultGroupDao(
     private companion object {
         const val PEER_ID_SIZE = 8
         const val EXTEND_STEP = 256L
+        const val KIND_GROUP_ANSWER = "GROUP_ANSWER"
     }
 }
