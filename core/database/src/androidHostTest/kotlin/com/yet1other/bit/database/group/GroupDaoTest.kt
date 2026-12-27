@@ -1,0 +1,481 @@
+package com.yet1other.bit.database.group
+
+import app.cash.sqldelight.async.coroutines.synchronous
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.di.DatabaseDaos
+import com.yet1other.bit.database.foreignKeysOn
+import com.yet1other.bit.database.message.MessagePlace
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.measureTime
+
+/** This phone is index 0 in every group here, unless a test says otherwise. */
+class GroupDaoTest {
+
+    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
+        AppDatabase.Schema.synchronous().create(it)
+    }
+    private val database = AppDatabase(driver)
+    private val hour = 60L * 60 * 1000
+
+    private fun TestScope.daos() = DatabaseDaos.create(database, AppDispatchers(io = StandardTestDispatcher(testScheduler)))
+
+    private fun id(n: Int) = ByteArray(16).also { it[14] = (n shr 8).toByte(); it[15] = n.toByte(); it[0] = 0x61 }
+
+    private fun fingerprint(person: Int) = ByteArray(32) { (person + 1).toByte() }
+
+    private fun person(index: Int, since: Long = 1, who: Int = index) =
+        GroupPerson(index, since, fingerprint(who), ByteArray(32) { 1 }, ByteArray(32) { 2 }, "P$who")
+
+    private fun list(people: List<GroupPerson>, revision: Long = 1, epoch: Long = 1, name: String = "Hike", me: Int = 0) =
+        GroupListRow(name, revision, epoch, ByteArray(32), ByteArray(8), people, me)
+
+    private fun line(n: Int, kind: String, sender: Int? = null, people: List<LinePerson> = emptyList(), body: String = "", at: Long = 1) =
+        NewGroupLine(id(n), kind, sender?.let { fingerprint(it).copyOf(16) }, sender?.let { "P$it" }, at, body, people)
+
+    private suspend fun DatabaseDaos.group(size: Int = 3, joined: Set<Int> = (0 until size).toSet(), membership: String = GroupState.MEMBER, groupId: Int = 200): Long =
+        assertNotNull(groups.create(id(groupId), id(201), membership, list((0 until size).map { person(it) }), joined, emptyList(), nowMs = 1))
+
+    private fun text(n: Int, counter: Long, sender: Int?, at: Long, received: Long? = sender?.let { at }, parts: Int = 1, body: String = "text $n") =
+        NewGroupText(id(n), sender?.let { fingerprint(it).copyOf(16) }, sender?.let { "P$it" }, counter, body, null, at, received, parts)
+
+    private fun packet(author: Int, counter: Long, at: Long = 10, epoch: Long = 1, first: Long = counter) =
+        NewGroupPacket(epoch, author, counter, byteArrayOf(author.toByte(), counter.toByte()), at, first)
+
+    private suspend fun DatabaseDaos.say(chat: Long, n: Int, counter: Long, at: Long, epoch: Long = 1) =
+        groups.sent(chat, listOf(packet(0, counter, at, epoch)), text(n, counter, null, at), at)
+
+    private suspend fun DatabaseDaos.hear(chat: Long, n: Int, author: Int, counter: Long, at: Long = 10L * counter, epoch: Long = 1) =
+        groups.received(chat, packet(author, counter, at, epoch), GroupContent.Text(text(n, counter, author, at)))
+
+    private suspend fun DatabaseDaos.bodies(chat: Long) = groupHistory.between(chat, MessagePlace.FIRST, MessagePlace.LAST).map { it.body }
+
+    private suspend fun DatabaseDaos.tick(chat: Long) = groupHistory.between(chat, MessagePlace.FIRST, MessagePlace.LAST).last().let { "${it.delivered} of ${it.members}" }
+
+    private suspend fun DatabaseDaos.here(chat: Long, author: Int, epoch: Long = 1) = groups.seenOfMember(chat, epoch, 0)[author] ?: 0
+
+    private fun count(table: String): Long =
+        driver.executeQuery(null, "SELECT count(*) FROM $table", { it.next(); QueryResult.Value(it.getLong(0)!!) }, 0).value
+
+    @Test
+    fun aNewGroupHasItsRowItsPeopleAndItsLines() = runTest {
+        val daos = daos()
+        val lines = listOf(
+            line(1, GroupMessageKind.CREATED, body = "Hike", at = 5),
+            line(2, GroupMessageKind.INVITED, people = listOf(LinePerson(fingerprint(1).copyOf(16), "P1"), LinePerson(null, null)), at = 6),
+        )
+        val chat = assertNotNull(daos.groups.create(id(200), id(201), GroupState.MEMBER, list(listOf(person(0), person(1))), setOf(0), lines, nowMs = 5))
+
+        val row = daos.groups.summaries().first().single()
+        assertEquals(listOf<Any>(chat, "Hike", GroupState.MEMBER, 2L, 0L), listOf(row.chat_id, row.name, row.membership, row.members, row.unread))
+        assertNull(row.last_id, "a line is not the last message")
+        assertTrue(daos.groups.isGroup(chat))
+        val shown = daos.groups.members(chat).first()
+        assertEquals(listOf(true to true, false to false), shown.map { it.you to it.joined })
+        assertEquals(listOf(GroupMessageKind.CREATED, GroupMessageKind.INVITED), daos.groupHistory.between(chat, MessagePlace.FIRST, MessagePlace.LAST).map { it.kind })
+        val people = daos.groupHistory.people(chat, MessagePlace.FIRST, MessagePlace.LAST)
+        assertEquals(listOf("P1", null), people.map { it.name })
+        assertNull(people[1].person)
+
+        assertNull(daos.groups.create(id(200), id(201), GroupState.MEMBER, list(listOf(person(0))), setOf(0), emptyList(), nowMs = 6), "one chat for a group")
+        assertEquals(1, count("chat"))
+    }
+
+    @Test
+    fun aGroupIsNoPrivateNorLiveChat() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        assertEquals(emptyList(), daos.chats.chatSummaries().first())
+        assertNull(daos.chats.chat(chat).first())
+        assertFalse(daos.live.isLiveChat(chat))
+        assertFalse(daos.groups.isGroup(daos.chats.ensurePrivateChat(ByteArray(8) { 9 }, 1)))
+    }
+
+    @Test
+    fun deliveredCountsWhoHadJoinedWhenTheTextWasSent() = runTest {
+        val daos = daos()
+        val chat = daos.group(size = 4, joined = setOf(0, 1, 2))
+        daos.say(chat, 1, counter = 1, at = 10)
+        assertEquals("0 of 2", daos.tick(chat))
+        assertEquals(GroupMessageStatus.QUEUED, daos.groups.summaries().first().single().last_status)
+
+        assertTrue(daos.groups.has(chat, 1, member = 1, mapOf(0 to 1)))
+        assertFalse(daos.groups.has(chat, 1, member = 1, mapOf(0 to 1)), "no news, no write")
+        assertEquals("1 of 2", daos.tick(chat))
+        assertEquals(listOf("P2" to false, "P1" to true), daos.groups.receipts(chat, id(1)).map { it.nickname to it.delivered })
+
+        // 3 joins after it: it does not count for the first text and does for the next one, also when it has both.
+        daos.groups.received(chat, packet(3, 1), GroupContent.Joined(line(50, GroupMessageKind.JOINED, sender = 3)))
+        daos.groups.has(chat, 1, member = 3, mapOf(0 to 1))
+        val row = daos.groups.summaries().first().single()
+        assertEquals(1L to 2L, row.last_delivered to row.last_members)
+        daos.say(chat, 2, counter = 2, at = 20)
+        assertEquals("0 of 3", daos.tick(chat))
+        assertEquals(setOf("P1", "P2", "P3"), daos.groups.receipts(chat, id(2)).map { it.nickname }.toSet())
+
+        // 2 leaves after it: the second text still counts them, the next one does not.
+        daos.groups.received(chat, packet(2, 1), GroupContent.Left(line(51, GroupMessageKind.LEFT, sender = 2)))
+        assertEquals("0 of 3", daos.tick(chat))
+        assertEquals(3, daos.groups.members(chat).first().size, "hidden at once")
+        daos.say(chat, 3, counter = 3, at = 30)
+        assertEquals("0 of 2", daos.tick(chat))
+        daos.groups.markSent(id(3))
+        assertEquals(GroupMessageStatus.SENT, daos.groups.summaries().first().single().last_status)
+    }
+
+    @Test
+    fun whatIsHereEndsAtTheFirstGap() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        assertIs<GroupReceived.Stored>(daos.hear(chat, 1, author = 1, counter = 1))
+        assertIs<GroupReceived.Stored>(daos.hear(chat, 3, author = 1, counter = 3))
+        assertIs<GroupReceived.Stored>(daos.hear(chat, 4, author = 1, counter = 4))
+        assertEquals(1, daos.here(chat, 1))
+        assertEquals(GroupReceived.Known, daos.hear(chat, 13, author = 1, counter = 3), "beyond the gap")
+        assertEquals(GroupReceived.Known, daos.hear(chat, 11, author = 1, counter = 1), "before it")
+        assertIs<GroupReceived.Stored>(daos.hear(chat, 2, author = 1, counter = 2))
+        assertEquals(4, daos.here(chat, 1))
+        assertEquals(listOf("text 1", "text 2", "text 3", "text 4"), daos.bodies(chat))
+        assertEquals(4, daos.groups.summaries().first().single().unread)
+        assertEquals(listOf<Long>(3, 4), daos.groups.packetsAfter(chat, 1, author = 1, counter = 2, count = 9).map { it.counter })
+    }
+
+    @Test
+    fun aSkippedCounterIsNoGapAndALongRowOfThemIsRead() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        for (n in 600 downTo 2) daos.hear(chat, n, author = 1, counter = n.toLong())
+        assertEquals(0, daos.here(chat, 1))
+        daos.hear(chat, 1, author = 1, counter = 1)
+        assertEquals(600, daos.here(chat, 1))
+        daos.groups.received(chat, packet(1, 617, first = 601), GroupContent.Text(text(617, 617, 1, at = 7000)))
+        assertEquals(617, daos.here(chat, 1))
+        daos.groups.received(chat, packet(1, 640, first = 619), GroupContent.Nothing)
+        assertEquals(617, daos.here(chat, 1), "618 was used and is missing")
+    }
+
+    @Test
+    fun aCounterNeverGoesDownAndNobodyRaisesOurs() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        daos.say(chat, 1, counter = 1, at = 10)
+        daos.groups.has(chat, 1, member = 1, mapOf(0 to 5, 2 to 7))
+        assertFalse(daos.groups.has(chat, 1, member = 1, mapOf(0 to 4, 2 to 6)))
+        assertEquals(mapOf(0 to 5L, 2 to 7L), daos.groups.seenOfMember(chat, 1, 1))
+        assertEquals(mapOf(0 to 1L), daos.groups.seenOfMember(chat, 1, 0), "what we have is what we took ourselves")
+        assertFalse(daos.groups.has(chat, 9, member = 1, mapOf(0 to 1)), "no such epoch")
+    }
+
+    @Test
+    fun aLongTextShowsOnceEveryPartIsHere() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        fun part(index: Int, count: Int = 3) = GroupContent.Part(index, count, "part$index ".encodeToByteArray()) { parts ->
+            text(1, counter = 5, sender = 1, at = 10, parts = count, body = parts.joinToString("") { it.decodeToString() })
+        }
+        assertNull(assertIs<GroupReceived.Stored>(daos.groups.received(chat, packet(1, 7), part(2))).text)
+        assertNull(assertIs<GroupReceived.Stored>(daos.groups.received(chat, packet(1, 5), part(0))).text)
+        assertEquals(emptyList(), daos.bodies(chat))
+        assertNotNull(assertIs<GroupReceived.Stored>(daos.groups.received(chat, packet(1, 6), part(1))).text)
+        assertEquals(listOf("part0 part1 part2 "), daos.bodies(chat))
+        assertEquals(0, count("group_packet WHERE part_body IS NOT NULL"), "the text is in one place")
+        assertEquals(3, count("group_packet"))
+    }
+
+    @Test
+    fun partsThatDisagreeAreNoText() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        fun part(index: Int, count: Int) = GroupContent.Part(index, count, ByteArray(1)) { error("never whole") }
+        daos.groups.received(chat, packet(1, 1), part(0, 2))
+        daos.groups.received(chat, packet(1, 2), part(1, 3))
+        daos.groups.received(chat, packet(1, 3), part(2, 3))
+        daos.groups.received(chat, packet(1, 5), part(1, 2))
+        assertEquals(emptyList(), daos.bodies(chat))
+        assertEquals(3, daos.here(chat, 1))
+    }
+
+    @Test
+    fun aNewEpochHasItsOwnCountersAndAnIndexCanBeUsedAgain() = runTest {
+        val daos = daos()
+        val chat = daos.group(size = 3)
+        daos.say(chat, 1, counter = 1, at = 10)
+        daos.groups.has(chat, 1, member = 2, mapOf(0 to 1))
+        daos.hear(chat, 2, author = 2, counter = 1)
+
+        // 2 goes, somebody else gets the index.
+        val next = list(listOf(person(0), person(1), person(2, since = 2, who = 7)), revision = 2, epoch = 2)
+        assertTrue(daos.groups.change(chat, next, joined = emptySet(), lines = emptyList(), nowMs = 100))
+        assertEquals(mapOf(), daos.groups.seenOfMember(chat, 2, 0))
+        assertEquals("1 of 2", daos.groupHistory.between(chat, MessagePlace.FIRST, MessagePlace.LAST).first { it.sender == null }.let { "${it.delivered} of ${it.members}" })
+        assertEquals(setOf("P1", "P2"), daos.groups.receipts(chat, id(1)).map { it.nickname }.toSet())
+        assertEquals(listOf("P0", "P1", "P2"), daos.groups.peopleOf(chat, 1).map { it.nickname })
+        assertEquals(listOf("P0", "P1", "P7"), daos.groups.peopleOf(chat, 2).map { it.nickname })
+
+        assertIs<GroupReceived.Stored>(daos.hear(chat, 3, author = 2, counter = 1, at = 200, epoch = 2))
+        daos.say(chat, 4, counter = 1, at = 210, epoch = 2)
+        assertEquals("0 of 1", daos.tick(chat), "the new one has not joined")
+
+        assertFalse(daos.groups.change(chat, next, emptySet(), emptyList(), 101), "the same revision")
+        assertFalse(daos.groups.change(chat, list(listOf(person(0)), revision = 1, epoch = 1), emptySet(), emptyList(), 101), "an old one")
+        assertFalse(daos.groups.change(chat, list(listOf(person(0)), revision = 3, epoch = 2), emptySet(), emptyList(), 101), "other people in the same epoch")
+        assertEquals(3, daos.groups.peopleNow(chat).size)
+        assertTrue(daos.groups.change(chat, list(next.people, revision = 3, epoch = 2, name = "Walk"), emptySet(), emptyList(), 102))
+        assertEquals("Walk", daos.groups.header(chat).first()?.name)
+        assertEquals(2, daos.groups.epochsWithKeys().size, "a new name is no new epoch")
+    }
+
+    @Test
+    fun anInvitationWaitsWithItsPacketsAndOpensThem() = runTest {
+        val daos = daos()
+        val chat = daos.group(membership = GroupState.INVITED, joined = setOf(1))
+        assertTrue(daos.groups.keep(chat, packet(1, 1)))
+        assertTrue(daos.groups.keep(chat, packet(1, 2)))
+        assertFalse(daos.groups.keep(chat, packet(1, 2)))
+        assertEquals(0, daos.here(chat, 1), "not opened, so not had")
+        assertTrue(daos.groups.join(chat, line(60, GroupMessageKind.JOINED)))
+        assertFalse(daos.groups.join(chat, line(61, GroupMessageKind.JOINED)))
+
+        val waiting = daos.groups.waiting(chat, 10)
+        assertEquals(listOf<Long>(1, 2), waiting.map { it.counter })
+        assertContentEquals(byteArrayOf(1, 1), waiting[0].packet)
+        for ((n, row) in waiting.withIndex()) assertIs<GroupReceived.Stored>(daos.hear(chat, n, 1, row.counter))
+        assertEquals(GroupReceived.Known, daos.hear(chat, 9, 1, 1))
+        assertEquals(emptyList(), daos.groups.waiting(chat, 10))
+        assertEquals(2, daos.here(chat, 1))
+        assertEquals(2, daos.groups.summaries().first().single().unread)
+    }
+
+    @Test
+    fun theOldestPacketsGoFirstAndTheirGapIsGivenUp() = runTest {
+        val daos = daos()
+        val chat = daos.group(membership = GroupState.INVITED)
+        repeat(GroupDao.MAX_WAITING + 5) { daos.groups.keep(chat, packet(1, it + 1L, at = it.toLong())) }
+        assertEquals(GroupDao.MAX_WAITING.toLong(), count("group_packet"))
+        assertEquals(5, daos.here(chat, 1), "nobody waits for them")
+        assertFalse(daos.groups.keep(chat, packet(1, 3)), "and they do not come back")
+    }
+
+    @Test
+    fun theSweepTakesOldPacketsAndGivesUpAGap() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        daos.hear(chat, 1, author = 1, counter = 1, at = 100)
+        daos.hear(chat, 5, author = 1, counter = 5, at = 200)
+        daos.hear(chat, 6, author = 1, counter = 6, at = 900)
+        daos.hear(chat, 9, author = 1, counter = 9, at = 950)
+        assertEquals(1, daos.here(chat, 1))
+        assertEquals(emptyList(), daos.groups.sweep(packetsBeforeMs = 200, epochsBeforeMs = 0))
+        assertEquals(1, daos.here(chat, 1), "5 still waits for 2 to 4")
+        daos.groups.sweep(packetsBeforeMs = 500, epochsBeforeMs = 0)
+        assertEquals(6, daos.here(chat, 1))
+        assertEquals(listOf<Long>(6, 9), daos.groups.packetsAfter(chat, 1, 1, 0, 10).map { it.counter })
+        assertEquals(GroupReceived.Known, daos.hear(chat, 3, author = 1, counter = 3))
+        assertEquals(4, daos.bodies(chat).size, "a text outlives its packet")
+    }
+
+    @Test
+    fun anOldEpochClosesAndItsReceiversStay() = runTest {
+        val daos = daos()
+        val chat = daos.group(size = 3)
+        daos.say(chat, 1, counter = 1, at = 10)
+        daos.hear(chat, 2, author = 2, counter = 1)
+        daos.groups.has(chat, 1, member = 2, mapOf(0 to 1, 2 to 1))
+        daos.groups.change(chat, list(listOf(person(0), person(1)), revision = 2, epoch = 2), emptySet(), emptyList(), nowMs = 1000)
+        daos.groups.change(chat, list(listOf(person(0), person(1), person(2, since = 3, who = 8)), revision = 3, epoch = 3), emptySet(), emptyList(), nowMs = 2000)
+
+        assertEquals(emptyList(), daos.groups.sweep(packetsBeforeMs = 0, epochsBeforeMs = 1000))
+        assertEquals(listOf(ClosedEpoch(chat, 1), ClosedEpoch(chat, 2)).toSet(), daos.groups.sweep(0, epochsBeforeMs = 3000).toSet())
+        assertEquals(listOf<Long>(3), daos.groups.epochsWithKeys().map { it.epoch })
+        assertEquals(GroupReceived.NoEpoch, daos.hear(chat, 3, author = 1, counter = 1))
+        assertFalse(daos.groups.sent(chat, listOf(packet(0, 2)), null, 5))
+        assertEquals(0, count("group_packet"))
+        assertEquals(listOf("P1" to false, "P2" to true), daos.groups.receipts(chat, id(1)).map { it.nickname to it.delivered })
+        assertEquals(2, count("group_epoch"), "2 had no text of ours")
+
+        daos.groups.delete(chat, listOf(id(1)))
+        daos.groups.sweep(0, 3000)
+        assertEquals(1, count("group_epoch"))
+        assertEquals(3, count("group_member"), "the one who went is forgotten")
+        assertEquals(listOf("text 2"), daos.bodies(chat), "and their text is not")
+    }
+
+    @Test
+    fun atMostEightEpochsHaveKeys() = runTest {
+        val daos = daos()
+        val chat = daos.group(size = 1)
+        for (n in 2L..11L) daos.groups.change(chat, list(listOf(person(0)), revision = n, epoch = n), emptySet(), emptyList(), nowMs = 1000 + n)
+        assertEquals(listOf<Long>(1, 2, 3), daos.groups.sweep(0, 0).map { it.epoch }.sorted())
+        assertEquals(8, daos.groups.epochsWithKeys().size)
+    }
+
+    @Test
+    fun whoIsRemovedKeepsWhatIsHereAndWhoLeavesNothing() = runTest {
+        val daos = daos()
+        val chat = daos.group(size = 3)
+        daos.hear(chat, 1, author = 1, counter = 1)
+        daos.drafts.keepADraft(chat)
+        assertTrue(daos.groups.removed(chat, line(70, GroupMessageKind.REMOVED, sender = 1, people = listOf(LinePerson(null, null)), at = 90), nowMs = 90))
+        assertFalse(daos.groups.removed(chat, line(71, GroupMessageKind.REMOVED, sender = 1), nowMs = 91))
+        assertEquals(GroupState.REMOVED, daos.groups.summaries().first().single().membership)
+        assertEquals(listOf("text 1", ""), daos.bodies(chat))
+        assertEquals(1, daos.groups.sweep(0, epochsBeforeMs = 91).size, "the keys go 72 h later")
+        assertEquals(3, daos.groups.members(chat).first().size, "the list can still be shown")
+
+        daos.groups.leave(chat, nowMs = 100)
+        for (table in listOf("chat", "group_chat", "group_epoch", "group_member", "group_message", "group_line_person", "group_packet", "group_seen", "chat_draft")) {
+            assertEquals(0, count(table), table)
+        }
+        assertNull(daos.groups.create(id(200), id(201), GroupState.INVITED, list(listOf(person(0), person(1)), revision = 5, epoch = 3), setOf(1), emptyList(), 110), "asked and answered")
+        val again = list(listOf(person(0, since = 6), person(1)), revision = 6, epoch = 4)
+        assertNotNull(daos.groups.create(id(200), id(201), GroupState.INVITED, again, setOf(1), emptyList(), 120), "added anew")
+        assertEquals(0, count("group_gone"))
+    }
+
+    private suspend fun com.yet1other.bit.database.chat.ChatDraftDao.keepADraft(chat: Long) = driver.execute(
+        null, "INSERT INTO chat_draft(chat_id, body, written_at) VALUES ($chat, 'half', 1)", 0,
+    ).value
+
+    @Test
+    fun aDeletedTextDoesNotComeBackAndItsPacketStays() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        daos.hear(chat, 1, author = 1, counter = 1)
+        daos.hear(chat, 3, author = 1, counter = 3)
+        assertEquals(2, daos.groups.delete(chat, listOf(id(1), id(3), id(99))))
+        assertEquals(GroupReceived.Known, daos.hear(chat, 1, author = 1, counter = 1))
+        assertEquals(GroupReceived.Known, daos.hear(chat, 3, author = 1, counter = 3))
+        assertEquals(emptyList(), daos.bodies(chat))
+        assertEquals(2, count("group_packet"), "for the others")
+        val other = daos.group(groupId = 210)
+        daos.hear(other, 5, author = 1, counter = 1)
+        assertEquals(0, daos.groups.delete(chat, listOf(id(5))), "a message of another chat")
+    }
+
+    @Test
+    fun aBlockedMemberIsHiddenAndStillHad() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        val peer = fingerprint(1).copyOf(8)
+        daos.hear(chat, 1, author = 1, counter = 1, at = 10)
+        daos.blocks.block(peer, 50)
+        assertEquals(listOf("P1"), daos.blocks.blocked().first().map { it.nickname }, "the name of somebody only met here")
+        val stored = assertIs<GroupReceived.Stored>(daos.hear(chat, 2, author = 1, counter = 2, at = 60))
+        assertTrue(stored.hidden)
+        daos.hear(chat, 3, author = 2, counter = 1, at = 40)
+
+        val row = daos.groups.summaries().first().single()
+        assertEquals("text 3" to 1L, row.last_body to row.unread)
+        assertEquals(40, row.last_activity, "it does not move the chat")
+        assertEquals(listOf("text 3"), daos.bodies(chat))
+        assertNull(daos.groupHistory.placeOf(chat, id(1)))
+        assertEquals(1, daos.groupHistory.before(chat, MessagePlace.LAST, 10).size)
+        assertEquals(1, daos.groupHistory.after(chat, MessagePlace.FIRST, 10).size)
+        assertEquals(1, daos.groupHistory.unreadAfter(chat, MessagePlace.FIRST))
+        assertContentEquals(id(3), daos.groupHistory.firstUnread(chat)?.messageId)
+        assertEquals(listOf("text 3"), daos.groupHistory.textsAfter(chat, MessagePlace.FIRST, 10).map { it.body })
+        assertEquals(2, daos.here(chat, 1), "had, for the others")
+        assertEquals(2, daos.groups.packetsAfter(chat, 1, 1, 0, 10).size)
+
+        daos.blocks.unblock(peer)
+        assertEquals(listOf("text 1", "text 3", "text 2"), daos.bodies(chat))
+        assertEquals(2, daos.groups.summaries().first().single().unread, "what came while blocked is not new")
+    }
+
+    @Test
+    fun readingALateTextAndTheOrder() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        daos.hear(chat, 2, author = 1, counter = 2, at = 50)
+        // Its clock says it was written after the next one: it stands before nothing it wrote earlier.
+        daos.groups.received(chat, packet(1, 3), GroupContent.Text(text(3, 3, 1, at = 20)))
+        // A clock ahead never stands after now.
+        daos.groups.received(chat, packet(2, 1), GroupContent.Text(text(4, 1, 2, at = 99_999, received = 60)))
+        daos.say(chat, 5, 1, at = 55)
+        assertEquals(listOf("text 2", "text 3", "text 5", "text 4"), daos.bodies(chat))
+        daos.groupHistory.markRead(chat, id(3))
+        assertEquals(1, daos.groups.summaries().first().single().unread)
+        daos.groupHistory.markRead(chat, id(77))
+        daos.groupHistory.markRead(chat, id(4))
+        assertNull(daos.groupHistory.firstUnread(chat))
+    }
+
+    @Test
+    fun theFlagsOfTheChatWorkAndANewTextBringsItBack() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        suspend fun flags() = daos.groups.summaries().first().single().let { Triple(it.pinned, it.archived, it.muted) }
+        daos.chats.setPinned(listOf(chat), true)
+        assertEquals(Triple(1L, 0L, 0L), flags())
+        daos.chats.setArchived(listOf(chat), true)
+        assertEquals(Triple(0L, 1L, 0L), flags())
+        daos.hear(chat, 1, author = 1, counter = 1)
+        assertEquals(Triple(0L, 0L, 0L), flags())
+        daos.chats.setMuted(listOf(chat), true)
+        daos.chats.setArchived(listOf(chat), true)
+        daos.hear(chat, 2, author = 1, counter = 2)
+        assertEquals(Triple(0L, 1L, 1L), flags(), "muted stays archived")
+        daos.say(chat, 3, 1, at = 99)
+        assertEquals(Triple(0L, 0L, 1L), flags())
+    }
+
+    @Test
+    fun aMemberIsNoStrangerToSweepAndAFormerOneIs() = runTest {
+        val daos = daos()
+        val chat = daos.group(size = 2)
+        val peer = fingerprint(1).copyOf(8)
+        daos.chats.ensurePrivateChat(peer, 1)
+        assertEquals(0, daos.peers.deleteUntouched(seenBeforeMs = 100) { false })
+        daos.groups.change(chat, list(listOf(person(0)), revision = 2, epoch = 2), emptySet(), emptyList(), 5)
+        assertEquals(1, daos.peers.deleteUntouched(seenBeforeMs = 100) { false })
+        assertTrue(daos.groups.isGroup(chat))
+    }
+
+    /** Not a bound on this machine's speed: it says what grows with the size, and stops a query that reads the whole chat. */
+    @Test
+    fun aFullGroupStaysQuick() = runTest {
+        val daos = daos()
+        val people = 50
+        val chat = daos.group(size = people)
+        val texts = 20_000
+        driver.execute(null, "BEGIN", 0)
+        for (n in 0 until texts) {
+            val sender = if (n % people == 0) "NULL" else "X'${fingerprint(n % people).copyOf(16).joinToString("") { "%02x".format(it) }}'"
+            driver.execute(
+                null,
+                "INSERT INTO group_message(message_id, chat_id, sender, epoch, counter, sent_at, sort_key, kind, body, status) " +
+                    "VALUES (randomblob(16), $chat, $sender, 1, ${n / people + 1}, $n, $n, 'TEXT', 'text $n', '${if (n % people == 0) "SENT" else "RECEIVED"}')",
+                0,
+            )
+        }
+        driver.execute(null, "COMMIT", 0)
+        for (member in 1 until people) daos.groups.has(chat, 1, member, (0 until people).associateWith { 100L + member })
+
+        val list = measureTime { repeat(20) { daos.groups.summaries().first() } } / 20
+        val end = daos.groupHistory.before(chat, MessagePlace.LAST, 200)
+        val window = measureTime { repeat(20) { daos.groupHistory.between(chat, end.last(), end.first()) } } / 20
+        val have = measureTime { repeat(20) { n -> daos.groups.has(chat, 1, 1, (0 until people).associateWith { 1000L + n }) } } / 20
+        val epoch = measureTime {
+            val changed = (0 until people - 1).map { person(it) }
+            assertTrue(daos.groups.change(chat, list(changed, revision = 2, epoch = 2), emptySet(), emptyList(), 5 * hour))
+        }
+        println("50 members, $texts texts: list $list, window of 200 $window, what a member has $have, new epoch $epoch")
+        assertTrue(list.inWholeMilliseconds < 50, "list $list")
+        assertTrue(window.inWholeMilliseconds < 200, "window $window")
+        assertTrue(have.inWholeMilliseconds < 50, "have $have")
+        assertTrue(epoch.inWholeMilliseconds < 200, "epoch $epoch")
+    }
+}

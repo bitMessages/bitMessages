@@ -1,0 +1,125 @@
+-- Schema 19 -> 20: groups (ADR-061). New tables only; what each holds is said in Group.sq.
+CREATE TABLE group_chat (
+    chat_id INTEGER NOT NULL PRIMARY KEY REFERENCES chat(chat_id) ON DELETE CASCADE,
+    group_id BLOB NOT NULL UNIQUE,
+    nonce BLOB NOT NULL,
+    membership TEXT NOT NULL,
+    name TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    epoch INTEGER NOT NULL,
+    list_hash BLOB NOT NULL,
+    key_check BLOB NOT NULL,
+    CHECK (membership IN ('INVITED', 'MEMBER', 'REMOVED')),
+    CHECK (length(group_id) = 16),
+    CHECK (length(nonce) = 16)
+);
+
+CREATE TABLE group_epoch (
+    chat_id INTEGER NOT NULL REFERENCES group_chat(chat_id) ON DELETE CASCADE,
+    epoch INTEGER NOT NULL,
+    me INTEGER NOT NULL,
+    state_counter INTEGER NOT NULL DEFAULT 0,
+    replaced_at INTEGER,
+    has_keys INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (chat_id, epoch),
+    CHECK (has_keys = 1 OR replaced_at IS NOT NULL)
+);
+
+CREATE TABLE group_member (
+    chat_id INTEGER NOT NULL REFERENCES group_chat(chat_id) ON DELETE CASCADE,
+    idx INTEGER NOT NULL,
+    since INTEGER NOT NULL,
+    peer_id BLOB NOT NULL,
+    fingerprint BLOB NOT NULL,
+    noise_key BLOB NOT NULL,
+    signing_key BLOB NOT NULL,
+    nickname TEXT NOT NULL,
+    epoch_from INTEGER NOT NULL,
+    epoch_to INTEGER,
+    joined_epoch INTEGER,
+    joined_counter INTEGER,
+    left_epoch INTEGER,
+    left_counter INTEGER,
+    has_revision INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (chat_id, idx, since),
+    CHECK (idx BETWEEN 0 AND 254),
+    CHECK (length(peer_id) = 8),
+    CHECK (length(fingerprint) = 32),
+    CHECK (length(noise_key) = 32 AND length(signing_key) = 32),
+    CHECK ((joined_epoch IS NULL) = (joined_counter IS NULL)),
+    CHECK ((left_epoch IS NULL) = (left_counter IS NULL))
+);
+
+CREATE INDEX group_member_peer ON group_member(peer_id);
+
+CREATE TABLE group_message (
+    message_id BLOB NOT NULL PRIMARY KEY,
+    chat_id INTEGER NOT NULL REFERENCES group_chat(chat_id) ON DELETE CASCADE,
+    sender BLOB,
+    sender_name TEXT,
+    epoch INTEGER NOT NULL,
+    counter INTEGER NOT NULL,
+    parts INTEGER NOT NULL DEFAULT 1,
+    sent_at INTEGER NOT NULL,
+    received_at INTEGER,
+    sort_key INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    body TEXT NOT NULL,
+    reply_to BLOB,
+    status TEXT NOT NULL,
+    unread INTEGER NOT NULL DEFAULT 0,
+    CHECK (kind IN ('TEXT', 'UNKNOWN', 'CREATED', 'INVITED', 'REMOVED', 'RENAMED', 'JOINED', 'LEFT')),
+    CHECK (status IN ('QUEUED', 'SENT', 'RECEIVED')),
+    CHECK (sender IS NULL OR length(sender) = 16),
+    CHECK (unread = 0 OR (sender IS NOT NULL AND kind IN ('TEXT', 'UNKNOWN')))
+);
+
+CREATE INDEX group_message_chat_sort ON group_message(chat_id, sort_key);
+CREATE INDEX group_message_unread ON group_message(chat_id, sort_key, counter) WHERE unread = 1;
+CREATE INDEX group_message_author ON group_message(chat_id, sender, epoch, counter);
+
+CREATE TABLE group_line_person (
+    message_id BLOB NOT NULL REFERENCES group_message(message_id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    person BLOB,
+    name TEXT,
+    PRIMARY KEY (message_id, position),
+    CHECK (person IS NULL OR length(person) = 16)
+);
+
+CREATE TABLE group_packet (
+    chat_id INTEGER NOT NULL,
+    epoch INTEGER NOT NULL,
+    author INTEGER NOT NULL,
+    counter INTEGER NOT NULL,
+    first_counter INTEGER NOT NULL,
+    packet BLOB NOT NULL,
+    at INTEGER NOT NULL,
+    opened INTEGER NOT NULL,
+    part INTEGER,
+    part_count INTEGER,
+    part_body BLOB,
+    PRIMARY KEY (chat_id, epoch, author, counter),
+    FOREIGN KEY (chat_id, epoch) REFERENCES group_epoch(chat_id, epoch) ON DELETE CASCADE,
+    CHECK (first_counter BETWEEN 1 AND counter),
+    CHECK ((part_body IS NULL) = (part IS NULL) AND (part IS NULL) = (part_count IS NULL))
+);
+
+CREATE INDEX group_packet_at ON group_packet(at);
+
+CREATE TABLE group_seen (
+    chat_id INTEGER NOT NULL,
+    epoch INTEGER NOT NULL,
+    author INTEGER NOT NULL,
+    member INTEGER NOT NULL,
+    counter INTEGER NOT NULL,
+    PRIMARY KEY (chat_id, epoch, author, member),
+    FOREIGN KEY (chat_id, epoch) REFERENCES group_epoch(chat_id, epoch) ON DELETE CASCADE
+) WITHOUT ROWID;
+
+CREATE TABLE group_gone (
+    group_id BLOB NOT NULL PRIMARY KEY,
+    since INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    CHECK (length(group_id) = 16)
+);

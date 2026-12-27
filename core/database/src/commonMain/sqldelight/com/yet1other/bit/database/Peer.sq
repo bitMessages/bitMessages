@@ -42,7 +42,9 @@ SELECT fingerprint IS NULL OR fingerprint = :fingerprint FROM peer WHERE peer_id
 untouchedPeers:
 SELECT p.peer_id FROM peer p
 WHERE p.last_seen < :seen_before AND NOT EXISTS (SELECT 1 FROM chat c WHERE c.peer_id = p.peer_id
-    AND (c.touched = 1 OR EXISTS (SELECT 1 FROM private_message m WHERE m.chat_id = c.chat_id)));
+    AND (c.touched = 1 OR EXISTS (SELECT 1 FROM private_message m WHERE m.chat_id = c.chat_id)))
+    -- Nor somebody who is in a group with this user (ADR-061): the name and the avatar there come from this row.
+    AND NOT EXISTS (SELECT 1 FROM group_member g WHERE g.peer_id = p.peer_id AND g.epoch_to IS NULL);
 
 deleteChatOfPeer:
 DELETE FROM chat WHERE peer_id = ?;

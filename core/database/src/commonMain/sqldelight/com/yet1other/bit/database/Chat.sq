@@ -103,17 +103,17 @@ UPDATE chat SET user_wrote = 1 WHERE chat_id = ? AND kind = 'PRIVATE' AND user_w
 peersUserWroteTo:
 SELECT peer_id FROM chat WHERE kind = 'PRIVATE' AND user_wrote = 1 AND peer_id IS NOT NULL;
 
--- C2 pin, archive and mute: private chats only (Saved messages and the Live row have none). An archived chat is
+-- C2 pin, archive and mute: private chats and groups (Saved messages and the Live row have none). An archived chat is
 -- never pinned, so pinning one does nothing; archiving unpins.
 setPinned:
-UPDATE chat SET pinned = :on, touched = 1 WHERE chat_id IN :ids AND kind = 'PRIVATE' AND (archived = 0 OR :on = 0);
+UPDATE chat SET pinned = :on, touched = 1 WHERE chat_id IN :ids AND kind IN ('PRIVATE', 'GROUP') AND (archived = 0 OR :on = 0);
 
 setArchived:
 UPDATE chat SET archived = :on, touched = 1, pinned = CASE WHEN :on = 1 THEN 0 ELSE pinned END
-WHERE chat_id IN :ids AND kind = 'PRIVATE';
+WHERE chat_id IN :ids AND kind IN ('PRIVATE', 'GROUP');
 
 setMuted:
-UPDATE chat SET muted = :on, touched = 1 WHERE chat_id IN :ids AND kind = 'PRIVATE';
+UPDATE chat SET muted = :on, touched = 1 WHERE chat_id IN :ids AND kind IN ('PRIVATE', 'GROUP');
 
 -- A new message from the peer brings an archived chat back to Chats, unless it is muted.
 unarchiveForPeerMessage:
