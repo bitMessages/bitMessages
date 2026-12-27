@@ -12,12 +12,14 @@ internal class KSafeSecretStore(
     private val read: suspend (String, String) -> String,
     private val has: (String) -> Boolean,
     private val write: suspend (String, String) -> Unit,
+    private val remove: suspend (String) -> Unit = { write(it, "") },
 ) : SecretStore {
 
     constructor(ksafe: KSafe) : this(
         read = { key, default -> ksafe.get(key, default) },
         has = { ksafe.getKeyInfo(it) != null },
         write = { key, value -> ksafe.put(key, value) },
+        remove = { ksafe.delete(it) },
     )
 
     /**
@@ -32,6 +34,8 @@ internal class KSafeSecretStore(
     }
 
     override suspend fun put(key: String, value: String) = telling("write") { write(key, value) }
+
+    override suspend fun delete(key: String) = telling("delete") { remove(key) }
 
     private inline fun <T> telling(operation: String, call: () -> T): T = try {
         call()

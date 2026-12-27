@@ -1,6 +1,8 @@
 package com.yet1other.bit.vault.di
 
+import com.yet1other.bit.vault.DefaultGroupKeyStore
 import com.yet1other.bit.vault.DefaultKeyVault
+import com.yet1other.bit.vault.GroupKeyStore
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.SecretStore
 import dev.zacsweers.metro.AppScope
@@ -16,4 +18,8 @@ object VaultBindings {
     @SingleIn(AppScope::class)
     @Provides
     fun provideKeyVault(store: SecretStore): KeyVault = DefaultKeyVault(store)
+
+    @SingleIn(AppScope::class)
+    @Provides
+    fun provideGroupKeyStore(store: SecretStore): GroupKeyStore = DefaultGroupKeyStore(store)
 }

@@ -54,7 +54,7 @@ class DefaultKeyVault(private val store: SecretStore) : KeyVault {
         }
     }
 
-    private companion object {
+    internal companion object {
         /** M2 identity (ADR-029). The M1 entry "identity.peer_id" is ignored: test phones reset at M2 (ADR-027). */
         const val IDENTITY_KEY = "identity.keys.v2"
     }

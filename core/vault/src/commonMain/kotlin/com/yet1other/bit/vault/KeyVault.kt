@@ -49,6 +49,9 @@ sealed interface KeyVaultResult<out T> {
 interface SecretStore {
     suspend fun get(key: String): String?
     suspend fun put(key: String, value: String)
+
+    /** Done when the store has it. No such entry: nothing to do. */
+    suspend fun delete(key: String) = put(key, "")
 }
 
 /** The key store does not answer before the device is unlocked, or for now. */

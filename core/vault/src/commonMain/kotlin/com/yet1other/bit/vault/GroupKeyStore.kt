@@ -1,0 +1,172 @@
+package com.yet1other.bit.vault
+
+import com.yet1other.bit.common.bytes.hexToBytes
+import com.yet1other.bit.common.bytes.toHex
+import com.yet1other.bit.crypto.group.ChainKey
+import com.yet1other.bit.crypto.group.GroupEpochKeys
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** An epoch of a group. Never printed: it names the group. */
+data class GroupEpochId(val groupId: String, val epoch: Long) {
+    constructor(groupId: ByteArray, epoch: Long) : this(groupId.toHex(), epoch)
+
+    override fun toString(): String = "GroupEpochId(***)"
+}
+
+/** Where both chains of a member stand. */
+class MemberChains(val content: ChainKey, val state: ChainKey) {
+    override fun toString(): String = "MemberChains(***)"
+}
+
+/**
+ * What this phone writes with. Written ahead: every counter below that of a chain here may have been used, so it is where a chain goes on after a
+ * start. [epochKey]: on the creator's phone, until every member has it.
+ */
+class OwnChains(val chains: MemberChains, val epochKey: ByteArray? = null) {
+    override fun toString(): String = "OwnChains(***)"
+}
+
+class StoredGroupKeys(val tagKey: ByteArray, val headKey: ByteArray, val own: OwnChains, val others: Map<Int, MemberChains>) {
+    override fun toString(): String = "StoredGroupKeys(***)"
+}
+
+/**
+ * The keys of groups (ADR-061), two entries for each epoch: the own chains, written before their counters are used, and the rest, written less often. A
+ * function returns when the store has it. What the store refuses is thrown, as in [SecretStore].
+ */
+interface GroupKeyStore {
+    /** Every epoch that may have an entry. */
+    suspend fun epochs(): Set<GroupEpochId>
+
+    /** Null when there is none, or it is not whole: a crash between its two entries, or damage. */
+    suspend fun read(id: GroupEpochId): StoredGroupKeys?
+
+    suspend fun create(id: GroupEpochId, keys: StoredGroupKeys)
+
+    suspend fun putOwn(id: GroupEpochId, own: OwnChains)
+
+    suspend fun putOthers(id: GroupEpochId, keys: StoredGroupKeys)
+
+    suspend fun delete(ids: Collection<GroupEpochId>)
+}
+
+class DefaultGroupKeyStore(private val store: SecretStore) : GroupKeyStore {
+
+    private val lock = Mutex()
+
+    override suspend fun epochs(): Set<GroupEpochId> = lock.withLock { store.index() }
+
+    override suspend fun read(id: GroupEpochId): StoredGroupKeys? {
+        val own = store.get(id.own()) ?: return null
+        val rest = store.get(id.rest()) ?: return null
+        return runCatching { decode(own.hexToBytes(), rest.hexToBytes()) }.getOrNull()
+    }
+
+    override suspend fun create(id: GroupEpochId, keys: StoredGroupKeys) = lock.withLock {
+        // The index first: an entry it does not name would outlive the group and the wipe.
+        val index = store.index()
+        if (id !in index) store.put(INDEX, (index + id).encoded())
+        store.put(id.rest(), encodeRest(keys))
+        store.put(id.own(), encode(keys.own))
+    }
+
+    override suspend fun putOwn(id: GroupEpochId, own: OwnChains) = store.put(id.own(), encode(own))
+
+    override suspend fun putOthers(id: GroupEpochId, keys: StoredGroupKeys) = store.put(id.rest(), encodeRest(keys))
+
+    override suspend fun delete(ids: Collection<GroupEpochId>) = lock.withLock {
+        val index = store.index()
+        val gone = ids.toSet()
+        if (gone.isEmpty()) return@withLock
+        for (id in gone) store.deleteKeys(id)
+        if (index.any { it in gone }) store.put(INDEX, (index - gone).encoded())
+    }
+
+    // version(1) content(36) state(36) then K(32) or nothing
+    private fun encode(own: OwnChains): String =
+        (byteArrayOf(VERSION) + encode(own.chains) + (own.epochKey ?: ByteArray(0))).toHex()
+
+    // version(1) tag(32) head(32) then index(1) content(36) state(36) for each
+    private fun encodeRest(keys: StoredGroupKeys): String =
+        keys.others.entries.fold(byteArrayOf(VERSION) + keys.tagKey + keys.headKey) { all, (index, chains) -> all + index.toByte() + encode(chains) }.toHex()
+
+    private fun encode(chains: MemberChains) = encode(chains.content) + encode(chains.state)
+
+    private fun encode(key: ChainKey) = ByteArray(4) { (key.counter ushr (24 - 8 * it)).toByte() } + key.encoded()
+
+    private fun decode(own: ByteArray, rest: ByteArray): StoredGroupKeys {
+        require(own[0] == VERSION && rest[0] == VERSION)
+        require(own.size == 1 + CHAINS || own.size == 1 + CHAINS + KEY)
+        require((rest.size - 1 - 2 * KEY) % (1 + CHAINS) == 0)
+        val others = (1 + 2 * KEY until rest.size step 1 + CHAINS).associate { at -> (rest[at].toInt() and 0xFF) to chains(rest, at + 1) }
+        return StoredGroupKeys(
+            tagKey = rest.copyOfRange(1, 1 + KEY),
+            headKey = rest.copyOfRange(1 + KEY, 1 + 2 * KEY),
+            own = OwnChains(chains(own, 1), own.copyOfRange(1 + CHAINS, own.size).takeIf { it.isNotEmpty() }),
+            others = others,
+        )
+    }
+
+    private fun chains(from: ByteArray, at: Int) = MemberChains(chain(from, at), chain(from, at + 4 + KEY))
+
+    private fun chain(from: ByteArray, at: Int): ChainKey {
+        val counter = (0 until 4).fold(0L) { value, i -> (value shl 8) or (from[at + i].toLong() and 0xFF) }
+        return ChainKey(counter, from.copyOfRange(at + 4, at + 4 + KEY))
+    }
+
+    private companion object {
+        const val VERSION: Byte = 1
+        const val KEY = GroupEpochKeys.KEY_SIZE
+        const val CHAINS = 2 * (4 + KEY)
+    }
+}
+
+private const val INDEX = "group.index"
+private fun GroupEpochId.own() = "group.$groupId.$epoch.own"
+private fun GroupEpochId.rest() = "group.$groupId.$epoch"
+
+private fun Set<GroupEpochId>.encoded() = joinToString(",") { "${it.groupId}.${it.epoch}" }
+
+private suspend fun SecretStore.index(): Set<GroupEpochId> = get(INDEX).orEmpty().split(',').mapNotNullTo(LinkedHashSet()) { entry ->
+    val epoch = entry.substringAfter('.', "").toLongOrNull() ?: return@mapNotNullTo null
+    GroupEpochId(entry.substringBefore('.'), epoch)
+}
+
+private suspend fun SecretStore.deleteKeys(id: GroupEpochId) {
+    delete(id.own())
+    delete(id.rest())
+}
+
+/**
+ * The first step of a wipe (§6.6): the identity, then the keys of every group. What else is in the store stays, the Saved messages that the user keeps
+ * are in it. A refusal is thrown at the end, after every entry was tried; done again it goes on with what is left.
+ */
+suspend fun SecretStore.eraseKeys() {
+    var refused: Exception? = null
+    suspend fun trying(step: suspend () -> Unit) = try {
+        step()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        refused = refused ?: e
+    }
+    trying { put(DefaultKeyVault.IDENTITY_KEY, "") }
+    var groups = emptySet<GroupEpochId>()
+    trying {
+        groups = try {
+            index()
+        } catch (e: SecretsLockedException) {
+            throw e
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // It will not open tomorrow either, and must not hold up the wipe for ever. What has the same key does not open then.
+            emptySet()
+        }
+    }
+    for (id in groups) trying { deleteKeys(id) }
+    refused?.let { throw it }
+    delete(INDEX)
+}
