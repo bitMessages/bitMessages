@@ -80,7 +80,10 @@ class NewGroupText(
     val kind: String = GroupMessageKind.TEXT,
 )
 
-/** A packet of the content chain as it goes over the air. [first] is below [counter] when its author skipped some. [atMs]: its author's time. */
+/**
+ * A packet of the content chain as it goes over the air. [first] is below [counter] when its author skipped some. [atMs]: its author's time. [tried]: an own one that goes
+ * to a link now, see [GroupDao.tried].
+ */
 class NewGroupPacket(
     val epoch: Long,
     val author: Int,
@@ -88,7 +91,16 @@ class NewGroupPacket(
     val packet: ByteArray,
     val atMs: Long,
     val first: Long = counter,
+    val tried: Boolean = false,
 )
+
+/**
+ * Own texts of [epoch] that never left this phone go: the packets from the counter [from] on. The texts among them that stay have new [packets] and are [renumbered]; with none,
+ * the next own packet names the counters from [from] on as skipped.
+ */
+class Withdrawn(val epoch: Long, val author: Int, val from: Long, val packets: List<NewGroupPacket>, val renumbered: List<Renumbered>)
+
+class Renumbered(val oldId: ByteArray, val newId: ByteArray, val counter: Long)
 
 /** What was inside a packet that opened. */
 sealed interface GroupContent {

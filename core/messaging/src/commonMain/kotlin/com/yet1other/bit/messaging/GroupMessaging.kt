@@ -22,6 +22,9 @@ interface GroupMessaging {
 
     suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendResult
 
+    /** From this phone only. An own text that no link was given yet does not go out either. How many of [ids] were messages of the chat. */
+    suspend fun delete(chatId: Long, ids: List<MessageId>): Int
+
     suspend fun create(name: String, members: Set<PeerId>): CreateGroupResult
 
     suspend fun add(chatId: Long, members: Set<PeerId>): GroupChangeResult

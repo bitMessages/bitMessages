@@ -76,6 +76,9 @@ A signed broadcast (header 30 B, signature 64 B). Payload:
   gone and no new epoch comes. So with a gap that was given up, or an author not heard for 72 h, one packet may be up to 65 536 steps ahead: at most once an hour for each author, on a background dispatcher, stored only if the AEAD opens.
 - **Own chain:** the key 16 steps ahead is in the key store before the first of the 16 counters is used. Then one transaction with text, counter and ciphertext, then the radio. A repeat sends the
   stored ciphertext and never encrypts again. The unused ones after a start are named with `skipped`, else no HAVE could pass them.
+- **An own text deleted before it was given to a link** does not go out. That a packet is given to a link is stored before it is. The keys of the old counters are gone, so the own texts after it, which did not go
+  out either, are encrypted anew under later counters (and get other ids); the first of them, or the next own packet, names all counters from the deleted text on as `skipped`. When a later text went out
+  already, or over 1 040 counters would be skipped, the deleted text goes out all the same: a gap nobody can name would hold up the ticks of everything after it for 72 h.
 - **The next own counter after a start** is the highest of: the reserved one, the last own one in the database + 1, and what HAVEs of members say of us + 1. A key store that is older than the database (restored, or a
   write that did not reach the disk) must never encrypt a second text with one key. A chain that is behind is hashed forward. A HAVE may move it by at most 1 024, once for each epoch and start: a member that
   lies costs us that much and no more.

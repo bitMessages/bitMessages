@@ -98,7 +98,10 @@ internal class GroupSync(private val on: GroupContext, private val texts: () -> 
                     room -= row.packet.size + 2
                     if (room < 0) break@gather
                     packets += row.packet
-                    if (author == epoch.me) own += epoch.epoch to row.counter
+                    if (author == epoch.me) {
+                        own += epoch.epoch to row.counter
+                        if (row.tried == 0L) on.rows.tried(epoch.chatId, epoch.epoch, row.counter)
+                    }
                 }
             }
         }

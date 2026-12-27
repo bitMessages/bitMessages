@@ -2,6 +2,7 @@ package com.yet1other.bit.messaging.group
 
 import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.common.bytes.toBytes
+import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.crypto.group.ChainKey
 import com.yet1other.bit.crypto.group.GroupChain
 import com.yet1other.bit.crypto.group.GroupOuter
@@ -13,6 +14,8 @@ import com.yet1other.bit.database.group.GroupState
 import com.yet1other.bit.database.group.NewGroupLine
 import com.yet1other.bit.database.group.NewGroupPacket
 import com.yet1other.bit.database.group.NewGroupText
+import com.yet1other.bit.database.group.Renumbered
+import com.yet1other.bit.database.group.Withdrawn
 import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.mesh.BroadcastResult
@@ -71,23 +74,81 @@ internal class GroupTexts(
         var stored = false
         try {
             val keys = epochs.take(epoch, GroupChain.Content, count)
-            val first = epoch.lastOwn + 1
-            val skipped = (keys.first().counter - first).coerceAtMost(GroupInner.MAX_SKIPPED.toLong()).toInt()
-            val now = on.wall.nowEpochMs()
-            val packets = inner(skipped).mapIndexed { i, bytes ->
-                val key = keys[i]
-                NewGroupPacket(epoch.epoch, epoch.me, key.counter, frame(epoch, key, bytes, now), now, first = if (i == 0) key.counter - skipped else key.counter)
-            }
+            // Else a deleted text could not be held back: that one of these was given to a link is written before it is.
+            val isNear = isNear()
+            val packets = seal(epoch, keys, inner(skipped(epoch, keys.first())), isNear)
             stored = store(packets)
             if (!stored) return false
             epoch.lastOwn = packets.last().counter
-            packets.forEach { say(epoch, it.counter, it.packet) }
+            epoch.skipFrom = null
+            if (isNear) packets.forEach { say(epoch, it.counter, it.packet) }
             rounds.remove(epoch.chatId to epoch.epoch)
             on.soon(GroupJob.Repeat(epoch.chatId, epoch.epoch), pause(epoch, 0))
             return true
         } finally {
             if (!stored) epoch.own = before
         }
+    }
+
+    private fun isNear() = on.run?.mesh?.neighbors?.value?.isNotEmpty() == true
+
+    /** How many counters before that of [key] were never used, or went with a deleted text. */
+    private fun skipped(epoch: GroupEpoch, key: ChainKey): Int = (key.counter - epoch.lastSaid - 1).coerceIn(0, GroupInner.MAX_SKIPPED.toLong()).toInt()
+
+    private fun seal(epoch: GroupEpoch, keys: List<ChainKey>, inner: List<ByteArray>, tried: Boolean): List<NewGroupPacket> {
+        val now = on.wall.nowEpochMs()
+        return inner.mapIndexed { i, bytes ->
+            val key = keys[i]
+            val skipped = (GroupInner.decode(bytes) as Decoded.Ok).value.skipped
+            NewGroupPacket(epoch.epoch, epoch.me, key.counter, frame(epoch, key, bytes, now), now, first = key.counter - skipped, tried = tried)
+        }
+    }
+
+    /**
+     * Deletes messages from this phone. An own text that was never given to a link does not go out either, as in a private chat: its counters are named as skipped by the next
+     * own packet. The own texts after it did not go out yet: they are encrypted anew under later counters, as the keys of the old ones are gone, and get other ids. When a later one was given
+     * to a link already, or more counters than a packet can name would be skipped, the text goes out all the same: else what comes after it would seem undelivered for 72 h.
+     */
+    suspend fun delete(chatId: Long, ids: List<ByteArray>): Int {
+        val group = epochs.group(chatId)
+        if (group?.isMember != true) return on.rows.delete(chatId, ids)
+        val names = ids.mapTo(HashSet()) { it.toHex() }
+        val before = epochs.of(chatId).associateWith { it.own }
+        val withdrawn = LinkedHashMap<GroupEpoch, Withdrawn>()
+        var stored = false
+        try {
+            for (epoch in before.keys) withdraw(epoch, names)?.let { withdrawn[epoch] = it }
+            return on.rows.delete(chatId, ids, withdrawn.values.toList()).also { stored = true }
+        } finally {
+            for ((epoch, part) in withdrawn) if (stored) {
+                epoch.lastOwn = part.packets.lastOrNull()?.counter ?: epoch.lastOwn
+                epoch.skipFrom = part.from.takeIf { part.packets.isEmpty() }
+                rounds.remove(epoch.chatId to epoch.epoch)
+                on.soon(GroupJob.Repeat(epoch.chatId, epoch.epoch), pause(epoch, 0))
+            }
+            // Nothing of it was stored, and nothing left this phone.
+            if (!stored) before.forEach { (epoch, own) -> epoch.own = own }
+        }
+    }
+
+    private suspend fun withdraw(epoch: GroupEpoch, names: Set<String>): Withdrawn? {
+        val texts = on.rows.untriedTexts(epoch.chatId, epoch.epoch).dropWhile { it.message_id.toHex() !in names }
+        val from = texts.firstOrNull()?.first_counter ?: return null
+        if (epoch.own.content.counter + GroupEpochs.AHEAD - from > GroupInner.MAX_SKIPPED) return null
+        val stay = texts.filter { it.message_id.toHex() !in names }
+        if (stay.isEmpty()) return Withdrawn(epoch.epoch, epoch.me, from, emptyList(), emptyList())
+        val keys = ArrayDeque(epochs.take(epoch, GroupChain.Content, stay.sumOf { it.parts.toInt() }))
+        val sender = epoch.people.getValue(epoch.me).sender
+        val renumbered = LinkedHashMap<String, Renumbered>()
+        val packets = stay.flatMapIndexed { i, text ->
+            val own = List(text.parts.toInt()) { keys.removeFirst() }
+            val replyTo = text.reply_to?.let { renumbered[it.toHex()]?.newId ?: it }
+            val first = own.first().counter
+            renumbered[text.message_id.toHex()] = Renumbered(text.message_id, sender.messageId(first), first)
+            val skipped = if (i == 0) (first - from).toInt() else 0
+            seal(epoch, own, GroupInner.text(text.body, text.sent_at, replyTo, skipped), tried = false)
+        }
+        return Withdrawn(epoch.epoch, epoch.me, from, packets, renumbered.values.toList())
     }
 
     /** As it is kept: signed, so that a member can hand it on. */
@@ -130,8 +191,7 @@ internal class GroupTexts(
     suspend fun farewell(group: GroupNow): Farewell? {
         val epoch = epochs.current(group)?.takeIf { group.isMember } ?: return null
         val key = epochs.take(epoch, GroupChain.Content, 1).single()
-        val skipped = (key.counter - epoch.lastOwn - 1).coerceIn(0, GroupInner.MAX_SKIPPED.toLong()).toInt()
-        val inner = GroupInner.encode(GroupInner.Left(on.wall.nowEpochMs(), skipped))
+        val inner = GroupInner.encode(GroupInner.Left(on.wall.nowEpochMs(), skipped(epoch, key)))
         return Farewell(epoch.tagKey, epoch.headKey, key.counter, epoch.people.getValue(epoch.me).sender.seal(GroupChain.Content, key, GroupPadding.pad(inner)))
     }
 
@@ -139,7 +199,7 @@ internal class GroupTexts(
 
     /** Somebody came into reach: do not wait for the pause. */
     suspend fun metAgain(epoch: GroupEpoch) {
-        if (epoch.lastOwn == 0L) return
+        if (epoch.lastSaid == 0L) return
         rounds.remove(epoch.chatId to epoch.epoch)
         on.soon(GroupJob.Repeat(epoch.chatId, epoch.epoch), on.between(2_000, 5_000))
     }
@@ -150,9 +210,9 @@ internal class GroupTexts(
         val epoch = epochs.epoch(job.chatId, job.epoch)
         val group = epochs.group(job.chatId)
         val reachable = on.run?.reachable?.value.orEmpty()
-        val seen = if (epoch == null || epoch.lastOwn == 0L) emptyMap() else on.rows.seenOfAuthor(epoch.chatId, epoch.epoch, epoch.me)
+        val seen = if (epoch == null || epoch.lastSaid == 0L) emptyMap() else on.rows.seenOfAuthor(epoch.chatId, epoch.epoch, epoch.me)
         val lack = epoch?.people.orEmpty().filter { (index, mate) ->
-            index != epoch?.me && mate.peer in reachable && group != null && on.isIn(group, mate.peer) && (seen[index] ?: 0) < (epoch?.lastOwn ?: 0)
+            index != epoch?.me && mate.peer in reachable && group != null && on.isIn(group, mate.peer) && (seen[index] ?: 0) < (epoch?.lastSaid ?: 0)
         }.keys
         if (epoch == null || group?.isMember != true || lack.isEmpty()) {
             rounds.remove(key)
@@ -171,6 +231,8 @@ internal class GroupTexts(
             round.sent = 0
             return on.at(job, pause(epoch, round.level))
         }
+        if (!isNear()) return Unit.also { rounds.remove(key) }
+        if (next.tried == 0L) on.rows.tried(epoch.chatId, epoch.epoch, next.counter)
         when (say(epoch, next.counter, next.packet, lack.filter { (seen[it] ?: 0) < next.counter }.take(GroupHead.MAX_LACKS))) {
             is BroadcastResult.Sent -> {
                 on.count { it.copy(repeats = it.repeats + 1) }
@@ -216,9 +278,9 @@ internal class GroupTexts(
             epochs.skipTo(epoch, GroupChain.Content, minOf(mine + 1, epoch.own.content.counter + MAX_RAISE))
             epochs.skipTo(epoch, GroupChain.State, epoch.own.state.counter + MAX_RAISE)
         }
-        val real = minOf(mine, epoch.lastOwn)
+        val real = minOf(mine, epoch.lastSaid)
         if (real > 0) on.rows.has(epoch.chatId, epoch.epoch, index, mapOf(epoch.me to real))
-        if (real < epoch.lastOwn) on.soon(GroupJob.Repeat(epoch.chatId, epoch.epoch), pause(epoch, 0))
+        if (real < epoch.lastSaid) on.soon(GroupJob.Repeat(epoch.chatId, epoch.epoch), pause(epoch, 0))
         onHave(epoch, epoch.people.getValue(index).peer, counters)
     }
 

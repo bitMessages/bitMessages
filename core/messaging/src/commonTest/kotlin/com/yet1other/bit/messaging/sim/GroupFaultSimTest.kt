@@ -376,4 +376,105 @@ class GroupFaultSimTest {
         assertEquals(0, writes)
         assertEquals(emptyMap(), a.store.copy())
     }
+
+    /** A and B in a group, and then A alone, with "0" everywhere. */
+    private suspend fun TestScope.alone(seed: Long): Pair<SimNode, SimNode> {
+        val air = SimAir(backgroundScope, seed) { testScheduler.currentTime }
+        val a = SimNode("A", air, this, seed * 10 + 1)
+        val b = SimNode("B", air, this, seed * 10 + 2)
+        group(a, b)
+        a.say("0")
+        awaitUntil("B has it and says so") { a.receipt("0") == "1/1" }
+        b.kill()
+        awaitUntil("A is alone") { a.runtime.nearby.value.isEmpty() && a.mesh.neighbors.value.isEmpty() }
+        return a to b
+    }
+
+    @Test
+    fun aTextDeletedBeforeALinkTookItDoesNotGoOutAndHoldsNothingUp() = runTest(timeout = 5.minutes) {
+        val (a, b) = alone(80)
+        val long = "x".repeat(3_000)
+        listOf("1", "2", long, "3", "4").forEach { a.say(it) }
+        assertEquals(2, a.unsay("2", long))
+        assertEquals(1, a.unsay("4"))
+        assertEquals(listOf("0", "1", "3"), a.groupTexts())
+        a.kill()
+        a.start()
+        // Over a start: the counters of "4" are still to be named.
+        a.say("5")
+        b.start()
+        awaitUntil("B has the rest") { b.groupTexts() == listOf("0", "1", "3", "5") }
+        awaitUntil("and A knows") { listOf("1", "3", "5").all { a.receipt(it) == "1/1" } }
+        testScheduler.advanceTimeBy(10 * 60_000)
+        assertEquals(listOf("0", "1", "3", "5"), b.groupTexts())
+        a.usedNoKeyTwice()
+        assertEquals(0, b.runtime.diagnostics().groups.unreadable)
+    }
+
+    @Test
+    fun theLastTextDeletedLeavesNothingToRepeat() = runTest(timeout = 5.minutes) {
+        val (a, b) = alone(81)
+        a.say("1")
+        assertEquals(1, a.unsay("1"))
+        val said = a.groupSaid.size
+        b.start()
+        awaitUntil("they met") { a.runtime.nearby.value.isNotEmpty() }
+        testScheduler.advanceTimeBy(20 * 60_000)
+        assertEquals(listOf("0"), b.groupTexts())
+        assertTrue(a.groupSaid.size - said < 10, "${a.groupSaid.size - said} packets about nothing")
+        a.say("2")
+        awaitUntil("on it goes") { b.groupTexts() == listOf("0", "2") && a.receipt("2") == "1/1" }
+        a.usedNoKeyTwice()
+    }
+
+    @Test
+    fun aTextThatWentOutIsDeletedOnlyHere() = runTest(timeout = 5.minutes) {
+        val (a, b) = alone(82)
+        b.start()
+        awaitUntil("they met") { a.mesh.neighbors.value.isNotEmpty() }
+        a.say("1")
+        assertEquals(1, a.unsay("1"))
+        a.say("2")
+        awaitUntil("B has both") { b.groupTexts() == listOf("0", "1", "2") }
+        assertEquals(listOf("0", "2"), a.groupTexts())
+    }
+
+    /** So many counters cannot be named: the text goes out rather than hold up all after it. */
+    @Test
+    fun moreThanOnePacketCanNameIsNotHeldBack() = runTest(timeout = 5.minutes) {
+        val (a, b) = alone(83)
+        repeat(1_030) { a.say("n$it") }
+        assertEquals(1, a.unsay("n0"))
+        b.start()
+        awaitUntil("B has all of them", 4 * 60 * 60_000L, stepMs = 5_000) { b.groupTexts().size == 1_031 }
+        a.usedNoKeyTwice()
+    }
+
+    @Test
+    fun aCrashBetweenAnyTwoWritesOfADeleteLeavesItWholeOrUndone() = runTest(timeout = 10.minutes) {
+        var n = 1
+        while (true) {
+            val (a, b) = alone(84L + n)
+            listOf("1", "2", "3").forEach { a.say(it) }
+            val died = dieAt(a, n)
+            try {
+                a.unsay("2")
+            } catch (_: Exception) {
+            }
+            val isOver = !died()
+            live(a)
+            val left = a.groupTexts()
+            assertTrue(left == listOf("0", "1", "3") || left == listOf("0", "1", "2", "3") && !isOver, "$left, dead at $n")
+            b.start()
+            awaitUntil("B has the same, dead at $n") { b.groupTexts() == left }
+            a.say("4")
+            awaitUntil("and on, dead at $n") { a.receipt("4") == "1/1" && a.receipt("3") == "1/1" }
+            a.usedNoKeyTwice()
+            a.kill()
+            b.kill()
+            if (isOver) break
+            n++
+        }
+        assertTrue(n > 5, "$n places to die at")
+    }
 }

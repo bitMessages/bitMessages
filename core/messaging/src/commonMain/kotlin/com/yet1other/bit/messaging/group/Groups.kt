@@ -230,6 +230,8 @@ internal class Groups(
 
     override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendResult = on.turn { texts.send(chatId, text, replyTo?.toBytes()) }
 
+    override suspend fun delete(chatId: Long, ids: List<MessageId>): Int = on.turn { texts.delete(chatId, ids.map { it.toBytes() }) }
+
     override suspend fun create(name: String, members: Set<PeerId>): CreateGroupResult = on.turn { lists.create(name, members) }
 
     override suspend fun add(chatId: Long, members: Set<PeerId>): GroupChangeResult = on.turn { lists.add(chatId, members) }

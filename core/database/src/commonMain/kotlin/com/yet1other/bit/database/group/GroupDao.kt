@@ -20,6 +20,7 @@ import com.yet1other.bit.database.OtherMembers
 import com.yet1other.bit.database.PacketsAfter
 import com.yet1other.bit.database.PeopleWithKeys
 import com.yet1other.bit.database.ReceiptsOf
+import com.yet1other.bit.database.UntriedTexts
 import com.yet1other.bit.database.WaitingPackets
 import com.yet1other.bit.database.block.isBlocked
 import dev.zacsweers.metro.Inject
@@ -130,8 +131,14 @@ interface GroupDao {
     /** Who had joined when your own text was sent, those without it first. */
     suspend fun receipts(chatId: Long, messageId: ByteArray): List<ReceiptsOf>
 
-    /** Only from this phone. The packets stay for who lacks them. Returns how many there were. */
-    suspend fun delete(chatId: Long, messageIds: List<ByteArray>): Int
+    /** Before the own packet with [counter] is given to a link: what is not tried never left this phone. */
+    suspend fun tried(chatId: Long, epoch: Long, counter: Long)
+
+    /** The own texts of [epoch] of which nothing was [tried], nor anything after them. */
+    suspend fun untriedTexts(chatId: Long, epoch: Long): List<UntriedTexts>
+
+    /** Only from this phone. The packets stay for who lacks them, but those [withdrawn]. Returns how many there were. */
+    suspend fun delete(chatId: Long, messageIds: List<ByteArray>, withdrawn: List<Withdrawn> = emptyList()): Int
 
     /** Packets of before [packetsBeforeMs] go, and a gap they leave is given up. Then epochs replaced before [epochsBeforeMs], and all but the newest [maxEpochs]. */
     suspend fun sweep(packetsBeforeMs: Long, epochsBeforeMs: Long, maxEpochs: Int = MAX_EPOCHS): List<ClosedEpoch>
@@ -283,7 +290,7 @@ internal class DefaultGroupDao(
 
     override suspend fun sent(chatId: Long, packets: List<NewGroupPacket>, text: NewGroupText?, nowMs: Long): Boolean = write {
         val epoch = packets.first().epoch
-        if (epochOf(chatId, epoch) == null) return@write false
+        if ((epochOf(chatId, epoch) ?: return@write false).skip_from != null) rows.setSkipFrom(null, chatId, epoch)
         for (packet in packets) {
             insert(chatId, packet, opened = true, part = null)
             raise(chatId, epoch, packet.author, packet.author, packet.counter)
@@ -410,9 +417,30 @@ internal class DefaultGroupDao(
 
     override suspend fun receipts(chatId: Long, messageId: ByteArray) = io { rows.receiptsOf(chatId, messageId).awaitAsList() }
 
-    override suspend fun delete(chatId: Long, messageIds: List<ByteArray>): Int = write {
+    override suspend fun tried(chatId: Long, epoch: Long, counter: Long) = write {
+        val me = epochOf(chatId, epoch)?.me ?: return@write
+        rows.markTried(chatId, epoch, me, counter)
+        Unit
+    }
+
+    override suspend fun untriedTexts(chatId: Long, epoch: Long) = io { rows.untriedTexts(chatId, epoch).awaitAsList() }
+
+    override suspend fun delete(chatId: Long, messageIds: List<ByteArray>, withdrawn: List<Withdrawn>): Int = write {
         // SQLite takes a limited number of arguments.
-        messageIds.chunked(500).sumOf { rows.deleteMessages(chatId, it).toInt() }
+        val count = messageIds.chunked(500).sumOf { rows.deleteMessages(chatId, it).toInt() }
+        for (part in withdrawn) {
+            rows.deleteUntriedFrom(chatId, part.epoch, part.author.toLong(), part.from)
+            for (packet in part.packets) {
+                insert(chatId, packet, opened = true, part = null)
+                raise(chatId, part.epoch, part.author, part.author, packet.counter)
+            }
+            for (text in part.renumbered) {
+                rows.renumberText(new_id = text.newId, counter = text.counter, old_id = text.oldId)
+                rows.renumberReplies(new_id = text.newId, chat_id = chatId, old_id = text.oldId)
+            }
+            rows.setSkipFrom(part.from.takeIf { part.packets.isEmpty() }, chatId, part.epoch)
+        }
+        count
     }
 
     override suspend fun sweep(packetsBeforeMs: Long, epochsBeforeMs: Long, maxEpochs: Int): List<ClosedEpoch> = write {
@@ -482,7 +510,7 @@ internal class DefaultGroupDao(
     private suspend fun insert(chatId: Long, packet: NewGroupPacket, opened: Boolean, part: GroupContent.Part?) {
         rows.insertPacket(
             chatId, packet.epoch, packet.author.toLong(), packet.counter, packet.first, packet.packet, packet.atMs, if (opened) 1 else 0,
-            part?.index?.toLong(), part?.count?.toLong(), part?.body,
+            part?.index?.toLong(), part?.count?.toLong(), part?.body, if (packet.tried) 1 else 0,
         )
     }
 

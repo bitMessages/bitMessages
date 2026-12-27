@@ -25,6 +25,7 @@ CREATE TABLE group_epoch (
     state_counter INTEGER NOT NULL DEFAULT 0,
     replaced_at INTEGER,
     has_keys INTEGER NOT NULL DEFAULT 1,
+    skip_from INTEGER,
     PRIMARY KEY (chat_id, epoch),
     CHECK (has_keys = 1 OR replaced_at IS NOT NULL)
 );
@@ -105,6 +106,7 @@ CREATE TABLE group_packet (
     part INTEGER,
     part_count INTEGER,
     part_body BLOB,
+    tried INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (chat_id, epoch, author, counter),
     FOREIGN KEY (chat_id, epoch) REFERENCES group_epoch(chat_id, epoch) ON DELETE CASCADE,
     CHECK (first_counter BETWEEN 1 AND counter),

@@ -81,7 +81,7 @@ class GroupChatTest {
 
     private class Fixture(val daos: DatabaseDaos, val messaging: NoMessaging, dispatchers: AppDispatchers, val scope: TestScope) {
         val wall = WallClock { 1_000 }
-        val engine = FakeGroupMessaging()
+        val engine = FakeGroupMessaging().also { it.delete = { chat, ids -> daos.groups.delete(chat, ids.map { id -> id.toBytes() }) } }
         private val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, RandomBytes { ByteArray(it) }, NoFiles)
         private val groups = DefaultGroupChat(daos.groups, daos.groupHistory, engine, OwnPeer(OwnVault, daos.identities))
         val repository = DefaultGroupRepository(daos.groups, engine, OwnPeer(OwnVault, daos.identities), dispatchers)

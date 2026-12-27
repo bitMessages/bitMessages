@@ -20,6 +20,7 @@ CREATE TABLE group_chat (
 
 -- An epoch this phone had the key of. me: this phone's index in it. state_counter: the last own counter of the state chain, so that a key
 -- store older than the database never uses one twice (the last one of the content chain is in group_seen, author = member = me).
+-- skip_from: the own counters from there on were of texts that were deleted before they went out; the next own packet names them as skipped. NULL: none.
 -- revision: the one that began it; a member who confirmed less does not have its key. at: when this phone took it. replaced_at: when a newer one came. has_keys 0: 72 h after that; the row stays while an own message counts its receivers by it.
 CREATE TABLE group_epoch (
     chat_id INTEGER NOT NULL REFERENCES group_chat(chat_id) ON DELETE CASCADE,
@@ -30,6 +31,7 @@ CREATE TABLE group_epoch (
     state_counter INTEGER NOT NULL DEFAULT 0,
     replaced_at INTEGER,
     has_keys INTEGER NOT NULL DEFAULT 1,
+    skip_from INTEGER,
     PRIMARY KEY (chat_id, epoch),
     CHECK (has_keys = 1 OR replaced_at IS NOT NULL)
 );
@@ -114,6 +116,7 @@ CREATE TABLE group_line_person (
 -- The signed packets of the content chain for 72 h: for who lacks one, and for our own repeats, which never encrypt again. Taken together with
 -- its text, so a row here says "had" beyond the counter in group_seen. first_counter: smaller than counter when its author skipped some. at: when
 -- its author made it, by its own time. opened 0: this phone has not joined yet. part_*: a part of a long text whose others are not here yet.
+-- tried: written before an own packet is given to a link, so one with 0 never left this phone.
 CREATE TABLE group_packet (
     chat_id INTEGER NOT NULL,
     epoch INTEGER NOT NULL,
@@ -126,6 +129,7 @@ CREATE TABLE group_packet (
     part INTEGER,
     part_count INTEGER,
     part_body BLOB,
+    tried INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (chat_id, epoch, author, counter),
     FOREIGN KEY (chat_id, epoch) REFERENCES group_epoch(chat_id, epoch) ON DELETE CASCADE,
     CHECK (first_counter BETWEEN 1 AND counter),
@@ -217,6 +221,9 @@ SELECT * FROM group_epoch WHERE has_keys = 1 ORDER BY chat_id, epoch DESC;
 
 setStateCounter:
 UPDATE group_epoch SET state_counter = max(state_counter, ?) WHERE chat_id = ? AND epoch = ?;
+
+setSkipFrom:
+UPDATE group_epoch SET skip_from = ? WHERE chat_id = ? AND epoch = ?;
 
 dropKeys:
 UPDATE group_epoch SET has_keys = 0 WHERE chat_id = ? AND epoch = ?;
@@ -370,6 +377,22 @@ WHERE chat_id = :chat_id AND sender IS NULL AND epoch = :epoch AND counter <= :c
 markSent:
 UPDATE group_message SET status = 'SENT' WHERE message_id = ? AND status = 'QUEUED';
 
+-- The own texts of an epoch that never left this phone, and no later one did, in their order. first_counter: with what the first packet names as skipped.
+untriedTexts:
+SELECT m.message_id, m.counter, m.parts, m.body, m.reply_to, m.sent_at, k.first_counter FROM group_message m
+JOIN group_epoch e ON e.chat_id = m.chat_id AND e.epoch = m.epoch
+JOIN group_packet k ON k.chat_id = m.chat_id AND k.epoch = m.epoch AND k.author = e.me AND k.counter = m.counter
+WHERE m.chat_id = :chat_id AND m.epoch = :epoch AND m.sender IS NULL AND m.kind = 'TEXT'
+  AND NOT EXISTS (SELECT 1 FROM group_packet t WHERE t.chat_id = m.chat_id AND t.epoch = m.epoch AND t.author = e.me AND t.counter >= m.counter AND t.tried = 1)
+ORDER BY m.counter;
+
+-- It gets other counters, and its id is made of them. Nobody else saw the old one.
+renumberText:
+UPDATE group_message SET message_id = :new_id, counter = :counter WHERE message_id = :old_id;
+
+renumberReplies:
+UPDATE group_message SET reply_to = :new_id WHERE chat_id = :chat_id AND reply_to = :old_id;
+
 deleteMessages:
 DELETE FROM group_message WHERE chat_id = :chat_id AND message_id IN :ids;
 
@@ -509,7 +532,7 @@ SELECT member, counter FROM group_seen WHERE chat_id = ? AND epoch = ? AND autho
 -- Packets
 
 insertPacket:
-INSERT OR IGNORE INTO group_packet(chat_id, epoch, author, counter, first_counter, packet, at, opened, part, part_count, part_body) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT OR IGNORE INTO group_packet(chat_id, epoch, author, counter, first_counter, packet, at, opened, part, part_count, part_body, tried) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 hasPacket:
 SELECT EXISTS (SELECT 1 FROM group_packet WHERE chat_id = ? AND epoch = ? AND author = ? AND counter = ?);
@@ -523,7 +546,7 @@ coveredAfter:
 SELECT first_counter, counter FROM group_packet WHERE chat_id = ? AND epoch = ? AND author = ? AND counter > ? AND opened = 1 ORDER BY counter LIMIT ?;
 
 packetsAfter:
-SELECT counter, packet, at FROM group_packet WHERE chat_id = ? AND epoch = ? AND author = ? AND counter > ? ORDER BY counter LIMIT ?;
+SELECT counter, packet, at, tried FROM group_packet WHERE chat_id = ? AND epoch = ? AND author = ? AND counter > ? ORDER BY counter LIMIT ?;
 
 waitingPackets:
 SELECT epoch, author, counter, packet, at FROM group_packet WHERE chat_id = ? AND opened = 0 ORDER BY epoch, author, counter LIMIT ?;
@@ -547,6 +570,12 @@ SELECT chat_id, epoch, author, max(counter) AS counter FROM group_packet WHERE a
 
 deletePacket:
 DELETE FROM group_packet WHERE chat_id = ? AND epoch = ? AND author = ? AND counter = ?;
+
+deleteUntriedFrom:
+DELETE FROM group_packet WHERE chat_id = :chat_id AND epoch = :epoch AND author = :author AND counter >= :counter AND tried = 0;
+
+markTried:
+UPDATE group_packet SET tried = 1 WHERE chat_id = ? AND epoch = ? AND author = ? AND counter = ?;
 
 deletePacketsBefore:
 DELETE FROM group_packet WHERE at < ?;

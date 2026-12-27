@@ -57,7 +57,7 @@ internal class DefaultGroupChat(
     }
 
     override suspend fun delete(chat: ChatId, keys: List<MessageKey>): Int =
-        groups.delete(chat.value, keys.mapNotNull { it.toMessageId()?.toBytes() })
+        messaging.delete(chat.value, keys.mapNotNull { it.toMessageId() })
 }
 
 internal fun List<OtherMembers>.inReach(near: Set<PeerId>): Map<Long, Int> =

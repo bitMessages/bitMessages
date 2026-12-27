@@ -507,4 +507,31 @@ class GroupDaoTest {
         assertTrue(have.inWholeMilliseconds < 50, "have $have")
         assertTrue(epoch.inWholeMilliseconds < 200, "epoch $epoch")
     }
+
+    @Test
+    fun onlyTextsOfWhichNothingAndNothingAfterThemWasTriedCanBeWithdrawn() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        for (n in 1..4) daos.say(chat, n, counter = n.toLong(), at = n.toLong())
+        assertEquals(listOf<Long>(1, 2, 3, 4), daos.groups.untriedTexts(chat, 1).map { it.counter })
+        daos.groups.tried(chat, 1, 2)
+        assertEquals(listOf<Long>(3, 4), daos.groups.untriedTexts(chat, 1).map { it.counter }, "1 is before one that may be out")
+
+        // 3 goes, 4 becomes 5 and names 3 and 4; its answer follows it.
+        daos.groups.sent(chat, listOf(packet(0, 5, 5)), NewGroupText(id(5), null, null, 5, "text 5", id(4), 5, null), 5)
+        val again = listOf(packet(0, 6, first = 3), packet(0, 7))
+        val names = listOf(Renumbered(id(4), id(6), 6), Renumbered(id(5), id(7), 7))
+        assertEquals(1, daos.groups.delete(chat, listOf(id(3)), listOf(Withdrawn(1, 0, from = 3, again, names))))
+        assertEquals(listOf("text 1", "text 2", "text 4", "text 5"), daos.bodies(chat))
+        assertEquals(listOf<Long>(1, 2, 6, 7), daos.groups.packetsAfter(chat, 1, 0, 0, 9).map { it.counter })
+        assertEquals(7, daos.here(chat, author = 0))
+        assertEquals("text 4", daos.groupHistory.between(chat, MessagePlace.FIRST, MessagePlace.LAST).last().reply_body)
+
+        // The last ones: the epoch says from where on, until the next own packet.
+        daos.groups.delete(chat, listOf(id(7)), listOf(Withdrawn(1, 0, from = 7, emptyList(), emptyList())))
+        assertEquals(7, daos.groups.epochsWithKeys().single().skip_from)
+        assertEquals(7, daos.here(chat, author = 0), "a counter is never used again")
+        daos.say(chat, 8, counter = 8, at = 8)
+        assertNull(daos.groups.epochsWithKeys().single().skip_from)
+    }
 }

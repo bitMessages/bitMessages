@@ -489,6 +489,13 @@ class SimNode(
         check(result == SendResult.Committed) { "$name: $result" }
     }
 
+    /** Deletes the group's messages with these texts, for this phone. */
+    suspend fun unsay(vararg texts: String): Int {
+        val chat = checkNotNull(group()).chat_id
+        val ids = onDisk.groupQueries.groupTextsAfter(chat, Long.MIN_VALUE, 0, ByteArray(0), 100_000).awaitAsList().filter { it.body in texts }.map { MessageId.of(it.message_id) }
+        return runtime.groups.delete(chat, ids)
+    }
+
     /** The texts of the group as the chat shows them, in order. */
     suspend fun groupTexts(): List<String> = onDisk.groupQueries.groupTextsAfter(
         chat_id = group()?.chat_id ?: return emptyList(), sort_key = Long.MIN_VALUE, counter = 0, message_id = ByteArray(0), count = 100_000,
