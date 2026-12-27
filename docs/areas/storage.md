@@ -160,3 +160,7 @@ Older notes on schemas 6 to 8 are in `app.md`.
   every write to a peer: compare before slow work (the safety number is 10 400 hashes).
 - 2026-12-26 (ADR-013): a proven row keeps its first keys, also when a session proves others under the same 8 bytes (`setPeerKeys`); that session only ends `verified_at`
   (`endVerifiedOfOtherKeys`, in the transaction of `recordPeer`), and `Verifier.confirm` refuses the stored keys while the session has others.
+- 2026-12-27 (schema 20, ADR-061): a group is a `chat` row of kind GROUP and tables of its own (`Group.sq`). `group_epoch.has_keys` is the truth about the key store: first the row
+  says 0, then the keys go, and at a start every key entry without such a row goes too. A query that lists group rows must leave out the authors in `blocked_peer`; one
+  that counts what is here must not. "Delivered" is counted from `group_seen` at each read, 1.5 ms for a window of 200 messages with 50 members.
+- 2026-12-27 (groups): who had joined or left when a text was sent is told by (epoch, own counter), never by a time: a clock that went back would lose receivers.
