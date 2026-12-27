@@ -1,0 +1,155 @@
+package com.yet1other.bit.messaging.sim
+
+import com.yet1other.bit.database.group.GroupState
+import com.yet1other.bit.domain.group.GroupChangeResult
+import com.yet1other.bit.testing.Impairment
+import com.yet1other.bit.testing.SimAir
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.minutes
+
+/** Groups over the whole stack: real packets, sessions, tables and key stores. */
+class GroupSimTest {
+
+    private suspend fun TestScope.phones(air: SimAir, count: Int, seed: Long): List<SimNode> {
+        val nodes = List(count) { SimNode("P$it", air, this, seed * 31 + it) }
+        nodes.forEach { it.start() }
+        meet(nodes)
+        return nodes
+    }
+
+    private suspend fun TestScope.meet(nodes: List<SimNode>) = awaitUntil("everybody has a session with the first") {
+        nodes.first().runtime.groups.able.value.containsAll(nodes.drop(1).map { it.self })
+    }
+
+    /** A group of all of them, joined. */
+    private suspend fun TestScope.group(nodes: List<SimNode>) {
+        nodes.first().createGroup("Trip", *nodes.drop(1).toTypedArray())
+        joinAll(nodes)
+    }
+
+    private suspend fun TestScope.joinAll(nodes: List<SimNode>) {
+        awaitUntil("everybody is asked", 5 * 60_000L) { nodes.drop(1).all { it.group() != null } }
+        nodes.drop(1).forEach { if (it.group()?.membership == GroupState.INVITED) it.join() }
+        awaitUntil("everybody knows that all joined", 10 * 60_000L) {
+            nodes.all { node -> node.groups.peopleNow(node.group()!!.chat_id).let { all -> all.size == nodes.size && all.all { it.joined_epoch != null } } }
+        }
+    }
+
+    private suspend fun TestScope.awaitTexts(nodes: List<SimNode>, vararg texts: String, maxMs: Long = 15 * 60_000L) =
+        awaitUntil("everybody has every text once", maxMs) { nodes.all { it.groupTexts().sorted() == texts.sorted() } }
+
+    @Test
+    fun fivePhonesWriteAtOnce() = runTest(timeout = 5.minutes) {
+        val air = SimAir(backgroundScope, 61) { testScheduler.currentTime }
+        val nodes = phones(air, 5, 61)
+        group(nodes)
+        nodes.forEach { it.say("from ${it.name}") }
+        val long = "x".repeat(4_096)
+        nodes[2].say(long)
+        awaitTexts(nodes, *nodes.map { "from ${it.name}" }.toTypedArray(), long)
+        awaitUntil("everybody said so") { nodes.all { it.receipt("from ${it.name}") == "4/4" } }
+        assertEquals("4/4", nodes[2].receipt(long))
+        nodes.forEach { assertEquals(0, it.runtime.diagnostics().groups.failures) }
+    }
+
+    @Test
+    fun itHealsWithLossOnTheLinks() = runTest(timeout = 5.minutes) {
+        val air = SimAir(backgroundScope, 62) { testScheduler.currentTime }
+        val nodes = phones(air, 5, 62)
+        group(nodes)
+        air.impairment = Impairment(loss = 0.15, duplicate = 0.05, reorder = 0.05)
+        val texts = (1..4).flatMap { round -> nodes.map { "$round ${it.name}" } }
+        texts.forEachIndexed { i, text -> nodes[i % nodes.size].say(text) }
+        awaitTexts(nodes, *texts.toTypedArray())
+        air.impairment = Impairment()
+        awaitUntil("everybody said so", 20 * 60_000L) { texts.withIndex().all { (i, text) -> nodes[i % nodes.size].receipt(text) == "4/4" } }
+    }
+
+    @Test
+    fun oneAwayForAnHourGetsEverythingAlsoOfSomebodyWhoWent() = runTest(timeout = 5.minutes) {
+        val air = SimAir(backgroundScope, 63) { testScheduler.currentTime }
+        val nodes = phones(air, 5, 63)
+        group(nodes)
+        val away = nodes[4]
+        away.kill()
+        testScheduler.advanceTimeBy(30_000)
+        nodes[3].say("before I go")
+        repeat(20) { nodes[it % 3].say("text $it") }
+        val here = nodes.take(4)
+        awaitTexts(here, "before I go", *Array(20) { "text $it" })
+        nodes[3].kill()
+        testScheduler.advanceTimeBy(3_600_000)
+        away.start()
+        awaitTexts(nodes.take(3) + away, "before I go", *Array(20) { "text $it" })
+        away.say("back")
+        awaitTexts(nodes.take(3) + away, "before I go", "back", *Array(20) { "text $it" })
+    }
+
+    @Test
+    fun whoIsOutReadsNothingMoreAndWhoIsNewNothingFromBefore() = runTest(timeout = 5.minutes) {
+        val air = SimAir(backgroundScope, 64) { testScheduler.currentTime }
+        val nodes = phones(air, 5, 64)
+        val (creator, a, out, b, new) = nodes
+        val first = listOf(creator, a, out, b)
+        group(first)
+        a.say("one")
+        awaitTexts(first, "one")
+        val chat = creator.group()!!.chat_id
+        assertEquals(GroupChangeResult.Done, creator.runtime.groups.remove(chat, out.self))
+        assertEquals(GroupChangeResult.Done, creator.runtime.groups.add(chat, setOf(new.self)))
+        awaitUntil("all know") { out.group()?.membership == GroupState.REMOVED && new.group() != null && listOf(a, b).all { it.group()!!.revision == 3L } }
+        new.join()
+        listOf(creator, a, b).forEach { it.say("two ${it.name}") }
+        val two = arrayOf("two P0", "two P1", "two P3")
+        awaitTexts(listOf(creator, a, b), "one", *two)
+        awaitTexts(listOf(new), *two)
+        testScheduler.advanceTimeBy(600_000)
+        assertEquals(listOf("one"), out.groupTexts())
+        assertEquals(two.toList(), new.groupTexts().sorted())
+        assertEquals(GroupChangeResult.NotAllowed, a.runtime.groups.rename(a.group()!!.chat_id, "Mine"))
+    }
+
+    @Test
+    fun theGroupGoesOnWithoutItsCreator() = runTest(timeout = 5.minutes) {
+        val air = SimAir(backgroundScope, 65) { testScheduler.currentTime }
+        val nodes = phones(air, 4, 65)
+        group(nodes)
+        val rest = nodes.drop(1)
+        nodes[0].runtime.groups.leave(nodes[0].group()!!.chat_id)
+        assertNull(nodes[0].group())
+        awaitUntil("the others hear it") { rest.all { node -> node.groups.peopleNow(node.group()!!.chat_id).first().left_epoch != null } }
+        nodes[0].kill()
+        rest.forEach { it.say("from ${it.name}") }
+        awaitTexts(rest, *rest.map { "from ${it.name}" }.toTypedArray())
+        awaitUntil("everybody said so") { rest.all { it.receipt("from ${it.name}") == "2/2" } }
+    }
+
+    @Test
+    fun leavingDecliningAndRenaming() = runTest(timeout = 5.minutes) {
+        val air = SimAir(backgroundScope, 66) { testScheduler.currentTime }
+        val nodes = phones(air, 4, 66)
+        val (creator, a, declines, leaves) = nodes
+        creator.createGroup("Trip", a, declines, leaves)
+        awaitUntil("asked") { nodes.all { it.group() != null } }
+        a.join()
+        leaves.join()
+        declines.runtime.groups.leave(declines.group()!!.chat_id)
+        val chat = creator.group()!!.chat_id
+        awaitUntil("one is out") { creator.groups.peopleNow(chat).size == 3 }
+        a.say("hello")
+        awaitTexts(listOf(creator, a, leaves), "hello")
+        leaves.runtime.groups.leave(leaves.group()!!.chat_id)
+        awaitUntil("two are out") { creator.groups.peopleNow(chat).size == 2 && a.groups.peopleNow(a.group()!!.chat_id).size == 2 }
+        assertEquals(GroupChangeResult.Done, creator.runtime.groups.rename(chat, "Walk"))
+        awaitUntil("renamed") { a.group()?.name == "Walk" }
+        testScheduler.advanceTimeBy(3_600_000)
+        assertNull(declines.group())
+        assertNull(leaves.group())
+        creator.say("bye")
+        awaitTexts(listOf(creator, a), "hello", "bye")
+    }
+}

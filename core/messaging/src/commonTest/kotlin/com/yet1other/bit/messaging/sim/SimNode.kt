@@ -2,7 +2,10 @@ package com.yet1other.bit.messaging.sim
 
 import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.message.MessageDao
+import com.yet1other.bit.database.Group_chat
 import com.yet1other.bit.database.driver.DatabaseGate
+import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.group.CreateGroupResult
 import com.yet1other.bit.database.PeersByIds
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.LinkNonces
@@ -62,6 +65,7 @@ import com.yet1other.bit.transport.LinkManagerFactory
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.link.DefaultLinkManager
+import com.yet1other.bit.vault.DefaultGroupKeyStore
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.IdentityKeys
 import com.yet1other.bit.vault.KeyVault
@@ -111,7 +115,8 @@ class SimNode(
     private val movesFiles: Boolean = false,
 ) {
     private val dispatcher = StandardTestDispatcher(test.testScheduler)
-    private val store = MemorySecretStore()
+    /** The key store: it outlives a [kill]. */
+    internal val store = MemorySecretStore()
     private val driver = (inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver
 
     /** The disk of this phone; [onDisk] does not feel it. */
@@ -162,6 +167,7 @@ class SimNode(
     var roomFor = Long.MAX_VALUE
 
     private val vault = DefaultKeyVault(store)
+    private val groupKeys = DefaultGroupKeyStore(store)
 
     /** The phone refuses its keys, as iOS does before the first unlock: [start] ends in [RuntimeMode.Locked]. */
     var keysRefused = false
@@ -205,6 +211,8 @@ class SimNode(
             blockRows = daos.blocks,
             verifiedRows = daos.verified,
             settings = daos.settings,
+            groupRows = daos.groups,
+            groupKeys = groupKeys,
             linkManagers = LinkManagerFactory { self, s ->
                 wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, linkBytes)).also { links = it }
             },
@@ -439,6 +447,38 @@ class SimNode(
 
     /** As [sentStatus], past a sealed [wipeGate]. */
     suspend fun statusOnDisk(text: String): String? = onDisk.messageQueries.allMessages().awaitAsList().find { it.body == text }?.status
+
+    // --- groups ---
+
+    internal val groups get() = daos.groups
+
+    suspend fun createGroup(name: String, vararg members: SimNode): Long {
+        val result = runtime.groups.create(name, members.mapTo(HashSet()) { it.self })
+        check(result is CreateGroupResult.Created) { "$name: $result" }
+        return result.chat.value
+    }
+
+    /** This phone's only group; null while there is none. */
+    suspend fun group(): Group_chat? = onDisk.groupQueries.allGroups().awaitAsList().singleOrNull()
+
+    suspend fun join() = check(runtime.groups.join(checkNotNull(group()).chat_id))
+
+    suspend fun say(text: String, chat: Long? = null) {
+        val result = runtime.groups.sendText(chat ?: checkNotNull(group()).chat_id, text, null)
+        check(result == SendResult.Committed) { "$name: $result" }
+    }
+
+    /** The texts of the group as the chat shows them, in order. */
+    suspend fun groupTexts(): List<String> = onDisk.groupQueries.groupTextsAfter(
+        chat_id = group()?.chat_id ?: return emptyList(), sort_key = Long.MIN_VALUE, counter = 0, message_id = ByteArray(0), count = 100_000,
+    ).awaitAsList().map { it.body }
+
+    /** "delivered/members" of the own text; null when it is not here. */
+    suspend fun receipt(text: String): String? {
+        val chat = group()?.chat_id ?: return null
+        val id = onDisk.groupQueries.groupTextsAfter(chat, Long.MIN_VALUE, 0, ByteArray(0), 100_000).awaitAsList().singleOrNull { it.body == text }?.message_id ?: return null
+        return daos.groups.receipts(chat, id).let { all -> "${all.count { it.delivered }}/${all.size}" }
+    }
 
     fun now(): Long = wall.nowEpochMs()
 

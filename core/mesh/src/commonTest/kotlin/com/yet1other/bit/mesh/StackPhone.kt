@@ -33,6 +33,7 @@ import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.link.DefaultLinkManager
 import com.yet1other.bit.transport.link.LinkBudget
 import com.yet1other.bit.transport.radio.BleRadio
+import com.yet1other.bit.vault.DefaultGroupKeyStore
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.IdentityKeys
 import com.yet1other.bit.vault.KeyVaultResult
@@ -101,6 +102,7 @@ internal class StackPhone(
         val scope = CoroutineScope(test.backgroundScope.coroutineContext + dispatcher + run)
         runtime = DefaultMessaging(
             vault, daos.identities, daos.chats, daos.peers, daos.messages, daos.files, daos.blocks, daos.verified, daos.settings,
+            daos.groups, DefaultGroupKeyStore(MemorySecretStore()),
             linkManagers = LinkManagerFactory { self, s -> DefaultLinkManager(self, wrapRadio(air.radio(name)), s, clock, bytes, budget = LinkBudget(central = central)) },
             routers = object : MeshRouterFactory {
                 override fun create(self: PeerId, links: LinkManager, scope: CoroutineScope) = fail("the runtime signs")

@@ -216,17 +216,17 @@ class GroupPacketsTest {
 
     @Test
     fun oneThatAMemberHandedOverIsCheckedTheSameButForItsTime() {
-        val keys = mapOf(far.self to far.signingKey)
+        val keys = { packet: MeshPacket -> far.signingKey.takeIf { packet.sender == far.self } }
         val old = PacketCodec.encode(packet(sentAt = NOW - 70 * 3_600_000L))
-        assertNotNull(FakeCrypto.groupPacket(old, keys::get))
+        assertNotNull(FakeCrypto.groupPacket(old, keys))
         assertNull(FakeCrypto.groupPacket(old) { null }, "nobody we know")
         assertNull(FakeCrypto.groupPacket(old) { bob.signingKey })
-        for (at in listOf(5, 30, 60, old.size - 1)) assertNull(FakeCrypto.groupPacket(old.copyOf().also { it[at] = (it[at] + 1).toByte() }, keys::get))
-        for (size in listOf(0, 1, 30, old.size - 1)) assertNull(FakeCrypto.groupPacket(old.copyOf(size), keys::get))
-        assertNull(FakeCrypto.groupPacket(old + 0, keys::get))
-        assertNull(FakeCrypto.groupPacket(PacketCodec.encode(packet(padded = false)), keys::get))
-        assertNull(FakeCrypto.groupPacket(PacketCodec.encode(packet(recipient = me.self)), keys::get))
+        for (at in listOf(5, 30, 60, old.size - 1)) assertNull(FakeCrypto.groupPacket(old.copyOf().also { it[at] = (it[at] + 1).toByte() }, keys))
+        for (size in listOf(0, 1, 30, old.size - 1)) assertNull(FakeCrypto.groupPacket(old.copyOf(size), keys))
+        assertNull(FakeCrypto.groupPacket(old + 0, keys))
+        assertNull(FakeCrypto.groupPacket(PacketCodec.encode(packet(padded = false)), keys))
+        assertNull(FakeCrypto.groupPacket(PacketCodec.encode(packet(recipient = me.self)), keys))
         val live = MeshPacket(PacketType.LiveMessage, 7, 0, true, false, NOW, PacketId(5), far.self, null, message().encode(), null)
-        assertNull(FakeCrypto.groupPacket(PacketCodec.encode(live.withSignature(far.sign(PacketCodec.signedBytes(live)))), keys::get), "another type")
+        assertNull(FakeCrypto.groupPacket(PacketCodec.encode(live.withSignature(far.sign(PacketCodec.signedBytes(live)))), keys), "another type")
     }
 }

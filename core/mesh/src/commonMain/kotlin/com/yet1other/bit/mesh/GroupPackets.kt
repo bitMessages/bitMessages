@@ -37,11 +37,11 @@ class ReceivedGroupPacket(val packet: MeshPacket, val frame: ByteArray, val ingr
 
 /**
  * The packet that another member handed over in a session. Checked as the router checks one from the air, but for its time and for having been here before.
- * [signingKey]: of its sender, null when that is nobody we know. Null: not one, or not signed by that sender.
+ * [signingKey]: of the packet's sender, null when that is nobody we know. Null: not one, or not signed by that sender.
  */
-fun PacketVerifier.groupPacket(frame: ByteArray, signingKey: (PeerId) -> ByteArray?): MeshPacket? {
+fun PacketVerifier.groupPacket(frame: ByteArray, signingKey: (MeshPacket) -> ByteArray?): MeshPacket? {
     val packet = (PacketCodec.decode(frame) as? Decoded.Ok)?.value?.takeIf(GroupMessage::isShape) ?: return null
-    val key = signingKey(packet.sender) ?: return null
+    val key = signingKey(packet) ?: return null
     return packet.takeIf { isSignedBy(key, it) }
 }
 

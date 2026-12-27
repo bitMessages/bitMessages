@@ -17,6 +17,7 @@ import com.yet1other.bit.database.Group_member
 import com.yet1other.bit.database.MembersShown
 import com.yet1other.bit.database.OtherMembers
 import com.yet1other.bit.database.PacketsAfter
+import com.yet1other.bit.database.PeopleWithKeys
 import com.yet1other.bit.database.ReceiptsOf
 import com.yet1other.bit.database.WaitingPackets
 import com.yet1other.bit.database.block.isBlocked
@@ -46,6 +47,9 @@ interface GroupDao {
 
     /** The epochs whose keys this phone still has, of all groups. A key store entry of no such epoch must go. */
     suspend fun epochsWithKeys(): List<Group_epoch>
+
+    /** Those of [peers], 999 at most, whose keys this phone has, without who is blocked. */
+    suspend fun peopleWithKeys(peers: Collection<ByteArray>): List<PeopleWithKeys>
 
     suspend fun peopleOf(chatId: Long, epoch: Long): List<Group_member>
 
@@ -117,6 +121,8 @@ interface GroupDao {
 
     suspend fun details(chatId: Long, messageId: ByteArray): GroupDetails?
 
+    suspend fun hasTexts(chatId: Long): Boolean
+
     /** Who had joined when your own text was sent, those without it first. */
     suspend fun receipts(chatId: Long, messageId: ByteArray): List<ReceiptsOf>
 
@@ -162,6 +168,8 @@ internal class DefaultGroupDao(
     override suspend fun byId(groupId: ByteArray) = io { rows.groupById(groupId).awaitAsOneOrNull() }
 
     override suspend fun epochsWithKeys() = io { rows.epochsWithKeys().awaitAsList() }
+
+    override suspend fun peopleWithKeys(peers: Collection<ByteArray>) = io { rows.peopleWithKeys(peers).awaitAsList() }
 
     override suspend fun peopleOf(chatId: Long, epoch: Long) = io { rows.membersOfEpoch(chatId, epoch).awaitAsList() }
 
@@ -391,6 +399,8 @@ internal class DefaultGroupDao(
     }
 
     override suspend fun details(chatId: Long, messageId: ByteArray) = io { rows.groupDetails(chatId, messageId).awaitAsOneOrNull() }
+
+    override suspend fun hasTexts(chatId: Long) = io { rows.hasTexts(chatId).awaitAsOne() }
 
     override suspend fun receipts(chatId: Long, messageId: ByteArray) = io { rows.receiptsOf(chatId, messageId).awaitAsList() }
 

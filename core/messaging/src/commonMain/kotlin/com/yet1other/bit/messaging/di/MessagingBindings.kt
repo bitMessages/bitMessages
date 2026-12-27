@@ -27,6 +27,9 @@ import com.yet1other.bit.transport.LinkManagerFactory
 import com.yet1other.bit.vault.KeyVault
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
+import com.yet1other.bit.database.group.GroupDao
+import com.yet1other.bit.messaging.GroupMessaging
+import com.yet1other.bit.vault.GroupKeyStore
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
@@ -47,6 +50,8 @@ object MessagingBindings {
         blocks: BlockDao,
         verified: VerifyDao,
         settings: SettingDao,
+        groups: GroupDao,
+        groupKeys: GroupKeyStore,
         linkManagers: LinkManagerFactory,
         routers: MeshRouterFactory,
         sessions: SessionLayerFactory,
@@ -56,7 +61,7 @@ object MessagingBindings {
         space: FreeSpace,
         fileStore: FileStore,
     ): DefaultMessaging = DefaultMessaging(
-        vault, identities, chats, peers, messages, files, blocks, verified, settings, linkManagers, routers, sessions, clock, wall, random, hasRoom = space::isEnough,
+        vault, identities, chats, peers, messages, files, blocks, verified, settings, groups, groupKeys, linkManagers, routers, sessions, clock, wall, random, hasRoom = space::isEnough,
         fileStore = fileStore,
     )
 
@@ -71,6 +76,9 @@ object MessagingBindings {
 
     @Provides
     fun provideVerification(messaging: DefaultMessaging): Verification = messaging.verification
+
+    @Provides
+    fun provideGroupMessaging(messaging: DefaultMessaging): GroupMessaging = messaging.groups
 
     @Provides
     fun provideMeshRuntime(messaging: DefaultMessaging): MeshRuntime = messaging

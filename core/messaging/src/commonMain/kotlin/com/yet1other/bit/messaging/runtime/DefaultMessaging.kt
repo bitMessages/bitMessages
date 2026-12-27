@@ -87,6 +87,11 @@ import com.yet1other.bit.messaging.voice.VoiceClock
 import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.messaging.peer.PeerWriter
 import com.yet1other.bit.messaging.verify.Verifier
+import com.yet1other.bit.messaging.GroupMessaging
+import com.yet1other.bit.messaging.group.GroupCounters
+import com.yet1other.bit.messaging.group.GroupRun
+import com.yet1other.bit.messaging.group.Groups
+import com.yet1other.bit.database.group.GroupDao
 import com.yet1other.bit.messaging.Verification
 import com.yet1other.bit.database.verify.VerifyDao
 import com.yet1other.bit.protocol.IdentityPacketSigner
@@ -102,6 +107,7 @@ import com.yet1other.bit.transport.LinkManager
 import com.yet1other.bit.transport.LinkManagerFactory
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
+import com.yet1other.bit.vault.GroupKeyStore
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
 import kotlinx.coroutines.CancellationException
@@ -177,6 +183,8 @@ data class Diagnostics(
     val verifyRequestsLimited: Long = 0,
     /** Requests and replies to verify that a full mailbox lost; the phone that scans asks again. */
     val verifyEventsDropped: Long = 0,
+    /** The groups, over every run of this process. */
+    val groups: GroupCounters = GroupCounters(),
     val timeline: List<Timeline.Entry> = emptyList(),
 )
 
@@ -204,6 +212,8 @@ class DefaultMessaging(
     blockRows: BlockDao,
     verifiedRows: VerifyDao,
     private val settings: SettingDao,
+    groupRows: GroupDao,
+    groupKeys: GroupKeyStore,
     private val linkManagers: LinkManagerFactory,
     private val routers: MeshRouterFactory,
     private val sessions: SessionLayerFactory,
@@ -313,6 +323,16 @@ class DefaultMessaging(
      */
     private val outboxLock = Mutex()
 
+    private val groupEngine = Groups(
+        CoroutineScope(scope.coroutineContext + ownerDispatcher()), groupRows, groupKeys, vault,
+        nickname = { identities.own().first()?.nickname.orEmpty() },
+        isBlocked = blocks::contains, clock, wall, random, outboxLock,
+        enqueued = { id, peer -> deliveryNow()?.offer(DeliveryEvent.Enqueued(id, peer)) },
+    )
+
+    /** One for the process, over every run. */
+    val groups: GroupMessaging get() = groupEngine
+
     private val mutableMovingFiles = MutableStateFlow<Set<MessageId>>(emptySet())
     override val movingFiles: StateFlow<Set<MessageId>> = mutableMovingFiles.asStateFlow()
     @kotlin.concurrent.Volatile private var chunks: BulkFileTransfer? = null
@@ -370,6 +390,7 @@ class DefaultMessaging(
             bulkFramesOverCredit = s.links.bulkFramesOverCredit,
             verifyRequestsLimited = verifier.limited,
             verifyEventsDropped = verifier.dropped,
+            groups = groupEngine.counters.value,
             timeline = timeline.snapshot(),
         )
     }
@@ -480,9 +501,12 @@ class DefaultMessaging(
             isBlocked = blocks::contains,
             files = offers,
             verify = verifier::received,
+            groups = groupEngine,
             toDelivery = delivery::offer,
         )
         verifier.attach(session, scope)
+        // Past the blocks: a group with somebody blocked in it goes on (ADR-061).
+        groupEngine.attach(GroupRun(sealed, mesh, reachable, scope))
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;
         // one that is also in the snapshot is skipped by the reducer.
         val announces = AnnounceSchedule(keys, mesh, links.links, identities.own(), AnnounceSequence(settings, wall))
@@ -618,6 +642,7 @@ class DefaultMessaging(
             offers.detach()
         }
         verifier.detach()
+        groupEngine.detach()
         chunks = null
         liveFeed.stop()
         mutableMovingFiles.value = emptySet()

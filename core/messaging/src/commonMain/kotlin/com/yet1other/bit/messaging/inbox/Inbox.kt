@@ -25,6 +25,7 @@ import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.delivery.DeliveryLimits
 import com.yet1other.bit.messaging.file.FileOffers
 import com.yet1other.bit.messaging.inner.GroupPayload
+import com.yet1other.bit.messaging.group.GroupInput
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.messaging.photo.PhotoContent
@@ -153,6 +154,8 @@ class Inbox internal constructor(
     private val files: FileOffers,
     /** VERIFY_REQUEST, CONFIRM and REJECT that came over the peer's own proven link. */
     private val verify: (PeerId, InnerPayload) -> Unit = { _, _ -> },
+    /** What members of groups tell each other, and the acks of it. */
+    private val groups: GroupInput = GroupInput.None,
     /** To delivery: an ack received, or this phone's own entries a peer's delete made pointless. */
     private val toDelivery: (DeliveryEvent) -> Unit,
 ) {
@@ -626,7 +629,14 @@ class Inbox internal constructor(
     }
 
     private suspend fun receive(payload: InboundPayload) {
-        if (isBlocked(payload.from)) return countBlocked()
+        if (isBlocked(payload.from)) {
+            // A group both are in goes on (ADR-061): its engine takes nothing else of them.
+            (InnerPayload.decode(payload.inner) as? Decoded.Ok)?.value?.let { inner ->
+                if (inner is GroupPayload) return groups.received(payload.from, inner)
+                if (inner is InnerPayload.DeliveryAck) groups.acked(payload.from, inner.messageIds)
+            }
+            return countBlocked()
+        }
         when (val decoded = InnerPayload.decode(payload.inner)) {
             is Decoded.Malformed -> {
                 mutableCounters.update { it.copy(malformedPayloads = it.malformedPayloads + 1) }
@@ -640,6 +650,7 @@ class Inbox internal constructor(
                 }
                 is InnerPayload.DeliveryAck -> {
                     mutableCounters.update { it.copy(acksReceived = it.acksReceived + 1) }
+                    groups.acked(payload.from, inner.messageIds)
                     val now = wall.nowEpochMs() // one time for the acks and the mark: see DeliveryEvent.Acked
                     toDelivery(DeliveryEvent.Acked(inner.messageIds, payload.from, now))
                     inner.readUpTo?.let { read(payload.from, it, now) }
@@ -662,8 +673,7 @@ class Inbox internal constructor(
                     inner.readUpTo?.let { read(payload.from, it) }
                 }
                 is InnerPayload.FileEvent -> storing { fileEvent(payload, inner) }
-                // Nobody takes them yet: this phone does not say that it knows groups.
-                is GroupPayload -> Unit
+                is GroupPayload -> groups.received(payload.from, inner)
                 // From anywhere else it proves nothing, and nobody is told (ADR-013).
                 is InnerPayload.VerifyRequest, is InnerPayload.VerifyConfirm, is InnerPayload.VerifyReject -> if (payload.bound) {
                     verify(payload.from, inner)

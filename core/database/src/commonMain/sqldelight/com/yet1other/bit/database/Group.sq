@@ -251,6 +251,11 @@ DELETE FROM group_member WHERE epoch_to IS NOT NULL
 
 -- Members
 
+-- The keys of people this phone had a session with. Nobody blocked.
+peopleWithKeys:
+SELECT peer_id, noise_key, signing_key, nickname FROM peer
+WHERE peer_id IN :ids AND noise_key IS NOT NULL AND signing_key IS NOT NULL AND peer_id NOT IN (SELECT peer_id FROM blocked_peer);
+
 insertMember:
 INSERT INTO group_member(chat_id, idx, since, peer_id, fingerprint, noise_key, signing_key, nickname, epoch_from) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 
@@ -340,6 +345,9 @@ FROM group_chat g JOIN chat c ON c.chat_id = g.chat_id WHERE g.chat_id = ?;
 insertMessage:
 INSERT OR IGNORE INTO group_message(message_id, chat_id, sender, sender_name, epoch, counter, parts, sent_at, received_at, sort_key, kind, body, reply_to, status, unread)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+hasTexts:
+SELECT EXISTS (SELECT 1 FROM group_message WHERE chat_id = ? AND kind IN ('TEXT', 'UNKNOWN'));
 
 insertLinePerson:
 INSERT OR IGNORE INTO group_line_person(message_id, position, person, name) VALUES (?, ?, ?, ?);

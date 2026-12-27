@@ -1,0 +1,400 @@
+package com.yet1other.bit.messaging.group
+
+import com.yet1other.bit.common.bytes.Decoded
+import com.yet1other.bit.common.bytes.toBytes
+import com.yet1other.bit.crypto.group.ChainKey
+import com.yet1other.bit.crypto.group.GroupChain
+import com.yet1other.bit.crypto.group.GroupOuter
+import com.yet1other.bit.database.failure.databaseCall
+import com.yet1other.bit.database.group.GroupContent
+import com.yet1other.bit.database.group.GroupMessageKind
+import com.yet1other.bit.database.group.GroupReceived
+import com.yet1other.bit.database.group.GroupState
+import com.yet1other.bit.database.group.NewGroupLine
+import com.yet1other.bit.database.group.NewGroupPacket
+import com.yet1other.bit.database.group.NewGroupText
+import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.mesh.BroadcastResult
+import com.yet1other.bit.mesh.isSignedBy
+import com.yet1other.bit.mesh.wire.GroupMessage
+import com.yet1other.bit.mesh.wire.MeshPacket
+import com.yet1other.bit.mesh.wire.PacketCodec
+import com.yet1other.bit.mesh.wire.PacketId
+import com.yet1other.bit.mesh.wire.PacketType
+import com.yet1other.bit.protocol.IdentityPacketSigner
+import com.yet1other.bit.protocol.IdentityPacketVerifier
+import com.yet1other.bit.transport.PeerId
+import kotlinx.coroutines.launch
+
+/**
+ * The packets of the groups: own texts out, the texts of others in, "what I have", and the repeats of own texts for who lacks them
+ * (docs/drafts/2026-12-27-group-packets.md §1, §3). Called in the turn of the engine.
+ */
+internal class GroupTexts(
+    private val on: GroupContext,
+    /** A neighbor or not, [PeerId] says what it has. */
+    private val onHave: suspend (GroupEpoch, PeerId, Map<Int, Long>) -> Unit,
+    /** Somebody left a group of ours. */
+    private val onLeft: suspend (GroupNow) -> Unit,
+) {
+    private val epochs get() = on.epochs
+
+    /** The place in the texts that are being repeated. [level]: of the pause after them. */
+    private class Round(var cursor: Long = 0, var sent: Int = 0, var level: Int = 0)
+
+    private val rounds = HashMap<Pair<Long, Long>, Round>()
+    private var nextRepeatAtMs = 0L
+
+    // --- own content -------------------------------------------------------------------------------------
+
+    suspend fun send(chatId: Long, raw: String, replyTo: ByteArray?): SendResult {
+        val text = MessageText.normalize(raw) ?: return SendResult.Invalid
+        val group = epochs.group(chatId) ?: return SendResult.NoSuchChat
+        val epoch = epochs.current(group)?.takeIf { group.isMember } ?: return SendResult.NotAllowed
+        val now = on.wall.nowEpochMs()
+        val parts = GroupInner.text(text, now, replyTo, skipped = 0).size
+        val sent = write(epoch, parts, { GroupInner.text(text, now, replyTo, it) }) { packets ->
+            val first = packets.first().counter
+            val id = epoch.people.getValue(epoch.me).sender.messageId(first)
+            on.rows.sent(chatId, packets, NewGroupText(id, null, null, first, text, replyTo, now, null, parts), now)
+        }
+        return if (sent) SendResult.Committed else SendResult.NoSuchChat
+    }
+
+    /**
+     * Encrypts own content, has [store] write it, and only then sends it (ADR-009). Nothing is sent when it is not stored: then its counters are used again, which harms
+     * nobody, as no ciphertext of them left this phone.
+     */
+    suspend fun write(epoch: GroupEpoch, count: Int, inner: (skipped: Int) -> List<ByteArray>, store: suspend (List<NewGroupPacket>) -> Boolean): Boolean {
+        val before = epoch.own
+        var stored = false
+        try {
+            val keys = epochs.take(epoch, GroupChain.Content, count)
+            val first = epoch.lastOwn + 1
+            val skipped = (keys.first().counter - first).coerceAtMost(GroupInner.MAX_SKIPPED.toLong()).toInt()
+            val now = on.wall.nowEpochMs()
+            val packets = inner(skipped).mapIndexed { i, bytes ->
+                val key = keys[i]
+                NewGroupPacket(epoch.epoch, epoch.me, key.counter, frame(epoch, key, bytes, now), now, first = if (i == 0) key.counter - skipped else key.counter)
+            }
+            stored = store(packets)
+            if (!stored) return false
+            epoch.lastOwn = packets.last().counter
+            packets.forEach { say(epoch, it.counter, it.packet) }
+            rounds.remove(epoch.chatId to epoch.epoch)
+            on.soon(GroupJob.Repeat(epoch.chatId, epoch.epoch), pause(epoch, 0))
+            return true
+        } finally {
+            if (!stored) epoch.own = before
+        }
+    }
+
+    /** As it is kept: signed, so that a member can hand it on. */
+    private fun frame(epoch: GroupEpoch, key: ChainKey, inner: ByteArray, nowMs: Long): ByteArray {
+        val ciphertext = epoch.people.getValue(epoch.me).sender.seal(GroupChain.Content, key, GroupPadding.pad(inner))
+        val id = on.random.next(Long.SIZE_BYTES)
+        val head = GroupOuter.mask(epoch.headKey, epochs.self.toBytes(), nowMs, id, GroupHead(GroupChain.Content, key.counter).encode())
+        val packet = MeshPacket(
+            type = PacketType.GroupMessage,
+            initialTtl = MeshPacket.MAX_TTL,
+            hops = 0,
+            padded = true,
+            fragmentOfSigned = false,
+            timestampMs = nowMs,
+            packetId = PacketId(PeerId.of(id).value),
+            sender = epochs.self,
+            recipient = null,
+            payload = GroupMessage(GroupOuter.tag(epoch.tagKey, nowMs), head, ciphertext).encode(),
+            signature = null,
+        )
+        return PacketCodec.encode(packet.withSignature(IdentityPacketSigner(epochs.own).sign(PacketCodec.signedBytes(packet))))
+    }
+
+    /** Sends what [frame] encrypts, with a header of now. The first sending and a repeat look alike. */
+    private suspend fun say(epoch: GroupEpoch, counter: Long, frame: ByteArray, lacks: List<Int> = emptyList()): BroadcastResult {
+        val packet = (PacketCodec.decode(frame) as? Decoded.Ok)?.value ?: return BroadcastResult.NoNeighbors
+        val result = on.say(epoch.tagKey, epoch.headKey, GroupChain.Content, counter, GroupMessage.of(packet).ciphertext, lacks)
+        // It is sent whatever the row says; the next repeat marks it.
+        if (result is BroadcastResult.Sent) databaseCall("mark a text as sent") { on.rows.markSent(epoch.chatId, epoch.epoch, counter) }
+        return result
+    }
+
+    /** The last words in a group: they are not stored, as the group goes from this phone. */
+    class Farewell(private val tagKey: ByteArray, private val headKey: ByteArray, private val counter: Long, private val ciphertext: ByteArray) {
+        var times = 0
+
+        fun say(on: GroupContext) = on.say(tagKey, headKey, GroupChain.Content, counter, ciphertext)
+    }
+
+    suspend fun farewell(group: GroupNow): Farewell? {
+        val epoch = epochs.current(group)?.takeIf { group.isMember } ?: return null
+        val key = epochs.take(epoch, GroupChain.Content, 1).single()
+        val skipped = (key.counter - epoch.lastOwn - 1).coerceIn(0, GroupInner.MAX_SKIPPED.toLong()).toInt()
+        val inner = GroupInner.encode(GroupInner.Left(on.wall.nowEpochMs(), skipped))
+        return Farewell(epoch.tagKey, epoch.headKey, key.counter, epoch.people.getValue(epoch.me).sender.seal(GroupChain.Content, key, GroupPadding.pad(inner)))
+    }
+
+    // --- repeats -----------------------------------------------------------------------------------------
+
+    /** Somebody came into reach: do not wait for the pause. */
+    suspend fun metAgain(epoch: GroupEpoch) {
+        if (epoch.lastOwn == 0L) return
+        rounds.remove(epoch.chatId to epoch.epoch)
+        on.soon(GroupJob.Repeat(epoch.chatId, epoch.epoch), on.between(2_000, 5_000))
+    }
+
+    /** One packet each time, so that all groups together say at most one repeat a second. */
+    suspend fun repeat(job: GroupJob.Repeat) {
+        val key = job.chatId to job.epoch
+        val epoch = epochs.epoch(job.chatId, job.epoch)
+        val group = epochs.group(job.chatId)
+        val reachable = on.run?.reachable?.value.orEmpty()
+        val seen = if (epoch == null || epoch.lastOwn == 0L) emptyMap() else on.rows.seenOfAuthor(epoch.chatId, epoch.epoch, epoch.me)
+        val lack = epoch?.people.orEmpty().filter { (index, mate) ->
+            index != epoch?.me && mate.peer in reachable && group != null && on.isIn(group, mate.peer) && (seen[index] ?: 0) < (epoch?.lastOwn ?: 0)
+        }.keys
+        if (epoch == null || group?.isMember != true || lack.isEmpty()) {
+            rounds.remove(key)
+            return
+        }
+        val now = on.clock.nowMs()
+        if (now < nextRepeatAtMs) return on.at(job, nextRepeatAtMs - now)
+        val round = rounds.getOrPut(key) { Round() }
+        val from = maxOf(round.cursor, lack.minOf { seen[it] ?: 0 })
+        val next = if (round.sent < ROUND) on.rows.packetsAfter(epoch.chatId, epoch.epoch, epoch.me, from, 1).firstOrNull() else null
+        if (next == null) {
+            // Over 72 h old: nobody has them any more.
+            if (round.sent == 0) return Unit.also { rounds.remove(key) }
+            round.level++
+            round.cursor = 0
+            round.sent = 0
+            return on.at(job, pause(epoch, round.level))
+        }
+        when (say(epoch, next.counter, next.packet, lack.filter { (seen[it] ?: 0) < next.counter }.take(GroupHead.MAX_LACKS))) {
+            is BroadcastResult.Sent -> {
+                on.count { it.copy(repeats = it.repeats + 1) }
+                round.cursor = next.counter
+                round.sent++
+                nextRepeatAtMs = now + REPEAT_EVERY_MS
+                on.at(job, REPEAT_EVERY_MS)
+            }
+            BroadcastResult.Backpressure -> on.at(job, 2 * REPEAT_EVERY_MS)
+            BroadcastResult.NoNeighbors -> rounds.remove(key)
+        }
+    }
+
+    private fun pause(epoch: GroupEpoch, level: Int): Long = PAUSES_MS[(level + if (epoch.people.size > 16) 1 else 0).coerceAtMost(PAUSES_MS.lastIndex)]
+
+    // --- "what I have" -----------------------------------------------------------------------------------
+
+    suspend fun planHave(epoch: GroupEpoch) {
+        val after = when (epochs.group(epoch.chatId)?.people.orEmpty().size) {
+            in 0..8 -> on.between(2_000, 4_000)
+            in 9..16 -> on.between(5_000, 15_000)
+            else -> on.between(10_000, 30_000)
+        }
+        on.soon(GroupJob.Have(epoch.chatId, epoch.epoch), after)
+    }
+
+    suspend fun have(job: GroupJob.Have) {
+        val epoch = epochs.epoch(job.chatId, job.epoch) ?: return
+        if (epochs.group(job.chatId)?.isMember != true || on.run == null) return
+        val counters = epoch.counters().entries.sortedByDescending { it.value }.take(GroupInner.MAX_HAVE).sortedBy { it.key }.associate { it.toPair() }
+        if (counters.isEmpty()) return
+        val key = epochs.take(epoch, GroupChain.State, 1).single()
+        val ciphertext = epoch.people.getValue(epoch.me).sender.seal(GroupChain.State, key, GroupPadding.pad(GroupInner.encode(GroupInner.Have(counters))))
+        if (on.say(epoch.tagKey, epoch.headKey, GroupChain.State, key.counter, ciphertext) is BroadcastResult.Sent) on.count { it.copy(haves = it.haves + 1) }
+    }
+
+    /** The member with [index] has [counters]. What it has of others counts for a sync only: it cannot speak for them. */
+    suspend fun heard(epoch: GroupEpoch, index: Int, counters: Map<Int, Long>) {
+        val mine = counters[epoch.me] ?: 0
+        if (mine >= epoch.own.content.counter && !epoch.wasRaised) {
+            // An older self wrote these, before this phone's data was restored from an older state (§3).
+            epoch.wasRaised = true
+            epochs.skipTo(epoch, GroupChain.Content, minOf(mine + 1, epoch.own.content.counter + MAX_RAISE))
+            epochs.skipTo(epoch, GroupChain.State, epoch.own.state.counter + MAX_RAISE)
+        }
+        val real = minOf(mine, epoch.lastOwn)
+        if (real > 0) on.rows.has(epoch.chatId, epoch.epoch, index, mapOf(epoch.me to real))
+        if (real < epoch.lastOwn) on.soon(GroupJob.Repeat(epoch.chatId, epoch.epoch), pause(epoch, 0))
+        onHave(epoch, epoch.people.getValue(index).peer, counters)
+    }
+
+    // --- packets of others -------------------------------------------------------------------------------
+
+    /**
+     * A GROUP_MESSAGE from the air, or one that a member handed over in a session, with its signature checked ([isSynced]). [jumped]: the key of a counter that was too far
+     * ahead. True when it brought something new.
+     */
+    suspend fun take(packet: MeshPacket, frame: ByteArray, isSynced: Boolean, jumped: ChainKey? = null): Boolean {
+        val epoch = epochs.of(packet) ?: return false
+        val group = epochs.group(epoch.chatId)?.takeIf { it.row.membership != GroupState.REMOVED } ?: return false
+        val index = epoch.byPeer[packet.sender]
+        if (index == null || wentBefore(group, epoch, packet)) return none { it.copy(fromStrangers = it.fromStrangers + 1) }
+        if (index == epoch.me) return false
+        val mate = epoch.people.getValue(index)
+        if (!isSynced && !IdentityPacketVerifier.isSignedBy(mate.signingKey, packet)) return none { it.copy(badSignatures = it.badSignatures + 1) }
+        val message = GroupMessage.of(packet)
+        val head = GroupHead.decode(GroupOuter.mask(epoch.headKey, packet.sender.toBytes(), packet.timestampMs, packet.packetId.value.toBytes(), message.head))
+            ?: return none { it.copy(unreadable = it.unreadable + 1) }
+        if (!group.isMember) {
+            return head.chain == GroupChain.Content && on.rows.keep(epoch.chatId, NewGroupPacket(epoch.epoch, index, head.counter, frame, packet.timestampMs))
+        }
+        on.speaks(epoch.chatId, packet.sender)
+        val chain = epoch.others[index]?.of(head.chain) ?: return false
+        if (head.counter < chain.counter) {
+            // It is for us, and our word that we have it got lost.
+            if (head.chain == GroupChain.Content && epoch.me in head.lacks) planHave(epoch)
+            return false
+        }
+        val key = when {
+            jumped != null -> jumped.takeIf { it.counter == head.counter } ?: return false
+            head.counter - chain.counter <= MAX_STEPS -> chain.at(head.counter)
+            else -> {
+                jump(group, epoch, index, chain, head, packet, frame, isSynced)
+                return false
+            }
+        }
+        val plaintext = mate.sender.open(head.chain, key, message.ciphertext)?.let(GroupPadding::unpad) ?: return none { it.copy(unreadable = it.unreadable + 1) }
+        val inner = (GroupInner.decode(plaintext) as? Decoded.Ok)?.value
+        if (head.chain == GroupChain.State) {
+            epochs.move(epoch, index, GroupChain.State, key.at(head.counter + 1))
+            on.soon(GroupJob.Store, STORE_AFTER_MS)
+            if (inner is GroupInner.Have) heard(epoch, index, inner.counters)
+            return false
+        }
+        // After a jump what is between is given up: nobody nearby has it.
+        val first = if (jumped != null) chain.counter else (head.counter - (inner?.skipped ?: 0)).coerceAtLeast(1)
+        val row = NewGroupPacket(epoch.epoch, index, head.counter, frame, packet.timestampMs, first)
+        return when (val received = on.rows.received(epoch.chatId, row, content(mate, head.counter, packet, inner, plaintext))) {
+            GroupReceived.NoEpoch -> false
+            GroupReceived.Known -> {
+                if (epoch.me in head.lacks) planHave(epoch)
+                false
+            }
+            is GroupReceived.Stored -> {
+                val next = received.upTo + 1
+                if (next > chain.counter) epochs.move(epoch, index, GroupChain.Content, if (next >= key.counter) key.at(next) else chain.at(next))
+                on.count { it.copy(received = it.received + 1, farJumps = it.farJumps + if (jumped != null) 1 else 0) }
+                on.soon(GroupJob.Store, STORE_AFTER_MS)
+                planHave(epoch)
+                if (inner is GroupInner.Joined || inner is GroupInner.Left) {
+                    val now = epochs.refresh(epoch.chatId)
+                    if (inner is GroupInner.Left && now?.isMine == true) onLeft(now)
+                }
+                true
+            }
+        }
+    }
+
+    /** Somebody taken out still has the keys of the old epoch: what they write in it after that is not taken. */
+    private fun wentBefore(group: GroupNow, epoch: GroupEpoch, packet: MeshPacket): Boolean {
+        val over = epoch.replacedAtMs ?: return false
+        return packet.timestampMs > over + CLOCKS_DIFFER_MS && group.people.none { PeerId.of(it.peer_id) == packet.sender }
+    }
+
+    private fun none(change: (GroupCounters) -> GroupCounters): Boolean {
+        on.count(change)
+        return false
+    }
+
+    /** [plaintext]: what a part of a long text is kept as until the others are here. */
+    private fun content(mate: GroupMate, counter: Long, packet: MeshPacket, inner: GroupInner?, plaintext: ByteArray): GroupContent {
+        val now = on.wall.nowEpochMs()
+        val sender = mate.fingerprint.copyOf(SENDER_SIZE)
+        fun line(kind: String, atMs: Long) = NewGroupLine(mate.sender.messageId(counter), kind, sender, mate.nickname, atMs.coerceIn(0, now))
+        fun text(first: Long, body: String, replyTo: ByteArray?, sentAtMs: Long, parts: Int, kind: String = GroupMessageKind.TEXT) =
+            NewGroupText(mate.sender.messageId(first), sender, mate.nickname, first, body, replyTo, sentAtMs.coerceIn(0, now + DAY_MS), now, parts, kind)
+        return when (inner) {
+            is GroupInner.Text -> if (inner.count == 1) {
+                bodyOf(listOf(inner))?.let { GroupContent.Text(text(counter, it, inner.replyTo, checkNotNull(inner.sentAtMs), 1)) } ?: GroupContent.Nothing
+            } else {
+                GroupContent.Part(inner.index, inner.count, plaintext) { all ->
+                    val parts = all.mapNotNull { (GroupInner.decode(it) as? Decoded.Ok)?.value as? GroupInner.Text }
+                    val start = parts.firstOrNull()?.sentAtMs
+                    if (parts.size != all.size || start == null) null else bodyOf(parts)?.let { text(counter - inner.index, it, parts[0].replyTo, start, all.size) }
+                }
+            }
+            is GroupInner.Joined -> GroupContent.Joined(line(GroupMessageKind.JOINED, inner.sentAtMs))
+            is GroupInner.Left -> GroupContent.Left(line(GroupMessageKind.LEFT, inner.sentAtMs))
+            is GroupInner.Unknown -> if (inner.shown) GroupContent.Text(text(counter, "", null, packet.timestampMs, 1, GroupMessageKind.UNKNOWN)) else GroupContent.Nothing
+            is GroupInner.Have, null -> GroupContent.Nothing
+        }
+    }
+
+    private fun bodyOf(parts: List<GroupInner.Text>): String? {
+        val bytes = parts.fold(ByteArray(0)) { all, part -> all + part.body }
+        return runCatching { bytes.decodeToString(throwOnInvalidSequence = true) }.getOrNull()?.let { MessageText.normalize(it) }
+    }
+
+    /** The one far jump of §3, hashed outside the turn: up to a second of work. */
+    private suspend fun jump(group: GroupNow, epoch: GroupEpoch, index: Int, chain: ChainKey, head: GroupHead, packet: MeshPacket, frame: ByteArray, isSynced: Boolean) {
+        val now = on.clock.nowMs()
+        val key = index to head.chain
+        val isContent = head.chain == GroupChain.Content
+        val isOld = on.wall.nowEpochMs() - epoch.sinceMs >= KEPT_MS
+        if (head.counter - chain.counter > MAX_JUMP || epoch.jumps[key]?.let { now - it < JUMP_EVERY_MS } == true ||
+            (isContent && (!isOld || on.rows.packetsAfter(epoch.chatId, epoch.epoch, index, 0, 1).isNotEmpty()))
+        ) {
+            none { it.copy(tooFar = it.tooFar + 1) }
+            return
+        }
+        val neighbors = on.near.filter { on.isIn(group, it) }
+        if (isContent && !isSynced && neighbors.isNotEmpty()) {
+            // They may have what is between, and give it in order.
+            neighbors.forEach { on.soon(GroupJob.Sync(it, answer = false), on.between(500, 1_500)) }
+            none { it.copy(tooFar = it.tooFar + 1) }
+            return
+        }
+        val run = on.run ?: return
+        epoch.jumps[key] = now
+        run.scope.launch {
+            val there = chain.at(head.counter)
+            on.tryTurn("take a text after a long time") {
+                if (take(packet, frame, isSynced, there)) neighbors.forEach { on.soon(GroupJob.Sync(it, answer = false), 1_000) }
+            }
+        }
+    }
+
+    /** After Join: opens what came since the invitation. */
+    suspend fun openWaiting(chatId: Long) {
+        while (true) {
+            val waiting = on.rows.waiting(chatId, 64)
+            if (waiting.isEmpty()) return
+            for (row in waiting) {
+                val packet = (PacketCodec.decode(row.packet) as? Decoded.Ok)?.value
+                // Its signature was checked before it was kept.
+                if (packet == null || !take(packet, row.packet, isSynced = true)) {
+                    on.rows.discard(chatId, row.epoch, row.author.toInt(), row.counter)
+                }
+            }
+        }
+    }
+
+    fun forget(chatId: Long) {
+        rounds.keys.removeAll { it.first == chatId }
+    }
+
+    companion object {
+        const val MAX_STEPS = 1_024L
+        const val MAX_JUMP = 65_536L
+        private const val JUMP_EVERY_MS = 3_600_000L
+        private const val MAX_RAISE = 1_000L
+        const val DAY_MS = 86_400_000L
+
+        /** Packets, and the keys of an epoch after the next one came. */
+        const val KEPT_MS = 3 * DAY_MS
+
+        /** As the router: two phones' clocks. */
+        const val CLOCKS_DIFFER_MS = 15 * 60_000L
+        const val SENDER_SIZE = 16
+        private const val STORE_AFTER_MS = 5_000L
+        private const val REPEAT_EVERY_MS = 1_000L
+
+        /** Packets of one round; a neighbor gets the rest in the session. */
+        private const val ROUND = 32
+        private val PAUSES_MS = longArrayOf(20_000, 40_000, 80_000, 160_000, 300_000)
+    }
+}

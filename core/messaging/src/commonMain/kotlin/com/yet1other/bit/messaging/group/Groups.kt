@@ -1,0 +1,266 @@
+package com.yet1other.bit.messaging.group
+
+import com.yet1other.bit.common.state.ActorStateOwner
+import com.yet1other.bit.common.state.MonotonicClock
+import com.yet1other.bit.common.state.RandomBytes
+import com.yet1other.bit.common.state.Timers
+import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.database.group.GroupDao
+import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.group.CreateGroupResult
+import com.yet1other.bit.domain.group.GroupChangeResult
+import com.yet1other.bit.mesh.ReceivedGroupPacket
+import com.yet1other.bit.messaging.GroupMessaging
+import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.inner.GroupPayload
+import com.yet1other.bit.protocol.PeerCapabilities
+import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.vault.GroupKeyStore
+import com.yet1other.bit.vault.KeyVault
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * The groups of this phone (ADR-061, docs/drafts/2026-12-27-group-packets.md): one for the process, over every run of the mesh. What the user does is stored also while the
+ * mesh is off, and goes out in the next run. [scope] runs one coroutine at a time.
+ *
+ * Every change of keys and tables is one turn ([GroupContext.turn]). What comes in waits in one bounded mailbox; one that is lost there comes again, as all of it is
+ * repeated until this phone says that it has it. What is to be done later is in [GroupPlan], with one timer.
+ */
+internal class Groups(
+    private val scope: CoroutineScope,
+    rows: GroupDao,
+    store: GroupKeyStore,
+    vault: KeyVault,
+    nickname: suspend () -> String,
+    isBlocked: (PeerId) -> Boolean,
+    private val clock: MonotonicClock,
+    wall: WallClock,
+    random: RandomBytes,
+    /** The runtime's: around a transaction that makes an Outbox entry, and [enqueued]. */
+    private val outboxLock: Mutex,
+    private val enqueued: (MessageId, PeerId) -> Unit,
+) : GroupMessaging, GroupInput {
+
+    private sealed interface Incoming {
+        class Air(val packet: ReceivedGroupPacket) : Incoming
+        class Payload(val from: PeerId, val payload: GroupPayload) : Incoming
+        class Acks(val from: PeerId, val ids: List<MessageId>) : Incoming
+    }
+
+    private val timers = Timers<Unit>(scope, clock) { surely(PlanEvent.Fired(clock.nowMs())) }
+    private val owner = ActorStateOwner(scope, GroupPlan(), GroupPlanReducer, interpret = ::interpret)
+    private val on = GroupContext(GroupEpochs(rows, store, vault), rows, clock, wall, random, isBlocked, plan = ::plan)
+    private val texts: GroupTexts = GroupTexts(on, onHave = { epoch, peer, counters -> sync.heard(epoch, peer, counters) }, onLeft = { lists.left(it) })
+    private val sync: GroupSync = GroupSync(on) { texts }
+    private val lists = GroupLists(on, texts, nickname)
+    private val farewells = ArrayList<GroupTexts.Farewell>()
+    private val incoming = Channel<Incoming>(MAILBOX)
+
+    val counters: StateFlow<GroupCounters> get() = on.counters
+
+    private val mutableAble = MutableStateFlow<Set<PeerId>>(emptySet())
+    override val able: StateFlow<Set<PeerId>> = mutableAble.asStateFlow()
+
+    // --- the plan ----------------------------------------------------------------------------------------
+
+    private suspend fun plan(event: PlanEvent) {
+        while (!owner.offer(event) && scope.isActive) delay(FULL_PAUSE_MS)
+    }
+
+    private fun surely(event: PlanEvent) {
+        if (!owner.offer(event)) scope.launch { plan(event) }
+    }
+
+    private fun interpret(effect: PlanEffect) {
+        when (effect) {
+            is PlanEffect.Run -> on.run?.scope?.launch { run(effect.job) }
+            is PlanEffect.Wake -> timers.start(Unit, effect.atMs)
+            PlanEffect.NoWake -> timers.cancel(Unit)
+        }
+    }
+
+    private suspend fun run(job: GroupJob) {
+        val done = on.tryTurn("work for the groups") {
+            // The run ended while this waited: the next one plans anew.
+            if (on.run != null) work(job)
+        }
+        if (!done) on.soon(job, AGAIN_MS)
+    }
+
+    private suspend fun work(job: GroupJob) = when (job) {
+        is GroupJob.Have -> texts.have(job)
+        is GroupJob.Repeat -> texts.repeat(job)
+        is GroupJob.Tell -> lists.tell(job.chatId)
+        is GroupJob.Sync -> sync.ask(job)
+        GroupJob.Farewell -> sayFarewell()
+        GroupJob.Store -> on.epochs.flush()
+        GroupJob.Sweep -> sweep()
+    }
+
+    private suspend fun sweep() {
+        on.soon(GroupJob.Sweep, SWEEP_EVERY_MS)
+        if (on.epochs.all.isEmpty()) return
+        val before = on.wall.nowEpochMs() - GroupTexts.KEPT_MS
+        on.epochs.close(on.rows.sweep(packetsBeforeMs = before, epochsBeforeMs = before))
+        lists.eraseOldKeys()
+        on.epochs.catchUp()
+        // Left over from a Join that a crash cut short.
+        for (group in on.epochs.all) if (group.isMember) texts.openWaiting(group.chatId)
+        on.soon(GroupJob.Store, 0)
+    }
+
+    // --- a run of the mesh -------------------------------------------------------------------------------
+
+    fun attach(run: GroupRun) {
+        on.run = run
+        // From before the run: their sessions are gone.
+        while (incoming.tryReceive().isSuccess) Unit
+        run.scope.launch { run.mesh.groupPackets.collect { offer(Incoming.Air(it)) } }
+        run.scope.launch { for (item in incoming) on.tryTurn("take what came for the groups") { take(item) } }
+        run.scope.launch { on.soon(GroupJob.Sweep, 0) }
+        run.scope.launch { watchSessions(run) }
+        run.scope.launch {
+            var before = emptySet<PeerId>()
+            run.reachable.collect { now ->
+                val new = now - before
+                before = now
+                if (new.isNotEmpty()) on.tryTurn("meet members") { met(new) }
+            }
+        }
+    }
+
+    /** The coroutines of the run are over. */
+    suspend fun detach() {
+        on.run = null
+        on.able = emptySet()
+        on.near = emptySet()
+        plan(PlanEvent.Clear)
+        if (!on.epochs.isLoaded) return
+        try {
+            on.tryTurn("store the keys of groups") {
+                sync.clear()
+                on.epochs.flush()
+            }
+        } catch (_: CancellationException) {
+            // A wipe sealed the database: the keys go, and the stop goes on.
+            currentCoroutineContext().ensureActive()
+        }
+    }
+
+    private suspend fun watchSessions(run: GroupRun) {
+        var before = emptySet<PeerId>()
+        combine(run.session.established, run.session.capabilities, run.mesh.neighbors) { established, capabilities, neighbors ->
+            val able = established.filterTo(HashSet()) { capabilities[it]?.has(PeerCapabilities.GROUPS) == true }
+            Triple(able, neighbors.intersect(able), established.filterTo(HashSet()) { it in capabilities } - able)
+        }.collect { (able, near, older) ->
+            on.able = able
+            on.near = near
+            mutableAble.update { it + able - older }
+            val new = able - before
+            before = able
+            on.tryTurn("meet neighbors") {
+                sync.neighbors(near)
+                if (new.isNotEmpty()) lists.met(new)
+            }
+        }
+    }
+
+    private suspend fun met(peers: Set<PeerId>) {
+        lists.met(peers)
+        for (epoch in on.epochs.open) if (peers.any { it in epoch.byPeer }) texts.metAgain(epoch)
+    }
+
+    private fun offer(item: Incoming) {
+        if (incoming.trySend(item).isFailure) on.count { it.copy(dropped = it.dropped + 1) }
+    }
+
+    /** From the inbox: it came in the session with [from]. */
+    override fun received(from: PeerId, payload: GroupPayload) = offer(Incoming.Payload(from, payload))
+
+    /** [ids]: of a DELIVERY_ACK. Most are of private messages. */
+    override fun acked(from: PeerId, ids: List<MessageId>) {
+        val awaited = lists.awaited
+        val ours = ids.filter { it in awaited }
+        if (ours.isNotEmpty()) offer(Incoming.Acks(from, ours))
+    }
+
+    private suspend fun take(item: Incoming) {
+        when (item) {
+            is Incoming.Air -> texts.take(item.packet.packet, item.packet.frame, isSynced = false)
+            is Incoming.Acks -> lists.acked(item.from, item.ids)
+            is Incoming.Payload -> when (val payload = item.payload) {
+                is GroupPayload.Invite -> lists.invited(item.from, payload)
+                is GroupPayload.KeyUpdate -> lists.updated(item.from, payload)
+                is GroupPayload.Answer -> lists.answered(item.from, payload)
+                is GroupPayload.Inventory -> sync.received(item.from, payload)
+                is GroupPayload.Data -> sync.received(item.from, payload)
+            }
+        }
+    }
+
+    // --- what the user does ------------------------------------------------------------------------------
+
+    override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendResult = on.turn { texts.send(chatId, text, replyTo?.toBytes()) }
+
+    override suspend fun create(name: String, members: Set<PeerId>): CreateGroupResult = on.turn {
+        lists.heardAble = able.value
+        lists.create(name, members)
+    }
+
+    override suspend fun add(chatId: Long, members: Set<PeerId>): GroupChangeResult = on.turn {
+        lists.heardAble = able.value
+        lists.add(chatId, members)
+    }
+
+    override suspend fun remove(chatId: Long, member: PeerId): GroupChangeResult = on.turn { lists.remove(chatId, member) }
+
+    override suspend fun rename(chatId: Long, name: String): GroupChangeResult = on.turn { lists.rename(chatId, name) }
+
+    override suspend fun join(chatId: Long): Boolean = on.turn { lists.join(chatId) }
+
+    override suspend fun leave(chatId: Long) = outboxLock.withLock {
+        on.turn {
+            val farewell = on.epochs.group(chatId)?.let { texts.farewell(it) }
+            val answer = lists.leave(chatId)
+            on.nothingFor(chatId)
+            if (farewell != null) {
+                farewells += farewell
+                on.soon(GroupJob.Farewell, 0)
+            }
+            if (answer != null) enqueued(MessageId.of(answer.eventId), PeerId.of(answer.creator))
+        }
+    }
+
+    private suspend fun sayFarewell() {
+        farewells.forEach {
+            it.say(on)
+            it.times++
+        }
+        farewells.removeAll { it.times >= FAREWELLS_MS.size }
+        farewells.maxOfOrNull { FAREWELLS_MS[it.times] }?.let { on.soon(GroupJob.Farewell, it) }
+    }
+
+    private companion object {
+        const val MAILBOX = 256
+        const val FULL_PAUSE_MS = 50L
+        const val AGAIN_MS = 30_000L
+        const val SWEEP_EVERY_MS = 3_600_000L
+
+        /** The pauses before each time. */
+        val FAREWELLS_MS = longArrayOf(0, 20_000, 40_000)
+    }
+}
