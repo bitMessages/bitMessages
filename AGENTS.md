@@ -51,11 +51,12 @@ Clean Architecture, SOLID, KISS, YAGNI. In practice:
 | `:feature:onboarding` | `feature/onboarding` | C1 onboarding |
 | `:feature:avatar` | `feature/avatar` | The avatar picker (ADR-055 §8): it only chooses; the screen that shows it keeps it in its own sheet `ChildSlot` and stores the choice |
 | `:feature:block` | `feature/block` | The question "Block Sam?" (ADR-060): it blocks and tells its owner the result; each screen that opens it keeps it in its own `ChildSlot` |
+| `:feature:group` | `feature/group` | New group, the group page and the invitation (ADR-061). The group's chat itself is the one chat screen; hosts keep these pages in their panel or `ChildSlot` |
 | `:feature:verify` | `feature/verify` | The question "Sam scanned your code" with the check code (ADR-013), as `:feature:block`: used by the verify page of the profile and by My QR code in Settings |
 | `:feature:chat` | `feature/chat` | The one chat screen: private chats (C3), Saved messages (C16) and the Live area (C5). What a chat shows and allows comes from `ChatKind.capabilities` (ADR-044) |
 | `:feature:profile` | `feature/profile` | C7 profile; opened from a chat as the third Chats panel |
 | `:feature:wipe` | `feature/wipe` | C11 emergency wipe: hold 3 s, opened from Settings, the Android shortcut or the iOS quick action, in a root `ChildSlot` (ADR-039) |
-| `:feature:groupchat`, `:feature:media`, `:feature:pairing` | `feature/<name>` | Design-port contracts and previews for M6-M10 (C4, media, C13); not reachable in the app yet (review 2026-12-08) |
+| `:feature:media`, `:feature:pairing` | `feature/<name>` | Design-port contracts and previews for M6-M10 (media, C13); not reachable in the app yet (review 2026-12-08) |
 | `:feature:tab:main` | `feature/tab/main` | `TabComponent` (Chats, People, Outbox, Settings; `bringToFront`) and the `ChildPanels` hosts: Chats + Chat, Settings + subpage (About). The UI sets the panels mode from the window width |
 | `:feature:tab:chats` | `feature/tab/chats` | C2 Chats: the chat rows |
 | `:feature:tab:people` | `feature/tab/people` | C6 People (content with M3) |
