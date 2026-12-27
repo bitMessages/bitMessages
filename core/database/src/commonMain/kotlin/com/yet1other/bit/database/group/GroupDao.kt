@@ -248,7 +248,7 @@ internal class DefaultGroupDao(
             else -> rows.setMembership(membership, chatId)
         }
         // Heard only now: a text sent before this did not go to them.
-        joined.forEach { rows.setJoined(group.epoch, last, chatId, it.toLong()) }
+        joined.forEach { rows.listSaysJoined(group.epoch, last, chatId, it.toLong()) }
         lines.forEach { insert(chatId, it, group.epoch, last) }
         if (membership == GroupState.INVITED) chats.touchChat(nowMs, chatId)
         true

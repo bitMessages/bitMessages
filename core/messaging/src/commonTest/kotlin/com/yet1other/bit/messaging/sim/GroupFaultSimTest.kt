@@ -582,4 +582,30 @@ class GroupFaultSimTest {
         assertTrue(sending.isCompleted && leaving.isCompleted)
         assertEquals(null, a.group())
     }
+
+    /** The last word of C in the old epoch is handed over when D has its index. */
+    @Test
+    fun aLateLeftDoesNotTakeOutWhoHasTheIndexNow() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, 93) { testScheduler.currentTime }
+        val (a, b, c, d) = List(4) { SimNode("${"ABCD"[it]}", air, this, 931L + it) }
+        d.start()
+        group(a, b, c)
+        val old = c.epochs().open.single()
+        val key = old.own.content
+        val left = old.people.getValue(old.me).sender.seal(GroupChain.Content, key, GroupPadding.pad(GroupInner.encode(GroupInner.Left(c.now(), 0))))
+        val late = c.frame(old, key.counter, c.now(), left)
+        val chat = a.group()!!.chat_id
+        a.runtime.groups.remove(chat, c.self)
+        a.send(a.chatWith(d), "hello")
+        awaitUntil("met") { d.self in a.invitable() }
+        a.runtime.groups.add(chat, setOf(d.self))
+        awaitUntil("asked") { d.group() != null }
+        d.join()
+        awaitUntil("D is in") { a.groups.peopleNow(chat).any { PeerId.of(it.peer_id) == d.self && it.joined_epoch != null } }
+        assertEquals(2L, a.groups.peopleNow(chat).single { PeerId.of(it.peer_id) == d.self }.idx, "the index of C")
+        b.hand(a, late)
+        testScheduler.advanceTimeBy(60_000)
+        assertEquals(setOf(0L, 1L, 2L), a.groups.peopleNow(chat).filter { it.left_epoch == null }.map { it.idx }.toSet())
+        assertEquals(GroupState.MEMBER, d.group()?.membership)
+    }
 }

@@ -567,4 +567,19 @@ class GroupDaoTest {
         val first = assertNotNull(daos.groups.create(id(210), id(201), GroupState.INVITED, list(listOf(person(0), person(1)), me = 1), emptySet(), emptyList(), 60))
         assertNull(daos.groups.goBack(first, 1, null, 61), "never in it")
     }
+
+    /** Index 2 left, the creator heard of it by another way, and somebody else has the index when the packet comes. */
+    @Test
+    fun aLateLeftOrJoinedIsNotOfTheNextHolderOfTheIndex() = runTest {
+        val daos = daos()
+        val chat = daos.group(joined = setOf(0, 1))
+        assertTrue(daos.groups.change(chat, list(listOf(person(0), person(1), person(2, since = 2, who = 7)), revision = 2, epoch = 2), emptySet(), emptyList(), 20))
+        daos.groups.received(chat, packet(2, 1), GroupContent.Joined(line(70, GroupMessageKind.JOINED, sender = 2)))
+        daos.groups.received(chat, packet(2, 2), GroupContent.Left(line(71, GroupMessageKind.LEFT, sender = 2)))
+        val now = daos.groups.peopleNow(chat).single { it.idx == 2L }
+        assertEquals(null to null, now.joined_epoch to now.left_epoch)
+        // Their own word counts.
+        daos.groups.received(chat, packet(2, 1, epoch = 2), GroupContent.Joined(line(72, GroupMessageKind.JOINED, sender = 7)))
+        assertEquals(2, daos.groups.peopleNow(chat).single { it.idx == 2L }.joined_epoch)
+    }
 }

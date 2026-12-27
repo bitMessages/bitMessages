@@ -293,13 +293,19 @@ INSERT INTO group_member(chat_id, idx, since, peer_id, fingerprint, noise_key, s
 endMember:
 UPDATE group_member SET epoch_to = :epoch_to, out_revision = :out_revision WHERE chat_id = :chat_id AND idx = :idx AND since = :since;
 
+-- epoch: of the packet that says so. The index may belong to another person since: the word of the one before is not theirs.
 setJoined:
+UPDATE group_member SET joined_epoch = :epoch, joined_counter = :counter
+WHERE chat_id = :chat_id AND idx = :idx AND epoch_from <= :epoch AND epoch_to IS NULL AND joined_epoch IS NULL;
+
+-- The creator says that who is in the list now has joined: what was sent up to here did not go to them.
+listSaysJoined:
 UPDATE group_member SET joined_epoch = :epoch, joined_counter = :counter
 WHERE chat_id = :chat_id AND idx = :idx AND epoch_to IS NULL AND joined_epoch IS NULL;
 
 setLeft:
 UPDATE group_member SET left_epoch = :epoch, left_counter = :counter
-WHERE chat_id = :chat_id AND idx = :idx AND epoch_to IS NULL AND left_epoch IS NULL;
+WHERE chat_id = :chat_id AND idx = :idx AND epoch_from <= :epoch AND epoch_to IS NULL AND left_epoch IS NULL;
 
 setHasRevision:
 UPDATE group_member SET has_revision = :revision WHERE chat_id = :chat_id AND idx = :idx AND since = :since AND has_revision < :revision;
