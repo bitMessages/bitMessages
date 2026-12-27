@@ -52,6 +52,7 @@ internal class Groups(
     random: RandomBytes,
     /** The runtime's: around a transaction that makes an Outbox entry, and [enqueued]. */
     private val outboxLock: Mutex,
+    override val reachable: StateFlow<Set<PeerId>>,
     private val enqueued: (MessageId, PeerId) -> Unit,
 ) : GroupMessaging, GroupInput {
 

@@ -16,6 +16,7 @@ import com.yet1other.bit.data.space
 import com.yet1other.bit.crypto.KeyPair
 import com.yet1other.bit.database.peer.AnnouncedPeer
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.group.GroupContent
@@ -41,8 +42,13 @@ import com.yet1other.bit.domain.chat.HistoryPlace
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.group.CreateGroupResult
+import com.yet1other.bit.domain.group.GroupCandidate
+import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.domain.group.GroupDelivery
 import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.peer.PeerId as DomainPeerId
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
@@ -53,6 +59,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -71,8 +78,10 @@ class GroupChatTest {
 
     private class Fixture(val daos: DatabaseDaos, val messaging: NoMessaging, dispatchers: AppDispatchers) {
         val wall = WallClock { 1_000 }
+        val engine = FakeGroupMessaging()
         private val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, RandomBytes { ByteArray(it) }, NoFiles)
-        private val groups = DefaultGroupChat(daos.groups, daos.groupHistory, messaging, OwnPeer(OwnVault, daos.identities))
+        private val groups = DefaultGroupChat(daos.groups, daos.groupHistory, engine, OwnPeer(OwnVault, daos.identities))
+        val repository = DefaultGroupRepository(daos.groups, engine, OwnPeer(OwnVault, daos.identities), dispatchers)
         val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, groups, OwnVault, dispatchers, wall)
         val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, groups, space(), dispatchers)
         val drafts = DefaultChatDraftRepository(daos.drafts, dispatchers)
@@ -92,6 +101,12 @@ class GroupChatTest {
             id(n), kind, by?.let { fingerprint(it).copyOf(16) }, by?.let { "P$it" }, at, body,
             people.map { who -> LinePerson(who?.let { fingerprint(it).copyOf(16) }, who?.let { "P$it" }) },
         )
+
+        /** Somebody this phone had a session with, who announced [name]. */
+        suspend fun peer(person: Int, name: String) {
+            daos.chats.recordPeer(ProvenPeer(peerId(person).toBytes(), fingerprint(person), ByteArray(32), ByteArray(32)), 1)
+            daos.peers.setAnnounced(AnnouncedPeer(fingerprint(person), name, null, 1))
+        }
 
         suspend fun hear(chat: ChatId, n: Int, author: Int, counter: Long, at: Long, body: String = "text $n", replyTo: Int? = null, kind: String = GroupMessageKind.TEXT) =
             daos.groups.received(
@@ -118,7 +133,7 @@ class GroupChatTest {
         val private = daos.chats.ensurePrivateChat(ByteArray(8) { 7 }, 50)
         val group = group()
         assertEquals(listOf(private, group.value), chats.chats().first().map { it.id.value })
-        messaging.nearby.value = setOf(peerId(1), peerId(0), PeerId.of(ByteArray(8) { 7 }))
+        engine.reachable.value = setOf(peerId(1), peerId(0), PeerId.of(ByteArray(8) { 7 }))
         hear(group, 1, author = 2, counter = 1, at = 60)
 
         val row = chats.chats().first().first()
@@ -252,5 +267,62 @@ class GroupChatTest {
         chats.setTyping(group, true)
         chats.markOpened(group)
         assertEquals(1, window(group).entries.size)
+    }
+
+    @Test
+    fun aTextGoesToTheEngineOfTheGroups() = groups {
+        val group = group()
+        assertEquals(SendResult.Committed, chats.sendText(group, "hello", key(1)))
+        engine.send = SendResult.NotAllowed
+        assertEquals(SendResult.NotAllowed, chats.sendText(group, "out", null))
+        assertEquals(listOf("send ${group.value} hello true", "send ${group.value} out false"), engine.asked)
+        engine.refuses = NotStoredException(Exception())
+        assertFailsWith<NotStoredException> { chats.sendText(group, "x", null) }
+    }
+
+    @Test
+    fun theMembersPageHasTheCreatorFirstAndSaysWhoIsHere() = groups {
+        val group = group()
+        // Somebody with a name of their own, that sorts after the other one.
+        peer(1, "Zoe")
+        engine.reachable.value = setOf(peerId(2), PeerId.of(ByteArray(8) { 7 }))
+        val page = assertNotNull(repository.group(group).first())
+        assertTrue(page.yours)
+        assertEquals(listOf("Me", "P2", "Zoe"), page.members.map { it.peer.nickname })
+        assertEquals(listOf(true, false, false), page.members.map { it.you })
+        assertEquals(listOf(true, false, false), page.members.map { it.creator })
+        assertEquals(listOf(true, true, false), page.members.map { it.reachable })
+        assertEquals(1, page.summary.reachable)
+        assertEquals(3, page.summary.members)
+        assertNull(repository.group(ChatId(999)).first())
+    }
+
+    @Test
+    fun theCandidatesAreThoseWithKeysAndThoseInReachStandFirst() = groups {
+        val group = group()
+        listOf(1 to "In", 4 to "Bob", 5 to "Ann", 6 to "Old", 7 to "Blocked").forEach { (n, name) -> peer(n, name) }
+        daos.chats.ensurePrivateChat(peerId(8).toBytes(), 1) // no keys yet
+        daos.blocks.block(peerId(7).toBytes(), 1)
+        engine.able.value = setOf(peerId(1), peerId(4), peerId(5), peerId(7))
+        engine.reachable.value = setOf(peerId(4))
+        val new = repository.candidates(null).first()
+        assertEquals(listOf("Bob", "Ann", "In", "Old"), new.map { it.peer.nickname })
+        assertEquals(listOf(null, null, null, GroupCandidate.Obstacle.NeedsUpdate), new.map { it.obstacle })
+        assertEquals(listOf(true, false, false, false), new.map { it.reachable })
+        assertEquals(GroupCandidate.Obstacle.AlreadyIn, repository.candidates(group).first().single { it.peer.nickname == "In" }.obstacle)
+    }
+
+    @Test
+    fun whatTheEngineCannotStoreComesBackAsThat() = groups {
+        val group = group()
+        assertEquals(GroupChangeResult.Done, repository.add(group, setOf(DomainPeerId(4), DomainPeerId(5))))
+        assertEquals(GroupChangeResult.NotAllowed, repository.rename(group, "New"))
+        assertTrue(repository.join(group))
+        repository.decline(group)
+        assertEquals(listOf("add ${group.value} 2", "rename ${group.value} New", "join ${group.value}", "leave ${group.value}"), engine.asked)
+        engine.refuses = NotStoredException(Exception())
+        assertEquals(CreateGroupResult.NotStored, repository.create("New", emptySet()))
+        assertEquals(GroupChangeResult.NotStored, repository.remove(group, DomainPeerId(4)))
+        assertFailsWith<NotStoredException> { repository.leave(group) }
     }
 }

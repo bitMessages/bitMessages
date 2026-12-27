@@ -326,7 +326,7 @@ class DefaultMessaging(
     private val groupEngine = Groups(
         CoroutineScope(scope.coroutineContext + ownerDispatcher()), groupRows, groupKeys, vault,
         nickname = { identities.own().first()?.nickname.orEmpty() },
-        isBlocked = blocks::contains, clock, wall, random, outboxLock,
+        isBlocked = blocks::contains, clock, wall, random, outboxLock, reachable.asStateFlow(),
         enqueued = { id, peer -> deliveryNow()?.offer(DeliveryEvent.Enqueued(id, peer)) },
     )
 

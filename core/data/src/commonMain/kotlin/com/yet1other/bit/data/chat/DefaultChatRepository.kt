@@ -219,7 +219,7 @@ internal class DefaultChatRepository(
     override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = stored {
         if (saved.isSaved(chat)) return@stored saved.note(text, replyTo)
         if (live.isLive(chat)) return@stored live.sendText(text, replyTo)
-        if (groups.isGroup(chat)) return@stored SendResult.NotAllowed
+        if (groups.isGroup(chat)) return@stored groups.sendText(chat, text, replyTo)
         when (messaging.sendText(chat.value, text, replyTo?.toMessageId())) {
             is SendTextResult.Committed -> SendResult.Committed
             SendTextResult.Invalid -> SendResult.Invalid

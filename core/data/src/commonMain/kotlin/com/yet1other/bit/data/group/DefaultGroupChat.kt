@@ -11,7 +11,8 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.messaging.Messaging
+import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.messaging.GroupMessaging
 import com.yet1other.bit.transport.PeerId
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
@@ -23,14 +24,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 internal class DefaultGroupChat(
     private val groups: GroupDao,
     private val history: GroupHistoryDao,
-    private val messaging: Messaging,
+    private val messaging: GroupMessaging,
     private val own: OwnPeer,
 ) : GroupChat {
 
     override suspend fun isGroup(chat: ChatId): Boolean = groups.isGroup(chat.value)
 
     /** Chat to how many of its other members are in reach. */
-    private val reachable: Flow<Map<Long, Int>> = combine(groups.others(), messaging.nearby) { others, near -> others.inReach(near) }.distinctUntilChanged()
+    private val reachable: Flow<Map<Long, Int>> = combine(groups.others(), messaging.reachable) { others, near -> others.inReach(near) }.distinctUntilChanged()
 
     override fun chats(): Flow<List<ChatSummary>> = combine(groups.summaries(), reachable) { rows, near ->
         rows.map { it.toDomain(near[it.chat_id] ?: 0) }
@@ -47,6 +48,9 @@ internal class DefaultGroupChat(
     }
 
     override fun rows(chat: ChatId): HistoryRows = GroupRows(chat, history, own)
+
+    override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult =
+        messaging.sendText(chat.value, text, replyTo?.toMessageId())
 
     override suspend fun markRead(chat: ChatId, upTo: MessageKey) {
         history.markRead(chat.value, upTo.toMessageId()?.toBytes() ?: return)

@@ -14,6 +14,9 @@ interface GroupMessaging {
     /** Whose app knows groups, as far as this process heard. */
     val able: StateFlow<Set<PeerId>>
 
+    /** Who this phone can reach now, over any number of hops. */
+    val reachable: StateFlow<Set<PeerId>>
+
     suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendResult
 
     suspend fun create(name: String, members: Set<PeerId>): CreateGroupResult

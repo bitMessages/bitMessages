@@ -51,6 +51,7 @@ internal object NoGroups : GroupChat {
     override fun header(chat: ChatId): Flow<ChatHeader?> = error("not asked")
     override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = error("not asked")
     override fun rows(chat: ChatId): HistoryRows = error("not asked")
+    override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = error("not asked")
     override suspend fun markRead(chat: ChatId, upTo: MessageKey) = error("not asked")
     override suspend fun delete(chat: ChatId, keys: List<MessageKey>): Int = error("not asked")
 }

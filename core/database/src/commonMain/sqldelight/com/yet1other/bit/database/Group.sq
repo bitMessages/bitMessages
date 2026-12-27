@@ -251,6 +251,12 @@ DELETE FROM group_member WHERE epoch_to IS NOT NULL
 
 -- Members
 
+-- Who this phone could invite: everybody it has the keys of. Nobody blocked.
+candidates:
+SELECT p.peer_id, p.nickname, p.avatar_seed, p.last_seen, p.verified_at IS NOT NULL AS verified, c.user_wrote
+FROM peer p LEFT JOIN chat c ON c.peer_id = p.peer_id
+WHERE p.noise_key IS NOT NULL AND p.signing_key IS NOT NULL AND p.peer_id NOT IN (SELECT peer_id FROM blocked_peer);
+
 -- The keys of people this phone had a session with. Nobody blocked.
 peopleWithKeys:
 SELECT peer_id, noise_key, signing_key, nickname FROM peer

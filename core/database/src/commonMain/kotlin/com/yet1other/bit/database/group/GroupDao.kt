@@ -8,6 +8,7 @@ import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.Candidates
 import com.yet1other.bit.database.GroupDetails
 import com.yet1other.bit.database.GroupHeader
 import com.yet1other.bit.database.GroupSummaries
@@ -33,6 +34,9 @@ interface GroupDao {
 
     /** The others in every group, for "in reach". */
     fun others(): Flow<List<OtherMembers>>
+
+    /** Everybody whose keys this phone has, without who is blocked. */
+    fun candidates(): Flow<List<Candidates>>
 
     /** The members page. */
     fun members(chatId: Long): Flow<List<MembersShown>>
@@ -156,6 +160,8 @@ internal class DefaultGroupDao(
     override fun header(chatId: Long) = rows.groupHeader(chatId).asFlow().mapToOneOrNull(dispatchers.io)
 
     override fun others() = rows.otherMembers().asFlow().mapToList(dispatchers.io)
+
+    override fun candidates() = rows.candidates().asFlow().mapToList(dispatchers.io)
 
     override fun members(chatId: Long) = rows.membersShown(chatId).asFlow().mapToList(dispatchers.io)
 

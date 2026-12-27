@@ -6,6 +6,7 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.SendResult
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -25,6 +26,8 @@ internal interface GroupChat {
     suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails?
 
     fun rows(chat: ChatId): HistoryRows
+
+    suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult
 
     suspend fun markRead(chat: ChatId, upTo: MessageKey)
 
