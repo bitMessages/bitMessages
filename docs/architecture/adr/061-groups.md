@@ -38,7 +38,7 @@ Not in the simulation: 50 radios that share the air in one place, and the time o
 **Acks are one broadcast for all authors.** A member says "what I have": for each author the counter up to which nothing is missing, 5 B each, at most
 250 B. It is a group message of its own kind, encrypted and padded as every other, so relays see no difference. It goes 2 to 4 s after something new in a
 group of up to 8, 5 to 15 s up to 16 members, 10 to 30 s above, by chance within that time, and at most one is on its way. It has a **counter and a chain of its own**: one that is
-lost must leave no gap among the texts. Up to 25 authors fit the 256 B packet, more the 512 B one. So 50 members cost about 5 packets a second (one neighbor may hand us 10) while
+lost must leave no gap among the texts. Up to 24 authors fit the 256 B packet, more the 512 B one. So 50 members cost about 5 packets a second (one neighbor may hand us 10) while
 people write and none in silence, however many texts and authors there are. "Delivered to 12 of 49" comes from these.
 
 **Keys**
@@ -47,18 +47,21 @@ people write and none in silence, however many texts and authors there are. "Del
 |---|---|
 | Epoch | a new one for **every** change of the members, added or removed; several people added together are one change. A rename is no new epoch |
 | Epoch key | 32 random bytes from the creator, in Noise to each member. From it: a tag key and the first chain key of each member, then it is deleted. The creator keeps it until everybody has it, 72 h at most |
-| Chain, message key, skipped keys | as ADR-012; at most 256 skipped per sender and 2 048 per group |
+| Chain, message key | as ADR-012. **No skipped keys are stored**: for each author one chain key, behind the counter up to which nothing is missing; a text beyond a gap is opened by hashing from there, at most 1 024 steps, and once 65 536 when a gap of over 72 h is given up |
 | Own chain in the key store | written ahead for 16 messages before the first of them is sent. A crash loses up to 16 counters and never uses a key twice |
 | Others' chains | written at most every 5 s. After a crash an old message can be opened again and is dropped by its counter |
 | Previous epoch | 72 h, for messages on their way |
 
 **Packets**
+- **Relays learn little:** no epoch and no member index in the open, and counter, chain and "who lacks it" are masked with a key of the group. The id of a message is computed
+  from group, epoch, author and counter, so nobody can take the id of another one's.
 - GROUP_MESSAGE: one packet of up to 1 024 B, padded to 256, 512 or the full size. A longer text is up to 6 packets, each with its own counter, key and
   signature; it is shown when all are here.
 - Relays check the signature against the sender's announce as for the Live area, and count it into the sender's share of broadcasts.
 - The list: each member with noise key, signing key and nickname, about 100 B, signed by the creator with the epoch. 50 members are 5 KB. A whole list goes
   only in an invitation; a change goes as "added these, removed those" with the signature over the whole new list, one or two packets.
-- New number: `moreFeatures` bit 10, only then somebody can be invited.
+- The list has a revision beside the epoch, one more for every change, also a rename. A phone takes only a higher one, and only from the creator's own session.
+- New numbers: GROUP_ANSWER 0x34 ("declined", "send me the whole list"); `moreFeatures` bit 10, only then somebody can be invited.
 
 **Somebody was away.**
 - The author repeats a text while a member in reach lacks it: after 20, 40, 80, 160 and 300 s (above 16 members the first after 40 s), from the start again
@@ -69,7 +72,8 @@ people write and none in silence, however many texts and authors there are. "Del
 - Who gets a copy of something it has says "what I have" once more: its last one was lost, and the author would go on for ever.
 - Members keep the ciphertexts for 72 h and give each other what is missing over a session (SYNC_INVENTORY is the same "what I have"): when the session is new,
   and when a member hears that a neighbor with a session has more. What comes this way is not checked for its age.
-- A gap older than 72 h is skipped.
+- A gap older than 72 h is skipped. Who comes back after the creator erased the epoch key gets a new epoch, at most one an hour for this reason. Nobody but the creator hands
+  out the key.
 
 **Members**
 - Only the creator adds, removes and renames.
