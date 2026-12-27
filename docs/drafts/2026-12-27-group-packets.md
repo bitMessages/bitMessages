@@ -1,6 +1,6 @@
 # Packets and keys of groups (ADR-061), draft
 
-Status: draft for the lead, 2026-12-27. No code of it before the OK. For the crypto review too. Byte order big-endian, TLV rules of 05-wire-format §5.4.
+Status: approved by the lead 2026-12-27 with four additions (in §2 and §3). For the crypto review too. It moves to 05-wire-format when the code stands. Byte order big-endian, TLV rules of 05-wire-format §5.4.
 "Differs" marks what ADR-012 or ADR-061 says otherwise; the list is at the end.
 
 ## 1. GROUP_MESSAGE, packet type 0x20
@@ -32,7 +32,7 @@ A signed broadcast (header 30 B, signature 64 B). Payload:
 | 0x82 | LEFT | content | `81` sentAt(8) |
 | 0x83 | HAVE | state | `81` entries: index(1) counter(4) for each author |
 
-- Every content kind may have `06` skipped(1..15): the so many counters before this packet were never used (§3, crash). Receivers count them as had.
+- Every content kind may have `06` skipped(2 B, 1..1 040): the so many counters before this packet were never used (§3, start). Receivers count them as had.
 - **Unknown kind:** counted as had. Below 0x80 it is content and shown as "needs update"; from 0x80 on it is skipped in silence. An inner part that does not decode counts as had
   and shows nothing.
 - **A long text:** its parts have counters in a row, shown when all are here. `81` and `03` are in part 0 only. The cut is between bytes,
@@ -56,18 +56,27 @@ A signed broadcast (header 30 B, signature 64 B). Payload:
 
 - Counters start at 1 for each chain and epoch. Nonce: the Noise form of the counter; the key is used once anyway.
 - **AEAD additional data:** `"bitmessage/group-msg/1" ‖ groupId(16) ‖ epoch(4) ‖ index(1) ‖ fingerprint(32) ‖ chain(1) ‖ counter(4)`. Not the tag, so that a repeat on the next day keeps its ciphertext.
+- **Only the creator hands out `K`.** For somebody who joins late from an invitation the other members do nothing, also when the creator is away for long: an invitation without the creator's
+  own session is none. Nobody should add that as a repair.
 - `K` and `prk` are erased when both chains of every member are made. The creator keeps `K` until every member confirmed the epoch, 72 h at most.
 - An epoch that was replaced stays 72 h, at most 8 of them for a group; then its keys go.
 
 ## 3. Chains: far counters, crashes
 
 - **No store of skipped keys** (differs). For each author and epoch a phone keeps one chain key, the one behind the counter up to which nothing is missing, and `group_seen` for what came beyond it.
-  A message in a gap is opened by hashing from there. Members keep the ciphertexts for 72 h in any case, so keys kept for a gap lose nothing more. 36 B for each author instead of up to 2 048 keys in the key store.
+  A message in a gap is opened by hashing from there. 36 B for each author instead of up to 2 048 keys in the key store.
+- **For the crypto review:** with one chain key at the gap, a key store taken within the 72 h of a gap opens everything of that author after the gap, not only the missing texts. We take that: the phone it is
+  taken from has the ciphertexts for 72 h and the texts themselves in its database.
 - **At most 1 024 steps** from that place. A counter beyond it is dropped and counted; it comes again by sync, which goes in the order of the counters. Hashing starts only after the signature
   held, and nothing is stored before the AEAD opens. A member that lies costs 1 024 HMACs for each packet, and its share is 2 packets a second.
-- A gap older than 72 h is given up: the chain moves behind it.
+- A gap older than 72 h is given up: the chain moves behind it, to the oldest packet of that author that is here.
+- **One far jump.** Who was away for more than 72 h while an author wrote over 1 024 texts finds the missing ones in no cache, and would never reach the next one, above all when the creator is
+  gone and no new epoch comes. So with a gap that was given up, or an author not heard for 72 h, one packet may be up to 65 536 steps ahead: at most once an hour for each author, on a background dispatcher, stored only if the AEAD opens.
 - **Own chain:** the key 16 steps ahead is in the key store before the first of the 16 counters is used. Then one transaction with text, counter and ciphertext, then the radio. A repeat sends the
-  stored ciphertext and never encrypts again. After a start of the process the next counter is the reserved one; the unused ones before it are named with `skipped`, else no HAVE could pass them.
+  stored ciphertext and never encrypts again. The unused ones after a start are named with `skipped`, else no HAVE could pass them.
+- **The next own counter after a start** is the highest of: the reserved one, the last own one in the database + 1, and what HAVEs of members say of us + 1. A key store that is older than the database (restored, or a
+  write that did not reach the disk) must never encrypt a second text with one key. A chain that is behind is hashed forward. A HAVE may move it by at most 1 024, once for each epoch and start: a member that
+  lies costs us that much and no more.
 
 ## 4. The list, signed by the creator
 
@@ -120,7 +129,7 @@ Taken only from the creator's own session: 0x30, 0x31. From a joined member of t
 
 **Not stopped, as in ADR-012:** a member can hand on what it reads; a creator can give two members different keys or lists (they then do not read each other; `keyCheck` shows it only if they compare).
 
-## 7. What differs from the ADRs, please confirm
+## 7. What differs from the ADRs (all confirmed)
 
 1. No epoch and no index in the open part; counter, chain and `lacks` are masked. One HMAC for each packet, 7 B more than the open fields. Without the mask relays can read "text or what I have" and how many texts somebody wrote. The simpler choice is to leave them open and say so in the ADR.
 2. No skipped keys; one chain key at the first gap, 1 024 steps.
