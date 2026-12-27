@@ -47,6 +47,9 @@ data class PeerCapabilities(val features: Int) {
         /** Files, FILE_OFFER and its events (ADR-049 §3). Bit 8 of moreFeatures. */
         const val FILE = 0x10000
 
+        /** Groups, GROUP_MESSAGE and the payloads 0x30 to 0x34 (ADR-061). Bit 10 of moreFeatures. */
+        const val GROUPS = 0x40000
+
         /** An M2 peer, or one whose CAPABILITIES do not parse. */
         val NONE = PeerCapabilities(0)
 

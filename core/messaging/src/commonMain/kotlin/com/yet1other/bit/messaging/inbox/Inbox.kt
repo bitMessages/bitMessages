@@ -24,6 +24,7 @@ import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.delivery.DeliveryLimits
 import com.yet1other.bit.messaging.file.FileOffers
+import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.messaging.photo.PhotoContent
@@ -661,6 +662,8 @@ class Inbox internal constructor(
                     inner.readUpTo?.let { read(payload.from, it) }
                 }
                 is InnerPayload.FileEvent -> storing { fileEvent(payload, inner) }
+                // Nobody takes them yet: this phone does not say that it knows groups.
+                is GroupPayload -> Unit
                 // From anywhere else it proves nothing, and nobody is told (ADR-013).
                 is InnerPayload.VerifyRequest, is InnerPayload.VerifyConfirm, is InnerPayload.VerifyReject -> if (payload.bound) {
                     verify(payload.from, inner)
