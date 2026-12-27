@@ -1,0 +1,38 @@
+<resources>
+    <!-- Groups (ADR-061): New group and Add members, the group's row, chat and page, the invitation, Leave. -->
+
+    <!-- New group, Add members -->
+    <string name="groups_new_title">New group</string>
+    <string name="groups_create">Create</string>
+    <!-- For screen readers, while the button is off. -->
+    <string name="groups_create_unavailable">Create, unavailable until the group has a name</string>
+    <string name="groups_add_title">Add members</string>
+    <string name="groups_add">Add</string>
+    <string name="groups_add_unavailable">Add, unavailable until somebody is selected</string>
+    <string name="groups_name_label">Group name</string>
+    <string name="groups_name_help">Members see this name. You can add people later too.</string>
+    <!-- 1: characters that still fit. -->
+    <string name="groups_name_left">%1$d left</string>
+    <string name="groups_search">Search people</string>
+    <!-- 1: selected, 2: how many can be. -->
+    <string name="groups_selected">%1$d of %2$d selected</string>
+    <string name="groups_nobody">Nobody to invite yet. People you meet in the area show up here.</string>
+    <string name="groups_obstacle_update">Needs a newer version of BitMessage</string>
+    <string name="groups_obstacle_in">Already in the group</string>
+    <string name="groups_not_possible">Could not do that. Somebody you selected cannot be in the group now.</string>
+
+    <!-- The row on Chats -->
+    <string name="groups_row_invitation">Invites you to a group</string>
+    <string name="groups_leave_action">Leave group</string>
+    <string name="groups_delete_chat">Delete chat</string>
+
+    <!-- Leave -->
+    <!-- 1: group name. -->
+    <string name="groups_leave_title">Leave %1$s?</string>
+    <string name="groups_leave_body">The chat is deleted from this phone, and you stop getting its messages. To come back, you have to be invited again.</string>
+    <string name="groups_leave_yours_body">The chat is deleted from this phone. The group stays for the others, but nobody can add or remove members any more.</string>
+    <string name="groups_leave_confirm">Leave</string>
+    <string name="groups_delete_title">Delete the chat %1$s?</string>
+    <string name="groups_delete_body">It is deleted from this phone.</string>
+    <string name="groups_delete_confirm">Delete</string>
+</resources>

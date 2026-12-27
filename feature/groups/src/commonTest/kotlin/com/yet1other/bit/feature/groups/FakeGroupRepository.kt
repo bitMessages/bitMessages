@@ -1,0 +1,45 @@
+package com.yet1other.bit.feature.groups
+
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.group.CreateGroupResult
+import com.yet1other.bit.domain.group.Group
+import com.yet1other.bit.domain.group.GroupCandidate
+import com.yet1other.bit.domain.group.GroupChangeResult
+import com.yet1other.bit.domain.group.GroupRepository
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.storage.NotStoredException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** Answers what the test sets and notes what it was asked to do. */
+internal class FakeGroupRepository : GroupRepository {
+    val group = MutableStateFlow<Group?>(null)
+    val candidates = MutableStateFlow<List<GroupCandidate>>(emptyList())
+    var created: CreateGroupResult = CreateGroupResult.Created(ChatId(9))
+    var changed: GroupChangeResult = GroupChangeResult.Done
+    var fails = false
+    val calls = mutableListOf<String>()
+
+    override fun group(chat: ChatId): Flow<Group?> = group
+    override fun candidates(chat: ChatId?): Flow<List<GroupCandidate>> = candidates
+    override suspend fun create(name: String, people: Set<PeerId>): CreateGroupResult = created.also { calls += "create $name ${people.codes()}" }
+    override suspend fun add(chat: ChatId, people: Set<PeerId>): GroupChangeResult = changed.also { calls += "add ${people.codes()}" }
+    override suspend fun remove(chat: ChatId, member: PeerId): GroupChangeResult = changed.also { calls += "remove ${member.code}" }
+    override suspend fun rename(chat: ChatId, name: String): GroupChangeResult = changed.also { calls += "rename $name" }
+    override suspend fun join(chat: ChatId): Boolean = error("not here")
+    override suspend fun decline(chat: ChatId) = error("not here")
+
+    override suspend fun leave(chat: ChatId) {
+        calls += "leave ${chat.value}"
+        if (fails) throw NotStoredException(IllegalStateException())
+    }
+
+    private fun Set<PeerId>.codes() = map { it.code }
+}
+
+/** Somebody whose code is [code] in hex. */
+internal fun peer(code: Long, nickname: String): Peer = PeerId(code shl 48).let {
+    Peer(it, nickname, Avatar.Letter(color = it.colorIndex), verified = false, favorite = false, blocked = false, lastSeen = null, known = true)
+}

@@ -1,0 +1,38 @@
+<resources>
+    <!-- Groups (ADR-061): New group and Add members, the group's row, chat and page, the invitation, Leave. -->
+
+    <!-- New group, Add members -->
+    <string name="groups_new_title">Новая группа</string>
+    <string name="groups_create">Создать</string>
+    <!-- For screen readers, while the button is off. -->
+    <string name="groups_create_unavailable">Создать, недоступно, пока у группы нет названия</string>
+    <string name="groups_add_title">Добавить участников</string>
+    <string name="groups_add">Добавить</string>
+    <string name="groups_add_unavailable">Добавить, недоступно, пока никто не выбран</string>
+    <string name="groups_name_label">Название группы</string>
+    <string name="groups_name_help">Его видят участники. Людей можно добавить и позже.</string>
+    <!-- 1: characters that still fit. -->
+    <string name="groups_name_left">Осталось: %1$d</string>
+    <string name="groups_search">Поиск людей</string>
+    <!-- 1: selected, 2: how many can be. -->
+    <string name="groups_selected">Выбрано %1$d из %2$d</string>
+    <string name="groups_nobody">Пока некого пригласить. Здесь появятся люди, которых вы встретите рядом.</string>
+    <string name="groups_obstacle_update">Нужна более новая версия BitMessage</string>
+    <string name="groups_obstacle_in">Уже в группе</string>
+    <string name="groups_not_possible">Не получилось. Кто-то из выбранных сейчас не может быть в группе.</string>
+
+    <!-- The row on Chats -->
+    <string name="groups_row_invitation">Приглашает вас в группу</string>
+    <string name="groups_leave_action">Выйти из группы</string>
+    <string name="groups_delete_chat">Удалить чат</string>
+
+    <!-- Leave -->
+    <!-- 1: group name. -->
+    <string name="groups_leave_title">Выйти из группы %1$s?</string>
+    <string name="groups_leave_body">Чат удалится с этого телефона, и новые сообщения приходить не будут. Чтобы вернуться, нужно новое приглашение.</string>
+    <string name="groups_leave_yours_body">Чат удалится с этого телефона. У остальных группа останется, но больше никто не сможет добавлять и удалять участников.</string>
+    <string name="groups_leave_confirm">Выйти</string>
+    <string name="groups_delete_title">Удалить чат %1$s?</string>
+    <string name="groups_delete_body">Он удалится с этого телефона.</string>
+    <string name="groups_delete_confirm">Удалить</string>
+</resources>

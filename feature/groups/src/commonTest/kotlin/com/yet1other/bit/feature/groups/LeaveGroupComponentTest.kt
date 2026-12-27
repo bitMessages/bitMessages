@@ -1,0 +1,89 @@
+package com.yet1other.bit.feature.groups
+
+import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
+import com.arkivanov.essenty.lifecycle.resume
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.group.Group
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.GroupSummary
+import com.yet1other.bit.feature.groups.leave.DefaultLeaveGroupComponentFactory
+import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent.Model
+import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent.Output
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LeaveGroupComponentTest {
+
+    private val groups = FakeGroupRepository()
+    private val lifecycle = LifecycleRegistry()
+    private val outputs = mutableListOf<Output>()
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        lifecycle.resume()
+    }
+
+    @AfterTest
+    fun tearDown() {
+        lifecycle.destroy()
+        Dispatchers.resetMain()
+    }
+
+    private fun question() = DefaultLeaveGroupComponentFactory(groups)(DefaultComponentContext(lifecycle), ChatId(5)) { outputs += it }
+
+    private fun group(yours: Boolean = false, membership: GroupMembership = GroupMembership.Member) =
+        Group(GroupSummary("Camp B", members = 3, reachable = 1, membership = membership), yours, emptyList())
+
+    @Test
+    fun itKnowsWhoseGroupItIsAndWhetherYouAreOut() {
+        val question = question()
+        assertEquals(Model(name = null), question.model.value)
+        groups.group.value = group(yours = true)
+        assertEquals(Model("Camp B", yours = true), question.model.value)
+        groups.group.value = group(membership = GroupMembership.Removed)
+        assertEquals(Model("Camp B", removed = true), question.model.value)
+        assertEquals(emptyList(), groups.calls)
+    }
+
+    @Test
+    fun leavingIsToldOnce() {
+        val question = question()
+        question.onLeaveClicked()
+        question.onLeaveClicked()
+        assertEquals(listOf("leave 5"), groups.calls)
+        assertEquals(listOf<Output>(Output.Left), outputs)
+    }
+
+    @Test
+    fun aPhoneThatCouldNotStoreItSaysSoAndKeepsTheQuestion() {
+        groups.group.value = group()
+        groups.fails = true
+        val question = question()
+        question.onLeaveClicked()
+        assertTrue(question.model.value.notSaved)
+        assertEquals(emptyList(), outputs)
+
+        groups.fails = false
+        question.onLeaveClicked()
+        assertEquals(listOf<Output>(Output.Left), outputs)
+    }
+
+    @Test
+    fun cancelChangesNothing() {
+        question().onCancelClicked()
+        assertEquals(emptyList(), groups.calls)
+        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+    }
+}
