@@ -1,0 +1,122 @@
+package com.yet1other.bit.domain.group
+
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.PeerId
+import kotlinx.coroutines.flow.Flow
+
+/** A group for its rows and its header (ADR-061). It is a chat, so everything else goes through [com.yet1other.bit.domain.chat.ChatRepository]. */
+data class GroupSummary(
+    /** Within [GroupLimits.normalizeName]; the creator's words, so safe to show and nothing more. */
+    val name: String,
+    /** Everybody in the list, you and those who have not joined yet included. */
+    val members: Int,
+    /** Other members this phone can reach now, over any number of hops. */
+    val reachable: Int,
+    val membership: GroupMembership,
+) {
+    /** Without the name: logs may print it. */
+    override fun toString(): String = "GroupSummary(***)"
+}
+
+enum class GroupMembership {
+    /** The question Join or Decline is open. No message of the group shows, and nothing can be written. */
+    Invited,
+    Member,
+
+    /** The creator removed you: what you have stays to read, until [GroupRepository.leave]. */
+    Removed,
+}
+
+/** The members page. */
+data class Group(
+    val summary: GroupSummary,
+    /** You made it: only then [GroupRepository.add], [GroupRepository.remove] and [GroupRepository.rename] do anything. */
+    val yours: Boolean,
+    /** The creator first, then by name; you included. */
+    val members: List<GroupMember>,
+)
+
+/** [you]: this phone; [peer] is then your own name and avatar. */
+data class GroupMember(val peer: Peer, val you: Boolean, val creator: Boolean, val joined: Boolean, val reachable: Boolean)
+
+/** Somebody for "New group" and "Add members". */
+data class GroupCandidate(val peer: Peer, val reachable: Boolean, val obstacle: Obstacle? = null) {
+    enum class Obstacle {
+        /** Their version of the app knows no groups, or this phone has not heard yet which one they have. */
+        NeedsUpdate,
+
+        /** In the group, or invited. */
+        AlreadyIn,
+    }
+}
+
+/** How far an own message of a group got: [delivered] of [members], the others who had joined when it was sent. */
+data class GroupDelivery(val delivered: Int, val members: Int)
+
+/** Message info of an own message of a group: whether [peer] has it. */
+data class GroupReceipt(val peer: Peer, val delivered: Boolean)
+
+/**
+ * Groups beside their chats, as [com.yet1other.bit.domain.live.LiveAreaRepository] for the Live area. Each call returns when it is stored; the other phones
+ * hear of it as they come into reach.
+ */
+interface GroupRepository {
+    /** Null when [chat] is no group or is gone. */
+    fun group(chat: ChatId): Flow<Group?>
+
+    /** People this phone has the keys of and who are not blocked, those in reach first. [chat]: to add to it; null for a new group. */
+    fun candidates(chat: ChatId?): Flow<List<GroupCandidate>>
+
+    /** Makes the group and invites [members], who may be empty. */
+    suspend fun create(name: String, members: Set<PeerId>): CreateGroupResult
+
+    /** Invites [members] together: one new key for the group, however many they are. */
+    suspend fun add(chat: ChatId, members: Set<PeerId>): GroupChangeResult
+
+    /** Also takes back an invitation that nobody answered. */
+    suspend fun remove(chat: ChatId, member: PeerId): GroupChangeResult
+
+    suspend fun rename(chat: ChatId, name: String): GroupChangeResult
+
+    /** The answer to [GroupMembership.Invited]. What was written since the invitation shows then. False when it is over: the creator took it back. */
+    suspend fun join(chat: ChatId): Boolean
+
+    /** The chat goes from this phone. */
+    suspend fun decline(chat: ChatId)
+
+    /** You are out and the chat goes from this phone, with its messages. A group of yours stays for the others, but nobody can add or remove any more. After [GroupMembership.Removed] it only clears the chat away. */
+    suspend fun leave(chat: ChatId)
+}
+
+sealed interface CreateGroupResult {
+    data class Created(val chat: ChatId) : CreateGroupResult
+
+    /** The name, too many people, or one of them is no [GroupCandidate] without an obstacle. */
+    data object Invalid : CreateGroupResult
+    data object NotStored : CreateGroupResult
+}
+
+enum class GroupChangeResult {
+    Done,
+
+    /** As [CreateGroupResult.Invalid]. */
+    Invalid,
+
+    /** The group is not yours, or you are out of it. */
+    NotAllowed,
+    NotStored,
+}
+
+object GroupLimits {
+    /** You included (ADR-061). A list of up to [MAX_LIST] from a later version is taken as it is. */
+    const val MAX_MEMBERS = 50
+    const val MAX_LIST = 255
+    const val MAX_NAME_BYTES = 48
+
+    /** The name to store, or null when there is nothing left of it or it is over [MAX_NAME_BYTES]. Line breaks and controls become spaces. */
+    fun normalizeName(raw: String): String? {
+        val name = raw.map { if (it.isISOControl() || it == '\u2028' || it == '\u2029') ' ' else it }.joinToString("").trim()
+        return name.takeIf { it.isNotEmpty() && it.encodeToByteArray().size <= MAX_NAME_BYTES }
+    }
+}

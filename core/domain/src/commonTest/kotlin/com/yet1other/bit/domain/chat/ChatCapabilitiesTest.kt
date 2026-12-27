@@ -47,6 +47,13 @@ class ChatCapabilitiesTest {
         of(ChatKind.Saved),
     )
 
+    /** ADR-061: texts and replies first. A chat of a group goes by leaving it. */
+    @Test
+    fun aGroupHasTextsAndReplies() = assertEquals(
+        setOf("authors", "reply", "info", "forward into", "select", "forward", "search", "delete messages", "pin", "mute", "archive"),
+        of(ChatKind.Group),
+    )
+
     /** ADR-044 §12: a feature that is new on the chat screen stays off here until an ADR opens it. */
     @Test
     fun theLiveAreaIsPublicAndOpensNothingElse() = assertEquals(setOf("authors", "reply"), of(ChatKind.Live))
@@ -72,7 +79,4 @@ class ChatCapabilitiesTest {
             "showsTyping", "canPin", "canMute", "canArchive", "canDelete", "sendsVoice",
         )
     }
-
-    @Test
-    fun aGroupHasOnlyItsRowSoFar() = assertEquals(setOf("pin", "mute", "archive", "delete chat"), of(ChatKind.Group))
 }

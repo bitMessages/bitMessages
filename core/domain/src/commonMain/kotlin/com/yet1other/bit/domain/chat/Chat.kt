@@ -1,6 +1,9 @@
 package com.yet1other.bit.domain.chat
 
 import kotlin.jvm.JvmInline
+import com.yet1other.bit.domain.group.GroupDelivery
+import com.yet1other.bit.domain.group.GroupReceipt
+import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.live.LiveText
 import com.yet1other.bit.domain.peer.Peer
 import kotlin.time.Duration
@@ -40,8 +43,10 @@ data class ChatSummary(
     val muted: Boolean = false,
     /** Messages from the peer since the chat was last on screen with its newest messages (task 6). */
     val unread: Int = 0,
-    /** Null only in Saved messages: the repository names every private chat's peer, also before the first announce. */
+    /** Null only in Saved messages and in a group: the repository names every private chat's peer, also before the first announce. */
     val peer: Peer? = null,
+    /** A group; its row has no [peer] and an empty [peerCode], and [nearby] says that some member is in reach. */
+    val group: GroupSummary? = null,
 )
 
 data class LastMessage(
@@ -63,6 +68,8 @@ data class LastMessage(
     val photo: Boolean = false,
     /** The name of a file; [text] is its caption, often empty. */
     val file: String? = null,
+    /** Who wrote it, in a group; null for your own and in every other chat. */
+    val author: Peer? = null,
 )
 
 /**
@@ -100,13 +107,13 @@ sealed interface ChatKind {
                 canSelect = false, canForward = false, canSearch = false, canDeleteMessages = false,
                 canPin = false, canMute = false, canArchive = false, canDelete = false, sendsVoice = false,
             )
-            // Only its row on Chats is there; the group chat (C4) sets the rest when it comes.
+            // Texts and replies first (ADR-061); reactions, edit, delete for everyone, photos and files come after them.
             Group -> ChatCapabilities(
-                hasProfile = false, showsAuthors = false, hasGreeting = false, canReply = false, reactionsPerPerson = 0,
-                canDeleteForEveryone = false, canEdit = false, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
-                acceptsForwards = false, canAttach = false, showsTyping = false,
-                canSelect = false, canForward = false, canSearch = false, canDeleteMessages = false,
-                canPin = true, canMute = true, canArchive = true, canDelete = true, sendsVoice = false,
+                hasProfile = false, showsAuthors = true, hasGreeting = false, canReply = true, reactionsPerPerson = 0,
+                canDeleteForEveryone = false, canEdit = false, hasDeliveryInfo = true, maxTextBytes = MessageText.MAX_BYTES,
+                acceptsForwards = true, canAttach = false, showsTyping = false,
+                canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
+                canPin = true, canMute = true, canArchive = true, canDelete = false, sendsVoice = false,
             )
         }
 
@@ -125,7 +132,7 @@ sealed interface ChatKind {
      */
     data object Live : ChatKind
 
-    /** A group. Only the Chats row draws one so far; it gets an id when groups have storage (ADR-012). */
+    /** A group of up to [com.yet1other.bit.domain.group.GroupLimits.MAX_MEMBERS], end-to-end encrypted (ADR-061). Which one: [ChatHeader.group]. */
     data object Group : ChatKind
 }
 
@@ -196,6 +203,8 @@ data class ChatHeader(
     val muted: Boolean = false,
     /** [ChatKind.Private] only: who the chat is with, now and after every change of their name or avatar. */
     val peer: Peer? = null,
+    /** [ChatKind.Group] only. */
+    val group: GroupSummary? = null,
 )
 
 /** One line of a chat, oldest first. [key] is unique in the chat. */
@@ -204,13 +213,31 @@ sealed interface ChatEntry {
     val at: Instant
 }
 
-/** What happened in the Live area. Not a message: it cannot be selected, quoted, searched or reacted to. */
+/** What happened in the Live area or a group. Not a message: it cannot be selected, quoted, searched or reacted to. */
 sealed interface ChatNote : ChatEntry {
     /** "Alex joined the area": the first announce of a peer who was out of the area. */
     data class Joined(override val key: MessageKey, override val at: Instant, val peer: Peer) : ChatNote
 
     /** "You left the area at 14:40": the in-area count fell to 0. */
     data class YouLeft(override val key: MessageKey, override val at: Instant) : ChatNote
+
+    /** What happened to a group (ADR-061). [by] did it; null: you. */
+    data class InGroup(override val key: MessageKey, override val at: Instant, val by: Peer?, val what: GroupEvent) : ChatNote
+}
+
+/** Only the creator does the first four; a person says the others about themselves. */
+sealed interface GroupEvent {
+    /** The first line of every group. */
+    data class Created(val name: String) : GroupEvent
+    data class Invited(val people: List<Peer>) : GroupEvent
+
+    /** [you]: it was you, and the group ends here on this phone. */
+    data class Removed(val person: Peer, val you: Boolean) : GroupEvent
+    data class Renamed(val name: String) : GroupEvent
+    data object Joined : GroupEvent
+
+    /** Also who declined. */
+    data object Left : GroupEvent
 }
 
 data class ChatMessage(
@@ -245,6 +272,8 @@ data class ChatMessage(
     val photo: MessagePhoto? = null,
     /** The file this message is, with its caption in [text]; null for any other message. */
     val file: MessageFile? = null,
+    /** Your own message in a group. [status] is Delivered once every member of it has the message. */
+    val groupDelivery: GroupDelivery? = null,
 ) : ChatEntry {
     /** Edit is offered for it at [now]: your own text or the caption of your photo, in a private chat for [EDIT_TIME], in Saved messages always. */
     fun canBeEdited(kind: ChatKind, now: Instant): Boolean =
@@ -375,6 +404,8 @@ data class MessageDetails(
     val editedAt: Instant? = null,
     /** Your edit is not acked yet: the peer's phone still shows the earlier text. */
     val editWaiting: Boolean = false,
+    /** Your own message in a group: who has it, those who do not first. Empty in every other chat. */
+    val receipts: List<GroupReceipt> = emptyList(),
 ) {
     /** Without [signedBy]: logs never print who somebody is. */
     override fun toString(): String = "MessageDetails(***)"
