@@ -7,6 +7,8 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.foreignKeysOn
+import com.yet1other.bit.database.live.LiveKind
+import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.database.message.MessagePlace
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -581,5 +583,16 @@ class GroupDaoTest {
         // Their own word counts.
         daos.groups.received(chat, packet(2, 1, epoch = 2), GroupContent.Joined(line(72, GroupMessageKind.JOINED, sender = 7)))
         assertEquals(2, daos.groups.peopleNow(chat).single { it.idx == 2L }.joined_epoch)
+    }
+
+    /** Every member knows the ids of the next texts, and a Live message can have any. */
+    @Test
+    fun aLiveMessageWithTheIdOfATextDoesNotHideIt() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        daos.live.ensureChat(1)
+        assertTrue(daos.live.insert(NewLiveEntry(id(1), fingerprint(2).copyOf(16), "P2", LiveKind.TEXT, "first", null, 5, 5), 5))
+        assertIs<GroupReceived.Stored>(daos.hear(chat, 1, author = 1, counter = 1))
+        assertEquals(listOf("text 1"), daos.bodies(chat))
     }
 }

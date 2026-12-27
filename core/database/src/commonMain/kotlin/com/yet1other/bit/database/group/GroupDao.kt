@@ -386,9 +386,9 @@ internal class DefaultGroupDao(
         return if (inOrder) part.whole(parts.map { checkNotNull(it.part_body) }) else null
     }
 
-    /** False when a message with this id is here. */
+    /** False when it is here. */
     private suspend fun incoming(chatId: Long, epoch: Long, text: NewGroupText, hidden: Boolean): Boolean {
-        if (database.messageQueries.countById(text.messageId).awaitAsOne() > 0) return false
+        if (rows.hasMessage(text.messageId).awaitAsOne()) return false
         val before = text.sender?.let { rows.sortKeyBefore(chatId, it, epoch, text.counter).awaitAsOneOrNull()?.max_key }
         // §6.3: never after now, whatever its author's clock says, and not before what the same author wrote earlier.
         val sortKey = maxOf(minOf(text.sentAtMs, text.receivedAtMs ?: text.sentAtMs), before ?: Long.MIN_VALUE)

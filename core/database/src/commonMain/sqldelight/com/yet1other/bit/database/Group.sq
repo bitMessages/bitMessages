@@ -391,6 +391,10 @@ DELETE FROM group_message WHERE message_id = (
     WHERE m.chat_id = ? AND m.kind = 'INVITED' AND l.person IS NULL ORDER BY m.rowid DESC LIMIT 1
 );
 
+-- This table only. The next ids of a group are known to all its members, and who sends a Live message chooses its id.
+hasMessage:
+SELECT EXISTS (SELECT 1 FROM group_message WHERE message_id = ?);
+
 insertLinePerson:
 INSERT OR IGNORE INTO group_line_person(message_id, position, person, name) VALUES (?, ?, ?, ?);
 
