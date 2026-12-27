@@ -165,6 +165,9 @@ internal class Verifier(
 
     override suspend fun unverify(peer: PeerId): Boolean = withContext(NonCancellable) { forget(peer) }
 
+    /** Tells [all] who is verified. No mark changes between the read and the end of [all], or a peer that was just taken back would be in it. */
+    suspend fun marked(all: (Set<PeerId>) -> Unit) = marks.withLock { all(rows.ids().mapTo(HashSet()) { PeerId.of(it) }) }
+
     private suspend fun store(peer: PeerId, fingerprint: ByteArray): Boolean = marks.withLock {
         val stored = databaseCall("verify a peer") { rows.verify(peer.toBytes(), fingerprint, wall.nowEpochMs()) }.getOrDefault(false)
         if (stored) {

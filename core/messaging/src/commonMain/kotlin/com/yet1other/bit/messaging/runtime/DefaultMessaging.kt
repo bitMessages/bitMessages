@@ -260,7 +260,7 @@ class DefaultMessaging(
     /** Peers with a session, near or over hops: a message to one of them goes out now. */
     private val reachable = MutableStateFlow<Set<PeerId>>(emptySet())
     private val timeline = Timeline(clock)
-    private val known = KnownPeers(chats, verifiedRows)
+    private val known = KnownPeers(chats)
     private val blocks = Blocks(blockRows)
 
     /** One for the process: a wall clock that is set ahead between two runs must not fail what waits. */
@@ -583,6 +583,7 @@ class DefaultMessaging(
         scope.launch { transfer.moving.collect { mutableMovingFiles.value = it } }
         scope.launch { databaseCallUntilDone("read the files on their way") { offers.attach(transfer) } }
         scope.launch { databaseCallUntilDone("read the known peers") { known.load() } }
+        scope.launch { databaseCallUntilDone("read the verified peers") { verifier.marked(known::setVerified) } }
         scope.launch {
             while (true) {
                 delay(VoiceParts.EXPIRY_CHECK_MS)

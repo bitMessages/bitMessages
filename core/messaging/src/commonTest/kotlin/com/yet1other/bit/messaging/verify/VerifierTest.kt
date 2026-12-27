@@ -12,6 +12,7 @@ import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.verify.VerifyDao
 import com.yet1other.bit.messaging.ScanProgress
 import com.yet1other.bit.messaging.block.Blocks
 import com.yet1other.bit.messaging.block.SessionPastBlocks
@@ -29,6 +30,7 @@ import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.IdentityKeys
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.toList
@@ -72,17 +74,17 @@ class VerifierTest {
     private lateinit var daos: DatabaseDaos
     private lateinit var known: KnownPeers
 
-    private suspend fun TestScope.verifier(session: SessionLayer): Verifier {
+    private suspend fun TestScope.verifier(session: SessionLayer, rows: (VerifyDao) -> VerifyDao = { it }): Verifier {
         val dispatcher = StandardTestDispatcher(testScheduler)
         daos = DatabaseDaos.create(
             AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver),
             AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
         )
-        known = KnownPeers(daos.chats, daos.verified)
+        known = KnownPeers(daos.chats)
         val random = Random(1)
         val vault = DefaultKeyVault(MemorySecretStore()).also { it.createIdentity() }
         return Verifier(
-            backgroundScope, vault, daos.verified, isBlocked = { false }, onVerified = known::setVerified,
+            backgroundScope, vault, rows(daos.verified), isBlocked = { false }, onVerified = known::setVerified,
             MonotonicClock { testScheduler.currentTime }, WallClock { 1 }, RandomBytes { random.nextBytes(it) },
         ).also { it.attach(session, backgroundScope) }
     }
@@ -135,6 +137,23 @@ class VerifierTest {
             assertTrue(verifier.unverify(peer))
             assertEquals(wrote, peer in known)
         }
+    }
+
+    /** A new run reads the marks while the user takes one back. */
+    @Test
+    fun aMarkTakenBackDuringTheReadIsNotKnownAfterIt() = runTest {
+        val verifier = verifier(FakeSession()) { real ->
+            object : VerifyDao by real {
+                override suspend fun ids() = real.ids().also { delay(100) }
+            }
+        }
+        daos.chats.recordPeer(ProvenPeer(peer.toBytes(), them.fingerprint, them.noiseStatic.publicKey, them.signing.publicKey), 0)
+        assertTrue(verifier.confirm(peer, them.fingerprint))
+        backgroundScope.launch { verifier.marked(known::setVerified) }
+        runCurrent()
+        assertTrue(verifier.unverify(peer))
+        advanceTimeBy(1_000)
+        assertFalse(peer in known)
     }
 
     @Test

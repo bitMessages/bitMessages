@@ -304,7 +304,7 @@ class LiveFeedTest {
             daos.chats.recordPeer(ProvenPeer(id, late.keys.fingerprint, late.keys.noiseStatic.publicKey, late.keys.signing.publicKey), 0)
             check(daos.verified.verify(id, late.keys.fingerprint, 0))
         }
-        val peers = KnownPeers(daos.chats, daos.verified).also { it.load() }
+        val peers = KnownPeers(daos.chats).also { known -> known.load(); known.setVerified(daos.verified.ids().mapTo(HashSet()) { PeerId.of(it) }) }
         val phone = Phone(this, peers, BroadcastSeenSet(capacity = 8, perSender = 4)).started()
         val link = phone.links.ready(1, PeerId(99))
         for (seed in 100..120) phone.links.deliver(link, remote(seed).announce("x"))
