@@ -317,6 +317,7 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
         val row = group.row
         when {
             list.revision < row.revision -> askWholeList(from, group)
+            row.membership == GroupState.REMOVED && on.rows.goneSince(groupId) == me.since -> alreadyDeclined(from, invite, groupId)
             list.revision == row.revision -> {
                 // Of two lists with one number the first one stays.
                 if (!list.hash.contentEquals(row.list_hash) || !keys.keyCheck.contentEquals(row.key_check)) return refused()
@@ -331,10 +332,7 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
     private suspend fun asked(from: PeerId, invite: GroupPayload.Invite, groupId: ByteArray, list: GroupList, keys: GroupEpochKeys, me: GroupPerson) {
         if (on.isBlocked(from)) return refused()
         if (on.rows.goneSince(groupId) == me.since) {
-            // Declined or left, and the word of it did not get there.
-            ack(from, invite.eventId)
-            on.tell(from, GroupPayload.Answer(MessageId.of(on.random.next(MessageId.SIZE)), groupId, list.revision, declined = true))
-            return
+            return alreadyDeclined(from, invite, groupId)
         }
         val open = on.rows.openInvitations().values
         if (open.size >= MAX_OPEN || open.count { PeerId.of(it) == from } >= MAX_OPEN_OF_ONE) return refused()
@@ -344,6 +342,12 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
             on.rows.create(groupId, invite.nonce, GroupState.INVITED, list.row(keys.keyCheck, me.index), invite.joined.inList(list, me.index), listOf(line), on.wall.nowEpochMs())
         }
         if (chat != null) ack(from, invite.eventId)
+    }
+
+    /** Declined or left, and the word of it did not get there. */
+    private suspend fun alreadyDeclined(from: PeerId, invite: GroupPayload.Invite, groupId: ByteArray) {
+        ack(from, invite.eventId)
+        on.tell(from, GroupPayload.Answer(MessageId.of(on.random.next(MessageId.SIZE)), groupId, invite.revision, declined = true))
     }
 
     suspend fun updated(from: PeerId, update: GroupPayload.KeyUpdate) {
@@ -365,12 +369,8 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
             when {
                 row.membership == GroupState.REMOVED -> Unit
                 update.revision <= row.revision -> return askWholeList(from, group)
-                // Taken back before it was answered: nothing here is worth keeping.
-                row.membership == GroupState.INVITED && !on.rows.hasTexts(group.chatId) -> {
-                    on.rows.leave(group.chatId, answer = null, on.wall.nowEpochMs())
-                    epochs.forget(group.chatId)
-                    forget(group.chatId)
-                }
+                // Taken back before it was answered.
+                row.membership == GroupState.INVITED -> end(group, answer = null, update.revision)
                 else -> {
                     on.rows.removed(
                         group.chatId, update.revision, line(GroupMessageKind.REMOVED, by = creator.person(), people = listOf(LinePerson(null, null))), on.wall.nowEpochMs(),
@@ -399,7 +399,8 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
         val creator = list.people.first()
         // Taken out and added again: the user is asked again.
         val isAnew = row.membership == GroupState.REMOVED || me.since != group.people.first { it.idx.toInt() == group.me }.since
-        val lines = if (isAnew) listOf(line(GroupMessageKind.INVITED, by = creator, people = listOf(LinePerson(null, null)))) else changes(group, list, creator)
+        // Before Join only the question itself stands in the chat.
+        val lines = if (isAnew && row.membership != GroupState.INVITED) listOf(line(GroupMessageKind.INVITED, by = creator, people = listOf(LinePerson(null, null)))) else if (row.membership == GroupState.INVITED) emptyList() else changes(group, list, creator)
         val isNewEpoch = list.epoch > row.epoch
         val keyCheck = keys?.keyCheck ?: row.key_check
         if (!isNewEpoch && (!keyCheck.contentEquals(row.key_check) || isAnew)) return false
@@ -456,7 +457,7 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
         return true
     }
 
-    /** Returns what the creator is to hear, when it is stored in the Outbox. */
+    /** Decline too. Returns what the creator is to hear, when it is stored in the Outbox. */
     suspend fun leave(chatId: Long): GroupAnswerEvent? {
         val group = epochs.group(chatId) ?: return null
         val now = on.wall.nowEpochMs()
@@ -465,10 +466,22 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
             val payload = InnerPayload.encode(GroupPayload.Answer(id, group.row.group_id, group.row.revision, declined = true))
             GroupAnswerEvent(id.toBytes(), group.creator.toBytes(), payload, now + OutboxTimeLimit.inWholeMilliseconds)
         }
-        on.rows.leave(chatId, answer, now)
-        epochs.forget(chatId)
-        forget(chatId)
+        end(group, answer, group.row.revision)
         return answer
+    }
+
+    /** The group goes from this phone; an open question of one it was in before goes back to that. */
+    private suspend fun end(group: GroupNow, answer: GroupAnswerEvent?, revision: Long) {
+        val now = on.wall.nowEpochMs()
+        val closed = on.rows.goBack(group.chatId, revision, answer, now)
+        if (closed != null) {
+            epochs.refresh(group.chatId)
+            epochs.close(closed)
+        } else {
+            on.rows.leave(group.chatId, answer, now)
+            epochs.forget(group.chatId)
+        }
+        forget(group.chatId)
     }
 
     private fun forget(chatId: Long) {

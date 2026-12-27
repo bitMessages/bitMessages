@@ -4,6 +4,7 @@ import com.yet1other.bit.database.group.GroupState
 import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.testing.Impairment
 import com.yet1other.bit.testing.SimAir
+import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -197,5 +198,38 @@ class GroupSimTest {
         assertEquals(setOf(between.self), a.invitable(), "a session with the neighbor only")
         a.runtime.groups.meet(setOf(b.self))
         awaitUntil("it said so") { b.self in a.invitable() }
+    }
+
+    @Test
+    fun whoDeclinesAfterARemovalKeepsWhatTheyHad() = runTest(timeout = 5.minutes) {
+        val air = SimAir(backgroundScope, 69) { testScheduler.currentTime }
+        val nodes = phones(air, 3, 69)
+        val (creator, a, b) = nodes
+        group(nodes)
+        a.say("old")
+        awaitTexts(nodes, "old")
+        val chat = creator.group()!!.chat_id
+        suspend fun state() = b.group()?.membership
+        suspend fun inList() = creator.groups.peopleNow(chat).any { PeerId.of(it.peer_id) == b.self }
+        creator.runtime.groups.remove(chat, b.self)
+        awaitUntil("b is out") { state() == GroupState.REMOVED }
+        repeat(2) { round ->
+            creator.runtime.groups.add(chat, setOf(b.self))
+            awaitUntil("asked, $round") { state() == GroupState.INVITED }
+            b.runtime.groups.leave(b.group()!!.chat_id)
+            assertEquals(GroupState.REMOVED, state())
+            assertEquals(listOf("old"), b.groupTexts())
+            awaitUntil("the creator knows, $round") { !inList() }
+            testScheduler.advanceTimeBy(10 * 60_000)
+            assertEquals(GroupState.REMOVED, state(), "it is not asked again")
+        }
+        // Taken back before the answer: the same.
+        creator.runtime.groups.add(chat, setOf(b.self))
+        awaitUntil("asked") { state() == GroupState.INVITED }
+        creator.runtime.groups.remove(chat, b.self)
+        awaitUntil("back") { state() == GroupState.REMOVED }
+        assertEquals(listOf("old"), b.groupTexts())
+        b.runtime.groups.leave(b.group()!!.chat_id)
+        assertNull(b.group())
     }
 }

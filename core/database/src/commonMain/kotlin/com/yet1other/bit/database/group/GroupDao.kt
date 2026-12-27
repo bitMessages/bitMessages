@@ -79,6 +79,12 @@ interface GroupDao {
     /** The group goes from this phone, and an invitation of the same revision does not come back. [answer] waits for the creator. */
     suspend fun leave(chatId: Long, answer: GroupAnswerEvent?, nowMs: Long)
 
+    /**
+     * The answer Decline, or [answer] null: the invitation was taken back, of a group this phone was in before: that is REMOVED again, with what is here, and an invitation of the same
+     * revision does not ask again. Returns the epochs whose keys go; null when it was not in it or nothing is open.
+     */
+    suspend fun goBack(chatId: Long, revision: Long, answer: GroupAnswerEvent?, nowMs: Long): List<ClosedEpoch>?
+
     /** Since when this phone, which declined or left the group, was in its list; null when it did not. */
     suspend fun goneSince(groupId: ByteArray): Long?
 
@@ -126,7 +132,6 @@ interface GroupDao {
 
     suspend fun details(chatId: Long, messageId: ByteArray): GroupDetails?
 
-    suspend fun hasTexts(chatId: Long): Boolean
 
     /** Who had joined when your own text was sent, those without it first. */
     suspend fun receipts(chatId: Long, messageId: ByteArray): List<ReceiptsOf>
@@ -234,7 +239,14 @@ internal class DefaultGroupDao(
             rows.replaceEpochs(at = nowMs, chat_id = chatId, epoch = list.epoch)
         }
         rows.setList(list.name, list.revision, list.epoch, list.listHash, list.keyCheck, chatId)
-        if (membership != null) rows.setMembership(membership, chatId)
+        when (membership) {
+            null -> Unit
+            GroupState.INVITED -> {
+                rows.askAgain(epoch = list.epoch, chat_id = chatId)
+                rows.forgetGone(group.group_id)
+            }
+            else -> rows.setMembership(membership, chatId)
+        }
         // Heard only now: a text sent before this did not go to them.
         joined.forEach { rows.setJoined(group.epoch, last, chatId, it.toLong()) }
         lines.forEach { insert(chatId, it, group.epoch, last) }
@@ -267,12 +279,33 @@ internal class DefaultGroupDao(
 
     override suspend fun leave(chatId: Long, answer: GroupAnswerEvent?, nowMs: Long) = write {
         val group = rows.groupOf(chatId).awaitAsOneOrNull() ?: return@write
-        val me = rows.epochsOf(chatId).awaitAsList().first().me
-        val since = rows.membersOfEpoch(chatId, group.epoch).awaitAsList().first { it.idx == me }.since
-        rows.insertGone(group.group_id, since, nowMs)
+        gone(group, answer, nowMs)
         rows.deleteGroup(chatId)
-        if (answer != null) database.outboxQueries.insertEvent(answer.eventId, answer.creator, KIND_GROUP_ANSWER, answer.expiresAtMs, answer.payload)
         Unit
+    }
+
+    /** What this phone said no to, and the word of it for the creator. */
+    private suspend fun gone(group: Group_chat, answer: GroupAnswerEvent?, nowMs: Long) {
+        val me = rows.epochsOf(group.chat_id).awaitAsList().first().me
+        val since = rows.membersOfEpoch(group.chat_id, group.epoch).awaitAsList().first { it.idx == me }.since
+        rows.insertGone(group.group_id, since, nowMs)
+        if (answer != null) database.outboxQueries.insertEvent(answer.eventId, answer.creator, KIND_GROUP_ANSWER, answer.expiresAtMs, answer.payload)
+    }
+
+    override suspend fun goBack(chatId: Long, revision: Long, answer: GroupAnswerEvent?, nowMs: Long): List<ClosedEpoch>? = write {
+        val group = rows.groupOf(chatId).awaitAsOneOrNull()?.takeIf { it.membership == GroupState.INVITED } ?: return@write null
+        val from = group.asked_epoch ?: return@write null
+        gone(group, answer, nowMs)
+        rows.setMembership(GroupState.REMOVED, chatId)
+        rows.setRevision(revision, chatId)
+        rows.deleteQuestion(chatId)
+        rows.replaceEpochs(at = nowMs, chat_id = chatId, epoch = group.epoch + 1)
+        rows.epochsOf(chatId).awaitAsList().filter { it.epoch >= from }.map {
+            rows.dropKeys(chatId, it.epoch)
+            rows.deletePacketsOfEpoch(chatId, it.epoch)
+            rows.deleteSeenOfEpoch(chatId, it.epoch)
+            ClosedEpoch(chatId, it.epoch)
+        }
     }
 
     override suspend fun goneSince(groupId: ByteArray) = io { rows.goneSince(groupId).awaitAsOneOrNull() }
@@ -412,8 +445,6 @@ internal class DefaultGroupDao(
     }
 
     override suspend fun details(chatId: Long, messageId: ByteArray) = io { rows.groupDetails(chatId, messageId).awaitAsOneOrNull() }
-
-    override suspend fun hasTexts(chatId: Long) = io { rows.hasTexts(chatId).awaitAsOne() }
 
     override suspend fun receipts(chatId: Long, messageId: ByteArray) = io { rows.receiptsOf(chatId, messageId).awaitAsList() }
 

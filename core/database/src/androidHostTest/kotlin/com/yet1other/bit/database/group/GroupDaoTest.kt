@@ -534,4 +534,35 @@ class GroupDaoTest {
         daos.say(chat, 8, counter = 8, at = 8)
         assertNull(daos.groups.epochsWithKeys().single().skip_from)
     }
+
+    @Test
+    fun decliningAfterARemovalGoesBackToIt() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        daos.hear(chat, 1, author = 1, counter = 1)
+        daos.groups.removed(chat, 2, line(50, GroupMessageKind.REMOVED, sender = 1, people = listOf(LinePerson(null, null)), at = 20), 20)
+        assertNull(daos.groups.goBack(chat, 2, null, 21), "nothing is asked")
+        val question = line(51, GroupMessageKind.INVITED, sender = 1, people = listOf(LinePerson(null, null)), at = 30)
+        val anew = list(listOf(person(0, since = 3), person(1), person(2)), revision = 3, epoch = 2)
+        assertTrue(daos.groups.change(chat, anew, emptySet(), listOf(question), 30, GroupState.INVITED))
+        assertTrue(daos.groups.keep(chat, packet(1, 1, 31, epoch = 2)))
+        // A newer list before the answer: the question is still the first one.
+        assertTrue(daos.groups.change(chat, list(listOf(person(0, since = 3), person(1)), revision = 4, epoch = 3), emptySet(), emptyList(), 32))
+
+        val closed = assertNotNull(daos.groups.goBack(chat, 4, GroupAnswerEvent(id(9), ByteArray(8), byteArrayOf(1), 99), 40))
+        assertEquals(setOf(2L, 3L), closed.map { it.epoch }.toSet())
+        val row = assertNotNull(daos.groups.group(chat).first())
+        assertEquals(GroupState.REMOVED to 4L, row.membership to row.revision)
+        assertEquals(listOf("text 1", ""), daos.bodies(chat))
+        assertEquals(3, daos.groups.goneSince(id(200)))
+        assertEquals(listOf(1L), daos.groups.epochsWithKeys().map { it.epoch })
+        assertEquals(emptyList(), daos.groups.waiting(chat, 9))
+        assertEquals(1, count("outbox"))
+
+        // Added once more, it is asked again.
+        assertTrue(daos.groups.change(chat, list(listOf(person(0, since = 5), person(1)), revision = 5, epoch = 4), emptySet(), listOf(line(52, GroupMessageKind.INVITED, sender = 1, people = listOf(LinePerson(null, null)))), 50, GroupState.INVITED))
+        assertNull(daos.groups.goneSince(id(200)))
+        val first = assertNotNull(daos.groups.create(id(210), id(201), GroupState.INVITED, list(listOf(person(0), person(1)), me = 1), emptySet(), emptyList(), 60))
+        assertNull(daos.groups.goBack(first, 1, null, 61), "never in it")
+    }
 }

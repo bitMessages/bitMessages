@@ -3,6 +3,7 @@
 
 -- nonce: with the creator's fingerprint it gives the group_id. revision, epoch, list_hash and key_check: of the newest list this phone took.
 -- membership INVITED: the question is open, no message shows. REMOVED: the creator took this phone out; what is here stays to read.
+-- asked_epoch: this phone was in the group before the open question, which began with this epoch; Decline goes back to what was before it.
 CREATE TABLE group_chat (
     chat_id INTEGER NOT NULL PRIMARY KEY REFERENCES chat(chat_id) ON DELETE CASCADE,
     group_id BLOB NOT NULL UNIQUE,
@@ -13,6 +14,7 @@ CREATE TABLE group_chat (
     epoch INTEGER NOT NULL,
     list_hash BLOB NOT NULL,
     key_check BLOB NOT NULL,
+    asked_epoch INTEGER,
     CHECK (membership IN ('INVITED', 'MEMBER', 'REMOVED')),
     CHECK (length(group_id) = 16),
     CHECK (length(nonce) = 16)
@@ -186,6 +188,10 @@ UPDATE group_chat SET name = ?, revision = ?, epoch = ?, list_hash = ?, key_chec
 setMembership:
 UPDATE group_chat SET membership = ? WHERE chat_id = ?;
 
+-- Taken out and added again. Of two questions in a row the first says what was before.
+askAgain:
+UPDATE group_chat SET asked_epoch = CASE WHEN membership = 'INVITED' THEN asked_epoch ELSE :epoch END, membership = 'INVITED' WHERE chat_id = :chat_id;
+
 setRevision:
 UPDATE group_chat SET revision = max(revision, ?) WHERE chat_id = ?;
 
@@ -230,6 +236,9 @@ UPDATE group_epoch SET has_keys = 0 WHERE chat_id = ? AND epoch = ?;
 
 deletePacketsOfEpoch:
 DELETE FROM group_packet WHERE chat_id = ? AND epoch = ?;
+
+deleteSeenOfEpoch:
+DELETE FROM group_seen WHERE chat_id = ? AND epoch = ?;
 
 deleteSeenOfOthers:
 DELETE FROM group_seen WHERE chat_id = :chat_id AND epoch = :epoch AND author <> (SELECT me FROM group_epoch WHERE chat_id = :chat_id AND epoch = :epoch);
@@ -359,8 +368,12 @@ insertMessage:
 INSERT OR IGNORE INTO group_message(message_id, chat_id, sender, sender_name, epoch, counter, parts, sent_at, received_at, sort_key, kind, body, reply_to, status, unread)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
-hasTexts:
-SELECT EXISTS (SELECT 1 FROM group_message WHERE chat_id = ? AND kind IN ('TEXT', 'UNKNOWN'));
+-- The line of the open question. No other line comes before the answer.
+deleteQuestion:
+DELETE FROM group_message WHERE message_id = (
+    SELECT m.message_id FROM group_message m JOIN group_line_person l ON l.message_id = m.message_id
+    WHERE m.chat_id = ? AND m.kind = 'INVITED' AND l.person IS NULL ORDER BY m.rowid DESC LIMIT 1
+);
 
 insertLinePerson:
 INSERT OR IGNORE INTO group_line_person(message_id, position, person, name) VALUES (?, ?, ?, ?);
