@@ -69,7 +69,7 @@ include(":feature:chat")
 include(":feature:onboarding")
 include(":feature:avatar")
 include(":feature:block")
-include(":feature:group")
+include(":feature:groups")
 // Screens from the design that go beyond the current code: contracts, previews and UI (docs/areas/app.md).
 include(":feature:profile")
 include(":feature:groupchat")
