@@ -156,4 +156,26 @@ class GroupSimTest {
         creator.say("bye")
         awaitTexts(listOf(creator, a), "hello", "bye")
     }
+
+    @Test
+    fun aGroupGoesOnWithSomebodyBlockedInIt() = runTest(timeout = 5.minutes) {
+        val air = SimAir(backgroundScope, 67) { testScheduler.currentTime }
+        val nodes = phones(air, 3, 67)
+        val (creator, a, blocked) = nodes
+        group(nodes)
+        a.runtime.block(blocked.self)
+        blocked.say("not for A")
+        a.say("for both")
+        creator.say("hello")
+        awaitTexts(listOf(creator, blocked), "not for A", "for both", "hello")
+        awaitTexts(listOf(a), "for both", "hello")
+        awaitUntil("everybody said so") { a.receipt("for both") == "2/2" && blocked.receipt("not for A") == "2/2" }
+
+        // Nor does an invitation of theirs come through.
+        blocked.send(blocked.chatWith(a), "hello?")
+        awaitUntil("they can ask") { a.self in blocked.runtime.groups.able.value }
+        blocked.createGroup("Again", a)
+        testScheduler.advanceTimeBy(60_000)
+        assertEquals("Trip", a.group()?.name)
+    }
 }
