@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -56,6 +57,7 @@ import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chat_body_needs_update
 import com.yet1other.bit.resources.chat_empty
 import com.yet1other.bit.resources.chat_typing
+import com.yet1other.bit.resources.groups_row_invitation
 import com.yet1other.bit.resources.home_preview_draft
 import com.yet1other.bit.resources.home_preview_reaction
 import com.yet1other.bit.resources.home_preview_sender
@@ -97,6 +99,7 @@ import com.yet1other.bit.ui.common.isLargeText
 import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.common.photoText
 import com.yet1other.bit.ui.common.rememberAppMotion
+import com.yet1other.bit.ui.screens.groups.GroupAvatar
 import com.yet1other.bit.ui.screens.tab.main.dateText
 import com.yet1other.bit.ui.screens.tab.main.weekdayText
 import org.jetbrains.compose.resources.DrawableResource
@@ -129,7 +132,7 @@ internal class SwipeAction(
  * preview takes two lines.
  *
  * The row is one stop for screen readers: its label is the whole row ("Sam K., muted. Nearby. You: text,
- * delivered. 14:20. 2 unread"); [customActions] carry Pin, Archive, Mute and Delete. [swipeRight] and [swipeLeft]
+ * delivered. 14:20. 2 unread"); [customActions] carry Pin, Archive, Mute, Delete and Leave. [swipeRight] and [swipeLeft]
  * are the swipes the Model allows; the row follows the finger, runs the action past the threshold and springs back
  * (jumps back with reduce motion). [checked] is the selection-mode check; [highlighted] marks the chat open in the
  * other pane, and its row shows the last message, not the draft.
@@ -278,18 +281,20 @@ private fun ChatRowBody(
             SavedAvatar(size = AvatarSize.Medium)
         } else {
             val radar = painterResource(Res.drawable.ic_radar)
-            PeerAvatar(
+            val badge: (@Composable BoxScope.() -> Unit)? = if (row.reach.isOnMesh() && !checked) {
+                { AvatarBadge(icon = radar, ringColor = background) }
+            } else {
+                null
+            }
+            if (row.kind == ChatKind.Group) GroupAvatar(row.name, row.colorIndex, AvatarSize.Medium, selected = checked, badge = badge)
+            else PeerAvatar(
                 avatar = row.avatar,
                 initial = row.initials,
                 colorIndex = row.colorIndex,
                 size = AvatarSize.Medium,
                 selected = checked,
                 modifier = if (row.blocked && !checked) Modifier.alpha(AppTokens.Opacity.disabledContent) else Modifier,
-                badge = if (row.reach.isOnMesh() && !checked) {
-                    { AvatarBadge(icon = radar, ringColor = background) }
-                } else {
-                    null
-                },
+                badge = badge,
             )
         }
         Column(
@@ -474,6 +479,7 @@ private fun previewText(preview: ChatsComponent.Preview?): String = when (previe
         }
         if (sender != null) stringResource(Res.string.home_preview_sender, sender, text) else text
     }
+    ChatsComponent.Preview.Invitation -> stringResource(Res.string.groups_row_invitation)
     is ChatsComponent.Preview.Reaction ->
         stringResource(Res.string.home_preview_reaction, preview.reactor, preview.emoji, preview.quote)
 }

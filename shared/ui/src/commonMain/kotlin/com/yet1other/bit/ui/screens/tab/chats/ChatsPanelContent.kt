@@ -9,7 +9,10 @@ import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chats_no_selection
 import com.yet1other.bit.ui.common.AppChildPanels
+import com.yet1other.bit.ui.common.AppPageSlot
 import com.yet1other.bit.ui.screens.chat.ChatContent
+import com.yet1other.bit.ui.screens.groups.InviteContent
+import com.yet1other.bit.ui.screens.groups.LeaveGroupDialog
 import com.yet1other.bit.ui.screens.profile.ProfileContent
 import com.yet1other.bit.ui.screens.tab.main.PanelPlaceholder
 import org.jetbrains.compose.resources.stringResource
@@ -17,7 +20,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The Chats tab: the list (Home), the open chat, and the peer's profile. On one pane each covers the one before; on
  * two panes the list and the chat are side by side at 40/60 (the profile then sits beside the chat). Back closes
- * the profile first, then the chat, with the predictive back animation.
+ * the profile first, then the chat, with the predictive back animation. "New group" is a page over all of it.
  */
 @Composable
 fun ChatsPanelContent(
@@ -27,20 +30,29 @@ fun ChatsPanelContent(
     val panels by component.panels.subscribeAsState()
     val twoPanes = panels.mode != ChildPanelsMode.SINGLE
 
-    AppChildPanels(
-        panels = component.panels,
+    AppPageSlot(
+        slot = component.pageSlot,
         backHandler = component.backHandler,
-        onBack = component::onBackClicked,
-        mainChild = {
-            ChatsContent(
-                component = it.instance,
-                selected = if (twoPanes) panels.details?.instance?.id else null,
-                search = component.search,
-            )
-        },
-        detailsChild = { ChatContent(component = it.instance.component, showBack = !twoPanes) },
-        extraChild = { ProfileContent(component = it.instance.component, modifier = Modifier) },
+        onBack = { it.onCloseClicked() },
+        page = { InviteContent(it) },
         modifier = modifier,
-        secondPanelPlaceholder = { PanelPlaceholder(stringResource(Res.string.chats_no_selection)) },
-    )
+    ) {
+        AppChildPanels(
+            panels = component.panels,
+            backHandler = component.backHandler,
+            onBack = component::onBackClicked,
+            mainChild = {
+                ChatsContent(
+                    component = it.instance,
+                    selected = if (twoPanes) panels.details?.instance?.id else null,
+                    search = component.search,
+                )
+            },
+            detailsChild = { ChatContent(component = it.instance.component, showBack = !twoPanes) },
+            extraChild = { ProfileContent(component = it.instance.component, modifier = Modifier) },
+            secondPanelPlaceholder = { PanelPlaceholder(stringResource(Res.string.chats_no_selection)) },
+        )
+    }
+
+    component.dialogSlot.subscribeAsState().value.child?.instance?.let { LeaveGroupDialog(it) }
 }

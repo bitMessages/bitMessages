@@ -30,6 +30,7 @@ kotlin {
             api(projects.feature.block)
             api(projects.feature.profile)
             api(projects.feature.groupchat)
+            api(projects.feature.groups)
             api(projects.feature.media)
             api(projects.feature.wipe)
             api(projects.feature.pairing)

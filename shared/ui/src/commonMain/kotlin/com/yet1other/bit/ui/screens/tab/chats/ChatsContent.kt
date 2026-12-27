@@ -85,8 +85,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.domain.chat.ChatCapabilities
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
@@ -102,6 +102,8 @@ import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.action_open_location
 import com.yet1other.bit.resources.common_collapsed
 import com.yet1other.bit.resources.common_expanded
+import com.yet1other.bit.resources.groups_delete_chat
+import com.yet1other.bit.resources.groups_leave_action
 import com.yet1other.bit.resources.home_action_archive
 import com.yet1other.bit.resources.home_action_delete
 import com.yet1other.bit.resources.home_action_mute
@@ -165,8 +167,9 @@ import com.yet1other.bit.resources.ic_chat
 import com.yet1other.bit.resources.ic_chevron_right
 import com.yet1other.bit.resources.ic_close
 import com.yet1other.bit.resources.ic_delete
-import com.yet1other.bit.resources.ic_group
+import com.yet1other.bit.resources.ic_group_add
 import com.yet1other.bit.resources.ic_location_off
+import com.yet1other.bit.resources.ic_logout
 import com.yet1other.bit.resources.ic_notifications_off
 import com.yet1other.bit.resources.ic_public
 import com.yet1other.bit.resources.ic_push_pin
@@ -632,10 +635,13 @@ private fun SelectionBar(model: Model, selection: ChatsComponent.Selection, comp
                     liveRegion = LiveRegionMode.Polite
                 },
         )
-        ChatAction.entries.filter { it in model.actions }.forEach { action ->
+        // One group can be left at a time: each has its own question.
+        val leaves = rows.singleOrNull()?.canLeave == true
+        val removed = rows.singleOrNull()?.membership == GroupMembership.Removed
+        ChatAction.entries.filter { it in model.actions && (it != ChatAction.Leave || leaves) }.forEach { action ->
             CircleIconButton(
-                painter = painterResource(action.icon),
-                contentDescription = action.label(pinned = allPinned, muted = allMuted),
+                painter = painterResource(if (action == ChatAction.Leave && removed) Res.drawable.ic_delete else action.icon),
+                contentDescription = action.label(pinned = allPinned, muted = allMuted, removed = removed),
                 onClick = { component.onSelectionAction(action) },
                 elevated = false,
             )
@@ -801,12 +807,12 @@ private fun HomeRow(
 ) {
     val selecting = model.selection != null
     val checked = model.selection?.ids?.contains(row.id) == true
-    val actions = model.actions.filter { row.kind.capabilities.allow(it) }
+    val actions = model.actions.filter { row.allows(it) }
     val canSelect = !selecting && actions.isNotEmpty()
     val pinLabel = ChatAction.Pin.label(pinned = row.pinned, muted = row.muted)
     val archiveLabel = ChatAction.Archive.label(pinned = row.pinned, muted = row.muted)
     val actionLabels = ChatAction.entries.filter { it in actions }
-        .associateWith { it.label(pinned = row.pinned, muted = row.muted) }
+        .associateWith { it.label(pinned = row.pinned, muted = row.muted, removed = row.membership == GroupMembership.Removed) }
     ChatRow(
         row = row,
         onClick = { component.onChatClicked(row.id) },
@@ -846,11 +852,12 @@ private fun HomeRow(
     )
 }
 
-private fun ChatCapabilities.allow(action: ChatAction): Boolean = when (action) {
-    ChatAction.Pin -> canPin
-    ChatAction.Mute -> canMute
-    ChatAction.Archive -> canArchive
-    ChatAction.Delete -> canDelete
+private fun ChatsComponent.Row.allows(action: ChatAction): Boolean = when (action) {
+    ChatAction.Pin -> kind.capabilities.canPin
+    ChatAction.Mute -> kind.capabilities.canMute
+    ChatAction.Archive -> kind.capabilities.canArchive
+    ChatAction.Delete -> kind.capabilities.canDelete
+    ChatAction.Leave -> canLeave
 }
 
 private val ChatAction.icon: DrawableResource
@@ -859,16 +866,18 @@ private val ChatAction.icon: DrawableResource
         ChatAction.Mute -> Res.drawable.ic_notifications_off
         ChatAction.Archive -> Res.drawable.ic_archive
         ChatAction.Delete -> Res.drawable.ic_delete
+        ChatAction.Leave -> Res.drawable.ic_logout
     }
 
-/** Pin and Mute read Unpin and Unmute when the chat (or every selected chat) already is. */
+/** Pin and Mute read Unpin and Unmute when the chat (or every selected chat) already is. Once you were [removed], leaving is "Delete chat". */
 @Composable
-private fun ChatAction.label(pinned: Boolean, muted: Boolean): String = stringResource(
+private fun ChatAction.label(pinned: Boolean, muted: Boolean, removed: Boolean = false): String = stringResource(
     when (this) {
         ChatAction.Pin -> if (pinned) Res.string.home_action_unpin else Res.string.home_action_pin
         ChatAction.Mute -> if (muted) Res.string.home_action_unmute else Res.string.home_action_mute
         ChatAction.Archive -> Res.string.home_action_archive
         ChatAction.Delete -> Res.string.home_action_delete
+        ChatAction.Leave -> if (removed) Res.string.groups_delete_chat else Res.string.groups_leave_action
     },
 )
 
@@ -1033,7 +1042,7 @@ private fun HomeFab(
 private val FabAction.icon: DrawableResource
     get() = when (this) {
         FabAction.NewChat -> Res.drawable.ic_chat
-        FabAction.NewGroup -> Res.drawable.ic_group
+        FabAction.NewGroup -> Res.drawable.ic_group_add
         FabAction.ScanQrCode -> Res.drawable.ic_qr_code_scanner
     }
 

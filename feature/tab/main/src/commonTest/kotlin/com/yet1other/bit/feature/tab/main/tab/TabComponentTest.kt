@@ -2,6 +2,8 @@ package com.yet1other.bit.feature.tab.main.tab
 
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.decompose.router.panels.ChildPanelsMode
+import com.arkivanov.decompose.router.slot.ChildSlot
+import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackHandler
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
@@ -18,6 +20,8 @@ import com.yet1other.bit.domain.outbox.OutboxItem
 import com.yet1other.bit.domain.outbox.OutboxRepository
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.feature.groups.invite.InviteComponent
+import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
@@ -25,6 +29,13 @@ import com.yet1other.bit.feature.tab.main.search.FakeSearchComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.main.tab.store.TabStoreFactory
 import com.yet1other.bit.feature.tab.outbox.PreviewOutboxComponent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -35,13 +46,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Instant
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TabComponentTest {
@@ -287,6 +291,8 @@ class TabComponentTest {
             opened += id
         }
         override fun openProfile(chat: ChatId) = Unit
+        override val pageSlot = MutableValue(ChildSlot<Any, InviteComponent>())
+        override val dialogSlot = MutableValue(ChildSlot<Any, LeaveGroupComponent>())
     }
 
     private class FakePeople(

@@ -6,6 +6,7 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
@@ -21,8 +22,8 @@ import kotlinx.datetime.LocalDate
  *
  * The Model carries capabilities: [Model.actions] (swipe, long-press selection and the rows' custom actions),
  * [Model.fab], [Model.liveArea] and [Model.archived] hold only what the domain supports. The Default shows the
- * private chats, search, the network chip, the Live area row, and pin, mute and archive with the Archived page;
- * Delete chat, groups (M6) and the FAB items (New chat M3, New group M6, Scan QR code M5) come later.
+ * private chats and the groups, search, the network chip, the Live area row, pin, mute and archive with the Archived page, New group and
+ * leaving a group (the parent shows both); Delete chat and the other FAB items (New chat, Scan QR code) come later.
  * [PreviewChatsComponent] draws every state of the design.
  *
  * A long press on the title starts the emergency wipe's countdown (ADR-039, amendment of 2026-12-22), which
@@ -140,7 +141,7 @@ interface ChatsComponent : BackHandlerOwner {
         val id: ChatId,
         /** The nickname, else the code ("3F2A"); the group's name; empty for Saved messages. */
         val name: String,
-        /** One letter for a person, two for a group ("CB"). */
+        /** Of a person; the UI makes those of a group from its name. */
         val initials: String,
         /** Identity colour 0..7; null when unknown. */
         val colorIndex: Int?,
@@ -173,7 +174,12 @@ interface ChatsComponent : BackHandlerOwner {
         val blocked: Boolean = false,
         /** The verified badge after the name; never of somebody you blocked. */
         val verified: Boolean = false,
-    )
+        /** Of a group: what you are in it. Null for every other chat. */
+        val membership: GroupMembership? = null,
+    ) {
+        /** [ChatAction.Leave] is for this row. An invitation is answered in its chat. */
+        val canLeave: Boolean get() = membership == GroupMembership.Member || membership == GroupMembership.Removed
+    }
 
     /** Read in the row's label; the avatar has the radar badge for [Nearby] and [ViaHops]. */
     sealed interface Reach {
@@ -203,6 +209,9 @@ interface ChatsComponent : BackHandlerOwner {
             val file: String? = null,
         ) : Preview
 
+        /** "Invites you to a group". */
+        data object Invitation : Preview
+
         /** "Sam reacted 👍 to “Bring the power bank”": stays until the next message (pass 4). */
         data class Reaction(val reactor: String, val emoji: String, val quote: String) : Preview
     }
@@ -228,7 +237,15 @@ interface ChatsComponent : BackHandlerOwner {
 
     data class Selection(val ids: Set<ChatId>)
 
-    enum class ChatAction { Pin, Mute, Archive, Delete }
+    enum class ChatAction {
+        Pin,
+        Mute,
+        Archive,
+        Delete,
+
+        /** Of one group: the question comes first ([Output.LeaveGroup]). After you were removed it is "Delete chat". */
+        Leave,
+    }
 
     enum class FabAction { NewChat, NewGroup, ScanQrCode }
 
@@ -264,6 +281,12 @@ interface ChatsComponent : BackHandlerOwner {
 
     sealed interface Output {
         data class OpenChat(val id: ChatId) : Output
+
+        /** The page for a new group. */
+        data object NewGroup : Output
+
+        /** "Leave Camp B?" */
+        data class LeaveGroup(val id: ChatId) : Output
     }
 
     fun interface Factory {

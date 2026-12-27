@@ -20,6 +20,8 @@ import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.live.LiveAreaRepository
 import com.yet1other.bit.domain.saved.SavedItem
@@ -158,6 +160,27 @@ class ChatsComponentTest {
     }
 
     private fun selected() = component.model.value.selection?.ids
+
+    @Test
+    fun newGroupAndTheQuestionBeforeLeavingAreTheParents() {
+        chats.value += ChatSummary(ChatId(3), "", nearby = false, lastMessage = null, lastActivity = at, group = GroupSummary("Camp B", 1, 0, GroupMembership.Member))
+        component.onFabActionClicked(ChatsComponent.FabAction.NewGroup)
+        component.onChatAction(ChatId(3), ChatAction.Leave)
+        component.onChatLongClicked(ChatId(3))
+        component.onSelectionAction(ChatAction.Leave)
+
+        assertEquals(listOf(Output.NewGroup, Output.LeaveGroup(ChatId(3)), Output.LeaveGroup(ChatId(3))), outputs)
+        assertNull(selected(), "the selection is over")
+    }
+
+    @Test
+    fun onlyOneGroupIsLeftAtATime() {
+        component.onChatLongClicked(ChatId(1))
+        component.onChatClicked(ChatId(2))
+        component.onSelectionAction(ChatAction.Leave)
+        assertEquals(emptyList(), outputs)
+        assertEquals(setOf(ChatId(1), ChatId(2)), selected())
+    }
 
     @Test
     fun aTapOpensTheChatOutsideSelectionAndSelectsInsideIt() {

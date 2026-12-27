@@ -8,11 +8,18 @@ import com.arkivanov.decompose.router.panels.Panels
 import com.arkivanov.decompose.router.panels.PanelsNavigation
 import com.arkivanov.decompose.router.panels.childPanels
 import com.arkivanov.decompose.router.panels.setMode
+import com.arkivanov.decompose.router.slot.ChildSlot
+import com.arkivanov.decompose.router.slot.SlotNavigation
+import com.arkivanov.decompose.router.slot.activate
+import com.arkivanov.decompose.router.slot.childSlot
+import com.arkivanov.decompose.router.slot.dismiss
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.instancekeeper.getOrCreate
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.groups.invite.InviteComponent
+import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent.Details
@@ -29,6 +36,8 @@ internal class DefaultChatsPanelComponent(
     private val chats: ChatsComponent.Factory,
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
+    private val invite: InviteComponent.Factory,
+    private val leave: LeaveGroupComponent.Factory,
     search: SearchComponent.Factory,
 ) : ChatsPanelComponent, ComponentContext by componentContext {
 
@@ -60,6 +69,27 @@ internal class DefaultChatsPanelComponent(
             },
         )
 
+    private val pages = SlotNavigation<Unit>()
+
+    // After the panels, so that back closes the page first.
+    override val pageSlot: Value<ChildSlot<*, InviteComponent>> =
+        childSlot(source = pages, serializer = Unit.serializer(), key = "page", handleBackButton = true) { _, context ->
+            invite(context, null) { output ->
+                pages.dismiss()
+                if (output is InviteComponent.Output.Done) openChat(output.chat)
+            }
+        }
+
+    private val dialogs = SlotNavigation<LeaveConfig>()
+
+    override val dialogSlot: Value<ChildSlot<*, LeaveGroupComponent>> =
+        childSlot(source = dialogs, serializer = LeaveConfig.serializer(), key = "dialog", handleBackButton = false) { config, context ->
+            leave(context, ChatId(config.chatId)) { output ->
+                dialogs.dismiss()
+                if (output == LeaveGroupComponent.Output.Left) closeChat(config.chatId)
+            }
+        }
+
     init {
         // An open search takes the title away and its keyboard covers the countdown to the wipe that the title started:
         // one that nobody sees must not run (ADR-039).
@@ -69,6 +99,8 @@ internal class DefaultChatsPanelComponent(
     private fun onChatsOutput(output: ChatsComponent.Output) {
         when (output) {
             is ChatsComponent.Output.OpenChat -> openChat(output.id)
+            ChatsComponent.Output.NewGroup -> pages.activate(Unit)
+            is ChatsComponent.Output.LeaveGroup -> askToLeave(output.id)
         }
     }
 
@@ -113,6 +145,12 @@ internal class DefaultChatsPanelComponent(
 
     override fun openProfile(chat: ChatId) = navigate { it.copy(extra = ProfileConfig(chat.value)) }
 
+    private fun askToLeave(group: ChatId) = dialogs.activate(LeaveConfig(group.value))
+
+    /** The chat is gone: so is what stood over it. */
+    private fun closeChat(id: Long) =
+        navigate { if ((it.details as? DetailsConfig.Chat)?.chatId == id) it.copy(details = null, extra = null) else it }
+
     private fun navigate(
         transform: (Panels<Unit, DetailsConfig, ProfileConfig>) -> Panels<Unit, DetailsConfig, ProfileConfig>,
     ) {
@@ -128,6 +166,9 @@ internal class DefaultChatsPanelComponent(
         @Serializable
         data object Live : DetailsConfig
     }
+
+    @Serializable
+    private data class LeaveConfig(val chatId: Long)
 
     @Serializable
     private data class ProfileConfig(val chatId: Long)
@@ -146,8 +187,10 @@ internal class DefaultChatsPanelComponentFactory(
     private val chats: ChatsComponent.Factory,
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
+    private val invite: InviteComponent.Factory,
+    private val leave: LeaveGroupComponent.Factory,
     private val search: SearchComponent.Factory,
 ) : ChatsPanelComponent.Factory {
     override fun invoke(componentContext: ComponentContext, startChat: ChatId?): ChatsPanelComponent =
-        DefaultChatsPanelComponent(componentContext, startChat, chats, chat, profile, search)
+        DefaultChatsPanelComponent(componentContext, startChat, chats, chat, profile, invite, leave, search)
 }

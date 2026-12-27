@@ -209,6 +209,7 @@ class PreviewChatsComponent(
             }
             ChatAction.Pin -> all = all.mapRows(ids) { it.copy(pinned = !it.pinned) }
             ChatAction.Mute -> all = all.mapRows(ids) { it.copy(muted = !it.muted) }
+            ChatAction.Leave -> Unit
         }
         refresh()
     }

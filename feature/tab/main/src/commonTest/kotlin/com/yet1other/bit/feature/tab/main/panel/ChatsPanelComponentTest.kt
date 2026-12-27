@@ -12,6 +12,10 @@ import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent
+import com.yet1other.bit.feature.groups.invite.InviteComponent
+import com.yet1other.bit.feature.groups.invite.PreviewInviteComponent
+import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
+import com.yet1other.bit.feature.groups.leave.PreviewLeaveGroupComponent
 import com.yet1other.bit.feature.profile.PreviewProfileComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
@@ -28,6 +32,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -37,6 +42,11 @@ class ChatsPanelComponentTest {
     private var chatsOutput: ((ChatsComponent.Output) -> Unit)? = null
     private var chatOutput: ((ChatComponent.Output) -> Unit)? = null
     private var profileOutput: ((ProfileComponent.Output) -> Unit)? = null
+    private var inviteOutput: ((InviteComponent.Output) -> Unit)? = null
+    private var leaveOutput: ((LeaveGroupComponent.Output) -> Unit)? = null
+
+    /** Every group the question was asked about. */
+    private val asked = mutableListOf<ChatId>()
     private val searches = FakeSearchComponent.Factory()
     private val lifecycle = LifecycleRegistry()
 
@@ -58,6 +68,8 @@ class ChatsPanelComponentTest {
             },
             chat = { _, id, onOutput -> made += id; chatOutput = onOutput; PreviewChatComponent() },
             profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
+            invite = { _, group, onOutput -> assertNull(group); inviteOutput = onOutput; PreviewInviteComponent() },
+            leave = { _, group, onOutput -> asked += group; leaveOutput = onOutput; PreviewLeaveGroupComponent() },
             search = searches,
         )(DefaultComponentContext(lifecycle.apply { resume() }, keeper, backHandler = back), startChat)
     }
@@ -195,6 +207,44 @@ class ChatsPanelComponentTest {
         panel.openChat(ChatId(3))
         assertEquals(ChatId(3), panel.chat())
         assertNull(panel.panels.value.extra)
+    }
+
+    @Test
+    fun theNewGroupPageOpensTheGroupItMadeAndBackOnlyClosesIt() {
+        val panel = panel()
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5)))
+        chatsOutput!!(ChatsComponent.Output.NewGroup)
+        assertNotNull(panel.pageSlot.value.child)
+
+        assertTrue(back.back())
+        assertNull(panel.pageSlot.value.child)
+        assertEquals(ChatId(5), panel.chat(), "the chat under the page stays")
+
+        chatsOutput!!(ChatsComponent.Output.NewGroup)
+        inviteOutput!!(InviteComponent.Output.Done(ChatId(9)))
+        assertNull(panel.pageSlot.value.child)
+        assertEquals(ChatId(9), panel.chat())
+    }
+
+    @Test
+    fun leavingAGroupClosesItsChatOnly() {
+        val panel = panel()
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5)))
+
+        chatsOutput!!(ChatsComponent.Output.LeaveGroup(ChatId(7)))
+        leaveOutput!!(LeaveGroupComponent.Output.Left)
+        assertNull(panel.dialogSlot.value.child)
+        assertEquals(ChatId(5), panel.chat(), "another chat stays open")
+
+        chatsOutput!!(ChatsComponent.Output.LeaveGroup(ChatId(5)))
+        leaveOutput!!(LeaveGroupComponent.Output.Cancelled)
+        assertNull(panel.dialogSlot.value.child)
+        assertEquals(ChatId(5), panel.chat())
+
+        chatsOutput!!(ChatsComponent.Output.LeaveGroup(ChatId(5)))
+        leaveOutput!!(LeaveGroupComponent.Output.Left)
+        assertNull(panel.chat())
+        assertEquals(listOf(7L, 5, 5).map(::ChatId), asked)
     }
 
     /** The chat's own component tells the repository that it was opened (ADR-055 §7.6), so none may be opened without one. */

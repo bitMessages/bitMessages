@@ -3,10 +3,13 @@ package com.yet1other.bit.feature.tab.main.panel.chats
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.panels.ChildPanels
 import com.arkivanov.decompose.router.panels.ChildPanelsMode
+import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.groups.invite.InviteComponent
+import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
@@ -17,11 +20,20 @@ import com.yet1other.bit.feature.tab.main.search.SearchComponent
  * the top one are side by side; in [ChildPanelsMode.TRIPLE] all three. [backHandler] drives the back gesture
  * animation; back closes the profile first, then the chat. [search] is the tab's search state (N3 v3): while it is
  * active the list shows its results in place; opening a result closes it on one pane and keeps it on two.
+ *
+ * "New group" is a page over all of it ([pageSlot]), and the question before leaving a group ([dialogSlot]) is asked here because its row,
+ * its chat and its page all lead to it.
  */
 interface ChatsPanelComponent : BackHandlerOwner {
     val panels: Value<ChildPanels<*, ChatsComponent, *, Details, *, Extra>>
 
     val search: SearchComponent
+
+    /** "New group", over every panel. */
+    val pageSlot: Value<ChildSlot<*, InviteComponent>>
+
+    /** "Leave Camp B?" */
+    val dialogSlot: Value<ChildSlot<*, LeaveGroupComponent>>
 
     fun setMode(mode: ChildPanelsMode)
 

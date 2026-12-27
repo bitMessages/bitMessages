@@ -11,11 +11,14 @@ import androidx.compose.ui.test.swipeUp
 import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.panels.ChildPanels
 import com.arkivanov.decompose.router.panels.ChildPanelsMode
+import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackHandler
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.feature.groups.invite.InviteComponent
+import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
@@ -99,5 +102,7 @@ class BarInsetTest {
         override fun onBackClicked() = Unit
         override fun openChat(id: ChatId) = Unit
         override fun openProfile(chat: ChatId) = Unit
+        override val pageSlot = MutableValue(ChildSlot<Any, InviteComponent>())
+        override val dialogSlot = MutableValue(ChildSlot<Any, LeaveGroupComponent>())
     }
 }

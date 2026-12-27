@@ -47,9 +47,8 @@ import kotlinx.serialization.Serializable
 import kotlin.time.Clock
 
 /**
- * Private chats, search, the network chip and its sheet, the Bluetooth card, the Live area row (M3), and pin, mute and
- * archive by swipe, custom action or selection. The Model leaves out what the domain cannot do yet (Delete,
- * [ChatsComponent.Model.fab], snackbars), so the intents for them are never called from the UI and do nothing here.
+ * Private chats, groups, search, the network chip and its sheet, the Bluetooth card, the Live area row (M3), and pin, mute and
+ * archive by swipe, custom action or selection. The Model leaves out what the domain cannot do yet (Delete, snackbars), so the intents for them are never called from the UI and do nothing here.
  */
 internal class DefaultChatsComponent(
     componentContext: ComponentContext,
@@ -178,9 +177,16 @@ internal class DefaultChatsComponent(
         if (!selecting()) store.accept(ChatsStore.Intent.ToggleSelected(id))
     }
 
-    override fun onChatAction(id: ChatId, action: ChatAction) = store.accept(ChatsStore.Intent.Act(id, action))
+    override fun onChatAction(id: ChatId, action: ChatAction) =
+        if (action == ChatAction.Leave) onOutput(Output.LeaveGroup(id)) else store.accept(ChatsStore.Intent.Act(id, action))
 
-    override fun onSelectionAction(action: ChatAction) = store.accept(ChatsStore.Intent.ActOnSelection(action))
+    override fun onSelectionAction(action: ChatAction) {
+        if (action != ChatAction.Leave) return store.accept(ChatsStore.Intent.ActOnSelection(action))
+        // One question for one group.
+        val id = store.state.selection.singleOrNull() ?: return
+        store.accept(ChatsStore.Intent.ClearSelection)
+        onOutput(Output.LeaveGroup(id))
+    }
 
     override fun onSelectionCancelled() = store.accept(ChatsStore.Intent.ClearSelection)
 
@@ -200,7 +206,15 @@ internal class DefaultChatsComponent(
         pageNavigation.activate(PageConfig.Archive)
     }
 
-    override fun onFabActionClicked(action: FabAction) = Unit
+    override fun onFabActionClicked(action: FabAction) {
+        when (action) {
+            FabAction.NewGroup -> {
+                stopWipe(leftScreen = true) // As under the network sheet.
+                onOutput(Output.NewGroup)
+            }
+            FabAction.NewChat, FabAction.ScanQrCode -> Unit // Never in the Model yet.
+        }
+    }
 
     override fun onSnackbarActionClicked() = Unit
 
