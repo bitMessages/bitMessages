@@ -57,11 +57,14 @@ internal class GroupLists(
     /** When an invitation that waits for its answer last changed. */
     private val asked = HashMap<Long, Long>()
 
-    /** True once in [everyMs] for this [stay]. */
-    private fun HashMap<Stay, Long>.isTimeFor(stay: Stay, everyMs: Long): Boolean {
+    /** When this phone last told the creator that there are two lists with one number. */
+    private val doubted = HashMap<Long, Long>()
+
+    /** True once in [everyMs] for this [key]. */
+    private fun <K> HashMap<K, Long>.isTimeFor(key: K, everyMs: Long): Boolean {
         val now = on.clock.nowMs()
-        if (this[stay]?.let { now - it < everyMs } == true) return false
-        this[stay] = now
+        if (this[key]?.let { now - it < everyMs } == true) return false
+        this[key] = now
         return true
     }
 
@@ -357,7 +360,7 @@ internal class GroupLists(
             row.membership == GroupState.REMOVED && on.rows.goneSince(groupId) == me.since -> alreadyDeclined(from, invite, groupId)
             list.revision == row.revision -> {
                 // Of two lists with one number the first one stays.
-                if (!list.hash.contentEquals(row.list_hash) || !keys.keyCheck.contentEquals(row.key_check)) return refused()
+                if (!list.hash.contentEquals(row.list_hash) || !keys.keyCheck.contentEquals(row.key_check)) return doubt(from, group)
                 if (epochs.isLost(group)) epochs.restore(group, keys, list.people)
                 ack(from, invite.eventId)
             }
@@ -422,6 +425,7 @@ internal class GroupLists(
         if (update.revision == row.revision && update.listHash.contentEquals(row.list_hash) && row.membership != GroupState.REMOVED && !epochs.isLost(group)) {
             return ack(from, update.eventId)
         }
+        if (update.revision == row.revision && !update.listHash.contentEquals(row.list_hash)) return doubt(from, group)
         if (update.revision <= row.revision || update.base != row.revision || row.membership == GroupState.REMOVED) return askWholeList(from, group)
         val stay = group.people.map { it.person() }.filter { it.index !in update.removed }
         val list = GroupList(update.name ?: row.name, update.revision, update.epoch, (stay + update.added).sortedBy { it.index })
@@ -498,6 +502,12 @@ internal class GroupLists(
         on.soon(GroupJob.Tell(group.chatId), ASK_AGAIN_MS)
     }
 
+    /** Another list with the number of the one here. The creator hears of it, but it repeats its own for ever: once an hour is enough. */
+    private suspend fun doubt(from: PeerId, group: GroupNow) {
+        refused()
+        if (doubted.isTimeFor(group.chatId, RENEW_EVERY_MS)) askWholeList(from, group)
+    }
+
     private suspend fun askWholeList(from: PeerId, group: GroupNow) = askWholeList(from, group.row.group_id, group.row.revision)
 
     private suspend fun askWholeList(from: PeerId, groupId: ByteArray, revision: Long) {
@@ -549,6 +559,7 @@ internal class GroupLists(
     private fun forget(chatId: Long) {
         listOf(telling.keys, whole.keys, epochsFor.keys).forEach { all -> all.removeAll { it.chatId == chatId } }
         asked.remove(chatId)
+        doubted.remove(chatId)
         awaited = telling.values.mapTo(HashSet()) { it.eventId }
         texts.forget(chatId)
         on.forget(chatId)

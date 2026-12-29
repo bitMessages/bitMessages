@@ -136,11 +136,13 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         if (isLoaded) return
         if (isStale) Log.w("Groups", "reading the groups again")
         isStale = true
+        // The database first: after the seal of a wipe that is what ends this, not an identity that is gone.
+        val here = rows.groups()
         own = (vault.identity() as? KeyVaultResult.Present)?.value ?: throw NotStoredException(IllegalStateException("no identity"))
         groups.clear()
         epochs.clear()
         tags.clear()
-        rows.groups().forEach { read(it) }
+        here.forEach { read(it) }
         val rows = rows.epochsWithKeys()
         val named = rows.associateBy { GroupEpochId(groups.getValue(it.chat_id).row.group_id, it.epoch) }
         writing { store.delete(store.epochs() - named.keys) }
@@ -199,12 +201,18 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         if (behind > epoch.stored.of(chain).counter) {
             val stored = epoch.stored.with(chain, next.at(next.counter + maxOf(count, AHEAD)))
             writing { store.putOwn(epoch.id, OwnChains(stored, epoch.key)) }
-            epoch.stored = stored
             if (chain == GroupChain.State) rows.stateCounter(epoch.chatId, epoch.epoch, stored.state.counter - 1)
+            // Last: what one of the two refused is written again before a key is given out.
+            epoch.stored = stored
         }
         val keys = generateSequence(next) { it.at(it.counter + 1) }.take(count).toList()
         epoch.own = epoch.own.with(chain, keys.last().at(behind))
         return keys
+    }
+
+    /** A write failed in a way that leaves open whether it happened: only the tables and the key store say. */
+    fun readAgain() {
+        isLoaded = false
     }
 
     /** Moves an own chain to [counter]: what is before it was used by somebody with our keys, an older self. */

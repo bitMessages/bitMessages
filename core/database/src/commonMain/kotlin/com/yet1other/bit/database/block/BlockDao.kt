@@ -97,6 +97,6 @@ internal class DefaultBlockDao(
 
     private companion object {
         /** The Outbox kinds that are about a message, not one. */
-        val EVENTS = setOf("REACTION", "DELETE", "EDIT", FileRows.KIND_FILE_EVENT)
+        val EVENTS = setOf("REACTION", "DELETE", "EDIT", "GROUP_ANSWER", FileRows.KIND_FILE_EVENT)
     }
 }

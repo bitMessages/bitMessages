@@ -9,6 +9,7 @@ import com.yet1other.bit.database.group.GroupDao
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.group.CreateGroupResult
 import com.yet1other.bit.domain.group.GroupChangeResult
+import com.yet1other.bit.mesh.BroadcastResult
 import com.yet1other.bit.mesh.ReceivedGroupPacket
 import com.yet1other.bit.messaging.GroupMessaging
 import com.yet1other.bit.messaging.MessageId
@@ -136,7 +137,11 @@ internal class Groups(
         while (incoming.tryReceive().isSuccess) Unit
         run.scope.launch { run.mesh.groupPackets.collect { offer(Incoming.Air(it)) } }
         run.scope.launch { for (item in incoming) take(item) }
-        run.scope.launch { on.soon(GroupJob.Sweep, 0) }
+        run.scope.launch {
+            on.soon(GroupJob.Sweep, 0)
+            // Of a group left while the mesh was off.
+            on.soon(GroupJob.Farewell, 0)
+        }
         run.scope.launch { watchSessions(run) }
         run.scope.launch {
             var before = emptySet<PeerId>()
@@ -177,6 +182,7 @@ internal class Groups(
     }
 
     private suspend fun met(peers: Set<PeerId>) {
+        if (farewells.isNotEmpty()) on.soon(GroupJob.Farewell, 0)
         lists.met(peers)
         for (epoch in on.epochs.open) if (peers.any { it in epoch.byPeer }) texts.metAgain(epoch)
     }
@@ -265,12 +271,10 @@ internal class Groups(
     }
 
     private suspend fun sayFarewell() {
-        farewells.forEach {
-            it.say(on)
-            it.times++
-        }
+        // With nobody near it waits for somebody: [met].
+        val heard = farewells.filter { it.say(on) !is BroadcastResult.NoNeighbors }.onEach { it.times++ }
         farewells.removeAll { it.times >= FAREWELLS_MS.size }
-        farewells.maxOfOrNull { FAREWELLS_MS[it.times] }?.let { on.soon(GroupJob.Farewell, it) }
+        heard.filter { it in farewells }.maxOfOrNull { FAREWELLS_MS[it.times] }?.let { on.soon(GroupJob.Farewell, it) }
     }
 
     private companion object {

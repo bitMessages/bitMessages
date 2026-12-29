@@ -5,8 +5,12 @@ import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.crypto.group.GroupChain
 import com.yet1other.bit.crypto.group.GroupEpochKeys
 import com.yet1other.bit.crypto.group.GroupOuter
+import com.yet1other.bit.database.group.GroupDao
 import com.yet1other.bit.database.group.GroupPerson
 import com.yet1other.bit.database.group.GroupState
+import com.yet1other.bit.database.group.NewGroupPacket
+import com.yet1other.bit.database.group.NewGroupText
+import com.yet1other.bit.database.group.Withdrawn
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.group.CreateGroupResult
 import com.yet1other.bit.mesh.wire.GroupMessage
@@ -607,5 +611,49 @@ class GroupFaultSimTest {
         testScheduler.advanceTimeBy(60_000)
         assertEquals(setOf(0L, 1L, 2L), a.groups.peopleNow(chat).filter { it.left_epoch == null }.map { it.idx }.toSet())
         assertEquals(GroupState.MEMBER, d.group()?.membership)
+    }
+
+    /** The database has it, and says that it failed: an error behind the commit. */
+    @Test
+    fun aWriteThatFailsAfterItsCommitGivesNoCounterOutAgain() = runTest(timeout = 4.minutes) {
+        val air = SimAir(backgroundScope, 94) { testScheduler.currentTime }
+        var isFailing = false
+        fun <T> T.orFail(): T = also { if (isFailing) error("after the commit") }
+        val a = groupNode("A", air, this, 941, wrapGroups = { rows ->
+            object : GroupDao by rows {
+                override suspend fun sent(chatId: Long, packets: List<NewGroupPacket>, text: NewGroupText?, nowMs: Long) = rows.sent(chatId, packets, text, nowMs).orFail()
+                override suspend fun delete(chatId: Long, messageIds: List<ByteArray>, withdrawn: List<Withdrawn>) = rows.delete(chatId, messageIds, withdrawn).orFail()
+            }
+        })
+        val b = groupNode("B", air, this, 942)
+        group(a, b)
+        b.kill()
+        testScheduler.advanceTimeBy(60_000)
+        val chat = a.group()!!.chat_id
+        suspend fun counters() = a.groups.packetsAfter(chat, 1, author = 0, counter = 0, count = 99).associate { it.counter to it.packet.toHex() }
+
+        a.say("gone")
+        a.say("stays")
+        isFailing = true
+        assertFailsWith<Exception> { a.unsay("gone") }
+        isFailing = false
+        assertEquals(listOf("stays"), a.groupTexts())
+        val renumbered = counters()
+        a.say("after it")
+        assertEquals(renumbered, counters().filterKeys { it in renumbered }, "nothing took their place")
+        assertEquals(renumbered.size + 1, counters().size)
+
+        isFailing = true
+        assertFailsWith<Exception> { a.runtime.groups.sendText(chat, "said to have failed", null) }
+        isFailing = false
+        val before = counters()
+        a.say("last")
+        assertEquals(before, counters().filterKeys { it in before })
+        assertEquals(before.size + 1, counters().size)
+
+        val all = listOf("stays", "after it", "said to have failed", "last")
+        b.start()
+        awaitUntil("B has all of them, with their ticks") { b.groupTexts() == all && all.all { a.receipt(it) == "1/1" } }
+        a.usedNoKeyTwice()
     }
 }

@@ -167,6 +167,9 @@ interface GroupDao {
         /** Of one group, 10 MB at the most; the oldest go. A group this phone has not joined: a tenth. */
         const val MAX_PACKETS = 10_000
         const val MAX_WAITING = 1_000
+
+        /** Groups declined or left. */
+        const val MAX_GONE = 500L
     }
 }
 
@@ -303,6 +306,7 @@ internal class DefaultGroupDao(
         val me = rows.epochsOf(group.chat_id).awaitAsList().first().me
         val since = rows.membersOfEpoch(group.chat_id, group.epoch).awaitAsList().first { it.idx == me }.since
         rows.insertGone(group.group_id, since, nowMs)
+        rows.trimGone(GroupDao.MAX_GONE)
         if (answer != null) database.outboxQueries.insertEvent(answer.eventId, answer.creator, KIND_GROUP_ANSWER, answer.expiresAtMs, answer.payload)
     }
 

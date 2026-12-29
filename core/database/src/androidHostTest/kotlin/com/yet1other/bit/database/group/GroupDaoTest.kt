@@ -403,6 +403,22 @@ class GroupDaoTest {
         assertEquals(0, count("group_gone"))
     }
 
+    @Test
+    fun onlyTheNewestGroupsLeftAreRemembered() = runTest {
+        val daos = daos()
+        driver.execute(
+            null,
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${GroupDao.MAX_GONE}) " +
+                "INSERT INTO group_gone(group_id, since, at) SELECT CAST(printf('%016d', i) AS BLOB), 1, i FROM n",
+            0,
+        ).value
+        daos.groups.leave(daos.group(), null, nowMs = 10_000)
+        assertEquals(GroupDao.MAX_GONE, count("group_gone"))
+        assertEquals(1, daos.groups.goneSince(id(200)))
+        assertNull(daos.groups.goneSince("0000000000000001".encodeToByteArray()))
+        assertEquals(1, daos.groups.goneSince("0000000000000002".encodeToByteArray()))
+    }
+
     private suspend fun com.yet1other.bit.database.chat.ChatDraftDao.keepADraft(chat: Long) = driver.execute(
         null, "INSERT INTO chat_draft(chat_id, body, written_at) VALUES ($chat, 'half', 1)", 0,
     ).value

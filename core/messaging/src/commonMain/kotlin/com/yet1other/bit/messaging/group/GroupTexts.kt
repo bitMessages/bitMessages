@@ -66,27 +66,35 @@ internal class GroupTexts(
     }
 
     /**
-     * Encrypts own content, has [store] write it, and only then sends it (ADR-009). Nothing is sent when it is not stored: then its counters are used again, which harms
-     * nobody, as no ciphertext of them left this phone.
+     * Encrypts own content, has [store] write it, and only then sends it (ADR-009). Nothing is sent when it is not stored. When [store] says no, its counters are used again: no ciphertext
+     * of them is anywhere. When it throws, it may have written them all the same: they are never used again.
      */
     suspend fun write(epoch: GroupEpoch, count: Int, inner: (skipped: Int) -> List<ByteArray>, store: suspend (List<NewGroupPacket>) -> Boolean): Boolean {
         val before = epoch.own
-        var stored = false
-        try {
+        return unlessItThrows {
             val keys = epochs.take(epoch, GroupChain.Content, count)
             // Else a deleted text could not be held back: that one of these was given to a link is written before it is.
             val isNear = isNear()
             val packets = seal(epoch, keys, inner(skipped(epoch, keys.first())), isNear)
-            stored = store(packets)
-            if (!stored) return false
+            if (!store(packets)) {
+                epoch.own = before
+                return@unlessItThrows false
+            }
             epoch.lastOwn = packets.last().counter
             epoch.skipFrom = null
             if (isNear) packets.forEach { say(epoch, it.counter, it.packet) }
             rounds.remove(epoch.chatId to epoch.epoch)
             on.soon(GroupJob.Repeat(epoch.chatId, epoch.epoch), pause(epoch, 0))
-            return true
+            true
+        }
+    }
+
+    private suspend fun <T> unlessItThrows(change: suspend () -> T): T {
+        var isDone = false
+        try {
+            return change().also { isDone = true }
         } finally {
-            if (!stored) epoch.own = before
+            if (!isDone) epochs.readAgain()
         }
     }
 
@@ -113,21 +121,17 @@ internal class GroupTexts(
         val group = epochs.group(chatId)
         if (group?.isMember != true) return on.rows.delete(chatId, ids)
         val names = ids.mapTo(HashSet()) { it.toHex() }
-        val before = epochs.of(chatId).associateWith { it.own }
-        val withdrawn = LinkedHashMap<GroupEpoch, Withdrawn>()
-        var stored = false
-        try {
-            for (epoch in before.keys) withdraw(epoch, names)?.let { withdrawn[epoch] = it }
-            return on.rows.delete(chatId, ids, withdrawn.values.toList()).also { stored = true }
-        } finally {
-            for ((epoch, part) in withdrawn) if (stored) {
+        return unlessItThrows {
+            val withdrawn = LinkedHashMap<GroupEpoch, Withdrawn>()
+            for (epoch in epochs.of(chatId)) withdraw(epoch, names)?.let { withdrawn[epoch] = it }
+            val count = on.rows.delete(chatId, ids, withdrawn.values.toList())
+            for ((epoch, part) in withdrawn) {
                 epoch.lastOwn = part.packets.lastOrNull()?.counter ?: epoch.lastOwn
                 epoch.skipFrom = part.from.takeIf { part.packets.isEmpty() }
                 rounds.remove(epoch.chatId to epoch.epoch)
                 on.soon(GroupJob.Repeat(epoch.chatId, epoch.epoch), pause(epoch, 0))
             }
-            // Nothing of it was stored, and nothing left this phone.
-            if (!stored) before.forEach { (epoch, own) -> epoch.own = own }
+            count
         }
     }
 

@@ -1,33 +1,30 @@
 package com.yet1other.bit.messaging.sim
 
-import com.yet1other.bit.database.peer.PeerDao
-import com.yet1other.bit.database.message.MessageDao
-import com.yet1other.bit.database.Group_chat
-import com.yet1other.bit.database.driver.DatabaseGate
-import com.yet1other.bit.domain.chat.SendResult
-import com.yet1other.bit.domain.group.CreateGroupResult
-import com.yet1other.bit.database.PeersByIds
-import com.yet1other.bit.transport.LinkId
-import com.yet1other.bit.transport.LinkNonces
-
-import com.yet1other.bit.mesh.wire.GroupMessage
-import com.yet1other.bit.mesh.wire.PacketType
-import com.yet1other.bit.messaging.group.GroupEpochs
-
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
-import com.yet1other.bit.crypto.KeyPair
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.crypto.KeyPair
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.Group_chat
+import com.yet1other.bit.database.PeersByIds
 import com.yet1other.bit.database.di.DatabaseDaos
+import com.yet1other.bit.database.driver.DatabaseGate
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.group.GroupDao
+import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.OwnReactions
 import com.yet1other.bit.database.message.OwnReactionsResult
+import com.yet1other.bit.database.peer.PeerDao
+import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.group.CreateGroupResult
+import com.yet1other.bit.domain.outbox.SendAgainResult
+import com.yet1other.bit.domain.photo.Photo
+import com.yet1other.bit.media.file.DefaultFileStore
 import com.yet1other.bit.mesh.AnnounceGate
 import com.yet1other.bit.mesh.DefaultMeshRouter
 import com.yet1other.bit.mesh.GroupStamp
@@ -37,54 +34,56 @@ import com.yet1other.bit.mesh.PacketSigner
 import com.yet1other.bit.mesh.PacketVerifier
 import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.mesh.ReceivedPacket
+import com.yet1other.bit.mesh.wire.GroupMessage
+import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.mesh.wire.Tlv
-import com.yet1other.bit.media.file.DefaultFileStore
+import com.yet1other.bit.messaging.DeleteMessagesResult
+import com.yet1other.bit.messaging.EditTextResult
 import com.yet1other.bit.messaging.LiveStreamEvent
-import com.yet1other.bit.messaging.RuntimeMode
-import com.yet1other.bit.domain.outbox.SendAgainResult
-import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.RuntimeMode
+import com.yet1other.bit.messaging.SendPhotosResult
+import com.yet1other.bit.messaging.SendTextResult
+import com.yet1other.bit.messaging.SendVoiceResult
+import com.yet1other.bit.messaging.SetReactionsResult
+import com.yet1other.bit.messaging.VoiceNote
+import com.yet1other.bit.messaging.group.GroupEpochs
+import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.messaging.lastOfPeer
 import com.yet1other.bit.messaging.messagesOf
 import com.yet1other.bit.messaging.reactionsOf
-import com.yet1other.bit.messaging.SendTextResult
-import com.yet1other.bit.messaging.SendPhotosResult
-import com.yet1other.bit.messaging.SendVoiceResult
-import com.yet1other.bit.messaging.VoiceNote
-import com.yet1other.bit.messaging.DeleteMessagesResult
-import com.yet1other.bit.messaging.EditTextResult
-import com.yet1other.bit.messaging.SetReactionsResult
-import com.yet1other.bit.messaging.inner.InnerPayload
-import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
+import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionLayerFactory
 import com.yet1other.bit.protocol.SessionManager
 import com.yet1other.bit.testing.FakeRadio
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
+import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.LinkManager
 import com.yet1other.bit.transport.LinkManagerFactory
+import com.yet1other.bit.transport.LinkNonces
 import com.yet1other.bit.transport.PeerId
-import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.link.DefaultLinkManager
+import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.DefaultGroupKeyStore
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.IdentityKeys
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
-import kotlinx.coroutines.flow.first
+import kotlin.random.Random
+import kotlin.test.fail
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
-import kotlin.random.Random
-import kotlin.test.fail
 
 /**
  * One simulated phone: the real stack (link manager, mesh, Noise sessions, delivery, inbox) over a
@@ -113,6 +112,8 @@ class SimNode(
     wrapPeers: (PeerDao) -> PeerDao = { it },
     /** Wraps the message rows of this phone, to make a write fail. */
     wrapMessages: (MessageDao) -> MessageDao = { it },
+    /** Wraps the rows of the groups, to fail after a write that is there. */
+    wrapGroups: (GroupDao) -> GroupDao = { it },
     /** The chunks of files go over the links; false: a test moves them with [transfer]. */
     private val movesFiles: Boolean = false,
 ) {
@@ -131,6 +132,7 @@ class SimNode(
     private val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
     private val peers = wrapPeers(daos.peers)
     private val messageRows = wrapMessages(daos.messages)
+    private val groupRows = wrapGroups(daos.groups)
     private val random = Random(seed)
     private val bytes = RandomBytes { random.nextBytes(it) }
 
@@ -213,7 +215,7 @@ class SimNode(
             blockRows = daos.blocks,
             verifiedRows = daos.verified,
             settings = daos.settings,
-            groupRows = daos.groups,
+            groupRows = groupRows,
             groupKeys = groupKeys,
             linkManagers = LinkManagerFactory { self, s ->
                 wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, linkBytes)).also { links = it }
@@ -533,5 +535,5 @@ suspend fun TestScope.awaitUntil(what: String, maxMs: Long = 30 * 60_000L, stepM
 }
 
 /** A phone of a build that has the screens of groups: [PeerCapabilities.SUPPORTED] says so only with them. */
-internal fun groupNode(name: String, air: SimAir, test: TestScope, seed: Long, wrapRouter: (MeshRouter) -> MeshRouter = { it }) =
-    SimNode(name, air, test, seed, wrapRouter = wrapRouter, capabilities = PeerCapabilities(PeerCapabilities.SUPPORTED.features or PeerCapabilities.GROUPS))
+internal fun groupNode(name: String, air: SimAir, test: TestScope, seed: Long, wrapRouter: (MeshRouter) -> MeshRouter = { it }, wrapGroups: (GroupDao) -> GroupDao = { it }) =
+    SimNode(name, air, test, seed, wrapRouter = wrapRouter, wrapGroups = wrapGroups, capabilities = PeerCapabilities(PeerCapabilities.SUPPORTED.features or PeerCapabilities.GROUPS))

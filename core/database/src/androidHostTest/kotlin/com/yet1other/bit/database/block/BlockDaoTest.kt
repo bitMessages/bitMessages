@@ -185,6 +185,14 @@ class BlockDaoTest {
     private suspend fun sendAgain(n: Int) =
         messages.sendAgain(chat, id(n), 2_000, { true }, { MessageStatus.QUEUED }, { _, _ -> ByteArray(1) }, { ByteArray(1) })
 
+    /** That you left a group of theirs: nobody can send it again, so it does not wait for that. */
+    @Test
+    fun theAnswerToACreatorEndsWithABlock() = test {
+        database.outboxQueries.insertEvent(id(80), sam, "GROUP_ANSWER", 1_000, ByteArray(1))
+        assertEquals(listOf(80), blocks.block(sam, 100).entries.map { it[0].toInt() })
+        assertEquals(entry(80), "DONE")
+    }
+
     @Test
     fun aBlockEndsWhatWaitsForThePeerAndNothingElse() = test {
         messages.insertIncoming(theirs(1)) { 1 }

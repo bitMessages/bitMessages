@@ -214,6 +214,10 @@ SELECT g.chat_id, m.peer_id AS creator FROM group_chat g JOIN group_member m ON 
 insertGone:
 INSERT OR REPLACE INTO group_gone(group_id, since, at) VALUES (?, ?, ?);
 
+-- The newest are kept: an invitation of an older one asks again.
+trimGone:
+DELETE FROM group_gone WHERE group_id NOT IN (SELECT group_id FROM group_gone ORDER BY at DESC LIMIT ?);
+
 goneSince:
 SELECT since FROM group_gone WHERE group_id = ?;
 
