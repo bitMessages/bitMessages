@@ -44,6 +44,18 @@ class BroadcastRelaySimTest {
         assertEquals(listOf(sim[1].id), sim[9].got.map { it.sender })
     }
 
+    /** Everyone has 6 neighbors but those at the ends: the hop limit is the same as in a thin chain. */
+    @Test
+    fun inACrowdSevenRelaysAreTheLimitToo() = runTest {
+        val sim = BroadcastSim(this, 26, (0 until 26).flatMap { a -> (1..3).map { a to a + it } }.filter { it.second < 26 }.toSet()).linked()
+        sim[0].announce()
+        sim.run(8_000)
+        sim[0].say("hi")
+        sim.run(8_000)
+        // 1..3 have a link to 0, each relay carries it three phones further.
+        for (p in sim.phones.drop(1)) assertEquals(if (p.index <= 24) listOf("hi") else emptyList(), p.texts(), "phone ${p.index}")
+    }
+
     @Test
     fun inARingNothingGoesRoundTwice() = runTest {
         val sim = BroadcastSim(this, 8, (0 until 8).map { it to (it + 1) % 8 }.toSet()).linked()

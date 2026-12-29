@@ -226,27 +226,19 @@ class BroadcastRelayTest {
         assertContentEquals(ttl(frame, 7, 3), links.sent.single().bytes)
     }
 
+    /** Six neighbors cut it to 5 until 2026-12-29: what lay beyond never got it. */
     @Test
-    fun withSixNeighborsTheTtlIsAtMostFive() = test {
+    fun manyNeighborsDoNotShortenTheWay() = test {
         val router = router()
-        links.ready(4, FakeIdentity(40).self)
-        links.ready(5, FakeIdentity(50).self)
-        links.ready(6, FakeIdentity(50).self) // the fifth neighbor twice
-        val five = announce(far, hops = 1)
-        links.deliver(toAlice, five)
-        advanceTimeBy(WAITED)
-        assertTrue(links.sent.all { it.bytes[PacketCodec.TTL_OFFSET].toInt() == 0x72 })
-        links.sent.clear()
-        links.ready(7, FakeIdentity(60).self)
-        links.deliver(toAlice, announce(far, seq = 2, hops = 4))
-        links.deliver(toAlice, announce(far, seq = 3, hops = 5))
+        for (n in 4L..7L) links.ready(n, FakeIdentity(n.toInt() * 10).self)
+        links.deliver(toAlice, announce(far, hops = 1))
+        links.deliver(toAlice, announce(far, seq = 2, hops = 6))
+        links.deliver(toAlice, announce(far, seq = 3, hops = 7))
         links.deliver(toAlice, announce(bob, seq = 1, hops = 1, ttl = 3))
         advanceTimeBy(WAITED)
-        assertEquals(setOf(0x55, 0x32), links.sent.map { it.bytes[PacketCodec.TTL_OFFSET].toInt() }.toSet(), "never raised")
+        assertEquals(setOf(0x72, 0x77, 0x32), links.sent.map { it.bytes[PacketCodec.TTL_OFFSET].toInt() }.toSet(), "never raised")
         assertEquals(1, router.counters.value.broadcastTtlDrops)
     }
-
-    // --- a neighbor that lies or is over its share (review 3.3, findings 1 and 2) ---------------------------
 
     @Test
     fun aFirstCopyWithItsHopsUsedUpDoesNotStopTheHonestOne() = test {
