@@ -1,5 +1,6 @@
 package com.yet1other.bit.messaging.sim
 
+import com.yet1other.bit.crypto.Fingerprint
 import com.yet1other.bit.crypto.group.GroupEpochKeys
 import com.yet1other.bit.database.group.GroupPerson
 import com.yet1other.bit.mesh.MeshRouter
@@ -54,7 +55,8 @@ class GroupLiarSimTest {
         .map { GroupPerson(it.idx.toInt(), it.since, it.fingerprint, it.noise_key, it.signing_key, it.nickname) }
 
     /** A list as this phone, its creator, signs it: whatever is in it. */
-    private suspend fun SimNode.order(to: SimNode, revision: Long, epoch: Long, people: List<GroupPerson>) {
+    private suspend fun SimNode.order(to: SimNode, revision: Long, epoch: Long, list: List<GroupPerson>) {
+        val people = list.sortedBy { it.index }
         val row = group()!!
         val key = random.nextBytes(32)
         val check = GroupEpochKeys.of(row.group_id, epoch, key).keyCheck
@@ -126,5 +128,46 @@ class GroupLiarSimTest {
         b.answer(a, a.group()!!.revision, declined = true)
         testScheduler.advanceTimeBy(5_000)
         assertEquals(1, a.groups.peopleNow(chat).size)
+    }
+
+    /** The creator signs lists that do not follow from the one before. */
+    @Test
+    fun aListWithOtherKeysForSomebodyKnownIsRefused() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, 63) { testScheduler.currentTime }
+        val a = SimNode("A", air, this, 631)
+        val b = SimNode("B", air, this, 632)
+        val c = SimNode("C", air, this, 633)
+        group(a, b, c)
+        val creator = a.people().first()
+        val (you, other) = listOf(b, c).map { node -> a.people().single { PeerId(Fingerprint.peerId(it.fingerprint)) == node.self } }
+        fun refused() = b.runtime.diagnostics().groups.listsRefused
+        fun stranger(index: Int, since: Long): GroupPerson {
+            val noise = random.nextBytes(32)
+            val signing = random.nextBytes(32)
+            return GroupPerson(index, since, Fingerprint.of(noise, signing), noise, signing, "X")
+        }
+        val before = b.groups.everybody(b.group()!!.chat_id).map { it.idx to it.nickname }
+        val renamed = GroupPerson(other.index, other.since, other.fingerprint, other.noiseKey, other.signingKey, "Not C")
+        for (bad in listOf(stranger(other.index, 1), renamed, stranger(5, 1))) {
+            val count = refused()
+            a.order(b, 2, 2, listOf(creator, you, bad))
+            testScheduler.advanceTimeBy(2_000)
+            assertEquals(count + 1, refused())
+        }
+        assertEquals(1, b.group()!!.revision)
+        assertEquals(before, b.groups.everybody(b.group()!!.chat_id).map { it.idx to it.nickname })
+
+        // C out, and then the same C once more.
+        a.order(b, 2, 2, listOf(creator, you))
+        testScheduler.advanceTimeBy(2_000)
+        assertEquals(2, b.group()!!.revision)
+        val count = refused()
+        a.order(b, 3, 3, listOf(creator, you, other))
+        testScheduler.advanceTimeBy(2_000)
+        assertEquals(count + 1, refused())
+        a.order(b, 3, 3, listOf(creator, you, GroupPerson(other.index, 3, other.fingerprint, other.noiseKey, other.signingKey, other.nickname)))
+        testScheduler.advanceTimeBy(2_000)
+        assertEquals(3, b.group()!!.revision)
+        assertEquals(0, b.runtime.diagnostics().groups.failures)
     }
 }

@@ -426,7 +426,7 @@ internal class GroupLists(
         val lines = if (isAnew && row.membership != GroupState.INVITED) listOf(line(GroupMessageKind.INVITED, by = creator, people = listOf(LinePerson(null, null)))) else if (row.membership == GroupState.INVITED) emptyList() else changes(group, list, creator)
         val isNewEpoch = list.epoch > row.epoch
         val keyCheck = keys?.keyCheck ?: row.key_check
-        if (!isNewEpoch && (!keyCheck.contentEquals(row.key_check) || isAnew)) return false
+        if (!isNewEpoch && (!keyCheck.contentEquals(row.key_check) || isAnew) || !isNext(group, list)) return false
         val write = suspend {
             group.chatId.takeIf {
                 on.rows.change(
@@ -440,6 +440,22 @@ internal class GroupLists(
             write()?.also { epochs.refresh(it) }
         }
         return done != null
+    }
+
+    /**
+     * An (index, since) is one person with one set of keys for ever: what the creator signed is then what this phone uses. Somebody new came after the list that is here; one of a group this phone was taken
+     * out of may have come before that.
+     */
+    private suspend fun isNext(group: GroupNow, list: GroupList): Boolean {
+        val known = on.rows.everybody(group.chatId).associateBy { it.idx.toInt() to it.since }
+        val last = if (group.row.membership == GroupState.REMOVED) 0 else group.row.revision
+        return list.people.all { person ->
+            when (val here = known[person.index to person.since]) {
+                null -> person.since > last
+                else -> here.epoch_to == null && here.nickname == person.nickname && here.fingerprint.contentEquals(person.fingerprint) &&
+                    here.noise_key.contentEquals(person.noiseKey) && here.signing_key.contentEquals(person.signingKey)
+            }
+        }
     }
 
     /** What the creator changed, as lines of the chat. */
