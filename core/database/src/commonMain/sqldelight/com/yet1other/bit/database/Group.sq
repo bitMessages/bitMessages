@@ -349,6 +349,11 @@ otherMembers:
 SELECT m.chat_id, m.peer_id FROM group_member m JOIN group_chat g ON g.chat_id = m.chat_id JOIN group_epoch e ON e.chat_id = m.chat_id AND e.epoch = g.epoch
 WHERE m.epoch_to IS NULL AND m.left_epoch IS NULL AND m.idx <> e.me;
 
+-- Only groups this phone is in; the other one also while they have not answered.
+sharesGroupWith:
+SELECT EXISTS (SELECT 1 FROM group_member m JOIN group_chat g ON g.chat_id = m.chat_id
+    WHERE m.peer_id = ? AND m.epoch_to IS NULL AND m.left_epoch IS NULL AND g.membership = 'MEMBER');
+
 -- Rows of Chats and the header
 
 groupSummaries:

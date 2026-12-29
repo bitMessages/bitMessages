@@ -42,6 +42,9 @@ interface GroupDao {
     /** The members page. */
     fun members(chatId: Long): Flow<List<MembersShown>>
 
+    /** In a group this phone is in, joined or only asked. */
+    suspend fun sharesGroupWith(peerId: ByteArray): Boolean
+
     fun group(chatId: Long): Flow<Group_chat?>
 
     suspend fun isGroup(chatId: Long): Boolean
@@ -191,6 +194,8 @@ internal class DefaultGroupDao(
     override fun candidates() = rows.candidates().asFlow().mapToList(dispatchers.io)
 
     override fun members(chatId: Long) = rows.membersShown(chatId).asFlow().mapToList(dispatchers.io)
+
+    override suspend fun sharesGroupWith(peerId: ByteArray) = io { rows.sharesGroupWith(peerId).awaitAsOne() }
 
     override fun group(chatId: Long) = rows.groupOf(chatId).asFlow().mapToOneOrNull(dispatchers.io)
 

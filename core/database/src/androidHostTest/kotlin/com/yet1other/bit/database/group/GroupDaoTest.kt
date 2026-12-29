@@ -10,10 +10,6 @@ import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.database.message.MessagePlace
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -23,6 +19,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.measureTime
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 
 /** This phone is index 0 in every group here, unless a test says otherwise. */
 class GroupDaoTest {
@@ -635,5 +635,21 @@ class GroupDaoTest {
         assertTrue(daos.live.insert(NewLiveEntry(id(1), fingerprint(2).copyOf(16), "P2", LiveKind.TEXT, "first", null, 5, 5), 5))
         assertIs<GroupReceived.Stored>(daos.hear(chat, 1, author = 1, counter = 1))
         assertEquals(listOf("text 1"), daos.bodies(chat))
+    }
+
+    @Test
+    fun aSharedGroupIsOneThisPhoneIsInWithTheOtherOneInTheList() = runTest {
+        val daos = daos()
+        suspend fun shares(who: Int) = daos.groups.sharesGroupWith(fingerprint(who).copyOf(8))
+        daos.group(size = 3, groupId = 205, membership = GroupState.INVITED)
+        assertFalse(shares(1), "an open question of this phone")
+        val chat = daos.group(size = 4, joined = setOf(0, 1))
+        assertEquals(listOf(true, true, true, false), listOf(1, 2, 3, 9).map { shares(it) }, "3 was only asked")
+        daos.groups.received(chat, packet(1, 1), GroupContent.Left(line(70, GroupMessageKind.LEFT, sender = 1)))
+        assertFalse(shares(1), "left")
+        assertTrue(daos.groups.change(chat, list(listOf(person(0), person(1), person(3)), revision = 2, epoch = 2), emptySet(), emptyList(), 20))
+        assertEquals(listOf(false, true), listOf(2, 3).map { shares(it) }, "taken out")
+        daos.groups.removed(chat, 3, line(71, GroupMessageKind.REMOVED, sender = 1), 30)
+        assertFalse(shares(3), "this phone is out")
     }
 }

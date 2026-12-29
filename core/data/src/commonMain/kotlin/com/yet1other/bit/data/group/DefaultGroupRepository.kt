@@ -58,6 +58,8 @@ internal class DefaultGroupRepository(
             .sortedWith(compareByDescending<GroupCandidate> { it.reachable }.thenBy { it.peer.nickname.orEmpty().lowercase() }.thenBy { it.peer.id.value })
     }
 
+    override suspend fun sharesGroupWith(peer: PeerId): Boolean = stored { groups.sharesGroupWith(peer.toTransport().toBytes()) }
+
     override suspend fun create(name: String, members: Set<PeerId>): CreateGroupResult =
         orElse(CreateGroupResult.NotStored) { messaging.create(name, members.toTransport()) }
 
