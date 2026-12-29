@@ -2,6 +2,8 @@ package com.yet1other.bit.feature.verify.di
 
 import com.yet1other.bit.feature.verify.ConfirmCodeComponent
 import com.yet1other.bit.feature.verify.DefaultConfirmCodeComponentFactory
+import com.yet1other.bit.feature.verify.scan.DefaultScanCodeComponentFactory
+import com.yet1other.bit.feature.verify.scan.ScanCodeComponent
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds
@@ -12,4 +14,7 @@ import dev.zacsweers.metro.ContributesTo
 abstract class VerifyBindings {
     @Binds
     internal abstract val DefaultConfirmCodeComponentFactory.bindConfirmCodeComponentFactory: ConfirmCodeComponent.Factory
+
+    @Binds
+    internal abstract val DefaultScanCodeComponentFactory.bindScanCodeComponentFactory: ScanCodeComponent.Factory
 }
