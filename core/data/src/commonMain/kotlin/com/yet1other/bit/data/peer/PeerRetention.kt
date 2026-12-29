@@ -34,9 +34,7 @@ internal class PeerRetention(
     }
 
     /**
-     * After the update that brought `chat.touched`, and after every jump of the clock ([steady]), nobody goes for 30 days: until then a
-     * `last_seen` from before says nothing. It counts
-     * the sweeps on a later day than the last one counted, so days on which the app never ran do not count. A clock that went back
+     * After every jump of the clock ([steady]) nobody goes for 30 days: until then a `last_seen` from before says nothing. It counts the sweeps on a later day than the last one counted, so days on which the app never ran do not count. A clock that went back
      * counts nothing; when it is more than [STEADY_MS] behind the last day counted, that day was wrong, and the wait starts anew.
      * Only a clock that jumps ahead again and again, and never back, could end it early.
      */
@@ -80,7 +78,7 @@ internal class PeerRetention(
         /** When the last sweep was, epoch ms. */
         const val LAST_KEY = "stranger_sweep_last"
 
-        /** "days left" or "days left@the last day counted", days since 1970. Written first by that migration. */
+        /** "days left" or "days left@the last day counted", days since 1970. */
         const val WAIT_KEY = "stranger_sweep_wait"
     }
 }
