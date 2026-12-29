@@ -99,7 +99,10 @@ class IosApp {
      */
     fun answerNotification(response: UNNotificationResponse, done: () -> Unit) {
         val finish = IosBackgroundTime().cover(done)
-        gate.whenOpen { messageActions?.answer(response, finish) ?: finish() }
+        gate.whenOpen {
+            it.askAgain()
+            messageActions?.answer(response, finish) ?: finish()
+        }
     }
 
     /** The Home Screen quick action "Emergency wipe" (cold launch or while running): C11, in front of whatever the system shows over the app. */

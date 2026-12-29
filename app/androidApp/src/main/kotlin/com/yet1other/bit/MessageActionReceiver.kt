@@ -46,11 +46,12 @@ internal class MessageActionReceiver : BroadcastReceiver() {
         )
     }
 
-    /** Null without a graph (a wipe that did not finish): there is nothing to act on. */
+    /** Null without a graph (a wipe that did not finish, a database that cannot be opened): there is nothing to act on. */
     private fun BitMessageApplication.actions(): MessageActions? {
         // Before the graph, as at every start without an activity.
         meshService.radioState.startedBySystem()
-        return if (start is AppStart.Ready) messageActions else null
+        launcher.askAgain()
+        return messageActions
     }
 
     companion object {

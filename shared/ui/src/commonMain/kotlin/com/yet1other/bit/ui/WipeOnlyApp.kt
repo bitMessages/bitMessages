@@ -8,11 +8,11 @@ import com.yet1other.bit.ui.common.rememberReduceMotion
 import com.yet1other.bit.ui.screens.wipe.WipeContent
 
 /**
- * What `LaunchContent` shows instead of [App] when an unfinished emergency wipe failed again at launch: C11 alone,
- * at "Wipe did not finish". The theme follows the system, as in [DatabaseNewerApp]: nothing may open the database.
+ * C11 with no app under it: at "Wipe did not finish" when an unfinished emergency wipe failed again at launch, or opened with "Erase and start
+ * over" when the database cannot be read. The theme follows the system, as in [DatabaseNewerApp]: nothing may open the database.
  */
 @Composable
-fun WipeUnfinishedApp(wipe: WipeComponent) {
+fun WipeOnlyApp(wipe: WipeComponent) {
     AppTheme(darkTheme = isSystemInDarkTheme(), reduceMotion = rememberReduceMotion()) {
         WipeContent(wipe)
     }

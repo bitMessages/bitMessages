@@ -71,13 +71,13 @@ class UnfinishedWipeLaunchTest {
     private fun TestScope.service() = DefaultWipeService(marker, steps, backgroundScope, MonotonicClock { testScheduler.currentTime }) { finished++ }
 
     private fun launchWithoutGraph(service: DefaultWipeService): AppStart.WipeUnfinished = assertIs(
-        launchApp(
+        AppLauncher(
             service,
             radios,
             databases,
             open = { fail("the database must not be looked at") },
             createGraph = { fail("no graph after a wipe that failed") },
-        ),
+        ).start.value,
     )
 
     @Test
@@ -118,13 +118,13 @@ class UnfinishedWipeLaunchTest {
         filesFail = false
         val fenced = radios.current()
         var checked = 0
-        val start = launchApp(
+        val start = AppLauncher(
             service(),
             radios,
             databases,
             open = { checked++; DatabaseOpening.Newer(stored = 8, supported = 7) },
             createGraph = { fail("the check said no") },
-        )
+        ).start.value
 
         assertEquals(AppStart.DatabaseNewer, start)
         assertEquals(1, checked, "the normal start follows")

@@ -47,7 +47,7 @@ import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.di.AndroidChatBindings
 import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork
-import com.yet1other.bit.launchApp
+import com.yet1other.bit.AppLauncher
 import com.yet1other.bit.media.di.AndroidFileBindings
 import com.yet1other.bit.media.di.AndroidMediaBindings
 import com.yet1other.bit.media.di.MediaBindings
@@ -535,13 +535,13 @@ class WipeStepsTest {
         assertTrue(assertIs<AppStart.Ready>(normal).launch.restoresState)
     }
 
-    private fun launch(service: DefaultWipeService): AppStart = launchApp(
+    private fun launch(service: DefaultWipeService): AppStart = AppLauncher(
         service,
         RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
         databases,
         open = { DatabaseOpening.Ready(DatabaseKey(ByteArray(DatabaseKey.SIZE))) },
         createGraph = { graph().also { it.savedRestore } },
-    )
+    ).start.value
 
     @Test
     fun killed_between_the_database_and_its_side_files_the_resumed_wipe_removes_them_and_leaves_the_copy() = runTest {

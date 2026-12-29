@@ -41,7 +41,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.runBlocking
 import platform.Foundation.NSCoder
 
 /**
@@ -53,10 +52,10 @@ import platform.Foundation.NSCoder
  *
  * Made only when the files can be read ([nativeUnlockGate]): its constructor already opens the keys and the database.
  *
- * An unfinished emergency wipe is finished first (architecture §7.5), then the database check runs (package A). When
- * the wipe fails again, or the file was saved by a newer build, no graph, radio or Bluetooth access is made, [start],
- * [openUrl], [openLink] and [openWipe] do nothing, and [launch] shows only the one screen that says so. From the
- * unfinished wipe a hold that finishes it leads on as any wipe does.
+ * An unfinished emergency wipe is finished first (architecture §7.5), then the database is opened ([AppLauncher]). When
+ * the wipe fails again, or the database cannot be opened, no graph, radio or Bluetooth access is made, [start],
+ * [openUrl] and [openLink] do nothing, and [launch] shows only the one screen that says so. From there a hold that finishes the wipe leads on as
+ * any wipe does. A database that the phone does not give now is asked for again ([askAgain]).
  *
  * [launch] takes the restored state out of the state keeper and alone decides whether it may be used or saved: not
  * without a graph, not while a wipe runs, and never across a wipe.
@@ -94,10 +93,9 @@ class AppRoot(
         afterWipe = ::reset,
     )
 
-    private var start: AppStart =
-        launchApp(wipe, radios, databases, open = ::openDatabase, createGraph = ::newGraph)
-    private val graph: AppGraph? get() = (start as? AppStart.Ready)?.graph
-    private var debugLinks: (String) -> Unit = graph?.let(BuildMode::debugLinks) ?: {}
+    private val launcher = AppLauncher(wipe, radios, databases, open = ::openDatabase, createGraph = ::newGraph)
+    private val graph: AppGraph? get() = (launcher.start.value as? AppStart.Ready)?.graph
+    private var debugLinks: (String) -> Unit = {}
     private var stateKeeper = StateKeeperDispatcher(savedState = null)
 
     val backDispatcher: BackDispatcher = BackDispatcher()
@@ -108,20 +106,22 @@ class AppRoot(
     private val madeLaunch = lazy {
         launchComponent(
             DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper, backHandler = backDispatcher),
-            start.launch,
+            launcher.start.value.launch,
             startLink,
         )
     }
 
     /**
-     * The top of the component tree: it picks the screen for [start] and, after an emergency wipe, a new root. Made
+     * The top of the component tree: it picks the screen for this launch and, after an emergency wipe, a new root. Made
      * on first use, after any [restoreState].
      */
     val launch: LaunchComponent by madeLaunch
 
-    /** Reads the identity; the mesh starts once it exists and Bluetooth is allowed (foreground only until M8). */
-    fun start() {
-        graph?.let(::startGraph)
+    /** Reads the identity; the mesh starts once it exists and Bluetooth is allowed. Without a graph this waits until a later try opens the app. */
+    fun start() = launcher.onOpened { app ->
+        debugLinks = BuildMode.debugLinks(app.graph)
+        app.graph.identityRepository
+        graphStarted(app.graph)
     }
 
     /**
@@ -152,9 +152,16 @@ class AppRoot(
         stateKeeper = StateKeeperDispatcher(savedState = state)
     }
 
-    /** The phone was unlocked: what could not read the keys while it was locked tries again. */
+    /** The phone was unlocked: what could not read the keys or the database while it was locked tries again. */
     fun unlocked() {
+        askAgain()
         graph?.unlockRetry?.unlocked()
+    }
+
+    /** For whatever needs the app now: tries again when the phone did not give the database before ([AppLauncher.askAgain]). */
+    fun askAgain() {
+        launcher.askAgain()
+        showStart()
     }
 
     private suspend fun openDatabase(): DatabaseOpening = openDatabase(nativeDatabaseFile(), databaseKeys)
@@ -177,23 +184,18 @@ class AppRoot(
 
     /**
      * After a finished wipe (main thread): a new graph over a new radio generation and a new database gate, and a new
-     * root on C1. The old graph's radio was fenced and its database sealed in the wipe's first step.
+     * root on C1. The old graph's radio was fenced and its database sealed in the wipe's first step. When the phone does not store a new key now,
+     * the screen that says so comes instead, with nothing of the old app left.
      */
     private fun reset() {
-        radios.next()
-        databases.next()
-        val ready = startApp(runBlocking { openDatabase() }, createGraph = ::newGraph) as AppStart.Ready
-        val fresh = ready.graph
-        start = ready
-        debugLinks = BuildMode.debugLinks(fresh)
+        launcher.openAfterWipe()
         // The old root is destroyed with its saved state; the new one starts on C1 and is the one saved from now on.
-        launch.showApp(ready.launch)
-        startGraph(fresh)
+        showStart()
     }
 
-    private fun startGraph(graph: AppGraph) {
-        graph.identityRepository
-        graphStarted(graph)
+    /** A tree that is not made yet starts with it anyway. */
+    private fun showStart() {
+        if (madeLaunch.isInitialized()) launch.show(launcher.start.value.launch)
     }
 }
 
