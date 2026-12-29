@@ -95,14 +95,15 @@ import com.yet1other.bit.resources.wipe_title_keep_saved
 import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.FloatingTopBar
 import com.yet1other.bit.ui.common.HideOtherWindows
+import com.yet1other.bit.ui.common.WindowFocusLostEffect
 import com.yet1other.bit.ui.common.focusRing
 import com.yet1other.bit.ui.common.refuseCoveredTouches
 import com.yet1other.bit.ui.common.rememberAppMotion
-import kotlin.math.ceil
-import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
  * C11 emergency wipe (Wipe.dc.html, Wipe-states): Close ("Close without erasing"; not shown after a failed wipe,
@@ -131,6 +132,7 @@ fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
     val screenTitle = stringResource(Res.string.wipe_screen_title)
 
     HideOtherWindows()
+    WindowFocusLostEffect(component::onWindowFocusLost)
     LaunchedEffect(erasing) {
         if (erasing) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
     }

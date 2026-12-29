@@ -7,16 +7,20 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.pause
 import com.arkivanov.essenty.lifecycle.resume
+import com.yet1other.bit.AppLauncher
 import com.yet1other.bit.AppStart
 import com.yet1other.bit.audio.di.AndroidAudioBindings
 import com.yet1other.bit.background.ScreenPresence
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.SystemClocks
+import com.yet1other.bit.data.storage.openDatabase
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
+import com.yet1other.bit.database.driver.DatabaseFile
+import com.yet1other.bit.database.driver.DatabaseHeader
 import com.yet1other.bit.database.driver.DatabaseKey
-import com.yet1other.bit.database.driver.DatabaseOpening
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.driver.StoredVersion
 import com.yet1other.bit.database.saved.SavedToKeep
 import com.yet1other.bit.database.saved.savedToKeep
 import com.yet1other.bit.di.AppGraph
@@ -47,7 +51,6 @@ import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.di.AndroidChatBindings
 import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork
-import com.yet1other.bit.launchApp
 import com.yet1other.bit.media.di.AndroidFileBindings
 import com.yet1other.bit.media.di.AndroidMediaBindings
 import com.yet1other.bit.media.di.MediaBindings
@@ -57,8 +60,11 @@ import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
 import com.yet1other.bit.transport.radio.WriteResult
+import com.yet1other.bit.vault.DatabaseKeyState
+import com.yet1other.bit.vault.DatabaseKeyStore
 import com.yet1other.bit.vault.DefaultGroupKeyStore
 import com.yet1other.bit.vault.DefaultKeyVault
+import com.yet1other.bit.vault.KeyNotErased
 import com.yet1other.bit.vault.KeyVaultResult
 import com.yet1other.bit.vault.SecretStore
 import dev.zacsweers.metro.AppScope
@@ -74,6 +80,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -95,6 +102,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.security.SecureRandom
 import java.sql.DriverManager
 import java.util.Properties
 import java.util.concurrent.ConcurrentHashMap
@@ -107,6 +115,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -121,6 +130,25 @@ class WipeStepsTest {
     private val dir: File = Files.createTempDirectory("wipe-app").toFile()
     private val database = File(dir, "app.db")
     private val secrets = MapSecretStore()
+
+    /** What the key store keeps on the disk; each process has its own [ProcessKeys] over it. */
+    private val keyOnDisk = KeyOnDisk()
+    private var keys = ProcessKeys(keyOnDisk)
+
+    /** What `app.db` was encrypted with. The host has no SQLCipher, so [file] says what the real one would say of the key. */
+    private var encryptedWith: ByteArray? = null
+    private var plaintext = false
+    private val file = object : DatabaseFile {
+        override fun header() = when {
+            !database.exists() -> DatabaseHeader.MISSING
+            plaintext -> DatabaseHeader.PLAINTEXT
+            else -> DatabaseHeader.ENCRYPTED
+        }
+
+        /** [key] does not show its bytes: it is the one that [keys] gave last. */
+        override fun version(key: DatabaseKey) =
+            if (!plaintext && keys.given.contentEquals(encryptedWith)) StoredVersion.Found(AppDatabase.Schema.version) else StoredVersion.Unreadable
+    }
     private val databases = DatabaseSwitch()
     private val marker = MemoryMarker()
     private val fileDisk = MemoryFileDisk()
@@ -535,13 +563,13 @@ class WipeStepsTest {
         assertTrue(assertIs<AppStart.Ready>(normal).launch.restoresState)
     }
 
-    private fun launch(service: DefaultWipeService): AppStart = launchApp(
+    private fun launch(service: DefaultWipeService): AppStart = AppLauncher(
         service,
         RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
         databases,
-        open = { DatabaseOpening.Ready(DatabaseKey(ByteArray(DatabaseKey.SIZE))) },
+        open = { openDatabase(file, keys) },
         createGraph = { graph().also { it.savedRestore } },
-    )
+    ).start.value
 
     @Test
     fun killed_between_the_database_and_its_side_files_the_resumed_wipe_removes_them_and_leaves_the_copy() = runTest {
@@ -562,14 +590,192 @@ class WipeStepsTest {
     }
 
     @Test
-    fun a_database_that_cannot_be_read_does_not_stop_the_wipe() = runTest {
+    fun a_database_that_nobody_can_read_goes_and_a_copy_that_is_there_is_left_alone() = runTest {
+        val unreadable = listOf<Pair<String, suspend () -> Unit>>(
+            "another key" to { encryptedWith = ByteArray(DatabaseKey.SIZE) },
+            "plaintext" to { plaintext = true },
+            "a damaged key" to { keys.damaged = true },
+            "no key" to { keys.erase() },
+        )
+        onRead = { error("nothing to read") }
+        for ((what, make) in unreadable) {
+            encryptedWith = keys.make()
+            plaintext = false
+            database.writeText("not a database, ".repeat(64))
+            make()
+            secrets.put(SavedKeep.ENTRY, OLD_COPY)
+
+            val wipe = wipe(keep)
+            assertEquals(true, withContext(Dispatchers.Default) { wipe.resumeIfMarked() }, what)
+
+            assertFalse(database.exists(), what)
+            assertEquals(OLD_COPY, secrets.get(SavedKeep.ENTRY), what)
+            assertNull(keyOnDisk.key, what)
+        }
+    }
+
+    /** "Erase and start over" says that everything goes. What an earlier wipe kept goes too, also when this wipe is killed at its start. */
+    @Test
+    fun a_new_wipe_over_a_database_that_nobody_can_read_brings_no_older_notes_back() = runTest {
+        for (killed in listOf(false, true)) {
+            encryptedWith = keys.make()
+            database.writeText("not a database, ".repeat(64))
+            keys.erase()
+            secrets.put(SavedKeep.ENTRY, OLD_COPY)
+            val steps = steps(keep)
+            val end = hold(newWipe(if (killed) steps.endAfter(WipeStep.Marker) else steps))
+            assertEquals(if (killed) WipeState.Failed(WipeStep.StopRuntime) else WipeState.Idle, end)
+            if (killed) assertEquals(true, withContext(Dispatchers.Default) { wipe(keep(secrets)).resumeIfMarked() })
+
+            assertNothingRestored()
+            databases.seal()
+            databases.awaitIdle()
+            listOf("", "-wal", "-shm", "-journal").forEach { File(database.path + it).delete() }
+            databases.next()
+        }
+    }
+
+    @Test
+    fun an_older_copy_that_cannot_be_cleared_fails_the_wipe_until_it_is_gone() = runTest {
+        encryptedWith = keys.make()
         database.writeText("not a database, ".repeat(64))
+        keys.erase()
         secrets.put(SavedKeep.ENTRY, OLD_COPY)
+        val store = TroubledStore(secrets).also { it.refuse = { true } }
+        val wipe = newWipe(steps(keep(store)))
+
+        assertEquals(WipeState.Failed(WipeStep.StopRuntime), hold(wipe))
+        assertTrue(marker.exists())
+        assertEquals(WipeState.Failed(WipeStep.StopRuntime), hold(wipe))
+
+        store.refuse = { false }
+        assertEquals(WipeState.Idle, hold(wipe))
+        assertNothingRestored()
+    }
+
+    private fun TestScope.newWipe(steps: WipeSteps) =
+        DefaultWipeService(marker, steps, backgroundScope, MonotonicClock { testScheduler.currentTime }) {}
+
+    /** The user holds the button to the end; gives what the wipe ended with. */
+    private suspend fun hold(wipe: DefaultWipeService): WipeState {
+        wipe.holdStarted()
+        assertIs<WipeState.Holding>(wipe.state.value)
+        return wipe.state.first { it is WipeState.Failed || it == WipeState.Idle }
+    }
+
+    @Test
+    fun a_key_store_that_refuses_only_for_a_moment_costs_no_notes() = runTest {
+        notesToKeep()
+        keys.refusals = 3
 
         assertEquals(true, withContext(Dispatchers.Default) { wipe(keep).resumeIfMarked() })
 
-        assertFalse(database.exists())
-        assertNothingRestored()
+        assertEquals(0, keys.refusals)
+        assertRestored("Gate code 4417")
+    }
+
+    @Test
+    fun a_key_store_that_never_answers_does_not_hold_the_wipe_up() = runTest {
+        notesToKeep()
+        keys.hangs = true
+        val wipe = wipe(keep)
+
+        val ended = withContext(Dispatchers.Default) { withTimeoutOrNull(AppWipeSteps.KEY_WAIT_MILLIS * 3) { wipe.resumeIfMarked() } }
+
+        assertEquals(false, ended)
+        assertEquals(WipeState.Failed(WipeStep.StopRuntime), wipe.state.value)
+    }
+
+    /** It says nothing about the key, so what the user wants to keep must not go with it. */
+    @Test
+    fun a_key_store_that_does_not_answer_fails_the_first_step_and_the_next_try_keeps_the_notes() = runTest {
+        notesToKeep()
+        keys.unavailable = true
+        val wipe = wipe(keep)
+
+        assertEquals(false, withContext(Dispatchers.Default) { wipe.resumeIfMarked() })
+        assertEquals(WipeState.Failed(WipeStep.StopRuntime), wipe.state.value)
+        assertTrue(marker.exists())
+        assertTrue(database.exists())
+
+        keys.unavailable = false
+        assertEquals(true, withContext(Dispatchers.Default) { wipe.resumeIfMarked() })
+        assertRestored("Gate code 4417")
+    }
+
+    /** The store on a full disk: its platform key is gone, but it still knows the old key, in memory too. Nothing may be made with that one. */
+    @Test
+    fun a_key_that_is_not_erased_fails_the_wipe_and_never_comes_back_in_the_same_process() = runTest {
+        val old = notesToKeep()
+        keys.eraseFails = true
+        val wipe = wipe(keep)
+
+        assertIs<AppStart.WipeUnfinished>(withContext(Dispatchers.Default) { launch(wipe) }, "nothing opens a database before the erase went through")
+        assertEquals(WipeState.Failed(WipeStep.Keys), wipe.state.value)
+        assertTrue(database.exists())
+
+        keys.eraseFails = false
+        assertIs<AppStart.Ready>(withContext(Dispatchers.Default) { launch(wipe) })
+        assertFalse(old.contentEquals(keyOnDisk.key))
+        assertFalse(old.contentEquals(encryptedWith))
+        assertRestored("Gate code 4417")
+    }
+
+    /** The process ends after a step; the next one has only what is on the disk. */
+    @Test
+    fun killed_after_any_step_the_next_launch_finishes_the_wipe_with_a_new_key_and_the_notes() = runTest {
+        for (step in WipeStep.entries.minus(WipeStep.Finish)) {
+            val old = notesToKeep()
+            assertIs<KeyVaultResult.Present<*>>(DefaultKeyVault(secrets).identity())
+            marker.write()
+            val killed = DefaultWipeService(marker, steps(keep(secrets)).endAfter(step), backgroundScope, MonotonicClock { testScheduler.currentTime }) {}
+            assertEquals(false, withContext(Dispatchers.Default) { killed.resumeIfMarked() }, "$step")
+
+            keys = ProcessKeys(keyOnDisk)
+            databases.next()
+            val next = DefaultWipeService(marker, steps(keep(secrets)), backgroundScope, MonotonicClock { testScheduler.currentTime }) {}
+            assertIs<AppStart.Ready>(withContext(Dispatchers.Default) { launch(next) }, "$step")
+
+            assertFalse(marker.exists(), "$step")
+            assertEquals(KeyVaultResult.Absent, DefaultKeyVault(secrets).identity(), "$step")
+            assertFalse(old.contentEquals(keyOnDisk.key), "$step")
+            assertFalse(old.contentEquals(encryptedWith), "$step")
+            assertRestored("Gate code 4417")
+            // The next round starts anew.
+            databases.seal()
+            databases.awaitIdle()
+            listOf("", "-wal", "-shm", "-journal").forEach { File(database.path + it).delete() }
+            databases.next()
+        }
+    }
+
+    private fun WipeSteps.endAfter(last: WipeStep): WipeSteps {
+        val all = this
+        fun check(step: WipeStep) = check(step <= last) { "killed" }
+        return object : WipeSteps {
+            override suspend fun begin() = all.begin()
+            override suspend fun stopRuntime() = check(WipeStep.StopRuntime).let { all.stopRuntime() }
+            override suspend fun eraseKeys() = check(WipeStep.Keys).let { all.eraseKeys() }
+            override suspend fun eraseDatabase() = check(WipeStep.Database).let { all.eraseDatabase() }
+            override suspend fun eraseFiles() = check(WipeStep.Files).let { all.eraseFiles() }
+            override suspend fun clearSystemTraces() {
+                check(WipeStep.SystemTraces)
+                all.clearSystemTraces()
+                // Before the marker goes, which is the last step.
+                error("killed")
+            }
+        }
+    }
+
+    /** An identity and a note that the user keeps, in a database with a key; gives the key. */
+    private suspend fun notesToKeep(): ByteArray {
+        val graph = graph()
+        graph.identityRepository.state.first { it != IdentityState.Loading }
+        graph.identityRepository.prepare()
+        assertEquals(true, graph.identityRepository.finish("Sam", avatar = null))
+        graph.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null)))
+        graph.savedMessages.setEraseOnWipe(false)
+        return encryptedWith!!
     }
 
     @Test
@@ -729,14 +935,16 @@ class WipeStepsTest {
 
     private fun steps(keep: SavedKeep = this.keep, files: FileSwitch = FileSwitch(fileDisk)) = AppWipeSteps(
         secrets,
+        keys,
         RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
         databases,
         keep,
         object : PlatformWipe {
             override fun stopService() = Unit
             override fun databaseExists() = database.exists()
+            override val databaseFile = file
             // As androidSavedToKeep, which needs an Android Context: read-only, and the app's own statements.
-            override suspend fun savedToKeep(): List<SavedToKeep>? {
+            override suspend fun savedToKeep(key: DatabaseKey): List<SavedToKeep>? {
                 onRead()
                 // sqlite-jdbc's open_mode flags: 1 is SQLITE_OPEN_READONLY, without CREATE.
                 val readOnly = Properties().apply { setProperty("open_mode", "1") }
@@ -763,6 +971,7 @@ class WipeStepsTest {
         files,
     )
 
+    /** Over the key that is stored, or a new one, as a launch gives it. */
     private fun graph(): WipeTestGraph = createGraphFactory<WipeTestGraph.Factory>().create(
         databases.current(
             DatabaseDriverFactory {
@@ -771,7 +980,7 @@ class WipeStepsTest {
         ),
         secrets,
         fileDisk,
-    )
+    ).also { encryptedWith = runBlocking { keys.make() } }
 }
 
 @DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class, AndroidChatBindings::class, AndroidMediaBindings::class, AndroidFileBindings::class, MediaBindings::class])
@@ -820,6 +1029,48 @@ internal interface WipeTestGraph : AppGraph, HostAudio, HostPhotos {
     @DependencyGraph.Factory
     fun interface Factory {
         fun create(@Provides database: DatabaseDriverFactory, @Provides secrets: SecretStore, @Provides files: FileDisk): WipeTestGraph
+    }
+}
+
+internal class KeyOnDisk {
+    @Volatile var key: ByteArray? = null
+}
+
+/** The store of the key as one process sees it: like KSafe it reads the disk once and answers from memory until an erase went through. */
+internal class ProcessKeys(private val disk: KeyOnDisk) : DatabaseKeyStore {
+    @Volatile private var memory = disk.key
+
+    /** The last key that [read] gave. */
+    @Volatile var given: ByteArray? = null
+    @Volatile var unavailable = false
+    @Volatile var damaged = false
+    @Volatile var hangs = false
+
+    /** How many reads are still refused. */
+    @Volatile var refusals = 0
+    @Volatile var eraseFails = false
+    private val random = SecureRandom()
+
+    override suspend fun read(): DatabaseKeyState = when {
+        hangs -> awaitCancellation()
+        refusals > 0 -> DatabaseKeyState.Unavailable.also { refusals-- }
+        unavailable -> DatabaseKeyState.Unavailable
+        damaged -> DatabaseKeyState.Damaged
+        else -> memory?.also { given = it }?.let(DatabaseKeyState::Present) ?: DatabaseKeyState.Absent
+    }
+
+    override suspend fun readOrMake(): DatabaseKeyState {
+        if (!unavailable && memory == null) memory = ByteArray(DatabaseKey.SIZE).also(random::nextBytes).also { disk.key = it }
+        return read()
+    }
+
+    suspend fun make(): ByteArray = assertIs<DatabaseKeyState.Present>(readOrMake()).key
+
+    override suspend fun erase() {
+        if (eraseFails) throw KeyNotErased(platformKeyLeft = false, IOException("no space left"))
+        memory = null
+        disk.key = null
+        damaged = false
     }
 }
 

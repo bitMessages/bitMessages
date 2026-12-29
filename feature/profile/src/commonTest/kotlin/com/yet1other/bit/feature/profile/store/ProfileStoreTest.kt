@@ -16,7 +16,10 @@ import com.yet1other.bit.domain.peer.BlockedPeer
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
-import com.yet1other.bit.feature.profile.ProfileComponent
+import com.yet1other.bit.feature.profile.ProfileComponent.Reach
+import com.yet1other.bit.feature.profile.ProfileComponent.SeenTime
+import com.yet1other.bit.feature.profile.ProfileComponent.Tile
+import com.yet1other.bit.feature.profile.ProfileComponent.Verification
 import com.yet1other.bit.feature.profile.mapper.toModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,6 +29,9 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -33,6 +39,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileStoreTest {
@@ -71,69 +78,76 @@ class ProfileStoreTest {
         isAssertOnMainThreadEnabled = true
     }
 
+    private fun model() = store.state.toModel(TimeZone.UTC, NOW)
+
     @Test
     fun thePeerHasItsCodeColourAndReach() {
-        val model = store.state.toModel()
+        val model = model()
 
         assertEquals(PeerName(null, "7C41"), model.peer.name)
         assertNull(model.peer.avatar)
         assertEquals("7", model.peer.initial)
         assertEquals(0x7C % 8, model.peer.colorIndex)
-        assertEquals(ProfileComponent.Reach.Nearby, model.reach)
+        assertEquals(Reach.Nearby, model.reach)
+        assertNull(model.verification, "nobody is known behind the code")
+        assertNull(model.block)
+        assertFalse(model.hasMenu)
     }
 
     @Test
-    fun itShowsTheNicknameTheAvatarAndTheTrustAndFollowsThem() {
-        val sam = Peer(
-            PeerId(0x7C41_0000_0000_0001), "sam", Avatar.Shape(index = 3, color = 9),
-            verified = true, favorite = true, blocked = false, lastSeen = null, known = true,
-        )
-        header.value = ChatHeader(ChatId(1), ChatKind.Private("7C41"), nearby = true, peer = sam)
+    fun itShowsTheNicknameTheAvatarAndTheVerificationAndFollowsThem() {
+        header.value = ChatHeader(ChatId(1), ChatKind.Private("7C41"), nearby = true, peer = SAM.copy(verified = true))
 
-        val model = store.state.toModel()
+        val model = model()
         assertEquals(PeerName("sam", "7C41"), model.peer.name)
         assertEquals("S", model.peer.initial)
         assertEquals(Avatar.Shape(index = 3, color = 9), model.peer.avatar)
-        assertTrue(model.peer.verified)
-        assertEquals(ProfileComponent.Trust.Verified(mutualFavorite = false), model.trust)
+        assertEquals(Verification.Verified, model.verification)
 
         val fox = Avatar.Emoji(index = 5, color = 1)
-        header.value = header.value?.copy(peer = sam.copy(nickname = "Sammy", avatar = fox, verified = false))
-        val renamed = store.state.toModel()
+        header.value = header.value?.copy(peer = SAM.copy(nickname = "Sammy", avatar = fox))
+        val renamed = model()
         assertEquals(PeerName("Sammy", "7C41") to fox, renamed.peer.name to renamed.peer.avatar)
-        assertEquals(ProfileComponent.Trust.Favorite, renamed.trust)
+        assertEquals(Verification.NotVerified, renamed.verification)
     }
 
     @Test
-    fun itFollowsTheReach() {
-        header.value = ChatHeader(ChatId(1), ChatKind.Private("7C41"), nearby = false)
-
-        assertEquals(ProfileComponent.Reach.OutOfRange(lastSeen = null), store.state.toModel().reach)
+    fun outOfRangeSaysSinceWhen() {
+        fun reach(lastSeen: Instant?): Reach {
+            header.value = ChatHeader(ChatId(1), ChatKind.Private("7C41"), nearby = false, peer = SAM.copy(lastSeen = lastSeen))
+            return model().reach
+        }
+        assertEquals(Reach.OutOfRange(null), reach(null))
+        assertEquals(Reach.OutOfRange(SeenTime.Today("09:05")), reach(Instant.parse("2026-03-12T09:05:00Z")))
+        assertEquals(Reach.OutOfRange(SeenTime.ThisWeek(DayOfWeek.MONDAY)), reach(Instant.parse("2026-03-09T20:00:00Z")))
+        assertEquals(Reach.OutOfRange(SeenTime.Earlier(LocalDate(2026, 3, 1))), reach(Instant.parse("2026-03-01T20:00:00Z")))
     }
 
     @Test
-    fun todayOnlyMessageWorksAndTrustIsUnknown() {
-        val model = store.state.toModel()
+    fun theTilesAreWhatTheChatCanDo() {
+        assertEquals(listOf(Tile.Message, Tile.Mute, Tile.Search), model().tiles)
 
-        assertEquals(
-            listOf(ProfileComponent.ActionButton(ProfileComponent.ProfileAction.Message, enabled = true, on = false)),
-            model.actions,
-        )
-        assertEquals(ProfileComponent.Trust.Unknown, model.trust)
-        assertNull(model.fingerprint)
-        assertNull(model.fastTransfer)
-        assertNull(model.block, "nobody is known behind the code")
-        assertFalse(model.hasMenu)
-        assertFalse(model.peer.verified)
+        header.value = header.value?.copy(muted = true)
+        assertEquals(listOf(Tile.Message, Tile.Unmute, Tile.Search), model().tiles)
+
+        header.value = header.value?.copy(kind = ChatKind.Live)
+        assertEquals(listOf(Tile.Message), model().tiles)
     }
 
     @Test
-    fun aGoneChatCannotBeMessaged() {
+    fun aGoneChatHasNothingToShow() {
+        assertTrue(model().read)
         header.value = null
 
-        val model = store.state.toModel()
+        assertEquals(emptyList(), model().tiles)
+        assertFalse(model().read)
+    }
 
-        assertTrue(model.actions.none { it.enabled })
-        assertEquals("?", model.peer.initial)
+    private companion object {
+        val NOW = Instant.parse("2026-03-12T12:00:00Z")
+        val SAM = Peer(
+            PeerId(0x7C41_0000_0000_0001), "sam", Avatar.Shape(index = 3, color = 9),
+            verified = false, favorite = false, blocked = false, lastSeen = null, known = true,
+        )
     }
 }

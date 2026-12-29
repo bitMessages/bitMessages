@@ -1,28 +1,32 @@
 package com.yet1other.bit.wipe
 
+import com.yet1other.bit.database.driver.DatabaseKey
 import com.yet1other.bit.database.driver.deleteNativeDatabase
 import com.yet1other.bit.database.driver.nativeDatabaseExists
+import com.yet1other.bit.database.driver.nativeDatabaseFile
 import com.yet1other.bit.database.driver.nativeSavedToKeep
 import com.yet1other.bit.domain.audio.VoiceDrafts
-import com.yet1other.bit.vault.DatabaseKeyStore
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSLibraryDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUserDomainMask
 import platform.UserNotifications.UNUserNotificationCenter
 
 @OptIn(ExperimentalForeignApi::class)
-internal class NativePlatformWipe(private val databaseKeys: DatabaseKeyStore) : PlatformWipe {
+internal class NativePlatformWipe : PlatformWipe {
 
     /** No foreground service on Apple platforms; the radio switch already stopped the radio. */
     override fun stopService() = Unit
 
     override fun databaseExists() = nativeDatabaseExists()
 
-    override suspend fun savedToKeep() = nativeSavedToKeep(databaseKeys.keyToKeep())
+    override val databaseFile = nativeDatabaseFile()
+
+    override suspend fun savedToKeep(key: DatabaseKey) = nativeSavedToKeep(key)
 
     override fun deleteDatabase() = deleteNativeDatabase()
 
@@ -31,6 +35,7 @@ internal class NativePlatformWipe(private val databaseKeys: DatabaseKeyStore) : 
             support = directory(NSApplicationSupportDirectory),
             caches = directory(NSCachesDirectory),
             temporary = NSTemporaryDirectory().trimEnd('/'),
+            library = directory(NSLibraryDirectory),
         )
         val left = folders.count { !emptyOrGone(it) }
         check(left == 0) { "$left folders not emptied" }
@@ -55,9 +60,13 @@ internal class NativePlatformWipe(private val databaseKeys: DatabaseKeyStore) : 
          * milestones; [VoiceDrafts.FOLDER], the folder core:audio writes the drafts to, ADR-040; the files of the chats, ADR-049, gone before the
          * database already), the caches and the
          * temporary folder. Not Application Support itself: it holds the database's folder and the wipe marker.
+         *
+         * And what iOS saved of the screens: a launch that finishes a wipe does not restore it, but the one after it would, with the chats of the old
+         * identity in it.
          */
-        internal fun wipeFolders(support: String, caches: String, temporary: String): List<String> =
-            listOf("media", "partial", "avatar", VoiceDrafts.FOLDER, "files").map { "$support/$it" } + caches + temporary
+        internal fun wipeFolders(support: String, caches: String, temporary: String, library: String): List<String> =
+            listOf("media", "partial", "avatar", VoiceDrafts.FOLDER, "files").map { "$support/$it" } + caches + temporary +
+                "$library/Saved Application State"
 
         fun directory(kind: ULong): String =
             NSSearchPathForDirectoriesInDomains(kind, NSUserDomainMask, true).first() as String

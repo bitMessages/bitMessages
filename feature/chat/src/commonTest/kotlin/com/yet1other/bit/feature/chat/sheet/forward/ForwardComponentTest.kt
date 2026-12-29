@@ -19,6 +19,8 @@ import com.yet1other.bit.domain.chat.PhotoAlbum
 import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
@@ -156,6 +158,30 @@ class ForwardComponentTest {
         summaries.value = summaries.value.map { if (it.id == nino) it.copy(peer = peer) else it }
         assertEquals(listOf(levan), forward.model.value.targets.filter { it.checked }.map { it.chat })
 
+        forward.onSendClicked()
+        assertEquals(listOf(levan), sent.map { it.first })
+    }
+
+    @Test
+    fun aGroupYouAreInTakesTextsAndNoPhotos() {
+        val camp = ChatId(20)
+        fun row(membership: GroupMembership) = ChatSummary(
+            camp, "Camp B", nearby = false, lastMessage = null, lastActivity = at, group = GroupSummary("Camp B", 8, 0, 4, membership, avatar = Avatar.Letter(3)),
+        )
+        summaries.value = listOf(row(GroupMembership.Member)) + summaries.value
+        val forward = forward(listOf("a"))
+        val target = forward.model.value.targets.first { it.chat == camp }
+        assertEquals(TargetKind.Group to TargetReach.Members(8), target.kind to target.reach)
+        assertTrue(target.available)
+        assertEquals(camp, forward.model.value.targets[1].chat, "in the order of Chats")
+        forward.onQueryChanged("camp")
+        assertEquals(listOf(savedId, camp), forward.model.value.targets.map { it.chat })
+        forward.onQueryChanged("")
+        forward.onTargetClicked(camp)
+        forward.onTargetClicked(levan)
+
+        summaries.value = listOf(row(GroupMembership.Removed)) + summaries.value.drop(1)
+        assertFalse(forward.model.value.targets.any { it.chat == camp })
         forward.onSendClicked()
         assertEquals(listOf(levan), sent.map { it.first })
     }

@@ -7,13 +7,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import com.arkivanov.decompose.Child
+import com.arkivanov.decompose.extensions.compose.experimental.stack.ChildStack as AnimatedChildStack
 import com.arkivanov.decompose.extensions.compose.experimental.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandler
-import com.arkivanov.decompose.extensions.compose.experimental.stack.ChildStack as AnimatedChildStack
 
 /** True where [AppChildPanels] shows two panes: pages change at once there. */
 internal val LocalTwoPanes = compositionLocalOf { false }

@@ -57,5 +57,5 @@ interface SecretStore {
 /** The key store does not answer before the device is unlocked, or for now. */
 class SecretsLockedException(cause: Throwable? = null) : Exception("the key store is locked", cause)
 
-/** The entry is there, and the key store has proof that it cannot be opened: it is damaged, or its platform key is gone. */
+/** The entry is there and stayed closed at several reads, without a word of a lock: it is damaged, or its platform key is gone. */
 class SecretDamagedException : IllegalStateException("the entry cannot be opened")

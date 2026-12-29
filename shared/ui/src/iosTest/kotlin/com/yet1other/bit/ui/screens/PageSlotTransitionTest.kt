@@ -6,28 +6,24 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasContentDescriptionExactly
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runComposeUiTest
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackEvent
-import com.yet1other.bit.feature.groupchat.GroupComponent
-import com.yet1other.bit.feature.groupchat.PreviewGroupComponent
 import com.yet1other.bit.feature.profile.PreviewProfileComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.ui.common.LocalTwoPanes
-import com.yet1other.bit.ui.screens.groupchat.GroupContent
 import com.yet1other.bit.ui.screens.profile.ProfileContent
 import com.yet1other.bit.ui.screens.tab.chats.ChatsContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** W0b: Archived, Verify and the group's members, pages in a slot, move like the pages of the panels. */
+/** W0b: Archived, Verify and Add members of a group, pages in a slot, move like the pages of the panels. */
 @OptIn(ExperimentalTestApi::class)
 class PageSlotTransitionTest {
 
@@ -59,21 +55,9 @@ class PageSlotTransitionTest {
             under = hasContentDescriptionExactly("Back"),
             page = hasContentDescriptionExactly("Close"),
             back = profile.backHandler,
-            open = { profile.onActionClicked(ProfileComponent.ProfileAction.Verify) },
+            open = { profile.onVerifyClicked() },
             close = { (profile.pageSlot.value.child?.instance as? ProfileComponent.Page.Verify)?.component?.onCloseClicked() },
             content = { ProfileContent(profile) },
-        )
-    }
-
-    private fun members(): Case {
-        val group = PreviewGroupComponent()
-        return Case(
-            under = hasContentDescriptionExactly("Back to chats"),
-            page = hasContentDescription("Back to Camp B"),
-            back = group.backHandler,
-            open = group::onHeaderClicked,
-            close = { (group.pageSlot.value.child?.instance as? GroupComponent.Page.Members)?.component?.onBackClicked() },
-            content = { GroupContent(group) },
         )
     }
 
@@ -84,16 +68,10 @@ class PageSlotTransitionTest {
     fun verifySlidesInAndOut() = slides(verify())
 
     @Test
-    fun membersSlideInAndOut() = slides(members())
-
-    @Test
     fun archivedFollowsTheGesture() = followsGesture(archived())
 
     @Test
     fun verifyFollowsTheGesture() = followsGesture(verify())
-
-    @Test
-    fun membersFollowTheGesture() = followsGesture(members())
 
     @Test
     fun reduceMotionDoesNotSlideArchived() = run(archived(), reduceMotion = true) { case ->
@@ -114,7 +92,9 @@ class PageSlotTransitionTest {
     }
 
     @Test
-    fun onTwoPanesArchivedChangesAtOnce() = run(archived(), twoPanes = true) { case ->
+    fun onTwoPanesArchivedChangesAtOnce() = run(archived(), twoPanes = true) { case -> changesAtOnce(case) }
+
+    private fun ComposeUiTest.changesAtOnce(case: Case) {
         val under = x(case.under)
         case.open()
         frames(3)

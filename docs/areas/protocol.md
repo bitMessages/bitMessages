@@ -326,7 +326,7 @@
 - 2026-12-27 (groups, review): in a HAVE the own entry is the floor ("mine up to here is over"), in SYNC_INVENTORY it is what one wrote. An empty HAVE is meaningful: it makes the author repeat.
 - 2026-12-27 (groups, review): when a store throws, never put a counter back (`unlessItThrows`): the commit may have happened. What follows a commit runs in `GroupContext.afterwards`, so that it cannot
   make a stored change look refused.
-- 2026-12-27: `PeerCapabilities.GROUPS` is not in `SUPPORTED` until the screens are there; tests of groups use `groupNode`. A wrapped `MeshRouter` must override both `sendDirected`: the one without `via` does not
+- 2026-12-27: `PeerCapabilities.GROUPS` is in `SUPPORTED` since this branch; before it tests of groups needed `groupNode`. A wrapped `MeshRouter` must override both `sendDirected`: the one without `via` does not
   go through the other, and a count over one of them alone is always 0.
 
 ## Open items

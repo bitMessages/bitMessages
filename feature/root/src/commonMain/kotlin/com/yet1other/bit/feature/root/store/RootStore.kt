@@ -27,8 +27,8 @@ internal interface RootStore : Store<RootStore.Intent, RootStore.State, RootStor
         val startChat: StartChat? = null,
     )
 
-    /** [canOpen] is false when the chat is gone or a wipe started. */
-    data class StartChat(val id: ChatId, val canOpen: Boolean)
+    /** [canOpen] is false when the chat is gone or a wipe started; [invited]: it is an invitation that is not answered yet. */
+    data class StartChat(val id: ChatId, val canOpen: Boolean, val invited: Boolean = false)
 
     sealed interface Action {
         data object Observe : Action
@@ -43,6 +43,6 @@ internal interface RootStore : Store<RootStore.Intent, RootStore.State, RootStor
     }
 
     sealed interface Label {
-        data class OpenChat(val id: ChatId) : Label
+        data class OpenChat(val id: ChatId, val invited: Boolean = false) : Label
     }
 }

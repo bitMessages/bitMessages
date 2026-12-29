@@ -33,6 +33,12 @@ interface WipeComponent {
     /** Close (top bar), Cancel or back: leaves without erasing. Ignored while [State.Erasing] or not [Model.canLeave]. */
     fun onCloseClicked()
 
+    /**
+     * Another window took the focus, as the notification shade does on Android without a pause: a [State.CountingDown] that may be
+     * covered stops. The list that started it is not on the screen under this one and cannot see it.
+     */
+    fun onWindowFocusLost()
+
     data class Model(
         val state: State,
         /** The hold time (3 s, approved); the screen-reader progress says "Erasing in 2 seconds". */

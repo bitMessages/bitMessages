@@ -76,9 +76,11 @@ import com.yet1other.bit.feature.chat.ChatComponent.Note
 import com.yet1other.bit.feature.chat.ChatComponent.Quote
 import com.yet1other.bit.feature.chat.ChatComponent.Reactions
 import com.yet1other.bit.resources.*
+import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chat_reaction_both_shown
 import com.yet1other.bit.resources.chat_reaction_mine_shown
 import com.yet1other.bit.resources.chat_reaction_peer_shown
+import com.yet1other.bit.resources.groups_delivered_to
 import com.yet1other.bit.resources.saved_forwarded_from
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.PeerAvatar
@@ -97,11 +99,11 @@ import com.yet1other.bit.ui.common.replySwipe
 import com.yet1other.bit.ui.common.swipedBy
 import com.yet1other.bit.ui.screens.chat.photo.PhotoTiles
 import com.yet1other.bit.ui.screens.chat.photo.showPhotosText
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 
 /** Between an author's avatar and the bubbles. */
 private val AvatarGap = 8.dp
@@ -496,6 +498,7 @@ private fun noteText(note: Note, body: Body, peerName: String): String = when (n
         },
         peerName,
     )
+    is Note.DeliveredTo -> stringResource(Res.string.groups_delivered_to, note.delivered, note.members)
     Note.Failed -> stringResource(Res.string.chat_note_failed)
     Note.TooOldToSendAgain -> stringResource(Res.string.chat_note_too_old)
     Note.NotSent -> stringResource(Res.string.live_not_sent)

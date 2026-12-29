@@ -9,16 +9,15 @@ import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.block.PreviewBlockPeerComponent
-import com.yet1other.bit.feature.profile.ProfileComponent.ActionButton
 import com.yet1other.bit.feature.profile.ProfileComponent.BlockRow
 import com.yet1other.bit.feature.profile.ProfileComponent.Dialog
-import com.yet1other.bit.feature.profile.ProfileComponent.FastTransfer
 import com.yet1other.bit.feature.profile.ProfileComponent.Menu
 import com.yet1other.bit.feature.profile.ProfileComponent.Output
 import com.yet1other.bit.feature.profile.ProfileComponent.Page
-import com.yet1other.bit.feature.profile.ProfileComponent.ProfileAction
 import com.yet1other.bit.feature.profile.ProfileComponent.Reach
-import com.yet1other.bit.feature.profile.ProfileComponent.Trust
+import com.yet1other.bit.feature.profile.ProfileComponent.SeenTime
+import com.yet1other.bit.feature.profile.ProfileComponent.Tile
+import com.yet1other.bit.feature.profile.ProfileComponent.Verification
 import com.yet1other.bit.feature.profile.dialog.unverify.PreviewUnverifyComponent
 import com.yet1other.bit.feature.profile.dialog.unverify.UnverifyComponent
 import com.yet1other.bit.feature.profile.menu.more.PreviewProfileMenuComponent
@@ -29,12 +28,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
- * For Compose previews and UI tests: Sam K.'s profile from Profile.dc.html. [state] picks the profile frame,
- * [overlay] opens the menu or the block dialog, and [verify] opens the verification page at that step.
- * Favorite toggles, Verify opens the page, Block asks and blocks, Unblock and Unpair work in place.
+ * For Compose previews and UI tests. [overlay] opens the menu or the block dialog, and [verify] opens the verification page at that step.
+ * Mute, Block and Unblock, and Remove verification work in place; Verify opens the page.
  */
 class PreviewProfileComponent(
-    state: State = State.Unknown,
+    state: State = State.NotVerified,
     overlay: Overlay? = null,
     verify: VerifyComponent.Step? = null,
     private val onOutput: (Output) -> Unit = {},
@@ -42,31 +40,20 @@ class PreviewProfileComponent(
     /** For tests: a `BackDispatcher`, which can play a gesture. */
     override val backHandler: BackDispatcher = BackDispatcher()
 
-    /** The design's profile frames ("scrolled" is the UI's scroll position). */
-    enum class State { Unknown, Favorite, FavoritePaired, Verified, OutOfRange, Blocked }
+    /** [Unread]: before the chat is read. */
+    enum class State { NotVerified, Verified, OutOfRange, Muted, Blocked, Unread }
 
     enum class Overlay {
-        /** "menu-paired" (opens only while paired). */
+        /** Opens only while verified. */
         Menu,
-
-        /** "block-confirm". */
         BlockConfirm,
     }
 
-    private val reach: Reach = when (state) {
-        State.Verified -> Reach.ViaHops(2)
-        State.OutOfRange -> Reach.OutOfRange(lastSeen = "14:20")
-        else -> Reach.Nearby
-    }
-    private var favorite: Boolean = state in setOf(State.Favorite, State.FavoritePaired, State.Verified, State.OutOfRange)
-    private var verified: Boolean = state == State.Verified
+    private val read: Boolean = state != State.Unread
+    private val near: Boolean = state != State.OutOfRange && read
+    private var verified: Boolean = state == State.Verified || state == State.Muted
+    private var muted: Boolean = state == State.Muted
     private var blocked: Boolean = state == State.Blocked
-    private var fastTransfer: FastTransfer? = when (state) {
-        State.Favorite -> FastTransfer.NeedsPairing
-        State.FavoritePaired, State.Verified -> FastTransfer.Paired
-        State.OutOfRange -> FastTransfer.NotNearby
-        State.Unknown, State.Blocked -> null
-    }
 
     private val current = MutableValue(modelOf())
     override val model: Value<ProfileComponent.Model> = current
@@ -93,19 +80,18 @@ class PreviewProfileComponent(
 
     override fun onBackClicked() = onOutput(Output.Back)
 
-    override fun onActionClicked(action: ProfileAction) {
-        if (current.value.actions.none { it.action == action && it.enabled }) return
-        when (action) {
-            ProfileAction.Message -> onOutput(Output.OpenChat(CHAT))
-            ProfileAction.Favorite -> {
-                favorite = !favorite
+    override fun onTileClicked(tile: Tile) {
+        when (tile) {
+            Tile.Message -> onOutput(Output.OpenChat(CHAT))
+            Tile.Mute, Tile.Unmute -> {
+                muted = tile == Tile.Mute
                 render()
             }
-            ProfileAction.Verify -> openVerify(VerifyComponent.Step.Scan(VerifyComponent.Camera.Asking))
+            Tile.Search -> onOutput(Output.OpenSearch(CHAT))
         }
     }
 
-    override fun onFastTransferClicked() = Unit
+    override fun onVerifyClicked() = openVerify(VerifyComponent.Step.Scan(VerifyComponent.Camera.Asking))
 
     override fun onBlockClicked() {
         if (blocked) {
@@ -118,17 +104,9 @@ class PreviewProfileComponent(
 
     override fun onMoreClicked() {
         if (!current.value.hasMenu) return
-        val items = listOfNotNull(
-            ProfileMenuComponent.ProfileMenuItem.RemoveVerification.takeIf { verified },
-            ProfileMenuComponent.ProfileMenuItem.UnpairFastTransfer.takeIf { fastTransfer == FastTransfer.Paired },
-        )
-        val menu = PreviewProfileMenuComponent(items) { output ->
+        val menu = PreviewProfileMenuComponent { output ->
             menus.value = ChildSlot()
-            if (output == ProfileMenuComponent.Output.ItemClicked(ProfileMenuComponent.ProfileMenuItem.RemoveVerification)) openUnverify()
-            if (output == ProfileMenuComponent.Output.ItemClicked(ProfileMenuComponent.ProfileMenuItem.UnpairFastTransfer)) {
-                fastTransfer = FastTransfer.NeedsPairing
-                render()
-            }
+            if (output is ProfileMenuComponent.Output.ItemClicked) openUnverify()
         }
         menus.value = previewSlot(Menu.More(menu))
     }
@@ -172,37 +150,26 @@ class PreviewProfileComponent(
     }
 
     private fun modelOf(): ProfileComponent.Model {
-        val paired = fastTransfer == FastTransfer.Paired
+        val verification = when {
+            blocked || !read -> null
+            verified -> Verification.Verified
+            else -> Verification.NotVerified
+        }
         return ProfileComponent.Model(
-            peer = ProfileComponent.Peer(
-                name = PeerName("Sam K.", CODE),
-                initial = "S",
-                colorIndex = 5,
-                verified = verified && !blocked,
-                status = if (favorite && !blocked) "At camp B until Sunday" else null,
-                blocked = blocked,
-                avatar = Avatar.Emoji(index = 5, color = 13),
-            ),
-            reach = reach,
-            fingerprint = FINGERPRINT,
-            trust = when {
-                blocked -> Trust.Blocked
-                verified -> Trust.Verified(mutualFavorite = favorite)
-                favorite -> Trust.Favorite
-                else -> Trust.Unknown
+            read = read,
+            peer = ProfileComponent.Peer(PeerName("Sam K.".takeIf { read }, CODE), initial = "S", colorIndex = 5, avatar = Avatar.Emoji(index = 5, color = 13)),
+            reach = when {
+                blocked -> Reach.Blocked
+                near -> Reach.Nearby
+                else -> Reach.OutOfRange(SeenTime.Today("13:05").takeIf { read })
             },
-            actions = listOf(
-                ActionButton(ProfileAction.Message, enabled = true, on = false),
-                ActionButton(ProfileAction.Favorite, enabled = !blocked, on = favorite && !blocked),
-                ActionButton(ProfileAction.Verify, enabled = !blocked && !verified, on = false),
-            ),
-            fastTransfer = fastTransfer.takeUnless { blocked },
-            block = if (blocked) BlockRow.Unblock else BlockRow.Block,
-            hasMenu = (paired || verified) && !blocked,
+            tiles = if (read) listOf(Tile.Message, if (muted) Tile.Unmute else Tile.Mute, Tile.Search) else emptyList(),
+            verification = verification,
+            block = if (blocked) BlockRow.Unblock else BlockRow.Block.takeIf { read },
+            hasMenu = verification == Verification.Verified,
         )
     }
 }
 
 private val CHAT = ChatId(1)
 private const val CODE = "7C41"
-private val FINGERPRINT = listOf("7C41", "E0B2", "5A9D", "33F8", "C1E6", "08AB", "92D4", "6F17")

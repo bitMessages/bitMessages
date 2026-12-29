@@ -14,17 +14,17 @@ import com.yet1other.bit.domain.chat.MessageVoice
 import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.file.FileName
+import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.peer.Peer as DomainPeer
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
-import com.yet1other.bit.feature.chat.NEW_MESSAGES_ID
-import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.ChatComponent.Author
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
 import com.yet1other.bit.feature.chat.ChatComponent.FileTap
+import com.yet1other.bit.feature.chat.ChatComponent.GroupHeader
 import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.Model
 import com.yet1other.bit.feature.chat.ChatComponent.Note
@@ -38,15 +38,17 @@ import com.yet1other.bit.feature.chat.ChatComponent.SelectionAction
 import com.yet1other.bit.feature.chat.ChatComponent.SystemEvent
 import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.ChatComponent.Voice
+import com.yet1other.bit.feature.chat.NEW_MESSAGES_ID
+import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.store.ChatStore
 import com.yet1other.bit.feature.chat.store.Greeting
 import com.yet1other.bit.feature.chat.store.canGoAgain
 import com.yet1other.bit.feature.chat.store.covered
-import com.yet1other.bit.feature.chat.store.inOrder
-import com.yet1other.bit.feature.chat.store.leastFar
 import com.yet1other.bit.feature.chat.store.editable
 import com.yet1other.bit.feature.chat.store.failed
 import com.yet1other.bit.feature.chat.store.forwardable
+import com.yet1other.bit.feature.chat.store.inOrder
+import com.yet1other.bit.feature.chat.store.leastFar
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -78,9 +80,10 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
         transport = if (nearby) Transport.Bluetooth else null,
         noPeers = false,
         inArea = header?.inArea,
+        group = header?.group?.let { GroupHeader(it.name, it.avatar, it.members - it.invited, it.reachable, it.membership) },
         loaded = loaded && header != null,
         greeting = Greeting.takeIf { canGreet },
-        hasMenu = can?.hasMenu != false,
+        hasMenu = can?.hasMenu != false && membership != GroupMembership.Invited,
         canSelect = can?.canSelect == true,
         canReply = can?.canReply == true,
         canReact = can?.canReact == true,
@@ -94,7 +97,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
             counter = can?.let { counterOf(text, it.maxTextBytes) },
             reply = replyQuote(),
             // What has a delivery waits in the Outbox for its peer.
-            toOutbox = can?.hasDeliveryInfo == true && !nearby,
+            toOutbox = can?.hasDeliveryInfo == true && !nearby && header?.group == null,
             canAttach = can?.canAttach == true,
             voice = when {
                 can?.sendsVoice == true -> Voice.Available
@@ -102,6 +105,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
                 else -> Voice.NotAvailable
             },
             blocked = blocked,
+            removed = membership == GroupMembership.Removed,
             nobodyNear = nobodyNear,
         ),
         selection = header?.kind?.let { selectionOf(selected, editable(selection).takeIf { can?.canEdit == true }, canForward = selected.all(::forwardable), it, now) },
@@ -280,8 +284,10 @@ private fun itemsOf(
                 items += Item.System(entry.key.value, SystemEvent.JoinedArea, time = null, name = entry.peer.name)
                 continue
             }
-            // Its lines come with the screens of groups (ADR-061).
-            is ChatNote.InGroup -> continue
+            is ChatNote.InGroup -> {
+                items += Item.InGroup(entry.key.value, entry.by?.name, entry.what)
+                continue
+            }
             is ChatNote.YouLeft -> {
                 items += Item.System(entry.key.value, SystemEvent.LeftArea, time = clockOf(at))
                 continue
@@ -316,9 +322,10 @@ private fun itemsOf(
                 // Its bubble says so; that no answer came in time is not why.
                 message.file?.state == FileState.Cancelled -> null
                 failed.isNotEmpty() -> if (canRetry) Note.Failed else Note.TooOldToSendAgain
+                message.groupDelivery != null -> message.deliveredNote(next)
                 else -> Note.Queued(failsInHours = null).takeIf { message.mine && status == DeliveryStatus.Queued && next?.isQueued() != true }
             },
-            sendAgain = message.notSent || canRetry && !state.blocked,
+            sendAgain = message.notSent || canRetry && !state.silent,
             canReply = !message.notSent,
             quote = quote,
             reactions = album.map { it.reactions }.let { all -> reactionsOf(all.flatMap { it.peer }, all.flatMap { it.mine }, all.flatMapTo(HashSet()) { it.pending }) },
@@ -336,6 +343,11 @@ private fun itemsOf(
 
 private fun DomainPeer.toAuthor(): Author =
     Author(id, name, name.initial, avatar, verified)
+
+/** Until all have it. Once under a run of messages that got equally far; nothing for somebody alone in the group. */
+private fun ChatMessage.deliveredNote(next: ChatMessage?): Note? = groupDelivery
+    ?.takeIf { it.delivered < it.members && next?.groupDelivery != it }
+    ?.let { Note.DeliveredTo(it.delivered, it.members) }
 
 private fun ChatMessage.isQueued(): Boolean = mine && status == DeliveryStatus.Queued
 

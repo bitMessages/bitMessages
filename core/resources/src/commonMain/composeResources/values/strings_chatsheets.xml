@@ -163,6 +163,8 @@
     <!-- 1: the peer's name. -->
     <string name="chatsheet_delete_one_body">It stays on %1$s’s phone. You cannot undo this.</string>
     <string name="chatsheet_delete_many_body">They stay on %1$s’s phone. You cannot undo this.</string>
+    <!-- Saved messages: nobody else has them. -->
+    <string name="chatsheet_delete_alone_body">You cannot undo this.</string>
     <string name="chatsheet_delete_confirm">Delete</string>
 
     <!-- Delete for everyone: the option shows when every message is yours. 1: the peer's name. -->

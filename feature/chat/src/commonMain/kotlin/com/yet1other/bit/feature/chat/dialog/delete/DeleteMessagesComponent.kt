@@ -24,8 +24,10 @@ interface DeleteMessagesComponent {
 
     data class Model(
         val count: Int,
-        /** Whose phone keeps the messages, or also loses them. */
-        val peer: PeerName,
+        /** Whose phone keeps the messages, or also loses them; null when it is not one person. */
+        val peer: PeerName?,
+        /** The phones of the others in a group keep them. */
+        val inGroup: Boolean = false,
         /** Every message is yours: the option shows. */
         val forEveryoneOffered: Boolean = false,
         val forEveryone: Boolean = false,
@@ -41,7 +43,8 @@ interface DeleteMessagesComponent {
         operator fun invoke(
             componentContext: ComponentContext,
             count: Int,
-            peer: PeerName,
+            peer: PeerName?,
+            inGroup: Boolean,
             forEveryoneOffered: Boolean,
             onOutput: (Output) -> Unit,
         ): DeleteMessagesComponent

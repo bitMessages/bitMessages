@@ -204,7 +204,7 @@ class SettingsPanelComponentTest {
     }
 
     @Test
-    fun aVerifiedPeerOpensItsProfileOverPrivacyAndMessageGoesToTheParent() {
+    fun aVerifiedPeerOpensItsProfileOverPrivacyAndMessageAndSearchGoToTheParent() {
         val panel = panel()
         settingsOutput!!(SettingsComponent.Output.OpenPage(SettingsComponent.Page.Privacy))
         privacyOutput!!(PrivacyComponent.Output.OpenProfile(ChatId(7)))
@@ -212,7 +212,8 @@ class SettingsPanelComponentTest {
         assertEquals(ChatId(7), openedProfile)
 
         profileOutput!!(ProfileComponent.Output.OpenChat(ChatId(7)))
-        assertEquals(listOf<SettingsPanelComponent.Output>(SettingsPanelComponent.Output.OpenChat(ChatId(7))), panelOutputs)
+        profileOutput!!(ProfileComponent.Output.OpenSearch(ChatId(7)))
+        assertEquals(listOf(SettingsPanelComponent.Output.OpenChat(ChatId(7)), SettingsPanelComponent.Output.OpenSearch(ChatId(7))), panelOutputs)
 
         profileOutput!!(ProfileComponent.Output.Back)
         assertNull(panel.panels.value.extra)

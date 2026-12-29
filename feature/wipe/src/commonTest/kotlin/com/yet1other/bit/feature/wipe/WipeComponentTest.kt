@@ -72,6 +72,21 @@ class WipeComponentTest {
         assertEquals(listOf<WipeComponent.Output>(WipeComponent.Output.Close), outputs)
     }
 
+    /** The list with the title is not on the screen under this one. */
+    @Test
+    fun a_lost_focus_stops_the_countdown_and_nothing_else() {
+        val wipe = component()
+        service.state.value = WipeState.Holding(0.5f)
+        wipe.onWindowFocusLost()
+        assertEquals(emptyList(), service.calls)
+
+        service.state.value = WipeState.CountingDown(4)
+        wipe.onWindowFocusLost()
+        assertEquals(listOf("cancel"), service.calls)
+        assertEquals(WipeComponent.State.Ready, wipe.model.value.state)
+        assertEquals(emptyList(), outputs)
+    }
+
     @Test
     fun the_ready_frame_says_saved_messages_stay_while_the_switch_is_off() {
         val wipe = component()

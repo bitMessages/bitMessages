@@ -18,6 +18,9 @@ import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.GroupSummary
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
@@ -25,6 +28,7 @@ import com.yet1other.bit.feature.tab.main.search.store.SearchStoreFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -38,12 +42,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchComponentTest {
 
+    private val rows = MutableStateFlow(emptyList<ChatSummary>())
     private val repository = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = flowOf(emptyList())
+        override fun chats(): Flow<List<ChatSummary>> = rows
         override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.Committed
         override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
@@ -103,6 +109,17 @@ class SearchComponentTest {
 
         assertTrue(restored.model.value.active)
         assertEquals("", restored.model.value.query)
+    }
+
+    @Test
+    fun aFoundInvitationSaysThatItIsOne() {
+        val group = GroupSummary("Camp B", members = 3, invited = 1, reachable = 0, membership = GroupMembership.Invited, avatar = Avatar.Letter(3))
+        rows.value = listOf(ChatSummary(ChatId(5), "", nearby = false, lastMessage = null, lastActivity = Instant.fromEpochSeconds(0), group = group))
+        val search = search(SearchComponent.Origin.Chats)
+        search.onOpen()
+        search.onResultClicked(ChatId(5))
+        search.onResultClicked(ChatId(6))
+        assertEquals(listOf<SearchComponent.Output>(SearchComponent.Output.OpenChat(ChatId(5), invited = true), SearchComponent.Output.OpenChat(ChatId(6))), outputs)
     }
 
     /** The shape saved before the query was dropped from saved state (key "search"). */

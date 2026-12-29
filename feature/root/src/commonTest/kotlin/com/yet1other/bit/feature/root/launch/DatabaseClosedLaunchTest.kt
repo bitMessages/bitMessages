@@ -1,0 +1,241 @@
+package com.yet1other.bit.feature.root.launch
+
+import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.decompose.router.slot.ChildSlot
+import com.arkivanov.decompose.router.stack.ChildStack
+import com.arkivanov.decompose.value.MutableValue
+import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.lifecycle.stop
+import com.yet1other.bit.domain.settings.Appearance
+import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.wipe.WipeState
+import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
+import com.yet1other.bit.feature.root.launch.LaunchComponent.Child
+import com.yet1other.bit.feature.root.launch.LaunchComponent.Start
+import com.yet1other.bit.feature.root.link.AppLink
+import com.yet1other.bit.feature.wipe.PreviewWipeComponent
+import com.yet1other.bit.feature.wipe.WipeComponent
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/** A launch over a database that cannot be opened (ADR-006 §6): one screen, no graph, and the ways out of it. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class DatabaseClosedLaunchTest {
+
+    private val main = StandardTestDispatcher()
+    private val lifecycle = LifecycleRegistry()
+    private var tries = 0
+    private var wipeOutput: (WipeComponent.Output) -> Unit = {}
+    private val wipes = WipeComponent.Factory { _, onOutput ->
+        wipeOutput = onOutput
+        PreviewWipeComponent()
+    }
+    private var answer: suspend () -> Start = { error("no answer") }
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(main)
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun closed(why: Why): Start.DatabaseClosed = Start.DatabaseClosed(why, wipes.takeIf { why != Why.NotNow }) {
+        tries++
+        answer()
+    }
+
+    private fun ready() = Start.Ready({ context, _ -> Root(context) }, MutableStateFlow(WipeState.Idle))
+
+    private fun launch(start: Start) = launchComponent(DefaultComponentContext(lifecycle), start)
+
+    private val LaunchComponent.shown get() = stack.value.active.instance
+    private val LaunchComponent.closed get() = assertIs<Child.DatabaseClosed>(shown).component
+
+    private fun test(block: suspend TestScope.() -> Unit) = runTest(main) { block() }
+
+    @Test
+    fun whatTheUserSeesAndMayDo() = test {
+        for (why in Why.entries) {
+            val launch = launch(closed(why))
+            assertEquals(why, launch.closed.model.value.why)
+            assertEquals(why != Why.NotNow, launch.closed.model.value.canErase)
+            assertEquals(1, launch.stack.value.items.size)
+        }
+    }
+
+    @Test
+    fun aTryThatOpensPutsTheAppInItsPlace() = test {
+        val launch = launch(closed(Why.Unreadable))
+        lifecycle.resume()
+        answer = { ready() }
+
+        launch.closed.onTryAgainClicked()
+        assertTrue(launch.closed.model.value.trying)
+        testScheduler.runCurrent()
+
+        assertIs<Child.Main>(launch.shown)
+        assertEquals(1, launch.stack.value.items.size)
+        assertEquals(1, tries)
+    }
+
+    @Test
+    fun aDoubleTapTriesOnce() = test {
+        val launch = launch(closed(Why.Unreadable))
+        lifecycle.resume()
+        val gate = CompletableDeferred<Start>()
+        answer = { gate.await() }
+
+        launch.closed.onTryAgainClicked()
+        launch.closed.onTryAgainClicked()
+        testScheduler.runCurrent()
+        launch.closed.onTryAgainClicked()
+        gate.complete(ready())
+        testScheduler.runCurrent()
+
+        assertEquals(1, tries)
+        assertIs<Child.Main>(launch.shown)
+    }
+
+    @Test
+    fun aTryThatDoesNotHelpIsSeenForAMomentAndCanBeDoneAgain() = test {
+        val launch = launch(closed(Why.Unreadable))
+        lifecycle.resume()
+        answer = { closed(Why.Unreadable) }
+        val component = launch.closed
+
+        component.onTryAgainClicked()
+        testScheduler.runCurrent()
+        assertTrue(component.model.value.trying)
+        component.onEraseClicked()
+        assertIs<Child.DatabaseClosed>(launch.shown, "not while a try runs")
+        advanceTimeBy(DefaultDatabaseClosedComponent.SHOWN_MILLIS + 1)
+
+        assertSame(component, launch.closed, "the same screen")
+        assertFalse(component.model.value.trying)
+        component.onTryAgainClicked()
+        testScheduler.runCurrent()
+        assertEquals(2, tries)
+    }
+
+    /** After the first unlock the same phone may say something else. */
+    @Test
+    fun aTryCanFindAnotherReason() = test {
+        val launch = launch(closed(Why.NotNow))
+        answer = { closed(Why.Unreadable) }
+        lifecycle.resume()
+        testScheduler.runCurrent()
+
+        assertEquals(Why.Unreadable, launch.closed.model.value.why)
+        assertEquals(1, launch.stack.value.items.size)
+        answer = { Start.DatabaseNewer }
+        launch.closed.onTryAgainClicked()
+        testScheduler.runCurrent()
+        assertEquals(Child.DatabaseNewer, launch.shown)
+    }
+
+    @Test
+    fun whatIsNotGivenNowIsAskedForAgainEachTimeTheAppComesToTheFront() = test {
+        val launch = launch(closed(Why.NotNow))
+        answer = { closed(Why.NotNow) }
+        lifecycle.resume()
+        testScheduler.runCurrent()
+        assertEquals(1, tries)
+        assertFalse(launch.closed.model.value.trying, "nobody asked for it")
+
+        lifecycle.stop()
+        testScheduler.runCurrent()
+        assertEquals(1, tries)
+        answer = { ready() }
+        lifecycle.resume()
+        testScheduler.runCurrent()
+
+        assertEquals(2, tries)
+        assertIs<Child.Main>(launch.shown)
+    }
+
+    @Test
+    fun whatNobodyCanReadIsNotAskedForByItself() = test {
+        launch(closed(Why.Unreadable))
+        launch(closed(Why.OlderVersion))
+        lifecycle.resume()
+        testScheduler.runCurrent()
+
+        assertEquals(0, tries)
+    }
+
+    @Test
+    fun eraseOpensTheWipeWithItsHoldAndCloseGoesBack() = test {
+        val launch = launch(closed(Why.Unreadable))
+        lifecycle.resume()
+        val component = launch.closed
+
+        component.onEraseClicked()
+        launch.openWipe()
+        assertIs<Child.Erase>(launch.shown)
+        assertEquals(2, launch.stack.value.items.size, "the shortcut opens no second one")
+
+        wipeOutput(WipeComponent.Output.Close)
+        assertSame(component, launch.closed)
+
+        // Apple goes on in the same process after the wipe.
+        launch.openWipe()
+        launch.show(ready())
+        assertIs<Child.Main>(launch.shown)
+        assertEquals(1, launch.stack.value.items.size)
+    }
+
+    @Test
+    fun nothingErasesWhatIsFine() = test {
+        val launch = launch(closed(Why.NotNow))
+        answer = { closed(Why.NotNow) }
+        lifecycle.resume()
+
+        launch.closed.onEraseClicked()
+        launch.openWipe()
+
+        assertIs<Child.DatabaseClosed>(launch.shown)
+    }
+
+    /** The user's try and one that the system caused end with the same app. */
+    @Test
+    fun theSameAppShownTwiceKeepsItsRoot() = test {
+        val launch = launch(closed(Why.NotNow))
+        val app = ready()
+
+        launch.show(app)
+        val root = assertIs<Child.Main>(launch.shown).root
+        launch.show(app)
+
+        assertSame(root, assertIs<Child.Main>(launch.shown).root)
+    }
+
+    private class Root(context: ComponentContext) : RootComponent, ComponentContext by context {
+        override val stack: Value<ChildStack<*, RootComponent.Child>> =
+            MutableValue(ChildStack(configuration = Unit, instance = RootComponent.Child.Waiting(blocked = false)))
+        override val theme: Value<ThemeMode> = MutableValue(ThemeMode.System)
+        override val appearance: Value<Appearance> = MutableValue(Appearance())
+        override val wipeSlot: Value<ChildSlot<*, WipeComponent>> = MutableValue(ChildSlot<Unit, WipeComponent>())
+        override fun onBackClicked() = Unit
+        override fun openWipe() = Unit
+        override fun openLink(link: AppLink) = Unit
+    }
+}

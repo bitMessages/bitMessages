@@ -98,7 +98,7 @@ class WipeOtherWindowsTest {
 
         override fun openWipe() = Unit
         override fun openLink(link: AppLink) = Unit
-        override fun showApp(app: LaunchComponent.Start.Ready) = Unit
+        override fun show(start: LaunchComponent.Start) = Unit
     }
 
     private class Root : RootComponent {

@@ -22,7 +22,7 @@ import kotlinx.serialization.Serializable
 
 internal class DefaultTabComponent(
     componentContext: ComponentContext,
-    startChat: ChatId?,
+    startChat: TabComponent.StartChat?,
     storeFactory: TabStoreFactory,
     private val factories: TabFactories,
     private val onOutput: (TabComponent.Output) -> Unit,
@@ -37,7 +37,7 @@ internal class DefaultTabComponent(
     override val childStack: Value<ChildStack<*, MainChild>> = childStack(
         source = navigation,
         serializer = Config.serializer(),
-        initialConfiguration = Config.Chats(startChat?.value),
+        initialConfiguration = Config.Chats(startChat?.id?.value, startChat?.invited == true),
         handleBackButton = true,
         childFactory = ::child,
     )
@@ -49,7 +49,7 @@ internal class DefaultTabComponent(
 
     private fun child(config: Config, context: ComponentContext): MainChild =
         when (config) {
-            is Config.Chats -> MainChild.ChatsChild(factories.chats(context, config.startChatId?.let(::ChatId)))
+            is Config.Chats -> MainChild.ChatsChild(factories.chats(context, config.startChatId?.let { TabComponent.StartChat(ChatId(it), config.invited) }))
             Config.People -> MainChild.PeopleChild(factories.people(context, ::onPeopleOutput))
             Config.Outbox -> MainChild.OutboxChild(factories.outbox(context))
             Config.Settings -> MainChild.SettingsChild(factories.settings(context, ::onSettingsOutput))
@@ -59,12 +59,14 @@ internal class DefaultTabComponent(
         when (output) {
             SettingsPanelComponent.Output.EmergencyWipe -> onOutput(TabComponent.Output.EmergencyWipe)
             is SettingsPanelComponent.Output.OpenChat -> openChat(output.chat)
+            is SettingsPanelComponent.Output.OpenSearch -> openChats { it.openSearch(output.chat) }
         }
     }
 
     private fun onPeopleOutput(output: PeoplePanelComponent.Output) {
         when (output) {
             is PeoplePanelComponent.Output.OpenChat -> openChat(output.chat)
+            is PeoplePanelComponent.Output.OpenSearch -> openChats { it.openSearch(output.chat) }
         }
     }
 
@@ -89,14 +91,13 @@ internal class DefaultTabComponent(
         }) { _, _ -> onComplete() }
     }
 
-    override fun openChat(id: ChatId) {
+    override fun openChat(id: ChatId, invited: Boolean) = openChats { it.openChat(id, invited) }
+
+    /** The Chats tab in front, then [then] on it. */
+    private fun openChats(then: (ChatsPanelComponent) -> Unit) =
         open(Config.Chats()) {
-            childStack.value.items
-                .firstNotNullOfOrNull { it.instance as? MainChild.ChatsChild }
-                ?.component
-                ?.openChat(id)
+            childStack.value.items.firstNotNullOfOrNull { it.instance as? MainChild.ChatsChild }?.component?.let(then)
         }
-    }
 
     override fun setPanelsMode(mode: ChildPanelsMode) {
         panelsMode = mode
@@ -122,7 +123,7 @@ internal class DefaultTabComponent(
     private sealed interface Config {
         /** [startChatId]: the chat open when the tab is made. Null in a state saved before 2026-12-23. */
         @Serializable
-        data class Chats(val startChatId: Long? = null) : Config
+        data class Chats(val startChatId: Long? = null, val invited: Boolean = false) : Config
 
         @Serializable
         data object People : Config
@@ -151,7 +152,7 @@ internal class DefaultTabComponentFactory(
 ) : TabComponent.Factory {
     override fun invoke(
         componentContext: ComponentContext,
-        startChat: ChatId?,
+        startChat: TabComponent.StartChat?,
         onOutput: (TabComponent.Output) -> Unit,
     ): TabComponent = DefaultTabComponent(componentContext, startChat, storeFactory, factories, onOutput)
 }

@@ -6,23 +6,25 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
+import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
 /**
  * C2 Home: the title with the network chip, the Live area row, the chats in one flat list, the Archived row, the
- * FAB menu and the snackbars. The network details are a sheet in [sheetSlot]; the archive is a page over the list
+ * create button and the snackbars. The network details and New message are sheets in [sheetSlot]; the archive is a page over the list
  * in [pageSlot].
  *
  * The Model carries capabilities: [Model.actions] (swipe, long-press selection and the rows' custom actions),
- * [Model.fab], [Model.liveArea] and [Model.archived] hold only what the domain supports. The Default shows the
- * private chats, search, the network chip, the Live area row, and pin, mute and archive with the Archived page;
- * Delete chat, groups (M6) and the FAB items (New chat M3, New group M6, Scan QR code M5) come later.
+ * [Model.liveArea] and [Model.archived] hold only what the domain supports. The Default shows the
+ * private chats and the groups, search, the network chip, the Live area row, pin, mute and archive with the Archived page, New group and
+ * leaving a group (the parent shows both); Delete chat comes later.
  * [PreviewChatsComponent] draws every state of the design.
  *
  * A long press on the title starts the emergency wipe's countdown (ADR-039, amendment of 2026-12-22), which
@@ -66,15 +68,19 @@ interface ChatsComponent : BackHandlerOwner {
 
     fun onArchivedClicked()
 
-    fun onFabActionClicked(action: FabAction)
+    /** The plus: opens the sheet for a new message or a new group. */
+    fun onCreateClicked()
 
     /** Undo on the snackbar. */
     fun onSnackbarActionClicked()
 
     fun onSnackbarDismissed()
 
-    /** Scrim tap or swipe down on the sheet. */
+    /** Scrim tap or swipe down on the network sheet; for any sheet, another screen was asked for. */
     fun onSheetDismissed()
+
+    /** The answer to an invitation could not be stored, and its sheet over this list was closed before it could say so. */
+    fun onInvitationNotSaved()
 
     /** The title was pressed for half a second: the countdown to the wipe starts. The finger may lift. */
     fun onTitleLongPressed()
@@ -114,8 +120,6 @@ interface ChatsComponent : BackHandlerOwner {
         val selection: Selection?,
         /** What a row can do: swipe (right = Pin, left = Archive, each only when present), bulk and custom actions. */
         val actions: Set<ChatAction>,
-        /** The FAB menu items; no FAB when empty. */
-        val fab: List<FabAction>,
         val snackbar: Snackbar?,
     )
 
@@ -140,7 +144,7 @@ interface ChatsComponent : BackHandlerOwner {
         val id: ChatId,
         /** The nickname, else the code ("3F2A"); the group's name; empty for Saved messages. */
         val name: String,
-        /** One letter for a person, two for a group ("CB"). */
+        /** Of a person or of a group's name. */
         val initials: String,
         /** Identity colour 0..7; null when unknown. */
         val colorIndex: Int?,
@@ -160,7 +164,7 @@ interface ChatsComponent : BackHandlerOwner {
         val time: Time,
         /** Who the chat is with: drawn as the nickname and the code apart (ADR-055 §2). Null when it is not with one person. */
         val peer: PeerName? = null,
-        /** Null when it is not known: [initials] on [colorIndex]. */
+        /** Null when it is not known: [initials] on [colorIndex]. Of a group always there. */
         val avatar: Avatar? = null,
         /** The peer is typing to you now: "typing…" takes the place of [preview], as in the chat's header. */
         val typing: Boolean = false,
@@ -173,7 +177,12 @@ interface ChatsComponent : BackHandlerOwner {
         val blocked: Boolean = false,
         /** The verified badge after the name; never of somebody you blocked. */
         val verified: Boolean = false,
-    )
+        /** Of a group: what you are in it. Null for every other chat. */
+        val membership: GroupMembership? = null,
+    ) {
+        /** [ChatAction.Leave] is for this row. An invitation is answered in its sheet. */
+        val canLeave: Boolean get() = membership == GroupMembership.Member || membership == GroupMembership.Removed
+    }
 
     /** Read in the row's label; the avatar has the radar badge for [Nearby] and [ViaHops]. */
     sealed interface Reach {
@@ -203,6 +212,9 @@ interface ChatsComponent : BackHandlerOwner {
             val file: String? = null,
         ) : Preview
 
+        /** "Sam #7C41 invites you to a group": the group's name is its creator's words, so who asks is said with their code. */
+        data class Invitation(val by: PeerName) : Preview
+
         /** "Sam reacted 👍 to “Bring the power bank”": stays until the next message (pass 4). */
         data class Reaction(val reactor: String, val emoji: String, val quote: String) : Preview
     }
@@ -228,9 +240,15 @@ interface ChatsComponent : BackHandlerOwner {
 
     data class Selection(val ids: Set<ChatId>)
 
-    enum class ChatAction { Pin, Mute, Archive, Delete }
+    enum class ChatAction {
+        Pin,
+        Mute,
+        Archive,
+        Delete,
 
-    enum class FabAction { NewChat, NewGroup, ScanQrCode }
+        /** Of one group: the question comes first ([Output.LeaveGroup]). After you were removed it is "Delete chat". */
+        Leave,
+    }
 
     sealed interface Snackbar {
         /** "2 chats deleted" with Undo. */
@@ -256,6 +274,9 @@ interface ChatsComponent : BackHandlerOwner {
 
     sealed interface Sheet {
         class Network(val component: NetworkSheetComponent) : Sheet
+
+        /** Of the create button. */
+        class NewChat(val component: NewChatComponent) : Sheet
     }
 
     sealed interface Page {
@@ -263,7 +284,11 @@ interface ChatsComponent : BackHandlerOwner {
     }
 
     sealed interface Output {
-        data class OpenChat(val id: ChatId) : Output
+        /** [invited]: it is an invitation to a group that is not answered yet. */
+        data class OpenChat(val id: ChatId, val invited: Boolean = false) : Output
+
+        /** "Leave Camp B?" */
+        data class LeaveGroup(val id: ChatId) : Output
     }
 
     fun interface Factory {

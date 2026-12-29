@@ -6,6 +6,12 @@ package com.yet1other.bit.wipe
  * must therefore be safe to repeat: erasing what is already gone succeeds.
  */
 interface WipeSteps {
+    /**
+     * A new wipe, right before its marker is written; not called when one is done again. For what only the start can tell: a thing that is there now
+     * is from before this wipe. It never throws and never waits long, since the marker comes after it.
+     */
+    suspend fun begin() = Unit
+
     /** Step 1: no new packets and no new writes (advertising, scanning, links, the foreground service). */
     suspend fun stopRuntime()
 

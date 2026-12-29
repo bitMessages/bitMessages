@@ -18,7 +18,7 @@ import com.yet1other.bit.feature.profile.ProfileComponent.Dialog
 import com.yet1other.bit.feature.profile.ProfileComponent.Menu
 import com.yet1other.bit.feature.profile.ProfileComponent.Output
 import com.yet1other.bit.feature.profile.ProfileComponent.Page
-import com.yet1other.bit.feature.profile.ProfileComponent.ProfileAction
+import com.yet1other.bit.feature.profile.ProfileComponent.Tile
 import com.yet1other.bit.feature.profile.dialog.unverify.UnverifyComponent
 import com.yet1other.bit.feature.profile.mapper.toModel
 import com.yet1other.bit.feature.profile.menu.more.ProfileMenuComponent
@@ -31,11 +31,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
+import kotlin.time.Clock
 
-/**
- * Who they are, their reach, Message, Verify, Block and Unblock. The menu is there for a verified peer: Remove verification.
- */
 internal class DefaultProfileComponent(
     componentContext: ComponentContext,
     storeFactory: ProfileStoreFactory,
@@ -49,7 +48,9 @@ internal class DefaultProfileComponent(
 
     private val store = instanceKeeper.getStore { storeFactory.create(chat) }
 
-    override val model: Value<ProfileComponent.Model> = store.asValue().map { it.toModel() }
+    private val zone = TimeZone.currentSystemDefault()
+
+    override val model: Value<ProfileComponent.Model> = store.asValue().map { it.toModel(zone, Clock.System.now()) }
 
     private val menuNavigation = SlotNavigation<MenuConfig>()
 
@@ -95,17 +96,20 @@ internal class DefaultProfileComponent(
 
     override fun onBackClicked() = onOutput(Output.Back)
 
-    override fun onActionClicked(action: ProfileAction) {
-        val button = model.value.actions.firstOrNull { it.action == action } ?: return
-        if (!button.enabled) return
-        when (action) {
-            ProfileAction.Message -> onOutput(Output.OpenChat(chat))
-            ProfileAction.Verify -> store.state.header?.peer?.let { pageNavigation.activate(PageConfig.Verify(it.id)) }
-            ProfileAction.Favorite -> Unit
+    override fun onTileClicked(tile: Tile) {
+        if (tile !in model.value.tiles) return
+        when (tile) {
+            Tile.Message -> onOutput(Output.OpenChat(chat))
+            Tile.Mute -> store.accept(ProfileStore.Intent.SetMuted(on = true))
+            Tile.Unmute -> store.accept(ProfileStore.Intent.SetMuted(on = false))
+            Tile.Search -> onOutput(Output.OpenSearch(chat))
         }
     }
 
-    override fun onFastTransferClicked() = Unit
+    override fun onVerifyClicked() {
+        if (model.value.verification != ProfileComponent.Verification.NotVerified) return
+        store.state.header?.peer?.let { pageNavigation.activate(PageConfig.Verify(it.id)) }
+    }
 
     override fun onBlockClicked() {
         val peer = store.state.header?.peer ?: return
@@ -152,7 +156,6 @@ internal class DefaultProfileComponent(
             is ProfileMenuComponent.Output.ItemClicked -> when (output.item) {
                 ProfileMenuItem.RemoveVerification ->
                     store.state.header?.peer?.let { dialogNavigation.activate(DialogConfig.Unverify(it.id, it.nickname)) }
-                ProfileMenuItem.UnpairFastTransfer -> Unit
             }
             ProfileMenuComponent.Output.Dismissed -> Unit
         }

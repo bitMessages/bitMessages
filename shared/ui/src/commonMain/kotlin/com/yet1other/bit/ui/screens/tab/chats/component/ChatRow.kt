@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
@@ -56,6 +58,8 @@ import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chat_body_needs_update
 import com.yet1other.bit.resources.chat_empty
 import com.yet1other.bit.resources.chat_typing
+import com.yet1other.bit.resources.groups_row_invitation
+import com.yet1other.bit.resources.groups_row_new
 import com.yet1other.bit.resources.home_preview_draft
 import com.yet1other.bit.resources.home_preview_reaction
 import com.yet1other.bit.resources.home_preview_sender
@@ -95,6 +99,7 @@ import com.yet1other.bit.ui.common.SavedAvatar
 import com.yet1other.bit.ui.common.fileText
 import com.yet1other.bit.ui.common.isLargeText
 import com.yet1other.bit.ui.common.peerNameSpoken
+import com.yet1other.bit.ui.common.peerNameWithCode
 import com.yet1other.bit.ui.common.photoText
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.tab.main.dateText
@@ -129,7 +134,7 @@ internal class SwipeAction(
  * preview takes two lines.
  *
  * The row is one stop for screen readers: its label is the whole row ("Sam K., muted. Nearby. You: text,
- * delivered. 14:20. 2 unread"); [customActions] carry Pin, Archive, Mute and Delete. [swipeRight] and [swipeLeft]
+ * delivered. 14:20. 2 unread"); [customActions] carry Pin, Archive, Mute, Delete and Leave. [swipeRight] and [swipeLeft]
  * are the swipes the Model allows; the row follows the finger, runs the action past the threshold and springs back
  * (jumps back with reduce motion). [checked] is the selection-mode check; [highlighted] marks the chat open in the
  * other pane, and its row shows the last message, not the draft.
@@ -278,6 +283,11 @@ private fun ChatRowBody(
             SavedAvatar(size = AvatarSize.Medium)
         } else {
             val radar = painterResource(Res.drawable.ic_radar)
+            val badge: (@Composable BoxScope.() -> Unit)? = if (row.reach.isOnMesh() && !checked) {
+                { AvatarBadge(icon = radar, ringColor = background) }
+            } else {
+                null
+            }
             PeerAvatar(
                 avatar = row.avatar,
                 initial = row.initials,
@@ -285,11 +295,7 @@ private fun ChatRowBody(
                 size = AvatarSize.Medium,
                 selected = checked,
                 modifier = if (row.blocked && !checked) Modifier.alpha(AppTokens.Opacity.disabledContent) else Modifier,
-                badge = if (row.reach.isOnMesh() && !checked) {
-                    { AvatarBadge(icon = radar, ringColor = background) }
-                } else {
-                    null
-                },
+                badge = badge,
             )
         }
         Column(
@@ -390,7 +396,7 @@ internal fun PreviewLine(row: ChatsComponent.Row, showUnread: Boolean) {
             },
             style = if (unread) type.bodyMediumEmphasized else type.bodyMedium,
             color = when {
-                row.typing -> colors.primary
+                row.typing || preview is ChatsComponent.Preview.Invitation -> colors.primary
                 unread -> colors.onSurface
                 else -> colors.onSurfaceVariant
             },
@@ -398,8 +404,22 @@ internal fun PreviewLine(row: ChatsComponent.Row, showUnread: Boolean) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (showUnread && unread) UnreadBadge(row.unread, row.muted)
+        // Until it is answered, read or not.
+        if (preview is ChatsComponent.Preview.Invitation) NewTag() else if (showUnread && unread) UnreadBadge(row.unread, row.muted)
     }
+}
+
+/** "New" on an invitation. */
+@Composable
+internal fun NewTag() {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        text = stringResource(Res.string.groups_row_new),
+        style = MaterialTheme.typography.labelSmallEmphasized,
+        color = colors.onTertiary,
+        maxLines = 1,
+        modifier = Modifier.background(colors.tertiary, RoundedCornerShape(6.dp)).padding(horizontal = AppTokens.Spacing.space75, vertical = 2.dp),
+    )
 }
 
 /** The unread count: tertiary, or neutral when the chat is muted (and on the Archived row). */
@@ -474,6 +494,7 @@ private fun previewText(preview: ChatsComponent.Preview?): String = when (previe
         }
         if (sender != null) stringResource(Res.string.home_preview_sender, sender, text) else text
     }
+    is ChatsComponent.Preview.Invitation -> stringResource(Res.string.groups_row_invitation, peerNameWithCode(preview.by))
     is ChatsComponent.Preview.Reaction ->
         stringResource(Res.string.home_preview_reaction, preview.reactor, preview.emoji, preview.quote)
 }
@@ -539,7 +560,7 @@ private fun chatRowLabel(row: ChatsComponent.Row, showUnread: Boolean): String {
         if (!row.blocked) add(row.reach.text())
         add(message)
         add(row.time.text())
-        if (showUnread && row.unread > 0) add(pluralStringResource(Res.plurals.home_row_unread, row.unread, row.unread))
+        if (showUnread && row.unread > 0 && preview !is ChatsComponent.Preview.Invitation) add(pluralStringResource(Res.plurals.home_row_unread, row.unread, row.unread))
     }
     return parts.joinToString(". ")
 }

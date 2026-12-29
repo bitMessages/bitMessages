@@ -35,7 +35,7 @@ fun androidDatabaseExists(context: Context): Boolean = context.getDatabasePath(D
  * checkpoints the file, and its error handler leaves a corrupt one alone. Blocking; throws when it cannot be read.
  */
 fun androidSavedToKeep(context: Context, key: DatabaseKey): List<SavedToKeep>? =
-    openReadOnly(context.getDatabasePath(DATABASE_NAME).path, key).use { database ->
+    readOnly(context.getDatabasePath(DATABASE_NAME).path, key) { database ->
         savedToKeep { sql ->
             database.rawQuery(sql, null as Array<String>?).use { cursor ->
                 buildList { while (cursor.moveToNext()) add(List(cursor.columnCount) { cursor.getString(it) }) }

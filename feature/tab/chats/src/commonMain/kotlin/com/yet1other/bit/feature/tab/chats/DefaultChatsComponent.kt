@@ -1,11 +1,5 @@
 package com.yet1other.bit.feature.tab.chats
 
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
-import com.yet1other.bit.common.decompose.coroutineScope
-import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.router.slot.SlotNavigation
@@ -21,13 +15,15 @@ import com.arkivanov.essenty.lifecycle.doOnDestroy
 import com.arkivanov.essenty.lifecycle.doOnPause
 import com.arkivanov.essenty.lifecycle.doOnStop
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
+import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.FabAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Output
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Page
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Sheet
@@ -36,25 +32,33 @@ import com.yet1other.bit.feature.tab.chats.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.mapper.toNetworkSheetModel
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
+import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent
 import com.yet1other.bit.feature.tab.chats.store.ChatsStore
 import com.yet1other.bit.feature.tab.chats.store.ChatsStoreFactory
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
 import kotlin.time.Clock
 
 /**
- * Private chats, search, the network chip and its sheet, the Bluetooth card, the Live area row (M3), and pin, mute and
- * archive by swipe, custom action or selection. The Model leaves out what the domain cannot do yet (Delete,
- * [ChatsComponent.Model.fab], snackbars), so the intents for them are never called from the UI and do nothing here.
+ * Private chats, groups, search, the network chip and its sheet, the Bluetooth card, the Live area row (M3), and pin, mute and
+ * archive by swipe, custom action or selection. The Model leaves out what the domain cannot do yet (Delete, snackbars), so the intents for them are never called from the UI and do nothing here.
  */
 internal class DefaultChatsComponent(
     componentContext: ComponentContext,
     storeFactory: ChatsStoreFactory,
     private val networkSheet: NetworkSheetComponent.Factory,
+    private val newChat: NewChatComponent.Factory,
     private val archive: ArchiveComponent.Factory,
     private val wipe: WipeService,
     private val saved: SavedMessagesRepository,
@@ -69,7 +73,10 @@ internal class DefaultChatsComponent(
 
     override val model: Value<ChatsComponent.Model> = store.asValue().map { it.toModel(zone, Clock.System.now()) }
 
-    override val notSaved: Flow<Unit> = store.labels.filterIsInstance<ChatsStore.Label.NotSaved>().map { }
+    /** What a sheet that is closed by now could not store. */
+    private val sheetNotSaved = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    override val notSaved: Flow<Unit> = merge(store.labels.filterIsInstance<ChatsStore.Label.NotSaved>().map { }, sheetNotSaved)
 
     /** Back ends selection mode before it leaves the tab. */
     private val selectionBack = BackCallback(isEnabled = false) { store.accept(ChatsStore.Intent.ClearSelection) }
@@ -153,6 +160,22 @@ internal class DefaultChatsComponent(
                     }
                 },
             )
+            SheetConfig.NewChat -> Sheet.NewChat(
+                newChat(context, model.map { it.network.bluetooth }) { output ->
+                    when (output) {
+                        NewChatComponent.Output.Close -> sheetNavigation.dismiss()
+                        NewChatComponent.Output.NotSaved -> {
+                            sheetNavigation.dismiss()
+                            sheetNotSaved.tryEmit(Unit)
+                        }
+                        NewChatComponent.Output.FixBluetooth -> onBluetoothActionClicked()
+                        is NewChatComponent.Output.OpenChat -> {
+                            sheetNavigation.dismiss()
+                            onOutput(Output.OpenChat(output.id))
+                        }
+                    }
+                },
+            )
         }
 
     private fun page(config: PageConfig, context: ComponentContext): Page =
@@ -162,7 +185,7 @@ internal class DefaultChatsComponent(
                     when (output) {
                         ArchiveComponent.Output.Back -> pageNavigation.dismiss()
                         // The page stays under the chat, so back from the chat returns to it.
-                        is ArchiveComponent.Output.OpenChat -> onOutput(Output.OpenChat(output.id))
+                        is ArchiveComponent.Output.OpenChat -> open(output.id)
                     }
                 },
             )
@@ -171,16 +194,28 @@ internal class DefaultChatsComponent(
     override fun onSearchChanged(query: String) = store.accept(ChatsStore.Intent.Search(query))
 
     override fun onChatClicked(id: ChatId) {
-        if (selecting()) store.accept(ChatsStore.Intent.ToggleSelected(id)) else onOutput(Output.OpenChat(id))
+        if (selecting()) store.accept(ChatsStore.Intent.ToggleSelected(id)) else open(id)
+    }
+
+    private fun open(id: ChatId) {
+        val chat = store.state.chats.firstOrNull { it.id == id }
+        onOutput(Output.OpenChat(id, invited = chat?.group?.membership == GroupMembership.Invited))
     }
 
     override fun onChatLongClicked(id: ChatId) {
         if (!selecting()) store.accept(ChatsStore.Intent.ToggleSelected(id))
     }
 
-    override fun onChatAction(id: ChatId, action: ChatAction) = store.accept(ChatsStore.Intent.Act(id, action))
+    override fun onChatAction(id: ChatId, action: ChatAction) =
+        if (action == ChatAction.Leave) onOutput(Output.LeaveGroup(id)) else store.accept(ChatsStore.Intent.Act(id, action))
 
-    override fun onSelectionAction(action: ChatAction) = store.accept(ChatsStore.Intent.ActOnSelection(action))
+    override fun onSelectionAction(action: ChatAction) {
+        if (action != ChatAction.Leave) return store.accept(ChatsStore.Intent.ActOnSelection(action))
+        // One question for one group.
+        val id = store.state.selection.singleOrNull() ?: return
+        store.accept(ChatsStore.Intent.ClearSelection)
+        onOutput(Output.LeaveGroup(id))
+    }
 
     override fun onSelectionCancelled() = store.accept(ChatsStore.Intent.ClearSelection)
 
@@ -200,11 +235,18 @@ internal class DefaultChatsComponent(
         pageNavigation.activate(PageConfig.Archive)
     }
 
-    override fun onFabActionClicked(action: FabAction) = Unit
+    override fun onCreateClicked() {
+        stopWipe(leftScreen = true) // As under the network sheet.
+        sheetNavigation.activate(SheetConfig.NewChat)
+    }
 
     override fun onSnackbarActionClicked() = Unit
 
     override fun onSnackbarDismissed() = Unit
+
+    override fun onInvitationNotSaved() {
+        sheetNotSaved.tryEmit(Unit)
+    }
 
     override fun onSheetDismissed() = sheetNavigation.dismiss()
 
@@ -229,6 +271,9 @@ internal class DefaultChatsComponent(
     private sealed interface SheetConfig {
         @Serializable
         data object Network : SheetConfig
+
+        @Serializable
+        data object NewChat : SheetConfig
     }
 
     @Serializable
@@ -242,10 +287,11 @@ internal class DefaultChatsComponent(
 internal class ChatsComponentFactory(
     private val storeFactory: ChatsStoreFactory,
     private val networkSheet: NetworkSheetComponent.Factory,
+    private val newChat: NewChatComponent.Factory,
     private val archive: ArchiveComponent.Factory,
     private val wipe: WipeService,
     private val saved: SavedMessagesRepository,
 ) : ChatsComponent.Factory {
     override fun invoke(componentContext: ComponentContext, onOutput: (Output) -> Unit): ChatsComponent =
-        DefaultChatsComponent(componentContext, storeFactory, networkSheet, archive, wipe, saved, onOutput)
+        DefaultChatsComponent(componentContext, storeFactory, networkSheet, newChat, archive, wipe, saved, onOutput)
 }

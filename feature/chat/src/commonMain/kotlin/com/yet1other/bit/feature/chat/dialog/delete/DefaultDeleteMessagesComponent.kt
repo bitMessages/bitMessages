@@ -12,12 +12,13 @@ import dev.zacsweers.metro.Inject
 internal class DefaultDeleteMessagesComponent(
     componentContext: ComponentContext,
     count: Int,
-    peer: PeerName,
+    peer: PeerName?,
+    inGroup: Boolean,
     forEveryoneOffered: Boolean,
     private val onOutput: (Output) -> Unit,
 ) : DeleteMessagesComponent, ComponentContext by componentContext {
 
-    private val state = MutableValue(DeleteMessagesComponent.Model(count, peer, forEveryoneOffered))
+    private val state = MutableValue(DeleteMessagesComponent.Model(count, peer, inGroup, forEveryoneOffered))
 
     override val model: Value<DeleteMessagesComponent.Model> = state
 
@@ -35,8 +36,9 @@ internal class DefaultDeleteMessagesComponentFactory : DeleteMessagesComponent.F
     override fun invoke(
         componentContext: ComponentContext,
         count: Int,
-        peer: PeerName,
+        peer: PeerName?,
+        inGroup: Boolean,
         forEveryoneOffered: Boolean,
         onOutput: (Output) -> Unit,
-    ): DeleteMessagesComponent = DefaultDeleteMessagesComponent(componentContext, count, peer, forEveryoneOffered, onOutput)
+    ): DeleteMessagesComponent = DefaultDeleteMessagesComponent(componentContext, count, peer, inGroup, forEveryoneOffered, onOutput)
 }

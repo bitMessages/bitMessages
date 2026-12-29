@@ -1,0 +1,131 @@
+package com.yet1other.bit.ui.screens.root.launch
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent
+import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
+import com.yet1other.bit.feature.root.launch.PreviewDatabaseClosedComponent
+import com.yet1other.bit.resources.AppTheme
+import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.database_erase
+import com.yet1other.bit.resources.database_now_body
+import com.yet1other.bit.resources.database_now_title
+import com.yet1other.bit.resources.database_older_body
+import com.yet1other.bit.resources.database_try_again
+import com.yet1other.bit.resources.database_trying
+import com.yet1other.bit.resources.database_unreadable_body
+import com.yet1other.bit.resources.database_unreadable_title
+import com.yet1other.bit.resources.ic_error
+import com.yet1other.bit.resources.ic_lock
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * ADR-006 §6: the whole app when its database cannot be opened, as the "Update" screen beside it. "Try again" always; "Erase and start over" only
+ * when nobody can read the messages any more. It opens C11 with its hold, so nothing here asks a second question.
+ */
+@Composable
+fun DatabaseClosedContent(component: DatabaseClosedComponent, modifier: Modifier = Modifier) {
+    val model by component.model.subscribeAsState()
+    val colors = MaterialTheme.colorScheme
+    val notNow = model.why == Why.NotNow
+    LaunchMessage(
+        icon = painterResource(if (notNow) Res.drawable.ic_lock else Res.drawable.ic_error),
+        title = stringResource(if (notNow) Res.string.database_now_title else Res.string.database_unreadable_title),
+        body = stringResource(
+            when (model.why) {
+                Why.NotNow -> Res.string.database_now_body
+                Why.Unreadable -> Res.string.database_unreadable_body
+                Why.OlderVersion -> Res.string.database_older_body
+            },
+        ),
+        container = if (notNow) colors.primaryContainer else colors.errorContainer,
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier.padding(top = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Button(
+                onClick = component::onTryAgainClicked,
+                enabled = !model.trying,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            ) {
+                Text(stringResource(if (model.trying) Res.string.database_trying else Res.string.database_try_again), textAlign = TextAlign.Center)
+            }
+            if (model.canErase) {
+                TextButton(
+                    onClick = component::onEraseClicked,
+                    enabled = !model.trying,
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
+                ) {
+                    Text(stringResource(Res.string.database_erase), textAlign = TextAlign.Center)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClosedPreview(why: Why, dark: Boolean = false, trying: Boolean = false) = AppTheme(darkTheme = dark) {
+    DatabaseClosedContent(remember { PreviewDatabaseClosedComponent(why, trying) })
+}
+
+@Preview
+@Composable
+private fun NotNowPreview() = ClosedPreview(Why.NotNow)
+
+@Preview
+@Composable
+private fun NotNowDarkPreview() = ClosedPreview(Why.NotNow, dark = true)
+
+@Preview
+@Composable
+private fun NotNowTryingPreview() = ClosedPreview(Why.NotNow, trying = true)
+
+@Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
+@Composable
+private fun NotNowLargeTextPreview() = ClosedPreview(Why.NotNow)
+
+@Preview
+@Composable
+private fun UnreadablePreview() = ClosedPreview(Why.Unreadable)
+
+@Preview
+@Composable
+private fun UnreadableDarkPreview() = ClosedPreview(Why.Unreadable, dark = true)
+
+@Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
+@Composable
+private fun UnreadableLargeTextPreview() = ClosedPreview(Why.Unreadable)
+
+@Preview
+@Composable
+private fun OlderVersionPreview() = ClosedPreview(Why.OlderVersion)
+
+@Preview
+@Composable
+private fun OlderVersionDarkPreview() = ClosedPreview(Why.OlderVersion, dark = true)
+
+@Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
+@Composable
+private fun OlderVersionLargeTextPreview() = ClosedPreview(Why.OlderVersion)

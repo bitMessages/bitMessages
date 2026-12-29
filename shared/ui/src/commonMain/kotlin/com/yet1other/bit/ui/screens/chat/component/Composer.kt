@@ -75,14 +75,17 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
 import com.yet1other.bit.feature.chat.ChatComponent.Editing
 import com.yet1other.bit.feature.chat.ChatComponent.Quote
 import com.yet1other.bit.feature.chat.ChatComponent.Voice
 import com.yet1other.bit.resources.*
-import com.yet1other.bit.resources.saved_composer_hint
+import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.groups_delete_chat
+import com.yet1other.bit.resources.groups_removed_body
+import com.yet1other.bit.resources.groups_removed_title
+import com.yet1other.bit.resources.ic_person_remove
 import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.CircleIconButtonStyle
 import com.yet1other.bit.ui.common.FloatingBarDefaults
@@ -540,13 +543,35 @@ internal fun ComposerPlace() {
     FloatingComposerBar(windowInsets = WindowInsets(0)) { Spacer(Modifier.height(AppTokens.Size.composerField)) }
 }
 
-/** "You blocked Sam": in place of the composer, with Unblock (tonal, small); Unblock is under the text where it leaves no room for it. */
+/** "You blocked Sam": in place of the composer, with Unblock. */
 @Composable
-internal fun BlockedComposer(peerName: String, onUnblockClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun BlockedComposer(peerName: String, onUnblockClick: () -> Unit, modifier: Modifier = Modifier) = NoComposer(
+    icon = Res.drawable.ic_block,
+    title = stringResource(Res.string.chat_blocked_title, peerName),
+    body = stringResource(Res.string.chat_blocked_body, peerName),
+    button = stringResource(Res.string.chat_unblock),
+    onClick = onUnblockClick,
+    modifier = modifier,
+)
+
+/** "You are no longer in this group": in place of the composer, with Delete chat. */
+@Composable
+internal fun RemovedComposer(onDeleteClick: () -> Unit, modifier: Modifier = Modifier) = NoComposer(
+    icon = Res.drawable.ic_person_remove,
+    title = stringResource(Res.string.groups_removed_title),
+    body = stringResource(Res.string.groups_removed_body),
+    button = stringResource(Res.string.groups_delete_chat),
+    onClick = onDeleteClick,
+    modifier = modifier,
+)
+
+/** Why nothing can be written here, and the one [button] (tonal, small); it is under the text where that leaves no room for it. */
+@Composable
+private fun NoComposer(icon: DrawableResource, title: String, body: String, button: String, onClick: () -> Unit, modifier: Modifier) {
     FloatingComposerBar(modifier = modifier) {
         FloatingComposerSurface {
             Icon(
-                painterResource(Res.drawable.ic_block),
+                painterResource(icon),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(AppTokens.Size.icon),
@@ -557,15 +582,15 @@ internal fun BlockedComposer(peerName: String, onUnblockClick: () -> Unit, modif
                     modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(stringResource(Res.string.chat_blocked_title, peerName), style = MaterialTheme.typography.titleSmall)
+                    Text(title, style = MaterialTheme.typography.titleSmall)
                     Text(
-                        stringResource(Res.string.chat_blocked_body, peerName),
+                        body,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                FilledTonalButton(onClick = onUnblockClick, contentPadding = ButtonDefaults.SmallContentPadding) {
-                    Text(stringResource(Res.string.chat_unblock))
+                FilledTonalButton(onClick = onClick, contentPadding = ButtonDefaults.SmallContentPadding) {
+                    Text(button)
                 }
             }
         }

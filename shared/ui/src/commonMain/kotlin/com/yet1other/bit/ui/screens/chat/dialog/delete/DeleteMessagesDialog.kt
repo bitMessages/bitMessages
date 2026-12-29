@@ -16,10 +16,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.dialog.delete.PreviewDeleteMessagesComponent
+import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
-import com.yet1other.bit.resources.*
+import com.yet1other.bit.resources.chatsheet_delete_alone_body
+import com.yet1other.bit.resources.groups_delete_many_body
+import com.yet1other.bit.resources.groups_delete_one_body
 import com.yet1other.bit.ui.common.ConfirmDialog
 import com.yet1other.bit.ui.common.peerNameText
 import org.jetbrains.compose.resources.pluralStringResource
@@ -34,7 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun DeleteMessagesDialog(component: DeleteMessagesComponent) {
     val model by component.model.subscribeAsState()
-    val peer = peerNameText(model.peer)
+    val peer = model.peer?.let { peerNameText(it) }
     val one = model.count <= 1
     val everyone = model.forEveryone
     ConfirmDialog(
@@ -44,7 +47,13 @@ internal fun DeleteMessagesDialog(component: DeleteMessagesComponent) {
             one -> stringResource(Res.string.chatsheet_delete_one_title)
             else -> pluralStringResource(Res.plurals.chatsheet_delete_many_title, model.count, model.count)
         },
-        text = stringResource(
+        text = if (peer == null) stringResource(
+            when {
+                !model.inGroup -> Res.string.chatsheet_delete_alone_body
+                one -> Res.string.groups_delete_one_body
+                else -> Res.string.groups_delete_many_body
+            },
+        ) else stringResource(
             when {
                 everyone && one -> Res.string.chatsheet_delete_everyone_one_body
                 everyone -> Res.string.chatsheet_delete_everyone_many_body
@@ -57,7 +66,7 @@ internal fun DeleteMessagesDialog(component: DeleteMessagesComponent) {
         onConfirm = component::onDeleteClicked,
         onDismissRequest = component::onCancelClicked,
         destructive = true,
-        extra = if (model.forEveryoneOffered) {
+        extra = if (model.forEveryoneOffered && peer != null) {
             { ForEveryoneOption(peer, checked = everyone, onToggle = component::onForEveryoneToggled) }
         } else {
             null

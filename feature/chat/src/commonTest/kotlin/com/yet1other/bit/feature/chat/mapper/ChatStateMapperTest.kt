@@ -1,10 +1,5 @@
 package com.yet1other.bit.feature.chat.mapper
 
-import com.yet1other.bit.domain.chat.FileState
-import com.yet1other.bit.domain.chat.MessageFile
-import com.yet1other.bit.domain.chat.MessagePhoto
-import com.yet1other.bit.domain.chat.PhotoAlbum
-import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
@@ -12,10 +7,19 @@ import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatNote
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.FileState
+import com.yet1other.bit.domain.chat.GroupEvent
+import com.yet1other.bit.domain.chat.MessageFile
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessagePhoto
 import com.yet1other.bit.domain.chat.MessageVoice
+import com.yet1other.bit.domain.chat.PhotoAlbum
+import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.chat.VoiceState
+import com.yet1other.bit.domain.group.GroupDelivery
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
@@ -36,15 +40,15 @@ import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.store.ChatStore
 import com.yet1other.bit.feature.chat.store.missing
-import kotlin.test.assertIs
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 class ChatStateMapperTest {
@@ -392,6 +396,70 @@ class ChatStateMapperTest {
             ChatComponent.Peer(PeerName(null, "3F2A"), initial = "3", colorIndex = 0x3F % 8, verified = false, favorite = false, muted = false),
             state().toModel(TimeZone.UTC, NOW).peer,
         )
+    }
+
+    @Test
+    fun aGroupHasAuthorsItsLinesAndWhoHasYourTexts() {
+        val alex = peer(0x371C_0000_0000_0001, "Alex")
+        val sam = peer(0x7C41_0000_0000_0002, "Sam")
+        val header = ChatHeader(ChatId(1), ChatKind.Group, nearby = false, group = GroupSummary("Camp B", 8, 0, 4, GroupMembership.Member, avatar = Avatar.Letter(3)))
+        fun mine(key: String, delivered: Int, of: Int, status: DeliveryStatus = DeliveryStatus.Sent) =
+            message(key, status = status).copy(groupDelivery = GroupDelivery(delivered, of))
+        val model = state(
+            header,
+            listOf(
+                ChatNote.InGroup(MessageKey("c"), NOW, sam, GroupEvent.Created("Camp B")),
+                live("1", alex),
+                live("2", alex),
+                live("3", sam),
+                mine("4", 3, 7),
+                mine("5", 3, 7),
+                mine("6", 0, 7, DeliveryStatus.Queued),
+                mine("7", 7, 7, DeliveryStatus.Delivered),
+                mine("8", 0, 0),
+                ChatNote.InGroup(MessageKey("r"), NOW, null, GroupEvent.Renamed("Camp C")),
+            ),
+            text = "a",
+        ).toModel(TimeZone.UTC, NOW)
+
+        assertEquals(ChatComponent.GroupHeader("Camp B", Avatar.Letter(3), 8, 4, GroupMembership.Member), model.group)
+        assertEquals(
+            listOf(PeerName("Sam", "7C41") to GroupEvent.Created("Camp B"), null to GroupEvent.Renamed("Camp C")),
+            model.items.filterIsInstance<Item.InGroup>().map { it.by to it.what },
+        )
+        val messages = model.items.filterIsInstance<Item.Message>()
+        assertEquals(listOf("Alex", "Alex", "Sam"), messages.mapNotNull { it.author?.name?.nickname })
+        assertEquals(listOf(false, true, false), messages.take(3).map { it.joined })
+        assertEquals(
+            listOf(null, Note.DeliveredTo(3, 7), Note.DeliveredTo(0, 7), null, null),
+            messages.drop(3).map { it.note },
+            "once under equal ones, and nothing when all have it or there is nobody",
+        )
+        assertTrue(model.composer.canSend)
+        assertFalse(model.composer.toOutbox)
+        assertFalse(model.composer.removed)
+    }
+
+    @Test
+    fun outOfAGroupNothingCanBeSent() {
+        val header = ChatHeader(ChatId(1), ChatKind.Group, nearby = false, group = GroupSummary("Camp B", 8, 0, 4, GroupMembership.Removed, avatar = Avatar.Letter(3)))
+        val removed = state(header, text = "a").toModel(TimeZone.UTC, NOW)
+        assertTrue(removed.composer.removed)
+        assertFalse(removed.composer.canSend)
+        assertFalse(removed.canReply)
+        val invited = state(header.copy(group = header.group?.copy(membership = GroupMembership.Invited)), text = "a").toModel(TimeZone.UTC, NOW)
+        assertFalse(invited.composer.canSend || invited.composer.removed || invited.hasMenu)
+    }
+
+    @Test
+    fun aGroupThatEndedOffersNothingToSendAgain() {
+        fun sendAgain(membership: GroupMembership): Boolean {
+            val header = ChatHeader(ChatId(1), ChatKind.Group, nearby = false, group = GroupSummary("Camp B", 8, 0, 4, membership, avatar = Avatar.Letter(3)))
+            val failed = message("1", status = DeliveryStatus.Failed)
+            return state(header, listOf(failed)).toModel(TimeZone.UTC, NOW).items.filterIsInstance<Item.Message>().single().sendAgain
+        }
+        assertTrue(sendAgain(GroupMembership.Member))
+        assertFalse(sendAgain(GroupMembership.Removed))
     }
 
     private fun peer(id: Long, nickname: String?) = Peer(

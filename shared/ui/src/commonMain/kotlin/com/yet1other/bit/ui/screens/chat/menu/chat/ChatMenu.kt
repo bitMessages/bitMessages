@@ -24,6 +24,12 @@ import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.groups_delete_chat
+import com.yet1other.bit.resources.groups_info
+import com.yet1other.bit.resources.groups_leave_action
+import com.yet1other.bit.resources.ic_delete
+import com.yet1other.bit.resources.ic_info
+import com.yet1other.bit.resources.ic_logout
 import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.peerNameText
 import org.jetbrains.compose.resources.DrawableResource
@@ -32,7 +38,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The chat's more-options menu (Chat.dc.html "menu", "muted-menu"): View profile, Search, Mute or Unmute, Clear history on
- * this phone (error colour), Block or Unblock with the name. An M3 menu on surface-container-high with large corners, at least 248 dp wide.
+ * this phone (error colour), Block or Unblock with the name; for a group Group info, Search, Mute and Leave. An M3 menu on surface-container-high with large corners, at least 248 dp wide.
  *
  * It is a [DropdownMenu], so it opens under its parent's bounds: call it inside the Box that holds the More button.
  * The theme's motion scheme scales it in; under reduce motion it only fades.
@@ -49,7 +55,7 @@ internal fun ChatMenu(component: ChatMenuComponent, modifier: Modifier = Modifie
         shadowElevation = AppTokens.Elevation.level2,
     ) {
         model.items.forEach { item ->
-            val error = item == ChatMenuItem.ClearHistory
+            val error = item == ChatMenuItem.ClearHistory || item == ChatMenuItem.LeaveGroup || item == ChatMenuItem.DeleteChat
             DropdownMenuItem(
                 text = { Text(label(item, model.peer), style = MaterialTheme.typography.bodyLarge) },
                 onClick = { component.onItemClicked(item) },
@@ -72,6 +78,9 @@ internal fun ChatMenu(component: ChatMenuComponent, modifier: Modifier = Modifie
 @Composable
 private fun label(item: ChatMenuItem, peer: PeerName?): String = when (item) {
     ChatMenuItem.ViewProfile -> stringResource(Res.string.chatsheet_menu_view_profile)
+    ChatMenuItem.GroupInfo -> stringResource(Res.string.groups_info)
+    ChatMenuItem.LeaveGroup -> stringResource(Res.string.groups_leave_action)
+    ChatMenuItem.DeleteChat -> stringResource(Res.string.groups_delete_chat)
     ChatMenuItem.Search -> stringResource(Res.string.chatsheet_menu_search)
     ChatMenuItem.Mute -> stringResource(Res.string.chatsheet_menu_mute)
     ChatMenuItem.Unmute -> stringResource(Res.string.chatsheet_menu_unmute)
@@ -83,6 +92,9 @@ private fun label(item: ChatMenuItem, peer: PeerName?): String = when (item) {
 private val ChatMenuItem.icon: DrawableResource
     get() = when (this) {
         ChatMenuItem.ViewProfile -> Res.drawable.ic_person
+        ChatMenuItem.GroupInfo -> Res.drawable.ic_info
+        ChatMenuItem.LeaveGroup -> Res.drawable.ic_logout
+        ChatMenuItem.DeleteChat -> Res.drawable.ic_delete
         ChatMenuItem.Search -> Res.drawable.ic_search
         ChatMenuItem.Mute -> Res.drawable.ic_notifications_off
         ChatMenuItem.Unmute -> Res.drawable.ic_notifications_active

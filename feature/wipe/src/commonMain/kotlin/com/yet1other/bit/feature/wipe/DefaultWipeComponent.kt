@@ -67,6 +67,10 @@ internal class DefaultWipeComponent(
 
     override fun onHoldReleased() = service.holdReleased()
 
+    override fun onWindowFocusLost() {
+        if (service.state.value is WipeState.CountingDown) service.countdownCancelled()
+    }
+
     private fun releaseHold() {
         if (service.state.value is WipeState.Holding) service.holdReleased()
     }

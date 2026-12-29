@@ -10,7 +10,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /** An avatar in saved state, as the 3 bytes of its seed (ADR-055 §3). */
-internal object AvatarSerializer : KSerializer<Avatar> {
+object AvatarSerializer : KSerializer<Avatar> {
     override val descriptor = PrimitiveSerialDescriptor("com.yet1other.bit.Avatar", PrimitiveKind.INT)
 
     override fun serialize(encoder: Encoder, value: Avatar) = encoder.encodeInt(AvatarSeed.of(value).bits)

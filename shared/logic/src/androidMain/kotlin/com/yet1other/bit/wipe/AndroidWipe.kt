@@ -17,7 +17,7 @@ import kotlinx.coroutines.SupervisorJob
 import java.io.File
 
 /**
- * The parts of the Android app that live outside the graph so the wipe can reach them: the secret store, the radio
+ * The parts of the Android app that live outside the graph so the wipe can reach them: the secret store, the key of the database, the radio
  * and database switches, what a wipe keeps of Saved messages, the voice-note stop, the files of the chats, and the wipe service. One per process.
  *
  * [restart] runs after a finished wipe: the process starts again on C1 (the old graph, its runtime and its cached
@@ -37,7 +37,7 @@ internal class AndroidWipe(context: Context, stopMeshService: () -> Unit, restar
     val files = FileSwitch(AndroidFileDisk(context))
     val service = DefaultWipeService(
         marker = marker,
-        steps = AppWipeSteps(secrets, radio, database, keep, AndroidPlatformWipe(context, databaseKeys, stopMeshService), audio, files),
+        steps = AppWipeSteps(secrets, databaseKeys, radio, database, keep, AndroidPlatformWipe(context, stopMeshService), audio, files),
         scope = MainScope(),
         clock = SystemClocks.monotonic,
         afterWipe = restart,

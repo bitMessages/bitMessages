@@ -21,33 +21,35 @@ import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.identity.MyIdentity
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.AboutInfo
-import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.Appearance
 import com.yet1other.bit.domain.settings.AppearanceRepository
 import com.yet1other.bit.domain.settings.ChatBackground
 import com.yet1other.bit.domain.settings.ColorPalette
+import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.MessageTextSize
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.wipe.WipeService
+import com.yet1other.bit.domain.wipe.WipeState
+import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.root.store.RootStoreFactory
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.tab.outbox.PreviewOutboxComponent
-import com.yet1other.bit.domain.wipe.WipeService
-import com.yet1other.bit.domain.wipe.WipeState
-import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.wipe.PreviewWipeComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
@@ -132,13 +134,19 @@ class RootComponentTest {
         override fun countdownCancelled() = Unit
     }
 
-    /** Chats 1 and 2 exist. A test may hold the answer back with [chatRead]. */
+    /** Chats 1 and 2 exist, 3 is an invitation. A test may hold the answer back with [chatRead]. */
     private var chatRead = CompletableDeferred(Unit)
     private val chats = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = flowOf(emptyList())
         override fun chat(id: ChatId): Flow<ChatHeader?> = flow {
             chatRead.await()
-            emit(if (id.value in 1L..2L) ChatHeader(id, ChatKind.Private("3F2A"), nearby = false) else null)
+            emit(
+                when (id.value) {
+                    1L, 2L -> ChatHeader(id, ChatKind.Private("3F2A"), nearby = false)
+                    3L -> ChatHeader(id, ChatKind.Group, nearby = false, group = GroupSummary("Camp B", 1, 0, 0, GroupMembership.Invited, avatar = Avatar.Letter(3)))
+                    else -> null
+                },
+            )
         }
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = SendResult.NoSuchChat
@@ -155,6 +163,7 @@ class RootComponentTest {
     /** Opened by a call to the tabs, and what each tabs component was made with. */
     private val opened = mutableListOf<ChatId>()
     private val startChats = mutableListOf<ChatId?>()
+    private val startInvited = mutableListOf<Boolean?>()
     private var keeper = StateKeeperDispatcher()
     private val lifecycle = LifecycleRegistry().apply { resume() }
 
@@ -177,7 +186,7 @@ class RootComponentTest {
     private fun factory() = DefaultRootComponentFactory(
         factories = RootFactories(
             onboarding = { PreviewOnboardingComponent() },
-            tab = { _, chat, onOutput -> tabsCreated++; startChats += chat; tabOutput = onOutput; FakeTabComponent(opened) },
+            tab = { _, chat, onOutput -> tabsCreated++; startChats += chat?.id; startInvited += chat?.invited; tabOutput = onOutput; FakeTabComponent(opened) },
             wipe = { _, onOutput -> wipeOutput = onOutput; PreviewWipeComponent() },
         ),
         storeFactory = RootStoreFactory(DefaultStoreFactory(), identity, settings, appearance, chats, wipe),
@@ -337,6 +346,13 @@ class RootComponentTest {
         identityState.value = ready.copy(identity = ready.identity.copy(nickname = "Sam"))
         assertEquals(1, startChats.size, "a rename opens nothing again")
         assertEquals(emptyList(), opened, "the factory got it, nothing is opened by a call")
+    }
+
+    @Test
+    fun theTabsKnowThatTheStartChatIsAnInvitation() {
+        identityState.value = ready
+        root(startLink = link(3))
+        assertEquals(listOf<ChatId?>(ChatId(3)) to listOf<Boolean?>(true), startChats.toList() to startInvited.toList())
     }
 
     @Test
@@ -504,7 +520,7 @@ class RootComponentTest {
         override fun openPeople() = Unit
         override fun openOutbox() = Unit
         override fun openSettings() = Unit
-        override fun openChat(id: ChatId) {
+        override fun openChat(id: ChatId, invited: Boolean) {
             opened += id
         }
         override fun setPanelsMode(mode: ChildPanelsMode) = Unit

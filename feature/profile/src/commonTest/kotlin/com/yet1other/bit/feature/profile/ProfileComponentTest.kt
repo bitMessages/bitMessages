@@ -19,8 +19,11 @@ import com.yet1other.bit.domain.peer.BlockRepository
 import com.yet1other.bit.domain.peer.BlockedPeer
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.block.PreviewBlockPeerComponent
+import com.yet1other.bit.feature.profile.ProfileComponent.Tile
+import com.yet1other.bit.feature.profile.ProfileComponent.Verification
 import com.yet1other.bit.feature.profile.dialog.unverify.DefaultUnverifyComponentFactory
 import com.yet1other.bit.feature.profile.dialog.unverify.UnverifyComponent
 import com.yet1other.bit.feature.profile.menu.more.DefaultProfileMenuComponentFactory
@@ -59,7 +62,11 @@ class ProfileComponentTest {
         override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) = Unit
         override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+        override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) {
+            assertEquals(setOf(ChatId(3)), chats)
+            if (!stored) throw NotStoredException(Exception())
+            header.value = header.value?.copy(muted = on)
+        }
         override suspend fun messageDetails(chat: ChatId, key: com.yet1other.bit.domain.chat.MessageKey): com.yet1other.bit.domain.chat.MessageDetails? = null
         override suspend fun deleteMessages(chat: ChatId, keys: List<com.yet1other.bit.domain.chat.MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
     }
@@ -110,21 +117,59 @@ class ProfileComponentTest {
         ) { outputs += it }
 
     @Test
-    fun messageOpensTheChatAndBackLeaves() {
+    fun messageAndSearchOpenTheChatAndBackLeaves() {
         val profile = profile()
 
-        profile.onActionClicked(ProfileComponent.ProfileAction.Message)
+        profile.onTileClicked(Tile.Message)
+        profile.onTileClicked(Tile.Search)
         profile.onBackClicked()
 
-        assertEquals(listOf(ProfileComponent.Output.OpenChat(ChatId(3)), ProfileComponent.Output.Back), outputs)
+        assertEquals(
+            listOf(ProfileComponent.Output.OpenChat(ChatId(3)), ProfileComponent.Output.OpenSearch(ChatId(3)), ProfileComponent.Output.Back),
+            outputs,
+        )
+    }
+
+    @Test
+    fun muteTurnsIntoUnmute() {
+        val profile = profile()
+
+        profile.onTileClicked(Tile.Mute)
+        assertEquals(listOf(Tile.Message, Tile.Unmute, Tile.Search), profile.model.value.tiles)
+        profile.onTileClicked(Tile.Mute)
+        assertEquals(true, header.value?.muted, "it is not there now")
+
+        profile.onTileClicked(Tile.Unmute)
+        assertEquals(listOf(Tile.Message, Tile.Mute, Tile.Search), profile.model.value.tiles)
+    }
+
+    @Test
+    fun itSaysWhenAMuteWasNotStored() = runTest(UnconfinedTestDispatcher()) {
+        stored = false
+        val profile = profile()
+        var said = 0
+        backgroundScope.launch { profile.notSaved.collect { said++ } }
+
+        profile.onTileClicked(Tile.Mute)
+        assertEquals(1, said)
+        assertEquals(listOf(Tile.Message, Tile.Mute, Tile.Search), profile.model.value.tiles)
+    }
+
+    @Test
+    fun beforeTheChatIsReadNoTileDoesAnything() {
+        header.value = null
+        val profile = profile()
+
+        assertEquals(emptyList(), profile.model.value.tiles)
+        Tile.entries.forEach(profile::onTileClicked)
+        assertEquals(emptyList(), outputs)
     }
 
     @Test
     fun whatIsNotOfferedDoesNothing() {
         val profile = profile()
 
-        profile.onActionClicked(ProfileComponent.ProfileAction.Verify)
-        profile.onActionClicked(ProfileComponent.ProfileAction.Favorite)
+        profile.onVerifyClicked()
         profile.onBlockClicked()
         profile.onMoreClicked()
 
@@ -150,7 +195,8 @@ class ProfileComponentTest {
         assertNotNull(profile.dialog()).onBlockClicked()
         assertNull(profile.dialog())
         assertEquals(ProfileComponent.BlockRow.Unblock, profile.model.value.block)
-        assertEquals(ProfileComponent.Reach.OutOfRange(lastSeen = null), profile.model.value.reach)
+        assertEquals(ProfileComponent.Reach.Blocked, profile.model.value.reach)
+        assertEquals(listOf(Tile.Message, Tile.Mute, Tile.Search), profile.model.value.tiles, "what stays on this phone stays")
 
         profile.onBlockClicked()
         assertNull(profile.dialog())
@@ -177,24 +223,21 @@ class ProfileComponentTest {
 
     private fun ProfileComponent.verifyPage() = (pageSlot.value.child?.instance as? ProfileComponent.Page.Verify)?.component
 
-    private fun ProfileComponent.verifyButton() = model.value.actions.firstOrNull { it.action == ProfileComponent.ProfileAction.Verify }
-
     @Test
-    fun verifyOpensThePageAndIsOffForAVerifiedOrBlockedPeer() {
+    fun verifyOpensThePageAndIsNotThereForAVerifiedOrBlockedPeer() {
         val profile = profile()
-        assertNull(profile.verifyButton())
+        assertNull(profile.model.value.verification, "nobody is known behind the code")
 
         header.value = header.value?.copy(peer = SAM)
-        profile.onActionClicked(ProfileComponent.ProfileAction.Verify)
+        profile.onVerifyClicked()
         assertNotNull(profile.verifyPage()).onCloseClicked()
         assertNull(profile.verifyPage())
 
         for (peer in listOf(SAM.copy(verified = true), SAM.copy(blocked = true), SAM.copy(verified = true, blocked = true))) {
             header.value = header.value?.copy(peer = peer)
-            assertEquals(false, profile.verifyButton()?.enabled)
-            assertEquals(!peer.blocked, profile.model.value.peer.verified)
+            assertEquals(Verification.Verified.takeUnless { peer.blocked }, profile.model.value.verification)
             assertEquals(!peer.blocked, profile.model.value.hasMenu)
-            profile.onActionClicked(ProfileComponent.ProfileAction.Verify)
+            profile.onVerifyClicked()
             assertNull(profile.verifyPage())
         }
     }
@@ -204,12 +247,12 @@ class ProfileComponentTest {
         header.value = header.value?.copy(peer = SAM)
         val profile = profile()
 
-        profile.onActionClicked(ProfileComponent.ProfileAction.Verify)
+        profile.onVerifyClicked()
         assertNotNull(profile.verifyPage()).onActionClicked(VerifyComponent.VerifyAction.MessagePeer)
         assertEquals(listOf<ProfileComponent.Output>(ProfileComponent.Output.OpenChat(ChatId(3))), outputs)
         assertNull(profile.verifyPage())
 
-        profile.onActionClicked(ProfileComponent.ProfileAction.Verify)
+        profile.onVerifyClicked()
         assertNotNull(profile.verifyPage()).onActionClicked(VerifyComponent.VerifyAction.BlockPeer)
         assertNull(profile.verifyPage())
         assertNotNull(profile.dialog())
@@ -244,9 +287,9 @@ class ProfileComponentTest {
 
     @Test
     fun thePreviewWalksTheMutualScan() {
-        val profile = PreviewProfileComponent(state = PreviewProfileComponent.State.Favorite, onOutput = { outputs += it })
+        val profile = PreviewProfileComponent(onOutput = { outputs += it })
 
-        profile.onActionClicked(ProfileComponent.ProfileAction.Verify)
+        profile.onVerifyClicked()
         val verify = assertIs<ProfileComponent.Page.Verify>(profile.pageSlot.value.child?.instance).component
         verify.onCodeScanned("bitmessage:fp:7c41")
         assertEquals(VerifyComponent.Step.Waiting(PreviewConfirmCodeComponent.CHECK_CODE), verify.model.value.step)
@@ -257,13 +300,14 @@ class ProfileComponentTest {
 
     @Test
     fun thePreviewBlocksAfterTheDialog() {
-        val profile = PreviewProfileComponent(state = PreviewProfileComponent.State.Favorite)
+        val profile = PreviewProfileComponent()
 
         profile.onBlockClicked()
         assertIs<ProfileComponent.Dialog.Block>(profile.dialogSlot.value.child?.instance).component.onBlockClicked()
 
         assertNull(profile.dialogSlot.value.child)
-        assertEquals(ProfileComponent.Trust.Blocked, profile.model.value.trust)
+        assertEquals(ProfileComponent.Reach.Blocked, profile.model.value.reach)
+        assertNull(profile.model.value.verification)
         assertEquals(ProfileComponent.BlockRow.Unblock, profile.model.value.block)
     }
 

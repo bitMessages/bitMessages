@@ -142,11 +142,11 @@ internal class ChatStoreFactory(
             }
         }
 
-        /** When the peer is blocked, what goes to them stops. The draft and its reply stay for after an unblock. */
+        /** When the peer is blocked or the group is over for you, what goes out stops. The draft and its reply stay for after an unblock. */
         private fun onHeader(header: ChatHeader?) {
-            val before = state().blocked
+            val before = state().silent
             dispatch(ChatStore.Msg.HeaderLoaded(header))
-            if (before || !state().blocked) return
+            if (before || !state().silent) return
             typingChanges.trySend(false)
             if (state().editing != null) dispatch(ChatStore.Msg.EditChanged(null))
         }
@@ -260,7 +260,7 @@ internal class ChatStoreFactory(
                     // Null: the keys cannot be read, the peer is you, or the new chat could not be stored.
                     var private: ChatId? = null
                     silently("private chat") { private = chats.privateChat(intent.peer) }
-                    publish(private?.let(ChatStore.Label::OpenChat) ?: ChatStore.Label.NoPrivateChat)
+                    publish(private?.let { if (intent.profile) ChatStore.Label.OpenProfile(it) else ChatStore.Label.OpenChat(it) } ?: ChatStore.Label.NoPrivateChat)
                 }
                 is ChatStore.Intent.Visible -> {
                     visible = intent.visible

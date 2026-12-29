@@ -79,11 +79,12 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
 
     private val systemStart = MeshSystemStart(
         unlocked = { app.getSystemService(UserManager::class.java).isUserUnlocked },
-        // Reading it runs the launch: an unfinished wipe first, then the database version, then the graph.
+        // The first time this runs the launch: an unfinished wipe first, then the database, then the graph. A database that the phone did not
+        // give then is asked for again.
         // The radio learns first that there is no activity: its default is the foreground.
         appReady = {
             radioState.startedBySystem()
-            app.start is AppStart.Ready
+            app.launcher.askAgain() is AppStart.Ready
         },
         wiping = { follower.stoppedForWipe },
         permitted = { app.bluetooth.permission.value == BluetoothPermission.Granted },
@@ -119,7 +120,7 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
      */
     fun turnOffInBackground(done: () -> Unit) {
         radioState.startedBySystem()
-        if (app.start !is AppStart.Ready || follower.stoppedForWipe) return done()
+        if (app.launcher.askAgain() !is AppStart.Ready || follower.stoppedForWipe) return done()
         scope.launch {
             try {
                 storing(onNotStored = { Log.w(TAG, "work in the background is still on: not stored") }) {

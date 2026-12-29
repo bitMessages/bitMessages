@@ -214,8 +214,7 @@ internal fun FloatingTopBar(
  * It fills the width it gets (in [FloatingTopBar]: what the circles leave). [avatar] is a 32 dp
  * IdentityAvatar. [titleIcons] are 16 dp icons after the name (verified, favourite, muted). [titleContent] draws the title itself (a name with
  * its code), in the style it is given. [status] is the
- * status line ([FloatingTitlePillDefaults] has its pieces); at Android 200% / iOS AX2+ text [compactStatus]
- * (one reachability icon) replaces it when given.
+ * status line ([FloatingTitlePillDefaults] has its pieces); large text takes a second row there, and the pill grows.
  *
  * Screen readers get one node: [contentDescription] (the whole spoken line, default [title]) with
  * [onClickLabel]. Without [onClick] the pill is static (e.g. "3 selected").
@@ -231,14 +230,12 @@ internal fun FloatingTitlePill(
     titleIcons: (@Composable RowScope.() -> Unit)? = null,
     titleContent: (@Composable RowScope.(TextStyle) -> Unit)? = null,
     status: (@Composable RowScope.() -> Unit)? = null,
-    compactStatus: (@Composable RowScope.() -> Unit)? = null,
     interactionSource: MutableInteractionSource? = null,
 ) {
     val interactions = interactionSource ?: remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
     val border = FloatingBarDefaults.border()
-    val largeText = isLargeText
     val label = contentDescription ?: title
     Box(
         modifier = modifier
@@ -295,10 +292,9 @@ internal fun FloatingTitlePill(
                             CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) { titleIcons() }
                         }
                     }
-                    val line = if (largeText && compactStatus != null) compactStatus else status
-                    if (line != null) {
+                    if (status != null) {
                         CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { line() }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { status() }
                         }
                     }
                 }
@@ -316,7 +312,7 @@ internal object FloatingTitlePillDefaults {
 
     @Composable
     fun StatusText(text: String, modifier: Modifier = Modifier) {
-        Text(text, modifier = modifier, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        Text(text, modifier = modifier, style = MaterialTheme.typography.bodySmall, maxLines = if (isLargeText) 2 else 1, overflow = TextOverflow.Ellipsis)
     }
 
     @Composable

@@ -12,7 +12,7 @@ import java.io.File
 fun checkEncryption(context: Context): String? {
     val folder = File(context.cacheDir, "encryption-check").apply { deleteRecursively(); mkdirs() }
     val path = File(folder, "check.db").path
-    fun onDisk() = FileOnDisk(File(path)) { at, key -> openReadOnly(at, key).use { it.version.toLong() } }
+    fun onDisk() = FileOnDisk(File(path)) { at, key -> readOnly(at, key) { it.version.toLong() } }
     val right = DatabaseKey(ByteArray(DatabaseKey.SIZE) { 1 })
     val wrong = DatabaseKey(ByteArray(DatabaseKey.SIZE) { 2 })
     try {

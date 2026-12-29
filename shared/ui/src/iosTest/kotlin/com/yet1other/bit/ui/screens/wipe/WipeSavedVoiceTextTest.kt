@@ -23,6 +23,7 @@ class WipeSavedVoiceTextTest {
 
     private class Component : WipeComponent {
         override val model = MutableValue(WipeComponent.Model(WipeComponent.State.Ready, holdMillis = 3_000, keepsSaved = true))
+        override fun onWindowFocusLost() = Unit
         override fun onHoldStarted() = Unit
         override fun onHoldReleased() = Unit
         override fun onCloseClicked() = Unit

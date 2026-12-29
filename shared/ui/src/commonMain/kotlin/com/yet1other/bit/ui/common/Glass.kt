@@ -56,7 +56,6 @@ internal fun Modifier.glassSurface(shape: Shape, hazeState: HazeState? = null): 
         else -> colors.secondaryContainer
     }
     val highlight = if (dark) 0.20f else 0.50f
-    val shadow = if (dark) 0.45f else 0.14f
     val rim = glassRim(colors, dark)
     val fill = when {
         solid -> Modifier.background(solidColor)
@@ -67,7 +66,7 @@ internal fun Modifier.glassSurface(shape: Shape, hazeState: HazeState? = null): 
         else -> Modifier.background(tint)
     }
     return this
-        .shadowAround(shape, Shadow(radius = 10.dp, color = Color.Black.copy(alpha = shadow), offset = DpOffset(0.dp, 3.dp)))
+        .barShadow(shape)
         .clip(shape)
         .then(fill)
         .drawBehind {
@@ -94,6 +93,13 @@ internal fun Modifier.glassSurface(shape: Shape, hazeState: HazeState? = null): 
                 }
             }
         }
+}
+
+/** The shadow of what floats over the page: the glass and the create button. */
+@Composable
+internal fun Modifier.barShadow(shape: Shape): Modifier {
+    val alpha = if (LocalDarkTheme.current) 0.45f else 0.14f
+    return shadowAround(shape, Shadow(radius = 10.dp, color = Color.Black.copy(alpha = alpha), offset = DpOffset(0.dp, 3.dp)))
 }
 
 /** The thin line around the glass: white is lost on a light surface, so the light theme takes the outline colour. */

@@ -1,15 +1,20 @@
 package com.yet1other.bit.ui.screens.block
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.block.PreviewBlockPeerComponent
-import com.yet1other.bit.resources.AppTheme
-import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.*
+import com.yet1other.bit.resources.AppTheme
+import com.yet1other.bit.resources.AppTokens
+import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.groups_block_note
 import com.yet1other.bit.ui.common.ConfirmDialog
 import com.yet1other.bit.ui.common.peerNameText
 import org.jetbrains.compose.resources.painterResource
@@ -32,6 +37,12 @@ internal fun BlockPeerDialog(component: BlockPeerComponent) {
         onConfirm = component::onBlockClicked,
         onDismissRequest = component::onCancelClicked,
         destructive = true,
+        confirmEnabled = model.canBlock,
+        extra = if (model.sharesGroup) {
+            { Text(stringResource(Res.string.groups_block_note), modifier = Modifier.padding(top = AppTokens.Spacing.space100)) }
+        } else {
+            null
+        },
     )
 }
 

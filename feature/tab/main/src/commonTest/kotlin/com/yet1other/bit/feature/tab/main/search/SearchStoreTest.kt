@@ -13,6 +13,8 @@ import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
@@ -24,8 +26,6 @@ import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.tab.main.search.mapper.toModel
 import com.yet1other.bit.feature.tab.main.search.store.SearchStore
 import com.yet1other.bit.feature.tab.main.search.store.SearchStoreFactory
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -43,6 +43,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -182,6 +184,46 @@ class SearchStoreTest {
         assertEquals("", restoredModel.query)
         assertNull(restoredModel.results)
     }
+
+    @Test
+    fun aGroupIsFoundByItsNameAndItsTextsAndIsNobody() {
+        val sam = peerOf(chats.value.first())
+        chats.value += listOf(
+            chat(7, "Q · 1234", nearby = true, text = "the stove is here").let {
+                it.copy(peer = null, peerCode = "", lastMessage = it.lastMessage?.copy(author = sam), group = GroupSummary("Camp Sahara", 3, 0, 1, GroupMembership.Member, avatar = Avatar.Letter(3)))
+            },
+            chat(8, "Q · 1234", nearby = false, text = null).copy(peer = null, peerCode = "", group = GroupSummary("Kitchen", 3, 0, 1, GroupMembership.Invited, avatar = Avatar.Letter(3), inviter = sam)),
+        )
+        search("sahara")
+        val hit = model.results!!.chats.single()
+        assertEquals("Camp Sahara" to 5..10, hit.group to hit.nicknameMatch)
+        assertNull(hit.name)
+        assertEquals(ChatKind.Group to sam.name, hit.kind to hit.author)
+        search("stove")
+        assertEquals(4..8, model.results!!.chats.single().lineMatch)
+        search("kitchen")
+        assertEquals(sam.name, model.results!!.chats.single().invitation)
+
+        assertEquals(emptyList(), store.state.toModel(SearchComponent.Origin.People).results!!.people)
+        store.accept(SearchStore.Intent.ChangeQuery(""))
+        assertEquals(6, model.everyone.size)
+        assertEquals(4, store.state.toModel(SearchComponent.Origin.People).everyone.size)
+    }
+
+    /** Its texts are still on the phone; only writing is over. */
+    @Test
+    fun aGroupThatEndedForYouIsStillFound() {
+        chats.value += chat(7, "Q · 1234", nearby = false, text = "the stove is here")
+            .copy(peer = null, peerCode = "", group = GroupSummary("Kitchen", 3, 0, 0, GroupMembership.Removed, avatar = Avatar.Letter(3)))
+        search("kitchen")
+        val hit = model.results!!.chats.single()
+        assertEquals("Kitchen" to ChatKind.Group, hit.group to hit.kind)
+        assertNull(hit.invitation)
+        search("stove")
+        assertEquals(ChatId(7), model.results!!.chats.single().id)
+    }
+
+    private fun peerOf(chat: ChatSummary) = requireNotNull(chat.peer)
 
     @Test
     fun peopleSearchFindsPeersByNameOnly() {

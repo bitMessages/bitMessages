@@ -11,10 +11,13 @@ class NativeWipeFoldersTest {
 
     @Test
     fun the_voice_drafts_are_in_the_wipe_and_application_support_itself_is_not() {
-        val folders = NativePlatformWipe.wipeFolders(support = "/s", caches = "/c", temporary = "/t")
+        val folders = NativePlatformWipe.wipeFolders(support = "/s", caches = "/c", temporary = "/t", library = "/l")
 
         assertTrue("/s/${VoiceDrafts.FOLDER}" in folders)
         assertFalse("/s" in folders)
-        assertEquals(listOf("/s/media", "/s/partial", "/s/avatar", "/s/voice-drafts", "/s/files", "/c", "/t"), folders)
+        assertEquals(
+            listOf("/s/media", "/s/partial", "/s/avatar", "/s/voice-drafts", "/s/files", "/c", "/t", "/l/Saved Application State"),
+            folders,
+        )
     }
 }

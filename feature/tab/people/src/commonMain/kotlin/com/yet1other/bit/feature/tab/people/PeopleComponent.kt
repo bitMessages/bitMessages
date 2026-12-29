@@ -14,8 +14,6 @@ import kotlinx.datetime.LocalDate
  * peer's profile ([Output.OpenProfile]); "Message" there opens the chat.
  *
  * The Default has In this area now and Recently seen. Its search, the QR buttons, Favorites, Verified and hops come later.
- * New chat and New group ([com.yet1other.bit.feature.tab.people.page.newchat.NewChatComponent],
- * [com.yet1other.bit.feature.tab.people.page.newgroup.NewGroupComponent]) open from the Home FAB, not from here.
  * [PreviewPeopleComponent] draws the design.
  */
 interface PeopleComponent {

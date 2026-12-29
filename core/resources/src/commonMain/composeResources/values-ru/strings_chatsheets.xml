@@ -170,6 +170,8 @@
     </plurals>
     <string name="chatsheet_delete_one_body">Оно останется на телефоне %1$s. Это нельзя отменить.</string>
     <string name="chatsheet_delete_many_body">Они останутся на телефоне %1$s. Это нельзя отменить.</string>
+    <!-- Saved messages: nobody else has them. -->
+    <string name="chatsheet_delete_alone_body">Отменить это нельзя.</string>
     <string name="chatsheet_delete_confirm">Удалить</string>
 
     <!-- Удалить у всех -->

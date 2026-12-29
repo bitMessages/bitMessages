@@ -2,6 +2,8 @@ package com.yet1other.bit.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,6 +18,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.resources.*
+import com.yet1other.bit.resources.AppTokens
+import com.yet1other.bit.resources.ic_verified
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -74,6 +80,10 @@ internal fun PeerCode(code: String, modifier: Modifier = Modifier, mark: IntRang
 internal fun peerNameText(name: PeerName): String =
     name.nickname?.let { "\u2068$it\u2069" } ?: stringResource(Res.string.peer_name, name.code)
 
+/** [peerNameText] outside a composition, for a snackbar. */
+internal suspend fun peerNameString(name: PeerName): String =
+    name.nickname?.let { "\u2068$it\u2069" } ?: getString(Res.string.peer_name, name.code)
+
 /** [peerNameText] with the code ("Alex #B71C"), for a sentence that may be about somebody with the same nickname. The code is always last. */
 @Composable
 internal fun peerNameWithCode(name: PeerName): String = if (name.nickname == null) peerNameText(name) else "${peerNameText(name)} #${name.code}"
@@ -83,4 +93,15 @@ internal fun peerNameWithCode(name: PeerName): String = if (name.nickname == nul
 internal fun peerNameSpoken(name: PeerName, verified: Boolean = false): String {
     val who = peerNameText(name).let { if (verified) stringResource(Res.string.live_nickname_verified, it) else it }
     return if (name.nickname == null) who else stringResource(Res.string.live_nickname_fingerprint, who, name.code)
+}
+
+/** The badge after a verified name. [peerNameSpoken] says it. */
+@Composable
+internal fun VerifiedIcon(modifier: Modifier = Modifier) {
+    Icon(
+        painter = painterResource(Res.drawable.ic_verified),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.size(AppTokens.Size.iconMedium),
+    )
 }

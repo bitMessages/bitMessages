@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.common_clear_search
 import com.yet1other.bit.resources.ic_close
@@ -89,7 +88,7 @@ internal object BarSearchDefaults {
 
 /**
  * The field: over the tabs and as wide as the bar's room ([fold] 0), or in the tabs' row beside the Close circle
- * ([fold] 1). Its end edge stays. [fieldAlpha] dims it under reduce motion, where the back gesture is opacity only.
+ * ([fold] 1). Closed it leaves the end of the row to the create button ([createRoom] 1), and takes that room as it opens. [fieldAlpha] dims it under reduce motion, where the back gesture is opacity only.
  * [enabled] is off while it fades out on a tab that has no search. It blurs the page of [hazeState] by itself: the bar's
  * band ends at its height.
  */
@@ -98,6 +97,7 @@ internal fun BarSearchField(
     search: BarSearch,
     enabled: Boolean,
     fold: () -> Float,
+    createRoom: () -> Float,
     fieldAlpha: () -> Float,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
@@ -110,7 +110,9 @@ internal fun BarSearchField(
                 val open = fold()
                 val beside = (BarSearchDefaults.Circle + BarSearchDefaults.Gap).toPx()
                 // The spring goes a little past both ends; the field never gets wider than its room.
-                val width = (constraints.maxWidth - beside * open).roundToInt().coerceIn(0, constraints.maxWidth)
+                val start = (beside * open).roundToInt().coerceIn(0, constraints.maxWidth)
+                val end = (beside * createRoom() * (1f - open)).roundToInt()
+                val width = (constraints.maxWidth - start - end).coerceIn(0, constraints.maxWidth - start)
                 val tabs = FloatingTabBarDefaults.Height.toPx()
                 val placeable = measurable.measure(
                     // A large font may make it taller, up to the bar's own height.
@@ -119,7 +121,7 @@ internal fun BarSearchField(
                 val overTabs = constraints.maxHeight - tabs - BarSearchDefaults.Gap.toPx() - placeable.height
                 val inTabs = constraints.maxHeight - (tabs + placeable.height) / 2f
                 layout(constraints.maxWidth, constraints.maxHeight) {
-                    placeable.placeRelative(constraints.maxWidth - width, lerp(overTabs, inTabs, open).roundToInt())
+                    placeable.placeRelative(start, lerp(overTabs, inTabs, open).roundToInt())
                 }
             }
             .graphicsLayer { alpha = fieldAlpha() }

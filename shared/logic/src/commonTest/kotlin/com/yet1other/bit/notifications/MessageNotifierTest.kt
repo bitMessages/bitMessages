@@ -10,6 +10,8 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.LastMessage
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
@@ -51,11 +53,12 @@ class MessageNotifierTest {
 
     private lateinit var notifier: MessageNotifier
     private val texts = object : NotificationTexts {
-        override suspend fun newMessage() = label.await()
+        override suspend fun hidden() = HiddenLabels(message = label.await(), invitation = "Invitation to a group")
         override suspend fun voiceMessage(length: String) = "Voice message, $length"
         override suspend fun needsUpdate() = "Update bitMessages to open this"
         override suspend fun photoMessage(caption: String) = "Photo:$caption"
         override suspend fun fileMessage(name: String, caption: String) = "$name:$caption"
+        override suspend fun invitation(by: String) = "$by invites you to a group"
         override suspend fun actions() = ActionLabels("Reply", "Message", "Send", "Mark as read")
         override suspend fun notSent(kept: Boolean) = if (kept) "Not sent, kept" else "Not sent"
     }
@@ -105,6 +108,20 @@ class MessageNotifierTest {
         lastSeen = null,
         known = false,
     )
+
+    private fun group(
+        unread: Int,
+        membership: GroupMembership = GroupMembership.Member,
+        author: Peer? = peer("Sam"),
+        mine: Boolean = false,
+        text: String? = "hello",
+    ) = chat(unread = unread, text = text.orEmpty(), mine = mine).let { chat ->
+        chat.copy(
+            peerCode = "",
+            lastMessage = chat.lastMessage?.copy(author = author)?.takeIf { text != null },
+            group = GroupSummary("Camp B", members = 3, invited = 0, reachable = 1, membership = membership, avatar = Avatar.Letter(3), inviter = peer("Sam").takeIf { membership == GroupMembership.Invited }),
+        )
+    }
 
     private fun inFront(value: Boolean) = inputs.update { it.copy(inFront = value) }
 
@@ -408,6 +425,75 @@ class MessageNotifierTest {
         chats(chat(unread = 2, text = "two"))
 
         assertEquals(listOf<MessageKey?>(MessageKey("one"), MessageKey("two")), presenter.log.map { it.answers })
+    }
+
+    @Test
+    fun aTextInAGroupSaysWhoWroteAndWhere() = runTest {
+        start(group(unread = 0))
+        chats(group(unread = 1))
+        val last = presenter.log.last()
+        assertEquals("\u2068Sam\u2069 · \u2068Camp B\u2069", last.name)
+        assertEquals("hello" to MessageKey("hello"), last.text to last.answers)
+
+        chats(group(unread = 2, author = peer(null)))
+        assertEquals("\u20683F2A\u2069 · \u2068Camp B\u2069", presenter.log.last().name)
+        chats(group(unread = 2, author = null, mine = true))
+        assertEquals("\u2068Camp B\u2069" to null, presenter.log.last().let { it.name to it.text })
+    }
+
+    @Test
+    fun aLockedPhoneHidesTheTextOfAGroupUnlessItMayShow() = runTest {
+        start(group(unread = 0), group(unread = 0, membership = GroupMembership.Invited, text = null).copy(id = ALEX))
+        inputs.update { it.copy(locked = true) }
+        chats(group(unread = 1), group(unread = 1, membership = GroupMembership.Invited, text = null).copy(id = ALEX))
+        assertEquals(listOf<String?>(null, null), presenter.log.takeLast(2).map { it.text })
+        assertEquals(listOf<MessageKey?>(null, null), presenter.log.takeLast(2).map { it.answers })
+
+        inputs.update { it.copy(textOnLockScreen = true) }
+        assertEquals(listOf<String?>("hello", "\u2068Sam\u2069 #3F2A invites you to a group"), presenter.log.takeLast(2).map { it.text })
+        assertEquals(listOf(MessageKey("hello"), null), presenter.log.takeLast(2).map { it.answers })
+    }
+
+    /** The name stays, as for every hidden text, and a group can be called like a person. */
+    @Test
+    fun aHiddenInvitationSaysThatItIsOne() = runTest {
+        start()
+        inputs.update { it.copy(locked = true) }
+        val invitation = group(unread = 1, membership = GroupMembership.Invited, text = null)
+        chats(invitation.copy(group = invitation.group?.copy(name = "Alex #3F2A")), group(unread = 1).copy(id = ALEX))
+        val (invited, message) = presenter.log
+        assertEquals(listOf("\u2068Alex #3F2A\u2069", null, "Invitation to a group"), listOf(invited.name, invited.text, invited.label))
+        assertEquals("New message", message.label)
+    }
+
+    @Test
+    fun anInvitationAlertsAndHasNoActions() = runTest {
+        start()
+        chats(group(unread = 1, membership = GroupMembership.Invited, text = null))
+        val last = presenter.log.last()
+        assertEquals(listOf("\u2068Camp B\u2069", "\u2068Sam\u2069 #3F2A invites you to a group", null, true), listOf(last.name, last.text, last.answers, last.alert))
+    }
+
+    @Test
+    fun aMutedGroupSaysNothing() = runTest {
+        start(group(unread = 0).copy(muted = true))
+        chats(group(unread = 1).copy(muted = true))
+        assertEquals(emptyList(), presenter.log)
+
+        chats(group(unread = 1))
+        chats(group(unread = 2))
+        assertEquals(2, presenter.log.single().unread)
+
+        chats(group(unread = 2).copy(muted = true))
+        assertEquals(emptySet(), presenter.onPhone.keys)
+    }
+
+    @Test
+    fun aGroupThatEndedForYouCannotBeAnswered() = runTest {
+        start(group(unread = 0))
+        chats(group(unread = 1))
+        chats(group(unread = 1, membership = GroupMembership.Removed))
+        assertEquals("hello" to null, presenter.log.last().let { it.text to it.answers })
     }
 
     @Test

@@ -78,6 +78,9 @@ val SQLCIPHER_FLAGS = listOf(
     // A new file can give space back, when somebody asks (PRAGMA incremental_vacuum). Only a file without a table can still choose this, so it is the
     // default of the library and comes before everything the driver does. Android: AutoVacuum in AndroidDatabaseDriverFactory.kt.
     "-DSQLITE_DEFAULT_AUTOVACUUM=2",
+    // As Apple builds its own: a checkpoint has the drive write app.db (F_FULLFSYNC) before the WAL starts anew. A plain fsync does not order the writes
+    // in the drive, and one page torn by a power loss fails its HMAC, so that nobody could open the file any more.
+    "-DSQLITE_DEFAULT_CKPTFULLFSYNC=1",
     // Serialized. The connections of the driver's pool are used from several threads.
     "-DSQLITE_THREADSAFE=1",
     // SQLCipher would write its warnings to the console of the phone. What is worth a line, the app logs itself, by code.

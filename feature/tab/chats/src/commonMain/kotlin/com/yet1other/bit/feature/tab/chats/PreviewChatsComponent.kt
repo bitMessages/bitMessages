@@ -12,7 +12,6 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Empty
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.FabAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Model
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Page
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Preview
@@ -25,6 +24,7 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent.Time
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.PreviewArchiveComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.PreviewNetworkSheetComponent
+import com.yet1other.bit.feature.tab.chats.sheet.newchat.PreviewNewChatComponent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.DayOfWeek
@@ -94,7 +94,6 @@ class PreviewChatsComponent(
             empty = initialEmpty,
             selection = if (state == State.Select) ChatsComponent.Selection(setOf(SAM, CAMP_B)) else null,
             actions = ChatAction.entries.toSet(),
-            fab = FabAction.entries,
             snackbar = when (state) {
                 State.Deleted -> Snackbar.Deleted(count = 2)
                 State.NoPeers -> Snackbar.LeftArea(groups = 2)
@@ -177,7 +176,10 @@ class PreviewChatsComponent(
         mutablePageSlot.value = archivePage()
     }
 
-    override fun onFabActionClicked(action: FabAction) = Unit
+    override fun onCreateClicked() {
+        val sheet = PreviewNewChatComponent { mutableSheetSlot.value = ChildSlot() }
+        mutableSheetSlot.value = ChildSlot(Child.Created(configuration = "new chat", instance = Sheet.NewChat(sheet)))
+    }
 
     override fun onSnackbarActionClicked() {
         beforeDelete?.let { all = it }
@@ -190,6 +192,8 @@ class PreviewChatsComponent(
         beforeDelete = null
         update { copy(snackbar = null) }
     }
+
+    override fun onInvitationNotSaved() = Unit
 
     override fun onSheetDismissed() {
         mutableSheetSlot.value = ChildSlot()
@@ -209,6 +213,7 @@ class PreviewChatsComponent(
             }
             ChatAction.Pin -> all = all.mapRows(ids) { it.copy(pinned = !it.pinned) }
             ChatAction.Mute -> all = all.mapRows(ids) { it.copy(muted = !it.muted) }
+            ChatAction.Leave -> Unit
         }
         refresh()
     }

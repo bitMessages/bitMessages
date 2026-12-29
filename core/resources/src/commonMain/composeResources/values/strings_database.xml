@@ -1,0 +1,14 @@
+<resources>
+    <!-- Shown instead of the app when its database cannot be opened (ADR-006 §6). database_now_*: the phone does not give it at the moment; nothing is lost. -->
+    <string name="database_now_title">The phone does not give access to your messages right now</string>
+    <string name="database_now_body">They are still on this phone. The app tries again each time you open it. If this stays, restart the phone.</string>
+    <!-- Nobody can read the messages any more. -->
+    <string name="database_unreadable_title">Your messages can’t be opened on this phone</string>
+    <string name="database_unreadable_body">They can’t be recovered. To use the app again, erase everything and start over.</string>
+    <!-- The messages are from a test version without encryption. -->
+    <string name="database_older_body">They are from an older test version and can’t be recovered. To use the app again, erase everything and start over.</string>
+    <string name="database_try_again">Try again</string>
+    <string name="database_trying">Trying…</string>
+    <!-- Opens the emergency wipe: hold for 3 seconds. -->
+    <string name="database_erase">Erase and start over</string>
+</resources>

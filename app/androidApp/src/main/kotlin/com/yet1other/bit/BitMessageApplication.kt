@@ -17,16 +17,16 @@ class BitMessageApplication : Application() {
     val bluetooth: BluetoothAccess by lazy { androidBluetoothAccess(this) }
     private val messageNotifications by lazy { AndroidMessageNotifications(this) }
 
-    /** "Reply" and "Mark as read" of a notification ([MessageActionReceiver]). Null until [start] is read, and without a graph. */
+    /** "Reply" and "Mark as read" of a notification ([MessageActionReceiver]). Null while there is no graph. */
     internal var messageActions: MessageActions? = null
         private set
 
     /**
-     * Decided once per process, before anything touches the database (package A). Unless it is [AppStart.Ready] the
-     * activity's `LaunchComponent` shows only one screen (a newer database, or a wipe that failed again) and the app
-     * never reads [graph], [bluetooth] or [debugLinks], nor starts [meshService].
+     * Runs the launch, before anything else touches the database (package A). Unless its answer is [AppStart.Ready] the
+     * activity's `LaunchComponent` shows only one screen and the app
+     * never reads [graph], [bluetooth] or [debugLinks], nor starts [meshService]. A later try may still open it.
      */
-    val start: AppStart by lazy {
+    val launcher: AppLauncher by lazy {
         startAndroidApp(
             context = this,
             bluetooth = { bluetooth },
@@ -35,22 +35,25 @@ class BitMessageApplication : Application() {
             stopMeshService = meshService::stopForWipe,
             restartApp = ::restart,
         )
-            .also {
-                if (it is AppStart.Ready) {
-                    // A launch that finished an interrupted wipe stopped the service on the way; the new graph may run it again.
-                    meshService.launchReady()
-                    it.graph.followOpenFiles(meshService.radioState.inFront)
-                    // Here, not in the activity: the system may start the process with none (MeshRestartReceiver).
-                    messageActions = it.graph.notifyAboutMessages(
-                        messageNotifications,
-                        inFront = meshService.radioState.inFront,
-                        locked = phoneLocked(),
-                        texts = AppNotificationTexts,
-                    )
-                }
-            }
+            // Here, not in the activity: the system may start the process with none (MeshRestartReceiver).
+            .also { it.onOpened(::opened) }
     }
 
+    private fun opened(app: AppStart.Ready) {
+        // A launch that finished an interrupted wipe stopped the service on the way; the new graph may run it again.
+        meshService.launchReady()
+        app.graph.followOpenFiles(meshService.radioState.inFront)
+        messageActions = app.graph.notifyAboutMessages(
+            messageNotifications,
+            inFront = meshService.radioState.inFront,
+            locked = phoneLocked(),
+            texts = AppNotificationTexts,
+        )
+    }
+
+    val start: AppStart get() = launcher.start.value
+
+    /** Only over [AppStart.Ready]. */
     val graph: AppGraph by lazy { (start as AppStart.Ready).graph }
     internal val meshService = MeshServiceHost(this)
     val debugLinks: (String) -> Unit by lazy { BuildMode.debugLinks(graph) }
