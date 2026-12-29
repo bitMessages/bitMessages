@@ -3,6 +3,7 @@ package com.yet1other.bit.messaging.sim
 import com.yet1other.bit.crypto.Fingerprint
 import com.yet1other.bit.crypto.group.GroupEpochKeys
 import com.yet1other.bit.database.group.GroupPerson
+import com.yet1other.bit.database.group.GroupState
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.messaging.MessageId
@@ -169,5 +170,33 @@ class GroupLiarSimTest {
         testScheduler.advanceTimeBy(2_000)
         assertEquals(3, b.group()!!.revision)
         assertEquals(0, b.runtime.diagnostics().groups.failures)
+    }
+
+    /** ADR-061: from somebody blocked no invitation comes, also not to a group this phone was in. */
+    @Test
+    fun aBlockedCreatorCannotAskAgain() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, 64) { testScheduler.currentTime }
+        val a = SimNode("A", air, this, 641)
+        val b = SimNode("B", air, this, 642)
+        val c = SimNode("C", air, this, 643)
+        group(a, b, c)
+        val chat = a.group()!!.chat_id
+        val others = a.people()
+        a.runtime.groups.remove(chat, b.self)
+        awaitUntil("out") { b.group()!!.membership == GroupState.REMOVED }
+        val before = b.group()!!
+        assertTrue(b.runtime.block(a.self))
+        val refused = b.runtime.diagnostics().groups.listsRefused
+        val again = others.map { if (PeerId(Fingerprint.peerId(it.fingerprint)) == b.self) GroupPerson(it.index, 5, it.fingerprint, it.noiseKey, it.signingKey, it.nickname) else it }
+        a.order(b, 5, 5, again)
+        a.tell(b, GroupPayload.KeyUpdate(id(), before.group_id, 6, 6, ByteArray(8), ByteArray(32), ByteArray(64)))
+        testScheduler.advanceTimeBy(5_000)
+        assertEquals(refused + 2, b.runtime.diagnostics().groups.listsRefused)
+        assertEquals(before.revision to GroupState.REMOVED, b.group()!!.let { it.revision to it.membership })
+
+        b.runtime.unblock(a.self)
+        a.order(b, 5, 5, again)
+        testScheduler.advanceTimeBy(5_000)
+        assertEquals(GroupState.INVITED, b.group()!!.membership)
     }
 }

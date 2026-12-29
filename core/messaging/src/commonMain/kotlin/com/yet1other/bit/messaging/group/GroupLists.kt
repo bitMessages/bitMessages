@@ -337,6 +337,7 @@ internal class GroupLists(
         }
         val group = epochs.byGroupId(groupId)
         if (group == null) return asked(from, invite, groupId, list, keys, me)
+        if (!group.isMember && on.isBlocked(from)) return refused()
         val row = group.row
         when {
             list.revision < row.revision -> askWholeList(from, group)
@@ -375,6 +376,7 @@ internal class GroupLists(
 
     suspend fun updated(from: PeerId, update: GroupPayload.KeyUpdate) {
         val group = epochs.byGroupId(update.groupId)
+        if (group?.isMember != true && on.isBlocked(from)) return refused()
         val creator = group?.people?.first()
         val isOut = update.base == null && update.key == null
         if (group == null || creator == null) {
