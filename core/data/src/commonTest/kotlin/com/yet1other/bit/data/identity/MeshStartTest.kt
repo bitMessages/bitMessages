@@ -60,7 +60,7 @@ class MeshStartTest {
     private suspend fun vault(): KeyVault = DefaultKeyVault(MemorySecretStore()).also { it.createIdentity() }
 
     private suspend fun repository(settings: SettingsRepository, vault: KeyVault? = null) =
-        DefaultIdentityRepository(vault ?: vault(), identities, runtime, live, bluetooth, settings, WallClock { 1_000 }, FakeAppPresence(), SystemClocks.monotonic, AppDispatchers())
+        DefaultIdentityRepository(vault ?: vault(), identities, runtime, live, { }, bluetooth, settings, WallClock { 1_000 }, FakeAppPresence(), SystemClocks.monotonic, AppDispatchers())
 
     @Test
     fun theMeshStartsWhenItIsOn() = runTest {
