@@ -58,6 +58,9 @@ interface GroupDao {
 
     suspend fun peopleOf(chatId: Long, epoch: Long): List<Group_member>
 
+    /** Everybody this phone has a row of, those taken out too (`epoch_to`). */
+    suspend fun everybody(chatId: Long): List<Group_member>
+
     /** The people in the list now, those who left too. */
     suspend fun peopleNow(chatId: Long): List<Group_member>
 
@@ -190,6 +193,8 @@ internal class DefaultGroupDao(
     override suspend fun peopleWithKeys(peers: Collection<ByteArray>) = io { rows.peopleWithKeys(peers).awaitAsList() }
 
     override suspend fun peopleOf(chatId: Long, epoch: Long) = io { rows.membersOfEpoch(chatId, epoch).awaitAsList() }
+
+    override suspend fun everybody(chatId: Long) = io { rows.allMembers(chatId).awaitAsList() }
 
     override suspend fun peopleNow(chatId: Long) = io { rows.membersNow(chatId).awaitAsList() }
 

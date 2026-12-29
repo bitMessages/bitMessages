@@ -50,6 +50,18 @@ internal class GroupLists(
 
     private val telling = LinkedHashMap<Stay, Telling>()
 
+    /** When a person last had the whole list sent, or a new epoch made, for an answer of theirs. Both go with the process: a start is no way for them to have more. */
+    private val whole = HashMap<Stay, Long>()
+    private val epochsFor = HashMap<Stay, Long>()
+
+    /** True once in [everyMs] for this [stay]. */
+    private fun HashMap<Stay, Long>.isTimeFor(stay: Stay, everyMs: Long): Boolean {
+        val now = on.clock.nowMs()
+        if (this[stay]?.let { now - it < everyMs } == true) return false
+        this[stay] = now
+        return true
+    }
+
     /** The events that wait for a DELIVERY_ACK, for whoever sorts the acks. */
     @Volatile
     var awaited: Set<MessageId> = emptySet()
@@ -280,6 +292,8 @@ internal class GroupLists(
             return ack(from, answer.eventId)
         }
         when {
+            // They were added anew since they said it.
+            answer.declined && answer.revision < person.since -> Unit
             answer.declined -> {
                 takeOut(group, listOf(person))
                 on.rows.confirmed(group.chatId, person.idx.toInt(), person.since, epochs.group(group.chatId)?.row?.revision ?: return)
@@ -287,10 +301,12 @@ internal class GroupLists(
             }
             answer.revision > group.row.revision -> {
                 val ahead = answer.revision - group.row.revision
-                if (ahead > MAX_AHEAD) return refused()
+                if (ahead > MAX_AHEAD || person.joined_epoch == null || !epochsFor.isTimeFor(Stay(person), RENEW_EVERY_MS)) return refused()
                 // An older self told them more: go on after that.
                 change(group, group.people.map { it.person() }, emptyList(), ahead)
             }
+            // What they were sent already goes on being repeated until they have it.
+            !whole.isTimeFor(Stay(person), WHOLE_EVERY_MS) -> Unit
             else -> {
                 telling[Stay(person)] = Telling(MessageId.of(on.random.next(MessageId.SIZE)), from, group.row.revision, isWhole = true)
                 on.soon(GroupJob.Tell(group.chatId), 0)
@@ -492,7 +508,7 @@ internal class GroupLists(
     }
 
     private fun forget(chatId: Long) {
-        telling.keys.removeAll { it.chatId == chatId }
+        listOf(telling.keys, whole.keys, epochsFor.keys).forEach { all -> all.removeAll { it.chatId == chatId } }
         awaited = telling.values.mapTo(HashSet()) { it.eventId }
         texts.forget(chatId)
         on.forget(chatId)
@@ -532,6 +548,7 @@ internal class GroupLists(
         /** What an answer can move the numbers of a list by. */
         const val MAX_AHEAD = 1_000L
         const val RENEW_EVERY_MS = 3_600_000L
+        const val WHOLE_EVERY_MS = 300_000L
         const val ASK_AGAIN_MS = 600_000L
 
         /** The biggest is 6 packets. */

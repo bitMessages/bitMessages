@@ -318,6 +318,10 @@ SELECT * FROM group_member WHERE chat_id = ? AND epoch_to IS NULL ORDER BY idx;
 membersAtRevision:
 SELECT * FROM group_member WHERE chat_id = :chat_id AND since <= :revision AND (out_revision IS NULL OR out_revision > :revision) ORDER BY idx;
 
+-- In the list, or taken out and still here.
+allMembers:
+SELECT * FROM group_member WHERE chat_id = ?;
+
 -- Who was taken out and does not know it yet.
 untoldMembers:
 SELECT * FROM group_member WHERE chat_id = ? AND has_revision < coalesce(out_revision, 0) ORDER BY out_revision, idx;
