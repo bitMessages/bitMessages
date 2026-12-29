@@ -170,17 +170,20 @@
 - 2026-12-26: the question about a scanned code opens only through `confirmCodeSlot` (`feature:verify`): one component per request, no answer in its first second, the next one waits until the answer before it is stored, an answered id never opens again. Show such a dialog in `key(component)`: without it the next question is drawn into the same window and a finger that is down answers it.
 - 2026-12-26: a component behind another tab is stopped, not destroyed, and `AppPresence.onScreen` stays true: what must end when nobody sees the page needs `lifecycle.subscribe(onStart, onStop)` too.
 - 2026-12-26: a `rememberSaveable` "asked" outlives a permission given "Only this time": the system ends the process and the answer is `NotAsked` again. Ask when the state says `NotAsked`, not only when the flag is off.
-- 2026-12-29: groups (ADR-061). `feature:groups` has New group and Add members (`invite`), the question before leaving (`leave`) and the group's page (`info`); the chat itself is `feature:chat` with `ChatKind.Group`, and the invitation is a child of the chat screen. The module cannot be named `group`: the accessor collides with Gradle's `Dependency.getGroup()`.
+- 2026-12-29: groups (ADR-061). `feature:groups` has the steps people and name (`people`, `create`), the group's page with its sheets and dialogs (`info`), the invitation (`invitation`) and the question before leaving (`leave`); the chat itself is `feature:chat` with `ChatKind.Group`. The module cannot be named `group`: the accessor collides with Gradle's `Dependency.getGroup()`.
 - 2026-12-29: `ChatsPanelComponent.Extra` is a profile or a group's page. A profile opened from the page keeps `from` in its config: back goes to the page, and the system's Back needs its own `BackCallback` for that, registered after `childPanels`.
 - 2026-12-29: N of "Delivered to 3 of N" is who had joined when that text was sent, without you. Members of the header also count open invitations.
-- 2026-12-29: `BlockPeerComponent` asks the groups itself whether you share one. Blocking who invites also declines: the chat goes back to the list.
+- 2026-12-29: `BlockPeerComponent` asks the groups itself whether you share one. The core ends the invitations of who is blocked: the invitation sheet sends no Decline after Block.
 - 2026-12-29: a notification of a group is answered only while you are a member; `MessageActions` checks it once more. An invitation has a text and no actions.
 - 2026-12-29: a seeded group in a test database needs your real fingerprint in its list, or the core throws at the first change of the group.
 - 2026-12-29: `FloatingTitlePill` keeps the words of its second line at large text.
 - 2026-12-29: Decompose gives the back callbacks of everything inside panels or a slot one more priority than the default, so a slot beside panels loses Back to an open search of a chat. A page over panels needs its own `BackCallback` with a higher priority, and the same one in `AppPageSlot(backPriority)`.
 - 2026-12-29: `AppPageSlot` outside `AppChildPanels` does not know about two panes: provide `LocalTwoPanes` there.
 - 2026-12-29: a dialog that is restored is drawn before the header of its chat: what its words need goes in its config.
-- 2026-12-29: `openChat` of the Chats panel closes New group and the question before leaving, whatever was typed.
+- 2026-12-29: `openChat` of the Chats panel closes the invitation and the question before leaving.
+- 2026-12-29: New message is a sheet in a slot of `ChatsComponent` with a stack inside (`sheet/newchat`): `feature:tab:chats` composes the steps of `feature:groups` and `feature:avatar`. Back goes one step; the scrim or a drag closes all.
+- 2026-12-29: an invitation is a sheet over the list (`ChatsPanelComponent.invitationSlot`), never a chat. Who opens a chat says so with `openChat(id, invited)`; an open chat that becomes an invitation sends `Output.OpenInvitation`. After a cold start from a notification the root reads the header of the chat first, so no empty chat flashes.
+- 2026-12-29: a sheet keeps drawing its last child while it goes down: `AppSheetSlot` holds it, so the component is destroyed before the sheet is gone.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.
