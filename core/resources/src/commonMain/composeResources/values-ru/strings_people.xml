@@ -1,6 +1,5 @@
 <resources>
-    <!-- C6 People, C8 New chat and New group. shared/ui screens/tab/people. -->
-    <string name="people_search">Поиск людей</string>
+    <!-- C6 People, C8 New chat. shared/ui screens/tab/people. -->
     <string name="people_scan_qr">Сканировать QR-код</string>
 
     <string name="people_section_in_area">Сейчас в этой зоне · %1$d</string>
@@ -28,13 +27,4 @@
     <string name="people_scan_body">Начать проверенный личный чат</string>
     <string name="people_new_chat_no_one">Сейчас в этой зоне никого нет. Вы можете отсканировать QR-код, когда друг окажется рядом.</string>
     <string name="people_open_chat">Открыть чат</string>
-
-    <string name="people_create">Создать</string>
-    <string name="people_create_unavailable">Создать, недоступно, пока у группы нет названия</string>
-    <string name="people_group_name">Название группы</string>
-    <string name="people_group_name_help">Участники видят это название</string>
-    <string name="people_group_name_error">Введите название группы</string>
-    <string name="people_group_note">Вступить могут только приглашённые. Сообщения защищены сквозным шифрованием. Ключ есть только у участников группы. До %1$d участников.</string>
-    <string name="people_invite_section">Пригласить людей из этой зоны · выбрано %1$d из %2$d</string>
-    <string name="people_invite_section_label">Пригласить людей из этой зоны, выбрано %1$d из %2$d</string>
 </resources>

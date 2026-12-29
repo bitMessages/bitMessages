@@ -29,7 +29,6 @@ kotlin {
             api(projects.feature.avatar)
             api(projects.feature.block)
             api(projects.feature.profile)
-            api(projects.feature.groupchat)
             api(projects.feature.groups)
             api(projects.feature.media)
             api(projects.feature.wipe)

@@ -1,5 +1,6 @@
 package com.yet1other.bit.feature.groups.info
 
+import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
@@ -13,6 +14,7 @@ import com.yet1other.bit.feature.groups.info.GroupInfoComponent.MemberMenu
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent.Notice
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent.Output
 import com.yet1other.bit.feature.groups.invite.InviteComponent
+import com.yet1other.bit.feature.groups.invite.PreviewInviteComponent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -39,7 +41,8 @@ class PreviewGroupInfoComponent(yours: Boolean = true, private val onOutput: (Ou
     override val model: Value<GroupInfoComponent.Model> = state
     override val menuSlot: Value<ChildSlot<*, MemberMenu>> = MutableValue(ChildSlot<Any, MemberMenu>())
     override val dialogSlot: Value<ChildSlot<*, Dialog>> = MutableValue(ChildSlot<Any, Dialog>())
-    override val pageSlot: Value<ChildSlot<*, InviteComponent>> = MutableValue(ChildSlot<Any, InviteComponent>())
+    private val pages = MutableValue(ChildSlot<Any, InviteComponent>())
+    override val pageSlot: Value<ChildSlot<*, InviteComponent>> = pages
     override val notices: Flow<Notice> = emptyFlow()
     override val backHandler: BackDispatcher = BackDispatcher()
 
@@ -49,7 +52,11 @@ class PreviewGroupInfoComponent(yours: Boolean = true, private val onOutput: (Ou
         state.value = state.value.copy(muted = !state.value.muted)
     }
 
-    override fun onAddClicked() = Unit
+    override fun onAddClicked() {
+        val page = PreviewInviteComponent(isNew = false) { pages.value = ChildSlot() }
+        pages.value = ChildSlot(Child.Created(configuration = Unit, instance = page))
+    }
+
     override fun onRenameClicked() = Unit
     override fun onLeaveClicked() = onOutput(Output.Leave)
     override fun onMemberClicked(id: PeerId) = Unit

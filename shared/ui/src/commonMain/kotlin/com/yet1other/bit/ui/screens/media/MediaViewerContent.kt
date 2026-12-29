@@ -106,8 +106,8 @@ import com.yet1other.bit.resources.media_waiting_fast
 import com.yet1other.bit.resources.media_you
 import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.rememberAppMotion
-import com.yet1other.bit.ui.screens.groupchat.component.groupBytesOfText
-import com.yet1other.bit.ui.screens.groupchat.component.groupBytesText
+import com.yet1other.bit.ui.screens.chat.component.bytesOfText
+import com.yet1other.bit.ui.screens.chat.component.bytesText
 import com.yet1other.bit.ui.screens.media.dialog.connect.ConnectPhoneDialog
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -166,7 +166,7 @@ fun MediaViewerContent(component: MediaViewerComponent, modifier: Modifier = Mod
 private fun ViewerTopBar(model: Model, onCloseClicked: () -> Unit, onShareClicked: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val sender = model.sender ?: stringResource(Res.string.media_you)
-    val size = groupBytesText(model.bytes)
+    val size = bytesText(model.bytes)
     val description = stringResource(Res.string.media_title_description, sender, model.time, size)
     Row(
         modifier = Modifier
@@ -312,7 +312,7 @@ private fun TransferCard(model: Model, component: MediaViewerComponent, modifier
                     onCancelClicked = component::onCancelClicked,
                 )
                 is State.Transferring -> {
-                    val amount = groupBytesOfText(state.doneBytes, model.bytes)
+                    val amount = bytesOfText(state.doneBytes, model.bytes)
                     ProgressBody(
                         model = model,
                         progress = if (model.bytes > 0) (state.doneBytes.toFloat() / model.bytes).coerceIn(0f, 1f) else 0f,
@@ -342,7 +342,7 @@ private fun TransferCard(model: Model, component: MediaViewerComponent, modifier
 private fun RequestBody(model: Model, state: State.Offered, component: MediaViewerComponent) {
     val colors = MaterialTheme.colorScheme
     val sender = model.sender ?: stringResource(Res.string.media_you)
-    val size = groupBytesText(model.bytes)
+    val size = bytesText(model.bytes)
     val description = stringResource(Res.string.media_request_description, sender, model.fileName, size)
     Row(
         modifier = Modifier.clearAndSetSemantics { contentDescription = description },
@@ -424,7 +424,7 @@ private fun ProgressBody(
 ) {
     val motion = rememberAppMotion()
     val percent = (progress * 100).toInt()
-    val amount = groupBytesOfText((progress * model.bytes).toLong(), model.bytes)
+    val amount = bytesOfText((progress * model.bytes).toLong(), model.bytes)
     val barDescription = stringResource(Res.string.media_progress_description, percent, amount)
     FileHeader(model, icon = Res.drawable.ic_download)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -471,7 +471,7 @@ private fun FailedBody(model: Model, onRetryClicked: () -> Unit) {
 /** The 40 dp icon tile and the file name with its size. */
 @Composable
 private fun FileHeader(model: Model, icon: DrawableResource) {
-    val size = groupBytesText(model.bytes)
+    val size = bytesText(model.bytes)
     Row(
         modifier = Modifier.semantics(mergeDescendants = true) { },
         horizontalArrangement = Arrangement.spacedBy(12.dp),

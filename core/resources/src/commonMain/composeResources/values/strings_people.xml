@@ -1,6 +1,5 @@
 <resources>
-    <!-- C6 People, C8 New chat and New group. shared/ui screens/tab/people. -->
-    <string name="people_search">Search people</string>
+    <!-- C6 People, C8 New chat. shared/ui screens/tab/people. -->
     <string name="people_scan_qr">Scan QR code</string>
 
     <!-- 1: the count of people in the area now. Drawn with a middle dot, read with a comma. -->
@@ -30,15 +29,4 @@
     <string name="people_scan_body">Start a verified private chat</string>
     <string name="people_new_chat_no_one">No one in this area now. You can still scan a QR code when a friend is close.</string>
     <string name="people_open_chat">Open chat</string>
-
-    <string name="people_create">Create</string>
-    <string name="people_create_unavailable">Create, unavailable until the group has a name</string>
-    <string name="people_group_name">Group name</string>
-    <string name="people_group_name_help">Members see this name</string>
-    <string name="people_group_name_error">Enter a group name</string>
-    <!-- 1: the most members, you included (16). -->
-    <string name="people_group_note">Only people you invite can join. Messages are end-to-end encrypted. Only group members have the key. Up to %1$d members.</string>
-    <!-- 1: selected, 2: the most others (15). -->
-    <string name="people_invite_section">Invite people in this area · %1$d of %2$d selected</string>
-    <string name="people_invite_section_label">Invite people in this area, %1$d of %2$d selected</string>
 </resources>
