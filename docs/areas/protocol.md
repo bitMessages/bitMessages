@@ -216,8 +216,8 @@
 - 3.6 retry times: `ackTimeoutMs(r) = min(30 s + 10 s * r, 120 s)`, `retryMs(attempts, r) = min(base + 10 s * r, 5 min)`
   with base 5, 5, 15, 60 s, then 5 min; r = relays the directory shows (ViaHops), 0 when not named. Hop-ack timeout
   stays per hop. The Inbox's owed-ack resend stays at 30 s.
-- Review 3.6: `r` is capped at `MAX_RELAYS` = MAX_TTL - 1 = 6 first (announces are not trusted for it), so the ack timeout
-  is at most 90 s in practice. `DeliveryState.goneLinks` keeps the last 64 dropped links: `Transmitted` can come after
+- Review 3.6: `r` is capped at `MAX_RELAYS` = MAX_TTL = 7 first (6 until 2026-12-29: a packet passes 7 relays) (announces are not trusted for it), so the ack timeout
+  is at most 100 s in practice. `DeliveryState.goneLinks` keeps the last 64 dropped links: `Transmitted` can come after
   the `LinkDropped` of its own link, and such a link is no part of the attempt (none left: back to Queued).
 - Sims: "exactly once" in the database cannot fail on a duplicate send (one row per message id). Count `NoiseTransport`
   in `wrapRouter` and bound it (`HopChainSimTest.counting`). Frames toward a relay are `TrafficClass.Flooded`, not
