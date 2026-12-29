@@ -119,6 +119,8 @@ internal class ChatsStoreFactory(
                     ChatAction.Archive -> chats.setArchived(chosen, on = true)
                     // Not in this task: Delete touches the Outbox and the known-peer rule, so actions never offer it.
                     ChatAction.Delete -> Unit
+                    // The component asks its parent for the question.
+                    ChatAction.Leave -> Unit
                 }
             }
         }

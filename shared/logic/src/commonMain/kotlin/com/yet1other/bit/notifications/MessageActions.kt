@@ -5,6 +5,7 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.domain.wipe.WipeState
@@ -29,7 +30,7 @@ internal interface AnsweredNotifications {
 /**
  * "Reply" and "Mark as read" of a message notification (ADR-058), the same on both platforms. Each names the message the
  * notification showed: what came after it stays unread. During a wipe, its hold and its countdown, and for a chat that is gone or
- * whose peer is blocked, nothing is sent and nothing is stored.
+ * whose peer is blocked, or a group you are not in any more, nothing is sent and nothing is stored.
  *
  * Main thread. `done` runs once, when everything is stored and what the user has to know is drawn: the system may stop the app right
  * after it.
@@ -92,13 +93,14 @@ class MessageActions internal constructor(
     }
 
     private suspend fun mayAct(chat: ChatId): Boolean {
-        val peer = try {
-            chats.chat(chat).first()?.peer
+        val header = try {
+            chats.chat(chat).first()
         } catch (_: NotStoredException) {
             null
         }
         // Looked at last, right before the action.
-        return peer != null && !peer.blocked && wipe.value.isQuiet
+        val mayWrite = header?.group?.let { it.membership == GroupMembership.Member } ?: (header?.peer?.blocked == false)
+        return mayWrite && wipe.value.isQuiet
     }
 
     /** [WipeState.Done] too: right after a wipe on iOS a new graph starts before the state goes back to Idle. */

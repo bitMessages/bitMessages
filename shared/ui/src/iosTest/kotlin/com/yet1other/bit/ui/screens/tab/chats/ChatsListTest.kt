@@ -149,6 +149,6 @@ class ChatsListTest {
     private companion object {
         val PHONE = Size(400f, 800f)
         val TALL = Size(400f, 1200f)
-        val SHORT = Size(400f, 500f)
+        val SHORT = Size(400f, 420f)
     }
 }

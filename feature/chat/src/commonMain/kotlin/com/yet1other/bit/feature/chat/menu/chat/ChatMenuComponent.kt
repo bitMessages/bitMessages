@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.chat.menu.chat
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatCapabilities
+import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.peer.PeerName
 
 /**
@@ -27,6 +28,9 @@ interface ChatMenuComponent {
         /** person "View profile". */
         ViewProfile,
 
+        /** group "Group info", of a group you are in. */
+        GroupInfo,
+
         /** search "Search": the search bar replaces the top bar. */
         Search,
 
@@ -38,6 +42,12 @@ interface ChatMenuComponent {
 
         /** delete_sweep "Clear history on this phone", error colour. */
         ClearHistory,
+
+        /** logout "Leave group", error colour. */
+        LeaveGroup,
+
+        /** delete "Delete chat", error colour: of a group you were removed from. */
+        DeleteChat,
 
         /** block "Block Sam". */
         Block,
@@ -58,13 +68,14 @@ interface ChatMenuComponent {
     fun interface Factory {
         /**
          * [can] decides View profile, Search, Mute and Clear history; [muted] shows Unmute in place of Mute; [peer] Block or Unblock, null:
-         * neither.
+         * neither; [membership] Group info and Leave, or Delete chat, null: it is no group.
          */
         operator fun invoke(
             componentContext: ComponentContext,
             can: ChatCapabilities,
             muted: Boolean,
             peer: Peer?,
+            membership: GroupMembership?,
             onOutput: (Output) -> Unit,
         ): ChatMenuComponent
     }

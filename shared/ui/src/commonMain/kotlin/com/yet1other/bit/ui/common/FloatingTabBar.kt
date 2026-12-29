@@ -3,6 +3,7 @@ package com.yet1other.bit.ui.common
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -102,6 +103,7 @@ import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.LocalDarkTheme
+import com.yet1other.bit.resources.ReducedMotionScheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.search_close_to_tab
 import dev.chrisbanes.haze.HazeInput
@@ -109,13 +111,13 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * One tab of the [FloatingTabBar]. [label] is the name in the bubble; [contentDescription] is what a screen reader
@@ -135,9 +137,8 @@ internal class FloatingTabItem(
 /**
  * Room the floating tab bar takes above the system navigation inset, for the content under it. [room] is what a
  * list adds to its end padding so its last row can scroll above the bar (bar and gap: 72 dp, and 56 dp more for the
- * closed search field of a tab that has one; the list keeps its own 16 dp of air, or the New chat button's room, on
- * top). [current] follows the bar as it hides and shows ([room] or 0), for things that ride on it such as the New chat
- * button. Both are 0 where the rail is shown instead, and while a subpage covers the tab.
+ * closed search field of a tab that has one; the list keeps its own 16 dp of air on top). [current] follows the bar as it
+ * hides and shows ([room] or 0), for things that ride on it such as a snackbar. Both are 0 where the rail is shown instead, and while a subpage covers the tab.
  */
 @Immutable
 internal class FloatingBarInsets(val room: Dp, val current: Dp) {
@@ -253,6 +254,8 @@ internal fun rememberFloatingTabBarState(): FloatingTabBarState {
  *   comes down into their row while the tab group folds into one Close circle holding the current tab's icon
  *   ([BarSearch]). One float runs it, on default spatial, and a back gesture runs it backwards. Under reduce motion the
  *   two states cross-fade. The field hides and shows with the bar, as one piece.
+ * - [create], on Chats: the create button at the end of the field's row ([FadingCreateButton]). While its sheet is open the whole bar goes
+ *   24 dp down and fades.
  *
  * [hazeState] is the state the tab content is a `hazeSource` of; [bandColor] is the wash the band fades to and
  * should match the page behind the tab (Settings uses its surface-container page). Selecting from outside the bar (deep link, Back)
@@ -268,6 +271,7 @@ internal fun FloatingTabBar(
     modifier: Modifier = Modifier,
     bandColor: Color = MaterialTheme.colorScheme.surface,
     search: BarSearch? = null,
+    create: BarCreate? = null,
 ) {
     val density = LocalDensity.current
     val motion = rememberAppMotion()
@@ -304,6 +308,11 @@ internal fun FloatingTabBar(
     val hideBy = with(density) { room.toPx() } + navInsetPx
     val hiddenOffset = remember { Animatable(0f) }
     LaunchedEffect(shown, hideBy) { hiddenOffset.animateTo(if (shown) 0f else hideBy, motion.defaultSpatial()) }
+    val createRoom by animateFloatAsState(if (create != null) 1f else 0f, motion.defaultSpatial())
+    val underSheet by animateFloatAsState(
+        if (create?.sheetOpen == true) 1f else 0f,
+        tween(if (motion.reduceMotion) ReducedMotionScheme.FastFadeMillis else UnderSheetMillis, easing = LinearEasing),
+    )
     val bandAbove by animateDpAsState(
         if (shown) room + FloatingTabBarDefaults.BandAboveBar else FloatingTabBarDefaults.BandAboveInsetHidden,
         motion.defaultSpatial(),
@@ -321,7 +330,10 @@ internal fun FloatingTabBar(
                 .windowInsetsPadding(bottomInset)
                 .padding(bottom = FloatingTabBarDefaults.BottomGap)
                 .offset { IntOffset(0, hiddenOffset.value.roundToInt()) }
-                .graphicsLayer { alpha = crossFade.value }
+                .graphicsLayer {
+                    alpha = crossFade.value * (1f - underSheet)
+                    translationY = if (motion.reduceMotion) 0f else UnderSheetDrop.toPx() * underSheet
+                }
                 .padding(horizontal = AppTokens.Spacing.space200)
                 .widthIn(max = BarSearchDefaults.MaxWidth)
                 .fillMaxWidth()
@@ -352,12 +364,26 @@ internal fun FloatingTabBar(
                 search = search,
                 hazeState = hazeState,
                 fold = fold,
+                createRoom = { createRoom },
                 dim = { if (motion.reduceMotion) backProgress * ReducedBackDim else 0f },
                 modifier = Modifier.onFocusChanged { if (it.hasFocus) state.show() },
+            )
+            FadingCreateButton(
+                create = create,
+                searchOpen = searchOpen,
+                backProgress = backProgress,
+                fold = fold,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(bottom = FloatingTabBarDefaults.Height + BarSearchDefaults.Gap)
+                    .onFocusChanged { if (it.hasFocus) state.show() },
             )
         }
     }
 }
+
+private const val UnderSheetMillis = 150
+private val UnderSheetDrop = 24.dp
 
 /** The search field, which fades in and out as the tabs change between those that have a search and the others. */
 @Composable
@@ -365,6 +391,7 @@ private fun FadingSearchField(
     search: BarSearch?,
     hazeState: HazeState,
     fold: () -> Float,
+    createRoom: () -> Float,
     dim: () -> Float,
     modifier: Modifier = Modifier,
 ) {
@@ -377,6 +404,7 @@ private fun FadingSearchField(
         search = drawn,
         enabled = search != null,
         fold = fold,
+        createRoom = createRoom,
         fieldAlpha = { presence * (1f - dim()) },
         hazeState = hazeState,
         modifier = modifier,

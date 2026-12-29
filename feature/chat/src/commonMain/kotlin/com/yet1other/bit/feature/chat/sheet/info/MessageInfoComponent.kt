@@ -4,6 +4,9 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.Moment
@@ -48,7 +51,11 @@ interface MessageInfoComponent {
         val editedAt: Moment? = null,
         /** "The other person has not received the change yet". */
         val editWaiting: Boolean = false,
+        /** Your message in a group: who has it, those who do not first. Empty in every other chat. */
+        val receipts: List<Receipt> = emptyList(),
     )
+
+    data class Receipt(val id: PeerId, val name: PeerName, val avatar: Avatar, val verified: Boolean, val delivered: Boolean)
 
     data class Step(val kind: StepKind, val at: Moment)
 

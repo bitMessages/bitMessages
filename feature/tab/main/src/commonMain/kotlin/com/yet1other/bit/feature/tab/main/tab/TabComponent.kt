@@ -35,8 +35,8 @@ interface TabComponent {
 
     fun openSettings()
 
-    /** Shows the Chats tab with this chat open (from a profile in People, or a link in a running app). */
-    fun openChat(id: ChatId)
+    /** Shows the Chats tab with this chat open (from a profile in People, or a link in a running app), or with its invitation when you are [invited]. */
+    fun openChat(id: ChatId, invited: Boolean = false)
 
     /**
      * One pane, or list and details side by side. The UI sets it from the window width; every tab with
@@ -64,11 +64,14 @@ interface TabComponent {
         data object EmergencyWipe : Output
     }
 
+    /** The chat the tabs start on. [invited]: it is an invitation, so its sheet is open over the list and no chat. */
+    data class StartChat(val id: ChatId, val invited: Boolean = false)
+
     /** [startChat] is open in the Chats tab from the start (a link, ADR-057); null starts on the chat list. */
     fun interface Factory {
         operator fun invoke(
             componentContext: ComponentContext,
-            startChat: ChatId?,
+            startChat: StartChat?,
             onOutput: (Output) -> Unit,
         ): TabComponent
     }

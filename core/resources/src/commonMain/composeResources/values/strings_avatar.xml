@@ -13,6 +13,14 @@
     <string name="avatar_emoji_label">Emoji %1$s</string>
     <string name="avatar_letter_label">Letter %1$s</string>
     <string name="avatar_letter_text">The first letter of your name, on the colour you pick. It changes when you change your name.</string>
+    <!-- For a group (ADR-061). -->
+    <string name="avatar_group_title">Group avatar</string>
+    <string name="avatar_back_label">Back without saving</string>
+    <string name="avatar_group_preview_label">Group avatar: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Everyone in the group sees it</string>
+    <string name="avatar_group_caption_default">Default, made from the group id</string>
+    <string name="avatar_group_caption_chosen">Members see it with the next group update</string>
+    <string name="avatar_group_letter_text">The first letter of the group name, on the colour you pick. It changes when the group is renamed.</string>
     <string name="avatar_use_default">Use default</string>
     <string name="avatar_change_label">Change avatar</string>
 

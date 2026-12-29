@@ -101,7 +101,7 @@ class RootTransitionTest {
         override fun openPeople() = Unit
         override fun openOutbox() = Unit
         override fun openSettings() = Unit
-        override fun openChat(id: ChatId) = Unit
+        override fun openChat(id: ChatId, invited: Boolean) = Unit
         override fun setPanelsMode(mode: ChildPanelsMode) = Unit
     }
 

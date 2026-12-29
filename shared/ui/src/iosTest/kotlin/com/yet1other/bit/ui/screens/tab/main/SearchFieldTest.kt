@@ -1,11 +1,14 @@
 package com.yet1other.bit.ui.screens.tab.main
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -18,14 +21,18 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Density
 import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.panels.ChildPanels
 import com.arkivanov.decompose.router.panels.ChildPanelsMode
+import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackHandler
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.feature.groups.invitation.InvitationComponent
+import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
@@ -35,6 +42,7 @@ import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.tab.outbox.PreviewOutboxComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.home_create
 import com.yet1other.bit.resources.home_title_label
 import com.yet1other.bit.resources.search_close_to_tab
 import com.yet1other.bit.resources.tab_chats
@@ -64,10 +72,14 @@ class SearchFieldTest {
     /** A tab of the bar that is never the open one: the open tab's page carries the tab's name too. */
     private val ComposeUiTest.settingsTab get() = onNodeWithContentDescription(words(Res.string.tab_settings))
 
-    private fun ComposeUiTest.show(): Tabs {
-        val tabs = Tabs()
+    private val ComposeUiTest.create get() = onNodeWithContentDescription(words(Res.string.home_create))
+
+    private fun ComposeUiTest.show(state: PreviewChatsComponent.State = PreviewChatsComponent.State.Normal, fontScale: Float = 1f): Tabs {
+        val tabs = Tabs(state)
         mainClock.autoAdvance = false
-        setContent { AppTheme(darkTheme = false) { MainTabContent(tabs) } }
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) { AppTheme(darkTheme = false) { MainTabContent(tabs) } }
+        }
         settle()
         return tabs
     }
@@ -75,12 +87,13 @@ class SearchFieldTest {
     private fun ComposeUiTest.settle() = repeat(120) { mainClock.advanceTimeByFrame() }
 
     @Test
-    fun theFieldIsOverTheTabsAndBothAreInTheMiddle() = runSkikoComposeUiTest(size = PHONE) {
+    fun theFieldAndTheCreateButtonFillTheRowOverTheTabs() = runSkikoComposeUiTest(size = PHONE) {
         show()
 
         val field = closedField.bounds
         assertTrue(field.bottom <= settingsTab.bounds.top, "field $field, tab ${settingsTab.bounds}")
-        assertTrue(abs(field.center.x - PHONE.width / 2) <= 1f, "field at $field")
+        assertEquals(Rect(PHONE.width - 64f, field.center.y - 24f, PHONE.width - 16f, field.center.y + 24f), create.bounds)
+        assertTrue(abs(create.bounds.left - 8f - field.right) <= 1f, "field at $field")
         // The four tabs are 296 dp wide in the middle, with the last one 4 dp from the group's edge.
         assertTrue(abs(settingsTab.bounds.right + 4f - (PHONE.width / 2 + 148f)) <= 1f, "tab ${settingsTab.bounds}")
     }
@@ -94,7 +107,46 @@ class SearchFieldTest {
         settle()
 
         onAllNodesWithText(words(Res.string.tab_search_chats)).assertCountEquals(0)
+        create.assertDoesNotExist()
         assertEquals(place, settingsTab.bounds)
+
+        tabs.openChats()
+        settle()
+        create.assertIsDisplayed()
+    }
+
+    /** Elsewhere the field has the whole row. */
+    @Test
+    fun theCreateButtonIsAwayWhileChatsAreSelectedAndWhileTheWipeCountsDown() {
+        for (state in listOf(PreviewChatsComponent.State.Select, PreviewChatsComponent.State.WipeCountdown)) runSkikoComposeUiTest(size = PHONE) {
+            show(state)
+            create.assertDoesNotExist()
+            assertTrue(abs(closedField.bounds.right - (PHONE.width - 16f)) <= 1f, "$state: ${closedField.bounds}")
+        }
+    }
+
+    @Test
+    fun withLargeTextTheRowStaysOnTheScreenAndTheButtonKeepsItsSize() = runSkikoComposeUiTest(size = Size(320f, 568f)) {
+        show(fontScale = 2f)
+        assertEquals(48f, create.bounds.width)
+        assertEquals(304f, create.bounds.right)
+        assertTrue(closedField.bounds.right <= create.bounds.left, "${closedField.bounds}")
+    }
+
+    /** It leaves before the field takes its place, and comes back once the field gave that place back. */
+    @Test
+    fun theCreateButtonLeavesAtOnceAndComesBackAfterTheField() = runSkikoComposeUiTest(size = PHONE) {
+        show()
+        closedField.performClick()
+        repeat(14) { mainClock.advanceTimeByFrame() }
+        create.assertDoesNotExist()
+
+        settle()
+        close.performClick()
+        repeat(10) { mainClock.advanceTimeByFrame() }
+        create.assertDoesNotExist()
+        settle()
+        create.assertIsDisplayed()
     }
 
     /** The field comes down beside the Close circle. The title is not there, and with it the wipe that starts from it. */
@@ -160,8 +212,8 @@ class SearchFieldTest {
     private fun SemanticsNodeInteraction.isBelowTheScreen() = position.y >= SHORT.height
 
     /** Chats with a search, and an empty Outbox without one. */
-    private class Tabs : TabComponent {
-        private val chats = Chats()
+    private class Tabs(state: PreviewChatsComponent.State) : TabComponent {
+        private val chats = Chats(state)
         private val chatsStack =
             ChildStack<Any, TabComponent.MainChild>(Child.Created("chats", TabComponent.MainChild.ChatsChild(chats)))
 
@@ -183,22 +235,25 @@ class SearchFieldTest {
 
         override fun openPeople() = Unit
         override fun openSettings() = Unit
-        override fun openChat(id: ChatId) = Unit
+        override fun openChat(id: ChatId, invited: Boolean) = Unit
         override fun setPanelsMode(mode: ChildPanelsMode) = Unit
     }
 
-    private class Chats : ChatsPanelComponent {
+    private class Chats(state: PreviewChatsComponent.State) : ChatsPanelComponent {
         override val panels = MutableValue(
             ChildPanels<Any, ChatsComponent, Any, ChatsPanelComponent.Details, Any, ChatsPanelComponent.Extra>(
-                main = Child.Created("list", PreviewChatsComponent()),
+                main = Child.Created("list", PreviewChatsComponent(state)),
             ),
         )
         override val search = LiveSearch()
         override val backHandler: BackHandler = BackDispatcher()
         override fun setMode(mode: ChildPanelsMode) = Unit
         override fun onBackClicked() = Unit
-        override fun openChat(id: ChatId) = Unit
+        override fun openChat(id: ChatId, invited: Boolean) = Unit
+        override fun openSearch(id: ChatId) = Unit
         override fun openProfile(chat: ChatId) = Unit
+        override val dialogSlot = MutableValue(ChildSlot<Any, LeaveGroupComponent>())
+        override val invitationSlot = MutableValue(ChildSlot<Any, InvitationComponent>())
     }
 
     /** Opens and closes. */

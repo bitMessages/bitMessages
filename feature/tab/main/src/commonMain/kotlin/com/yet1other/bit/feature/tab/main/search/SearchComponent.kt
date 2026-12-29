@@ -71,7 +71,7 @@ interface SearchComponent {
     data class Results(
         /** The query these results are for; the no-results state quotes it. */
         val query: String,
-        /** Chats tab: chats by nickname or code, then by their last message. */
+        /** Chats tab: chats by nickname, code or the name of the group, then by their last message. */
         val chats: List<ChatHit>,
         /** People tab: people by nickname or code. */
         val people: List<ChatHit>,
@@ -81,7 +81,7 @@ interface SearchComponent {
 
     data class ChatHit(
         val id: ChatId,
-        /** Drawn as the nickname and the code apart (ADR-055 §2). Null for Saved messages. */
+        /** Drawn as the nickname and the code apart (ADR-055 §2). Null for Saved messages and a group. */
         val name: PeerName?,
         val initials: String,
         val colorIndex: Int?,
@@ -108,13 +108,19 @@ interface SearchComponent {
         val file: String? = null,
         /** Characters of [file] that matched, when nothing before it did. */
         val fileMatch: IntRange? = null,
+        /** The name of a group ([ChatKind.Group]); [name] is null then, and [nicknameMatch] is in this one. */
+        val group: String? = null,
+        /** Who wrote [line] in a group: "Sam: …". Null for your own. */
+        val author: PeerName? = null,
+        /** You are invited and have not answered: "Sam #7C41 invites you to a group", with who asks here, stands in place of [line]. */
+        val invitation: PeerName? = null,
         /** You blocked them: "Blocked" stands in place of [line], as on Chats and People. */
         val blocked: Boolean = false,
     )
 
     sealed interface Output {
-        /** A chat found on Chats. */
-        data class OpenChat(val id: ChatId) : Output
+        /** A chat found on Chats. [invited]: it is an invitation to a group that is not answered yet. */
+        data class OpenChat(val id: ChatId, val invited: Boolean = false) : Output
 
         /** A person found on People: their profile. */
         data class OpenPerson(val chat: ChatId) : Output

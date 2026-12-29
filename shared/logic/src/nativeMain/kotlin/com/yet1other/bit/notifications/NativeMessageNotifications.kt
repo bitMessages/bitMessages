@@ -27,15 +27,21 @@ import kotlin.coroutines.resume
  */
 class NativeMessageNotifications : MessageNotificationPresenter {
     private val center = UNUserNotificationCenter.currentNotificationCenter()
-    private var registered: Pair<String, ActionLabels>? = null
+    private var registered: Pair<HiddenLabels, ActionLabels>? = null
 
     override fun show(notification: MessageNotification, done: () -> Unit) {
-        register(notification.label, notification.actions)
+        register(notification.labels, notification.actions)
         val content = UNMutableNotificationContent().apply {
             setTitle(notification.name)
             // The system shows one text: what happened to the reply comes first.
             setBody(listOfNotNull(notification.notSent, notification.text ?: notification.label).joinToString("\n"))
-            setCategoryIdentifier(if (notification.answers != null) ANSWERED else CATEGORY)
+            setCategoryIdentifier(
+                when {
+                    notification.invitation -> INVITATION
+                    notification.answers != null -> ANSWERED
+                    else -> CATEGORY
+                },
+            )
             setThreadIdentifier(notification.chat.identifier)
             setUserInfo(
                 buildMap<Any?, Any?> {
@@ -77,10 +83,12 @@ class NativeMessageNotifications : MessageNotificationPresenter {
     }
 
     /** The categories hold what replaces a hidden text; again when the language changed. */
-    private fun register(label: String, actions: ActionLabels) {
-        if (label to actions == registered) return
-        registered = label to actions
-        center.setNotificationCategories(setOf(category(CATEGORY, label), category(ANSWERED, label, actions.toNative())))
+    private fun register(labels: HiddenLabels, actions: ActionLabels) {
+        if (labels to actions == registered) return
+        registered = labels to actions
+        center.setNotificationCategories(
+            setOf(category(CATEGORY, labels.message), category(ANSWERED, labels.message, actions.toNative()), category(INVITATION, labels.invitation)),
+        )
     }
 
     private fun category(identifier: String, label: String, actions: List<UNNotificationAction> = emptyList()) =
@@ -122,6 +130,7 @@ class NativeMessageNotifications : MessageNotificationPresenter {
 
         /** With the two actions. */
         const val ANSWERED = "message.answered"
+        const val INVITATION = "invitation"
         const val PREFIX = "chat/"
     }
 }

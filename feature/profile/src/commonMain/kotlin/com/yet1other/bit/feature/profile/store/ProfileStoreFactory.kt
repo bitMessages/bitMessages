@@ -8,6 +8,7 @@ import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.peer.BlockRepository
+import com.yet1other.bit.domain.storage.storing
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
@@ -42,6 +43,9 @@ internal class ProfileStoreFactory(
                 ProfileStore.Intent.Unblock -> {
                     val peer = state().header?.peer?.takeIf { it.blocked } ?: return
                     scope.launch { if (!blocks.unblock(peer.id)) publish(ProfileStore.Label.NotSaved) }
+                }
+                is ProfileStore.Intent.SetMuted -> scope.launch {
+                    storing(onNotStored = { publish(ProfileStore.Label.NotSaved) }) { chats.setMuted(setOf(chat), intent.on) }
                 }
             }
         }

@@ -119,6 +119,7 @@ internal class DefaultSettingsPanelComponent(
         when (output) {
             ProfileComponent.Output.Back -> onBackClicked()
             is ProfileComponent.Output.OpenChat -> onOutput(SettingsPanelComponent.Output.OpenChat(output.chat))
+            is ProfileComponent.Output.OpenSearch -> onOutput(SettingsPanelComponent.Output.OpenSearch(output.chat))
         }
     }
 

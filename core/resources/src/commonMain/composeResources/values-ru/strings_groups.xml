@@ -1,0 +1,168 @@
+<resources>
+    <!-- Groups (ADR-061): New group and Add members, the group's row, chat and page, the invitation, Leave. -->
+
+    <!-- New group, Add members -->
+    <string name="groups_new_title">Новая группа</string>
+    <string name="groups_add_title">Добавить людей</string>
+    <string name="groups_back_to_message">Назад к новому сообщению</string>
+    <string name="groups_back_to_people">Назад к списку людей</string>
+    <string name="groups_count">%1$d из %2$d</string>
+    <string name="groups_section_verified">Проверенные</string>
+    <string name="groups_section_area">Сейчас в этой зоне</string>
+    <string name="groups_chosen_people">Выбранные люди</string>
+    <string name="groups_remove_chip">Убрать: %1$s</string>
+    <string name="groups_everybody">Это все. В группе не больше %1$d человек вместе с вами.</string>
+    <string name="groups_obstacle_update">Нужна более новая версия приложения</string>
+    <string name="groups_choose_somebody">Выберите хотя бы одного человека</string>
+    <string name="groups_they_get_invitation">Они получат приглашение</string>
+    <string name="groups_next">Далее</string>
+    <plurals name="groups_send_invitations">
+        <item quantity="one">Отправить приглашение</item>
+        <item quantity="few">Отправить приглашения</item>
+        <item quantity="many">Отправить приглашения</item>
+        <item quantity="other">Отправить приглашения</item>
+    </plurals>
+    <string name="groups_nobody_title">Здесь пока никого нет</string>
+    <string name="groups_nobody_body">Отсканируйте QR-код друга, когда вы рядом. После этого он останется в этом списке.</string>
+    <string name="groups_not_found_title">Никто не найден</string>
+    <string name="groups_not_found_body">Поиск идёт среди проверенных людей и тех, кто сейчас в этой зоне.</string>
+    <string name="groups_name_title">Название и аватар</string>
+    <string name="groups_change_avatar_label">Изменить аватар группы</string>
+    <string name="groups_change_avatar">Изменить аватар</string>
+    <string name="groups_name_help">Это название и аватар видят все в группе</string>
+    <string name="groups_name_missing">Сначала напишите название</string>
+    <string name="groups_name_longest">Более длинное название не поместится</string>
+    <plurals name="groups_get_invitation">
+        <item quantity="one">%1$d человек получит приглашение</item>
+        <item quantity="few">%1$d человека получат приглашение</item>
+        <item quantity="many">%1$d человек получат приглашение</item>
+        <item quantity="other">%1$d человека получат приглашение</item>
+    </plurals>
+    <string name="groups_encryption_new">Защищено сквозным шифрованием. Человек вступает, когда примет приглашение, и видит всё, что написано после приглашения.</string>
+    <string name="groups_create">Создать группу</string>
+    <string name="groups_add">Добавить</string>
+    <string name="groups_name_label">Название группы</string>
+    <string name="groups_search">Поиск людей</string>
+    <string name="groups_not_possible">Не получилось. Кто-то из выбранных сейчас не может быть в группе.</string>
+
+    <!-- The row on Chats -->
+    <string name="groups_row_invitation">%1$s приглашает вас в группу</string>
+    <string name="groups_row_new">Новое</string>
+    <string name="groups_empty_hint">Участники видят ваше имя и то, что вы пишете.</string>
+    <string name="groups_leave_action">Выйти из группы</string>
+    <string name="groups_delete_chat">Удалить чат</string>
+
+    <!-- Leave -->
+    <!-- 1: group name. -->
+    <string name="groups_leave_title">Выйти из группы %1$s?</string>
+    <string name="groups_leave_body">Чат удалится с этого телефона, и новые сообщения приходить не будут. Вернуться можно только по новому приглашению от %1$s.</string>
+    <string name="groups_leave_for_good_body">Чат удалится с этого телефона, и новые сообщения приходить не будут. Вернуться нельзя: добавлять людей больше некому.</string>
+    <string name="groups_leave_yours_body">Вы создали эту группу. Когда вы выйдете, никто не сможет добавлять и удалять людей. Остальные смогут писать дальше. Чат удалится с этого телефона.</string>
+    <string name="groups_leave_confirm">Выйти</string>
+    <string name="groups_delete_title">Удалить чат %1$s?</string>
+    <string name="groups_delete_body">Он удалится с этого телефона.</string>
+    <string name="groups_delete_confirm">Удалить</string>
+
+    <!-- The chat -->
+    <plurals name="groups_members">
+        <item quantity="one">%1$d участник</item>
+        <item quantity="few">%1$d участника</item>
+        <item quantity="many">%1$d участников</item>
+        <item quantity="other">%1$d участника</item>
+    </plurals>
+    <string name="groups_open_info">Открыть сведения о группе</string>
+    <string name="groups_in_reach">%1$d в этой зоне</string>
+    <string name="groups_nobody_in_reach">в этой зоне никого</string>
+    <string name="groups_info">О группе</string>
+    <string name="groups_delivered_to">Доставлено: %1$d из %2$d</string>
+    <string name="groups_removed_title">Вы больше не в этой группе</string>
+    <string name="groups_removed_body">Всё, что здесь есть, останется на телефоне, пока вы не удалите чат.</string>
+    <string name="groups_delete_one_body">Оно останется на телефонах остальных. Отменить это нельзя.</string>
+    <string name="groups_delete_many_body">Они останутся на телефонах остальных. Отменить это нельзя.</string>
+
+    <!-- What happened -->
+    <string name="groups_event_created">%1$s создаёт группу</string>
+    <string name="groups_event_you_created">Вы создали группу</string>
+    <string name="groups_event_invited">%1$s приглашает: %2$s</string>
+    <string name="groups_event_you_invited">Вы пригласили: %1$s</string>
+    <plurals name="groups_event_people">
+        <item quantity="one">%1$s, %2$s и ещё %3$d</item>
+        <item quantity="few">%1$s, %2$s и ещё %3$d</item>
+        <item quantity="many">%1$s, %2$s и ещё %3$d</item>
+        <item quantity="other">%1$s, %2$s и ещё %3$d</item>
+    </plurals>
+    <string name="groups_event_removed">%1$s удаляет из группы: %2$s</string>
+    <string name="groups_event_you_removed">Вы удалили из группы: %1$s</string>
+    <string name="groups_event_removed_you">%1$s удаляет вас из группы</string>
+    <string name="groups_event_renamed">%1$s меняет название группы на «%2$s»</string>
+    <string name="groups_event_you_renamed">Вы изменили название группы на «%1$s»</string>
+    <string name="groups_event_avatar">%1$s меняет аватар группы</string>
+    <string name="groups_event_you_avatar">Вы изменили аватар группы</string>
+    <string name="groups_event_joined">%1$s теперь в группе</string>
+    <string name="groups_event_you_joined">Вы вступили в группу</string>
+    <string name="groups_event_left">%1$s выходит из группы</string>
+
+    <!-- Message info of your text -->
+    <string name="groups_receipts_missing">Ещё не получили</string>
+    <string name="groups_receipts_delivered">Получили</string>
+
+    <!-- The invitation -->
+    <string name="groups_invitation_title">Приглашение в группу %1$s</string>
+    <string name="groups_invitation_from">Приглашает вас в эту группу</string>
+    <string name="groups_invitation_from_unverified">Приглашает вас. Вы не проверили этого человека</string>
+    <string name="groups_invitation_note">Если вы вступите, участники увидят ваше имя и аватар. Вы увидите то, что написано после приглашения.</string>
+    <string name="groups_join">Вступить</string>
+    <string name="groups_decline">Отклонить</string>
+    <string name="groups_member_invited">Ждёт ответа</string>
+    <string name="groups_invitation_gone_title">Приглашение отозвано</string>
+    <string name="groups_invitation_gone_body">Сейчас вступить в эту группу нельзя. Вас могут пригласить снова.</string>
+
+    <string name="groups_receipts_note">Здесь только те, кто уже был в группе, когда вы отправили сообщение.</string>
+
+    <!-- The group page -->
+    <string name="groups_creator">Создатель</string>
+    <string name="groups_you">Вы</string>
+    <string name="groups_back_to_chat">Назад к чату</string>
+    <string name="groups_edit_label">Изменить название и аватар</string>
+    <string name="groups_avatar_change_label">Аватар группы. Изменить</string>
+    <string name="groups_mute">Без звука</string>
+    <string name="groups_unmute">Со звуком</string>
+    <string name="groups_mute_label">Выключить звук группы</string>
+    <string name="groups_unmute_label">Включить звук группы</string>
+    <string name="groups_search_tile">Поиск</string>
+    <string name="groups_search_label">Поиск в чате</string>
+    <string name="groups_creator_left_title">Создатель вышел</string>
+    <string name="groups_creator_left_body">%1$s: создатель этой группы, уже вышел из неё. Писать могут все, но добавлять и удалять людей больше нельзя.</string>
+    <string name="groups_full_title">Группа заполнена</string>
+    <string name="groups_full_body">В группе может быть не больше %1$d человек. Чтобы добавить кого-то, удалите другого участника.</string>
+    <string name="groups_encryption_title">Сквозное шифрование</string>
+    <string name="groups_encryption_body">Ключ есть только у участников. Новый участник видит всё, что написано после приглашения.</string>
+    <string name="groups_section_invited">Приглашены · %1$d</string>
+    <string name="groups_section_in_area">В этой зоне · %1$d</string>
+    <string name="groups_section_out_of_range">Вне зоны · %1$d</string>
+    <string name="groups_no_answer">Пока нет ответа</string>
+    <string name="groups_not_reached">Приглашение ещё не дошло</string>
+    <string name="groups_remove">Удалить из группы</string>
+    <string name="groups_cancel_invitation">Отменить приглашение</string>
+    <string name="groups_edit_title">Изменить группу</string>
+    <string name="groups_edit_help">Участники увидят изменения, когда их телефоны встретятся</string>
+    <string name="groups_changed">Группа изменена</string>
+    <string name="groups_avatar_changed">Аватар изменён</string>
+    <string name="groups_invitation_sent">Приглашение отправлено: %1$s</string>
+    <plurals name="groups_invitations_sent">
+        <item quantity="one">Отправлено %1$d приглашение</item>
+        <item quantity="few">Отправлено %1$d приглашения</item>
+        <item quantity="many">Отправлено %1$d приглашений</item>
+        <item quantity="other">Отправлено %1$d приглашения</item>
+    </plurals>
+    <string name="groups_removed">%1$s больше не в группе</string>
+    <string name="groups_invitation_cancelled">Приглашение отменено</string>
+    <string name="groups_remove_body">%1$s перестанет получать новые сообщения, а старые останутся. У остальных сменится ключ группы.</string>
+    <string name="groups_save">Сохранить</string>
+    <string name="groups_remove_title">Удалить %1$s из группы?</string>
+    <string name="groups_remove_confirm">Удалить</string>
+    <string name="groups_change_not_possible">Сейчас это нельзя сделать в этой группе.</string>
+
+    <!-- In the question before blocking somebody who is in a group with you -->
+    <string name="groups_block_note">Вы вместе в группе. То, что вы пишете там, по-прежнему будет видно.</string>
+</resources>

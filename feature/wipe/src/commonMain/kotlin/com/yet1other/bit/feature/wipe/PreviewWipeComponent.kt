@@ -35,6 +35,8 @@ class PreviewWipeComponent(
 
     override fun onHoldReleased() = moveTo(resting)
 
+    override fun onWindowFocusLost() = Unit
+
     override fun onCloseClicked() {
         if (current.value.state != WipeComponent.State.Erasing && current.value.canLeave) onOutput(Output.Close)
     }

@@ -6,10 +6,12 @@ import com.yet1other.bit.domain.peer.PeerName
 
 /**
  * The menu of somebody who writes in a chat of many (C5 "Tap nickname: message privately"), at the name above their
- * message, and "Block Alex" (ADR-060).
+ * message, "View profile" and "Block Alex" (ADR-060).
  */
 interface AuthorMenuComponent {
     val model: Value<Model>
+
+    fun onViewProfileClicked()
 
     fun onMessagePrivatelyClicked()
 
@@ -22,6 +24,8 @@ interface AuthorMenuComponent {
 
     sealed interface Output {
         data object Dismissed : Output
+
+        data object ViewProfile : Output
 
         data object MessagePrivately : Output
 

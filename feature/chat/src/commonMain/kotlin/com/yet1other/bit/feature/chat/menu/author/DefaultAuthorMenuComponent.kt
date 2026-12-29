@@ -15,6 +15,8 @@ internal class DefaultAuthorMenuComponent(
 
     override val model: Value<AuthorMenuComponent.Model> = MutableValue(AuthorMenuComponent.Model(name))
 
+    override fun onViewProfileClicked() = onOutput(Output.ViewProfile)
+
     override fun onMessagePrivatelyClicked() = onOutput(Output.MessagePrivately)
 
     override fun onBlockClicked() = onOutput(Output.Block)

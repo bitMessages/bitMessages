@@ -2,8 +2,7 @@ package com.yet1other.bit.notifications
 
 /** The words of the notifications in the language of the phone, each read when it is needed: the language can change while the app runs. */
 interface NotificationTexts {
-    /** "New message": in place of a text that may not show. */
-    suspend fun newMessage(): String
+    suspend fun hidden(): HiddenLabels
 
     /** A voice note as the chat list shows it, "Voice message, 0:12", for its [length] "0:12". */
     suspend fun voiceMessage(length: String): String
@@ -17,11 +16,17 @@ interface NotificationTexts {
     /** "trail-map.pdf", or "trail-map.pdf · Water point" with a [caption]. */
     suspend fun fileMessage(name: String, caption: String): String
 
+    /** An open invitation to a group, as the chat list shows it. [by]: who asks, with their code. */
+    suspend fun invitation(by: String): String
+
     suspend fun actions(): ActionLabels
 
     /** A reply was not sent. [kept]: its text is in the composer of the chat. */
     suspend fun notSent(kept: Boolean): String
 }
+
+/** In place of a text that may not show. */
+data class HiddenLabels(val message: String, val invitation: String)
 
 /** [hint] stands in the empty field of [reply], [send] is its button. */
 data class ActionLabels(val reply: String, val hint: String, val send: String, val markRead: String)

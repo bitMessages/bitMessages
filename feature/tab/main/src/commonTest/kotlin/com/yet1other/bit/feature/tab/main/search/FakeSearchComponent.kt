@@ -10,6 +10,9 @@ internal class FakeSearchComponent(
     override val origin: SearchComponent.Origin,
     private val onOutput: (SearchComponent.Output) -> Unit,
 ) : SearchComponent {
+    /** The result [onResultClicked] opens is an invitation. */
+    var invited = false
+
     private val state = MutableValue(PreviewSearchComponent.closed())
     override val model: Value<SearchComponent.Model> = state
     override val backProgress: Value<Float> = MutableValue(0f)
@@ -26,7 +29,7 @@ internal class FakeSearchComponent(
 
     override fun onResultClicked(id: ChatId) = onOutput(
         when (origin) {
-            SearchComponent.Origin.Chats -> SearchComponent.Output.OpenChat(id)
+            SearchComponent.Origin.Chats -> SearchComponent.Output.OpenChat(id, invited)
             SearchComponent.Origin.People -> SearchComponent.Output.OpenPerson(id)
         },
     )

@@ -97,6 +97,17 @@ class AvatarPickerComponentTest {
         assertEquals((0 until Avatar.COLORS).toSet(), seen.map { it.color }.toSet())
     }
 
+    /** New group starts on one of these. */
+    @Test
+    fun theFirstAvatarOfAGroupIsAnyShapeInAnyColour() {
+        var state = 1
+        val longPeriod = RandomBytes { size -> ByteArray(size) { state = state * 1_103_515_245 + 12_345; (state ushr 16).toByte() } }
+        val first: RandomAvatar = AvatarShuffler(longPeriod)
+        val seen = List(20_000) { first() as Avatar.Shape }
+        assertEquals((0 until Avatar.SHAPES).toSet(), seen.map { it.index }.toSet())
+        assertEquals((0 until Avatar.COLORS).toSet(), seen.map { it.color }.toSet())
+    }
+
     @Test
     fun useDefaultGoesBackToTheAvatarFromTheKey() {
         val picker = picker(Avatar.Letter(color = 1))

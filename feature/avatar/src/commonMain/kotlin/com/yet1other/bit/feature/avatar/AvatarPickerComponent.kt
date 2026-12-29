@@ -38,21 +38,35 @@ interface AvatarPickerComponent {
     enum class Kind { Shape, Emoji, Letter }
 
     data class Model(
+        /** The nickname, or the name of the group. */
         val nickname: String,
         /** What the avatar of the kind Letter shows: the first letter of the nickname, "?" without one. */
         val initial: String,
         val avatar: Avatar,
         /** [avatar] is the one made from the key. */
         val isDefault: Boolean,
+        val owner: Owner = Owner.You,
     )
+
+    /** Whose avatar it is: the title and the captions follow it (ADR-061). */
+    enum class Owner {
+        You,
+
+        /** It has no id yet: its default is the first one picked at random. */
+        NewGroup,
+
+        /** Its default is made from its id. */
+        Group,
+    }
 
     /** What the picker starts with. Serializable, so a parent can keep it in its slot configuration. */
     @Serializable
     data class Start(
         val nickname: String,
         @Serializable(with = AvatarSerializer::class) val avatar: Avatar,
-        /** The avatar made from the key (IdentityKeysView.defaultAvatar). */
+        /** The avatar made from the key (IdentityKeysView.defaultAvatar), or the one of the group. */
         @Serializable(with = AvatarSerializer::class) val default: Avatar,
+        val owner: Owner = Owner.You,
     )
 
     sealed interface Output {
