@@ -78,14 +78,14 @@ class GroupLiarSimTest {
     private suspend fun SimNode.people() = groups.peopleNow(group()!!.chat_id)
         .map { GroupPerson(it.idx.toInt(), it.since, it.fingerprint, it.noise_key, it.signing_key, it.nickname) }
 
-    /** A list as this phone, its creator, signs it: whatever is in it. */
-    private suspend fun SimNode.order(to: SimNode, revision: Long, epoch: Long, list: List<GroupPerson>) {
+    /** A list as this phone, its creator, signs it: whatever is in it. [avatar]: said, not signed. */
+    private suspend fun SimNode.order(to: SimNode, revision: Long, epoch: Long, list: List<GroupPerson>, name: String? = null, avatar: Int? = null) {
         val people = list.sortedBy { it.index }
         val row = group()!!
         val key = random.nextBytes(32)
         val check = GroupEpochKeys.of(row.group_id, epoch, key).keyCheck
-        val signature = GroupList(row.name, revision, epoch, people).sign(epochs().own.signing.privateKey, row.group_id, check)
-        tell(to, GroupPayload.Invite(id(), row.nonce, revision, epoch, row.name, key, people, signature, setOf(0)))
+        val signature = GroupList(name ?: row.name, row.avatar.toInt(), revision, epoch, people).sign(epochs().own.signing.privateKey, row.group_id, check)
+        tell(to, GroupPayload.Invite(id(), row.nonce, revision, epoch, name ?: row.name, avatar ?: row.avatar.toInt(), key, people, signature, setOf(0)))
     }
 
     @Test
@@ -326,10 +326,13 @@ class GroupLiarSimTest {
         awaitUntil("met") { b.self in a.runtime.nearby.value }
         a.say("new")
         awaitUntil("B reads it, and A knows", maxMs = 5 * 60_000L) { b.groupTexts() == listOf("one", "new") && a.receipt("new") == "1/1" }
+        suspend fun receipts() = listOf("one", "gone", "new").map { a.receipt(it) }
+        assertEquals(listOf<String?>("1/1", "0/1", "1/1"), receipts(), "nobody can have the second one any more")
         val before = a.groupSaid.size + b.groupSaid.size
         testScheduler.advanceTimeBy(3_600_000)
         val said = a.groupSaid.size + b.groupSaid.size - before
         assertTrue(said <= 4, "$said packets in the hour after it")
+        assertEquals(listOf<String?>("1/1", "0/1", "1/1"), receipts(), "B counts it as had by now")
         // Nothing is held back in either direction.
         b.say("back")
         a.say("and on")
@@ -496,5 +499,57 @@ class GroupLiarSimTest {
         a.say("two")
         awaitUntil("and on, with the tick") { b.groupTexts() == listOf("one", "two") && a.receipt("two") == "1/1" }
         assertEquals(used, a.epochs().open.single().lastOwn)
+    }
+
+    /** Signed by the creator, and wrong all the same: a name no app of ours makes, and an avatar that is not the one in the hash. */
+    @Test
+    fun aNameThatIsNotNormalAndAnotherAvatarThanTheSignedOneAreRefused() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, 75) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 751)
+        val b = groupNode("B", air, this, 752)
+        group(a, b)
+        a.send(a.chatWith(b), "a session")
+        awaitUntil("a session") { b.self in a.sessions.established.value }
+        val row = a.group()!!
+        val people = a.people()
+        suspend fun update(name: String, avatar: Int, said: Int) {
+            val list = GroupList(name, avatar, 2, 1, people)
+            val signature = list.sign(a.epochs().own.signing.privateKey, row.group_id, row.key_check)
+            a.tell(b, GroupPayload.KeyUpdate(id(), row.group_id, 2, 1, row.key_check, list.hash, signature, base = 1, name = name, avatar = said))
+            testScheduler.advanceTimeBy(5_000)
+        }
+        val refused = b.runtime.diagnostics().groups.listsRefused
+        for (name in listOf("Tr\u202Eip", " Trip", "\u200B")) {
+            a.order(b, 2, 2, people, name)
+            update(name, avatar = 5, said = 5)
+        }
+        testScheduler.advanceTimeBy(5_000)
+        assertEquals(refused + 3, b.runtime.diagnostics().groups.listsRefused, "the whole lists")
+        // One byte of the avatar is another one than what was signed, in the whole list and in the change.
+        a.order(b, 2, 2, people, avatar = row.avatar.toInt() xor 1)
+        testScheduler.advanceTimeBy(5_000)
+        assertEquals(refused + 4, b.runtime.diagnostics().groups.listsRefused)
+        update("Trip", avatar = 5, said = 6)
+        assertEquals(listOf<Any>("Trip", row.avatar, 1L), b.group()!!.let { listOf(it.name, it.avatar, it.revision) })
+        // The same way with nothing wrong.
+        update("Trip", avatar = 5, said = 5)
+        assertEquals(5L to 2L, b.group()!!.let { it.avatar to it.revision })
+    }
+
+    /** The next change goes out while the word of the last one is on its way. */
+    @Test
+    fun changesInARowNeedNoNewKeyAndNoHour() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, 76) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 761)
+        val b = groupNode("B", air, this, 762)
+        group(a, b)
+        val chat = a.group()!!.chat_id
+        for (n in 1L..5L) {
+            a.runtime.groups.rename(chat, "Trip $n")
+            awaitUntil("B has it", stepMs = 1) { b.group()!!.revision == 1 + n }
+        }
+        a.runtime.groups.rename(chat, "Last")
+        awaitUntil("the last one", maxMs = 30_000) { b.group()!!.name == "Last" }
+        assertEquals(1L to 1L, a.group()!!.epoch to b.group()!!.epoch)
     }
 }

@@ -254,22 +254,23 @@ class DeliveryReducerTest {
 
     @Test
     fun aForgedRelayCountGivesTheSameTimesAsTheLongestRoute() {
-        // Review 3.6 finding 5: a route has at most MAX_TTL - 1 = 6 relays; a count of 30 is forged.
-        assertEquals(6, DeliveryLimits.MAX_RELAYS)
-        for (forged in listOf(7, 30, 1_000, Int.MAX_VALUE)) {
-            assertEquals(DeliveryLimits.ackTimeoutMs(6), DeliveryLimits.ackTimeoutMs(forged), "ack timeout, $forged")
-            for (attempts in 0..4) assertEquals(DeliveryLimits.retryMs(attempts, 6), DeliveryLimits.retryMs(attempts, forged), "retry $attempts, $forged")
+        // Review 3.6 finding 5: a route has at most MAX_TTL = 7 relays; a count of 30 is forged.
+        assertEquals(7, DeliveryLimits.MAX_RELAYS)
+        assertEquals(100_000L to 75_000L, DeliveryLimits.ackTimeoutMs(7) to DeliveryLimits.retryMs(1, 7))
+        for (forged in listOf(8, 30, 1_000, Int.MAX_VALUE)) {
+            assertEquals(DeliveryLimits.ackTimeoutMs(7), DeliveryLimits.ackTimeoutMs(forged), "ack timeout, $forged")
+            for (attempts in 0..4) assertEquals(DeliveryLimits.retryMs(attempts, 7), DeliveryLimits.retryMs(attempts, forged), "retry $attempts, $forged")
         }
         assertEquals(DeliveryLimits.ackTimeoutMs(0), DeliveryLimits.ackTimeoutMs(-30))
         assertEquals(DeliveryLimits.retryMs(1, 0), DeliveryLimits.retryMs(1, Int.MIN_VALUE))
 
-        // Through the reducer: the timers of a peer announced at 30 relays are those of 6.
+        // Through the reducer: the timers of a peer announced at 30 relays are those of 7.
         val r = run().on(DeliveryEvent.Reachable(setOf(sam), relays = mapOf(sam to 30)), DeliveryEvent.Enqueued(id(1), sam))
         r.on(DeliveryEvent.Transmitted(id(1), SessionSendResult.Sent(listOf(7), linkA, 3, direct = false)), DeliveryEvent.Written(7)).take()
         r.on(DeliveryEvent.HopAcked(listOf(7), epoch = 0))
-        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.AckTimeout(id(1)), 90_000) in r.take(), "ack timeout of 6 relays")
+        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.AckTimeout(id(1)), 100_000) in r.take(), "ack timeout of 7 relays")
         r.on(DeliveryEvent.Timer(DeliveryTimer.AckTimeout(id(1))))
-        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.Retry(id(1)), 65_000) in r.take(), "backoff of 6 relays")
+        assertTrue(DeliveryEffect.StartTimer(DeliveryTimer.Retry(id(1)), 75_000) in r.take(), "backoff of 7 relays")
     }
 
     @Test

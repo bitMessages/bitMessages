@@ -4,17 +4,16 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.crypto.KeyPair
+import com.yet1other.bit.data.NoFiles
 import com.yet1other.bit.data.chat.DefaultChatDraftRepository
 import com.yet1other.bit.data.chat.DefaultChatRepository
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
 import com.yet1other.bit.data.live.NoLiveChat
 import com.yet1other.bit.data.live.NoMessaging
 import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
-import com.yet1other.bit.data.NoFiles
 import com.yet1other.bit.data.settings.FakeSettingsRepository
 import com.yet1other.bit.data.space
-import com.yet1other.bit.crypto.KeyPair
-import com.yet1other.bit.database.peer.AnnouncedPeer
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.di.DatabaseDaos
@@ -28,6 +27,7 @@ import com.yet1other.bit.database.group.LinePerson
 import com.yet1other.bit.database.group.NewGroupLine
 import com.yet1other.bit.database.group.NewGroupPacket
 import com.yet1other.bit.database.group.NewGroupText
+import com.yet1other.bit.database.peer.AnnouncedPeer
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.chat.ChatDraft
 import com.yet1other.bit.domain.chat.ChatId
@@ -47,6 +47,8 @@ import com.yet1other.bit.domain.group.GroupCandidate
 import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.domain.group.GroupDelivery
 import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.AvatarSeed
 import com.yet1other.bit.domain.peer.PeerId as DomainPeerId
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.protocol.PeerCapabilities
@@ -55,11 +57,6 @@ import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -69,6 +66,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 
 /** A group as one more kind of chat, over a real database: every source that a private chat uses. This phone is index 0, "Me". */
 class GroupChatTest {
@@ -146,7 +148,7 @@ class GroupChatTest {
         assertEquals(1, row.unread)
         val summary = assertNotNull(row.group)
         assertEquals(listOf<Any>("Hike", 3, 1, GroupMembership.Member), listOf(summary.name, summary.members, summary.reachable, summary.membership))
-        assertEquals(3, summary.colorIndex, "203 mod 8")
+        assertEquals(Avatar.Shape(43, 26), summary.avatar, "nothing chosen: of the group's id")
         assertEquals("P2" to "text 1", row.lastMessage?.author?.nickname to row.lastMessage?.text)
         assertFalse(row.lastMessage!!.mine)
 
@@ -293,6 +295,84 @@ class GroupChatTest {
     }
 
     @Test
+    fun theAvatarTheCreatorChoseIsDrawnAndAnUnknownOneIsTheDefault() = groups {
+        val group = group()
+        val people = (0 until 3).map { GroupPerson(it, 1, fingerprint(it), ByteArray(32), ByteArray(32), "P$it") }
+        var revision = 1L
+        suspend fun chosen(seed: Int) {
+            val list = GroupListRow("Hike", ++revision, 1, ByteArray(32), ByteArray(8), people, me = 0, avatar = seed)
+            assertTrue(daos.groups.change(group.value, list, emptySet(), listOf(line(revision.toInt(), GroupMessageKind.AVATAR, by = 1, at = revision)), revision))
+        }
+        suspend fun drawn() = listOf(chats.chats().first().single().group, chats.chat(group).first()?.group, repository.group(group).first()?.summary).map { it?.avatar }.distinct().single()
+        for (avatar in listOf(Avatar.Emoji(4, 27), Avatar.Letter(3), Avatar.Shape(79, 0))) {
+            chosen(AvatarSeed.of(avatar).bits)
+            assertEquals(avatar, drawn())
+        }
+        // A later version, a color and an emoji this one does not have, and "nothing".
+        for (seed in listOf(0x40_0000, 0x00_001C, 0x10_5000, 0xFF_FFFF)) {
+            chosen(seed)
+            assertEquals(Avatar.Shape(43, 26), drawn())
+            assertEquals(seed.toLong(), daos.groups.byId(id(203))?.avatar, "as it came")
+        }
+        assertEquals(GroupEvent.AvatarChanged, (window(group).entries.last() as ChatNote.InGroup).what)
+    }
+
+    @Test
+    fun theChoiceGoesToTheEngineAsItsThreeBytes() = groups {
+        val group = group()
+        repository.setAvatar(group, Avatar.Emoji(5, 6))
+        repository.setAvatar(group, null)
+        repository.create("New", Avatar.Letter(2), emptySet())
+        assertEquals(listOf("avatar ${group.value} ${0x10_0506}", "avatar ${group.value} null", "create New 0 ${0x20_0002}"), engine.asked)
+    }
+
+    @Test
+    fun anOpenInvitationSaysWhoseItIs() = groups {
+        val people = listOf(1, 0, 2).mapIndexed { index, who -> GroupPerson(index, 1, fingerprint(who), ByteArray(32), ByteArray(32), "P$who") }
+        val list = GroupListRow("Hike", 1, 1, ByteArray(32), ByteArray(8), people, me = 1)
+        val chat = ChatId(assertNotNull(daos.groups.create(id(203), id(201), GroupState.INVITED, list, setOf(0), emptyList(), nowMs = 1)))
+        suspend fun summaries() = listOf(chats.chats().first().first { it.id == chat }.group, chats.chat(chat).first()?.group, repository.group(chat).first()?.summary)
+        assertEquals(List(3) { "P1" }, summaries().map { it?.inviter?.nickname }, "the name in the list")
+        assertEquals(listOf(3 to 2), summaries().map { it?.members to it?.invited }.distinct())
+        daos.chats.ensurePrivateChat(peerId(1).toBytes(), 1)
+        daos.peers.setAnnounced(AnnouncedPeer(fingerprint(1), "Alex", 0x100501, 1))
+        val inviter = summaries().map { it?.inviter }.distinct().single()
+        assertEquals("Alex" to Avatar.Emoji(5, 1), inviter?.nickname to inviter?.avatar)
+        // Not of a group you made nor of one you joined.
+        assertTrue(daos.groups.join(chat.value, line(82, GroupMessageKind.JOINED, by = null, at = 7), NewGroupPacket(1, 1, 1, ByteArray(1), 7)))
+        assertEquals(listOf(null), summaries().map { it?.inviter }.distinct())
+        assertEquals(listOf(1), summaries().map { it?.invited }.distinct())
+        val page = assertNotNull(repository.group(chat).first())
+        assertEquals(listOf(null), page.members.map { it.invitationArrived }.distinct(), "only its creator knows")
+    }
+
+    @Test
+    fun theCreatorSeesWhichInvitationArrived() = groups {
+        val people = (0 until 4).map { GroupPerson(it, 1, fingerprint(it), ByteArray(32), ByteArray(32), "P$it") }
+        val list = GroupListRow("Hike", 1, 1, ByteArray(32), ByteArray(8), people, me = 0, avatar = 0x10_0203)
+        val chat = ChatId(assertNotNull(daos.groups.create(id(203), id(201), GroupState.MEMBER, list, setOf(0, 1), emptyList(), nowMs = 1)))
+        daos.groups.confirmed(chat.value, 1, since = 1, revision = 1)
+        daos.groups.confirmed(chat.value, 2, since = 1, revision = 1)
+        val page = assertNotNull(repository.group(chat).first())
+        assertEquals(listOf("Me" to null, "P1" to null, "P2" to true, "P3" to false), page.members.map { it.peer.nickname to it.invitationArrived })
+        assertEquals(4 to 2, page.summary.members to page.summary.invited)
+        assertEquals(Avatar.Emoji(2, 3) to Avatar.Shape(43, 26), page.summary.avatar to page.defaultAvatar)
+        assertNull(page.creatorWhoLeft)
+    }
+
+    @Test
+    fun aCreatorWhoLeftIsNamedAndNoMember() = groups {
+        val people = listOf(1, 0).mapIndexed { index, who -> GroupPerson(index, 1, fingerprint(who), ByteArray(32), ByteArray(32), "P$who") }
+        val list = GroupListRow("Hike", 1, 1, ByteArray(32), ByteArray(8), people, me = 1)
+        val chat = ChatId(assertNotNull(daos.groups.create(id(203), id(201), GroupState.MEMBER, list, setOf(0, 1), emptyList(), nowMs = 1)))
+        assertNull(repository.group(chat).first()?.creatorWhoLeft)
+        daos.groups.received(chat.value, NewGroupPacket(1, 0, 1, ByteArray(1), 5), GroupContent.Left(line(83, GroupMessageKind.LEFT, by = 1, at = 5)))
+        val page = assertNotNull(repository.group(chat).first())
+        assertEquals("P1" to listOf("Me"), page.creatorWhoLeft?.nickname to page.members.map { it.peer.nickname })
+        assertEquals(1, page.summary.members)
+    }
+
+    @Test
     fun aTextGoesToTheEngineOfTheGroups() = groups {
         val group = group()
         assertEquals(SendResult.Committed, chats.sendText(group, "hello", key(1)))
@@ -366,7 +446,7 @@ class GroupChatTest {
         repository.decline(group)
         assertEquals(listOf("add ${group.value} 2", "rename ${group.value} New", "join ${group.value}", "leave ${group.value}"), engine.asked)
         engine.refuses = NotStoredException(Exception())
-        assertEquals(CreateGroupResult.NotStored, repository.create("New", emptySet()))
+        assertEquals(CreateGroupResult.NotStored, repository.create("New", null, emptySet()))
         assertEquals(GroupChangeResult.NotStored, repository.remove(group, DomainPeerId(4)))
         assertFailsWith<NotStoredException> { repository.leave(group) }
     }

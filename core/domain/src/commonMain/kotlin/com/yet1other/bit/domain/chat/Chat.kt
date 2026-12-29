@@ -237,6 +237,9 @@ sealed interface GroupEvent {
     /** [you]: it was you, and the group ends here on this phone. */
     data class Removed(val person: Peer, val you: Boolean) : GroupEvent
     data class Renamed(val name: String) : GroupEvent
+
+    /** The creator chose another avatar, or went back to the default; the line does not say which. */
+    data object AvatarChanged : GroupEvent
     data object Joined : GroupEvent
 
     /** Also who declined. */

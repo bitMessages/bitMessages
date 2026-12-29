@@ -13,6 +13,7 @@ import com.yet1other.bit.database.group.NewGroupText
 import com.yet1other.bit.database.group.Withdrawn
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.group.CreateGroupResult
+import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.mesh.wire.GroupMessage
 import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.mesh.wire.PacketCodec
@@ -305,9 +306,9 @@ class GroupFaultSimTest {
         val key = ByteArray(32) { 7 }
         val check = GroupEpochKeys.of(row.group_id, 2, key).keyCheck
         suspend fun invite(people: List<GroupPerson>, signature: ByteArray) =
-            liar.sessions.send(b.self, InnerPayload.encode(GroupPayload.Invite(MessageId.of(ByteArray(16)), row.nonce, 2, 2, "Mine", key, people, signature, setOf(0))))
+            liar.sessions.send(b.self, InnerPayload.encode(GroupPayload.Invite(MessageId.of(ByteArray(16)), row.nonce, 2, 2, "Mine", 1, key, people, signature, setOf(0))))
         invite(people, ByteArray(64))
-        val list = GroupList("Mine", 2, 2, people)
+        val list = GroupList("Mine", 1, 2, 2, people)
         val signed = list.sign(liar.epochs().own.signing.privateKey, row.group_id, check)
         invite(people, signed)
         invite(people.filter { it.index != 1 }, signed)
@@ -655,5 +656,77 @@ class GroupFaultSimTest {
         b.start()
         awaitUntil("B has all of them, with their ticks") { b.groupTexts() == all && all.all { a.receipt(it) == "1/1" } }
         a.usedNoKeyTwice()
+    }
+
+    /** Every way a list of this phone changes: it is in the newest one each time, and so is the creator. */
+    @Test
+    fun everyListThatIsStoredHasThisPhoneInIt() = runTest(timeout = 3.minutes) {
+        val air = SimAir(backgroundScope, 95) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 951)
+        val b = groupNode("B", air, this, 952)
+        val c = groupNode("C", air, this, 953)
+        group(a, b, c)
+        val chat = a.group()!!.chat_id
+        suspend fun check(what: String, membership: String) {
+            assertEquals(membership, b.group()!!.membership, what)
+            for (node in listOf(a, b)) {
+                val people = node.groups.peopleNow(node.group()!!.chat_id)
+                assertTrue(people.any { PeerId.of(it.peer_id) == node.self } && PeerId.of(people.first().peer_id) == a.self, "$what, ${node.name}")
+                assertEquals(0, node.epochs().broken, what)
+            }
+        }
+        check("joined", GroupState.MEMBER)
+        a.runtime.groups.remove(chat, c.self)
+        a.runtime.groups.add(chat, setOf(c.self))
+        awaitUntil("two lists in a row") { b.group()!!.revision == a.group()!!.revision }
+        check("two lists in a row", GroupState.MEMBER)
+        a.runtime.groups.remove(chat, b.self)
+        awaitUntil("out") { b.group()!!.membership == GroupState.REMOVED }
+        check("removed", GroupState.REMOVED)
+        a.runtime.groups.add(chat, setOf(b.self))
+        awaitUntil("asked again") { b.group()!!.membership == GroupState.INVITED }
+        check("asked again", GroupState.INVITED)
+        a.runtime.groups.rename(chat, "Trip 2")
+        testScheduler.advanceTimeBy(30_000)
+        check("changed while it was asked", GroupState.INVITED)
+        b.runtime.groups.leave(b.group()!!.chat_id)
+        check("declined, back to the old one", GroupState.REMOVED)
+        awaitUntil("A knows") { a.groups.peopleNow(chat).none { PeerId.of(it.peer_id) == b.self } }
+        a.runtime.groups.add(chat, setOf(b.self))
+        awaitUntil("asked a third time") { b.group()!!.membership == GroupState.INVITED }
+        b.join()
+        check("joined again", GroupState.MEMBER)
+        listOf(a, b).forEach { assertEquals(0, it.runtime.diagnostics().groups.failures) }
+    }
+
+    /** Damage, or a database that came from somewhere else: that group is left out, and nothing else stops. */
+    @Test
+    fun aGroupWithoutThisPhoneInItIsLeftOutAndTheOthersGoOn() = runTest(timeout = 3.minutes) {
+        val air = SimAir(backgroundScope, 96) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 961)
+        val b = groupNode("B", air, this, 962)
+        group(a, b)
+        val good = a.group()!!.chat_id
+        val bad = (a.runtime.groups.create("Other", emptySet()) as CreateGroupResult.Created).chat.value
+        a.kill()
+        a.sql("UPDATE group_member SET peer_id = X'0102030405060708' WHERE chat_id = $bad")
+        a.start()
+        testScheduler.advanceTimeBy(10_000)
+        assertEquals(1, a.runtime.diagnostics().groups.broken)
+        val groups = a.runtime.groups
+        assertEquals(GroupChangeResult.NotAllowed, groups.remove(bad, b.self))
+        assertEquals(GroupChangeResult.NotAllowed, groups.rename(bad, "X"))
+        assertEquals(GroupChangeResult.NotAllowed, groups.add(bad, setOf(b.self)))
+        assertEquals(SendResult.NoSuchChat, groups.sendText(bad, "x", null))
+        assertEquals(false, groups.join(bad))
+        assertEquals(0, groups.delete(bad, emptyList()))
+        assertEquals(SendResult.Committed, groups.sendText(good, "goes on", null))
+        awaitUntil("the other group goes on") { b.groupTexts() == listOf("goes on") }
+        // The user can get rid of it, keys too.
+        groups.leave(bad)
+        assertEquals(listOf(good), a.groups.groups().map { it.chat_id })
+        testScheduler.advanceTimeBy(3_700_000)
+        assertEquals(0 to 1, a.runtime.diagnostics().groups.broken to a.store.copy().getValue("group.index").split(',').size)
+        assertEquals(0, a.runtime.diagnostics().groups.failures)
     }
 }

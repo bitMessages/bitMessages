@@ -216,8 +216,8 @@
 - 3.6 retry times: `ackTimeoutMs(r) = min(30 s + 10 s * r, 120 s)`, `retryMs(attempts, r) = min(base + 10 s * r, 5 min)`
   with base 5, 5, 15, 60 s, then 5 min; r = relays the directory shows (ViaHops), 0 when not named. Hop-ack timeout
   stays per hop. The Inbox's owed-ack resend stays at 30 s.
-- Review 3.6: `r` is capped at `MAX_RELAYS` = MAX_TTL - 1 = 6 first (announces are not trusted for it), so the ack timeout
-  is at most 90 s in practice. `DeliveryState.goneLinks` keeps the last 64 dropped links: `Transmitted` can come after
+- Review 3.6: `r` is capped at `MAX_RELAYS` = MAX_TTL = 7 first (6 until 2026-12-29: a packet passes 7 relays) (announces are not trusted for it), so the ack timeout
+  is at most 100 s in practice. `DeliveryState.goneLinks` keeps the last 64 dropped links: `Transmitted` can come after
   the `LinkDropped` of its own link, and such a link is no part of the attempt (none left: back to Queued).
 - Sims: "exactly once" in the database cannot fail on a duplicate send (one row per message id). Count `NoiseTransport`
   in `wrapRouter` and bound it (`HopChainSimTest.counting`). Frames toward a relay are `TrafficClass.Flooded`, not
@@ -305,7 +305,7 @@
   handshakes too. A test that hangs on a link that stays up must wait for the link, not pick a seed; `SimNode` gives the link manager a random source of its own.
 - 2026-12-26: `stop()` ends only when the link manager is down (it asks again every 2.1 s); a start behind it waits. `VoiceClock` is one per process.
 - 2026-12-26 (ADR-061): `GroupSim` models the traffic of a group, `GroupSimTest` is its small case (3 s on the JVM; 34 s on the simulator, so all of it is in `androidHostTest`), `GroupSimRun` the full table (off, `GROUP_SIM`, 20 seeds take
-  1 to 12 min for a case). What it showed with 50 members: no share of the relays refuses anything; the hop limit does. `DENSE_TTL` 5 cuts a broadcast in a chain of three
+  1 to 12 min for a case). What it showed with 50 members: no share of the relays refuses anything; the hop limit does. A limit of 5 (gone since ADR-062) cut a broadcast in a chain of three
   clusters (89 % arrive, 99.6 % with 7), and with one own link per phone the tree is deeper than 7 hops. A repeat of the author goes the same way and ends at the same place.
 - 2026-12-26 (ADR-061): `GroupSim` has no contention between phones on the radio and no time for cryptography. "slow" (all links of a phone share 5 kB/s) is the careful bound.
 - 2026-12-27 (ADR-061): `Groups` lives as long as the process; `attach` and `detach` give it the run. All it does is a turn of `GroupContext`, one at a time. After a change that
@@ -334,3 +334,8 @@
   it, and messages wait up to 5 s for the fallback (simulation, also before this task). Reproduced with fixed keys:
   `TwoNodeSimTest.aDuplicateLinkClosedBeforeItsReplacementIsReadyKeepsTheSession` (seed 11, `@Ignore`d; about 18 of
   60 seeds on a reconnect). The link manager closes the losing duplicate while the winner is GattReady, not Ready.
+- 2026-12-29 (groups): GROUP_ANSWER "send me the whole list" names the revision the member has. When that is newer than what the creator knew (the ack was still on its way), the creator
+  sends the difference from there: the whole list needs the key of the epoch, which is erased by then, and a new epoch comes once an hour at most.
+- 2026-12-29 (groups): the floor is said only after `GroupDao.lose` wrote for each member who joined what they never had. Whatever makes a member count own texts as had without
+  having them must go through it, else "Delivered" is a lie. Not covered: a member that gives up a gap by itself before this phone heard a HAVE with the gap in it.
+- 2026-12-29 (groups): `GroupRepository` and the engine take an avatar as 3 bytes; only `core:data` looks into them. A change of the list has one more field to compare in `changes`.

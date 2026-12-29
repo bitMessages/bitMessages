@@ -16,7 +16,7 @@ import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.mesh.wire.Tlv.readAll
 
 /**
- * What a GROUP_MESSAGE has inside (docs/drafts/2026-12-27-group-packets.md §1): a kind byte, then TLV. [skipped]: so many counters before this one were never
+ * What a GROUP_MESSAGE has inside (docs/architecture/05-group-packets.md §1): a kind byte, then TLV. [skipped]: so many counters before this one were never
  * used. Kinds from 0x80 on show nothing.
  */
 internal sealed interface GroupInner {

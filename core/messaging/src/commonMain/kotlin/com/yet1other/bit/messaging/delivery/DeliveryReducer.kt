@@ -368,10 +368,10 @@ object DeliveryLimits {
     const val PER_RELAY_MS = 10_000L
 
     /**
-     * The most relays a route can have: a packet lives [MeshPacket.MAX_TTL] hops. The count comes from
+     * The most relays a route can have: a packet starts with 0 hops, and each of [MeshPacket.MAX_TTL] relays adds one. The count comes from
      * the directory, which learns it from announces other phones send, so a forged count is capped here.
      */
-    const val MAX_RELAYS = MeshPacket.MAX_TTL - 1
+    const val MAX_RELAYS = MeshPacket.MAX_TTL
     private fun relayMs(relays: Int): Long = PER_RELAY_MS * relays.coerceIn(0, MAX_RELAYS)
 
     /** The end-to-end timeout with [relays] on the route: 30 s + 10 s per relay (at most [MAX_RELAYS]), at most 120 s. */

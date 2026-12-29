@@ -17,6 +17,12 @@ import com.yet1other.bit.database.file.PeerFileEvent
 import com.yet1other.bit.database.file.PeerOffer
 import com.yet1other.bit.database.file.StoredAt
 import com.yet1other.bit.database.foreignKeysOn
+import com.yet1other.bit.database.group.GroupListRow
+import com.yet1other.bit.database.group.GroupMessageKind
+import com.yet1other.bit.database.group.GroupPerson
+import com.yet1other.bit.database.group.GroupState
+import com.yet1other.bit.database.group.LinePerson
+import com.yet1other.bit.database.group.NewGroupLine
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.database.message.DeleteResult
@@ -191,6 +197,42 @@ class BlockDaoTest {
         database.outboxQueries.insertEvent(id(80), sam, "GROUP_ANSWER", 1_000, ByteArray(1))
         assertEquals(listOf(80), blocks.block(sam, 100).entries.map { it[0].toInt() })
         assertEquals(entry(80), "DONE")
+    }
+
+    /** As Decline, but nobody hears of it. */
+    @Test
+    fun anOpenInvitationEndsWithABlockOfItsCreator() = test {
+        fun person(index: Int, who: Int, since: Long = 1) = GroupPerson(index, since, ByteArray(32) { who.toByte() }, ByteArray(32), ByteArray(32), "P$who")
+        fun list(creator: Int, revision: Long, since: Long = 1) =
+            GroupListRow("Hike", revision, revision, ByteArray(32), ByteArray(8), listOf(person(0, creator), person(1, 9, since)), me = 1)
+        suspend fun group(n: Int, creator: Int, membership: String) =
+            checkNotNull(daos.groups.create(id(n), id(100), membership, list(creator, 1), setOf(0), emptyList(), 1))
+        fun question(n: Int) = NewGroupLine(id(n), GroupMessageKind.INVITED, ByteArray(16) { 1 }, "P1", 5, people = listOf(LinePerson(null, null)))
+        val asked = group(50, creator = 1, GroupState.INVITED)
+        val ofAlex = group(51, creator = 2, GroupState.INVITED)
+        val joined = group(52, creator = 1, GroupState.MEMBER)
+        val before = group(53, creator = 1, GroupState.MEMBER)
+        daos.groups.removed(before, 2, NewGroupLine(id(60), GroupMessageKind.REMOVED, ByteArray(16) { 1 }, "P1", 4), 4)
+        check(daos.groups.change(before, list(1, 3, since = 3), emptySet(), listOf(question(61)), 5, GroupState.INVITED))
+
+        assertEquals(setOf(asked, before), blocks.block(sam, 100).invitations.toSet())
+        val rest = daos.groups.summaries().first()
+        assertEquals(mapOf(ofAlex to GroupState.INVITED, joined to GroupState.MEMBER, before to GroupState.REMOVED), rest.associate { it.chat_id to it.membership })
+        assertEquals(0, rest.single { it.chat_id == before }.unread, "the question was the unread one")
+        assertEquals(listOf(1L), daos.groups.epochsWithKeys().filter { it.chat_id == before }.map { it.epoch })
+        assertEquals(listOf(1L, null, null, 3L), listOf(50, 51, 52, 53).map { daos.groups.goneSince(id(it)) })
+        assertEquals(emptyList(), rows("SELECT kind FROM outbox"), "they are told nothing")
+
+        // What was on its way when the block came.
+        assertNull(daos.groups.create(id(54), id(100), GroupState.INVITED, list(1, 1), setOf(0), emptyList(), 101))
+        assertFalse(daos.groups.change(before, list(1, 4, since = 3), emptySet(), emptyList(), 101))
+        assertFalse(daos.groups.change(before, list(1, 4, since = 4), emptySet(), emptyList(), 101, GroupState.INVITED))
+        assertTrue(daos.groups.change(joined, list(1, 2), emptySet(), emptyList(), 101), "a group goes on with somebody blocked in it")
+
+        blocks.unblock(sam)
+        assertEquals(3, daos.groups.summaries().first().size)
+        assertNull(daos.groups.create(id(50), id(100), GroupState.INVITED, list(1, 1), setOf(0), emptyList(), 102), "answered")
+        assertNotNull(daos.groups.create(id(50), id(100), GroupState.INVITED, list(1, 5, since = 5), setOf(0), emptyList(), 102), "added anew")
     }
 
     @Test
