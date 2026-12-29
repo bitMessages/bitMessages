@@ -1,4 +1,4 @@
--- What the user left in a chat of any kind (schema 14): a draft (body, reply_to, written_at) and the place of the list (place, the
+-- What the user left in a chat of any kind: a draft (body, reply_to, written_at) and the place of the list (place, the
 -- last message on the screen, and place_offset, the dp of it below the edge). A row has one of the two or both. Never sent.
 -- reply_to and place have no reference: they name a row of private_message, saved_message, live_message or group_message, which may go. A
 -- reader asks whether it is still there. The row goes with its chat.

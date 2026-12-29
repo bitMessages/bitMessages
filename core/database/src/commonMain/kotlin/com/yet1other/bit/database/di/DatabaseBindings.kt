@@ -91,7 +91,7 @@ abstract class DatabaseBindings {
         @SingleIn(AppScope::class)
         @Provides
         fun provideDatabase(driverFactory: DatabaseDriverFactory): AppDatabase =
-            when (val result = driverFactory.create(key = null)) {
+            when (val result = driverFactory.create()) {
                 is DriverResult.Ok -> AppDatabase(result.driver)
                 DriverResult.ProtectedDataUnavailable -> error("database: protected data unavailable")
                 is DriverResult.Failed -> throw IllegalStateException("database driver", result.cause)

@@ -2,16 +2,14 @@
 CREATE TABLE identity (
     id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
     nickname TEXT,
-    status_text TEXT,
-    avatar_file TEXT,
-    created_at INTEGER NOT NULL,
-    -- Your avatar (ADR-055 §3); NULL = the default of your key; schema 9.
-    avatar_seed INTEGER
+    -- Your avatar (ADR-055 §3); NULL = the default of your key.
+    avatar_seed INTEGER,
+    created_at INTEGER NOT NULL
 );
 
 -- Written once, by onboarding (C1), when the person taps Start (ADR-005).
 insert:
-INSERT OR IGNORE INTO identity(id, nickname, status_text, avatar_file, created_at, avatar_seed) VALUES (1, ?, NULL, NULL, ?, ?);
+INSERT OR IGNORE INTO identity(id, nickname, created_at, avatar_seed) VALUES (1, ?, ?, ?);
 
 count:
 SELECT count(*) FROM identity;

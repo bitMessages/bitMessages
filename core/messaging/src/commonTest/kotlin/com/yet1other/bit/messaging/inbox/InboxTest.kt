@@ -128,7 +128,7 @@ class InboxTest {
     ) {
         var toDelivery: (DeliveryEvent) -> Unit = {}
         val dispatcher = StandardTestDispatcher(test.testScheduler)
-        val driver = FailingDriver((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+        val driver = FailingDriver((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
         val daos = DatabaseDaos.create(
             AppDatabase(driver),
             AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),

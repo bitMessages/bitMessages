@@ -6,9 +6,13 @@ import com.arkivanov.essenty.lifecycle.Lifecycle
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.yet1other.bit.background.ScreenPresence
+import com.yet1other.bit.common.di.CommonBindings
 import com.yet1other.bit.common.state.SystemClocks
+import com.yet1other.bit.data.storage.openDatabase
+import com.yet1other.bit.database.driver.DatabaseKey
+import com.yet1other.bit.database.driver.DatabaseOpening
 import com.yet1other.bit.database.driver.nativeDatabaseDriverFactory
-import com.yet1other.bit.database.driver.nativeDatabaseVersionCheck
+import com.yet1other.bit.database.driver.nativeDatabaseFile
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.di.createNativeAppGraph
 import com.yet1other.bit.domain.device.BluetoothAccess
@@ -18,7 +22,9 @@ import com.yet1other.bit.feature.root.launch.launchComponent
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.media.file.NativeFileDisk
 import com.yet1other.bit.transport.radio.BleRadio
+import com.yet1other.bit.vault.DatabaseKeyStore
 import com.yet1other.bit.vault.SecretStore
+import com.yet1other.bit.vault.nativeDatabaseKeyStore
 import com.yet1other.bit.vault.nativeSecretStore
 import com.yet1other.bit.wipe.AppWipeSteps
 import com.yet1other.bit.wipe.AudioSwitch
@@ -35,6 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.runBlocking
 import platform.Foundation.NSCoder
 
 /**
@@ -71,6 +78,7 @@ class AppRoot(
 ) {
 
     private val secrets: SecretStore = nativeSecretStore()
+    private val databaseKeys: DatabaseKeyStore = nativeDatabaseKeyStore(CommonBindings.provideRandomBytes())
     private val radios = RadioSwitch(radio, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     private val databases = DatabaseSwitch()
     private val marker = fileWipeMarker(NativePlatformWipe.markerPath())
@@ -80,14 +88,14 @@ class AppRoot(
     private val mesh = MeshSwitch(CoroutineScope(SupervisorJob() + Dispatchers.Default))
     private val wipe = DefaultWipeService(
         marker = marker,
-        steps = AppWipeSteps(secrets, radios, databases, keep, NativePlatformWipe(), audio, files, mesh),
+        steps = AppWipeSteps(secrets, radios, databases, keep, NativePlatformWipe(databaseKeys), audio, files, mesh),
         scope = MainScope(),
         clock = SystemClocks.monotonic,
         afterWipe = ::reset,
     )
 
     private var start: AppStart =
-        launchApp(wipe, radios, databases, check = ::nativeDatabaseVersionCheck, createGraph = ::newGraph)
+        launchApp(wipe, radios, databases, open = ::openDatabase, createGraph = ::newGraph)
     private val graph: AppGraph? get() = (start as? AppStart.Ready)?.graph
     private var debugLinks: (String) -> Unit = graph?.let(BuildMode::debugLinks) ?: {}
     private var stateKeeper = StateKeeperDispatcher(savedState = null)
@@ -149,13 +157,15 @@ class AppRoot(
         graph?.unlockRetry?.unlocked()
     }
 
+    private suspend fun openDatabase(): DatabaseOpening = openDatabase(nativeDatabaseFile(), databaseKeys)
+
     /** A graph over the current radio generation and database gate. */
-    private fun newGraph(): AppGraph = createNativeAppGraph(
+    private fun newGraph(key: DatabaseKey): AppGraph = createNativeAppGraph(
         radio = radios.current(),
         bluetooth = bluetooth(),
         notifications = notifications(),
         presence = ScreenPresence(inFront),
-        database = databases.current(nativeDatabaseDriverFactory()),
+        database = databases.current(nativeDatabaseDriverFactory(key)),
         secrets = secrets,
         wipe = wipe,
     ).also {
@@ -172,8 +182,8 @@ class AppRoot(
     private fun reset() {
         radios.next()
         databases.next()
-        val fresh = newGraph()
-        val ready = AppStart.Ready(fresh)
+        val ready = startApp(runBlocking { openDatabase() }, createGraph = ::newGraph) as AppStart.Ready
+        val fresh = ready.graph
         start = ready
         debugLinks = BuildMode.debugLinks(fresh)
         // The old root is destroyed with its saved state; the new one starts on C1 and is the one saved from now on.

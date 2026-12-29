@@ -24,7 +24,7 @@ class NativeFullDatabaseTest {
     fun aFullDatabaseLosesTheWriteOnly() = runTest {
         val dir = NSTemporaryDirectory() + NSUUID().UUIDString
         NSFileManager.defaultManager.createDirectoryAtPath(dir, true, null, null)
-        val driver = nativeDriver(dir)
+        val driver = nativeDriver(dir, testKey())
         val database = AppDatabase(driver)
         suspend fun value(key: String) = database.settingQueries.valueOf(key).awaitAsOneOrNull()
 

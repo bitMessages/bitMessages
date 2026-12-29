@@ -73,19 +73,19 @@ interface SavedDao {
      */
     suspend fun insertVoice(row: NewSaved, voice: NewSavedVoice): Boolean
 
-    /** The frames of the voice note [messageId]; null when it is no Saved voice note. */
+    /** The frames of the voice note [messageId]; null when it is no Saved voice note, or they were removed from this phone. */
     suspend fun voiceData(messageId: ByteArray): ByteArray?
 
     /** Makes the chat if needed and stores [photos] in order, all in one transaction or none. */
     suspend fun insertPhotos(photos: List<NewSavedPhoto>)
 
-    /** The JPEG of the photo [messageId]; null when it is no Saved photo. */
+    /** The JPEG of the photo [messageId]; null when it is no Saved photo, or it was removed from this phone. */
     suspend fun photoData(messageId: ByteArray): ByteArray?
 
     /** Makes the chat if needed and stores [file], in one transaction. */
     suspend fun insertFile(file: NewSavedFile)
 
-    /** Where the content of the file [messageId] is; null when it is no Saved file. */
+    /** Where the content of the file [messageId] is; null when it is no Saved file. Its name and key on the disk are null when it was removed from this phone. */
     suspend fun file(messageId: ByteArray): SavedFileOf?
 
     /**
@@ -174,7 +174,7 @@ internal class DefaultSavedDao(
     }
 
     override suspend fun voiceData(messageId: ByteArray): ByteArray? = withContext(dispatchers.io) {
-        saved.savedVoiceData(messageId).awaitAsOneOrNull()
+        saved.savedVoiceData(messageId).awaitAsOneOrNull()?.data_
     }
 
     override suspend fun insertPhotos(photos: List<NewSavedPhoto>) = withContext(dispatchers.io) {
@@ -197,7 +197,7 @@ internal class DefaultSavedDao(
     }
 
     override suspend fun photoData(messageId: ByteArray): ByteArray? = withContext(dispatchers.io) {
-        saved.savedPhotoData(messageId).awaitAsOneOrNull()
+        saved.savedPhotoData(messageId).awaitAsOneOrNull()?.data_
     }
 
     override suspend fun insertFile(file: NewSavedFile) = withContext(dispatchers.io) {

@@ -9,6 +9,7 @@ import com.yet1other.bit.database.chat.DefaultChatDao
 import com.yet1other.bit.database.file.DefaultFileDao
 import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.message.DefaultMessageDao
+import com.yet1other.bit.database.message.NewPhoto
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -210,6 +211,32 @@ class SavedDaoTest {
         files.forgetLeft(listOf("s1"))
         runCurrent()
         assertEquals(emptyList(), left.last())
+        assertEquals(emptySet(), files.storedNames())
+    }
+
+    /** "Removed from this phone" comes later: the row stays, and every reader finds nothing where the content was. */
+    @Test
+    fun contentThatWasRemovedLeavesTheRowAndHoldsBackNoOtherFile() = runTest {
+        val saved = dao()
+        val files = DefaultFileDao(database, dispatchers())
+        saved.insertVoice(NewSaved(id(1), "", atMs = 10, from = null), voice())
+        saved.insertPhotos(listOf(NewSavedPhoto(NewSaved(id(2), "a caption", atMs = 11, from = null), NewPhoto(4, 3, "h", album = null), ByteArray(5))))
+        for (n in 3..5) saved.insertFile(NewSavedFile(NewSaved(id(n), "", atMs = n + 10L, from = null), "$n.pdf", 3, "s$n", ByteArray(32)))
+
+        driver.execute(null, "UPDATE saved_voice SET data = NULL", 0)
+        driver.execute(null, "UPDATE saved_photo SET data = NULL", 0)
+        driver.execute(null, "UPDATE saved_file SET stored_name = NULL, stored_key = NULL WHERE stored_name IN ('s3', 's4')", 0)
+
+        assertEquals(5, saved.messages().first().size)
+        assertNull(saved.voiceData(id(1)))
+        assertNull(saved.photoData(id(2)))
+        assertNull(saved.file(id(3))?.stored_name)
+        assertEquals("5.pdf", saved.summary().first()?.last_file)
+        assertEquals(listOf("s3", "s4"), files.left().first())
+        assertEquals(setOf("s5"), files.storedNames())
+
+        saved.delete(listOf(id(3), id(5)))
+        assertEquals(listOf("s3", "s4", "s5"), files.left().first(), "s4 has a row without a file, and the others still go")
         assertEquals(emptySet(), files.storedNames())
     }
 }

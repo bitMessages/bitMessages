@@ -14,7 +14,8 @@ import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.SystemClocks
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
-import com.yet1other.bit.database.driver.DatabaseVersionCheck
+import com.yet1other.bit.database.driver.DatabaseKey
+import com.yet1other.bit.database.driver.DatabaseOpening
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.saved.SavedToKeep
 import com.yet1other.bit.database.saved.savedToKeep
@@ -538,7 +539,7 @@ class WipeStepsTest {
         service,
         RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
         databases,
-        check = { DatabaseVersionCheck.CanOpen },
+        open = { DatabaseOpening.Ready(DatabaseKey(ByteArray(DatabaseKey.SIZE))) },
         createGraph = { graph().also { it.savedRestore } },
     )
 
@@ -735,7 +736,7 @@ class WipeStepsTest {
             override fun stopService() = Unit
             override fun databaseExists() = database.exists()
             // As androidSavedToKeep, which needs an Android Context: read-only, and the app's own statements.
-            override fun savedToKeep(): List<SavedToKeep>? {
+            override suspend fun savedToKeep(): List<SavedToKeep>? {
                 onRead()
                 // sqlite-jdbc's open_mode flags: 1 is SQLITE_OPEN_READONLY, without CREATE.
                 val readOnly = Properties().apply { setProperty("open_mode", "1") }

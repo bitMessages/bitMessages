@@ -67,8 +67,8 @@ class OutboxDaoTest {
     @Test
     fun aTextFailsAtItsLimitWhateverItWaitsFor() = outbox {
         for (n in 1..5) text(n)
-        messages.markInFlight(id(2), 9)
-        messages.markInFlight(id(3), 10)
+        messages.markInFlight(id(2))
+        messages.markInFlight(id(3))
         messages.markSent(id(3))
         messages.markDelivered(id(4), 20)
         text(6, expiresAtMs = 1_001)
@@ -112,7 +112,7 @@ class OutboxDaoTest {
     fun aFailedTextWaitsAgainAsTheSameMessage() = outbox {
         text(1)
         text(2)
-        messages.markInFlight(id(1), 9)
+        messages.markInFlight(id(1))
         messages.expireOwn(1_000)
         val order = database.messagesOf(chat).map { it.body to it.sort_key }
         assertNull(messages.outgoingForSend(id(1)), "a failed text is not sent by a transmit that was under way")
@@ -152,7 +152,7 @@ class OutboxDaoTest {
     @Test
     fun oneThatWaitsKeepsItsLimit() = outbox {
         text(1)
-        messages.markInFlight(id(1), 9)
+        messages.markInFlight(id(1))
         messages.markSent(id(1))
         assertEquals(listOf(1), again(1))
         assertEquals("IN_FLIGHT 1 1000 -", entry(1))

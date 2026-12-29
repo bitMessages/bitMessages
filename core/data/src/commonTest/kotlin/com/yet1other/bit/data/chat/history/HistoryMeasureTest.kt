@@ -30,7 +30,7 @@ class HistoryMeasureTest {
     fun aWindowOfALongChat() = runTest(timeout = 2.minutes) {
         withContext(Dispatchers.Default) {
             val dispatchers = AppDispatchers()
-            val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver), dispatchers)
+            val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver), dispatchers)
             val peer = ByteArray(8) { 7 }
             val chat = daos.chats.ensurePrivateChat(peer, 1)
             fun id(n: Int) = ByteArray(16).also { it[14] = (n shr 8).toByte(); it[15] = n.toByte() }

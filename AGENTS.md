@@ -135,7 +135,7 @@ collected by the store's executor; the component maps `State → Model` in `mapp
 | `local.kotlin.multiplatform` | KMP + Android KMP library + serialization; Android + iOS targets; JDK 17; host tests on; coroutines, datetime and serialization in `commonMain`; the `testing` bundle in `commonTest`. Android namespace from the path: `:core:common` → `<app.basePackage>.core.common` |
 | `local.compose.multiplatform` | Compose plugin + compiler; runtime, foundation, ui, material3, adaptive, resources, previews |
 | `local.feature` | `local.kotlin.multiplatform` + Metro; `api(:core:domain)`, `:core:common`, Decompose and MVIKotlin bundles |
-| `local.sqlDelight` | SQLDelight with `generateAsync = true`; Android, native and JDBC (host tests) drivers; `-lsqlite3` for native |
+| `local.sqlDelight` | SQLDelight with `generateAsync = true`; Android, native and JDBC (host tests) drivers; the SQLite of the app is SQLCipher from `:core:database` (ADR-006), never `-lsqlite3` |
 
 New modules use these plugins. Add every dependency to `gradle/libs.versions.toml` first; never put versions in
 build files. Reference modules with typesafe accessors (`implementation(projects.core.domain)`), never

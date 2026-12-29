@@ -96,8 +96,8 @@ import kotlin.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 class NotStoredTest {
     private val gate = DatabaseGate()
-    private val disk = FailingDriver((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
-    private val driver = (gate.wrap { DriverResult.Ok(disk) }.create(null) as DriverResult.Ok).driver
+    private val disk = FailingDriver((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
+    private val driver = (gate.wrap { DriverResult.Ok(disk) }.create() as DriverResult.Ok).driver
     private val alex = PeerId(7)
     private val wall = WallClock { 1_000_000 }
     private var next = 0

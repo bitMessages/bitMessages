@@ -70,7 +70,7 @@ internal class StackPhone(
     private val bytes = RandomBytes { random.nextBytes(it) }
     private val clock = MonotonicClock { test.testScheduler.currentTime }
     private val wall = WallClock { 1_800_000_000_000L + test.testScheduler.currentTime }
-    private val database = AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+    private val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
     private val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
     private val store = MemorySecretStore()
     private val vault = DefaultKeyVault(store)

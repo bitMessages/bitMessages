@@ -72,7 +72,7 @@ class ChatRepositoryRoutingTest {
     private suspend fun TestScope.fixture(): Fixture {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val database = AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+        val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
         val daos = DatabaseDaos.create(database, dispatchers)
         suspend fun chatWith(n: Int): ChatId {
             val peer = ByteArray(8) { n.toByte() }

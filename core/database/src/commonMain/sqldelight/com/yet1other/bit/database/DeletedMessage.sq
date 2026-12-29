@@ -1,4 +1,4 @@
--- Deleted messages (delete for everyone and delete on this phone, ADR draft 2026-12-11), schema 4. A message that a
+-- Deleted messages (delete for everyone and delete on this phone, ADR draft 2026-12-11). A message that a
 -- peer deleted, or that this phone deleted, is remembered by id and sender so a resend of it (its ack was lost) or a
 -- copy still travelling the mesh is acked and not shown again. sender is the peer that wrote the message. Rows older
 -- than the time a sender can still send the message again (DELETED_KEPT_MS, 40 days) are purged when messaging starts.

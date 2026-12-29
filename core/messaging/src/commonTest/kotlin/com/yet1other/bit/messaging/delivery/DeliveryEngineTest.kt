@@ -46,7 +46,7 @@ class DeliveryEngineTest {
     @Test
     fun theOutboxReadAtTheStartEntersAlsoAFullMailbox() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        val database = AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+        val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
         val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
         val engine = DeliveryEngine(
             CoroutineScope(backgroundScope.coroutineContext + dispatcher), NoSession, daos.messages,

@@ -1,4 +1,4 @@
--- Saved messages (C16, ADR-052): one chat row of kind SAVED with no peer, its rows in `saved_message` (schema 8).
+-- Saved messages (C16, ADR-052): one chat row of kind SAVED with no peer, its rows in `saved_message`.
 -- Nothing here is ever sent: the mesh queries read `private_message` only. A row is a note to yourself or a copy
 -- of a forwarded message: forwarded_from is the author's label of a copy (null for your own text).
 
@@ -11,27 +11,28 @@ CREATE TABLE saved_message (
     -- The Saved row a note replies to. No reference, as in private_message: the quoted row may be gone.
     reply_to BLOB,
     forwarded_from TEXT,
-    -- When the text was last replaced (ADR-048); schema 15.
+    -- When the text was last replaced (ADR-048).
     edited_at INTEGER
 );
 
 CREATE INDEX saved_message_chat_sort ON saved_message(chat_id, sort_key);
 
--- A voice note in Saved (ADR-052 amendment 1, schema 12): its saved_message row has an empty body. Only on this phone: no
+-- A voice note in Saved (ADR-052 amendment 1): its saved_message row has an empty body. Only on this phone: no
 -- parts, no Outbox. The Opus frames of VoiceCodec are whole in data, at most 93 KiB (60 s at 12 kbit/s with the length bytes is 93 000 B).
+-- data is null when the content was removed from this phone and the message stays; so in saved_photo, and stored_name and stored_key in saved_file.
 -- An emergency wipe always erases these rows; the copy of Saved texts leaves them out (rules 6 and 7).
 CREATE TABLE saved_voice (
     message_id BLOB NOT NULL PRIMARY KEY REFERENCES saved_message(message_id) ON DELETE CASCADE,
     codec INTEGER NOT NULL,
     duration_ms INTEGER NOT NULL,
     waveform BLOB NOT NULL,
-    data BLOB NOT NULL,
+    data BLOB,
     CHECK (duration_ms BETWEEN 1 AND 60000),
     CHECK (length(waveform) BETWEEN 1 AND 64),
-    CHECK (length(data) BETWEEN 1 AND 95232)
+    CHECK (data IS NULL OR length(data) BETWEEN 1 AND 95232)
 );
 
--- A photo in Saved (ADR-049 §7, schema 16): its saved_message row has the caption as its body. data is the whole JPEG. As with voice, an
+-- A photo in Saved (ADR-049 §7): its saved_message row has the caption as its body. data is the whole JPEG. As with voice, an
 -- emergency wipe always erases these rows and the copy of Saved texts leaves them out.
 CREATE TABLE saved_photo (
     message_id BLOB NOT NULL PRIMARY KEY REFERENCES saved_message(message_id) ON DELETE CASCADE,
@@ -41,32 +42,38 @@ CREATE TABLE saved_photo (
     album_id INTEGER,
     album_index INTEGER,
     album_count INTEGER,
-    data BLOB NOT NULL,
+    data BLOB,
     CHECK (width BETWEEN 1 AND 4096 AND height BETWEEN 1 AND 4096),
     CHECK ((album_count IS NULL) = (album_id IS NULL) AND (album_count IS NULL) = (album_index IS NULL)),
     CHECK (album_count IS NULL OR (album_count BETWEEN 1 AND 10 AND album_index >= 0 AND album_index < album_count)),
-    CHECK (length(data) BETWEEN 1 AND 131072)
+    CHECK (data IS NULL OR length(data) BETWEEN 1 AND 131072)
 );
 
--- A file in Saved (ADR-049 §7, schema 17): its saved_message row has the caption as its body, the content is on disk as that of file_message. An
+-- A file in Saved (ADR-049 §7): its saved_message row has the caption as its body, the content is on disk as that of file_message. An
 -- emergency wipe always erases these rows and the copy of Saved texts leaves them out.
 CREATE TABLE saved_file (
     message_id BLOB NOT NULL PRIMARY KEY REFERENCES saved_message(message_id) ON DELETE CASCADE,
     name TEXT NOT NULL,
     size INTEGER NOT NULL,
-    stored_name TEXT NOT NULL UNIQUE,
-    stored_key BLOB NOT NULL,
-    CHECK (size > 0 AND length(name) > 0 AND length(stored_key) = 32)
+    stored_name TEXT UNIQUE,
+    stored_key BLOB,
+    CHECK (size > 0 AND length(name) > 0),
+    CHECK ((stored_name IS NULL) = (stored_key IS NULL) AND (stored_key IS NULL OR length(stored_key) = 32))
 );
 
-CREATE TRIGGER saved_file_deleted AFTER DELETE ON saved_file
+CREATE TRIGGER saved_file_deleted AFTER DELETE ON saved_file WHEN old.stored_name IS NOT NULL
+BEGIN
+    INSERT OR IGNORE INTO file_left(stored_name) VALUES (old.stored_name);
+END;
+
+CREATE TRIGGER saved_file_let_go AFTER UPDATE OF stored_name ON saved_file WHEN old.stored_name IS NOT NULL AND new.stored_name IS NOT old.stored_name
 BEGIN
     INSERT OR IGNORE INTO file_left(stored_name) VALUES (old.stored_name);
 END;
 
 insertSavedChat:
-INSERT INTO chat(kind, peer_id, unread, last_activity)
-SELECT 'SAVED', NULL, 0, ? WHERE NOT EXISTS (SELECT 1 FROM chat WHERE kind = 'SAVED');
+INSERT INTO chat(kind, last_activity)
+SELECT 'SAVED', ? WHERE NOT EXISTS (SELECT 1 FROM chat WHERE kind = 'SAVED');
 
 savedChatId:
 SELECT chat_id FROM chat WHERE kind = 'SAVED';

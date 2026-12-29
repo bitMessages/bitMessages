@@ -47,7 +47,7 @@ import kotlin.time.Duration.Companion.seconds
 /** The repositories over a real database that refuses writes for a while (a full disk) and then works, without a restart. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DatabaseFaultTest {
-    private val disk = FailingDriver((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+    private val disk = FailingDriver((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
     private var now = 1_000_000_000L
     private var nextId = 0
     private val random = RandomBytes { size -> ByteArray(size) { 0 }.also { it[0] = (++nextId).toByte() } }

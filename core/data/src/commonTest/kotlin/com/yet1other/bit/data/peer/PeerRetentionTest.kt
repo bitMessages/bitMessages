@@ -29,7 +29,7 @@ class PeerRetentionTest {
 
     private fun TestScope.daos(): DatabaseDaos {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        val driver = (inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver
+        val driver = (inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver
         return DatabaseDaos.create(AppDatabase(driver), AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
     }
 
@@ -222,7 +222,7 @@ class PeerRetentionTest {
         }
     }
 
-    // After the update that brought chat.touched; the migration is tested in core:database (ChatTouchedMigrationTest).
+    // After a jump of the clock.
 
     private suspend fun DatabaseDaos.updated() = settings.put(PeerRetention.WAIT_KEY, "31")
 

@@ -1,0 +1,7 @@
+package = com.yet1other.bit.database.sqlcipher
+staticLibraries = libsqlcipher.a
+linkerOpts = -framework Security -framework CoreFoundation
+
+---
+// SQLiter has the bindings of the sqlite3_* functions; this is the one that only SQLCipher has. SQLiter's own sqlite3 pointer is given to it.
+int sqlite3_key(void *db, const void *pKey, int nKey);

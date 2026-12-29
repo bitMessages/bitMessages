@@ -2,6 +2,9 @@ package com.yet1other.bit.wipe
 
 import com.yet1other.bit.database.saved.SavedToKeep
 import com.yet1other.bit.domain.saved.SavedItem
+import com.yet1other.bit.database.driver.DatabaseKey
+import com.yet1other.bit.vault.DatabaseKeyState
+import com.yet1other.bit.vault.DatabaseKeyStore
 import com.yet1other.bit.vault.SecretStore
 import com.yet1other.bit.vault.eraseKeys
 import kotlinx.coroutines.Dispatchers
@@ -87,7 +90,7 @@ internal interface PlatformWipe {
      * The Saved messages to keep, read from `app.db` over a short-lived connection of its own; null when the user did not
      * choose to keep them. Blocking; throws when the file cannot be read, and the wipe then keeps nothing.
      */
-    fun savedToKeep(): List<SavedToKeep>?
+    suspend fun savedToKeep(): List<SavedToKeep>?
 
     /** `app.db`, then its side files ([databaseExists] decides what a resumed wipe repeats). */
     fun deleteDatabase()
@@ -98,3 +101,7 @@ internal interface PlatformWipe {
     /** Notifications; Android: dynamic shortcuts. */
     suspend fun clearSystemTraces()
 }
+
+/** Without the key the database cannot be read, and the wipe keeps nothing. */
+internal suspend fun DatabaseKeyStore.keyToKeep(): DatabaseKey =
+    DatabaseKey(checkNotNull(read() as? DatabaseKeyState.Present) { "no key of the database" }.key)

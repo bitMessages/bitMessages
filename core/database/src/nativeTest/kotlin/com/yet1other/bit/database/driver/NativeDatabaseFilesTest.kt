@@ -61,26 +61,26 @@ class NativeDatabaseFilesTest {
 
     @Test
     fun the_wipes_own_connection_reads_what_the_open_database_has_only_in_its_wal() = inFolder { path ->
-        val driver = nativeDriver(path.substringBeforeLast('/'))
-        driver.execute(null, "INSERT INTO chat(kind, peer_id, unread, last_activity) VALUES ('SAVED', NULL, 0, 1)", 0)
+        val driver = nativeDriver(path.substringBeforeLast('/'), testKey())
+        driver.execute(null, "INSERT INTO chat(kind, last_activity) VALUES ('SAVED', 1)", 0)
         driver.execute(
             null,
             "INSERT INTO saved_message(message_id, chat_id, sent_at, sort_key, body, forwarded_from) " +
                 "SELECT X'01', chat_id, 1, 1, 'Привет 👋', '3F2A' FROM chat UNION ALL SELECT X'02', chat_id, 2, 2, 'mine', NULL FROM chat",
             0,
         )
-        assertNull(readSavedToKeep(path), "no choice: erase")
+        assertNull(readSavedToKeep(path, testKey()), "no choice: erase")
         driver.execute(null, "INSERT INTO setting(key, value) VALUES ('${EraseSavedOnWipe.KEY}', '${EraseSavedOnWipe.OFF}')", 0)
 
-        assertEquals(listOf(SavedToKeep("Привет 👋", "3F2A"), SavedToKeep("mine", null)), readSavedToKeep(path))
+        assertEquals(listOf(SavedToKeep("Привет 👋", "3F2A"), SavedToKeep("mine", null)), readSavedToKeep(path, testKey()))
         driver.close()
     }
 
     @Test
     fun a_row_that_names_a_missing_row_is_refused() = inFolder { path ->
-        val driver = nativeDriver(path.substringBeforeLast('/'))
+        val driver = nativeDriver(path.substringBeforeLast('/'), testKey())
         val refused = assertFails {
-            driver.execute(null, "INSERT INTO chat(kind, peer_id, unread, last_activity) VALUES ('PRIVATE', X'01', 0, 1)", 0)
+            driver.execute(null, "INSERT INTO chat(kind, peer_id, last_activity) VALUES ('PRIVATE', X'01', 1)", 0)
         }
         assertTrue("FOREIGN KEY" in refused.message.orEmpty(), refused.message)
         driver.close()
@@ -88,11 +88,11 @@ class NativeDatabaseFilesTest {
 
     @Test
     fun a_file_that_is_no_database_is_an_error_and_a_missing_one_is_not_created() = inFolder { path ->
-        assertFailsWith<IllegalStateException> { readSavedToKeep(path) }
+        assertFailsWith<IllegalStateException> { readSavedToKeep(path, testKey()) }
         assertFalse(files.fileExistsAtPath(path))
 
         NSString.create(string = "not a database, ".repeat(64)).writeToFile(path, true, NSUTF8StringEncoding, null)
-        assertFailsWith<IllegalStateException> { readSavedToKeep(path) }
+        assertFailsWith<IllegalStateException> { readSavedToKeep(path, testKey()) }
     }
 
     private val files = NSFileManager.defaultManager

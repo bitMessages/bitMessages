@@ -128,7 +128,7 @@ class GroupChatTest {
     private fun groups(block: suspend Fixture.() -> Unit) = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver), dispatchers)
+        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver), dispatchers)
         daos.identities.create("Me", null, 1)
         Fixture(daos, NoMessaging(), dispatchers, this).block()
     }

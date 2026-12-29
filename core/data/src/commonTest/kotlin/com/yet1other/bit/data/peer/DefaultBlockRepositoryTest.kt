@@ -29,7 +29,7 @@ class DefaultBlockRepositoryTest {
     fun theNewestBlockIsFirstAsThePersonIsKnownNow() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver), dispatchers)
+        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver), dispatchers)
         var now = 10L
         val messaging = object : PeerBlocks {
             override suspend fun block(peer: TransportPeerId): Boolean {
