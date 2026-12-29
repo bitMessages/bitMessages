@@ -184,6 +184,23 @@ class DefaultFileStoreTest {
     }
 
     @Test
+    fun theCopiesOfAFileGoWithItAndThoseOfOthersStay() = runTest {
+        val store = store()
+        val (gone, other) = List(2) { store.kept(5).file }
+        val copies = List(2) { assertNotNull(store.copy(gone, "map.pdf")) }
+        val stays = assertNotNull(store.copy(other, "map.pdf"))
+
+        store.delete(listOf(gone.name))
+
+        assertTrue(copies.none { it in disk.contents })
+        assertTrue(stays in disk.contents)
+        assertNull(store.copy(gone, "map.pdf"))
+        store.delete(listOf(gone.name))
+        store.delete(listOf(other.name))
+        assertTrue(disk.list(disk.copies).isEmpty())
+    }
+
+    @Test
     fun theCopiesGoAtTheStartAndTenMinutesAfterTheAppWasLeft() = runTest {
         disk.contents["/copies/old/a"] = byteArrayOf(1)
         val store = store()
