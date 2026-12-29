@@ -150,7 +150,7 @@ internal fun DetailsTile(icon: DrawableResource, text: String, label: String, on
 
 /** A card with one thing to know; with [onClick] it is a button. */
 @Composable
-internal fun DetailsNote(icon: DrawableResource, title: String, text: String, onClick: (() -> Unit)? = null) {
+internal fun DetailsNote(icon: DrawableResource, title: String, text: String, onClick: (() -> Unit)? = null, iconModifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = Modifier
@@ -162,7 +162,7 @@ internal fun DetailsNote(icon: DrawableResource, title: String, text: String, on
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
+        Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.padding(start = 8.dp, top = 2.dp).then(iconModifier))
         Column {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(text, style = MaterialTheme.typography.bodyMedium, color = color)

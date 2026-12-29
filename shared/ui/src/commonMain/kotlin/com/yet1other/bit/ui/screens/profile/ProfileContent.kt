@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -132,7 +133,12 @@ private fun LazyListScope.page(model: Model, component: ProfileComponent) {
         item(key = "verification", contentType = "note") { VerificationNote(verification, peerNameText(model.peer.name), component::onVerifyClicked) }
     }
     item(key = "encryption", contentType = "note") {
-        DetailsNote(Res.drawable.ic_lock, stringResource(Res.string.chat_encrypted), stringResource(Res.string.profile_encryption_body))
+        DetailsNote(
+            icon = Res.drawable.ic_lock,
+            title = stringResource(Res.string.chat_encrypted),
+            text = stringResource(Res.string.profile_encryption_body),
+            iconModifier = Modifier.width(AppTokens.Size.icon), // It is narrower than the icons of the other cards.
+        )
     }
     model.block?.let { block ->
         item(key = "block", contentType = "block") {
