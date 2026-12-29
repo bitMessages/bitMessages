@@ -137,6 +137,10 @@ internal class DefaultChatsPanelComponent(
             GroupInfoComponent.Output.Back -> navigate { it.copy(extra = null) }
             is GroupInfoComponent.Output.OpenProfile -> navigate { it.copy(extra = ExtraConfig(output.chat.value, from = group.value)) }
             is GroupInfoComponent.Output.OpenChat -> openChat(output.chat)
+            GroupInfoComponent.Output.Search -> {
+                navigate { it.copy(extra = null) }
+                panels.value.details?.instance?.takeIf { it.id == group }?.component?.onSearchClicked()
+            }
             GroupInfoComponent.Output.Leave -> askToLeave(group)
         }
     }

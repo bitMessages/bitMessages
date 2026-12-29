@@ -29,20 +29,25 @@ import com.yet1other.bit.domain.peer.BlockedPeer
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.storage.NotStoredException
+import com.yet1other.bit.feature.avatar.AvatarPickerComponent
+import com.yet1other.bit.feature.avatar.PreviewAvatarPickerComponent
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.block.PreviewBlockPeerComponent
 import com.yet1other.bit.feature.groups.info.DefaultGroupInfoComponentFactory
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent.Dialog
+import com.yet1other.bit.feature.groups.info.GroupInfoComponent.Member
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent.Notice
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent.Output
-import com.yet1other.bit.feature.groups.info.member.DefaultMemberMenuComponentFactory
-import com.yet1other.bit.feature.groups.info.member.MemberMenuComponent.Item
+import com.yet1other.bit.feature.groups.info.GroupInfoComponent.Sheet
+import com.yet1other.bit.feature.groups.info.edit.DefaultEditGroupComponentFactory
+import com.yet1other.bit.feature.groups.info.edit.EditGroupComponent
+import com.yet1other.bit.feature.groups.info.member.DefaultMemberSheetComponentFactory
+import com.yet1other.bit.feature.groups.info.member.MemberSheetComponent.Item
 import com.yet1other.bit.feature.groups.info.remove.DefaultRemoveMemberComponentFactory
-import com.yet1other.bit.feature.groups.info.rename.DefaultRenameGroupComponentFactory
 import com.yet1other.bit.feature.groups.info.store.GroupInfoStoreFactory
-import com.yet1other.bit.feature.groups.invite.InviteComponent
-import com.yet1other.bit.feature.groups.invite.PreviewInviteComponent
+import com.yet1other.bit.feature.groups.people.GroupPeopleComponent
+import com.yet1other.bit.feature.groups.people.PreviewGroupPeopleComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,7 +64,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -120,17 +124,19 @@ class GroupInfoComponentTest {
         keeper = StateKeeperDispatcher(saved)
         return DefaultGroupInfoComponentFactory(
             GroupInfoStoreFactory(DefaultStoreFactory(), groups, chats, blocks),
-            DefaultMemberMenuComponentFactory(),
-            DefaultRenameGroupComponentFactory(groups),
+            DefaultMemberSheetComponentFactory(),
+            DefaultEditGroupComponentFactory(groups) { _, start, onOutput -> pickerStart = start; pickerOutput = onOutput; PreviewAvatarPickerComponent() },
+            people = { _, group, _, onOutput -> assertEquals(CAMP, group); addOutput = onOutput; PreviewGroupPeopleComponent(isNew = false) },
             DefaultRemoveMemberComponentFactory(groups),
             block = { _, _, nickname, onOutput -> blockOutput = onOutput; PreviewBlockPeerComponent(PeerName(nickname, "")) },
-            invite = { _, group, onOutput -> assertEquals(CAMP, group); inviteOutput = onOutput; PreviewInviteComponent(isNew = false) },
         )(DefaultComponentContext(lifecycle, keeper), CAMP) { outputs += it }
             .also { page -> CoroutineScope(Dispatchers.Main).launch { page.notices.collect { notices += it } } }
     }
 
     private var blockOutput: ((BlockPeerComponent.Output) -> Unit)? = null
-    private var inviteOutput: ((InviteComponent.Output) -> Unit)? = null
+    private var addOutput: ((GroupPeopleComponent.Output) -> Unit)? = null
+    private var pickerStart: AvatarPickerComponent.Start? = null
+    private var pickerOutput: ((AvatarPickerComponent.Output) -> Unit)? = null
 
     private fun group(yours: Boolean, membership: GroupMembership = GroupMembership.Member, members: Int = 3, alexBlocked: Boolean = false) = Group(
         GroupSummary("Camp B", members, invited = 0, reachable = 1, membership = membership, avatar = Avatar.Letter(3)),
@@ -143,27 +149,34 @@ class GroupInfoComponentTest {
         defaultAvatar = Avatar.Letter(3),
     )
 
+    private fun GroupInfoComponent.sheet() = sheetSlot.value.child?.instance
+
     private fun GroupInfoComponent.items(id: PeerId): List<Item> {
         onMemberClicked(id)
-        return assertNotNull(menuSlot.value.child).instance.component.model.value.items
+        return assertIs<Sheet.Member>(sheet()).component.model.value.items
     }
 
     private fun GroupInfoComponent.choose(id: PeerId, item: Item) {
         onMemberClicked(id)
-        assertNotNull(menuSlot.value.child).instance.component.onItemClicked(item)
-        assertNull(menuSlot.value.child)
+        assertIs<Sheet.Member>(sheet()).component.onItemClicked(item)
+        assertNull(sheet())
     }
 
+    private fun GroupInfoComponent.edit(): EditGroupComponent = assertIs<Sheet.Edit>(sheet()).component
+
     @Test
-    fun itShowsTheGroupAndItsMembers() {
+    fun itShowsTheGroupAndItsMembersByWhereTheyAre() {
         val page = page()
         assertEquals("", page.model.value.name)
         groups.group.value = group(yours = true)
         val model = page.model.value
-        assertEquals(listOf("Camp B", 3, 1), listOf(model.name, model.members, model.reachable))
-        assertEquals(listOf(true, false, false), model.people.map { it.creator })
-        assertEquals(listOf(true, true, false), model.people.map { it.joined })
-        assertEquals(listOf(false, true, false), model.people.map { it.reachable }, "you are not in reach of yourself")
+        assertEquals("Camp B" to 3, model.name to model.members)
+        assertEquals(sam.id to true, model.you?.let { it.id to it.creator })
+        assertEquals(false, model.you?.near, "you are not in reach of yourself")
+        assertEquals(listOf(alex.id), model.inArea.map { it.id })
+        assertEquals(emptyList(), model.outOfRange)
+        assertEquals(listOf(nino.id to Member.State.Invited(arrived = null)), model.invited.map { it.id to it.state })
+        assertNull(model.creatorWhoLeft)
     }
 
     @Test
@@ -171,18 +184,30 @@ class GroupInfoComponentTest {
         groups.group.value = group(yours = false)
         val page = page()
         page.onAddClicked()
-        page.onRenameClicked()
-        assertNull(page.pageSlot.value.child)
-        assertNull(page.dialogSlot.value.child)
-        assertEquals(listOf(Item.ViewProfile, Item.MessagePrivately, Item.Block), page.items(sam.id))
+        page.onEditClicked()
+        page.onAvatarClicked()
+        assertNull(page.sheet())
+        assertEquals(listOf(Item.MessagePrivately, Item.ViewProfile, Item.Block), page.items(sam.id))
 
         groups.group.value = group(yours = true)
-        assertEquals(listOf(Item.ViewProfile, Item.MessagePrivately, Item.Remove, Item.Block), page.items(alex.id))
-        assertEquals(listOf(Item.ViewProfile, Item.MessagePrivately, Item.TakeBack, Item.Block), page.items(nino.id))
+        assertEquals(listOf(Item.MessagePrivately, Item.ViewProfile, Item.Block, Item.Remove), page.items(alex.id))
+        assertEquals(listOf(Item.ViewProfile, Item.Block, Item.CancelInvitation), page.items(nino.id), "they have to answer the invitation first")
+    }
+
+    @Test
+    fun peopleAreAddedInASheet() {
+        groups.group.value = group(yours = true)
+        val page = page()
         page.onAddClicked()
-        assertNotNull(page.pageSlot.value.child)
-        inviteOutput!!(InviteComponent.Output.Done(CAMP))
-        assertNull(page.pageSlot.value.child)
+        assertIs<Sheet.Add>(page.sheet())
+        addOutput!!(GroupPeopleComponent.Output.Closed)
+        assertNull(page.sheet())
+        assertEquals(emptyList(), notices)
+
+        page.onAddClicked()
+        addOutput!!(GroupPeopleComponent.Output.Invited(listOf(alex.name)))
+        assertNull(page.sheet())
+        assertEquals(listOf<Notice>(Notice.Invited(listOf(alex.name))), notices)
     }
 
     @Test
@@ -190,10 +215,39 @@ class GroupInfoComponentTest {
         groups.group.value = group(yours = true, members = GroupLimits.MAX_MEMBERS)
         val page = page()
         page.onMemberClicked(sam.id)
-        assertNull(page.menuSlot.value.child)
+        assertNull(page.sheet())
         assertTrue(page.model.value.full)
         page.onAddClicked()
-        assertNull(page.pageSlot.value.child)
+        assertNull(page.sheet())
+    }
+
+    @Test
+    fun anInvitationIsCancelledAtOnce() {
+        groups.group.value = group(yours = true)
+        val page = page()
+        page.choose(nino.id, Item.CancelInvitation)
+        assertNull(page.dialogSlot.value.child)
+        assertEquals(listOf("remove ${nino.id.code}"), groups.calls)
+        groups.changed = GroupChangeResult.NotStored
+        page.choose(nino.id, Item.CancelInvitation)
+        groups.changed = GroupChangeResult.NotAllowed
+        page.choose(nino.id, Item.CancelInvitation)
+        assertEquals(listOf<Notice>(Notice.InvitationCancelled, Notice.NotSaved, Notice.NotPossible), notices)
+    }
+
+    @Test
+    fun nobodyIsTheCreatorOfAGroupItsCreatorLeft() {
+        groups.group.value = group(yours = false).let { it.copy(members = it.members.drop(1), creatorWhoLeft = sam) }
+        val page = page()
+        assertEquals(sam.name, page.model.value.creatorWhoLeft)
+        assertFalse(page.model.value.canAdd)
+    }
+
+    @Test
+    fun searchIsTheChats() {
+        groups.group.value = group(yours = false)
+        page().onSearchClicked()
+        assertEquals(listOf<Output>(Output.Search), outputs)
     }
 
     @Test
@@ -202,7 +256,7 @@ class GroupInfoComponentTest {
         val page = page()
         page.choose(alex.id, Item.Remove)
         val question = assertIs<Dialog.Remove>(page.dialogSlot.value.child?.instance).component
-        assertEquals(PeerName("Alex", alex.id.code) to false, question.model.value.name to question.model.value.invited)
+        assertEquals(alex.name, question.model.value.name)
         assertEquals(emptyList(), groups.calls)
 
         groups.changed = GroupChangeResult.NotStored
@@ -213,36 +267,85 @@ class GroupInfoComponentTest {
         assertNull(page.dialogSlot.value.child)
         assertEquals(List(2) { "remove ${alex.id.code}" }, groups.calls)
 
-        page.choose(nino.id, Item.TakeBack)
-        val takeBack = assertIs<Dialog.Remove>(page.dialogSlot.value.child?.instance).component
-        assertTrue(takeBack.model.value.invited)
         groups.changed = GroupChangeResult.NotAllowed
-        takeBack.onRemoveClicked()
+        page.choose(alex.id, Item.Remove)
+        assertIs<Dialog.Remove>(page.dialogSlot.value.child?.instance).component.onRemoveClicked()
         assertNull(page.dialogSlot.value.child)
-        assertEquals(listOf(Notice.NotPossible), notices)
+        assertEquals(listOf<Notice>(Notice.Removed(alex.name), Notice.NotPossible), notices)
     }
 
     @Test
-    fun renamingTakesOnlyAnotherNameThatFits() {
+    fun theNameAndTheAvatarAreSavedTogether() {
         groups.group.value = group(yours = true)
         val page = page()
-        page.onRenameClicked()
-        val rename = assertIs<Dialog.Rename>(page.dialogSlot.value.child?.instance).component
-        assertEquals("Camp B", rename.model.value.name)
-        assertFalse(rename.model.value.canSave)
-        rename.onNameChanged("   ")
-        rename.onSaveClicked()
-        rename.onNameChanged("a".repeat(60))
-        assertEquals(GroupLimits.MAX_NAME_BYTES, rename.model.value.name.length)
-        assertEquals(0, rename.model.value.left)
+        page.onEditClicked()
+        val edit = page.edit()
+        edit.onNameChanged("   ")
+        edit.onSaveClicked()
+        assertEquals(EditGroupComponent.Hint.Missing, edit.model.value.hint)
+        edit.onNameChanged("a".repeat(60))
+        assertEquals("a".repeat(GroupLimits.MAX_NAME_BYTES) to EditGroupComponent.Hint.Longest, edit.model.value.name to edit.model.value.hint)
+        edit.onNameChanged("Camp C ")
+        edit.onAvatarClicked()
+        assertEquals(AvatarPickerComponent.Start("Camp C", Avatar.Letter(3), default = Avatar.Letter(3), AvatarPickerComponent.Owner.Group), pickerStart)
+        pickerOutput!!(AvatarPickerComponent.Output.Chosen(Avatar.Emoji(5, 6)))
+        assertEquals(EditGroupComponent.Step.Form, edit.stack.value.active.instance)
         assertEquals(emptyList(), groups.calls)
 
-        rename.onNameChanged("Camp C")
-        val restored = page(saved = keeper.save())
-        assertEquals("Camp C", assertIs<Dialog.Rename>(restored.dialogSlot.value.child?.instance).component.model.value.name)
-        rename.onSaveClicked()
-        assertEquals(listOf("rename Camp C"), groups.calls)
-        assertNull(page.dialogSlot.value.child)
+        edit.onSaveClicked()
+        assertEquals(listOf("rename Camp C", "avatar ${Avatar.Emoji(5, 6)}"), groups.calls)
+        assertNull(page.sheet())
+        assertEquals(listOf<Notice>(Notice.Changed), notices)
+    }
+
+    @Test
+    fun saveWithoutAChangeOnlyCloses() {
+        groups.group.value = group(yours = true)
+        val page = page()
+        page.onEditClicked()
+        page.edit().onSaveClicked()
+        assertNull(page.sheet())
+        assertEquals(emptyList(), groups.calls)
+        assertEquals(emptyList(), notices)
+    }
+
+    /** From the avatar of the page there is no form behind the picker, unless it could not be stored. */
+    @Test
+    fun theAvatarOfThePageOpensThePickerAtOnce() {
+        groups.group.value = group(yours = true).copy(defaultAvatar = Avatar.Shape(1, 1))
+        val page = page()
+        page.onAvatarClicked()
+        pickerOutput!!(AvatarPickerComponent.Output.Dismissed)
+        assertNull(page.sheet())
+
+        page.onAvatarClicked()
+        groups.changed = GroupChangeResult.NotStored
+        pickerOutput!!(AvatarPickerComponent.Output.Chosen(Avatar.Shape(1, 1)))
+        val edit = page.edit()
+        assertEquals(EditGroupComponent.Step.Form, edit.stack.value.active.instance)
+        assertTrue(edit.model.value.notSaved)
+        groups.changed = GroupChangeResult.Done
+        edit.onSaveClicked()
+        assertEquals(List(2) { "avatar null" }, groups.calls, "the default is stored as no choice")
+        assertEquals(listOf<Notice>(Notice.AvatarChanged), notices)
+    }
+
+    @Test
+    fun anEditOutlivesTheProcessAndTheSheetOfAMemberDoesNot() {
+        groups.group.value = group(yours = true)
+        val page = page()
+        page.onEditClicked()
+        page.edit().onNameChanged("Camp C")
+        page.edit().onAvatarClicked()
+        val edit = page(saved = keeper.save()).edit()
+        assertEquals("Camp C", edit.model.value.name)
+        assertIs<EditGroupComponent.Step.Avatar>(edit.stack.value.active.instance)
+        edit.onBackClicked()
+        assertEquals(EditGroupComponent.Step.Form, edit.stack.value.active.instance)
+
+        val other = page()
+        other.onMemberClicked(alex.id)
+        assertNull(page(saved = keeper.save()).sheet())
     }
 
     @Test
@@ -254,7 +357,7 @@ class GroupInfoComponentTest {
         assertEquals(listOf(Output.OpenProfile(ChatId(8)), Output.OpenChat(ChatId(8))), outputs)
         private = null
         page.choose(alex.id, Item.MessagePrivately)
-        assertEquals(listOf(Notice.NoPrivateChat), notices)
+        assertEquals(listOf<Notice>(Notice.NoPrivateChat), notices)
     }
 
     @Test
@@ -265,10 +368,10 @@ class GroupInfoComponentTest {
         assertIs<Dialog.Block>(page.dialogSlot.value.child?.instance)
         blockOutput!!(BlockPeerComponent.Output.NotSaved)
         assertNull(page.dialogSlot.value.child)
-        assertEquals(listOf(Notice.NotSaved), notices)
+        assertEquals(listOf<Notice>(Notice.NotSaved), notices)
 
         groups.group.value = group(yours = true, alexBlocked = true)
-        assertFalse(page.model.value.people.single { it.id == alex.id }.verified)
+        assertFalse(page.model.value.inArea.single().verified)
         assertTrue(Item.Unblock in page.items(alex.id))
         page.choose(alex.id, Item.Unblock)
         assertEquals(listOf(alex.id), unblocked)
@@ -284,7 +387,7 @@ class GroupInfoComponentTest {
         assertFalse(page.model.value.muted)
         stored = false
         page.onMuteClicked()
-        assertEquals(listOf(Notice.NotSaved), notices)
+        assertEquals(listOf<Notice>(Notice.NotSaved), notices)
     }
 
     @Test

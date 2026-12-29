@@ -20,6 +20,7 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.ic_verified
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -78,6 +79,10 @@ internal fun PeerCode(code: String, modifier: Modifier = Modifier, mark: IntRang
 @Composable
 internal fun peerNameText(name: PeerName): String =
     name.nickname?.let { "\u2068$it\u2069" } ?: stringResource(Res.string.peer_name, name.code)
+
+/** [peerNameText] outside a composition, for a snackbar. */
+internal suspend fun peerNameString(name: PeerName): String =
+    name.nickname?.let { "\u2068$it\u2069" } ?: getString(Res.string.peer_name, name.code)
 
 /** [peerNameText] with the code ("Alex #B71C"), for a sentence that may be about somebody with the same nickname. The code is always last. */
 @Composable

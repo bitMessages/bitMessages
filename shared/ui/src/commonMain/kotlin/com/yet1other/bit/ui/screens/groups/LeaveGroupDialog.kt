@@ -22,11 +22,13 @@ import com.yet1other.bit.resources.groups_delete_confirm
 import com.yet1other.bit.resources.groups_delete_title
 import com.yet1other.bit.resources.groups_leave_body
 import com.yet1other.bit.resources.groups_leave_confirm
+import com.yet1other.bit.resources.groups_leave_for_good_body
 import com.yet1other.bit.resources.groups_leave_title
 import com.yet1other.bit.resources.groups_leave_yours_body
 import com.yet1other.bit.resources.ic_delete
 import com.yet1other.bit.resources.ic_logout
 import com.yet1other.bit.ui.common.ConfirmDialog
+import com.yet1other.bit.ui.common.peerNameText
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -41,8 +43,11 @@ internal fun LeaveGroupDialog(component: LeaveGroupComponent) {
             when {
                 model.removed -> Res.string.groups_delete_body
                 model.yours -> Res.string.groups_leave_yours_body
+                model.creator == null -> Res.string.groups_leave_for_good_body
                 else -> Res.string.groups_leave_body
             },
+            // Only the last one names them.
+            model.creator?.let { peerNameText(it) }.orEmpty(),
         ),
         icon = painterResource(if (model.removed) Res.drawable.ic_delete else Res.drawable.ic_logout),
         confirmLabel = stringResource(if (model.removed) Res.string.groups_delete_confirm else Res.string.groups_leave_confirm),

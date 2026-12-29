@@ -20,11 +20,10 @@ internal class DefaultRemoveMemberComponent(
     private val group: ChatId,
     private val member: PeerId,
     nickname: String?,
-    invited: Boolean,
     private val onOutput: (Output) -> Unit,
 ) : RemoveMemberComponent, ComponentContext by componentContext {
 
-    private val state = MutableValue(Model(PeerName(nickname, member.code), invited))
+    private val state = MutableValue(Model(PeerName(nickname, member.code)))
     override val model: Value<Model> = state
 
     private val scope = coroutineScope()
@@ -38,7 +37,7 @@ internal class DefaultRemoveMemberComponent(
         scope.launch {
             when (groups.remove(group, member)) {
                 // Invalid: they are not in it any more, which is what was asked for.
-                GroupChangeResult.Done, GroupChangeResult.Invalid -> onOutput(Output.Closed)
+                GroupChangeResult.Done, GroupChangeResult.Invalid -> onOutput(Output.Removed)
                 GroupChangeResult.NotAllowed -> onOutput(Output.NotPossible)
                 GroupChangeResult.NotStored -> {
                     removing = false
@@ -49,7 +48,7 @@ internal class DefaultRemoveMemberComponent(
     }
 
     override fun onCancelClicked() {
-        if (!removing) onOutput(Output.Closed)
+        if (!removing) onOutput(Output.Cancelled)
     }
 }
 
@@ -60,7 +59,6 @@ internal class DefaultRemoveMemberComponentFactory(private val groups: GroupRepo
         group: ChatId,
         member: PeerId,
         nickname: String?,
-        invited: Boolean,
-        onOutput: (Output) -> Unit,
-    ): RemoveMemberComponent = DefaultRemoveMemberComponent(componentContext, groups, group, member, nickname, invited, onOutput)
+            onOutput: (Output) -> Unit,
+    ): RemoveMemberComponent = DefaultRemoveMemberComponent(componentContext, groups, group, member, nickname, onOutput)
 }

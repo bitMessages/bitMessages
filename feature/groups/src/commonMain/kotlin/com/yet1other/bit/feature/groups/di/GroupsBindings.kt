@@ -2,14 +2,12 @@ package com.yet1other.bit.feature.groups.di
 
 import com.yet1other.bit.feature.groups.info.DefaultGroupInfoComponentFactory
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent
-import com.yet1other.bit.feature.groups.info.member.DefaultMemberMenuComponentFactory
-import com.yet1other.bit.feature.groups.info.member.MemberMenuComponent
+import com.yet1other.bit.feature.groups.info.edit.DefaultEditGroupComponentFactory
+import com.yet1other.bit.feature.groups.info.edit.EditGroupComponent
+import com.yet1other.bit.feature.groups.info.member.DefaultMemberSheetComponentFactory
+import com.yet1other.bit.feature.groups.info.member.MemberSheetComponent
 import com.yet1other.bit.feature.groups.info.remove.DefaultRemoveMemberComponentFactory
 import com.yet1other.bit.feature.groups.info.remove.RemoveMemberComponent
-import com.yet1other.bit.feature.groups.info.rename.DefaultRenameGroupComponentFactory
-import com.yet1other.bit.feature.groups.info.rename.RenameGroupComponent
-import com.yet1other.bit.feature.groups.invite.DefaultInviteComponentFactory
-import com.yet1other.bit.feature.groups.invite.InviteComponent
 import com.yet1other.bit.feature.groups.leave.DefaultLeaveGroupComponentFactory
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.groups.name.DefaultGroupNameComponentFactory
@@ -25,9 +23,6 @@ import dev.zacsweers.metro.ContributesTo
 @BindingContainer
 abstract class GroupsBindings {
     @Binds
-    internal abstract val DefaultInviteComponentFactory.bindInviteComponentFactory: InviteComponent.Factory
-
-    @Binds
     internal abstract val DefaultGroupPeopleComponentFactory.bindGroupPeopleComponentFactory: GroupPeopleComponent.Factory
 
     @Binds
@@ -40,10 +35,10 @@ abstract class GroupsBindings {
     internal abstract val DefaultGroupInfoComponentFactory.bindGroupInfoComponentFactory: GroupInfoComponent.Factory
 
     @Binds
-    internal abstract val DefaultMemberMenuComponentFactory.bindMemberMenuComponentFactory: MemberMenuComponent.Factory
+    internal abstract val DefaultMemberSheetComponentFactory.bindMemberSheetComponentFactory: MemberSheetComponent.Factory
 
     @Binds
-    internal abstract val DefaultRenameGroupComponentFactory.bindRenameGroupComponentFactory: RenameGroupComponent.Factory
+    internal abstract val DefaultEditGroupComponentFactory.bindEditGroupComponentFactory: EditGroupComponent.Factory
 
     @Binds
     internal abstract val DefaultRemoveMemberComponentFactory.bindRemoveMemberComponentFactory: RemoveMemberComponent.Factory

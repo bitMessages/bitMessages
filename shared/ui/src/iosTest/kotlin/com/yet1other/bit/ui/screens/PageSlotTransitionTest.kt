@@ -11,14 +11,12 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runComposeUiTest
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackEvent
-import com.yet1other.bit.feature.groups.info.PreviewGroupInfoComponent
 import com.yet1other.bit.feature.profile.PreviewProfileComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.ui.common.LocalTwoPanes
-import com.yet1other.bit.ui.screens.groups.info.GroupInfoContent
 import com.yet1other.bit.ui.screens.profile.ProfileContent
 import com.yet1other.bit.ui.screens.tab.chats.ChatsContent
 import kotlin.test.Test
@@ -63,18 +61,6 @@ class PageSlotTransitionTest {
         )
     }
 
-    private fun addMembers(): Case {
-        val group = PreviewGroupInfoComponent()
-        return Case(
-            under = hasContentDescriptionExactly("Back"),
-            page = hasContentDescriptionExactly("Close"),
-            back = group.backHandler,
-            open = group::onAddClicked,
-            close = { group.pageSlot.value.child?.instance?.onCloseClicked() },
-            content = { GroupInfoContent(group) },
-        )
-    }
-
     @Test
     fun archivedSlidesInAndOut() = slides(archived())
 
@@ -82,16 +68,10 @@ class PageSlotTransitionTest {
     fun verifySlidesInAndOut() = slides(verify())
 
     @Test
-    fun addMembersSlidesInAndOut() = slides(addMembers())
-
-    @Test
     fun archivedFollowsTheGesture() = followsGesture(archived())
 
     @Test
     fun verifyFollowsTheGesture() = followsGesture(verify())
-
-    @Test
-    fun addMembersFollowsTheGesture() = followsGesture(addMembers())
 
     @Test
     fun reduceMotionDoesNotSlideArchived() = run(archived(), reduceMotion = true) { case ->

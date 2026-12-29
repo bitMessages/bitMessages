@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.groups.leave
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.peer.PeerName
 
 /**
  * "Leave Camp B?" (ADR-061): what goes from this phone and, when the group is yours, that nobody can add or remove any more. After you were
@@ -21,6 +22,8 @@ interface LeaveGroupComponent {
         val name: String?,
         /** You made it. */
         val yours: Boolean = false,
+        /** Who can invite you again. Null when nobody can: the creator left. */
+        val creator: PeerName? = null,
         /** You are out already: only the chat goes. */
         val removed: Boolean = false,
         /** The phone could not store it: nothing changed, and it can be tapped again. */

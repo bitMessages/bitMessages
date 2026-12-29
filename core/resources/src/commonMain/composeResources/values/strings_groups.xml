@@ -36,18 +36,9 @@
     </plurals>
     <string name="groups_encryption_new">End-to-end encrypted. A person joins after they accept, and sees what is written from the invitation on.</string>
     <string name="groups_create">Create group</string>
-    <!-- For screen readers, while the button is off. -->
-    <string name="groups_create_unavailable">Create, unavailable until the group has a name</string>
     <string name="groups_add">Add</string>
-    <string name="groups_add_unavailable">Add, unavailable until somebody is selected</string>
     <string name="groups_name_label">Group name</string>
-    <!-- 1: characters that still fit. -->
-    <string name="groups_name_left">%1$d left</string>
     <string name="groups_search">Search people</string>
-    <!-- 1: selected, 2: how many can be. -->
-    <string name="groups_selected">%1$d of %2$d selected</string>
-    <string name="groups_nobody">Nobody to invite yet. People you meet in the area show up here.</string>
-    <string name="groups_obstacle_in">Already in the group</string>
     <string name="groups_not_possible">Could not do that. Somebody you selected cannot be in the group now.</string>
 
     <!-- The row on Chats -->
@@ -59,8 +50,9 @@
     <!-- Leave -->
     <!-- 1: group name. -->
     <string name="groups_leave_title">Leave %1$s?</string>
-    <string name="groups_leave_body">The chat is deleted from this phone, and you stop getting its messages. To come back, you have to be invited again.</string>
-    <string name="groups_leave_yours_body">The chat is deleted from this phone. The group stays for the others, but nobody can add or remove members any more.</string>
+    <string name="groups_leave_body">The chat is deleted from this phone, and you stop getting its messages. To come back, %1$s has to invite you again.</string>
+    <string name="groups_leave_for_good_body">The chat is deleted from this phone, and you stop getting its messages. You cannot come back, because nobody can add people any more.</string>
+    <string name="groups_leave_yours_body">You created this group. After you leave, nobody can add or remove people any more. The others can still write here. The chat is deleted from this phone.</string>
     <string name="groups_leave_confirm">Leave</string>
     <string name="groups_delete_title">Delete the chat %1$s?</string>
     <string name="groups_delete_body">It is deleted from this phone.</string>
@@ -71,9 +63,10 @@
         <item quantity="one">%1$d member</item>
         <item quantity="other">%1$d members</item>
     </plurals>
-    <!-- Other members this phone reaches now. -->
-    <string name="groups_in_reach">%1$d in reach</string>
     <string name="groups_open_info">Open group info</string>
+    <!-- Other members this phone reaches now. -->
+    <string name="groups_in_reach">%1$d in this area</string>
+    <string name="groups_nobody_in_reach">nobody in this area</string>
     <string name="groups_info">Group info</string>
     <!-- 1: how many have the message, 2: how many it is for. -->
     <string name="groups_delivered_to">Delivered to %1$d of %2$d</string>
@@ -122,21 +115,44 @@
     <!-- The group page -->
     <string name="groups_creator">Creator</string>
     <string name="groups_you">You</string>
-    <string name="groups_rename">Rename</string>
+    <string name="groups_back_to_chat">Back to the chat</string>
+    <string name="groups_edit_label">Edit name and avatar</string>
+    <string name="groups_avatar_change_label">Group avatar. Change</string>
     <string name="groups_mute">Mute</string>
-    <string name="groups_remove">Remove from the group</string>
-    <string name="groups_take_back">Take back the invitation</string>
-    <string name="groups_full">The group is full: %1$d members</string>
-    <string name="groups_rename_title">Rename the group</string>
-    <string name="groups_rename_help">Everyone in the group sees the new name.</string>
+    <string name="groups_unmute">Unmute</string>
+    <string name="groups_mute_label">Mute the group</string>
+    <string name="groups_unmute_label">Unmute the group</string>
+    <string name="groups_search_tile">Search</string>
+    <string name="groups_search_label">Search in the chat</string>
+    <string name="groups_creator_left_title">The creator left</string>
+    <string name="groups_creator_left_body">%1$s created this group and left. Everybody can still write, but nobody can be added or removed.</string>
+    <string name="groups_full_title">The group is full</string>
+    <string name="groups_full_body">%1$d people is the most. Remove somebody to add another person.</string>
+    <string name="groups_encryption_title">End-to-end encrypted</string>
+    <string name="groups_encryption_body">Only members have the key. A new member sees what is written from the invitation on.</string>
+    <string name="groups_section_invited">Invited · %1$d</string>
+    <string name="groups_section_in_area">In this area · %1$d</string>
+    <string name="groups_section_out_of_range">Out of range · %1$d</string>
+    <string name="groups_no_answer">No answer yet</string>
+    <string name="groups_not_reached">Not reached yet</string>
+    <string name="groups_remove">Remove from group</string>
+    <string name="groups_cancel_invitation">Cancel invitation</string>
+    <string name="groups_edit_title">Edit group</string>
+    <string name="groups_edit_help">Members see the change when their phones meet</string>
+    <string name="groups_changed">Group changed</string>
+    <string name="groups_avatar_changed">Avatar changed</string>
+    <string name="groups_invitation_sent">Invitation sent to %1$s</string>
+    <plurals name="groups_invitations_sent">
+        <item quantity="one">%1$d invitation sent</item>
+        <item quantity="other">%1$d invitations sent</item>
+    </plurals>
+    <string name="groups_removed">%1$s removed</string>
+    <string name="groups_invitation_cancelled">Invitation cancelled</string>
+    <string name="groups_remove_body">%1$s stops getting new messages and keeps the old ones. The group key changes for everybody else.</string>
     <string name="groups_save">Save</string>
     <!-- 1: the person. -->
     <string name="groups_remove_title">Remove %1$s?</string>
-    <string name="groups_remove_body">They stop getting what the group writes. What they have already stays on their phone.</string>
     <string name="groups_remove_confirm">Remove</string>
-    <string name="groups_take_back_title">Take back the invitation of %1$s?</string>
-    <string name="groups_take_back_body">They cannot join the group any more. You can invite them again.</string>
-    <string name="groups_take_back_confirm">Take back</string>
     <string name="groups_change_not_possible">Could not do that in this group now.</string>
 
     <!-- In the question before blocking somebody who is in a group with you -->

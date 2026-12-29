@@ -6,7 +6,7 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 
-/** "Remove Sam?", or "Take back the invitation of Sam?" (ADR-061): only the creator of the group can. The page closes it on every [Output]. */
+/** "Remove Sam?" (ADR-061): only the creator of the group can. The page closes it on every [Output]. */
 interface RemoveMemberComponent {
     val model: Value<Model>
 
@@ -14,11 +14,14 @@ interface RemoveMemberComponent {
 
     fun onCancelClicked()
 
-    /** [invited]: they have not joined. [notSaved]: the phone could not store it, and it can be tapped again. */
-    data class Model(val name: PeerName, val invited: Boolean, val notSaved: Boolean = false)
+    /** [notSaved]: the phone could not store it, and it can be tapped again. */
+    data class Model(val name: PeerName, val notSaved: Boolean = false)
 
     sealed interface Output {
-        data object Closed : Output
+        data object Cancelled : Output
+
+        /** They are out of the group. */
+        data object Removed : Output
 
         /** The group is not yours any more. */
         data object NotPossible : Output
@@ -30,7 +33,6 @@ interface RemoveMemberComponent {
             group: ChatId,
             member: PeerId,
             nickname: String?,
-            invited: Boolean,
             onOutput: (Output) -> Unit,
         ): RemoveMemberComponent
     }

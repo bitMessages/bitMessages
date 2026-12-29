@@ -40,18 +40,9 @@
     </plurals>
     <string name="groups_encryption_new">Защищено сквозным шифрованием. Человек вступает, когда примет приглашение, и видит всё, что написано после приглашения.</string>
     <string name="groups_create">Создать группу</string>
-    <!-- For screen readers, while the button is off. -->
-    <string name="groups_create_unavailable">Создать, недоступно, пока у группы нет названия</string>
     <string name="groups_add">Добавить</string>
-    <string name="groups_add_unavailable">Добавить, недоступно, пока никто не выбран</string>
     <string name="groups_name_label">Название группы</string>
-    <!-- 1: characters that still fit. -->
-    <string name="groups_name_left">Осталось: %1$d</string>
     <string name="groups_search">Поиск людей</string>
-    <!-- 1: selected, 2: how many can be. -->
-    <string name="groups_selected">Выбрано %1$d из %2$d</string>
-    <string name="groups_nobody">Пока некого пригласить. Здесь появятся люди, которых вы встретите рядом.</string>
-    <string name="groups_obstacle_in">Уже в группе</string>
     <string name="groups_not_possible">Не получилось. Кто-то из выбранных сейчас не может быть в группе.</string>
 
     <!-- The row on Chats -->
@@ -62,8 +53,9 @@
     <!-- Leave -->
     <!-- 1: group name. -->
     <string name="groups_leave_title">Выйти из группы %1$s?</string>
-    <string name="groups_leave_body">Чат удалится с этого телефона, и новые сообщения приходить не будут. Чтобы вернуться, нужно новое приглашение.</string>
-    <string name="groups_leave_yours_body">Чат удалится с этого телефона. У остальных группа останется, но больше никто не сможет добавлять и удалять участников.</string>
+    <string name="groups_leave_body">Чат удалится с этого телефона, и новые сообщения приходить не будут. Вернуться можно только по новому приглашению от %1$s.</string>
+    <string name="groups_leave_for_good_body">Чат удалится с этого телефона, и новые сообщения приходить не будут. Вернуться нельзя: добавлять людей больше некому.</string>
+    <string name="groups_leave_yours_body">Вы создали эту группу. Когда вы выйдете, никто не сможет добавлять и удалять людей. Остальные смогут писать дальше. Чат удалится с этого телефона.</string>
     <string name="groups_leave_confirm">Выйти</string>
     <string name="groups_delete_title">Удалить чат %1$s?</string>
     <string name="groups_delete_body">Он удалится с этого телефона.</string>
@@ -76,8 +68,9 @@
         <item quantity="many">%1$d участников</item>
         <item quantity="other">%1$d участника</item>
     </plurals>
-    <string name="groups_in_reach">на связи: %1$d</string>
     <string name="groups_open_info">Открыть сведения о группе</string>
+    <string name="groups_in_reach">%1$d в этой зоне</string>
+    <string name="groups_nobody_in_reach">в этой зоне никого</string>
     <string name="groups_info">О группе</string>
     <string name="groups_delivered_to">Доставлено: %1$d из %2$d</string>
     <string name="groups_removed_title">Вы больше не в этой группе</string>
@@ -126,20 +119,45 @@
     <!-- The group page -->
     <string name="groups_creator">Создатель</string>
     <string name="groups_you">Вы</string>
-    <string name="groups_rename">Переименовать</string>
+    <string name="groups_back_to_chat">Назад к чату</string>
+    <string name="groups_edit_label">Изменить название и аватар</string>
+    <string name="groups_avatar_change_label">Аватар группы. Изменить</string>
     <string name="groups_mute">Без звука</string>
+    <string name="groups_unmute">Со звуком</string>
+    <string name="groups_mute_label">Выключить звук группы</string>
+    <string name="groups_unmute_label">Включить звук группы</string>
+    <string name="groups_search_tile">Поиск</string>
+    <string name="groups_search_label">Поиск в чате</string>
+    <string name="groups_creator_left_title">Создатель вышел</string>
+    <string name="groups_creator_left_body">%1$s: создатель этой группы, уже вышел из неё. Писать могут все, но добавлять и удалять людей больше нельзя.</string>
+    <string name="groups_full_title">Группа заполнена</string>
+    <string name="groups_full_body">В группе может быть не больше %1$d человек. Чтобы добавить кого-то, удалите другого участника.</string>
+    <string name="groups_encryption_title">Сквозное шифрование</string>
+    <string name="groups_encryption_body">Ключ есть только у участников. Новый участник видит всё, что написано после приглашения.</string>
+    <string name="groups_section_invited">Приглашены · %1$d</string>
+    <string name="groups_section_in_area">В этой зоне · %1$d</string>
+    <string name="groups_section_out_of_range">Вне зоны · %1$d</string>
+    <string name="groups_no_answer">Пока нет ответа</string>
+    <string name="groups_not_reached">Приглашение ещё не дошло</string>
     <string name="groups_remove">Удалить из группы</string>
-    <string name="groups_take_back">Отозвать приглашение</string>
-    <string name="groups_full">В группе больше нет мест: участников %1$d</string>
-    <string name="groups_rename_title">Переименовать группу</string>
-    <string name="groups_rename_help">Новое название увидят все участники.</string>
+    <string name="groups_cancel_invitation">Отменить приглашение</string>
+    <string name="groups_edit_title">Изменить группу</string>
+    <string name="groups_edit_help">Участники увидят изменения, когда их телефоны встретятся</string>
+    <string name="groups_changed">Группа изменена</string>
+    <string name="groups_avatar_changed">Аватар изменён</string>
+    <string name="groups_invitation_sent">Приглашение отправлено: %1$s</string>
+    <plurals name="groups_invitations_sent">
+        <item quantity="one">Отправлено %1$d приглашение</item>
+        <item quantity="few">Отправлено %1$d приглашения</item>
+        <item quantity="many">Отправлено %1$d приглашений</item>
+        <item quantity="other">Отправлено %1$d приглашения</item>
+    </plurals>
+    <string name="groups_removed">%1$s больше не в группе</string>
+    <string name="groups_invitation_cancelled">Приглашение отменено</string>
+    <string name="groups_remove_body">%1$s перестанет получать новые сообщения, а старые останутся. У остальных сменится ключ группы.</string>
     <string name="groups_save">Сохранить</string>
     <string name="groups_remove_title">Удалить %1$s из группы?</string>
-    <string name="groups_remove_body">Новые сообщения группы больше не будут приходить. То, что уже пришло, останется на том телефоне.</string>
     <string name="groups_remove_confirm">Удалить</string>
-    <string name="groups_take_back_title">Отозвать приглашение для %1$s?</string>
-    <string name="groups_take_back_body">Вступить в группу уже не получится. Пригласить можно снова.</string>
-    <string name="groups_take_back_confirm">Отозвать</string>
     <string name="groups_change_not_possible">Сейчас это нельзя сделать в этой группе.</string>
 
     <!-- In the question before blocking somebody who is in a group with you -->

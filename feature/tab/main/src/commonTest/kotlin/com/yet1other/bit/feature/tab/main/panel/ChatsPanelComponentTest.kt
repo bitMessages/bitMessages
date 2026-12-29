@@ -262,6 +262,17 @@ class ChatsPanelComponentTest {
         assertNull(panel.panels.value.extra)
     }
 
+    /** The page goes, so the search is not under it. */
+    @Test
+    fun searchOnTheGroupsPageOpensTheSearchOfItsChat() {
+        val panel = panel()
+        panel.openChat(ChatId(5))
+        chatOutput!!(ChatComponent.Output.OpenGroup(ChatId(5)))
+        infoOutput!!(GroupInfoComponent.Output.Search)
+        assertNull(panel.panels.value.extra)
+        assertNotNull(panel.panels.value.details?.instance?.component?.model?.value?.search)
+    }
+
     /** A notification tapped while New message or "Leave Camp B?" is open: either would hide the chat. */
     @Test
     fun openChatFromOutsideClosesTheSheetOfTheListAndTheQuestionBeforeLeaving() {

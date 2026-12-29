@@ -14,6 +14,8 @@ internal interface GroupInfoStore : Store<GroupInfoStore.Intent, GroupInfoStore.
         data class OpenPrivate(val peer: PeerId, val profile: Boolean) : Intent
 
         data class Unblock(val peer: PeerId) : Intent
+
+        data class CancelInvitation(val peer: PeerId) : Intent
     }
 
     data class State(val group: Group? = null, val muted: Boolean = false)
@@ -22,6 +24,8 @@ internal interface GroupInfoStore : Store<GroupInfoStore.Intent, GroupInfoStore.
         /** You are not in the group any more. */
         data object Ended : Label
         data object NotSaved : Label
+        data object NotPossible : Label
+        data object InvitationCancelled : Label
         data object NoPrivateChat : Label
         data class OpenProfile(val chat: ChatId) : Label
         data class OpenChat(val chat: ChatId) : Label

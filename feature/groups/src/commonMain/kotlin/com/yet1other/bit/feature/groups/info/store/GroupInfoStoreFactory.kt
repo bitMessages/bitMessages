@@ -8,6 +8,7 @@ import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.group.Group
+import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.group.GroupRepository
 import com.yet1other.bit.domain.peer.BlockRepository
@@ -67,6 +68,14 @@ internal class GroupInfoStoreFactory(
                                 },
                             )
                         }
+                        is GroupInfoStore.Intent.CancelInvitation -> publish(
+                            when (groups.remove(chat, intent.peer)) {
+                                // Invalid: it is over already.
+                                GroupChangeResult.Done, GroupChangeResult.Invalid -> GroupInfoStore.Label.InvitationCancelled
+                                GroupChangeResult.NotAllowed -> GroupInfoStore.Label.NotPossible
+                                GroupChangeResult.NotStored -> GroupInfoStore.Label.NotSaved
+                            },
+                        )
                         is GroupInfoStore.Intent.Unblock -> if (!blocks.unblock(intent.peer)) publish(GroupInfoStore.Label.NotSaved)
                     }
                 }

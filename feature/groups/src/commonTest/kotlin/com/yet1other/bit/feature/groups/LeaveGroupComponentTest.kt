@@ -6,6 +6,7 @@ import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.group.Group
+import com.yet1other.bit.domain.group.GroupMember
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.peer.Avatar
@@ -52,6 +53,9 @@ class LeaveGroupComponentTest {
         groups.group.value = group(yours = true)
         val question = question()
         assertEquals(Model("Camp B", yours = true), question.model.value)
+        val sam = peer(0x7C41, "Sam")
+        groups.group.value = group().copy(members = listOf(GroupMember(sam, you = false, creator = true, joined = true, reachable = false)))
+        assertEquals(Model("Camp B", creator = sam.name), question.model.value)
         groups.group.value = group(membership = GroupMembership.Removed)
         assertEquals(Model("Camp B", removed = true), question.model.value)
         assertEquals(emptyList(), groups.calls)

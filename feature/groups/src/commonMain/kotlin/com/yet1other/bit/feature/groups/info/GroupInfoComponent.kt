@@ -3,31 +3,29 @@ package com.yet1other.bit.feature.groups.info
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
-import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.block.BlockPeerComponent
-import com.yet1other.bit.feature.groups.info.member.MemberMenuComponent
+import com.yet1other.bit.feature.groups.info.edit.EditGroupComponent
+import com.yet1other.bit.feature.groups.info.member.MemberSheetComponent
 import com.yet1other.bit.feature.groups.info.remove.RemoveMemberComponent
-import com.yet1other.bit.feature.groups.info.rename.RenameGroupComponent
-import com.yet1other.bit.feature.groups.invite.InviteComponent
+import com.yet1other.bit.feature.groups.people.GroupPeopleComponent
+import com.yet1other.bit.feature.groups.person.PersonReach
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The page of a group you are in (ADR-061): its name, how many are in reach, Mute and Leave, and the members, the creator first. Its creator
- * also adds, removes and renames. A tap on a member opens what a tap on an author opens. When the group ends for you, the page closes.
+ * The page of a group you are in (ADR-061): its avatar and name, how many are in this area, Mute and Search, the open invitations, and the members
+ * by whether they are in this area. Its creator also adds and removes people and edits the name and the avatar; what somebody else cannot do is
+ * not there for them. When the group ends for you, the page closes.
  */
-interface GroupInfoComponent : BackHandlerOwner {
+interface GroupInfoComponent {
     val model: Value<Model>
 
-    val menuSlot: Value<ChildSlot<*, MemberMenu>>
+    val sheetSlot: Value<ChildSlot<*, Sheet>>
 
     val dialogSlot: Value<ChildSlot<*, Dialog>>
-
-    /** "Add members", over the page. */
-    val pageSlot: Value<ChildSlot<*, InviteComponent>>
 
     /** Shown once each; dropped when nobody collects them. */
     val notices: Flow<Notice>
@@ -36,9 +34,14 @@ interface GroupInfoComponent : BackHandlerOwner {
 
     fun onMuteClicked()
 
+    fun onSearchClicked()
+
     fun onAddClicked()
 
-    fun onRenameClicked()
+    fun onEditClicked()
+
+    /** The avatar of the page: the creator changes it. */
+    fun onAvatarClicked()
 
     fun onLeaveClicked()
 
@@ -48,16 +51,22 @@ interface GroupInfoComponent : BackHandlerOwner {
         /** Empty until the group is read. */
         val name: String,
         val avatar: Avatar?,
-        /** You included. */
+        /** Those who have joined, you included. */
         val members: Int,
-        val reachable: Int,
         val muted: Boolean,
-        /** You made it: Add members, Rename and Remove. */
+        /** You made it. */
         val yours: Boolean,
         /** Nobody fits in any more. */
         val full: Boolean,
-        val people: List<Member>,
-    )
+        /** They made it and left: nobody can be added or removed any more. */
+        val creatorWhoLeft: PeerName?,
+        val invited: List<Member>,
+        val you: Member?,
+        val inArea: List<Member>,
+        val outOfRange: List<Member>,
+    ) {
+        val canAdd get() = yours && !full
+    }
 
     data class Member(
         val id: PeerId,
@@ -65,35 +74,52 @@ interface GroupInfoComponent : BackHandlerOwner {
         val avatar: Avatar,
         val verified: Boolean,
         val blocked: Boolean,
-        /** Opens nothing. */
-        val you: Boolean,
         val creator: Boolean,
-        /** False: the invitation is open. */
-        val joined: Boolean,
-        val reachable: Boolean,
-    )
+        val state: State,
+    ) {
+        val near get() = state == State.Joined(PersonReach.Nearby)
 
-    /** [member]: whose row it opens at. */
-    class MemberMenu(val member: PeerId, val component: MemberMenuComponent)
+        sealed interface State {
+            data class Joined(val reach: PersonReach) : State
+
+            /** [arrived]: their phone has the invitation. Null: only the creator's phone knows. */
+            data class Invited(val arrived: Boolean?) : State
+        }
+    }
+
+    sealed interface Sheet {
+        class Member(val component: MemberSheetComponent) : Sheet
+        class Edit(val component: EditGroupComponent) : Sheet
+
+        /** "Add people". */
+        class Add(val component: GroupPeopleComponent) : Sheet
+    }
 
     sealed interface Dialog {
-        class Rename(val component: RenameGroupComponent) : Dialog
         class Remove(val component: RemoveMemberComponent) : Dialog
         class Block(val component: BlockPeerComponent) : Dialog
     }
 
-    enum class Notice {
-        NotSaved,
+    sealed interface Notice {
+        data object Changed : Notice
+        data object AvatarChanged : Notice
+        data class Invited(val people: List<PeerName>) : Notice
+        data class Removed(val name: PeerName) : Notice
+        data object InvitationCancelled : Notice
+        data object NotSaved : Notice
 
         /** The group is not yours any more, or the change is not possible in it. */
-        NotPossible,
+        data object NotPossible : Notice
 
         /** There can be no private chat with them, or it could not be made. */
-        NoPrivateChat,
+        data object NoPrivateChat : Notice
     }
 
     sealed interface Output {
         data object Back : Output
+
+        /** The search of the group's chat. */
+        data object Search : Output
 
         /** The profile of the person of this private chat. */
         data class OpenProfile(val chat: ChatId) : Output
