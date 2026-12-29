@@ -47,13 +47,14 @@ Plaintext test databases on development phones; the risk is listed in [11-risks.
 Flash storage cannot be securely overwritten: deleting `app.plain.bak` is best effort.
 
 ## Amendment (2026-12-29): how M11 is built
-Facts and measurements: [draft](../../drafts/2026-12-29-m11-database-encryption.md). Ruslan decided 1, 2 and 6; the rest is the lead's.
+Facts and measurements: [draft](../../drafts/2026-12-29-m11-database-encryption.md). Ruslan decided 1, 2, 6 and 10; the rest is the lead's. The draft measured
+his library; what it says of SQLCipher holds, what it proposes about the library does not.
 
 1. **No migration.** Only our test phones have a plaintext database. They start anew: chats, groups and identity on them are lost. A plaintext `app.db` is treated as a
    database that cannot be opened (6). The plan above is not built; it could destroy the database (a plaintext `-wal` beside the encrypted file) or lose it (a kill between its two renames).
-2. **The library** `io.github.yet300:sqlcipher-driver` gives the SQLCipher binary on iOS, `net.zetetic:sqlcipher-android`, which it already brings, on Android; both in one version. The app
-   ships with **SQLCipher 4.22.0 or newer** (Ruslan releases the library); work starts on 0.1.0 with 4.16.0. **The two driver factories are ours**, in `core:database`: foreign keys, WAL, the folder
-   without backup, a read-only open and a raw key are not possible through the library's.
+2. **The driver is ours, from the ground up, in `core:database`** (Ruslan, 2026-12-29; it replaces `io.github.yet300:sqlcipher-driver` in this ADR). SQLCipher **4.22.0 or newer**, one version on
+   both platforms. Android: Zetetic's own `net.zetetic:sqlcipher-android` (BSD-style). Apple: Zetetic's source as one C file in the repository, with a script that makes it from the tagged release and
+   the hashes of both; Gradle compiles it with the clang of Xcode and a cinterop puts it into the klib. No prebuilt binary, no download in a build. SQLDelight's native driver works over its `sqlite3_*` symbols.
 3. **The key:** 32 bytes from `RandomBytes`, raw (`x'<64 hex>'`), no salt of ours, no plaintext header. In a KSafe store of its own, `database`, readable after the first unlock, this device
    only. It is never logged, also not inside the text of an SQL error.
 4. **At launch,** after an unfinished wipe and before the graph:
@@ -74,5 +75,7 @@ Facts and measurements: [draft](../../drafts/2026-12-29-m11-database-encryption.
    app links `libsqlite3`. With both libraries the order decides, and `PRAGMA key` can do nothing without an error.
 8. **Android:** `synchronous` is FULL as on iOS (ADR-009: on disk before the radio).
 9. **Host tests** stay on plain JDBC SQLite; encryption is tested on the simulator and by `check-minified.sh` on the emulator. No new test library.
+10. **The migrations are deleted and the schema starts at version 1** (the one reset that ADR-027 allows before the beta). It lands together with the encryption, never before it: a phone
+   with a plaintext database of version 20 then gets the screen of 6 and not "Update". From the first beta on every change of the schema is a migration with a test again.
 
 **Consequence:** a build from before M11, installed over a newer one on Android, replaces the encrypted database with an empty one without a word. Test phones never go back to an older build.
