@@ -37,6 +37,7 @@ dependencies {
     // The device-test deep links exist only in debug builds; checkReleaseHasNoDebugTools guards it.
     debugImplementation(projects.core.debugtools)
     if (minifiedCheck) releaseImplementation(projects.core.crypto)
+    if (minifiedCheck) releaseImplementation(projects.core.database)
 }
 
 android {
