@@ -295,6 +295,7 @@ internal class DefaultChatComponent(
     /** Came before the header, so before it is known what this chat takes: the app may have been ended while the camera was open. */
     private var early = emptyList<PickedPhoto>()
     private var earlyFile: PickedFile? = null
+    private var earlySearch = false
 
     /** As the overlays that are open know it. */
     private var silent = false
@@ -320,6 +321,10 @@ internal class DefaultChatComponent(
             val file = earlyFile
             earlyFile = null
             file?.let(::onFilePicked)
+            if (earlySearch) {
+                earlySearch = false
+                onSearchClicked()
+            }
         }
         lifecycle.doOnDestroy {
             watch.cancel()
@@ -946,8 +951,9 @@ internal class DefaultChatComponent(
         }
     }
 
+    /** Also right after the chat was made for it, from a profile in another tab. */
     override fun onSearchClicked() {
-        if (can { it.canSearch }) store.accept(ChatStore.Intent.OpenSearch)
+        if (store.state.header == null) earlySearch = true else if (can { it.canSearch }) store.accept(ChatStore.Intent.OpenSearch)
     }
 
     override fun onSearchQueryChanged(query: String) = store.accept(ChatStore.Intent.ChangeQuery(query))
