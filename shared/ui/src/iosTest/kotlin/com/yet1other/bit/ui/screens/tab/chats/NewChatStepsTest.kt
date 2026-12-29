@@ -65,13 +65,15 @@ class NewChatStepsTest {
     fun nextWaitsForSomebodyAndAnOlderAppCannotBeChosen() = show({ GroupPeopleContent(PreviewGroupPeopleComponent()) }) {
         onNodeWithText("Next").assertIsNotEnabled()
         onNodeWithText("Choose one person or more").assertIsDisplayed()
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Giorgi", substring = true))
         onNode(isToggleable() and hasContentDescription("Giorgi", substring = true)).assertIsNotEnabled()
-        onNodeWithText("Needs a newer version of the app").assertExists()
+        onNodeWithContentDescription("Needs a newer version of the app", substring = true, useUnmergedTree = true).assertExists()
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Sam", substring = true))
 
         onNode(isToggleable() and hasContentDescription("Sam", substring = true)).performClick()
         onNodeWithText("Next").assertIsEnabled()
         onNodeWithText("1 of 49").assertIsDisplayed()
-        onNodeWithContentDescription("Remove Sam", substring = true).performClick()
+        onNodeWithContentDescription("Remove", substring = true).performClick()
         onNodeWithText("0 of 49").assertIsDisplayed()
         onNodeWithText("Next").assertIsNotEnabled()
     }

@@ -157,7 +157,7 @@ private fun AvatarPickerBody(component: AvatarPickerComponent, isStep: Boolean =
 private fun TopRow(title: String, isStep: Boolean, onClose: () -> Unit) {
     val closeLabel = stringResource(if (isStep) Res.string.avatar_back_label else Res.string.avatar_close_label)
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = if (isStep) 56.dp else 64.dp).padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -41,7 +41,7 @@ class PreviewNewChatComponent(private val onOutput: (Output) -> Unit = {}) : New
 
     private fun onNameOutput(output: GroupNameComponent.Output) = when (output) {
         GroupNameComponent.Output.ChooseAvatar ->
-            push("avatar", Step.Avatar(PreviewAvatarPickerComponent(nickname = "Camp B", owner = AvatarPickerComponent.Owner.NewGroup)))
+            push("avatar", Step.Avatar(PreviewAvatarPickerComponent(nickname = "Camp B", owner = AvatarPickerComponent.Owner.NewGroup) { onBackClicked() }))
         else -> onBackClicked()
     }
 

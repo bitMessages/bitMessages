@@ -12,6 +12,7 @@ class PreviewAvatarPickerComponent(
     default: Avatar = avatar,
     nickname: String = "Ruslan",
     owner: AvatarPickerComponent.Owner = AvatarPickerComponent.Owner.You,
+    private val onOutput: (AvatarPickerComponent.Output) -> Unit = {},
 ) : AvatarPickerComponent {
     override val model: Value<AvatarPickerComponent.Model> = MutableValue(
         AvatarPickerComponent.Model(nickname, avatarInitial(nickname), avatar, isDefault = avatar == default, owner),
@@ -22,6 +23,6 @@ class PreviewAvatarPickerComponent(
     override fun onPictureClicked(index: Int) = Unit
     override fun onShuffleClicked() = Unit
     override fun onUseDefaultClicked() = Unit
-    override fun onSaveClicked() = Unit
-    override fun onDismissed() = Unit
+    override fun onSaveClicked() = onOutput(AvatarPickerComponent.Output.Chosen(model.value.avatar))
+    override fun onDismissed() = onOutput(AvatarPickerComponent.Output.Dismissed)
 }
