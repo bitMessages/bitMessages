@@ -115,3 +115,6 @@ question before leaving are `feature:groups`; `feature:groupchat` is deleted.
 1. Simulation (done). 2. Domain types, tables, migration.
 3. Keys and packets, relaying of GROUP_MESSAGE. 4. Invite, join, leave, remove. 5. Screens. Steps 1 to 5 are the first version: texts and replies.
 6. Reactions, edit, delete. 7. Photos and files.
+
+**Avatar (2026-12-29, Ruslan: groups get one).** As ADR-055 §9 planned: the three bytes of a person's avatar, in the list the creator signs; a shape, an emoji or
+the first letter of the name, in one of 28 colors. Only the creator changes it. Without a choice it is made from the group's id. A photo stays for after the beta, as for people.

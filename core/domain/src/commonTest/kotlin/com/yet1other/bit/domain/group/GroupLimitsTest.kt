@@ -1,5 +1,6 @@
 package com.yet1other.bit.domain.group
 
+import com.yet1other.bit.domain.peer.Avatar
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -16,5 +17,5 @@ class GroupLimitsTest {
     }
 
     @Test
-    fun logsShowNoName() = assertEquals("GroupSummary(***)", GroupSummary("Camp B", 8, 4, GroupMembership.Member, colorIndex = 0).toString())
+    fun logsShowNoName() = assertEquals("GroupSummary(***)", GroupSummary("Camp B", 8, 4, GroupMembership.Member, Avatar.Letter(0)).toString())
 }

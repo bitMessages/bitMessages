@@ -94,8 +94,10 @@ A signed broadcast (header 30 B, signature 64 B). Payload:
 
 - `groupId = SHA-256("bitmessage/group-new/1" ‖ creator's fingerprint(32) ‖ nonce(16))[0..16]`. It names its creator: nobody else can sign a list for it, nor make a group with the id of one you have.
 - **Entry:** `index(1) since(4) noiseKey(32) signingKey(32) length(1) nickname(1..32)`, sorted by index. The creator has index 0. `since`: the revision that added this person. A free index may be used again.
-- **Revision(4):** one more for every change, also a rename. **Epoch(4):** one more for every change of the members. Both start at 1.
-- `listHash = SHA-256(length(1) ‖ name ‖ count(1) ‖ entries)`
+- **Revision(4):** one more for every change, also a new name or avatar. **Epoch(4):** one more for every change of the members. Both start at 1.
+- `listHash = SHA-256(length(1) ‖ name ‖ avatar(3) ‖ count(1) ‖ entries)`
+- **Avatar:** the seed of ADR-055 §3, chosen by the creator. `FF FF FF` = nothing chosen: every phone draws the default, `h = SHA-256("bitmessage/avatar/group/1" ‖ groupId)`,
+  shape `(h[0] × 256 + h[1]) mod 80`, color `(h[2] × 256 + h[3]) mod 28`. Also for a seed this build cannot draw; the three bytes are kept as they came
 - **Signature:** Ed25519 of the creator over `"bitmessage/group-list/1" ‖ groupId(16) ‖ revision(4) ‖ epoch(4) ‖ keyCheck(8) ‖ listHash(32)`.
 
 ## 5. Between two members, inside Noise
@@ -104,13 +106,13 @@ Taken only from the creator's own session: 0x30, 0x31. From a joined member of t
 
 | Code | Name | Fields |
 |---|---|---|
-| 0x30 | GROUP_INVITE | `81` eventId(16), `82` nonce(16), `83` revision(4) epoch(4), `84` name (1..48), `85` K(32), `86` entries (up to 128), `07` more entries, `88` signature(64), `09` joined (bitmap by index, 1..32 B) |
-| 0x31 | GROUP_KEY_UPDATE | `81` eventId(16), `82` groupId(16), `83` revision(4) epoch(4), `84` keyCheck(8), `85` listHash(32), `86` signature(64), `07` base revision(4), `08` K(32), `09` name, `0A` added entries, `0B` removed indices, `0C` joined |
+| 0x30 | GROUP_INVITE | `81` eventId(16), `82` nonce(16), `83` revision(4) epoch(4), `84` name (1..48), `85` K(32), `86` entries (up to 128), `07` more entries, `88` signature(64), `09` joined (bitmap by index, 1..32 B), `8A` avatar(3) |
+| 0x31 | GROUP_KEY_UPDATE | `81` eventId(16), `82` groupId(16), `83` revision(4) epoch(4), `84` keyCheck(8), `85` listHash(32), `86` signature(64), `07` base revision(4), `08` K(32), `09` name, `0A` added entries, `0B` removed indices, `0C` joined, `0D` avatar(3) |
 | 0x32 | SYNC_INVENTORY | `81` groupId(16), `82` flags(1: bit 0 "answer with yours"), `83` for each epoch: epoch(4) count(1) and entries as in HAVE; at most 8 epochs |
 | 0x33 | SYNC_DATA | `81` packets: length(2) and a whole GROUP_MESSAGE packet, up to 8 KiB together |
 | 0x34 | GROUP_ANSWER (new number) | `81` eventId(16), `82` groupId(16), `83` revision(4) that this phone has, `84` answer(1): 1 declined, 2 "send me the whole list" |
 
-- **0x31 has three uses:** members changed (K, base, added, removed), renamed (base, name, no K), **you are out** (no base and no K). The last one is how a removed phone hears of it; its signature proves it.
+- **0x31 has three uses:** members changed (K, base, added, removed), a new name or avatar (base, one or both of them, no K), **you are out** (no base and no K). The last one is how a removed phone hears of it; its signature proves it.
 - A phone applies a change to its own list and compares `listHash`. If the base is not its revision or the hash differs, it stores nothing and answers 2; then the creator sends 0x30, which a member takes without a question.
 - 0x30, 0x31 and 0x34 are confirmed with DELIVERY_ACK of their eventId, after they are stored. The creator goes on by the state of each person ("has revision n"), so several changes to
   somebody who is away become one message.

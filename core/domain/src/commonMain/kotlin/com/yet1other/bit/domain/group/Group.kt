@@ -1,6 +1,7 @@
 package com.yet1other.bit.domain.group
 
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
 import kotlinx.coroutines.flow.Flow
@@ -14,8 +15,8 @@ data class GroupSummary(
     /** Other members this phone can reach now, over any number of hops. */
     val reachable: Int,
     val membership: GroupMembership,
-    /** The color of the avatar: the first byte of the group's id mod 8, the same on every phone. */
-    val colorIndex: Int,
+    /** The one its creator chose, else the one made from the group's id; always one this build can draw. Of [Avatar.Letter] the letter is the first of [name]. */
+    val avatar: Avatar,
 ) {
     /** Without the name: logs may print it. */
     override fun toString(): String = "GroupSummary(***)"
@@ -33,7 +34,7 @@ enum class GroupMembership {
 /** The members page. */
 data class Group(
     val summary: GroupSummary,
-    /** You made it: only then [GroupRepository.add], [GroupRepository.remove] and [GroupRepository.rename] do anything. */
+    /** You made it: only then [GroupRepository.add], [GroupRepository.remove], [GroupRepository.rename] and [GroupRepository.setAvatar] do anything. */
     val yours: Boolean,
     /** The creator first, then by name; you included. */
     val members: List<GroupMember>,
@@ -70,8 +71,8 @@ interface GroupRepository {
     /** People this phone has the keys of and who are not blocked, those in reach first. [chat]: to add to it; null for a new group. */
     fun candidates(chat: ChatId?): Flow<List<GroupCandidate>>
 
-    /** Makes the group and invites [members], who may be empty. */
-    suspend fun create(name: String, members: Set<PeerId>): CreateGroupResult
+    /** Makes the group and invites [members], who may be empty. [avatar]: null when nothing was chosen, then it has the one made from its id. */
+    suspend fun create(name: String, avatar: Avatar?, members: Set<PeerId>): CreateGroupResult
 
     /** Invites [members] together: one new key for the group, however many they are. */
     suspend fun add(chat: ChatId, members: Set<PeerId>): GroupChangeResult
@@ -80,6 +81,9 @@ interface GroupRepository {
     suspend fun remove(chat: ChatId, member: PeerId): GroupChangeResult
 
     suspend fun rename(chat: ChatId, name: String): GroupChangeResult
+
+    /** Null: back to the one made from the group's id. Like a new name it needs no new key, and the chat gets a line of it. */
+    suspend fun setAvatar(chat: ChatId, avatar: Avatar?): GroupChangeResult
 
     /** The answer to [GroupMembership.Invited]. What was written since the invitation shows then. False when it is over: the creator took it back. */
     suspend fun join(chat: ChatId): Boolean
