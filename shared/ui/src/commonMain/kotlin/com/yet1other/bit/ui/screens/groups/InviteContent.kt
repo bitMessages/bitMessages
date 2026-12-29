@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.domain.group.GroupCandidate
@@ -54,6 +55,7 @@ import com.yet1other.bit.feature.groups.invite.PreviewInviteComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.common_close
 import com.yet1other.bit.resources.common_not_saved
 import com.yet1other.bit.resources.groups_add
 import com.yet1other.bit.resources.groups_add_title
@@ -70,6 +72,7 @@ import com.yet1other.bit.resources.groups_obstacle_in
 import com.yet1other.bit.resources.groups_obstacle_update
 import com.yet1other.bit.resources.groups_search
 import com.yet1other.bit.resources.groups_selected
+import com.yet1other.bit.resources.ic_close
 import com.yet1other.bit.resources.ic_radar
 import com.yet1other.bit.resources.people_no_results
 import com.yet1other.bit.resources.reach_nearby
@@ -77,11 +80,12 @@ import com.yet1other.bit.resources.reach_not_nearby
 import com.yet1other.bit.ui.common.AppSearchBar
 import com.yet1other.bit.ui.common.AvatarBadge
 import com.yet1other.bit.ui.common.AvatarSize
+import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.PeerAvatar
 import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.VerifiedIcon
+import com.yet1other.bit.ui.common.isLargeText
 import com.yet1other.bit.ui.common.peerNameSpoken
-import com.yet1other.bit.ui.screens.tab.people.page.newchat.PageBar
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
@@ -278,4 +282,40 @@ private fun NewGroupDarkPreview() {
 @Composable
 private fun AddMembersPreview() {
     AppTheme(darkTheme = false) { InviteContent(PreviewInviteComponent(isNew = false)) }
+}
+
+/**
+ * The 64 dp bar of a full-screen page: the tonal Close button, the title (a heading) and an optional [action]
+ * (New group's Create). Shared by New chat and New group.
+ */
+@Composable
+private fun PageBar(
+    title: String,
+    onClose: () -> Unit,
+    action: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = AppTokens.Spacing.space800)
+            .padding(start = AppTokens.Spacing.space50, end = AppTokens.Spacing.space200),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space50),
+    ) {
+        CircleIconButton(
+            painter = painterResource(Res.drawable.ic_close),
+            contentDescription = stringResource(Res.string.common_close),
+            onClick = onClose,
+            elevated = false,
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = if (isLargeText) 2 else 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        action?.invoke()
+    }
 }

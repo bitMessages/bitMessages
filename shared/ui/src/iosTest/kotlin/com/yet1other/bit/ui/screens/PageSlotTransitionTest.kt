@@ -9,31 +9,18 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescriptionExactly
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runComposeUiTest
-import com.arkivanov.decompose.Child
-import com.arkivanov.decompose.router.panels.ChildPanels
-import com.arkivanov.decompose.router.panels.ChildPanelsMode
-import com.arkivanov.decompose.router.slot.ChildSlot
-import com.arkivanov.decompose.value.MutableValue
-import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackEvent
-import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.groups.info.PreviewGroupInfoComponent
-import com.yet1other.bit.feature.groups.invite.InviteComponent
-import com.yet1other.bit.feature.groups.invite.PreviewInviteComponent
-import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.profile.PreviewProfileComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
-import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
-import com.yet1other.bit.feature.tab.main.search.PreviewSearchComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.ui.common.LocalTwoPanes
 import com.yet1other.bit.ui.screens.groups.info.GroupInfoContent
 import com.yet1other.bit.ui.screens.profile.ProfileContent
 import com.yet1other.bit.ui.screens.tab.chats.ChatsContent
-import com.yet1other.bit.ui.screens.tab.chats.ChatsPanelContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -87,29 +74,6 @@ class PageSlotTransitionTest {
             content = { GroupInfoContent(group) },
         )
     }
-
-    /** [mode] is told by the panels alone, as in the app. */
-    private fun newGroup(mode: ChildPanelsMode = ChildPanelsMode.SINGLE): Case {
-        val chats = Chats(mode)
-        return Case(
-            under = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Chats"),
-            page = hasContentDescriptionExactly("Close"),
-            back = chats.backHandler,
-            open = chats::openNewGroup,
-            close = chats::closeNewGroup,
-            content = { ChatsPanelContent(chats) },
-        )
-    }
-
-    @Test
-    fun newGroupSlidesInAndOut() = slides(newGroup())
-
-    /** Something of the panels waits for Back too, as an open selection does: the page comes first. */
-    @Test
-    fun newGroupFollowsTheGesture() = followsGesture(newGroup())
-
-    @Test
-    fun onTwoPanesNewGroupChangesAtOnce() = run(newGroup(ChildPanelsMode.DUAL)) { case -> changesAtOnce(case) }
 
     @Test
     fun archivedSlidesInAndOut() = slides(archived())
@@ -227,40 +191,6 @@ class PageSlotTransitionTest {
     private fun ComposeUiTest.count(node: SemanticsMatcher): Int = onAllNodes(node).fetchSemanticsNodes().size
 
     private fun ComposeUiTest.width(): Int = onRoot().fetchSemanticsNode().size.width
-
-    private class Chats(mode: ChildPanelsMode) : ChatsPanelComponent {
-        override val backHandler = BackDispatcher()
-        override val panels = MutableValue(
-            ChildPanels<Any, ChatsComponent, Any, ChatsPanelComponent.Details, Any, ChatsPanelComponent.Extra>(
-                main = Child.Created("list", PreviewChatsComponent()),
-                mode = mode,
-            ),
-        )
-        override val search = PreviewSearchComponent()
-        override val pageSlot = MutableValue(ChildSlot<Any, InviteComponent>())
-        override val dialogSlot = MutableValue(ChildSlot<Any, LeaveGroupComponent>())
-        private val ofPage = BackCallback(isEnabled = false, priority = ChatsPanelComponent.PAGE_BACK_PRIORITY, onBack = ::closeNewGroup)
-
-        init {
-            backHandler.register(BackCallback(priority = BackCallback.PRIORITY_DEFAULT + 1) { error("Back went under the page") })
-            backHandler.register(ofPage)
-        }
-
-        fun openNewGroup() {
-            pageSlot.value = ChildSlot(Child.Created("page", PreviewInviteComponent()))
-            ofPage.isEnabled = true
-        }
-
-        fun closeNewGroup() {
-            pageSlot.value = ChildSlot()
-            ofPage.isEnabled = false
-        }
-
-        override fun setMode(mode: ChildPanelsMode) = Unit
-        override fun onBackClicked() = Unit
-        override fun openChat(id: ChatId) = Unit
-        override fun openProfile(chat: ChatId) = Unit
-    }
 
     private companion object {
         const val MID = 5

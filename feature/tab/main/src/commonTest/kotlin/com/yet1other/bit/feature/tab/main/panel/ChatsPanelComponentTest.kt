@@ -14,8 +14,6 @@ import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent
 import com.yet1other.bit.feature.groups.info.PreviewGroupInfoComponent
-import com.yet1other.bit.feature.groups.invite.InviteComponent
-import com.yet1other.bit.feature.groups.invite.PreviewInviteComponent
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.groups.leave.PreviewLeaveGroupComponent
 import com.yet1other.bit.feature.profile.PreviewProfileComponent
@@ -45,7 +43,6 @@ class ChatsPanelComponentTest {
     private var chatOutput: ((ChatComponent.Output) -> Unit)? = null
     private var profileOutput: ((ProfileComponent.Output) -> Unit)? = null
     private var infoOutput: ((GroupInfoComponent.Output) -> Unit)? = null
-    private var inviteOutput: ((InviteComponent.Output) -> Unit)? = null
     private var leaveOutput: ((LeaveGroupComponent.Output) -> Unit)? = null
 
     /** Every group the question was asked about. */
@@ -80,7 +77,6 @@ class ChatsPanelComponentTest {
             },
             profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
             info = { _, _, onOutput -> infoOutput = onOutput; PreviewGroupInfoComponent() },
-            invite = { _, group, onOutput -> assertNull(group); inviteOutput = onOutput; PreviewInviteComponent() },
             leave = { _, group, onOutput -> asked += group; leaveOutput = onOutput; PreviewLeaveGroupComponent() },
             search = searches,
         )(DefaultComponentContext(lifecycle.apply { resume() }, keeper, backHandler = back), startChat)
@@ -266,51 +262,14 @@ class ChatsPanelComponentTest {
         assertNull(panel.panels.value.extra)
     }
 
+    /** A notification tapped while New message or "Leave Camp B?" is open: either would hide the chat. */
     @Test
-    fun theNewGroupPageOpensTheGroupItMadeAndBackOnlyClosesIt() {
+    fun openChatFromOutsideClosesTheSheetOfTheListAndTheQuestionBeforeLeaving() {
         val panel = panel()
-        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5)))
-        chatsOutput!!(ChatsComponent.Output.NewGroup)
-        assertNotNull(panel.pageSlot.value.child)
-
-        assertTrue(back.back())
-        assertNull(panel.pageSlot.value.child)
-        assertEquals(ChatId(5), panel.chat(), "the chat under the page stays")
-
-        chatsOutput!!(ChatsComponent.Output.NewGroup)
-        inviteOutput!!(InviteComponent.Output.Done(ChatId(9)))
-        assertNull(panel.pageSlot.value.child)
-        assertEquals(ChatId(9), panel.chat())
-    }
-
-    /** Side by side, or folded again since: the chat with an open search or a selection is under the page and waits. */
-    @Test
-    fun backClosesNewGroupBeforeAnythingOfTheChatUnderIt() {
-        for (mode in listOf(ChildPanelsMode.DUAL, ChildPanelsMode.SINGLE)) {
-            var chatBacks = 0
-            chatBack = BackCallback { chatBacks++ }
-            val panel = panel()
-            panel.setMode(mode)
-            chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5)))
-            chatsOutput!!(ChatsComponent.Output.NewGroup)
-
-            assertTrue(back.back())
-            assertNull(panel.pageSlot.value.child, "$mode")
-            assertEquals(0, chatBacks)
-            assertTrue(back.back())
-            assertEquals(1, chatBacks, "the chat has Back again")
-            chatBack!!.isEnabled = false
-            panel.onBackClicked()
-        }
-    }
-
-    /** A notification tapped while New group or "Leave Camp B?" is open: either would hide the chat. */
-    @Test
-    fun openChatFromOutsideClosesNewGroupAndTheQuestionBeforeLeaving() {
-        val panel = panel()
-        chatsOutput!!(ChatsComponent.Output.NewGroup)
+        panel.panels.value.main.instance.onCreateClicked()
+        assertNotNull(panel.panels.value.main.instance.sheetSlot.value.child)
         panel.openChat(ChatId(3))
-        assertNull(panel.pageSlot.value.child)
+        assertNull(panel.panels.value.main.instance.sheetSlot.value.child)
         assertEquals(ChatId(3), panel.chat())
 
         chatsOutput!!(ChatsComponent.Output.LeaveGroup(ChatId(7)))

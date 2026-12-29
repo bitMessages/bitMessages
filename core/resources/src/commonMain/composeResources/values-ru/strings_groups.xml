@@ -3,21 +3,54 @@
 
     <!-- New group, Add members -->
     <string name="groups_new_title">Новая группа</string>
-    <string name="groups_create">Создать</string>
+    <string name="groups_add_title">Добавить людей</string>
+    <string name="groups_back_to_message">Назад к новому сообщению</string>
+    <string name="groups_back_to_people">Назад к списку людей</string>
+    <string name="groups_count">%1$d из %2$d</string>
+    <string name="groups_section_verified">Проверенные</string>
+    <string name="groups_section_area">Сейчас в этой зоне</string>
+    <string name="groups_chosen_people">Выбранные люди</string>
+    <string name="groups_remove_chip">Убрать: %1$s</string>
+    <string name="groups_everybody">Это все. В группе не больше 50 человек вместе с вами.</string>
+    <string name="groups_obstacle_update">Нужна более новая версия приложения</string>
+    <string name="groups_choose_somebody">Выберите хотя бы одного человека</string>
+    <string name="groups_they_get_invitation">Они получат приглашение</string>
+    <string name="groups_next">Далее</string>
+    <plurals name="groups_send_invitations">
+        <item quantity="one">Отправить приглашение</item>
+        <item quantity="few">Отправить приглашения</item>
+        <item quantity="many">Отправить приглашения</item>
+        <item quantity="other">Отправить приглашения</item>
+    </plurals>
+    <string name="groups_nobody_title">Здесь пока никого нет</string>
+    <string name="groups_nobody_body">Отсканируйте QR-код друга, когда вы рядом. После этого он останется в этом списке.</string>
+    <string name="groups_not_found_title">Никто не найден</string>
+    <string name="groups_not_found_body">Поиск идёт среди проверенных людей и тех, кто сейчас в этой зоне.</string>
+    <string name="groups_name_title">Название и аватар</string>
+    <string name="groups_change_avatar_label">Изменить аватар группы</string>
+    <string name="groups_change_avatar">Изменить аватар</string>
+    <string name="groups_name_help">Это название и аватар видят все в группе</string>
+    <string name="groups_name_missing">Сначала напишите название</string>
+    <string name="groups_name_longest">Более длинное название не поместится</string>
+    <plurals name="groups_get_invitation">
+        <item quantity="one">%1$d человек получит приглашение</item>
+        <item quantity="few">%1$d человека получат приглашение</item>
+        <item quantity="many">%1$d человек получат приглашение</item>
+        <item quantity="other">%1$d человека получат приглашение</item>
+    </plurals>
+    <string name="groups_encryption_new">Защищено сквозным шифрованием. Человек вступает, когда примет приглашение, и видит всё, что написано после приглашения.</string>
+    <string name="groups_create">Создать группу</string>
     <!-- For screen readers, while the button is off. -->
     <string name="groups_create_unavailable">Создать, недоступно, пока у группы нет названия</string>
-    <string name="groups_add_title">Добавить участников</string>
     <string name="groups_add">Добавить</string>
     <string name="groups_add_unavailable">Добавить, недоступно, пока никто не выбран</string>
     <string name="groups_name_label">Название группы</string>
-    <string name="groups_name_help">Его видят участники. Людей можно добавить и позже.</string>
     <!-- 1: characters that still fit. -->
     <string name="groups_name_left">Осталось: %1$d</string>
     <string name="groups_search">Поиск людей</string>
     <!-- 1: selected, 2: how many can be. -->
     <string name="groups_selected">Выбрано %1$d из %2$d</string>
     <string name="groups_nobody">Пока некого пригласить. Здесь появятся люди, которых вы встретите рядом.</string>
-    <string name="groups_obstacle_update">Нужна более новая версия bitMessages</string>
     <string name="groups_obstacle_in">Уже в группе</string>
     <string name="groups_not_possible">Не получилось. Кто-то из выбранных сейчас не может быть в группе.</string>
 

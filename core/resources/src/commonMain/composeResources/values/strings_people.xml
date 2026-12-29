@@ -22,11 +22,4 @@
     <string name="people_empty_title">No people yet</string>
     <string name="people_empty_body">People show here when they are in this area.</string>
     <string name="people_no_selection">Choose a person</string>
-
-    <string name="people_new_chat_title">New chat</string>
-    <string name="people_new_chat_search">Search people in this area</string>
-    <string name="people_new_group">New group</string>
-    <string name="people_scan_body">Start a verified private chat</string>
-    <string name="people_new_chat_no_one">No one in this area now. You can still scan a QR code when a friend is close.</string>
-    <string name="people_open_chat">Open chat</string>
 </resources>

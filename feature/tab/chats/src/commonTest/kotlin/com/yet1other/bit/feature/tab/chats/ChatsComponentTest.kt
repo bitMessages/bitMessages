@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.tab.chats
 
 import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
@@ -31,6 +32,7 @@ import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
+import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Output
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.WipeCountdown
@@ -39,6 +41,8 @@ import com.yet1other.bit.feature.tab.chats.page.archive.DefaultArchiveComponentF
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStoreFactory
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.PreviewNetworkSheetComponent
+import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent
+import com.yet1other.bit.feature.tab.chats.sheet.newchat.PreviewNewChatComponent
 import com.yet1other.bit.feature.tab.chats.store.ChatsStoreFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -144,11 +148,14 @@ class ChatsComponentTest {
     }
 
     private val drafts = TestDrafts()
+    private var newChatBluetooth: Value<Bluetooth>? = null
+    private var newChatOutput: ((NewChatComponent.Output) -> Unit)? = null
 
     private fun component(): ChatsComponent =
         ChatsComponentFactory(
             ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, saved, drafts),
             networkSheet,
+            { _, bluetooth, onOutput -> newChatBluetooth = bluetooth; newChatOutput = onOutput; PreviewNewChatComponent() },
             DefaultArchiveComponentFactory(ArchiveStoreFactory(DefaultStoreFactory(), repository, drafts)),
             wipe,
             saved,
@@ -163,14 +170,33 @@ class ChatsComponentTest {
     private fun selected() = component.model.value.selection?.ids
 
     @Test
-    fun newGroupAndTheQuestionBeforeLeavingAreTheParents() {
-        chats.value += ChatSummary(ChatId(3), "", nearby = false, lastMessage = null, lastActivity = at, group = GroupSummary("Camp B", 1, 0, 0, GroupMembership.Member, avatar = Avatar.Letter(3)))
+    fun theCreateButtonOpensTheSheetAndItsOutputsCloseIt() {
+        fun sheet() = component.sheetSlot.value.child?.instance
         component.onCreateClicked()
+        assertTrue(sheet() is ChatsComponent.Sheet.NewChat)
+        assertEquals(Bluetooth.On, newChatBluetooth!!.value)
+
+        newChatOutput!!(NewChatComponent.Output.Close)
+        assertNull(sheet())
+
+        component.onCreateClicked()
+        newChatOutput!!(NewChatComponent.Output.OpenChat(ChatId(2)))
+        assertNull(sheet())
+        assertEquals(listOf<Output>(Output.OpenChat(ChatId(2))), outputs)
+
+        component.onCreateClicked()
+        assertTrue(back.back())
+        assertNull(sheet())
+    }
+
+    @Test
+    fun theQuestionBeforeLeavingIsTheParents() {
+        chats.value += ChatSummary(ChatId(3), "", nearby = false, lastMessage = null, lastActivity = at, group = GroupSummary("Camp B", 1, 0, 0, GroupMembership.Member, avatar = Avatar.Letter(3)))
         component.onChatAction(ChatId(3), ChatAction.Leave)
         component.onChatLongClicked(ChatId(3))
         component.onSelectionAction(ChatAction.Leave)
 
-        assertEquals(listOf(Output.NewGroup, Output.LeaveGroup(ChatId(3)), Output.LeaveGroup(ChatId(3))), outputs)
+        assertEquals(listOf<Output>(Output.LeaveGroup(ChatId(3)), Output.LeaveGroup(ChatId(3))), outputs)
         assertNull(selected(), "the selection is over")
     }
 

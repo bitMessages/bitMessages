@@ -124,6 +124,11 @@
     <string name="home_no_results_body">Нет чатов по запросу «%1$s».</string>
 
     <string name="home_create">Новое сообщение или новая группа</string>
+    <string name="home_new_message">Новое сообщение</string>
+    <string name="home_new_group_size">До %1$d человек</string>
+    <string name="home_new_bt_off">Bluetooth выключен, поэтому людей рядом не видно. Сообщения знакомым ждут в Исходящих.</string>
+    <string name="home_new_bt_denied">Приложению не разрешён Bluetooth, поэтому людей рядом не видно. Сообщения знакомым ждут в Исходящих.</string>
+    <string name="home_new_location_off">Геолокация выключена, и в этой версии Android людей рядом не видно. Сообщения знакомым ждут в Исходящих.</string>
 
     <plurals name="home_snackbar_deleted">
         <item quantity="one">%1$d чат удалён</item>

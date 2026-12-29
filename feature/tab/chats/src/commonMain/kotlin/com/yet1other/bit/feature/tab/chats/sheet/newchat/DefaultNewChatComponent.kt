@@ -1,0 +1,136 @@
+package com.yet1other.bit.feature.tab.chats.sheet.newchat
+
+import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.router.stack.ChildStack
+import com.arkivanov.decompose.router.stack.StackNavigation
+import com.arkivanov.decompose.router.stack.childStack
+import com.arkivanov.decompose.router.stack.pop
+import com.arkivanov.decompose.router.stack.pushNew
+import com.arkivanov.decompose.value.Value
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.feature.avatar.AvatarPickerComponent
+import com.yet1other.bit.feature.avatar.AvatarSerializer
+import com.yet1other.bit.feature.avatar.RandomAvatar
+import com.yet1other.bit.feature.groups.name.GroupNameComponent
+import com.yet1other.bit.feature.groups.people.GroupPeopleComponent
+import com.yet1other.bit.feature.tab.chats.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent.Output
+import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent.Step
+import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent
+import dev.zacsweers.metro.Inject
+import kotlinx.serialization.Serializable
+
+internal class DefaultNewChatComponent(
+    componentContext: ComponentContext,
+    private val message: NewMessageComponent.Factory,
+    private val people: GroupPeopleComponent.Factory,
+    private val name: GroupNameComponent.Factory,
+    private val avatarPicker: AvatarPickerComponent.Factory,
+    randomAvatar: RandomAvatar,
+    private val bluetooth: Value<ChatsComponent.Bluetooth>,
+    private val onOutput: (Output) -> Unit,
+) : NewChatComponent, ComponentContext by componentContext {
+
+    /** The group so far. The steps come and go, so it is kept here. */
+    private var draft = stateKeeper.consume(KEY, Draft.serializer()) ?: randomAvatar().let { Draft(avatar = it, firstAvatar = it) }
+
+    init {
+        stateKeeper.register(KEY, Draft.serializer()) { draft }
+    }
+
+    private val navigation = StackNavigation<Config>()
+
+    override val stack: Value<ChildStack<*, Step>> = childStack(
+        source = navigation,
+        serializer = Config.serializer(),
+        initialConfiguration = Config.Message,
+        key = "steps",
+        handleBackButton = true,
+        childFactory = ::step,
+    )
+
+    private fun step(config: Config, context: ComponentContext): Step = when (config) {
+        Config.Message -> Step.Message(message(context, bluetooth, ::onMessageOutput))
+        Config.People -> Step.People(people(context, null, draft.people, ::onPeopleOutput))
+        Config.Name -> Step.Name(name(context, draft.people, draft.name, draft.avatar, ::onNameOutput))
+        Config.Avatar -> Step.Avatar(
+            avatarPicker(context, AvatarPickerComponent.Start(draft.name.trim(), draft.avatar, draft.firstAvatar, AvatarPickerComponent.Owner.NewGroup), ::onAvatarOutput),
+        )
+    }
+
+    private fun onMessageOutput(output: NewMessageComponent.Output) = when (output) {
+        NewMessageComponent.Output.Close -> onOutput(Output.Close)
+        NewMessageComponent.Output.NewGroup -> navigation.pushNew(Config.People)
+        NewMessageComponent.Output.FixBluetooth -> onOutput(Output.FixBluetooth)
+        is NewMessageComponent.Output.OpenChat -> onOutput(Output.OpenChat(output.id))
+    }
+
+    private fun onPeopleOutput(output: GroupPeopleComponent.Output) = when (output) {
+        GroupPeopleComponent.Output.Closed -> navigation.pop()
+        is GroupPeopleComponent.Output.ChosenChanged -> draft = draft.copy(people = output.people)
+        GroupPeopleComponent.Output.Next -> navigation.pushNew(Config.Name)
+        is GroupPeopleComponent.Output.Invited -> Unit // Only of a group that is there.
+    }
+
+    private fun onNameOutput(output: GroupNameComponent.Output) = when (output) {
+        GroupNameComponent.Output.Back -> navigation.pop()
+        is GroupNameComponent.Output.NameChanged -> draft = draft.copy(name = output.name)
+        GroupNameComponent.Output.ChooseAvatar -> navigation.pushNew(Config.Avatar)
+        is GroupNameComponent.Output.Created -> onOutput(Output.OpenChat(output.chat))
+    }
+
+    private fun onAvatarOutput(output: AvatarPickerComponent.Output) {
+        if (output is AvatarPickerComponent.Output.Chosen) {
+            draft = draft.copy(avatar = output.avatar)
+            stack.value.backStack.forEach { (it.instance as? Step.Name)?.component?.onAvatarChosen(output.avatar) }
+        }
+        navigation.pop()
+    }
+
+    override fun onBackClicked() {
+        if (stack.value.backStack.isEmpty()) onOutput(Output.Close) else navigation.pop()
+    }
+
+    override fun onCloseClicked() = onOutput(Output.Close)
+
+    /** [firstAvatar]: what "Use default" goes back to. */
+    @Serializable
+    private data class Draft(
+        val people: Set<PeerId> = emptySet(),
+        val name: String = "",
+        @Serializable(with = AvatarSerializer::class) val avatar: Avatar,
+        @Serializable(with = AvatarSerializer::class) val firstAvatar: Avatar,
+    )
+
+    @Serializable
+    private sealed interface Config {
+        @Serializable
+        data object Message : Config
+
+        @Serializable
+        data object People : Config
+
+        @Serializable
+        data object Name : Config
+
+        @Serializable
+        data object Avatar : Config
+    }
+
+    private companion object {
+        const val KEY = "group"
+    }
+}
+
+@Inject
+internal class DefaultNewChatComponentFactory(
+    private val message: NewMessageComponent.Factory,
+    private val people: GroupPeopleComponent.Factory,
+    private val name: GroupNameComponent.Factory,
+    private val avatarPicker: AvatarPickerComponent.Factory,
+    private val randomAvatar: RandomAvatar,
+) : NewChatComponent.Factory {
+    override fun invoke(componentContext: ComponentContext, bluetooth: Value<ChatsComponent.Bluetooth>, onOutput: (Output) -> Unit): NewChatComponent =
+        DefaultNewChatComponent(componentContext, message, people, name, avatarPicker, randomAvatar, bluetooth, onOutput)
+}

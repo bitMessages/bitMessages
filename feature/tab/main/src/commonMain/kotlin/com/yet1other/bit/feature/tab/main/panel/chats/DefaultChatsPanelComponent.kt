@@ -21,7 +21,6 @@ import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent
-import com.yet1other.bit.feature.groups.invite.InviteComponent
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
@@ -40,7 +39,6 @@ internal class DefaultChatsPanelComponent(
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
     private val info: GroupInfoComponent.Factory,
-    private val invite: InviteComponent.Factory,
     private val leave: LeaveGroupComponent.Factory,
     search: SearchComponent.Factory,
 ) : ChatsPanelComponent, ComponentContext by componentContext {
@@ -85,24 +83,6 @@ internal class DefaultChatsPanelComponent(
         panels.subscribe(lifecycle) { backToGroup.isEnabled = (it.extra?.configuration as? ExtraConfig)?.from != null }
     }
 
-    private val pages = SlotNavigation<Unit>()
-
-    override val pageSlot: Value<ChildSlot<*, InviteComponent>> =
-        childSlot(source = pages, serializer = Unit.serializer(), key = "page", handleBackButton = false) { _, context ->
-            invite(context, null) { output ->
-                pages.dismiss()
-                if (output is InviteComponent.Output.Done) openChat(output.chat)
-            }
-        }
-
-    /** The slot's own would come after an open search or selection of the chat under the page. */
-    private val closePage = BackCallback(isEnabled = false, priority = ChatsPanelComponent.PAGE_BACK_PRIORITY) { pages.dismiss() }
-
-    init {
-        backHandler.register(closePage)
-        pageSlot.subscribe(lifecycle) { closePage.isEnabled = it.child != null }
-    }
-
     private val dialogs = SlotNavigation<LeaveConfig>()
 
     override val dialogSlot: Value<ChildSlot<*, LeaveGroupComponent>> =
@@ -122,7 +102,6 @@ internal class DefaultChatsPanelComponent(
     private fun onChatsOutput(output: ChatsComponent.Output) {
         when (output) {
             is ChatsComponent.Output.OpenChat -> openChat(output.id)
-            ChatsComponent.Output.NewGroup -> pages.activate(Unit)
             is ChatsComponent.Output.LeaveGroup -> askToLeave(output.id)
         }
     }
@@ -175,7 +154,7 @@ internal class DefaultChatsPanelComponent(
      */
     override fun openChat(id: ChatId) {
         if (panels.value.mode == ChildPanelsMode.SINGLE) search.onCloseClicked()
-        pages.dismiss()
+        panels.value.main.instance.onSheetDismissed()
         dialogs.dismiss()
         navigate { it.copy(details = DetailsConfig.Chat(id.value), extra = null) }
     }
@@ -228,10 +207,9 @@ internal class DefaultChatsPanelComponentFactory(
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
     private val info: GroupInfoComponent.Factory,
-    private val invite: InviteComponent.Factory,
     private val leave: LeaveGroupComponent.Factory,
     private val search: SearchComponent.Factory,
 ) : ChatsPanelComponent.Factory {
     override fun invoke(componentContext: ComponentContext, startChat: ChatId?): ChatsPanelComponent =
-        DefaultChatsPanelComponent(componentContext, startChat, chats, chat, profile, info, invite, leave, search)
+        DefaultChatsPanelComponent(componentContext, startChat, chats, chat, profile, info, leave, search)
 }

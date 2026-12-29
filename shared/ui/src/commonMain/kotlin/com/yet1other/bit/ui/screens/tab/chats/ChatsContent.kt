@@ -182,6 +182,7 @@ import com.yet1other.bit.ui.screens.tab.chats.component.WipeTitleStyle
 import com.yet1other.bit.ui.screens.tab.chats.component.rowAnimation
 import com.yet1other.bit.ui.screens.tab.chats.page.archive.ArchiveContent
 import com.yet1other.bit.ui.screens.tab.chats.sheet.network.NetworkSheet
+import com.yet1other.bit.ui.screens.tab.chats.sheet.newchat.NewChatSheet
 import com.yet1other.bit.ui.screens.tab.main.TabHeading
 import com.yet1other.bit.ui.screens.tab.main.search.LocalSearchInTopRow
 import com.yet1other.bit.ui.screens.tab.main.search.SearchList
@@ -236,12 +237,9 @@ fun ChatsContent(
         HomeScreen(component = component, selected = selected, listState = listState, search = search)
     }
 
-    sheetSlot.child?.instance?.let { sheet ->
-        when (sheet) {
-            is ChatsComponent.Sheet.Network ->
-                NetworkSheet(sheet.component, onDismissRequest = component::onSheetDismissed)
-        }
-    }
+    val sheet = sheetSlot.child?.instance
+    if (sheet is ChatsComponent.Sheet.Network) NetworkSheet(sheet.component, onDismissRequest = component::onSheetDismissed)
+    NewChatSheet((sheet as? ChatsComponent.Sheet.NewChat)?.component, onDismissRequest = component::onSheetDismissed)
 }
 
 /** Above the tab bar the content fades into a blur (40 dp): a snackbar stands clear of that. */
@@ -535,7 +533,8 @@ internal fun chipTextFits(row: Dp, title: Dp, chipText: Dp, circles: Int): Boole
 internal fun ChatsComponent.rememberCreate(): BarCreate? {
     val model by model.subscribeAsState()
     val countdown by wipeCountdown.subscribeAsState()
-    return if (model.selection == null && countdown !is WipeCountdown.Running) BarCreate(sheetOpen = false, onClick = ::onCreateClicked) else null
+    val sheet by sheetSlot.subscribeAsState()
+    return if (model.selection == null && countdown !is WipeCountdown.Running) BarCreate(sheetOpen = sheet.child?.instance is ChatsComponent.Sheet.NewChat, onClick = ::onCreateClicked) else null
 }
 
 /** What is off, in the chip's few words; null while Bluetooth is on and the chip counts the people in the area. */

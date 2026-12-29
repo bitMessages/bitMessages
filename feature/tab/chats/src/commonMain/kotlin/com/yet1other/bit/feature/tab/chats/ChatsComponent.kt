@@ -11,13 +11,14 @@ import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
+import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
 /**
  * C2 Home: the title with the network chip, the Live area row, the chats in one flat list, the Archived row, the
- * create button and the snackbars. The network details are a sheet in [sheetSlot]; the archive is a page over the list
+ * create button and the snackbars. The network details and New message are sheets in [sheetSlot]; the archive is a page over the list
  * in [pageSlot].
  *
  * The Model carries capabilities: [Model.actions] (swipe, long-press selection and the rows' custom actions),
@@ -67,7 +68,7 @@ interface ChatsComponent : BackHandlerOwner {
 
     fun onArchivedClicked()
 
-    /** The plus: a new message or a new group. */
+    /** The plus: opens the sheet for a new message or a new group. */
     fun onCreateClicked()
 
     /** Undo on the snackbar. */
@@ -270,6 +271,9 @@ interface ChatsComponent : BackHandlerOwner {
 
     sealed interface Sheet {
         class Network(val component: NetworkSheetComponent) : Sheet
+
+        /** Of the create button. */
+        class NewChat(val component: NewChatComponent) : Sheet
     }
 
     sealed interface Page {
@@ -278,9 +282,6 @@ interface ChatsComponent : BackHandlerOwner {
 
     sealed interface Output {
         data class OpenChat(val id: ChatId) : Output
-
-        /** The page for a new group. */
-        data object NewGroup : Output
 
         /** "Leave Camp B?" */
         data class LeaveGroup(val id: ChatId) : Output

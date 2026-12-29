@@ -57,7 +57,7 @@ internal object AppSearchBarDefaults {
 /**
  * The tab screens' search app bar (M3 baseline search bar): 56 dp pill on surface-container-high, search
  * icon, the field, a clear button while there is a query, then [trailing] (usually a [NetworkChip]).
- * Grows with large text. [placeholder] ("Search chats") is the visible and spoken hint.
+ * Grows with large text. [inSheet]: 48 dp on surface-container-highest, as in the New message sheet. [placeholder] ("Search chats") is the visible and spoken hint.
  */
 @Composable
 internal fun AppSearchBar(
@@ -70,6 +70,7 @@ internal fun AppSearchBar(
     trailing: (@Composable () -> Unit)? = null,
     textFieldModifier: Modifier = Modifier,
     interactionSource: MutableInteractionSource? = null,
+    inSheet: Boolean = false,
 ) {
     val interactions = interactionSource ?: remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
@@ -77,11 +78,11 @@ internal fun AppSearchBar(
     val textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface)
     Row(
         modifier = modifier
-            .heightIn(min = AppTokens.Size.searchBar)
+            .heightIn(min = if (inSheet) AppTokens.Size.touchTarget else AppTokens.Size.searchBar)
             .focusRing(focused, CircleShape, colors.primary)
             .clip(CircleShape)
-            .background(colors.surfaceContainerHigh)
-            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            .background(if (inSheet) colors.surfaceContainerHighest else colors.surfaceContainerHigh)
+            .padding(start = 16.dp, end = 4.dp, top = if (inSheet) 0.dp else 4.dp, bottom = if (inSheet) 0.dp else 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

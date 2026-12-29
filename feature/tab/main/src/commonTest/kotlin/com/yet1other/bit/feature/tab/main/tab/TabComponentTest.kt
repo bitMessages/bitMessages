@@ -20,7 +20,6 @@ import com.yet1other.bit.domain.outbox.OutboxItem
 import com.yet1other.bit.domain.outbox.OutboxRepository
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.feature.groups.invite.InviteComponent
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent
@@ -291,7 +290,6 @@ class TabComponentTest {
             opened += id
         }
         override fun openProfile(chat: ChatId) = Unit
-        override val pageSlot = MutableValue(ChildSlot<Any, InviteComponent>())
         override val dialogSlot = MutableValue(ChildSlot<Any, LeaveGroupComponent>())
     }
 

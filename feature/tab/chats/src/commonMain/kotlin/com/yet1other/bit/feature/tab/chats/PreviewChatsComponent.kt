@@ -24,6 +24,7 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent.Time
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.PreviewArchiveComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.PreviewNetworkSheetComponent
+import com.yet1other.bit.feature.tab.chats.sheet.newchat.PreviewNewChatComponent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.DayOfWeek
@@ -175,7 +176,10 @@ class PreviewChatsComponent(
         mutablePageSlot.value = archivePage()
     }
 
-    override fun onCreateClicked() = Unit
+    override fun onCreateClicked() {
+        val sheet = PreviewNewChatComponent { mutableSheetSlot.value = ChildSlot() }
+        mutableSheetSlot.value = ChildSlot(Child.Created(configuration = "new chat", instance = Sheet.NewChat(sheet)))
+    }
 
     override fun onSnackbarActionClicked() {
         beforeDelete?.let { all = it }

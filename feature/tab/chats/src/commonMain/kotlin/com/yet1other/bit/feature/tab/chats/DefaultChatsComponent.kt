@@ -1,11 +1,5 @@
 package com.yet1other.bit.feature.tab.chats
 
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
-import com.yet1other.bit.common.decompose.coroutineScope
-import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.router.slot.SlotNavigation
@@ -21,7 +15,9 @@ import com.arkivanov.essenty.lifecycle.doOnDestroy
 import com.arkivanov.essenty.lifecycle.doOnPause
 import com.arkivanov.essenty.lifecycle.doOnStop
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
+import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.wipe.WipeService
@@ -35,12 +31,17 @@ import com.yet1other.bit.feature.tab.chats.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.mapper.toNetworkSheetModel
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
+import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent
 import com.yet1other.bit.feature.tab.chats.store.ChatsStore
 import com.yet1other.bit.feature.tab.chats.store.ChatsStoreFactory
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
 import kotlin.time.Clock
@@ -53,6 +54,7 @@ internal class DefaultChatsComponent(
     componentContext: ComponentContext,
     storeFactory: ChatsStoreFactory,
     private val networkSheet: NetworkSheetComponent.Factory,
+    private val newChat: NewChatComponent.Factory,
     private val archive: ArchiveComponent.Factory,
     private val wipe: WipeService,
     private val saved: SavedMessagesRepository,
@@ -151,6 +153,18 @@ internal class DefaultChatsComponent(
                     }
                 },
             )
+            SheetConfig.NewChat -> Sheet.NewChat(
+                newChat(context, model.map { it.network.bluetooth }) { output ->
+                    when (output) {
+                        NewChatComponent.Output.Close -> sheetNavigation.dismiss()
+                        NewChatComponent.Output.FixBluetooth -> onBluetoothActionClicked()
+                        is NewChatComponent.Output.OpenChat -> {
+                            sheetNavigation.dismiss()
+                            onOutput(Output.OpenChat(output.id))
+                        }
+                    }
+                },
+            )
         }
 
     private fun page(config: PageConfig, context: ComponentContext): Page =
@@ -207,7 +221,7 @@ internal class DefaultChatsComponent(
 
     override fun onCreateClicked() {
         stopWipe(leftScreen = true) // As under the network sheet.
-        onOutput(Output.NewGroup)
+        sheetNavigation.activate(SheetConfig.NewChat)
     }
 
     override fun onSnackbarActionClicked() = Unit
@@ -237,6 +251,9 @@ internal class DefaultChatsComponent(
     private sealed interface SheetConfig {
         @Serializable
         data object Network : SheetConfig
+
+        @Serializable
+        data object NewChat : SheetConfig
     }
 
     @Serializable
@@ -250,10 +267,11 @@ internal class DefaultChatsComponent(
 internal class ChatsComponentFactory(
     private val storeFactory: ChatsStoreFactory,
     private val networkSheet: NetworkSheetComponent.Factory,
+    private val newChat: NewChatComponent.Factory,
     private val archive: ArchiveComponent.Factory,
     private val wipe: WipeService,
     private val saved: SavedMessagesRepository,
 ) : ChatsComponent.Factory {
     override fun invoke(componentContext: ComponentContext, onOutput: (Output) -> Unit): ChatsComponent =
-        DefaultChatsComponent(componentContext, storeFactory, networkSheet, archive, wipe, saved, onOutput)
+        DefaultChatsComponent(componentContext, storeFactory, networkSheet, newChat, archive, wipe, saved, onOutput)
 }

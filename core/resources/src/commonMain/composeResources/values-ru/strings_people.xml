@@ -20,11 +20,4 @@
     <string name="people_empty_title">Пока никого нет</string>
     <string name="people_empty_body">Люди появятся здесь, когда окажутся в этой зоне.</string>
     <string name="people_no_selection">Выберите человека</string>
-
-    <string name="people_new_chat_title">Новый чат</string>
-    <string name="people_new_chat_search">Поиск людей в этой зоне</string>
-    <string name="people_new_group">Новая группа</string>
-    <string name="people_scan_body">Начать проверенный личный чат</string>
-    <string name="people_new_chat_no_one">Сейчас в этой зоне никого нет. Вы можете отсканировать QR-код, когда друг окажется рядом.</string>
-    <string name="people_open_chat">Открыть чат</string>
 </resources>

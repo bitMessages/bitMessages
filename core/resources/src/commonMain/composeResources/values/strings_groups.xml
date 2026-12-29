@@ -3,21 +3,50 @@
 
     <!-- New group, Add members -->
     <string name="groups_new_title">New group</string>
-    <string name="groups_create">Create</string>
+    <string name="groups_add_title">Add people</string>
+    <string name="groups_back_to_message">Back to new message</string>
+    <string name="groups_back_to_people">Back to people</string>
+    <string name="groups_count">%1$d of %2$d</string>
+    <string name="groups_section_verified">Verified</string>
+    <string name="groups_section_area">In this area now</string>
+    <string name="groups_chosen_people">Chosen people</string>
+    <string name="groups_remove_chip">Remove %1$s</string>
+    <string name="groups_everybody">This is everybody. A group has 50 people at most, and you are one of them.</string>
+    <string name="groups_obstacle_update">Needs a newer version of the app</string>
+    <string name="groups_choose_somebody">Choose one person or more</string>
+    <string name="groups_they_get_invitation">They get an invitation</string>
+    <string name="groups_next">Next</string>
+    <plurals name="groups_send_invitations">
+        <item quantity="one">Send invitation</item>
+        <item quantity="other">Send invitations</item>
+    </plurals>
+    <string name="groups_nobody_title">No one here yet</string>
+    <string name="groups_nobody_body">Scan a friend’s QR code when you are close. After that they stay in this list.</string>
+    <string name="groups_not_found_title">No one found</string>
+    <string name="groups_not_found_body">Search looks at people you verified and people in this area now.</string>
+    <string name="groups_name_title">Name and avatar</string>
+    <string name="groups_change_avatar_label">Change the group avatar</string>
+    <string name="groups_change_avatar">Change avatar</string>
+    <string name="groups_name_help">Everyone in the group sees this name and avatar</string>
+    <string name="groups_name_missing">Write a name first</string>
+    <string name="groups_name_longest">This is the longest name that fits</string>
+    <plurals name="groups_get_invitation">
+        <item quantity="one">%1$d person gets an invitation</item>
+        <item quantity="other">%1$d people get an invitation</item>
+    </plurals>
+    <string name="groups_encryption_new">End-to-end encrypted. A person joins after they accept, and sees what is written from the invitation on.</string>
+    <string name="groups_create">Create group</string>
     <!-- For screen readers, while the button is off. -->
     <string name="groups_create_unavailable">Create, unavailable until the group has a name</string>
-    <string name="groups_add_title">Add members</string>
     <string name="groups_add">Add</string>
     <string name="groups_add_unavailable">Add, unavailable until somebody is selected</string>
     <string name="groups_name_label">Group name</string>
-    <string name="groups_name_help">Members see this name. You can add people later too.</string>
     <!-- 1: characters that still fit. -->
     <string name="groups_name_left">%1$d left</string>
     <string name="groups_search">Search people</string>
     <!-- 1: selected, 2: how many can be. -->
     <string name="groups_selected">%1$d of %2$d selected</string>
     <string name="groups_nobody">Nobody to invite yet. People you meet in the area show up here.</string>
-    <string name="groups_obstacle_update">Needs a newer version of bitMessages</string>
     <string name="groups_obstacle_in">Already in the group</string>
     <string name="groups_not_possible">Could not do that. Somebody you selected cannot be in the group now.</string>
 
