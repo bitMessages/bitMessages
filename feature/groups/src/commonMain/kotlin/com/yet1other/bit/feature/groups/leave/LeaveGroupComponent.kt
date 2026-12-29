@@ -28,6 +28,7 @@ interface LeaveGroupComponent {
     )
 
     sealed interface Output {
+        /** Also when the group is gone by itself. */
         data object Cancelled : Output
 
         /** The chat is gone from this phone. */

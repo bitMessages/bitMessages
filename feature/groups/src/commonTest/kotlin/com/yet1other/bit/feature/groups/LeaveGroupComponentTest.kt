@@ -48,9 +48,8 @@ class LeaveGroupComponentTest {
 
     @Test
     fun itKnowsWhoseGroupItIsAndWhetherYouAreOut() {
-        val question = question()
-        assertEquals(Model(name = null), question.model.value)
         groups.group.value = group(yours = true)
+        val question = question()
         assertEquals(Model("Camp B", yours = true), question.model.value)
         groups.group.value = group(membership = GroupMembership.Removed)
         assertEquals(Model("Camp B", removed = true), question.model.value)
@@ -59,6 +58,7 @@ class LeaveGroupComponentTest {
 
     @Test
     fun leavingIsToldOnce() {
+        groups.group.value = group()
         val question = question()
         question.onLeaveClicked()
         question.onLeaveClicked()
@@ -81,7 +81,30 @@ class LeaveGroupComponentTest {
     }
 
     @Test
+    fun aGroupThatIsGoneClosesTheQuestion() {
+        groups.group.value = group()
+        question()
+        assertEquals(emptyList(), outputs)
+        groups.group.value = null
+        assertEquals(listOf<Output>(Output.Cancelled), outputs)
+
+        question()
+        assertEquals(listOf<Output>(Output.Cancelled, Output.Cancelled), outputs, "nor does it stay when there was none")
+    }
+
+    /** The group goes with your answer: the screen must hear that you left. */
+    @Test
+    fun aGroupThatGoesWhileYouLeaveIsLeftAndNotCancelled() {
+        groups.group.value = group()
+        val question = question()
+        groups.onLeave = { groups.group.value = null }
+        question.onLeaveClicked()
+        assertEquals(listOf<Output>(Output.Left), outputs)
+    }
+
+    @Test
     fun cancelChangesNothing() {
+        groups.group.value = group()
         question().onCancelClicked()
         assertEquals(emptyList(), groups.calls)
         assertEquals(listOf<Output>(Output.Cancelled), outputs)

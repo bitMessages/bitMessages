@@ -11,7 +11,6 @@ import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent.Model
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent.Output
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 internal class DefaultLeaveGroupComponent(
@@ -31,8 +30,13 @@ internal class DefaultLeaveGroupComponent(
 
     init {
         scope.launch {
-            groups.group(group).filterNotNull().collect {
-                state.value = state.value.copy(name = it.summary.name, yours = it.yours, removed = it.summary.membership == GroupMembership.Removed)
+            groups.group(group).collect {
+                if (it != null) {
+                    state.value = state.value.copy(name = it.summary.name, yours = it.yours, removed = it.summary.membership == GroupMembership.Removed)
+                } else {
+                    // Gone without this question: without a name nothing is drawn, and nobody could cancel it.
+                    onCancelClicked()
+                }
             }
         }
     }

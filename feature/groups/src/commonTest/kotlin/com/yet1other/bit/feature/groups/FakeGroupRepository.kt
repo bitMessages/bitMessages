@@ -20,6 +20,7 @@ internal class FakeGroupRepository : GroupRepository {
     var created: CreateGroupResult = CreateGroupResult.Created(ChatId(9))
     var changed: GroupChangeResult = GroupChangeResult.Done
     var fails = false
+    var onLeave: () -> Unit = {}
     val calls = mutableListOf<String>()
 
     override fun group(chat: ChatId): Flow<Group?> = group
@@ -34,6 +35,7 @@ internal class FakeGroupRepository : GroupRepository {
     override suspend fun leave(chat: ChatId) {
         calls += "leave ${chat.value}"
         if (fails) throw NotStoredException(IllegalStateException())
+        onLeave()
     }
 
     private fun Set<PeerId>.codes() = map { it.code }
