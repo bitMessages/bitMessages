@@ -451,6 +451,17 @@ class ChatStateMapperTest {
         assertFalse(invited.composer.canSend || invited.composer.removed || invited.hasMenu)
     }
 
+    @Test
+    fun aGroupThatEndedOffersNothingToSendAgain() {
+        fun sendAgain(membership: GroupMembership): Boolean {
+            val header = ChatHeader(ChatId(1), ChatKind.Group, nearby = false, group = GroupSummary("Camp B", 8, 4, membership, colorIndex = 3))
+            val failed = message("1", status = DeliveryStatus.Failed)
+            return state(header, listOf(failed)).toModel(TimeZone.UTC, NOW).items.filterIsInstance<Item.Message>().single().sendAgain
+        }
+        assertTrue(sendAgain(GroupMembership.Member))
+        assertFalse(sendAgain(GroupMembership.Removed))
+    }
+
     private fun peer(id: Long, nickname: String?) = Peer(
         PeerId(id), nickname, Avatar.Shape(0, 0), verified = false, favorite = false, blocked = false, lastSeen = null, known = false,
     )

@@ -325,7 +325,7 @@ private fun itemsOf(
                 message.groupDelivery != null -> message.deliveredNote(next)
                 else -> Note.Queued(failsInHours = null).takeIf { message.mine && status == DeliveryStatus.Queued && next?.isQueued() != true }
             },
-            sendAgain = message.notSent || canRetry && !state.blocked,
+            sendAgain = message.notSent || canRetry && !state.silent,
             canReply = !message.notSent,
             quote = quote,
             reactions = album.map { it.reactions }.let { all -> reactionsOf(all.flatMap { it.peer }, all.flatMap { it.mine }, all.flatMapTo(HashSet()) { it.pending }) },
