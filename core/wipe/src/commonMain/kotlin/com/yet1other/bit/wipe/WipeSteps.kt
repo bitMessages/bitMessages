@@ -1,18 +1,25 @@
 package com.yet1other.bit.wipe
 
 /**
- * What each step of architecture §6.6 erases, given by the app. A step that did not finish throws; the wipe then
- * stops there and the marker stays, so the next try (a new hold, or the next launch) runs every step again. Each step
- * must therefore be safe to repeat: erasing what is already gone succeeds.
+ * What each step of architecture §6.6 erases, given by the app. A step that did not finish throws. The steps after it
+ * still run, but the marker stays, so the next try (a new hold, or the next launch) runs every step again. Therefore
+ * each step:
+ * - erases all it can before it throws;
+ * - is safe when an earlier one failed, and safe to repeat: erasing what is already gone succeeds;
+ * - ends in a limited time, also when a part of the phone never answers, or the steps after it never come.
  */
 interface WipeSteps {
     /**
-     * A new wipe, right before its marker is written; not called when one is done again. For what only the start can tell: a thing that is there now
-     * is from before this wipe. It never throws and never waits long, since the marker comes after it.
+     * A new wipe, right before its marker is written; not called when one is done again. For what only the start can
+     * tell: a thing that is there now is from before this wipe. It never throws and never waits long, since the marker
+     * comes after it.
      */
     suspend fun begin() = Unit
 
-    /** Step 1: no new packets and no new writes (advertising, scanning, links, the foreground service). */
+    /**
+     * Step 1: no new packets and no new writes (advertising, scanning, links, the foreground service). It cuts the app
+     * off first of all.
+     */
     suspend fun stopRuntime()
 
     /** Step 2: the identity keys and every other secret. */
