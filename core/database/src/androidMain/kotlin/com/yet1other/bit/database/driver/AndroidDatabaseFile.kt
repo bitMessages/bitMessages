@@ -8,7 +8,10 @@ import net.zetetic.database.sqlcipher.SQLiteDatabase
 import java.io.File
 import java.io.IOException
 
-/** `app.db` of the app, asked at launch before the graph exists and by the wipe. */
+/**
+ * `app.db` of the app, asked at launch before the graph exists. The wipe must not ask for its [DatabaseFile.header] while the driver is open: closing
+ * the file drops the locks that SQLite has on it in this process.
+ */
 fun androidDatabaseFile(context: Context): DatabaseFile = FileOnDisk(context.getDatabasePath(DATABASE_NAME)) { path, key ->
     readOnly(path, key) { it.version.toLong() }
 }

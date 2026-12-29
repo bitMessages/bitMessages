@@ -421,7 +421,7 @@ interface MessageDao {
     /** Outbox PENDING + the message's status (QUEUED or SENDING). */
     suspend fun markPending(messageId: ByteArray, status: String)
 
-    /** Outbox IN_FLIGHT with the packet id + message SENDING: written to a link, no hop ack yet (ADR-028). */
+    /** Outbox IN_FLIGHT + message SENDING: written to a link, no hop ack yet (ADR-028). */
     suspend fun markInFlight(messageId: ByteArray)
 
     /** Message SENT: the next phone acknowledged it (hop ack, ADR-028). The Outbox entry stays IN_FLIGHT. */
