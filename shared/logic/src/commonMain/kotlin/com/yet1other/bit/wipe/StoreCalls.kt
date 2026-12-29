@@ -29,6 +29,9 @@ internal class StoreCalls {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val running = MutableStateFlow(emptyList<Job>())
 
+    /** A call that was left behind, or one that runs, is not over yet. */
+    val hangs: Boolean get() = running.value.any { !it.isCompleted }
+
     /**
      * [call] after every older one. Null when there is no answer in [millis]; a call that did not start by then never
      * does.

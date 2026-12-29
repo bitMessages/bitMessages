@@ -61,12 +61,13 @@ class AppLauncher internal constructor(
 
     /**
      * For whatever needs the app now: a screen that is made, a start by the system, the first unlock. It blocks as the launch does, and asks only
-     * when the phone did not give the data before. While another try runs it changes nothing.
+     * when the phone did not give the data before. While another try runs it changes nothing, and while the key store still owes an older answer it
+     * does not wait for that once more: the screen tries without blocking.
      */
     fun askAgain(): AppStart {
         val closed = start.value as? AppStart.DatabaseClosed
         // A try that runs would need this thread to end.
-        if (closed?.opensLater == true && !opening.isLocked) runBlocking { tryAgain(BLOCKED_MILLIS) }
+        if (closed?.opensLater == true && !opening.isLocked && !keyCalls.hangs) runBlocking { tryAgain(BLOCKED_MILLIS) }
         return start.value
     }
 

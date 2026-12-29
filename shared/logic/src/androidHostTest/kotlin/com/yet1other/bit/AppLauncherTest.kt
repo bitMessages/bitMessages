@@ -34,6 +34,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * The launch gate of package A. Everything that can reach the database, the identity, Bluetooth or
@@ -193,6 +195,9 @@ class AppLauncherTest {
         answer = ready()
         val launcher = launcher()
         assertTrue(launcher.closed.opensLater)
+        val before = TimeSource.Monotonic.markNow()
+        assertIs<AppStart.DatabaseClosed>(launcher.askAgain())
+        assertTrue(before.elapsedNow() < 1.seconds, "the main thread waits only once for a store that hangs")
 
         hangs.countDown()
         over.await()
