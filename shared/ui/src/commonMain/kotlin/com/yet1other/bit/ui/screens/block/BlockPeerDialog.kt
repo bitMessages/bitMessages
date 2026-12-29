@@ -37,6 +37,7 @@ internal fun BlockPeerDialog(component: BlockPeerComponent) {
         onConfirm = component::onBlockClicked,
         onDismissRequest = component::onCancelClicked,
         destructive = true,
+        confirmEnabled = model.canBlock,
         extra = if (model.sharesGroup) {
             { Text(stringResource(Res.string.groups_block_note), modifier = Modifier.padding(top = AppTokens.Spacing.space100)) }
         } else {

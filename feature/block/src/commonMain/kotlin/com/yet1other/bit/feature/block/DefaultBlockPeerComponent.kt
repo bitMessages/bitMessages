@@ -25,17 +25,18 @@ internal class DefaultBlockPeerComponent(
     private val onOutput: (Output) -> Unit,
 ) : BlockPeerComponent, ComponentContext by componentContext {
 
-    private val state = MutableValue(BlockPeerComponent.Model(PeerName(nickname, peer.code)))
+    private val state = MutableValue(BlockPeerComponent.Model(PeerName(nickname, peer.code), canBlock = false))
     override val model: Value<BlockPeerComponent.Model> = state
 
     private val scope = coroutineScope()
 
     init {
         scope.launch {
+            // Who has not answered the invitation yet counts too: once they join they can read it from there on.
             val shared = chats.chats().firstOrNull().orEmpty().any { chat ->
                 chat.group?.membership == GroupMembership.Member && groups.group(chat.id).firstOrNull()?.members.orEmpty().any { it.peer.id == peer }
             }
-            if (shared) state.value = state.value.copy(sharesGroup = true)
+            state.value = state.value.copy(sharesGroup = shared, canBlock = true)
         }
     }
 
@@ -43,7 +44,7 @@ internal class DefaultBlockPeerComponent(
     private var blocking = false
 
     override fun onBlockClicked() {
-        if (blocking) return
+        if (blocking || !state.value.canBlock) return
         blocking = true
         scope.launch { onOutput(if (blocks.block(peer)) Output.Blocked else Output.NotSaved) }
     }

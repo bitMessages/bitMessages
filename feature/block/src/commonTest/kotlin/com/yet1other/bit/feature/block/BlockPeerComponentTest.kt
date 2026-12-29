@@ -33,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -72,10 +73,12 @@ class BlockPeerComponentTest {
         override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult = error("not here")
     }
     private var members = listOf<PeerId>()
+    private var read: CompletableDeferred<Unit>? = null
     private val groups = object : GroupRepository {
-        override fun group(chat: ChatId): Flow<Group?> = flowOf(
-            Group(CAMP, yours = false, members.map { GroupMember(person(it), you = false, creator = false, joined = true, reachable = false) }),
-        )
+        override fun group(chat: ChatId): Flow<Group?> = flow {
+            read?.await()
+            emit(Group(CAMP, yours = false, members.map { GroupMember(person(it), you = false, creator = false, joined = false, reachable = false) }))
+        }
         override fun candidates(chat: ChatId?): Flow<List<GroupCandidate>> = emptyFlow()
         override suspend fun create(name: String, members: Set<PeerId>): CreateGroupResult = error("not here")
         override suspend fun add(chat: ChatId, members: Set<PeerId>): GroupChangeResult = error("not here")
@@ -129,6 +132,23 @@ class BlockPeerComponentTest {
             ),
         )
         assertFalse(question().model.value.sharesGroup, "they do not get what you write there")
+    }
+
+    @Test
+    fun blockWaitsUntilItIsKnownWhetherYouShareAGroup() {
+        chatRows = flowOf(listOf(ChatSummary(ChatId(5), "", nearby = false, lastMessage = null, lastActivity = Instant.fromEpochMilliseconds(0), group = CAMP)))
+        members = listOf(SAM)
+        val gate = CompletableDeferred<Unit>()
+        read = gate
+        val question = question()
+        question.onBlockClicked()
+        assertFalse(question.model.value.canBlock)
+        assertEquals(emptyList(), asked)
+
+        gate.complete(Unit)
+        assertTrue(question.model.value.sharesGroup && question.model.value.canBlock)
+        question.onBlockClicked()
+        assertEquals(listOf(SAM), asked)
     }
 
     @Test
