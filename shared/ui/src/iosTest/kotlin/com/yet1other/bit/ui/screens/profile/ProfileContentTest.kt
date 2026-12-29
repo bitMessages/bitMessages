@@ -42,11 +42,13 @@ class ProfileContentTest {
 
     /** What is not possible is not there, rather than off. */
     @Test
-    fun beforeTheChatIsReadThereIsNothingToTap() = show(State.Unread) {
+    fun beforeTheChatIsReadThereIsOnlyBack() = show(State.Unread) {
         for (label in listOf("Message", "Mute the chat", "Search in the chat", "More options")) onNodeWithContentDescription(label).assertDoesNotExist()
         onNodeWithText("Verify").assertDoesNotExist()
         onNodeWithText("Block", substring = true).assertDoesNotExist()
-        onNodeWithText("End-to-end encrypted").assertExists()
+        onNodeWithText("End-to-end encrypted").assertDoesNotExist()
+        onNodeWithText("Out of range").assertDoesNotExist()
+        onNodeWithContentDescription("Back").assertIsDisplayed()
     }
 
     @Test

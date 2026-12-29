@@ -38,6 +38,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -134,11 +135,12 @@ class ProfileStoreTest {
     }
 
     @Test
-    fun aGoneChatHasNoTiles() {
+    fun aGoneChatHasNothingToShow() {
+        assertTrue(model().read)
         header.value = null
 
         assertEquals(emptyList(), model().tiles)
-        assertEquals("?", model().peer.initial)
+        assertFalse(model().read)
     }
 
     private companion object {

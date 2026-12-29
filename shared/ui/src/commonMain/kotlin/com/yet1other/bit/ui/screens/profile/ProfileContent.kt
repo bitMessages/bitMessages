@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -101,7 +100,7 @@ fun ProfileContent(component: ProfileComponent, modifier: Modifier = Modifier) {
             snackbars = snackbars,
             titlePill = { onClick -> TitlePill(model, onClick) },
             actions = { if (model.hasMenu) MoreButton(component) },
-        ) { page(model, component) }
+        ) { if (model.read) page(model, component) }
     }
     when (val dialog = dialogSlot.child?.instance) {
         is Dialog.Block -> BlockPeerDialog(dialog.component)
@@ -133,12 +132,7 @@ private fun LazyListScope.page(model: Model, component: ProfileComponent) {
         item(key = "verification", contentType = "note") { VerificationNote(verification, peerNameText(model.peer.name), component::onVerifyClicked) }
     }
     item(key = "encryption", contentType = "note") {
-        DetailsNote(
-            icon = Res.drawable.ic_lock,
-            title = stringResource(Res.string.chat_encrypted),
-            text = stringResource(Res.string.profile_encryption_body),
-            iconModifier = Modifier.width(AppTokens.Size.icon), // It is narrower than the icons of the other cards.
-        )
+        DetailsNote(Res.drawable.ic_lock, stringResource(Res.string.chat_encrypted), stringResource(Res.string.profile_encryption_body))
     }
     model.block?.let { block ->
         item(key = "block", contentType = "block") {
@@ -209,7 +203,7 @@ private fun TitlePill(model: Model, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Tiles(tiles: List<Tile>, onClick: (Tile) -> Unit) = DetailsTiles { modifier ->
+private fun Tiles(tiles: List<Tile>, onClick: (Tile) -> Unit) = DetailsTiles {
     tiles.forEach { tile ->
         val message = stringResource(Res.string.profile_action_message)
         val [icon, text, label] = when (tile) {
@@ -218,7 +212,7 @@ private fun Tiles(tiles: List<Tile>, onClick: (Tile) -> Unit) = DetailsTiles { m
             Tile.Unmute -> Triple(Res.drawable.ic_notifications_off, stringResource(Res.string.groups_unmute), stringResource(Res.string.profile_unmute_label))
             Tile.Search -> Triple(Res.drawable.ic_search, stringResource(Res.string.groups_search_tile), stringResource(Res.string.groups_search_label))
         }
-        DetailsTile(icon, text, label, { onClick(tile) }, modifier)
+        DetailsTile(icon, text, label, { onClick(tile) })
     }
 }
 

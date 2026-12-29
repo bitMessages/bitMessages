@@ -25,6 +25,7 @@ internal fun ProfileStore.State.toModel(zone: TimeZone, now: Instant): ProfileCo
     val name = peer?.name ?: PeerName(nickname = null, code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty())
     val verification = peer?.takeUnless { it.blocked }?.let { if (it.verified) Verification.Verified else Verification.NotVerified }
     return ProfileComponent.Model(
+        read = header != null,
         peer = ProfileComponent.Peer(name = name, initial = name.initial, colorIndex = identityColorOf(name.code), avatar = peer?.avatar),
         reach = when {
             peer?.blocked == true -> Reach.Blocked

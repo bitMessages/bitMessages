@@ -156,6 +156,7 @@ class PreviewProfileComponent(
             else -> Verification.NotVerified
         }
         return ProfileComponent.Model(
+            read = read,
             peer = ProfileComponent.Peer(PeerName("Sam K.".takeIf { read }, CODE), initial = "S", colorIndex = 5, avatar = Avatar.Emoji(index = 5, color = 13)),
             reach = when {
                 blocked -> Reach.Blocked
