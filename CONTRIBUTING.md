@@ -2,6 +2,17 @@
 
 Thank you for helping. Please read this before you open an issue or a pull request.
 
+## The path: idea → research → design → code
+
+A new feature, or a change that people will notice, goes through four steps, in this order. Each step is written in the same issue, so anybody can follow it.
+
+1. **Idea.** Open an issue with the *Idea* form. Describe the problem first, then what you propose. Wait for a maintainer to agree before you go on: it is a pity to write code that cannot be merged.
+2. **Research.** Write in the issue how other apps solve this, what Android, iOS and Bluetooth allow, and which [architecture document](docs/architecture/README.md) or [decision record (ADR)](docs/architecture/adr/README.md) it touches. If a fixed decision has to change, propose a new ADR.
+3. **Design.** A change on the screen needs an agreed design before the code. The screens live in the [design repository](https://github.com/bitMessages/design). If that link does not open for you, the repository is not public yet: put a sketch or a mock-up in the issue instead. A change with nothing to see skips this step.
+4. **Code.** Open a pull request that links the issue.
+
+A bug fix, a test, a typo or a better sentence in the documentation needs no such path: open a pull request. If the fix is large, open an issue first.
+
 ## License of contributions (inbound = outbound)
 
 BitMessage is licensed under the GNU General Public License version 3 (`LICENSE`), with an additional permission under section 7 that allows distribution through app stores such as the Apple App Store and Google Play (`LICENSE-EXCEPTION.md`).
